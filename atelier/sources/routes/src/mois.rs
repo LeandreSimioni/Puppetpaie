@@ -2185,7 +2185,6 @@ impl LienDuTexte {
 pub(crate) struct VuePaie {
     /// Les cases que sa carte ouvre, et leur place (`carte_rendue`).
     carte: CarteRendue,
-    resolu_dit: String,
     contrat_dit: String,
     /// Ce que la carte validee dit de la paie : ce qu'elle paye, en bref, son bulletin.
     paye_dit: String,
@@ -2281,43 +2280,27 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
     // Le net paye : le net a payer moins le prelevement a la source que la validation a calcule ; une paie que rien n'a
     // encore validee n'en a pas (`Paie::pas`) : son net paye n'est pas encore connu.
     let net_paye = p.pas.as_ref().map(|v| (p.net_a_payer - v.prelevement).au_centime());
-    // CE QUE LE MOTEUR A COMPRIS DE LA CARTE, en une ligne : son bulletin (ou qu'il n'y en a pas), son contrat, ses
-    // bornes (et la periode de paie d'un contrat a cheval), ce qu'elle paye, le metier, le brut.
-    let resolu_dit = {
-        let mut m = vec![match (&p.numero_bulletin, e.sans_paie()) {
-            (_, true) => "aucun cachet ce mois-ci".to_string(),
-            (Some(n), false) => format!("bulletin {}", n),
-            (None, false) => "bulletin".to_string(),
-        }];
-        if let Some(n) = e.numero.as_ref() {
-            m.push(format!("contrat {}", n));
-        }
-        let mut bornes = match e.contrat().fin() {
-            Some(f) => format!("{} → {}", e.contrat().debut().jj_mm_aaaa(), f.jj_mm_aaaa()),
-            None => format!("{} →", e.contrat().debut().jj_mm_aaaa()),
-        };
-        if e.place_du_mois()? != PlaceDuMois::Seul {
-            let payee = e.periode_payee()?;
-            bornes.push_str(&format!(" (paie du {} au {})", payee.debut().jj_mm_aaaa(), payee.fin().jj_mm_aaaa()));
-        }
-        m.push(bornes);
-        let paye = p.paye_en_bref();
-        m.push(if paye.is_empty() { "—".to_string() } else { paye });
-        if let Some(emploi) = s.emploi.dite().filter(|x| !x.is_empty()) {
-            let cadre = if droit::bareme::est_cadre(s) { " (cadre)" } else { "" };
-            m.push(format!("{}{}", emploi.to_lowercase(), cadre));
-        }
-        m.push(format!("brut {}", socle::texte::euros(p.brut)));
-        m.join(" · ")
-    };
-    // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE : ses bornes et ses jours travailles (`bornes_dites`), son numero, ce
-    // qu'il fait par rapport au mois (en cours depuis un mois passe, se poursuit au mois suivant, son dernier mois) et ce
-    // que cela fait de ce mois, et la paie decoupee en periodes elementaires (`engagement::periodes::decoupage_dit`).
+    // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE, la seule ou la carte dit ce qu'elle a compris : ses bornes et ses
+    // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
+    // (« 3 cachets + 6 h », `Paie::paye_en_bref`), son numero de contrat et son bulletin ; puis ce qu'il fait par rapport
+    // au mois (en cours depuis un mois passe, se poursuit au mois suivant, son dernier mois) et ce que cela fait de ce
+    // mois, et la paie decoupee en periodes elementaires (`engagement::periodes::decoupage_dit`).
     let contrat_dit = {
         let debut = e.contrat().debut();
         let mut t = bornes_dites(debut, e.contrat().fin(), nat.mensuelle(), Some(e.jours));
+        if e.place_du_mois()? != PlaceDuMois::Seul {
+            let payee = e.periode_payee()?;
+            t.push_str(&format!(" · paie du {} au {}", payee.debut().jj_mm_aaaa(), payee.fin().jj_mm_aaaa()));
+        }
+        let paye = p.paye_en_bref();
+        if !paye.is_empty() {
+            t.push_str(&format!(" · {}", paye));
+        }
         if let Some(n) = &e.numero {
-            t.push_str(&format!(" · n° {}", n));
+            t.push_str(&format!(" · contrat {}", n));
+        }
+        if let (Some(n), false) = (&p.numero_bulletin, e.sans_paie()) {
+            t.push_str(&format!(" · bulletin {}", n));
         }
         if let Some(a_faire) = e.fin_de_contrat_a_faire()? {
             t.push_str(&format!(" — dernier mois : {}", a_faire));
@@ -2375,7 +2358,6 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
     let rupture = FinDuContrat::de(rupture);
     Ok(VuePaie {
         carte,
-        resolu_dit,
         contrat_dit,
         paye_dit: p.paye_en_bref(),
         bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),

@@ -406,7 +406,7 @@ function poserLesChevrons(div) {
 }
 
 /** SOUS LES LIGNES : ce que l'aperçu dit du contrat (`contrat_dit` : ses bornes et ses jours travaillés, les cases que
- *  la carte rend sans les faire saisir, lues là seulement ; son numéro), et, pour un mois sans paie, ce qu'il en dit
+ *  la carte rend sans les faire saisir, lues là seulement ; ce que le mois paye, son contrat, son bulletin), et, pour un mois sans paie, ce qu'il en dit
  *  (`contrat.sans_paie`). Une carte à compléter, ses bornes quand elle les sait. */
 function peindreLeContrat(div) {
   const cible = div.querySelector(".e-montre");
@@ -418,7 +418,7 @@ function peindreLeContrat(div) {
     p.contrat.sans_paie ? ` · ${aideDe("sans_cachet")}` : ""}`;
 }
 
-/** Sous les cases : ce qui manque à l'engagement, ou ce que le moteur a compris de lui, son net, son brut et son coût, et
+/** Sous les cases : ce qui manque à l'engagement, ou son net, son brut et son coût, et
  *  ce qu'il en dit (`apercu`, la paie de son identité). */
 function peindreLaPaie(div) {
   poserLesChevrons(div);
@@ -434,7 +434,6 @@ function peindreLaPaie(div) {
   }
   if (!p) { cible.innerHTML = ""; return; }
   cible.innerHTML = `
-    <p class="e-resolu">${echapper(p.resolu_dit)}</p>
     <p class="e-net">Net <b>${echapper(euros(p.net_a_payer))}</b>
       ${p.net_paye != null ? `<span class="e-cout">Net payé <b>${echapper(euros(p.net_paye))}</b></span>` : ""}
       <span class="e-cout">Brut <b>${echapper(euros(p.brut))}</b></span>

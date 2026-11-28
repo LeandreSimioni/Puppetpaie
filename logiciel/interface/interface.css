@@ -359,7 +359,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-viser-branche > summary { cursor: pointer; color: var(--discret); text-decoration: underline; }
 .e-viser-branche .branche p { margin: 8px 0 0; }
 .e-paie { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bord); font-size: 12px; }
-.e-paie .e-resolu { margin: 0; color: var(--discret); }
 .e-paie .e-net { margin: 4px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .e-paie .e-cout { color: var(--discret); }
 .e-paie .encart { margin-top: 6px; }
