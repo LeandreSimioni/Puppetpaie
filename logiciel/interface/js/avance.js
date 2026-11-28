@@ -718,7 +718,7 @@ function lignesDePaie(lignes, choixDe, o) {
     // ouvertes d'elles-mêmes quand l'une dit quelque chose.
     const avancees = cles.filter((c) => c.place === "avance");
     const dit = (x) => x != null && x !== "" && !(Array.isArray(x) && !x.length);
-    const avance = avancees.length ? `<details class="ligne-avance"${avancees.some((c) => dit(l[c.cle])) ? " open" : ""}><summary>Avancé</summary>${
+    const avance = avancees.length ? `<details class="ligne-avance"${avancees.some((c) => dit(l[c.cle])) ? " open" : ""}><summary>${avancees.map((c) => echapper(c.libelle)).join(" · ")}</summary>${
       avancees.map((c) => `<label class="colonne"${r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : ""}><span class="colonne-libelle">${
         echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label>`).join("")}</details>` : "";
     const sous = [

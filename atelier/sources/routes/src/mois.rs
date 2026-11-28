@@ -1796,7 +1796,16 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
             None => mois.dernier_jour(),
         };
         let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &jour)?;
-        let montant = l.montant_dit(r.unite).map(Montant::au_centime);
+        // Une ligne au taux vide prend le tarif de la convention (`engagement::lignes_au_tarif`), au jour ou le calcul le
+        // pose : son montant se dit au meme taux. Un bareme illisible le tait : le calcul, lui, le dit.
+        let au_tarif = match (l.taux(), l.quantite(r.unite)) {
+            (None, Some(q)) => match engagement::tarif_lu(ctx, l.rubrique(), &engagement::jour_du_tarif(l.dates(), mois))? {
+                Ok(Some(t)) => Some(engagement::ligne::PaiementDeLigne::de(q, t).montant()),
+                Ok(None) | Err(_) => None,
+            },
+            _ => None,
+        };
+        let montant = l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime);
         let cles = match FormeSaisie::de(&r)? {
             Some(f) => f.cles(),
             None => &[],

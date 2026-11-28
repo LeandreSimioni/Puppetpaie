@@ -374,6 +374,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Les cases à cocher d'une ligne, montées dans ses colonnes vides. */
 .ligne-paie .ligne-sous.dans-la-ligne { flex-wrap: nowrap; align-items: center; gap: 14px; padding: 0; min-width: 0; }
 .ligne-sous.dans-la-ligne [data-liste="coches"] { display: flex; flex-direction: column; gap: 2px; }
+.ligne-sous.dans-la-ligne .coche, .ligne-sous.dans-la-ligne summary { white-space: nowrap; font-size: 11px; }
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }
