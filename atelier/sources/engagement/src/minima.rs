@@ -1104,9 +1104,8 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Op
 /// journees de repetition » (annexe 2, 106,20 EUR), un cachet de repetition « pour un ou deux services de repetitions de
 /// quatre heures dans la meme journee » (annexe 4, 94,34 EUR), un « cachet de base par jour » de repetition (annexe 5,
 /// 108,03 EUR) -- avenant du 21/07/2025, `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, lus
-/// dans `minima-conventionnels.json` (`annexes.<a>.repetition.cachet`). Rien pour un musicien de l'annexe 1 (« Sauf
-/// dispositions particulieres prevues pour les artistes musiciens » : son cachet est un service de 3 h 30,
-/// `chomage-intermittents/kali-3090-repetitions-cachets-representations-20261020.md`, KALIARTI000028157549) ; rien
+/// dans `minima-conventionnels.json` (`annexes.<a>.repetition.cachet`). Rien pour le chef d'orchestre de l'annexe 1 (« Sauf
+/// dispositions particulieres prevues pour les artistes musiciens », KALIARTI000053721752) ; rien
 /// pour une autre convention (la CCNEAC paie la repetition par service : `kali-1285-x3-remuneration-artistes-20260929.md`).
 /// Un metier que la convention releve : le « Cachet de répétition » qu'elle prevoit pour lui (`metiers`), annexe par
 /// annexe ; rien quand elle n'en prevoit pas. L'annexe de l'entreprise inconnue : le plus HAUT des cachets possibles,
@@ -1367,9 +1366,9 @@ pub fn ce_que_fixe_la_convention(ctx: &Contexte, code: &emplois::CodeEmploi, moi
 /// CE QUE LE TARIF D'UNE RUBRIQUE PAIE, dit par l'aide et l'avertissement (`minimum_de_la_rubrique`).
 pub const LE_TARIF: &str = "le tarif de la convention";
 
-/// LE MINIMUM QU'UNE ANNEXE FIXE A LA RUBRIQUE `r`, pour `n` representations du salarie dans le mois, au `jour` : son
-/// montant et ce qu'il paie. Le plus bas de ses minimums qui vaut pour ces representations
-/// (`droit::minima::RubriqueDeLAnnexe::minimum_pour`) ; pour une rubrique sans minimums, le tarif de la convention, lu
+/// LE MINIMUM QU'UNE ANNEXE DE LA CONVENTION `c` FIXE A LA RUBRIQUE `r`, pour `n` representations du salarie dans le
+/// mois, au `jour` : son montant et ce qu'il paie. Le plus bas de ses minimums qui vaut pour ces representations
+/// (`droit::minima::RubriqueDeLAnnexe::minimum_pour`, son montant ecrit ou repris de la repetition de l'annexe) ; pour une rubrique sans minimums, le tarif de la convention, lu
 /// ou le calcul le lit (`crate::tarif_conventionnel` : le repas, la nuitee). Le meme pour l'aide d'une ligne et pour
 /// l'avertissement. Rien : aucun minimum ne vaut, ou le logiciel n'a pas le tarif a ce jour. `Ok(Err)` : ce que la
 /// compagnie a pose empeche de lire le tarif (`crate::tarif_lu`) ; l'aide le dit, l'avertissement le refuse avec le calcul.

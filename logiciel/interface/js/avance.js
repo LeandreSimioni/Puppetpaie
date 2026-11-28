@@ -760,7 +760,7 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
  *  plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail`, chacune avec son lien vers la convention
  *  (`lire` : son libellé et son adresse, ouverte à côté). */
 function aideDeLAnnexe(a) {
-  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)} <a href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
+  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
   return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}</div>${a.voir_plus
     ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}</ul></details>`
     : `<div>${echapper(a.dit)}</div>`}</div>`;
