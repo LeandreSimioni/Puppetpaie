@@ -177,7 +177,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     let (idcc, convention) = (&f.idcc, f.convention()?);
     let titre = titre_de(a.annexe)?;
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
-    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, jour)? {
+    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, Some(jour))? {
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };

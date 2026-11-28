@@ -245,9 +245,9 @@ impl<'a> Cx<'a> {
     /// la ligne dit (`droit::minima::RubriqueDeLAnnexe::minimum_pour`) : dans l'annexe de la compagnie, ou le plus bas des
     /// annexes qui nomment le metier quand elle ne dit pas la sienne, pour les representations du salarie dans le mois.
     /// Une rubrique que la convention ne prevoit pas pour lui, ou aucun minimum pour ces representations : rien.
-    /// Le tarif d'une rubrique sans minimums (le repas, la nuitee) se lit au jour `jour`. `quoi` cite le texte qui fixe
-    /// le minimum (`RubriqueDeLAnnexe::texte`).
-    fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: &Jour) -> R<Option<Minimum>> {
+    /// Le tarif d'une rubrique sans minimums (le repas, la nuitee) se lit au jour `jour` ; sans jour, il ne se compare
+    /// pas. `quoi` cite le texte qui fixe le minimum (`RubriqueDeLAnnexe::texte`).
+    fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Option<Minimum>> {
         // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
         // d'unite a comparer.
         let par = match l.paiement.quantite() {
@@ -1052,9 +1052,10 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
 fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Option<Minimum>> {
     // Un metier que la convention releve ne se compare qu'a ce qu'elle releve, comme son aide le dit.
     if let Some(releve) = cx.releve {
-        // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`).
-        let jour = crate::jour_du_tarif(saisie.map(|s| s.dates()).unwrap_or_default(), cx.mois);
-        return cx.minimum_releve(releve, l, &jour);
+        // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
+        // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
+        let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));
+        return cx.minimum_releve(releve, l, jour.as_ref());
     }
     let statut = cx.statut();
     // Le service de repetition de la 3090 : un minimum par service ou par heure selon
@@ -1394,10 +1395,12 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// (`compte`), au `jour` : son montant et ce qu'il paie. Le plus bas de ses minimums qui vaut pour ce compte
 /// (`droit::minima::RubriqueDeLAnnexe::minimum_pour`, son montant ecrit ou repris de la repetition de l'annexe) ; pour une rubrique sans minimums, le tarif de la convention, lu
 /// ou le calcul le lit (`crate::tarif_conventionnel` : le repas, la nuitee). Le meme pour l'aide d'une ligne et pour
-/// l'avertissement. Rien : aucun minimum ne vaut, ou le logiciel n'a pas le tarif a ce jour. `Ok(Err)` : ce que la
+/// l'avertissement. Rien : aucun minimum ne vaut, ou le logiciel n'a pas le tarif a ce jour, ou il ne sait pas le jour
+/// du tarif (`jour` vide : une ligne de paie que rien ne rattache a sa ligne saisie). `Ok(Err)` : ce que la
 /// compagnie a pose empeche de lire le tarif (`crate::tarif_lu`) ; l'aide le dit, l'avertissement le refuse avec le calcul.
-pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima::RubriqueDeLAnnexe, compte: Option<&droit::minima::CompteDuMois>, jour: &Jour) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
+pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima::RubriqueDeLAnnexe, compte: Option<&droit::minima::CompteDuMois>, jour: Option<&Jour>) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
     if r.minima.is_empty() {
+        let Some(jour) = jour else { return Ok(Ok(None)) };
         return Ok(crate::tarif_lu(ctx, &r.rubrique, jour)?.map(|t| t.map(|t| (t, LE_TARIF.to_string()))));
     }
     Ok(Ok(r.minimum_pour(compte, c)?.map(|(m, montant)| (montant, m.quoi.clone()))))
