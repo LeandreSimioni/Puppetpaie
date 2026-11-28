@@ -603,7 +603,8 @@ function clesDeLaLigne(r, communs) {
  *  de jours d'une rubrique (`jours` : ceux du mois, puis ceux des mois suivants) en une seule colonne, qui se coche dans
  *  un seul calendrier. Une liste à cocher (les cases d'une ligne de frais) et une clé que la route place sous « Avancé »
  *  (`place`) ne font pas de colonne : elles se posent sous leur ligne. Le montant que la route rend d'une ligne
- *  (`rendues`, `montant`) se montre sous la colonne `montant`, qu'une ligne au montant saisit. */
+ *  (`rendues`, `montant`) se montre sous la colonne `montant`, qu'une ligne au montant saisit ; il se clique quand la
+ *  route le dit (`se_vise`). */
 function colonnesDesLignes(lignes, communs, rendues) {
   const colonnes = [];
   const jours = { cle: null, cles: [], forme: "jours", libelle: "", colonne: 0 };
@@ -701,7 +702,11 @@ function lignesDePaie(lignes, choixDe, o) {
     const cellule = (col) => {
       const siennes = cles.filter((c) => col.cles.includes(c.cle));
       if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
-        return `<span class="colonne montant-rendu">${echapper(euros(rendue.montant))}</span>`;
+        // Un montant que la route dit se viser (`se_vise`) se clique : la carte ouvre sous lui la boîte qui le vise.
+        const montant = echapper(euros(rendue.montant));
+        return rendue.se_vise
+          ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}">${montant}</button></span>`
+          : `<span class="colonne montant-rendu">${montant}</span>`;
       }
       if (!siennes.length) return `<span class="colonne vide"></span>`;
       const c = siennes[0];

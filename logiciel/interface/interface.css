@@ -351,14 +351,26 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-avance { margin-top: 10px; font-size: 13px; }
 .e-avance > summary { cursor: pointer; color: var(--discret); }
 .e-avance > .e-cases { margin-top: 8px; }
-/* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat, le montant qu'on vise), sur un fond à elle. */
+/* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
 .branche { background: var(--fond); border-left: 3px solid var(--action); border-radius: 3px; padding: 10px 12px; margin-top: 10px; }
 .branche h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
 .branche > .discret { margin: 0 0 8px; font-size: 12px; }
-.e-viser-branche { margin-top: 6px; font-size: 13px; }
-.e-viser-branche > summary { cursor: pointer; color: var(--discret); text-decoration: underline; }
-.e-viser-branche .branche p { margin: 8px 0 0; }
-.e-paie { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bord); font-size: 12px; }
+/* Le bas de la carte : ce que l'aperçu dit du contrat, puis sa paie. */
+.e-bas { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bord); }
+.e-paie { font-size: 12px; }
+/* UN MONTANT QUI SE VISE (la route le dit, `se_vise`) : souligné d'un pointillé, il ouvre sous lui la boîte qui le vise. */
+button.montant-vise { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+  text-decoration: none; border-bottom: 1px dashed currentColor; }
+.ligne-paie .colonne > .montant-vise { flex: none; }
+.boite-viser { position: absolute; z-index: 5; background: var(--carte); border: 1px solid var(--action); border-radius: 4px;
+  padding: 8px 10px; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); max-width: 100%; }
+.boite-viser p { margin: 0; }
+.boite-viser .visee-depart { color: var(--discret); margin-bottom: 6px; }
+.boite-viser .visee-depart::first-letter { text-transform: uppercase; }
+.boite-viser .visee-depart b { color: var(--texte); }
+.boite-viser .visee-cases { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.boite-viser .visee-montant { width: 6rem; }
+.boite-viser .erreur { margin-top: 6px; }
 .e-paie .e-net { margin: 4px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .e-paie .e-cout { color: var(--discret); }
 .e-paie .encart { margin-top: 6px; }
@@ -430,8 +442,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
   max-width: 100%; white-space: normal;
 }
 .jours-coches:hover { border-color: var(--action); }
-/* Sous les lignes : ce que l'aperçu a compris du contrat, rendu, jamais saisi. */
-.e-montre { margin: 4px 0 0; font-size: 12px; }
+/* Au-dessus des montants : ce que l'aperçu a compris du contrat, rendu, jamais saisi. */
+.e-montre { margin: 0 0 6px; font-size: 12px; }
 .e-montre:empty { display: none; }
 /* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, du côté où il déborde ; un clic mène au mois voisin. */
 .engagement { position: relative; }

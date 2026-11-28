@@ -7,8 +7,8 @@
  * toute carte de sa nature (`ouverte` : « toujours »). Ce qu'offrent les cases qui se choisissent : `choix` de l'état, de
  * sa nature, de l'écran du mois (`nouvelle_carte` de la route saisie, relu quand on ouvre la case) et de sa paie, sous la
  * clé de leur case ; ce que le moteur prend pour une case vide :
- * `prerempli`. Sous les lignes, ce que l'aperçu dit du contrat ; puis sa paie, le montant qu'on vise (route `ajuster`),
- * son état (`etat-par-engagement`) et ses gestes.
+ * `prerempli`. Sous les lignes et « Avancé », ce que l'aperçu dit du contrat ; puis sa paie, dont les montants qui se
+ * visent ouvrent la boîte du montant visé (route `ajuster`), son état (`etat-par-engagement`) et ses gestes.
  *
  * Chaque case changée part seule à la route (`enregistrer-saisie`, `changements`) ; la carte se redessine de ce que la
  * route rend. Un engagement validé se montre en une ligne ; ouvert, ses changements partent à « Modifier l'engagement »
@@ -80,7 +80,7 @@ function casesDeLaCarte(div) {
  *  (`carte.cases` de sa paie : une case qu'elle ne rend pas est fermée) ; sans carte rendue, et pour une case qui n'est
  *  pas de sa nature (la nature, ce qu'un motif de recours porte), celle de sa description quand elle est de toute carte
  *  (`ouverte` : « toujours »). Les lignes, par leur forme, ont leur rangée. Une case `rendue` ne se dessine pas dans la
- *  grille : elle se lit sous les lignes, dans ce que l'aperçu dit du contrat (`peindreLeContrat`). */
+ *  grille : elle se lit au-dessus des montants, dans ce que l'aperçu dit du contrat (`peindreLeContrat`). */
 function placesDesCases(div) {
   const r = rendueDe(div);
   const ouvertes = new Map((r ? r.cases : []).map((x) => [x.cle, x.place]));
@@ -93,6 +93,13 @@ function placesDesCases(div) {
     else places[place].push(d);
   });
   return places;
+}
+
+/** CE QUE « AVANCÉ » CACHE, dit sur son repli : les libellés de ses cases, tels que la route les rend, joints
+ *  (« Période d'essai, clauses particulières, payé le ») ; un libellé qui suit le premier perd sa capitale, sauf un sigle. */
+function ceQueCacheAvance(cases) {
+  const suite = (t) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+  return cases.map((d, i) => (i ? suite(d.libelle) : d.libelle)).join(", ");
 }
 
 /** Ce que la carte pré-remplit (`prerempli` de sa carte rendue ; avant tout aperçu, celui d'une carte neuve,
@@ -118,8 +125,7 @@ function caseDeLaCarte(div, d, choix) {
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div) })}
-      <button type="button" class="lien ajouter-ligne">+ une ligne</button>
-      <p class="e-montre discret"></p></div>`;
+      <button type="button" class="lien ajouter-ligne">+ une ligne</button></div>`;
   }
   const r = rendueDe(div);
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
@@ -236,10 +242,9 @@ function dessinerLaCarte(div) {
       <h3>${echapper(rupture.porte)}</h3>
       <p class="discret">${echapper(ETAT.aides[rupture.signalee ? "fin_signalee" : "fin_derogatoire"])}</p>
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
-    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>Avancé</summary>
+    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(ceQueCacheAvance(places.avance))}</summary>
       <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
-    <div class="e-paie"></div>
-    <div class="e-viser"></div>
+    <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
     <div class="etats"></div>`;
   brancherLesCases(div, { passes: (mois, salarie) => api("contrats-passes", { mois, salarie }) });
@@ -252,6 +257,13 @@ function dessinerLaCarte(div) {
   const avance = div.querySelector(".e-avance");
   if (avance) avance.ontoggle = () => { div._avance = avance.open; };
   div.onchange = (ev) => caseChangee(div, ev.target);
+  // Un montant qui se vise (`se_vise` de sa paie, ou de sa ligne) ouvre la boîte qui le vise, sous lui.
+  div.onclick = (ev) => {
+    const b = ev.target.closest && ev.target.closest(".montant-vise");
+    if (!b || !div.contains(b)) return;
+    ev.preventDefault();
+    ouvrirLaVisee(div, b, b.dataset.viserLigne != null ? +b.dataset.viserLigne : null);
+  };
   div.querySelectorAll(".ajouter-ligne").forEach((b) => {
     b.onclick = () => {
       const bloc = b.closest(".case-lignes");
@@ -287,7 +299,6 @@ function dessinerLaCarte(div) {
       changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
     };
   });
-  dessinerLeVise(div);
   peindreLaPaie(div);
   peindreLesEtats(div);
   peindreImprevusDesCartes();
@@ -319,6 +330,8 @@ function caseChangee(div, x) {
  *  l'engagement » écrira, et l'aperçu les calcule avant. */
 async function changer(div, changements) {
   const mois = MOIS_AFFICHE;
+  // Ce que la boîte du montant visé disait d'où l'on part ne vaut plus.
+  fermerLaVisee(div);
   if (div._modif) {
     changements.forEach((ch) => {
       div._modif = div._modif.filter((x) => x.case !== ch.case).concat([ch]);
@@ -405,7 +418,7 @@ function poserLesChevrons(div) {
   });
 }
 
-/** SOUS LES LIGNES : ce que l'aperçu dit du contrat (`contrat_dit` : ses bornes et ses jours travaillés, les cases que
+/** AU-DESSUS DES MONTANTS : ce que l'aperçu dit du contrat (`contrat_dit` : ses bornes et ses jours travaillés, les cases que
  *  la carte rend sans les faire saisir, lues là seulement ; ce que le mois paye, son contrat, son bulletin), et, pour un mois sans paie, ce qu'il en dit
  *  (`contrat.sans_paie`). Une carte à compléter, ses bornes quand elle les sait. */
 function peindreLeContrat(div) {
@@ -418,11 +431,16 @@ function peindreLeContrat(div) {
     p.contrat.sans_paie ? ` · ${aideDe("sans_cachet")}` : ""}`;
 }
 
-/** Sous les cases : ce qui manque à l'engagement, ou son net, son brut et son coût, et
- *  ce qu'il en dit (`apercu`, la paie de son identité). */
+/** Sous les cases : ce que l'aperçu dit du contrat, puis ce qui manque à l'engagement, ou son net, son brut et son coût,
+ *  et ce qu'il en dit (`apercu`, la paie de son identité) ; la boîte du montant visé, si elle est ouverte. */
 function peindreLaPaie(div) {
   poserLesChevrons(div);
   peindreLeContrat(div);
+  peindreLesMontants(div);
+  poserLaVisee(div);
+}
+
+function peindreLesMontants(div) {
   const cible = div.querySelector(".e-paie");
   if (!cible) return;
   const p = div._paie;
@@ -433,11 +451,15 @@ function peindreLaPaie(div) {
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }
+  // Les montants que la paie dit se viser (`se_vise`) se cliquent ; le net payé, jamais : la route ne le vise pas.
+  const montant = (m, ancre) => (p.se_vise && div.dataset.engagement
+    ? `<button type="button" class="lien montant-vise" data-viser-montant="${ancre}"><b>${echapper(euros(m))}</b></button>`
+    : `<b>${echapper(euros(m))}</b>`);
   cible.innerHTML = `
-    <p class="e-net">Net <b>${echapper(euros(p.net_a_payer))}</b>
+    <p class="e-net">Net ${montant(p.net_a_payer, "net")}
       ${p.net_paye != null ? `<span class="e-cout">Net payé <b>${echapper(euros(p.net_paye))}</b></span>` : ""}
-      <span class="e-cout">Brut <b>${echapper(euros(p.brut))}</b></span>
-      <span class="e-cout">Coût employeur <b>${echapper(euros(p.cout_employeur))}</b></span></p>
+      <span class="e-cout">Brut ${montant(p.brut, "brut")}</span>
+      <span class="e-cout">Coût employeur ${montant(p.cout_employeur, "cout")}</span></p>
     ${p.avertissements.map((a) => `<div class="encart attention">${avisAvecLien(a)}</div>`).join("")}
     ${p.informations.map((a) => `<div class="encart info">${avisAvecLien(a)}</div>`).join("")}
     ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
@@ -469,60 +491,109 @@ function poserLesPaies(a) {
 /* ------------------------------------------------ viser un montant */
 
 /** Ce que la carte dit d'elle-même à la route du montant visé : le mois, les modifications pas encore écrites, son
- *  identité. Les autres champs de sa fiche se saisissent. */
-function contexteDuVise(div) {
-  return { mois: MOIS_AFFICHE, modifications: modificationsAuMoteur(), engagement: JSON.parse(div.dataset.engagement) };
+ *  identité, et la ligne visée (`null` : la carte). */
+function contexteDuVise(div, ligne) {
+  const c = { mois: MOIS_AFFICHE, modifications: modificationsAuMoteur(), engagement: JSON.parse(div.dataset.engagement) };
+  return ligne == null ? c : { ...c, ligne };
 }
 
-/** VISER UN MONTANT (`ajuster`) : une branche repliée, que sa fiche nomme (`geste`) ; ses cases sont les champs de sa
- *  fiche que la carte ne dit pas ; la route rend ce qui est atteint et les taux qu'il faudrait, que la carte écrit. La
- *  branche se montre dès que la carte a son identité : tant que sa paie ne se calcule pas, elle dit ce qui manque (la
- *  phrase du moteur) à la place de ses cases. */
-function dessinerLeVise(div) {
-  const cible = div.querySelector(".e-viser");
-  const f = CATALOGUE.ajuster;
-  const p = div._paie;
-  const manque = p ? p.a_completer : div._aCompleter;
-  if (!cible || !f || !div.dataset.engagement || (!p && !manque)) { if (cible) cible.innerHTML = ""; return; }
-  if (manque) {
-    cible.innerHTML = `<details class="e-viser-branche"><summary>${echapper(f.geste)}</summary>
-      <div class="branche"><p class="discret">${erreurEnClair(manque)}</p></div></details>`;
-    return;
-  }
-  const champs = f.charge.filter((c) => !(c.nom in contexteDuVise(div)));
-  // Une liste de la fiche s'ouvre sur sa première valeur, celle que la fiche range en tête (ce qui se vise : le net).
-  const premieres = Object.fromEntries(champs.filter((c) => c.choix && c.choix.length).map((c) => [c.nom, c.choix[0].code]));
-  const vise = div._vise || (div._vise = { ouvert: false, valeurs: premieres, phrase: null, erreur: false });
-  cible.innerHTML = `<details class="e-viser-branche"${vise.ouvert ? " open" : ""}><summary>${echapper(f.geste)}</summary>
-    <div class="branche">
-      ${casesDesChamps(champs, vise.valeurs, {})}
-      <p><button type="button" class="secondaire v-viser">${echapper(f.bouton)}</button></p>
-      ${vise.phrase ? `<p class="${vise.erreur ? "erreur" : "discret"}">${echapper(vise.phrase)}</p>` : ""}
-    </div></details>`;
-  const d = cible.querySelector("details");
-  d.ontoggle = () => { vise.ouvert = d.open; };
-  brancherLesCases(cible);
-  // Ses cases ne sont pas celles de la carte : leur changement n'écrit rien.
-  cible.onchange = (ev) => ev.stopPropagation();
-  cible.querySelector(".v-viser").onclick = () => viserLeMontant(div, champs);
+/** Le montant cliqué que la boîte suit : celui de la ligne `ligne`, ou celui du bas qu'on a cliqué (`ancre`). */
+function ancreDeLaVisee(div, v) {
+  return div.querySelector(v.ligne != null ? `.montant-vise[data-viser-ligne="${v.ligne}"]` : `.montant-vise[data-viser-montant="${v.ancre}"]`);
 }
 
-async function viserLeMontant(div, champs) {
-  const vise = div._vise;
-  vise.valeurs = lireLesChamps(div.querySelector(".e-viser"), champs);
+/** VISER UN MONTANT (`ajuster`) : un montant qui se vise, cliqué, ouvre sous lui une petite boîte. La route, appelée sans
+ *  montant, dit d'où l'on part (`depart` : ce qui s'offre à viser, le premier choisi d'avance, chacun son libellé et ce
+ *  qu'il fait). Un second clic sur le même montant la ferme. */
+async function ouvrirLaVisee(div, b, ligne) {
+  const ancre = b.dataset.viserMontant || null;
+  const v = div._visee;
+  if (v && v.ligne === ligne && v.ancre === ancre) { fermerLaVisee(div); return; }
   let r;
   try {
-    r = await aSonTour(() => api("ajuster", { ...contexteDuVise(div), ...vise.valeurs }));
+    r = await aSonTour(() => api("ajuster", contexteDuVise(div, ligne)));
   } catch (e) {
-    vise.phrase = e.message;
-    vise.erreur = true;
-    dessinerLeVise(div);
+    dire(e.message, "erreur");
     return;
   }
-  vise.phrase = r.phrase;
-  vise.erreur = false;
+  fermerLaVisee(div);
+  if (!r.depart.length) return;
+  div._visee = { ligne, ancre, depart: r.depart, cible: r.depart[0].cible, valeur: enEuros(r.depart[0].montant, 2), erreur: null };
+  poserLaVisee(div);
+}
+
+function fermerLaVisee(div) {
+  div._visee = null;
+  div.querySelectorAll(":scope > .boite-viser").forEach((x) => x.remove());
+}
+
+/** LA BOÎTE DU MONTANT VISÉ, en deux lignes et sans phrase : d'où l'on part (`depart` de la route), puis « Viser [ ] € de
+ *  [ ▾ ] [OK] » ; la case porte d'abord ce que fait le choix, et le reprend quand le choix change. Posée sous son montant,
+ *  elle reste ouverte quand la carte se repeint ; son montant parti, elle se ferme. */
+function poserLaVisee(div) {
+  const v = div._visee;
+  const ancre = v ? ancreDeLaVisee(div, v) : null;
+  if (!v || !ancre) { if (v) fermerLaVisee(div); return; }
+  let boite = div.querySelector(":scope > .boite-viser");
+  if (!boite) {
+    const f = CATALOGUE.ajuster;
+    boite = document.createElement("div");
+    boite.className = "boite-viser";
+    boite.innerHTML = `<p class="visee-depart">${v.depart.map((d) =>
+      `<span>${echapper(d.libelle)} <b>${echapper(euros(d.montant))}</b></span>`).join(" · ")}</p>
+      <p class="visee-cases">Viser
+        <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> € de
+        <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${
+          echapper(d.libelle)}</option>`).join("")}</select>
+        <button type="button" class="secondaire visee-ok">${echapper(f.bouton)}</button></p>
+      ${v.erreur ? `<p class="erreur">${echapper(v.erreur)}</p>` : ""}`;
+    // Ses cases ne sont pas celles de la carte : leur changement n'écrit rien, un clic dedans ne la ferme pas.
+    boite.onchange = (ev) => ev.stopPropagation();
+    boite.onclick = (ev) => ev.stopPropagation();
+    const montant = boite.querySelector(".visee-montant");
+    montant.oninput = () => { v.valeur = montant.value; };
+    boite.querySelector(".visee-cible").onchange = (ev) => {
+      ev.stopPropagation();
+      v.cible = ev.target.value;
+      v.valeur = enEuros(v.depart.find((d) => d.cible === v.cible).montant, 2);
+      montant.value = v.valeur;
+    };
+    montant.onkeydown = (ev) => { if (ev.key === "Enter") viserLeMontant(div); if (ev.key === "Escape") fermerLaVisee(div); };
+    boite.querySelector(".visee-ok").onclick = () => viserLeMontant(div);
+    div.appendChild(boite);
+  }
+  // Sous son montant, son bord droit sous le sien, sans sortir de la carte.
+  const a = ancre.getBoundingClientRect(), c = div.getBoundingClientRect();
+  boite.style.top = `${a.bottom - c.top + 4}px`;
+  boite.style.left = `${Math.max(0, Math.min(a.right - c.left - boite.offsetWidth, c.width - boite.offsetWidth))}px`;
+}
+
+/** Un clic hors de la boîte et de son montant la ferme. */
+document.addEventListener("click", (ev) => {
+  document.querySelectorAll("#engagements .engagement").forEach((div) => {
+    const dedans = ev.target.closest && div.contains(ev.target) && (ev.target.closest(".boite-viser") || ev.target.closest(".montant-vise"));
+    if (div._visee && !dedans) fermerLaVisee(div);
+  });
+});
+
+/** « OK » : la route trouve le taux qu'il faudrait (`trouve`), et la carte l'écrit comme si on le tapait. Un refus se dit
+ *  dans la boîte. */
+async function viserLeMontant(div) {
+  const v = div._visee;
+  if (!v) return;
+  let r;
+  try {
+    r = await aSonTour(() => api("ajuster", { ...contexteDuVise(div, v.ligne), cible: v.cible, montant: v.valeur }));
+  } catch (e) {
+    v.erreur = e.message;
+    div.querySelectorAll(":scope > .boite-viser").forEach((x) => x.remove());
+    poserLaVisee(div);
+    return;
+  }
+  fermerLaVisee(div);
+  dire(r.phrase);
   // Les taux trouvés s'écrivent sur leurs lignes (`rang`), et le salaire du mois s'il change : comme si on les tapait.
-  const e = r.engagements[0];
+  const e = r.trouve.engagements[0];
   const changements = [];
   if (e.lignes.length) {
     const cle = caseDesLignes(div).cle;
@@ -536,7 +607,6 @@ async function viserLeMontant(div, champs) {
   }
   if ("salaire_mensuel" in e) changements.push({ case: "salaire_mensuel", valeur: e.salaire_mensuel });
   if (changements.length) await changer(div, changements);
-  else dessinerLeVise(div);
 }
 
 /* ------------------------------------------------ l'état de l'engagement et ses gestes */
