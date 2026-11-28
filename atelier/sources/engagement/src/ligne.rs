@@ -363,8 +363,9 @@ pub struct Marques {
 }
 
 /// LE RANG D'UNE LIGNE parmi les lignes de sa carte, 0 pour la premiere : ce que la page lit pour la designer (une case
-/// d'une ligne de frais, une ligne payee pendant un imprevu). Il s'ecrit en nombre.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+/// d'une ligne de frais, une ligne payee pendant un imprevu, la ligne dont on vise le montant). Il s'ecrit et se lit en
+/// nombre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct RangDeLigne(usize);
 
@@ -372,6 +373,18 @@ impl RangDeLigne {
     /// Chaque ligne de la carte (ou ce qui se range comme elles), avec son rang.
     pub fn de_chacun<I: IntoIterator>(liste: I) -> impl Iterator<Item = (RangDeLigne, I::Item)> {
         liste.into_iter().enumerate().map(|(i, x)| (RangDeLigne(i), x))
+    }
+
+    /// Celle de ce rang, a changer.
+    pub fn dans_mut<T>(self, liste: &mut [T]) -> Option<&mut T> {
+        liste.get_mut(self.0)
+    }
+}
+
+impl std::fmt::Display for RangDeLigne {
+    /// Le rang dit a partir de un, comme on compte les lignes d'une carte.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(&(self.0 + 1), f)
     }
 }
 
