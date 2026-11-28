@@ -87,9 +87,11 @@ type Cle = (String, String);
 
 /// Le texte des articles `voulus` d'un entrepot de la DILA (`articles.jsonl.gz`), toutes leurs versions deposees. Une
 /// ligne de LEGI s'ecrit cle en tete et les lignes se rangent par cle (`atelier/src/releve/entrepot_dila.rs`) : seule
-/// sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Une ligne de KALI se lit entiere.
-fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, String> {
-    let mut lus: HashMap<Cle, String> = HashMap::new();
+/// sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Une ligne de KALI se lit entiere. Avec le texte,
+/// s'il est du XML : LEGI garde le XML de l'article (`xml`), KALI son texte deja sans balises (`contenu`), ou « < 10
+/// musiciens » n'ouvre aucune balise.
+fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)> {
+    let mut lus: HashMap<Cle, (String, bool)> = HashMap::new();
     let Some(derniere) = voulus.iter().max() else { return lus };
     let f = std::fs::File::open(chemin).unwrap();
     let mut lecteur = BufReader::with_capacity(1 << 16, flate2::read::MultiGzDecoder::new(f));
@@ -111,7 +113,13 @@ fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, String> {
         };
         if voulus.contains(&cle) {
             let v: Value = serde_json::from_str(&ligne).unwrap();
-            lus.entry(cle).or_default().push_str(v["xml"].as_str().or(v["contenu"].as_str()).unwrap_or(""));
+            let (texte, xml) = match (v["xml"].as_str(), v["contenu"].as_str()) {
+                (Some(x), _) => (x, true),
+                (None, Some(c)) => (c, false),
+                (None, None) => ("", false),
+            };
+            let lu = lus.entry(cle).or_insert_with(|| (String::new(), xml));
+            lu.0.push_str(texte);
         }
         ligne.clear();
     }
@@ -145,7 +153,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
             voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.clone()));
         }
     }
-    let mut entrepots: HashMap<PathBuf, HashMap<Cle, String>> = HashMap::new();
+    let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
     let mut textes: HashMap<PathBuf, String> = HashMap::new();
     let mut fautes = Vec::new();
     for (ou, f) in tous {
@@ -166,12 +174,13 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
             Some(code) => {
                 let article = s.article.clone().unwrap_or_default();
                 let lus = entrepots.entry(chemin.clone()).or_insert_with(|| articles(&chemin, &voulus[&chemin]));
-                let xml = lus.get(&(code.to_string(), article.clone())).map(String::as_str).unwrap_or("");
-                if xml.is_empty() {
-                    fautes.push(format!("{} : l'article {} {} n'est pas dans l'entrepot depose", ou, code, article));
-                    continue;
+                match lus.get(&(code.to_string(), article.clone())) {
+                    Some((texte, xml)) if !texte.is_empty() => normaliser(texte, *xml),
+                    _ => {
+                        fautes.push(format!("{} : l'article {} {} n'est pas dans l'entrepot depose", ou, code, article));
+                        continue;
+                    }
                 }
-                normaliser(xml, true)
             }
             // Une page HTML se lit sans ses balises (`1<sup>er</sup>`) ; un XML, avec (une fiche de parametrage cite ses
             // `<taux>`) ou sans (un article LEGI cite ses alineas d'un `<p>` a l'autre).
