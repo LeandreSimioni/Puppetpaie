@@ -375,16 +375,14 @@ impl RangDeLigne {
         liste.into_iter().enumerate().map(|(i, x)| (RangDeLigne(i), x))
     }
 
+    /// Celle de ce rang.
+    pub fn dans<T>(self, liste: &[T]) -> Option<&T> {
+        liste.get(self.0)
+    }
+
     /// Celle de ce rang, a changer.
     pub fn dans_mut<T>(self, liste: &mut [T]) -> Option<&mut T> {
         liste.get_mut(self.0)
-    }
-}
-
-impl std::fmt::Display for RangDeLigne {
-    /// Le rang dit a partir de un, comme on compte les lignes d'une carte.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        std::fmt::Display::fmt(&(self.0 + 1), f)
     }
 }
 
@@ -1442,6 +1440,14 @@ impl LignePaie {
     /// Le premier jour de la ligne (ses dates, puis son planning) ; `None` : elle n'en a pas.
     pub fn premier_jour(&self) -> Option<Jour> {
         self.dates().first().or(self.planning().first()).map(DateDeLigne::jour)
+    }
+
+    /// LE JOUR OU SA RUBRIQUE SE LIT, sur la carte du mois `mois` : son premier jour, sinon le dernier jour du mois.
+    pub fn jour_de_sa_rubrique(&self, mois: Mois) -> Jour {
+        match self.premier_jour() {
+            Some(j) => j,
+            None => mois.dernier_jour(),
+        }
     }
 
     /// Une ligne en pourcentage, sa base et son pourcentage positifs ; une autre passe.

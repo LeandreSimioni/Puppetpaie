@@ -15,6 +15,7 @@ use crate::saisie::{Carte, RangDansLeMois, VueDuMois};
 use droit::contexte::Contexte;
 use socle::echec::Echec;
 use socle::grandeurs::{Coefficient, Montant, MontantUnitaire};
+use socle::mois::Mois;
 
 /// CE QUI SE VISE : le brut ; le net a payer et le cout employeur, chacun avec ou sans les indemnites de frais (les
 /// lignes de frais hors assiette : repas et nuitees dans leur limite, defraiements, `HorsAssiette::Frais`). Le net a
@@ -70,6 +71,15 @@ pub fn offertes(ligne: Option<RangDeLigne>) -> &'static [Cible] {
     }
 }
 
+/// CE QUE LA VISEE ADMET : pour une ligne, ce qu'elle offre (`D_UNE_LIGNE`) ; pour la carte, toute cible, celles qu'elle
+/// n'offre pas (le net sans les indemnites, le cout indemnites comprises) comprises.
+fn admise(ligne: Option<RangDeLigne>, cible: Cible) -> bool {
+    match ligne {
+        None => true,
+        Some(_) => D_UNE_LIGNE.contains(&cible),
+    }
+}
+
 /// Les indemnites de frais de la paie `p` : ses lignes hors assiette qui remboursent un frais (`HorsAssiette::Frais`).
 fn frais_de(ctx: &Contexte, p: &Paie) -> R<Montant> {
     let mut total = Montant::ZERO;
@@ -108,36 +118,64 @@ fn refus(m: impl Into<String>) -> RefusVisee {
 
 const TOURS: usize = 12;
 
-/// La rubrique de la ligne ; une rubrique que le catalogue ne connait pas se refuse.
-fn rubrique_de(ctx: &Contexte, ligne: &LignePaie) -> R<droit::catalogue::Rubrique> {
-    droit::catalogue::rubrique(&ctx.racine, ligne.rubrique(), &ctx.lue_au).map_err(RefusVisee::Refus)
+/// La rubrique de la ligne, lue au jour ou la carte du mois `mois` la lit (`LignePaie::jour_de_sa_rubrique`) ; une
+/// rubrique que le catalogue ne connait pas se refuse.
+fn rubrique_de(ctx: &Contexte, ligne: &LignePaie, mois: Mois) -> socle::echec::R<droit::catalogue::Rubrique> {
+    droit::catalogue::rubrique(&ctx.racine, ligne.rubrique(), &ligne.jour_de_sa_rubrique(mois))
 }
 
 /// UNE LIGNE DE SALAIRE : son taux est une case (une ligne en unites, `LignePaie::taux_saisi`), et sa rubrique est un
 /// salaire, soumis a cotisations. Un defraiement, une prime, un acompte n'en sont pas : c'est un montant, pas un taux.
-pub fn de_salaire(ligne: &LignePaie, r: &droit::catalogue::Rubrique) -> bool {
+fn de_salaire(ligne: &LignePaie, r: &droit::catalogue::Rubrique) -> bool {
     ligne.taux_saisi().is_some() && r.nature == droit::catalogue::NatureDeRubrique::Salaire
 }
 
 /// Un SALAIRE qui a un taux se hausse ; un defraiement, une prime, un acompte, non.
-fn ligne_ajustable(ctx: &Contexte, ligne: &LignePaie) -> R<bool> {
-    Ok(de_salaire(ligne, &rubrique_de(ctx, ligne)?) && !ligne.taux().is_none_or(TauxDeLigne::est_nul))
+fn ligne_ajustable(ctx: &Contexte, ligne: &LignePaie, mois: Mois) -> socle::echec::R<bool> {
+    Ok(de_salaire(ligne, &rubrique_de(ctx, ligne, mois)?) && !ligne.taux().is_none_or(TauxDeLigne::est_nul))
+}
+
+/// LES LIGNES QUI SE VISENT SEULES, de la carte `e` du mois `mois` : ses lignes de salaire qui ont une quantite et un
+/// taux, celui que la carte dit ou, pour une carte au cachet, le tarif de la convention (`carte_au_tarif`, comme la visee
+/// le pose). L'apercu le dit de chaque ligne (`se_vise`), la visee d'une ligne refuse les autres : une seule regle.
+pub fn lignes_qui_se_visent(ctx: &Contexte, e: &Carte, mois: Mois) -> socle::echec::R<Vec<RangDeLigne>> {
+    let lignes = match crate::carte_au_tarif(ctx, e, mois)? {
+        Some(neuves) => neuves,
+        None => e.lignes().to_vec(),
+    };
+    let mut out = Vec::new();
+    for (k, l) in RangDeLigne::de_chacun(&lignes) {
+        let r = rubrique_de(ctx, l, mois)?;
+        if ligne_ajustable(ctx, l, mois)? && !l.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
+            out.push(k);
+        }
+    }
+    Ok(out)
 }
 
 /// UNE CARTE SE VISE quand la visee a de quoi faire varier : son salaire du mois, ou une ligne de salaire qui a une
-/// quantite (son taux peut etre vide : il en recoit un provisoire, `provisoires`).
-pub fn la_carte_se_vise(ctx: &Contexte, e: &Carte) -> socle::echec::R<bool> {
+/// quantite (son taux peut etre vide : il en recoit un provisoire, `provisoires`). `mois` : celui de la carte.
+pub fn la_carte_se_vise(ctx: &Contexte, e: &Carte, mois: Mois) -> socle::echec::R<bool> {
     if e.salaire_mensuel.is_some() {
         return Ok(true);
     }
     for l in e.lignes() {
-        let r = droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        let r = rubrique_de(ctx, l, mois)?;
         if de_salaire(l, &r) && !l.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
             return Ok(true);
         }
     }
     Ok(false)
 }
+
+/// LE NOM D'UNE LIGNE DANS UNE PHRASE : le libelle de sa rubrique (« la ligne Cachet »), lu au jour de la carte du mois
+/// `mois`. Le rang de la charge (0 pour la premiere) ne se dit jamais.
+pub fn nom_de_la_ligne(ctx: &Contexte, e: &Carte, k: RangDeLigne, mois: Mois) -> socle::echec::R<String> {
+    let l = k.dans(e.lignes()).ok_or_else(|| socle::echec::refus(SANS_CETTE_LIGNE))?;
+    Ok(rubrique_de(ctx, l, mois)?.libelle)
+}
+
+const SANS_CETTE_LIGNE: &str = "Cet engagement n'a pas cette ligne : rechargez le mois.";
 
 /// Une ligne dont le taux est une case vide.
 fn taux_vide(l: &LignePaie) -> bool {
@@ -151,23 +189,24 @@ fn engagement_de(data: &mut VueDuMois, i: RangDansLeMois) -> R<&mut Carte> {
 
 /// La ligne de rang `k` de l'engagement `e`.
 fn ligne_de(e: &mut Carte, k: RangDeLigne) -> R<&mut LignePaie> {
-    e.lignes.as_mut().and_then(|ls| k.dans_mut(ls)).ok_or_else(|| refus(format!("Cet engagement n'a pas de ligne {}.", k)))
+    e.lignes.as_mut().and_then(|ls| k.dans_mut(ls)).ok_or_else(|| refus(SANS_CETTE_LIGNE))
 }
 
 /// Une ligne de salaire SANS TAUX de l'engagement `i` recoit un taux provisoire de 1 EUR, quand rien d'autre n'y varie.
 fn provisoires(ctx: &Contexte, data: &mut VueDuMois, i: RangDansLeMois) -> R<()> {
+    let mois = data.mois;
     let e = engagement_de(data, i)?;
     let lignes = e.lignes().to_vec();
     let mut ajustable = false;
     for l in &lignes {
-        ajustable |= ligne_ajustable(ctx, l)?;
+        ajustable |= ligne_ajustable(ctx, l, mois).map_err(RefusVisee::Refus)?;
     }
     if e.salaire_mensuel.is_some() || ajustable {
         return Ok(());
     }
     let mut sans_taux: Vec<(usize, String)> = Vec::new();
     for (k, ligne) in lignes.iter().enumerate() {
-        let r = rubrique_de(ctx, ligne)?;
+        let r = rubrique_de(ctx, ligne, mois).map_err(RefusVisee::Refus)?;
         if de_salaire(ligne, &r) && ligne.taux().is_none_or(TauxDeLigne::est_nul) && !ligne.quantite(r.unite).is_none_or(QuantiteDeLigne::est_nul) {
             sans_taux.push((k, r.libelle));
         }
@@ -226,18 +265,23 @@ fn paies_de(ctx: &Contexte, d: &VueDuMois) -> R<Vec<Paie>> {
     Ok(crate::charger_donnees(ctx, d).map_err(RefusVisee::Calcul)?.paies)
 }
 
-/// Les paies de la saisie `data` ou la ligne `k` de l'engagement `i` a un taux nul : la carte sans cette ligne. Une ligne
-/// qui n'a pas de taux a faire varier se refuse.
+/// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;
+/// une autre se refuse, nommee.
+fn la_ligne_se_vise(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<()> {
+    let e = i.dans(&data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))?;
+    if lignes_qui_se_visent(ctx, e, data.mois).map_err(RefusVisee::Refus)?.contains(&k) {
+        return Ok(());
+    }
+    Err(refus(format!(
+        "La ligne {} ne se vise pas : seule une ligne de salaire qui a une quantité et un taux se vise. Un défraiement, une prime ou un acompte est un montant, pas un taux.",
+        nom_de_la_ligne(ctx, e, k, data.mois).map_err(RefusVisee::Refus)?
+    )))
+}
+
+/// Les paies de la saisie `data` ou la ligne `k` de l'engagement `i` a un taux nul : la carte sans cette ligne.
 fn sans_la_ligne(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<Vec<Paie>> {
     let mut d = data.clone();
-    let l = ligne_de(engagement_de(&mut d, i)?, k)?;
-    if !ligne_ajustable(ctx, l)? {
-        return Err(refus(format!(
-            "La ligne {} n'a pas de taux à faire varier : seule une ligne de salaire qui a un taux se vise. Un défraiement, une prime ou un acompte est un montant, pas un taux.",
-            k
-        )));
-    }
-    if let Some(case) = l.taux_saisi_mut() {
+    if let Some(case) = ligne_de(engagement_de(&mut d, i)?, k)?.taux_saisi_mut() {
         *case = Some(MontantUnitaire::ZERO);
     }
     paies_de(ctx, &d)
@@ -268,6 +312,9 @@ fn part(ctx: &Contexte, paies: &[Paie], sans: Option<&[Paie]>, i: RangDansLeMois
 /// D'OU L'ON PART : chacune des `cibles` de l'engagement `i` (`ligne` : `None`, la carte ; sinon ce que cette ligne y
 /// ajoute), telle que la saisie `data` la calcule aujourd'hui. Rien ne s'ecrit, aucun taux provisoire ne se pose.
 pub fn depart(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cibles: &[Cible]) -> R<Vec<Montant>> {
+    if let Some(k) = ligne {
+        la_ligne_se_vise(ctx, data, i, k)?;
+    }
     let data = preparee(ctx, data, i, false)?;
     let paies = paies_de(ctx, &data)?;
     let sans = match ligne {
@@ -283,8 +330,8 @@ fn mis_a_l_echelle(x: MontantUnitaire, facteur: Coefficient) -> MontantUnitaire 
 }
 
 /// Le taux de la ligne `l` multiplie par `facteur`, si elle se hausse (`ligne_ajustable`). Rend si elle a change.
-fn ligne_a_l_echelle(ctx: &Contexte, l: &mut LignePaie, facteur: Coefficient) -> R<bool> {
-    if !ligne_ajustable(ctx, l)? {
+fn ligne_a_l_echelle(ctx: &Contexte, l: &mut LignePaie, mois: Mois, facteur: Coefficient) -> R<bool> {
+    if !ligne_ajustable(ctx, l, mois).map_err(RefusVisee::Refus)? {
         return Ok(false);
     }
     // Une ligne ajustable dit son taux dans sa case (`taux_saisi`) : au centime, dans sa forme la plus courte
@@ -297,9 +344,9 @@ fn ligne_a_l_echelle(ctx: &Contexte, l: &mut LignePaie, facteur: Coefficient) ->
 
 /// L'engagement recopie, ses salaires multiplies -- et rien d'autre ; `ligne` : celle-la seule. Rend aussi s'il y avait
 /// quelque chose a multiplier.
-fn a_l_echelle(ctx: &Contexte, e: &mut Carte, ligne: Option<RangDeLigne>, facteur: Coefficient) -> R<bool> {
+fn a_l_echelle(ctx: &Contexte, e: &mut Carte, mois: Mois, ligne: Option<RangDeLigne>, facteur: Coefficient) -> R<bool> {
     if let Some(k) = ligne {
-        return ligne_a_l_echelle(ctx, ligne_de(e, k)?, facteur);
+        return ligne_a_l_echelle(ctx, ligne_de(e, k)?, mois, facteur);
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
@@ -307,7 +354,7 @@ fn a_l_echelle(ctx: &Contexte, e: &mut Carte, ligne: Option<RangDeLigne>, facteu
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {
-        touche |= ligne_a_l_echelle(ctx, l, facteur)?;
+        touche |= ligne_a_l_echelle(ctx, l, mois, facteur)?;
     }
     Ok(touche)
 }
@@ -317,6 +364,23 @@ fn a_l_echelle(ctx: &Contexte, e: &mut Carte, ligne: Option<RangDeLigne>, facteu
 /// le facteur se cherche par approches successives (au plus `TOURS` essais) et le MEILLEUR essai gagne, jamais le
 /// dernier : a egale distance, celui qui ne depasse pas.
 pub fn viser(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cible: Cible, vise: Montant) -> R<Visee> {
+    if !admise(ligne, cible) {
+        let mut offertes = Vec::new();
+        for c in self::offertes(ligne) {
+            offertes.push(format!("{} ({})", socle::liste::ListeFermee::libelle(c).map_err(RefusVisee::Refus)?, socle::liste::ListeFermee::code(c).map_err(RefusVisee::Refus)?));
+        }
+        return Err(refus(format!("Une ligne se vise par ce qu'elle ajoute à la carte : choisir {}.", offertes.join(" ou "))));
+    }
+    // Le nom de la ligne visee, pour les phrases ; une ligne qui ne se vise pas se refuse.
+    let nom = match ligne {
+        Some(k) => {
+            la_ligne_se_vise(ctx, data, i, k)?;
+            let e = i.dans(&data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))?;
+            Some(nom_de_la_ligne(ctx, e, k, data.mois).map_err(RefusVisee::Refus)?)
+        }
+        None => None,
+    };
+    let mois = data.mois;
     let data = preparee(ctx, data, i, ligne.is_none())?;
     let sans = match ligne {
         Some(k) => Some(sans_la_ligne(ctx, &data, i, k)?),
@@ -324,7 +388,7 @@ pub fn viser(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option<
     };
     let essai = |facteur: Coefficient| -> R<(VueDuMois, Vec<Paie>, Montant)> {
         let mut d = data.clone();
-        if !a_l_echelle(ctx, engagement_de(&mut d, i)?, ligne, facteur)? {
+        if !a_l_echelle(ctx, engagement_de(&mut d, i)?, mois, ligne, facteur)? {
             return Err(refus(
                 "Rien a ajuster : cet engagement ne porte aucune ligne de salaire avec une quantite. Un defraiement, une prime ou un \
                  acompte ne se recalcule pas depuis une enveloppe -- c'est un montant, pas un taux. Poser d'abord une ligne de paie \
@@ -338,8 +402,8 @@ pub fn viser(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option<
 
     let (_, _, depart) = essai(Coefficient::UN)?;
     if depart <= Montant::ZERO {
-        let quoi = match ligne {
-            Some(k) => format!("La ligne {} ajoute", k),
+        let quoi = match &nom {
+            Some(n) => format!("La ligne {} ajoute", n),
             None => "Cet engagement paie".to_string(),
         };
         return Err(refus(format!(

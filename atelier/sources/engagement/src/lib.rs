@@ -1396,14 +1396,21 @@ fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) -> R<Option
 #[cfg(feature = "ecran")]
 pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R<()> {
     for e in data.engagements.iter_mut() {
-        if e.nature_lue()?.mensuelle() {
-            continue;
-        }
-        if let Some(neuves) = lignes_au_tarif(ctx, e.lignes(), data.mois)? {
+        if let Some(neuves) = carte_au_tarif(ctx, e, data.mois)? {
             e.lignes = Some(neuves);
         }
     }
     Ok(())
+}
+
+/// Les lignes de la carte `e` du mois `mois` au tarif de la convention (`lignes_au_tarif`), quand elle est au cachet ;
+/// `None` : rien n'y change.
+#[cfg(feature = "ecran")]
+pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R<Option<Vec<LignePaie>>> {
+    if e.nature_lue()?.mensuelle() {
+        return Ok(None);
+    }
+    lignes_au_tarif(ctx, e.lignes(), mois)
 }
 
 
