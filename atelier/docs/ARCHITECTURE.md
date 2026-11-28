@@ -1521,7 +1521,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | période des paliers d'une grille de cachets (le mois, trois mois) | `PeriodeDesPaliers` | `droit/src/minima.rs` |
 | jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire (`autres_jauges`) | `JaugeDeLaGrille` | `droit/src/minima.rs` |
 | ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier de représentations dans le mois et ses règles sans montant, chacun avec son passage) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
-| le montant d'un minimum relevé : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes (sa seule place, lue par le relevé comme par les autres métiers) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition` | `droit/src/minima.rs` |
+| le montant d'un minimum relevé : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes (sa seule place, lue par le relevé comme par les autres métiers), moins l'abattement qu'un texte permet sur lui | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition` | `droit/src/minima.rs` |
+| ce que comptent les paliers d'un minimum relevé, pour un salarié dans le mois, toutes ses cartes comprises : ses représentations, et ses journées de répétition (les paliers d'un cachet de répétition) | `CompteDuMois` | `droit/src/minima.rs` |
 | ce que la convention de la compagnie relève pour un métier à un jour, et l'annexe de sa fiche Entreprise (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
@@ -2633,8 +2634,12 @@ datée, vérifiable**.
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. Les paliers comptent **les représentations du salarié dans le mois, toutes ses cartes comprises**
-  (`engagement::minima::representations_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET` ;
-  le cachet de répétition n'en est pas une). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
+  (`engagement::minima::compte_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET` ;
+  le cachet de répétition n'en est pas une) ; ceux d'un cachet de répétition, ses journées de répétition du mois (les
+  cachets de `droit::catalogue::CACHET_REPETITION`), que suivent les abattements du musicien de l'annexe 1 (art. 2.13 :
+  une reprise porte son `abattement`) : `droit::minima::CompteDuMois`. Sans compte (une carte sans salarié, un mois qui
+  ne se lit pas), l'aide dit le plus bas de tous les paliers. La convention est celle du contrat, la même pour l'aide et
+  l'avertissement (`engagement::minima::convention_du_contrat`). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
   l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce à quoi il correspond,
   puis « voir plus », qui déplie sur place chaque minimum et chaque règle, chacun avec l'adresse de la convention à son
   passage ; l'annexe de la fiche Entreprise vient seule, les autres se déplient (sans annexe dite, toutes). La forme ne

@@ -564,10 +564,10 @@ pub struct Contenu {
     /// Le plafond d'un salarie a temps partiel (`plafond_temps_partiel`), tel que le calcul l'a applique : ce que la DSN
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
-    /// LES REPRESENTATIONS DU SALARIE DANS LE MOIS, celles que comptent les paliers des minima
-    /// (`minima::representations_du_salarie`) : posees par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
+    /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations et ses journees de repetition, que comptent les paliers
+    /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
     /// avant.
-    pub representations_du_mois: Option<socle::grandeurs::Cachets>,
+    pub compte_du_mois: Option<droit::minima::CompteDuMois>,
 }
 
 impl Paie {
@@ -578,7 +578,7 @@ impl Paie {
         plafond_temps_partiel: PlafondTempsPartiel,
     ) -> Paie {
         Paie(Contenu {
-            representations_du_mois: None,
+            compte_du_mois: None,
             engagement, salarie, spectacle, brut, base_csg, plafond, plafond_urssaf, part_abattue_csg, smic, heures,
             lignes: Vec::new(), total_pat: Montant::ZERO, total_sal: Montant::ZERO, net_a_payer: Montant::ZERO, net_social: Montant::ZERO,
             net_imposable: Montant::ZERO, cout_employeur: Montant::ZERO, numero_bulletin: None,

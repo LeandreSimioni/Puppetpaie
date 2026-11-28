@@ -774,6 +774,7 @@ function bulleDeLaLigne(b, ouverte) {
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     ${b.aide ? `<div>${echapper(b.aide)}</div>` : ""}
     ${c ? `<div><b>${echapper(c.tete)}</b></div>
+    ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
     ${c.annexes.map(aideDeLAnnexe).join("")}
     ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
   </div>`;
