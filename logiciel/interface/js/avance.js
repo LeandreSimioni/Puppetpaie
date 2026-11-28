@@ -930,14 +930,6 @@ function marquerLesManquantes(bloc, champs, charge) {
   return champs.some(manque);
 }
 
-/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */
-function phrasesDe(r) {
-  const p = [];
-  if (r && r.phrase) p.push(r.phrase);
-  if (r && Array.isArray(r.phrases)) p.push(...r.phrases);
-  return p;
-}
-
 /** Dessine dans `cible` (porteuse de `data-auto`, le nom d'une place) les routes automatiques de cette place, chacune
  *  depuis sa fiche (`ecran`, `affichage: "auto"`, `bouton`, ses champs). Une place sans route automatique ne montre rien. */
 function dessinerAvance(cible) {
@@ -960,131 +952,10 @@ function dessinerAvance(cible) {
       const charge = lireLesChamps(bloc, f.charge);
       if (marquerLesManquantes(bloc, f.charge, charge)) return;
       try {
-        poserLaReponse(rendu, await api(f.nom, charge));
+        const r = await api(f.nom, charge);
+        rendu.innerHTML = phrasesDe(r).map((p) => `<p>${echapper(p)}</p>`).join("");
       } catch (e) {
         rendu.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
-      }
-    };
-  });
-}
-
-/** Ce qu'une route automatique rend, dans `rendu` : ses phrases ; et le texte d'une convention, quand elle en rend un
- *  (`convention` de la route `convention`). */
-function poserLaReponse(rendu, r) {
-  const convention = r && r.convention ? dessinerLaConvention(r.convention) : null;
-  rendu.innerHTML = phrasesDe(r).map((p) => `<p>${echapper(p)}</p>`).join("") + (convention ? convention.html : "");
-  if (convention) brancherLaConvention(rendu, r.convention, convention.charges);
-}
-
-/* ------------------------------------------------ le texte d'une convention */
-
-/** Un morceau de texte et ses styles, tels que la route les rend (chaque style, sa balise). */
-function morceauDeConvention(m) {
-  const balise = { gras: "strong", italique: "em", souligne: "u", exposant: "sup", gris: "span", petit: "small" };
-  return (m.styles || []).reduceRight((h, s) => {
-    const b = balise[s];
-    return b === "span" ? `<span class="gris">${h}</span>` : `<${b}>${h}</${b}>`;
-  }, echapper(m.texte));
-}
-
-/** Les lignes d'un alinéa, un saut de ligne entre chacune. */
-function lignesDeConvention(a) {
-  return a.lignes.map((l) => l.map(morceauDeConvention).join("")).join("<br>");
-}
-
-/** La classe d'un alignement, tel que la route le rend. */
-const classeDAlignement = (a, prefixe = "al") => (a ? ` ${prefixe}-${a}` : "");
-
-/** Les blocs d'un article, chacun marqué de son endroit (`data-endroit` : ses rangs, joints d'un point), comme la route
- *  compte les endroits qu'elle surligne. */
-function blocsDeConvention(blocs, chemin) {
-  return blocs.map((b, k) => {
-    const ici = [...chemin, k];
-    const e = `data-endroit="${ici.join(".")}"`;
-    if (b.paragraphe) return `<p ${e} class="c-alinea${classeDAlignement(b.paragraphe.alignement)}">${lignesDeConvention(b.paragraphe)}</p>`;
-    if (b.texte) return `<div ${e} class="c-alinea${classeDAlignement(b.texte.alignement)}">${lignesDeConvention(b.texte)}</div>`;
-    if (b.division) return `<div ${e} class="c-division${classeDAlignement(b.division.alignement)}">${blocsDeConvention(b.division.blocs, ici)}</div>`;
-    const t = b.tableau;
-    const rangee = (r, i) => `<tr data-endroit="${[...ici, i].join(".")}" class="${classeDAlignement(r.alignement).trim()}">${r.cases.map((c, j) => {
-      const entete = !!c.entete, x = c.entete || c.donnee, la = [...ici, i, j];
-      const etendue = `${x.colonnes ? ` colspan="${x.colonnes}"` : ""}${x.rangees ? ` rowspan="${x.rangees}"` : ""}`;
-      const classe = `${classeDAlignement(x.alignement).trim()}${classeDAlignement(x.alignement_vertical, "va")}`;
-      return `<${entete ? "th" : "td"} data-endroit="${la.join(".")}"${etendue} class="${classe}">${blocsDeConvention(x.blocs, la)}</${entete ? "th" : "td"}>`;
-    }).join("")}</tr>`;
-    const n = (t.entete || []).length;
-    return `<div ${e} class="c-cadre"><table class="c-tableau">${n ? `<thead>${t.entete.map(rangee).join("")}</thead>` : ""}`
-      + `<tbody>${t.rangees.map((r, i) => rangee(r, n + i)).join("")}</tbody></table></div>`;
-  }).join("");
-}
-
-/** Les éléments du plan : chaque section dépliable, ouverte quand elle porte l'article ouvert ; chaque article, un lien
- *  qui porte le rang de sa charge dans `charges`. */
-function planDeConvention(elements, charges) {
-  return elements.map((x) => {
-    if (x.section) {
-      return `<details class="c-section"${x.section.ouvert ? " open" : ""}><summary>${echapper(x.section.titre)}</summary>`
-        + `${planDeConvention(x.section.contenu, charges)}</details>`;
-    }
-    charges.push(x.article.charge);
-    return `<button class="lien c-article${x.article.ouvert === "ici" ? " ici" : ""}" data-ouvrir="${charges.length - 1}">${echapper(x.article.libelle)}</button>`;
-  }).join("");
-}
-
-/** LE TEXTE D'UNE CONVENTION, tel que la route le rend : le plan à gauche, l'article ouvert au centre, et ses liens ; rend
- *  son HTML et les charges de ses liens. La page ne cherche rien : les endroits à surligner et les cases d'un nombre
- *  sont ceux que la route nomme. */
-function dessinerLaConvention(c) {
-  const charges = [];
-  const plan = c.plan.map((r) => `<div class="c-rubrique"><b>${echapper(r.titre)}</b>${r.textes.map((t) =>
-    `<details class="c-texte"${t.ouvert ? " open" : ""}><summary>${echapper(t.titre)}${t.dit ? `<small>${echapper(t.dit)}</small>` : ""}</summary>`
-    + `${planDeConvention(t.contenu, charges)}</details>`).join("")}</div>`).join("");
-  const a = c.article;
-  const lien = (l) => {
-    if (!l) return "<span></span>";
-    charges.push(l.charge);
-    return `<button class="lien" data-ouvrir="${charges.length - 1}">${echapper(l.libelle)}</button>`;
-  };
-  const precedent = lien(a.precedent), suivant = lien(a.suivant);
-  const html = `<div class="convention">
-    <nav class="c-plan"><p class="c-titre">${echapper(c.titre)}</p>${plan}</nav>
-    <article class="c-lecture">
-      <header class="c-entete">
-        <p class="c-d-ou">${echapper(a.texte)}</p>
-        <h3>${echapper(a.titre)}</h3>
-        ${a.chemin ? `<p class="c-chemin">${a.chemin.map(echapper).join(" › ")}</p>` : ""}
-        <p class="c-etat">${echapper(a.etat)}</p>
-      </header>
-      <div class="c-corps">${blocsDeConvention(a.blocs, [])}</div>
-      ${a.nota ? `<aside class="c-nota">${blocsDeConvention(a.nota, ["nota"])}</aside>` : ""}
-      <footer class="c-liens">${precedent}<a href="${echapper(a.legifrance.adresse)}" target="_blank" rel="noopener">${echapper(a.legifrance.libelle)}</a>${suivant}</footer>
-      <p class="c-source">${echapper(c.source)}</p>
-    </article>
-  </div>`;
-  return { html, charges };
-}
-
-/** Les liens du texte d'une convention : chacun rappelle la route avec sa charge, et la réponse se pose à la place. Les
- *  endroits que la route nomme se marquent : le passage surligné (la page s'ouvre dessus), les cases d'un nombre. */
-function brancherLaConvention(rendu, c, charges) {
-  const corps = rendu.querySelector(".c-corps");
-  const marquer = (endroits, classe) => (endroits || []).forEach((e) => {
-    const x = corps.querySelector(`[data-endroit="${e.join(".")}"]`);
-    if (x) x.classList.add(classe);
-  });
-  marquer(c.article.nombres, "nombre");
-  marquer(c.article.surligne, "surligne");
-  const ici = rendu.querySelector(".c-article.ici");
-  if (ici) ici.scrollIntoView({ block: "nearest" });
-  const premier = corps.querySelector(".surligne");
-  if (premier) premier.scrollIntoView({ block: "center" });
-  rendu.querySelectorAll("[data-ouvrir]").forEach((b) => {
-    b.onclick = async () => {
-      try {
-        poserLaReponse(rendu, await api(c.route, charges[+b.dataset.ouvrir]));
-        const haut = rendu.querySelector(".c-lecture");
-        if (haut && !rendu.querySelector(".c-corps .surligne")) haut.scrollIntoView({ block: "start" });
-      } catch (e) {
-        rendu.insertAdjacentHTML("afterbegin", `<div class="encart erreur">${echapper(e.message)}</div>`);
       }
     };
   });

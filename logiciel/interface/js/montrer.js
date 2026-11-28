@@ -1,7 +1,8 @@
-/* CE QUE LES DEUX PAGES MONTRENT PAREIL : la page d'une compagnie (`index.html`) et l'accueil des compagnies
- * (`accueil.html`, servi par le moteur). Avant `js/avance.js`, qui en dessine les écrans que les routes rendent
- * (`poserLEcranRendu`) : l'échappement, le bouton d'un acte en cours, la pastille d'un état, l'encart. Rien ici ne
- * décide : chaque couleur et chaque mot vient de la route. */
+/* CE QUE LES PAGES MONTRENT PAREIL : la page d'une compagnie (`index.html`), l'accueil des compagnies
+ * (`accueil.html`, servi par le moteur) et la page de la convention (`convention.html`). Avant `js/avance.js`, qui en
+ * dessine les écrans que les routes rendent (`poserLEcranRendu`), et `js/convention.js` : l'échappement, le bouton d'un
+ * acte en cours, la pastille d'un état, l'encart, les phrases d'une réponse. Rien ici ne décide : chaque couleur et
+ * chaque mot vient de la route. */
 "use strict";
 
 /* Une valeur absente ne s'échappe pas : elle lève (`toString` d'un absent), et le filet la voit. Ce qui peut manquer se
@@ -40,3 +41,11 @@ const ENCART_DE_COULEUR = { vert: "bien", orange: "attention", rouge: "erreur", 
 const encart = (e) => e && (e.titre || e.phrase)
   ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? echapper(e.phrase) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
+
+/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */
+function phrasesDe(r) {
+  const p = [];
+  if (r && r.phrase) p.push(r.phrase);
+  if (r && Array.isArray(r.phrases)) p.push(...r.phrases);
+  return p;
+}

@@ -11,7 +11,7 @@ use socle::date::Jour;
 use socle::echec::{Classe, R};
 use socle::forme::TexteDit;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
+use crate::catalogue::{Acte, Ecran, Fiche, Refus, Route, FORME};
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
@@ -25,7 +25,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour) et la charge qui l'ouvre), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier de la convention que la phrase dit illisible" },
@@ -33,8 +33,23 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 90,
-    ecran: Ecran::Auto(Place::Fiches, Affiche::new("Lire la convention")),
+    // UNE PAGE A ELLE, ouverte a cote du logiciel par son adresse (`adresse`) : aucune place ne l'appelle.
+    ecran: Ecran::Lecture,
 }];
+
+/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE (`moteur::interface`, la page `convention.html`) : la convention,
+/// l'article et le passage de la charge de la route, chacun sous sa cle. La meme dans la fenetre du poste et dans un
+/// navigateur ; la fenetre en refait la charge, que la route lit comme toute charge.
+pub fn adresse(idcc: &Idcc, article: Option<&IdDila>, passage: Option<&TexteDit>) -> String {
+    let mut a = format!("/convention?idcc={}", socle::html::pourcent(&idcc.to_string(), ""));
+    if let Some(x) = article {
+        a += &format!("&article={}", socle::html::pourcent(&x.to_string(), ""));
+    }
+    if let Some(p) = passage {
+        a += &format!("&passage={}", socle::html::pourcent(&p.to_string(), ""));
+    }
+    a
+}
 
 charge! {
     /// La charge : la convention, et, s'il le faut, l'article a ouvrir et le passage a surligner.
@@ -80,11 +95,12 @@ struct VersLArticle {
     article: IdDila,
 }
 
-/// Un lien vers un article : ce qu'il montre, et la charge qui l'ouvre.
+/// Un lien vers un article : ce qu'il montre, la charge qui l'ouvre, et l'adresse de la page qui le montre (`adresse`).
 #[derive(Debug, Serialize)]
 struct LienDArticle {
     libelle: String,
     charge: VersLArticle,
+    adresse: String,
 }
 
 /// OU L'ON EST DANS LE PLAN : l'article ouvert (`ici`), ou ce qui le porte (`autour` : son texte, ses sections).
@@ -134,6 +150,7 @@ struct ArticleDuPlan {
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvert: Option<Ouvert>,
     charge: VersLArticle,
+    adresse: String,
 }
 
 /// Un lien hors du logiciel : ce qu'il montre, et son adresse.
@@ -237,6 +254,10 @@ impl Montrer<'_> {
         VersLArticle { idcc: self.texte.idcc.clone(), article: id.clone() }
     }
 
+    fn adresse_de(&self, id: &IdDila) -> String {
+        adresse(&self.texte.idcc, Some(id), None)
+    }
+
     fn autour(&self, oui: bool) -> Option<Ouvert> {
         if oui {
             Some(Ouvert::Autour)
@@ -262,6 +283,7 @@ impl Montrer<'_> {
                             libelle: libelle(a),
                             ouvert: if id == self.ouvert { Some(Ouvert::Ici) } else { None },
                             charge: self.vers(id),
+                            adresse: self.adresse_de(id),
                         }));
                     }
                 }
@@ -324,7 +346,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     };
     let montrer = Montrer { texte: &texte, ouvert: &a.id };
     let voisin = |i: Option<usize>, mot: &str| {
-        i.and_then(|i| texte.articles.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.id) })
+        i.and_then(|i| texte.articles.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.id), adresse: montrer.adresse_de(&v.id) })
     };
     let du_texte = texte.plan.iter().flat_map(|r| r.textes.iter()).find(|t| t.id == a.texte);
     let titre = match &a.titre {

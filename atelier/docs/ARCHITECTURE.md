@@ -2362,10 +2362,16 @@ texte long, et le geste qui les enregistre ; un geste qui redessine l'écran qui
 `quitter` de `brancherLesGestes`). La boîte d'un geste ne l'est
 pas : elle a son « Annuler ». Fermer la fenêtre par son bouton, revenir aux compagnies et redémarrer pour la mise à
 jour y passent aussi (`avantDeQuitter`, `js/demarrage.js`) ; une fenêtre que le système ferme n'arrive pas à la page.
-**Le texte d'une convention se lit dans le logiciel** (route `convention`, sous « Avancé » des fiches) : la route rend le
-plan, l'article ouvert en blocs tels que la DILA les livre (`droit::texte_de_convention::Bloc`), ses liens (chacun sa
-charge), les endroits du passage qu'elle surligne et les cases qui ne portent qu'un nombre ; le dessinateur
-(`dessinerLaConvention`, `js/avance.js`) les pose et marque les endroits qu'elle nomme, sans rien chercher.
+**Le texte d'une convention se lit dans le logiciel, à côté de lui** (route `convention`, une lecture qu'aucune place
+n'appelle : `Ecran::Lecture`) : la route rend le plan, l'article ouvert en blocs tels que la DILA les livre
+(`droit::texte_de_convention::Bloc`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
+qu'elle surligne et les cases qui ne portent qu'un nombre. **Un endroit de la convention a une seule adresse**,
+`/convention?idcc=…&article=…&passage=…` (`routes::convention::adresse`), la même dans la fenêtre du poste et dans un
+navigateur : la fenêtre en refait la charge, joue la route et pose sa réponse dans sa page (`convention.html`), que
+`js/convention.js` dessine en marquant les endroits qu'elle nomme, sans rien chercher ni appeler aucune route. Un lien
+qui l'ouvre dans un nouvel onglet (`target="_blank"`) ouvre, dans la fenêtre Tauri, une seconde fenêtre du logiciel,
+« Convention », qu'on ferme ou garde à côté ; la fermer ne ferme pas le logiciel, fermer le logiciel la ferme
+(`fenetre/src/main.rs`).
 
 ## L'engagement : un objet, ses paies validées dans le fichier de leur mois
 
