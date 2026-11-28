@@ -95,11 +95,11 @@ function placesDesCases(div) {
   return places;
 }
 
-/** CE QUE « AVANCÉ » CACHE, dit sur son repli : les libellés de ses cases, tels que la route les rend, joints
- *  (« Période d'essai, clauses particulières, payé le ») ; un libellé qui suit le premier perd sa capitale, sauf un sigle. */
-function ceQueCacheAvance(cases) {
-  const suite = (t) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
-  return cases.map((d, i) => (i ? suite(d.libelle) : d.libelle)).join(", ");
+/** CE QUE « AVANCÉ » CACHE, dit sur son repli tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
+ *  celui de sa nature). */
+function titreDeLAvance(div) {
+  const r = rendueDe(div);
+  return r ? r.avance : natureDe(div._carte.nature).carte.avance;
 }
 
 /** Ce que la carte pré-remplit (`prerempli` de sa carte rendue ; avant tout aperçu, celui d'une carte neuve,
@@ -242,7 +242,7 @@ function dessinerLaCarte(div) {
       <h3>${echapper(rupture.porte)}</h3>
       <p class="discret">${echapper(ETAT.aides[rupture.signalee ? "fin_signalee" : "fin_derogatoire"])}</p>
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
-    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(ceQueCacheAvance(places.avance))}</summary>
+    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
       <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
@@ -257,7 +257,7 @@ function dessinerLaCarte(div) {
   const avance = div.querySelector(".e-avance");
   if (avance) avance.ontoggle = () => { div._avance = avance.open; };
   div.onchange = (ev) => caseChangee(div, ev.target);
-  // Un montant qui se vise (`se_vise` de sa paie, ou de sa ligne) ouvre la boîte qui le vise, sous lui.
+  // Un montant qui se vise (`se_visent` de sa paie, `se_vise` de sa ligne) ouvre la boîte qui le vise, sous lui.
   div.onclick = (ev) => {
     const b = ev.target.closest && ev.target.closest(".montant-vise");
     if (!b || !div.contains(b)) return;
@@ -451,15 +451,15 @@ function peindreLesMontants(div) {
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }
-  // Les montants que la paie dit se viser (`se_vise`) se cliquent ; le net payé, jamais : la route ne le vise pas.
-  const montant = (m, ancre) => (p.se_vise && div.dataset.engagement
-    ? `<button type="button" class="lien montant-vise" data-viser-montant="${ancre}"><b>${echapper(euros(m))}</b></button>`
-    : `<b>${echapper(euros(m))}</b>`);
+  // Un montant que la paie dit se viser (`se_visent`, sous son nom) se clique, et porte sa cible.
+  const montant = (cle) => (p.se_visent[cle] && div.dataset.engagement
+    ? `<button type="button" class="lien montant-vise" data-viser-montant="${cle}" data-viser-cible="${echapper(p.se_visent[cle])}"><b>${echapper(euros(p[cle]))}</b></button>`
+    : `<b>${echapper(euros(p[cle]))}</b>`);
   cible.innerHTML = `
-    <p class="e-net">Net ${montant(p.net_a_payer, "net")}
+    <p class="e-net">Net ${montant("net_a_payer")}
       ${p.net_paye != null ? `<span class="e-cout">Net payé <b>${echapper(euros(p.net_paye))}</b></span>` : ""}
-      <span class="e-cout">Brut ${montant(p.brut, "brut")}</span>
-      <span class="e-cout">Coût employeur ${montant(p.cout_employeur, "cout")}</span></p>
+      <span class="e-cout">Brut ${montant("brut")}</span>
+      <span class="e-cout">Coût employeur ${montant("cout_employeur")}</span></p>
     ${p.avertissements.map((a) => `<div class="encart attention">${avisAvecLien(a)}</div>`).join("")}
     ${p.informations.map((a) => `<div class="encart info">${avisAvecLien(a)}</div>`).join("")}
     ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
@@ -497,14 +497,16 @@ function contexteDuVise(div, ligne) {
   return ligne == null ? c : { ...c, ligne };
 }
 
-/** Le montant cliqué que la boîte suit : celui de la ligne `ligne`, ou celui du bas qu'on a cliqué (`ancre`). */
+/** Le montant cliqué que la boîte suit : celui de la ligne `ligne`, ou celui du bas qu'on a cliqué (`ancre` : son nom dans
+ *  la paie). */
 function ancreDeLaVisee(div, v) {
   return div.querySelector(v.ligne != null ? `.montant-vise[data-viser-ligne="${v.ligne}"]` : `.montant-vise[data-viser-montant="${v.ancre}"]`);
 }
 
-/** VISER UN MONTANT (`ajuster`) : un montant qui se vise, cliqué, ouvre sous lui une petite boîte. La route, appelée sans
- *  montant, dit d'où l'on part (`depart` : ce qui s'offre à viser, le premier choisi d'avance, chacun son libellé et ce
- *  qu'il fait). Un second clic sur le même montant la ferme. */
+/** VISER UN MONTANT (`ajuster`) : un montant qui se vise, cliqué, ouvre sous lui une petite boîte, choisie sur la cible
+ *  que la route lui donne (`data-viser-cible` : `se_visent` de la paie, `se_vise` de la ligne). La route, appelée sans
+ *  montant, dit d'où l'on part (sa phrase, et `depart` : ce qui s'offre à viser, chacun son libellé et ce qu'il fait ;
+ *  elle offre toujours au moins un montant). Un second clic sur le même montant la ferme. */
 async function ouvrirLaVisee(div, b, ligne) {
   const ancre = b.dataset.viserMontant || null;
   const v = div._visee;
@@ -517,8 +519,9 @@ async function ouvrirLaVisee(div, b, ligne) {
     return;
   }
   fermerLaVisee(div);
-  if (!r.depart.length) return;
-  div._visee = { ligne, ancre, depart: r.depart, cible: r.depart[0].cible, valeur: enEuros(r.depart[0].montant, 2), erreur: null };
+  const cible = b.dataset.viserCible;
+  const choisi = r.depart.find((d) => d.cible === cible);
+  div._visee = { ligne, ancre, phrase: r.phrase, depart: r.depart, cible, valeur: enEuros(choisi.montant, 2), erreur: null };
   poserLaVisee(div);
 }
 
@@ -527,7 +530,7 @@ function fermerLaVisee(div) {
   div.querySelectorAll(":scope > .boite-viser").forEach((x) => x.remove());
 }
 
-/** LA BOÎTE DU MONTANT VISÉ, en deux lignes et sans phrase : d'où l'on part (`depart` de la route), puis « Viser [ ] € de
+/** LA BOÎTE DU MONTANT VISÉ, en deux lignes : d'où l'on part (la phrase de la route), puis « Viser [ ] € de
  *  [ ▾ ] [OK] » ; la case porte d'abord ce que fait le choix, et le reprend quand le choix change. Posée sous son montant,
  *  elle reste ouverte quand la carte se repeint ; son montant parti, elle se ferme. */
 function poserLaVisee(div) {
@@ -539,8 +542,7 @@ function poserLaVisee(div) {
     const f = CATALOGUE.ajuster;
     boite = document.createElement("div");
     boite.className = "boite-viser";
-    boite.innerHTML = `<p class="visee-depart">${v.depart.map((d) =>
-      `<span>${echapper(d.libelle)} <b>${echapper(euros(d.montant))}</b></span>`).join(" · ")}</p>
+    boite.innerHTML = `<p class="visee-depart">${echapper(v.phrase)}</p>
       <p class="visee-cases">Viser
         <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> € de
         <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${

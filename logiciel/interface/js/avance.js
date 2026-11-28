@@ -702,10 +702,11 @@ function lignesDePaie(lignes, choixDe, o) {
     const cellule = (col) => {
       const siennes = cles.filter((c) => col.cles.includes(c.cle));
       if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
-        // Un montant que la route dit se viser (`se_vise`) se clique : la carte ouvre sous lui la boîte qui le vise.
+        // Un montant que la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le
+        // vise, sur cette cible.
         const montant = echapper(euros(rendue.montant));
         return rendue.se_vise
-          ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}">${montant}</button></span>`
+          ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
           : `<span class="colonne montant-rendu">${montant}</span>`;
       }
       if (!siennes.length) return `<span class="colonne vide"></span>`;

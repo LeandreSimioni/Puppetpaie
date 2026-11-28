@@ -366,8 +366,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   padding: 8px 10px; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); max-width: 100%; }
 .boite-viser p { margin: 0; }
 .boite-viser .visee-depart { color: var(--discret); margin-bottom: 6px; }
-.boite-viser .visee-depart::first-letter { text-transform: uppercase; }
-.boite-viser .visee-depart b { color: var(--texte); }
 .boite-viser .visee-cases { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .boite-viser .visee-montant { width: 6rem; }
 .boite-viser .erreur { margin-top: 6px; }
