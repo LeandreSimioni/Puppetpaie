@@ -678,11 +678,6 @@ impl QuantiteDeLigne {
         chaque_quantite!(self, q => socle::texte::au_pluriel(q))
     }
 
-    /// Est-elle un nombre entier (`socle::grandeurs::entiere`) ?
-    pub fn entiere(self) -> bool {
-        chaque_quantite!(self, q => socle::grandeurs::entiere(q).is_some())
-    }
-
     /// Est-elle nulle ?
     pub fn est_nul(self) -> bool {
         chaque_quantite!(self, q => q.est_nul())
@@ -931,16 +926,6 @@ impl PaiementDeLigne {
         }
     }
 
-    /// DEUX PAIEMENTS D'UNE MEME RUBRIQUE AJOUTES (`calcul::en_bref`) : leurs quantites, ou leurs bases, au taux du
-    /// premier ; `None` : deux grandeurs, qui ne s'ajoutent pas.
-    pub fn plus(self, o: PaiementDeLigne) -> Option<PaiementDeLigne> {
-        match (self.quantite_ou_base(), o.quantite_ou_base(), self) {
-            (Ok(a), Ok(b), _) => a.plus(b).and_then(|q| self.avec_quantite(q)),
-            (Err(a), Err(b), PaiementDeLigne::Base(_, c)) => Some(PaiementDeLigne::Base(a + b, c)),
-            _ => None,
-        }
-    }
-
     /// Sa quantite, ou la base en euros d'une ligne en pourcentage, qui n'a pas de quantite.
     pub(crate) fn quantite_ou_base(self) -> Result<QuantiteDeLigne, Montant> {
         Ok(match self {
@@ -976,23 +961,6 @@ impl PaiementDeLigne {
             Ok(q) => q.dit(),
             Err(b) => socle::texte::euros(b),
         }
-    }
-
-    /// LE MEME PAIEMENT, SA QUANTITE DEVENUE `q` (deux lignes d'une meme rubrique additionnees, `calcul::en_bref`) ;
-    /// `None` : `q` n'est pas de sa grandeur.
-    pub fn avec_quantite(self, q: QuantiteDeLigne) -> Option<PaiementDeLigne> {
-        use PaiementDeLigne as P;
-        use QuantiteDeLigne as Q;
-        Some(match (self, q) {
-            (P::Heures(_, u), Q::Heures(q)) => P::Heures(q, u),
-            (P::Cachets(_, u), Q::Cachets(q)) => P::Cachets(q, u),
-            (P::Jours(_, u), Q::Jours(q)) => P::Jours(q, u),
-            (P::Services(_, u), Q::Services(q)) => P::Services(q, u),
-            (P::Semaines(_, u), Q::Semaines(q)) => P::Semaines(q, u),
-            (P::PartDuMois(_, u), Q::PartDuMois(q)) => P::PartDuMois(q, u),
-            (P::Unites(_, u), Q::Unites(q)) => P::Unites(q, u),
-            _ => return None,
-        })
     }
 
     /// Son taux.
