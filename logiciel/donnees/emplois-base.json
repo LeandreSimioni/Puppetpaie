@@ -420,9 +420,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "variete.chanteur_soliste.petites_salles"
-    },
     "2642": "varietes"
    },
    "emploi": "ARTISTE DE VARIETES",
