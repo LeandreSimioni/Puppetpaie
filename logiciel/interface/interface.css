@@ -366,8 +366,11 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   padding: 8px 10px; font-size: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); max-width: 100%; }
 .boite-viser p { margin: 0; }
 .boite-viser .visee-depart { color: var(--discret); margin-bottom: 6px; }
-.boite-viser .visee-cases { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.boite-viser .visee-montant { width: 6rem; }
+.boite-viser .visee-cases { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; white-space: nowrap; margin: 0; }
+.boite-viser .visee-cases > * { margin: 0; }
+.boite-viser .visee-montant { width: 6rem !important; flex: none; }
+.boite-viser .visee-cible { width: auto !important; flex: none; }
+.boite-viser .visee-ok { flex: none; padding: 3px 10px; }
 .boite-viser .erreur { margin-top: 6px; }
 .e-paie .e-net { margin: 4px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .e-paie .e-cout { color: var(--discret); }

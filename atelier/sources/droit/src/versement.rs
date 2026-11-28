@@ -20,7 +20,7 @@
 //! `atelier/reference/sources/code-du-travail/xml/L3242-1.xml`) : aucun texte de la loi ne fixe leur jour de paie. Ce que
 //! L. 3242-3 (deux paies par mois aux non-mensualises) dit d'eux, aucun texte depose ne le tranche : le moteur ne
 //! l'applique pas. Un jour fixe dans le mois pour eux n'est pas refuse : la configuration demande seulement de le
-//! confirmer (`a_confirmer_pour_les_intermittents`) ; la case « Payé le » d'une carte ne demande rien.
+//! confirmer (`a_confirmer_pour_les_intermittents`) ; la case « Date de paiement » d'une carte ne demande rien.
 //!
 //! Ce que les textes refusent (`refus`) :
 //! - un versement apres le dernier jour du mois qui suit le mois principal declare (CCH-13 de S21.G00.50.001) ;
@@ -219,7 +219,7 @@ pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
 /// Le refus d'un versement le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` : la fin du contrat a duree
 /// determinee d'un artiste de cirque en convention 1285, quand elle tombe dans ce mois. `None` : les textes l'admettent.
 pub fn refus(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<String>> {
-    let corriger = "Choisir un jour plus tôt : sur la carte (« Payé le »), ou dans la configuration (« Jour du versement \
+    let corriger = "Choisir un jour plus tôt : sur la carte (« Date de paiement »), ou dans la configuration (« Jour du versement \
                     des permanents » ou « des intermittents »).";
     let limite = au_plus_tard_en_dsn(mois);
     if *verse > limite {

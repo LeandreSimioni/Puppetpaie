@@ -1250,7 +1250,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Lignes => "Lignes de paie",
         Champ::CongesPris => "Congés pris",
         Champ::Primes => "Primes",
-        Champ::DatePaiement => "Payé le",
+        Champ::DatePaiement => "Date de paiement",
         Champ::Jours => "Jours travaillés",
         Champ::HeuresSupplementaires => "Heures supplémentaires",
         Champ::HeuresSupplementairesA50 => "Dont à 50 %",

@@ -83,7 +83,7 @@ pub struct Engagement {
     pub planning_lieux: BTreeMap<Jour, String>,
     pub jours: Jours,
     pub jours_contrat: Jours,
-    /// Le jour du versement que la saisie dit pour CET engagement (« Payé le » : un paiement fait un autre jour), ou
+    /// Le jour du versement que la saisie dit pour CET engagement (« Date de paiement » : un paiement fait un autre jour), ou
     /// `None` : celui que la compagnie a choisi (`versement`).
     pub date_paiement: Option<Jour>,
     /// Le jour du versement que la compagnie a choisi dans sa configuration (`droit::versement`), lu au dernier jour du
