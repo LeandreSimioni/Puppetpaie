@@ -577,6 +577,22 @@ impl Fenetre {
         &self.local
     }
 
+    /// UN ECHEC DE LA FENETRE DU POSTE (`fenetre/src/main.rs` : une fenetre qui ne s'ouvre pas), que sa sortie d'erreur ne
+    /// porte a personne sous Windows : il va au journal des incidents de la compagnie ouverte, comme le refus d'une route
+    /// (`compagnie::incidents::depuis_exception`), et de la chez l'editeur ; sans compagnie ouverte, dans la memoire du
+    /// diagnostic, qui part avec le prochain incident (`compagnie::diagnostic::noter_moteur`). `ou` : l'endroit qui echoue.
+    pub fn noter_un_echec_de_la_fenetre(&self, ou: &str, message: &str) {
+        eprintln!("{}", message);
+        match self.phase() {
+            Phase::Ouverte { racine, .. } => {
+                if let Err(e) = compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None) {
+                    compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message, e.phrase));
+                }
+            }
+            Phase::Accueil | Phase::MotDePasse { .. } => compagnie::diagnostic::noter_moteur(message),
+        }
+    }
+
     /// La file de la compagnie `racine` sur le fil de la fenetre : celle qu'il tient deja, sinon une neuve.
     fn file_de(&self, racine: &Path) -> Arc<FileDesEtats> {
         let cle = cle_du_dossier(racine);

@@ -76,13 +76,15 @@ static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic:
 /// fenetre (`routes::convention::CHEMIN`, sur l'origine de la page) : une fenetre neuve du logiciel par lien (Leandre,
 /// 28/11/2026 : « une par lien »), avec sa barre a elle, qu'on ferme ou garde a cote. Elle a le profil de la
 /// principale (`profil`) : le jeton passe en cookie lui sert. Elle se construit sur le fil de la fenetre, apres la
-/// demande : la demande, elle, ne s'ouvre pas. Toute autre page s'ouvre comme avant.
-fn a_cote(app: &tauri::AppHandle, origine: &Url, profil: &Path, demandee: Url) -> NewWindowResponse<tauri::Wry> {
+/// demande : la demande, elle, ne s'ouvre pas. Toute autre page s'ouvre comme avant. Une convention qui ne s'ouvre pas
+/// va au journal des incidents (`Fenetre::noter_un_echec_de_la_fenetre`) : sous Windows, la sortie d'erreur ne va nulle
+/// part.
+fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origine: &Url, profil: &Path, demandee: Url) -> NewWindowResponse<tauri::Wry> {
     let de_la_page = demandee.scheme() == origine.scheme() && demandee.host_str() == origine.host_str() && demandee.port() == origine.port();
     if !de_la_page || demandee.path() != routes::convention::CHEMIN {
         return NewWindowResponse::Allow;
     }
-    let (a, profil) = (app.clone(), profil.to_path_buf());
+    let (a, profil, pour_l_echec) = (app.clone(), profil.to_path_buf(), poste.clone());
     let construite = app.run_on_main_thread(move || {
         let etiquette = format!("{}{}", CONVENTION, PROCHAINE_CONVENTION.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let ecran = match a.primary_monitor() {
@@ -100,11 +102,11 @@ fn a_cote(app: &tauri::AppHandle, origine: &Url, profil: &Path, demandee: Url) -
             .data_directory(profil)
             .build()
         {
-            eprintln!("La fenetre de la convention ne s'ouvre pas : {}.", e);
+            pour_l_echec.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre de la convention ne s'ouvre pas : {}.", e));
         }
     });
     if let Err(e) = construite {
-        eprintln!("La fenetre de la convention ne se prepare pas : {}.", e);
+        poste.noter_un_echec_de_la_fenetre("fenetre::a_cote", &format!("La fenêtre de la convention ne se prépare pas : {}.", e));
     }
     NewWindowResponse::Deny
 }
@@ -197,6 +199,8 @@ fn main() -> std::process::ExitCode {
 
     // LA CROIX FERME PAR LE CHEMIN DU BOUTON (`Fenetre::fermer_le_logiciel`) : un envoi en fond va d'abord au bout.
     let pour_la_croix = fenetre.clone();
+    // Le serveur, ou les fenetres de la convention notent ce qui ne s'ouvre pas ou ne se ferme pas (`a_cote`).
+    let poste = fenetre.clone();
     let resultat = tauri::Builder::default()
         .setup(move |app| {
             if APPLICATION.set(app.handle().clone()).is_err() {
@@ -204,7 +208,7 @@ fn main() -> std::process::ExitCode {
             }
             *pour_fermer.lock().unwrap() =Some(app.handle().clone());
             let url: Url = adresse.parse().map_err(|e| format!("adresse illisible : {}", e))?;
-            let (pour_a_cote, origine, profil_a_cote) = (app.handle().clone(), url.clone(), profil.clone());
+            let (pour_a_cote, poste_a_cote, origine, profil_a_cote) = (app.handle().clone(), poste.clone(), url.clone(), profil.clone());
             // UNE FENETRE SANS BARRE NOIRE, OUVERTE UNE FOIS. Pas de bordure systeme : le haut de la
             // fenetre est le bandeau de la page, et `cadre.js` en fait la barre de titre (tirer, double-clic, les trois
             // boutons). Elle s'ouvre a sa taille, centree, et n'en change plus : l'ancienne s'ouvrait en 1200 x 800
@@ -233,7 +237,7 @@ fn main() -> std::process::ExitCode {
                 .center()
                 .initialization_script(CADRE)
                 .data_directory(profil)
-                .on_new_window(move |demandee, _| a_cote(&pour_a_cote, &origine, &profil_a_cote, demandee))
+                .on_new_window(move |demandee, _| a_cote(&pour_a_cote, &poste_a_cote, &origine, &profil_a_cote, demandee))
                 .on_page_load(move |_, chargement| {
                     if let PageLoadEvent::Started = chargement.event() {
                         *au_chargement.lock().unwrap() = Fermeture::Libre;
@@ -243,14 +247,15 @@ fn main() -> std::process::ExitCode {
             let tenue = fermeture.clone();
             w.listen(FERMETURE_TENUE, move |_| *tenue.lock().unwrap() = Fermeture::Tenue);
             let page = w.clone();
-            let pour_la_convention = app.handle().clone();
+            let (pour_la_convention, poste_a_la_fermeture) = (app.handle().clone(), poste.clone());
             w.on_window_event(move |evenement| {
                 // LA PRINCIPALE PARTIE, LES CONVENTIONS AUSSI : le logiciel se ferme avec sa derniere fenetre.
                 if let WindowEvent::Destroyed = evenement {
                     for (etiquette, c) in pour_la_convention.webview_windows() {
                         if etiquette.starts_with(CONVENTION) {
                             if let Err(e) = c.destroy() {
-                                eprintln!("La fenetre de la convention ne se ferme pas avec le logiciel : {}.", e);
+                                poste_a_la_fermeture
+                                    .noter_un_echec_de_la_fenetre("fenetre::main", &format!("La fenêtre de la convention ne se ferme pas avec le logiciel : {}.", e));
                             }
                         }
                     }
