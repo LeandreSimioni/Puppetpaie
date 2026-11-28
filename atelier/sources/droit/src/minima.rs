@@ -199,6 +199,7 @@ socle::noms_fermes! {
     MontantDeLaRepetition, "Montant de la répétition" {
         Cachet = "cachet",
         ServiceIsole = "service_isole",
+        Heure = "heure",
     }
 }
 
@@ -235,6 +236,7 @@ impl Convention {
         let montant = repetition.and_then(|x| match r.repetition {
             MontantDeLaRepetition::Cachet => x.cachet,
             MontantDeLaRepetition::ServiceIsole => x.service_isole,
+            MontantDeLaRepetition::Heure => x.heure,
         });
         let montant = montant.ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.repetition.{}", r.annexe, r.repetition)))?;
         Ok(match r.abattement {
