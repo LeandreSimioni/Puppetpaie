@@ -3381,7 +3381,7 @@
   },
   "PRE010": {
    "libelle": "1er assistant décorateur",
-   "feminin": "1er assistant décorateur",
+   "feminin": "1re assistante décoratrice",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3399,7 +3399,7 @@
   },
   "PRE020": {
    "libelle": "1er assistant OPV / pointeur",
-   "feminin": "1er assistant OPV / pointeur",
+   "feminin": "1re assistante OPV / pointeuse",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3417,7 +3417,7 @@
   },
   "PRE030": {
    "libelle": "1er assistant réalisateur",
-   "feminin": "1er assistant réalisateur",
+   "feminin": "1re assistante réalisatrice",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3465,7 +3465,7 @@
   },
   "ANI070": {
    "libelle": "Animatronicien",
-   "feminin": "Animatronicien",
+   "feminin": "Animatronicienne",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3483,7 +3483,7 @@
   },
   "ASS830": {
    "libelle": "Assistant décorateur adjoint",
-   "feminin": "Assistant décorateur adjoint",
+   "feminin": "Assistante décoratrice adjointe",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3501,7 +3501,7 @@
   },
   "ASS590": {
    "libelle": "Assistant d’émission",
-   "feminin": "Assistant d’émission",
+   "feminin": "Assistante d’émission",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3519,7 +3519,7 @@
   },
   "ASS140": {
    "libelle": "Assistant de production",
-   "feminin": "Assistant de production",
+   "feminin": "Assistante de production",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3544,7 +3544,7 @@
   },
   "ASS150": {
    "libelle": "Assistant de production adjoint",
-   "feminin": "Assistant de production adjoint",
+   "feminin": "Assistante de production adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3562,7 +3562,7 @@
   },
   "ASS690": {
    "libelle": "Assistant lumière",
-   "feminin": "Assistant lumière",
+   "feminin": "Assistante lumière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3585,7 +3585,7 @@
   },
   "ASS310": {
    "libelle": "Assistant monteur",
-   "feminin": "Assistant monteur",
+   "feminin": "Assistante monteuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3608,7 +3608,7 @@
   },
   "ASS320": {
    "libelle": "Assistant monteur adjoint",
-   "feminin": "Assistant monteur adjoint",
+   "feminin": "Assistante monteuse adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3626,7 +3626,7 @@
   },
   "ASS410": {
    "libelle": "Assistant OPV adjoint",
-   "feminin": "Assistant OPV adjoint",
+   "feminin": "Assistante OPV adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3644,7 +3644,7 @@
   },
   "ASS430": {
    "libelle": "Assistant réalisateur",
-   "feminin": "Assistant réalisateur",
+   "feminin": "Assistante réalisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3667,7 +3667,7 @@
   },
   "ASS440": {
    "libelle": "Assistant réalisateur adjoint",
-   "feminin": "Assistant réalisateur adjoint",
+   "feminin": "Assistante réalisatrice adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3685,7 +3685,7 @@
   },
   "ASS460": {
    "libelle": "Assistant régisseur adjoint",
-   "feminin": "Assistant régisseur adjoint",
+   "feminin": "Assistante régisseuse adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3703,7 +3703,7 @@
   },
   "ASS240": {
    "libelle": "Assistant son",
-   "feminin": "Assistant son",
+   "feminin": "Assistante son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3727,7 +3727,7 @@
   },
   "ASS470": {
    "libelle": "Assistant son adjoint",
-   "feminin": "Assistant son adjoint",
+   "feminin": "Assistante son adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3745,7 +3745,7 @@
   },
   "ASS520": {
    "libelle": "Assistant scripte adjoint",
-   "feminin": "Assistant scripte adjoint",
+   "feminin": "Assistante scripte adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3763,7 +3763,7 @@
   },
   "BRU010": {
    "libelle": "Bruiteur",
-   "feminin": "Bruiteur",
+   "feminin": "Bruiteuse",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3789,7 +3789,7 @@
   },
   "CHA170": {
    "libelle": "Chargé d'enquête / de recherche",
-   "feminin": "Chargé d'enquête / de recherche",
+   "feminin": "Chargée d'enquête / de recherche",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3807,7 +3807,7 @@
   },
   "CHA190": {
    "libelle": "Chargé de sélection",
-   "feminin": "Chargé de sélection",
+   "feminin": "Chargée de sélection",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3825,7 +3825,7 @@
   },
   "CHA140": {
    "libelle": "Chauffeur",
-   "feminin": "Chauffeur",
+   "feminin": "Chauffeuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3843,7 +3843,7 @@
   },
   "CHA150": {
    "libelle": "Chauffeur de salle",
-   "feminin": "Chauffeur de salle",
+   "feminin": "Chauffeuse de salle",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3865,7 +3865,7 @@
   },
   "CHE070": {
    "libelle": "Chef constructeur",
-   "feminin": "Chef constructeur",
+   "feminin": "Cheffe constructrice",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3887,7 +3887,7 @@
   },
   "CHE080": {
    "libelle": "Chef costumier",
-   "feminin": "Chef costumier",
+   "feminin": "Cheffe costumière",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3911,7 +3911,7 @@
   },
   "CHE150": {
    "libelle": "Chef décorateur",
-   "feminin": "Chef décorateur",
+   "feminin": "Cheffe décoratrice",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3937,7 +3937,7 @@
   },
   "CHE210": {
    "libelle": "Chef électricien",
-   "feminin": "Chef électricien",
+   "feminin": "Cheffe électricienne",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3961,7 +3961,7 @@
   },
   "CHE280": {
    "libelle": "Chef maquilleur",
-   "feminin": "Chef maquilleur",
+   "feminin": "Cheffe maquilleuse",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -3986,7 +3986,7 @@
   },
   "CHE320": {
    "libelle": "Chef monteur",
-   "feminin": "Chef monteur",
+   "feminin": "Cheffe monteuse",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4011,7 +4011,7 @@
   },
   "COI020": {
    "libelle": "Coiffeur perruquier",
-   "feminin": "Coiffeur perruquier",
+   "feminin": "Coiffeuse perruquière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4034,7 +4034,7 @@
   },
   "COL010": {
    "libelle": "Collaborateur artistique",
-   "feminin": "Collaborateur artistique",
+   "feminin": "Collaboratrice artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Mise en scène et création",
@@ -4055,7 +4055,7 @@
   },
   "COL100": {
    "libelle": "Collaborateur de sélection",
-   "feminin": "Collaborateur de sélection",
+   "feminin": "Collaboratrice de sélection",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4095,7 +4095,7 @@
   },
   "CON040": {
    "libelle": "Conducteur de groupe",
-   "feminin": "Conducteur de groupe",
+   "feminin": "Conductrice de groupe",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4118,7 +4118,7 @@
   },
   "CON050": {
    "libelle": "Conformateur",
-   "feminin": "Conformateur",
+   "feminin": "Conformatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4136,7 +4136,7 @@
   },
   "CON240": {
    "libelle": "Conseiller artistique d'émission",
-   "feminin": "Conseiller artistique d'émission",
+   "feminin": "Conseillère artistique d'émission",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4154,7 +4154,7 @@
   },
   "COO050": {
    "libelle": "Coordinateur d'émission",
-   "feminin": "Coordinateur d'émission",
+   "feminin": "Coordinatrice d'émission",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4172,7 +4172,7 @@
   },
   "DES030": {
    "libelle": "Dessinateur en décor",
-   "feminin": "Dessinateur en décor",
+   "feminin": "Dessinatrice en décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4191,7 +4191,7 @@
   },
   "DIR050": {
    "libelle": "Directeur de programmation",
-   "feminin": "Directeur de programmation",
+   "feminin": "Directrice de programmation",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4209,7 +4209,7 @@
   },
   "DIR280": {
    "libelle": "Directeur de jeux",
-   "feminin": "Directeur de jeux",
+   "feminin": "Directrice de jeux",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4227,7 +4227,7 @@
   },
   "DIR070": {
    "libelle": "Directeur de la distribution",
-   "feminin": "Directeur de la distribution",
+   "feminin": "Directrice de la distribution",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4245,7 +4245,7 @@
   },
   "DIR290": {
    "libelle": "Directeur de sélection",
-   "feminin": "Directeur de sélection",
+   "feminin": "Directrice de sélection",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4263,7 +4263,7 @@
   },
   "DIR060": {
    "libelle": "Directeur des dialogues",
-   "feminin": "Directeur des dialogues",
+   "feminin": "Directrice des dialogues",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4304,7 +4304,7 @@
   },
   "DRE010": {
    "libelle": "Dresseur",
-   "feminin": "Dresseur",
+   "feminin": "Dresseuse",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4322,7 +4322,7 @@
   },
   "ELE040": {
    "libelle": "Électricien déco / Machiniste déco",
-   "feminin": "Électricien déco / Machiniste déco",
+   "feminin": "Électricienne déco / Machiniste déco",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4340,7 +4340,7 @@
   },
   "ENQ010": {
    "libelle": "Enquêteur / Recherchiste",
-   "feminin": "Enquêteur / Recherchiste",
+   "feminin": "Enquêteuse / Recherchiste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4358,7 +4358,7 @@
   },
   "ENS030": {
    "libelle": "Ensemblier - décorateur",
-   "feminin": "Ensemblier - décorateur",
+   "feminin": "Ensemblière - décoratrice",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4376,7 +4376,7 @@
   },
   "ETA010": {
    "libelle": "Étalonneur",
-   "feminin": "Étalonneur",
+   "feminin": "Étalonneuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4398,7 +4398,7 @@
   },
   "ILL030": {
    "libelle": "Illustrateur sonore",
-   "feminin": "Illustrateur sonore",
+   "feminin": "Illustratrice sonore",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4440,7 +4440,7 @@
   },
   "ING010": {
    "libelle": "Ingénieur de la vision",
-   "feminin": "Ingénieur de la vision",
+   "feminin": "Ingénieure de la vision",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4465,7 +4465,7 @@
   },
   "ING020": {
    "libelle": "Ingénieur de la vision adjoint",
-   "feminin": "Ingénieur de la vision adjoint",
+   "feminin": "Ingénieure de la vision adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4483,7 +4483,7 @@
   },
   "MIX010": {
    "libelle": "Mixeur (direct ou conditions du direct)",
-   "feminin": "Mixeur (direct ou conditions du direct)",
+   "feminin": "Mixeuse (direct ou conditions du direct)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4506,7 +4506,7 @@
   },
   "OPE140": {
    "libelle": "Opérateur magnéto / Opérateur magnéto ralenti",
-   "feminin": "Opérateur magnéto / Opérateur magnéto ralenti",
+   "feminin": "Opératrice magnéto / Opératrice magnéto ralenti",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4528,7 +4528,7 @@
   },
   "OPE210": {
    "libelle": "Opérateur régie-vidéo",
-   "feminin": "Opérateur régie-vidéo",
+   "feminin": "Opératrice régie-vidéo",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4550,7 +4550,7 @@
   },
   "OPE250": {
    "libelle": "Opérateur spécial (steadicamer)",
-   "feminin": "Opérateur spécial (steadicamer)",
+   "feminin": "Opératrice spéciale (steadicameuse)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4568,7 +4568,7 @@
   },
   "OPE260": {
    "libelle": "Opérateur synthétiseur",
-   "feminin": "Opérateur synthétiseur",
+   "feminin": "Opératrice synthétiseur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4592,7 +4592,7 @@
   },
   "PER010": {
    "libelle": "Perchiste / 1er assistant son",
-   "feminin": "Perchiste / 1er assistant son",
+   "feminin": "Perchiste / 1re assistante son",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4632,7 +4632,7 @@
   },
   "PRE160": {
    "libelle": "Préparateur de questions",
-   "feminin": "Préparateur de questions",
+   "feminin": "Préparatrice de questions",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4650,7 +4650,7 @@
   },
   "PRO020": {
    "libelle": "Producteur artistique",
-   "feminin": "Producteur artistique",
+   "feminin": "Productrice artistique",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4669,7 +4669,7 @@
   },
   "PRO110": {
    "libelle": "Programmateur artistique d'émission",
-   "feminin": "Programmateur artistique d'émission",
+   "feminin": "Programmatrice artistique d'émission",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4705,7 +4705,7 @@
   },
   "PUP050": {
    "libelle": "Pupitreur lumière",
-   "feminin": "Pupitreur lumière",
+   "feminin": "Pupitreuse lumière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4727,7 +4727,7 @@
   },
   "REG020": {
    "libelle": "Régisseur adjoint",
-   "feminin": "Régisseur adjoint",
+   "feminin": "Régisseuse adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4750,7 +4750,7 @@
   },
   "REG200": {
    "libelle": "Régulateur de stationnement",
-   "feminin": "Régulateur de stationnement",
+   "feminin": "Régulatrice de stationnement",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4822,7 +4822,7 @@
   },
   "RIP010": {
    "libelle": "Rippeur",
-   "feminin": "Rippeur",
+   "feminin": "Rippeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4881,7 +4881,7 @@
   },
   "STO010": {
    "libelle": "Storyboarder",
-   "feminin": "Storyboarder",
+   "feminin": "Storyboardeuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4923,7 +4923,7 @@
   },
   "TEC260": {
    "libelle": "Technicien truquiste",
-   "feminin": "Technicien truquiste",
+   "feminin": "Technicienne truquiste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4964,7 +4964,7 @@
   },
   "DEU010": {
    "libelle": "2ème assistant décorateur",
-   "feminin": "2ème assistant décorateur",
+   "feminin": "2ème assistante décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -4982,7 +4982,7 @@
   },
   "DEU020": {
    "libelle": "2ème assistant OPV",
-   "feminin": "2ème assistant OPV",
+   "feminin": "2ème assistante OPV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5000,7 +5000,7 @@
   },
   "DEU030": {
    "libelle": "2ème assistant réalisateur",
-   "feminin": "2ème assistant réalisateur",
+   "feminin": "2ème assistante réalisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5024,7 +5024,7 @@
   },
   "CHE410": {
    "libelle": "Chef OPV",
-   "feminin": "Chef OPV",
+   "feminin": "Cheffe OPV",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5047,7 +5047,7 @@
   },
   "CON170": {
    "libelle": "Constructeur de décor",
-   "feminin": "Constructeur de décor",
+   "feminin": "Constructrice de décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Décor et construction",
@@ -5070,7 +5070,7 @@
   },
   "COO010": {
    "libelle": "Coordinateur d'écriture (ex script éditeur)",
-   "feminin": "Coordinateur d'écriture (ex script éditeur)",
+   "feminin": "Coordinatrice d'écriture (ex script éditeur)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5094,7 +5094,7 @@
   },
   "MEN030": {
    "libelle": "Menuisier-traceur-toupilleur de décor",
-   "feminin": "Menuisier-traceur-toupilleur de décor",
+   "feminin": "Menuisière-traceuse-toupilleuse de décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5113,7 +5113,7 @@
   },
   "SER030": {
    "libelle": "Métallier / Serrurier / Mécanicien de décor",
-   "feminin": "Métallier / Serrurier / Mécanicien de décor",
+   "feminin": "Métallière / Serrurière / Mécanicienne de décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5132,7 +5132,7 @@
   },
   "MIX020": {
    "libelle": "Mixeur (direct ou conditions du direct)",
-   "feminin": "Mixeur (direct ou conditions du direct)",
+   "feminin": "Mixeuse (direct ou conditions du direct)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5150,7 +5150,7 @@
   },
   "OPE520": {
    "libelle": "Opérateur de transfert et de traitement numérique",
-   "feminin": "Opérateur de transfert et de traitement numérique",
+   "feminin": "Opératrice de transfert et de traitement numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5187,7 +5187,7 @@
   },
   "REG100": {
    "libelle": "Régisseur d’extérieurs",
-   "feminin": "Régisseur d’extérieurs",
+   "feminin": "Régisseuse d’extérieurs",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5206,7 +5206,7 @@
   },
   "SUP030": {
    "libelle": "Superviseur d'effets spéciaux image",
-   "feminin": "Superviseur d'effets spéciaux image",
+   "feminin": "Superviseuse d'effets spéciaux image",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5225,7 +5225,7 @@
   },
   "TAP040": {
    "libelle": "Tapissier de décor",
-   "feminin": "Tapissier de décor",
+   "feminin": "Tapissière de décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5243,7 +5243,7 @@
   },
   "BAC010": {
    "libelle": "Technicien instruments (backliner)",
-   "feminin": "Technicien instruments (backliner)",
+   "feminin": "Technicienne instruments (backliner)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5262,7 +5262,7 @@
   },
   "CON100": {
    "libelle": "Conseiller technique à la réalisation",
-   "feminin": "Conseiller technique à la réalisation",
+   "feminin": "Conseillère technique à la réalisation",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -5320,7 +5320,7 @@
   },
   "ADM016": {
    "libelle": "Administrateur adjoint comptable (cinéma)",
-   "feminin": "Administrateur adjoint comptable (cinéma)",
+   "feminin": "Administratrice adjointe comptable (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5338,7 +5338,7 @@
   },
   "ADM026": {
    "libelle": "Administrateur de production (cinéma)",
-   "feminin": "Administrateur de production (cinéma)",
+   "feminin": "Administratrice de production (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5356,7 +5356,7 @@
   },
   "ANI076": {
    "libelle": "Animatronicien (cinéma)",
-   "feminin": "Animatronicien (cinéma)",
+   "feminin": "Animatronicienne (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5374,7 +5374,7 @@
   },
   "ASS526": {
    "libelle": "Assistant scripte (cinéma)",
-   "feminin": "Assistant scripte (cinéma)",
+   "feminin": "Assistante scripte (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5392,7 +5392,7 @@
   },
   "ASS856": {
    "libelle": "Assistant au chargé de la figuration (cinéma)",
-   "feminin": "Assistant au chargé de la figuration (cinéma)",
+   "feminin": "Assistante au chargé de la figuration (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5410,7 +5410,7 @@
   },
   "ASS876": {
    "libelle": "Assistant comptable de production (cinéma)",
-   "feminin": "Assistant comptable de production (cinéma)",
+   "feminin": "Assistante comptable de production (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5428,7 +5428,7 @@
   },
   "ASS886": {
    "libelle": "Assistant effets physiques (cinéma)",
-   "feminin": "Assistant effets physiques (cinéma)",
+   "feminin": "Assistante effets physiques (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5446,7 +5446,7 @@
   },
   "ASS896": {
    "libelle": "Assistant mixeur (cinéma)",
-   "feminin": "Assistant mixeur (cinéma)",
+   "feminin": "Assistante mixeuse (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5519,7 +5519,7 @@
   },
   "CAD014": {
    "libelle": "Cadreur spécialisé (cinéma)",
-   "feminin": "Cadreur spécialisé (cinéma)",
+   "feminin": "Cadreuse spécialisée (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5537,7 +5537,7 @@
   },
   "CAD016": {
    "libelle": "Cadreur (cinéma)",
-   "feminin": "Cadreur (cinéma)",
+   "feminin": "Cadreuse (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5555,7 +5555,7 @@
   },
   "CHA206": {
    "libelle": "Chargé de la figuration (cinéma)",
-   "feminin": "Chargé de la figuration (cinéma)",
+   "feminin": "Chargée de la figuration (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5573,7 +5573,7 @@
   },
   "CHE076": {
    "libelle": "Chef constructeur (cinéma)",
-   "feminin": "Chef constructeur (cinéma)",
+   "feminin": "Cheffe constructrice (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5591,7 +5591,7 @@
   },
   "CHE086": {
    "libelle": "Chef costumier (cinéma)",
-   "feminin": "Chef costumier (cinéma)",
+   "feminin": "Cheffe costumière (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5609,7 +5609,7 @@
   },
   "CHE156": {
    "libelle": "Chef décorateur (cinéma)",
-   "feminin": "Chef décorateur (cinéma)",
+   "feminin": "Cheffe décoratrice (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5627,7 +5627,7 @@
   },
   "CHE286": {
    "libelle": "Chef maquilleur (cinéma)",
-   "feminin": "Chef maquilleur (cinéma)",
+   "feminin": "Cheffe maquilleuse (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5645,7 +5645,7 @@
   },
   "CHE326": {
    "libelle": "Chef monteur (cinéma)",
-   "feminin": "Chef monteur (cinéma)",
+   "feminin": "Cheffe monteuse (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5663,7 +5663,7 @@
   },
   "CHE376": {
    "libelle": "Chef opérateur du son (cinéma)",
-   "feminin": "Chef opérateur du son (cinéma)",
+   "feminin": "Cheffe opératrice du son (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5681,7 +5681,7 @@
   },
   "CHE456": {
    "libelle": "Chef sculpteur de décor (cinéma)",
-   "feminin": "Chef sculpteur de décor (cinéma)",
+   "feminin": "Cheffe sculptrice de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5699,7 +5699,7 @@
   },
   "CHE646": {
    "libelle": "Chef électricien de prise de vues (cinéma)",
-   "feminin": "Chef électricien de prise de vues (cinéma)",
+   "feminin": "Cheffe électricienne de prise de vues (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5717,7 +5717,7 @@
   },
   "CHE806": {
    "libelle": "Chef coiffeur (cinéma)",
-   "feminin": "Chef coiffeur (cinéma)",
+   "feminin": "Cheffe coiffeuse (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5735,7 +5735,7 @@
   },
   "CHE816": {
    "libelle": "Chef d'atelier costumes (cinéma)",
-   "feminin": "Chef d'atelier costumes (cinéma)",
+   "feminin": "Cheffe d'atelier costumes (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5753,7 +5753,7 @@
   },
   "CHE826": {
    "libelle": "Chef électricien de construction (cinéma)",
-   "feminin": "Chef électricien de construction (cinéma)",
+   "feminin": "Cheffe électricienne de construction (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5771,7 +5771,7 @@
   },
   "CHE836": {
    "libelle": "Chef machiniste de construction (cinéma)",
-   "feminin": "Chef machiniste de construction (cinéma)",
+   "feminin": "Cheffe machiniste de construction (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5789,7 +5789,7 @@
   },
   "CHE846": {
    "libelle": "Chef machiniste de prise de vues (cinéma)",
-   "feminin": "Chef machiniste de prise de vues (cinéma)",
+   "feminin": "Cheffe machiniste de prise de vues (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5807,7 +5807,7 @@
   },
   "CHE856": {
    "libelle": "Chef menuisier traceur de décor (cinéma)",
-   "feminin": "Chef menuisier traceur de décor (cinéma)",
+   "feminin": "Cheffe menuisière traceuse de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5825,7 +5825,7 @@
   },
   "CHE866": {
    "libelle": "Chef monteur son (cinéma)",
-   "feminin": "Chef monteur son (cinéma)",
+   "feminin": "Cheffe monteuse son (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5843,7 +5843,7 @@
   },
   "CHE876": {
    "libelle": "Chef peintre de décor (cinéma)",
-   "feminin": "Chef peintre de décor (cinéma)",
+   "feminin": "Cheffe peintre de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5861,7 +5861,7 @@
   },
   "CHE886": {
    "libelle": "Chef serrurier de décor (cinéma)",
-   "feminin": "Chef serrurier de décor (cinéma)",
+   "feminin": "Cheffe serrurière de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5879,7 +5879,7 @@
   },
   "CHE896": {
    "libelle": "Chef staffeur de décor (cinéma)",
-   "feminin": "Chef staffeur de décor (cinéma)",
+   "feminin": "Cheffe staffeuse de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5897,7 +5897,7 @@
   },
   "CHE906": {
    "libelle": "Chef tapissier (cinéma)",
-   "feminin": "Chef tapissier (cinéma)",
+   "feminin": "Cheffe tapissière (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5915,7 +5915,7 @@
   },
   "COI016": {
    "libelle": "Coiffeur (cinéma)",
-   "feminin": "Coiffeur (cinéma)",
+   "feminin": "Coiffeuse (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5933,7 +5933,7 @@
   },
   "CON046": {
    "libelle": "Conducteur de groupe (cinéma)",
-   "feminin": "Conducteur de groupe (cinéma)",
+   "feminin": "Conductrice de groupe (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5951,7 +5951,7 @@
   },
   "CON106": {
    "libelle": "Conseiller technique à la réalisation (cinéma)",
-   "feminin": "Conseiller technique à la réalisation (cinéma)",
+   "feminin": "Conseillère technique à la réalisation (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5969,7 +5969,7 @@
   },
   "COO066": {
    "libelle": "Coordinateur de post production (cinéma)",
-   "feminin": "Coordinateur de post production (cinéma)",
+   "feminin": "Coordinatrice de post production (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -5987,7 +5987,7 @@
   },
   "COS016": {
    "libelle": "Costumier (cinéma)",
-   "feminin": "Costumier (cinéma)",
+   "feminin": "Costumière (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6005,7 +6005,7 @@
   },
   "COU026": {
    "libelle": "Couturier (cinéma)",
-   "feminin": "Couturier (cinéma)",
+   "feminin": "Couturière (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6023,7 +6023,7 @@
   },
   "CRE016": {
    "libelle": "Créateur de costumes (cinéma)",
-   "feminin": "Créateur de costumes (cinéma)",
+   "feminin": "Créatrice de costumes (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6041,7 +6041,7 @@
   },
   "DEU016": {
    "libelle": "2e assistant décorateur (cinéma)",
-   "feminin": "2e assistant décorateur (cinéma)",
+   "feminin": "2e assistante décoratrice (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6059,7 +6059,7 @@
   },
   "DEU026": {
    "libelle": "2e assistant opérateur (cinéma)",
-   "feminin": "2e assistant opérateur (cinéma)",
+   "feminin": "2e assistante opératrice (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6077,7 +6077,7 @@
   },
   "DEU036": {
    "libelle": "2e assistant réalisateur (cinéma)",
-   "feminin": "2e assistant réalisateur (cinéma)",
+   "feminin": "2e assistante réalisatrice (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6095,7 +6095,7 @@
   },
   "DEU106": {
    "libelle": "2e assistant monteur (cinéma)",
-   "feminin": "2e assistant monteur (cinéma)",
+   "feminin": "2e assistante monteuse (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6113,7 +6113,7 @@
   },
   "DIR096": {
    "libelle": "Directeur de la photographie (cinéma)",
-   "feminin": "Directeur de la photographie (cinéma)",
+   "feminin": "Directrice de la photographie (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6131,7 +6131,7 @@
   },
   "DIR126": {
    "libelle": "Directeur de production (cinéma)",
-   "feminin": "Directeur de production (cinéma)",
+   "feminin": "Directrice de production (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6149,7 +6149,7 @@
   },
   "ELE056": {
    "libelle": "Électricien de prise de vues (cinéma)",
-   "feminin": "Électricien de prise de vues (cinéma)",
+   "feminin": "Électricienne de prise de vues (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6167,7 +6167,7 @@
   },
   "ELE066": {
    "libelle": "Électricien de construction de (cinéma)",
-   "feminin": "Électricien de construction de (cinéma)",
+   "feminin": "Électricienne de construction de (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6185,7 +6185,7 @@
   },
   "ENS016": {
    "libelle": "Ensemblier (cinéma)",
-   "feminin": "Ensemblier (cinéma)",
+   "feminin": "Ensemblière (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6203,7 +6203,7 @@
   },
   "ENS036": {
    "libelle": "Ensemblier décorateur (cinéma)",
-   "feminin": "Ensemblier décorateur (cinéma)",
+   "feminin": "Ensemblière décoratrice (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6221,7 +6221,7 @@
   },
   "HAB016": {
    "libelle": "Habilleur (cinéma)",
-   "feminin": "Habilleur (cinéma)",
+   "feminin": "Habilleuse (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6239,7 +6239,7 @@
   },
   "ILL046": {
    "libelle": "Illustrateur de décors (cinéma)",
-   "feminin": "Illustrateur de décors (cinéma)",
+   "feminin": "Illustratrice de décors (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6311,7 +6311,7 @@
   },
   "MAC106": {
    "libelle": "Maçon de décor (cinéma)",
-   "feminin": "Maçon de décor (cinéma)",
+   "feminin": "Maçonne de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6348,7 +6348,7 @@
   },
   "MEN026": {
    "libelle": "Menuisier de décor (cinéma)",
-   "feminin": "Menuisier de décor (cinéma)",
+   "feminin": "Menuisière de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6366,7 +6366,7 @@
   },
   "MEN046": {
    "libelle": "Menuisier-traceur de décor (cinéma)",
-   "feminin": "Menuisier-traceur de décor (cinéma)",
+   "feminin": "Menuisière-traceuse de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6384,7 +6384,7 @@
   },
   "MIX016": {
    "libelle": "Mixeur (cinéma)",
-   "feminin": "Mixeur (cinéma)",
+   "feminin": "Mixeuse (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6492,7 +6492,7 @@
   },
   "PRE016": {
    "libelle": "1er assistant décorateur (cinéma)",
-   "feminin": "1er assistant décorateur (cinéma)",
+   "feminin": "1re assistante décoratrice (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6510,7 +6510,7 @@
   },
   "PRE026": {
    "libelle": "1er assistant opérateur (cinéma)",
-   "feminin": "1er assistant opérateur (cinéma)",
+   "feminin": "1re assistante opératrice (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6528,7 +6528,7 @@
   },
   "PRE036": {
    "libelle": "1er assistant réalisateur (cinéma)",
-   "feminin": "1er assistant réalisateur (cinéma)",
+   "feminin": "1re assistante réalisatrice (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6546,7 +6546,7 @@
   },
   "PRE176": {
    "libelle": "Directeur de casting (cinéma)",
-   "feminin": "Directeur de casting (cinéma)",
+   "feminin": "Directrice de casting (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6564,7 +6564,7 @@
   },
   "PRE186": {
    "libelle": "1er assistant monteur (cinéma)",
-   "feminin": "1er assistant monteur (cinéma)",
+   "feminin": "1re assistante monteuse (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6582,7 +6582,7 @@
   },
   "REG026": {
    "libelle": "Régisseur adjoint (cinéma)",
-   "feminin": "Régisseur adjoint (cinéma)",
+   "feminin": "Régisseuse adjointe (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6600,7 +6600,7 @@
   },
   "REG106": {
    "libelle": "Régisseur d'extérieurs (cinéma)",
-   "feminin": "Régisseur d'extérieurs (cinéma)",
+   "feminin": "Régisseuse d'extérieurs (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6618,7 +6618,7 @@
   },
   "REG126": {
    "libelle": "Régisseur général (cinéma)",
-   "feminin": "Régisseur général (cinéma)",
+   "feminin": "Régisseuse générale (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6636,7 +6636,7 @@
   },
   "REP026": {
    "libelle": "Répétiteur (cinéma)",
-   "feminin": "Répétiteur (cinéma)",
+   "feminin": "Répétitrice (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6690,7 +6690,7 @@
   },
   "SCU046": {
    "libelle": "Sculpteur de décor (cinéma)",
-   "feminin": "Sculpteur de décor (cinéma)",
+   "feminin": "Sculptrice de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6708,7 +6708,7 @@
   },
   "SER046": {
    "libelle": "Serrurier de décor (cinéma)",
-   "feminin": "Serrurier de décor (cinéma)",
+   "feminin": "Serrurière de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6726,7 +6726,7 @@
   },
   "SOU096": {
    "libelle": "Sous-chef électricien de prise de vues (cinéma)",
-   "feminin": "Sous-chef électricien de prise de vues (cinéma)",
+   "feminin": "Sous-cheffe électricienne de prise de vues (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6744,7 +6744,7 @@
   },
   "SOU106": {
    "libelle": "Sous-chef machiniste de décor (cinéma)",
-   "feminin": "Sous-chef machiniste de décor (cinéma)",
+   "feminin": "Sous-cheffe machiniste de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6762,7 +6762,7 @@
   },
   "SOU116": {
    "libelle": "Sous-chef machiniste de prise de vues (cinéma)",
-   "feminin": "Sous-chef machiniste de prise de vues (cinéma)",
+   "feminin": "Sous-cheffe machiniste de prise de vues (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6780,7 +6780,7 @@
   },
   "SOU126": {
    "libelle": "Sous-chef menuisier traceur de décor (cinéma)",
-   "feminin": "Sous-chef menuisier traceur de décor (cinéma)",
+   "feminin": "Sous-cheffe menuisière traceuse de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6798,7 +6798,7 @@
   },
   "SOU136": {
    "libelle": "Sous-chef peintre de décor (cinéma)",
-   "feminin": "Sous-chef peintre de décor (cinéma)",
+   "feminin": "Sous-cheffe peintre de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6816,7 +6816,7 @@
   },
   "STA036": {
    "libelle": "Staffeur de décor (cinéma)",
-   "feminin": "Staffeur de décor (cinéma)",
+   "feminin": "Staffeuse de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6835,7 +6835,7 @@
   },
   "SUP096": {
    "libelle": "Superviseur d'effets physiques (cinéma)",
-   "feminin": "Superviseur d'effets physiques (cinéma)",
+   "feminin": "Superviseuse d'effets physiques (cinéma)",
    "pcs_ese": "353c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6853,7 +6853,7 @@
   },
   "TAP046": {
    "libelle": "Tapissier de décor (cinéma)",
-   "feminin": "Tapissier de décor (cinéma)",
+   "feminin": "Tapissière de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6871,7 +6871,7 @@
   },
   "TEC506": {
    "libelle": "Technicien retour image (cinéma)",
-   "feminin": "Technicien retour image (cinéma)",
+   "feminin": "Technicienne retour image (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6889,7 +6889,7 @@
   },
   "TEI036": {
    "libelle": "Teinturier patineur costumes (cinéma)",
-   "feminin": "Teinturier patineur costumes (cinéma)",
+   "feminin": "Teinturière patineuse costumes (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6907,7 +6907,7 @@
   },
   "TOU026": {
    "libelle": "Menuisier toupilleur de décor (cinéma)",
-   "feminin": "Menuisier toupilleur de décor (cinéma)",
+   "feminin": "Menuisière toupilleuse de décor (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6925,7 +6925,7 @@
   },
   "TRO036": {
    "libelle": "3e assistant décorateur (cinéma)",
-   "feminin": "3e assistant décorateur (cinéma)",
+   "feminin": "3e assistante décoratrice (cinéma)",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -6962,7 +6962,7 @@
   },
   "MAQ046": {
    "libelle": "Maquilleur (cinéma)",
-   "feminin": "Maquilleur (cinéma)",
+   "feminin": "Maquilleuse (cinéma)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -7097,7 +7097,7 @@
   },
   "CHA210": {
    "libelle": "Chapelier/Modiste",
-   "feminin": "Chapelier/Modiste",
+   "feminin": "Chapelière/Modiste",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7118,7 +7118,7 @@
   },
   "COL030": {
    "libelle": "Collaborateur artistiq directeur musical",
-   "feminin": "Collaborateur artistiq directeur musical",
+   "feminin": "Collaboratrice artistiq directeur musical",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7135,7 +7135,7 @@
   },
   "CON010": {
    "libelle": "Concepteur des éclairages",
-   "feminin": "Concepteur des éclairages",
+   "feminin": "Conceptrice des éclairages",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7152,7 +7152,7 @@
   },
   "ENS010": {
    "libelle": "Ensemblier",
-   "feminin": "Ensemblier",
+   "feminin": "Ensemblière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7207,7 +7207,7 @@
   },
   "OPE090": {
    "libelle": "Opérateur du son",
-   "feminin": "Opérateur du son",
+   "feminin": "Opératrice du son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7231,7 +7231,7 @@
   },
   "REA130": {
    "libelle": "Réalisateur perruques",
-   "feminin": "Réalisateur perruques",
+   "feminin": "Réalisatrice perruques",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7248,7 +7248,7 @@
   },
   "REG090": {
    "libelle": "Régisseur d'équipement scénique",
-   "feminin": "Régisseur d'équipement scénique",
+   "feminin": "Régisseuse d'équipement scénique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7265,7 +7265,7 @@
   },
   "SCU060": {
    "libelle": "Sculpteur",
-   "feminin": "Sculpteur",
+   "feminin": "Sculptrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7286,7 +7286,7 @@
   },
   "SER010": {
    "libelle": "Serrurier",
-   "feminin": "Serrurier",
+   "feminin": "Serrurière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7307,7 +7307,7 @@
   },
   "TAP010": {
    "libelle": "Tapissier",
-   "feminin": "Tapissier",
+   "feminin": "Tapissière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7331,7 +7331,7 @@
   },
   "MEN010": {
    "libelle": "Menuisier",
-   "feminin": "Menuisier",
+   "feminin": "Menuisière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7356,7 +7356,7 @@
   },
   "REG210": {
    "libelle": "Régisseur de chœur",
-   "feminin": "Régisseur de chœur",
+   "feminin": "Régisseuse de chœur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
@@ -7373,7 +7373,7 @@
   },
   "POI010": {
    "libelle": "Pointeur",
-   "feminin": "Pointeur",
+   "feminin": "Pointeuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7388,7 +7388,7 @@
   },
   "ANI010": {
    "libelle": "Animateur",
-   "feminin": "Animateur",
+   "feminin": "Animatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7406,7 +7406,7 @@
   },
   "ASS130": {
    "libelle": "Assistant de postproduction",
-   "feminin": "Assistant de postproduction",
+   "feminin": "Assistante de postproduction",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7426,7 +7426,7 @@
   },
   "BLO010": {
    "libelle": "Blockeur",
-   "feminin": "Blockeur",
+   "feminin": "Blockeuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7441,7 +7441,7 @@
   },
   "OPV010": {
    "libelle": "Opérateur de prises de vue",
-   "feminin": "Opérateur de prises de vue",
+   "feminin": "Opératrice de prises de vue",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7462,7 +7462,7 @@
   },
   "CHA180": {
    "libelle": "Chargé de recherche",
-   "feminin": "Chargé de recherche",
+   "feminin": "Chargée de recherche",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7477,7 +7477,7 @@
   },
   "CHA070": {
    "libelle": "Chargé de postproduction",
-   "feminin": "Chargé de postproduction",
+   "feminin": "Chargée de postproduction",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7497,7 +7497,7 @@
   },
   "CHE370": {
    "libelle": "Chef ops / chef opérateur prise de son",
-   "feminin": "Chef ops / chef opérateur prise de son",
+   "feminin": "Cheffe ops / cheffe opératrice prise de son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7512,7 +7512,7 @@
   },
   "DIR230": {
    "libelle": "Directeur de programmation",
-   "feminin": "Directeur de programmation",
+   "feminin": "Directrice de programmation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7527,7 +7527,7 @@
   },
   "DIR110": {
    "libelle": "Directeur de postproduction",
-   "feminin": "Directeur de postproduction",
+   "feminin": "Directrice de postproduction",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7547,7 +7547,7 @@
   },
   "DIR090": {
    "libelle": "Directeur photo",
-   "feminin": "Directeur photo",
+   "feminin": "Directrice photo",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7583,7 +7583,7 @@
   },
   "MAQ030": {
    "libelle": "Maquilleur et coiffeur effets spéciaux",
-   "feminin": "Maquilleur et coiffeur effets spéciaux",
+   "feminin": "Maquilleuse et coiffeuse effets spéciaux",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7598,7 +7598,7 @@
   },
   "TOU010": {
    "libelle": "Toupilleur",
-   "feminin": "Toupilleur",
+   "feminin": "Toupilleuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7613,7 +7613,7 @@
   },
   "MET010": {
    "libelle": "Métallier",
-   "feminin": "Métallier",
+   "feminin": "Métallière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7629,7 +7629,7 @@
   },
   "OPE150": {
    "libelle": "Opérateur magnétoscope ralenti",
-   "feminin": "Opérateur magnétoscope ralenti",
+   "feminin": "Opératrice magnétoscope ralenti",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7663,7 +7663,7 @@
   },
   "PRE050": {
    "libelle": "1er assistant son",
-   "feminin": "1er assistant son",
+   "feminin": "1re assistante son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7682,7 +7682,7 @@
   },
   "PRO050": {
    "libelle": "Producteur exécutif",
-   "feminin": "Producteur exécutif",
+   "feminin": "Productrice exécutive",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7712,7 +7712,7 @@
   },
   "CHE100": {
    "libelle": "Chef de plateau",
-   "feminin": "Chef de plateau",
+   "feminin": "Cheffe de plateau",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7769,7 +7769,7 @@
   },
   "TEC210": {
    "libelle": "Technicien (des) instrument(s)",
-   "feminin": "Technicien (des) instrument(s)",
+   "feminin": "Technicienne (des) instrument(s)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production audiovisuelle",
@@ -7808,7 +7808,7 @@
   },
   "TEC486": {
    "libelle": "Technicien d’appareils télécommandés (prise de vues) cinéma",
-   "feminin": "Technicien d’appareils télécommandés (prise de vues) cinéma",
+   "feminin": "Technicienne d’appareils télécommandés (prise de vues) cinéma",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -7826,7 +7826,7 @@
   },
   "MON042": {
    "libelle": "Assistant monteur son cinéma",
-   "feminin": "Assistant monteur son cinéma",
+   "feminin": "Assistante monteuse son cinéma",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -7845,7 +7845,7 @@
   },
   "ASS860": {
    "libelle": "Assistant bruiteur",
-   "feminin": "Assistant bruiteur",
+   "feminin": "Assistante bruiteuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -7863,7 +7863,7 @@
   },
   "SOU086": {
    "libelle": "Sous-chef électricien de construction cinéma",
-   "feminin": "Sous-chef électricien de construction cinéma",
+   "feminin": "Sous-cheffe électricienne de construction cinéma",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Production cinématographique",
@@ -7882,7 +7882,7 @@
   },
   "CAD040": {
    "libelle": "Cadreur AV",
-   "feminin": "Cadreur AV",
+   "feminin": "Cadreuse AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -7900,7 +7900,7 @@
   },
   "CHE730": {
    "libelle": "Chef opérateur de prises de vue AV",
-   "feminin": "Chef opérateur de prises de vue AV",
+   "feminin": "Cheffe opératrice de prises de vue AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -7915,7 +7915,7 @@
   },
   "OPE091": {
    "libelle": "Chef opérateur du son",
-   "feminin": "Chef opérateur du son",
+   "feminin": "Cheffe opératrice du son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -7934,7 +7934,7 @@
   },
   "CRE020": {
    "libelle": "Créateurs d’effets sonores",
-   "feminin": "Créateurs d’effets sonores",
+   "feminin": "Créatrices d’effets sonores",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -7949,7 +7949,7 @@
   },
   "TEC380": {
    "libelle": "Technicien rénovation son",
-   "feminin": "Technicien rénovation son",
+   "feminin": "Technicienne rénovation son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -7967,7 +7967,7 @@
   },
   "ASS620": {
    "libelle": "Assistant de plateau AV",
-   "feminin": "Assistant de plateau AV",
+   "feminin": "Assistante de plateau AV",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -7982,7 +7982,7 @@
   },
   "ACC060": {
    "libelle": "Accrocheur",
-   "feminin": "Accrocheur",
+   "feminin": "Accrocheuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8016,7 +8016,7 @@
   },
   "CHE680": {
    "libelle": "Chef Machiniste AV",
-   "feminin": "Chef Machiniste AV",
+   "feminin": "Cheffe Machiniste AV",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8034,7 +8034,7 @@
   },
   "ELE030": {
    "libelle": "Électricien pupitreur",
-   "feminin": "Électricien pupitreur",
+   "feminin": "Électricienne pupitreuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8070,7 +8070,7 @@
   },
   "CHE570": {
    "libelle": "Chef d’atelier lumière",
-   "feminin": "Chef d’atelier lumière",
+   "feminin": "Cheffe d’atelier lumière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8088,7 +8088,7 @@
   },
   "CHE610": {
    "libelle": "Chef de plateau AV",
-   "feminin": "Chef de plateau AV",
+   "feminin": "Cheffe de plateau AV",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8106,7 +8106,7 @@
   },
   "DIR040": {
    "libelle": "Directeur casting",
-   "feminin": "Directeur casting",
+   "feminin": "Directrice casting",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8121,7 +8121,7 @@
   },
   "PRE120": {
    "libelle": "1er assistant de réalisation AV",
-   "feminin": "1er assistant de réalisation AV",
+   "feminin": "1re assistante de réalisation AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8139,7 +8139,7 @@
   },
   "TEC310": {
    "libelle": "Technicien de maintenance",
-   "feminin": "Technicien de maintenance",
+   "feminin": "Technicienne de maintenance",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8175,7 +8175,7 @@
   },
   "CHE660": {
    "libelle": "Chef graphiste AV",
-   "feminin": "Chef graphiste AV",
+   "feminin": "Cheffe graphiste AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8211,7 +8211,7 @@
   },
   "OPE440": {
    "libelle": "Opérateur «ralenti»",
-   "feminin": "Opérateur «ralenti»",
+   "feminin": "Opératrice «ralenti»",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8227,7 +8227,7 @@
   },
   "ASS600": {
    "libelle": "Assistant d’exploitation AV et/ou numérique",
-   "feminin": "Assistant d’exploitation AV et/ou numérique",
+   "feminin": "Assistante d’exploitation AV et/ou numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8245,7 +8245,7 @@
   },
   "TEC290": {
    "libelle": "Technicien d’exploitation AV et/ou numérique",
-   "feminin": "Technicien d’exploitation AV et/ou numérique",
+   "feminin": "Technicienne d’exploitation AV et/ou numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8263,7 +8263,7 @@
   },
   "TEC420": {
    "libelle": "Technicien supérieur d’exploitation AV et ou numérique",
-   "feminin": "Technicien supérieur d’exploitation AV et ou numérique",
+   "feminin": "Technicienne supérieure d’exploitation AV et ou numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8281,7 +8281,7 @@
   },
   "CHE590": {
    "libelle": "Chef d’équipement AV",
-   "feminin": "Chef d’équipement AV",
+   "feminin": "Cheffe d’équipement AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8299,7 +8299,7 @@
   },
   "CON200": {
    "libelle": "Conducteur de moyens mobiles",
-   "feminin": "Conducteur de moyens mobiles",
+   "feminin": "Conductrice de moyens mobiles",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8317,7 +8317,7 @@
   },
   "COO020": {
    "libelle": "Coordinateur d’antenne",
-   "feminin": "Coordinateur d’antenne",
+   "feminin": "Coordinatrice d’antenne",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8335,7 +8335,7 @@
   },
   "CHE550": {
    "libelle": "Chef d’antenne",
-   "feminin": "Chef d’antenne",
+   "feminin": "Cheffe d’antenne",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8353,7 +8353,7 @@
   },
   "CHA120": {
    "libelle": "Chargé de production AV",
-   "feminin": "Chargé de production AV",
+   "feminin": "Chargée de production AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8371,7 +8371,7 @@
   },
   "DIR220": {
    "libelle": "Directeur de production AV",
-   "feminin": "Directeur de production AV",
+   "feminin": "Directrice de production AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8389,7 +8389,7 @@
   },
   "ASS630": {
    "libelle": "Assistant de production AV",
-   "feminin": "Assistant de production AV",
+   "feminin": "Assistante de production AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8445,7 +8445,7 @@
   },
   "CHE530": {
    "libelle": "Chef constructeur décors",
-   "feminin": "Chef constructeur décors",
+   "feminin": "Cheffe constructrice décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8460,7 +8460,7 @@
   },
   "PRE130": {
    "libelle": "1er assistant décors",
-   "feminin": "1er assistant décors",
+   "feminin": "1re assistante décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8478,7 +8478,7 @@
   },
   "CHE560": {
    "libelle": "Chef d’atelier décors",
-   "feminin": "Chef d’atelier décors",
+   "feminin": "Cheffe d’atelier décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8496,7 +8496,7 @@
   },
   "TEC470": {
    "libelle": "Technicien authoring",
-   "feminin": "Technicien authoring",
+   "feminin": "Technicienne authoring",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8514,7 +8514,7 @@
   },
   "OPE360": {
    "libelle": "Opérateur de pad",
-   "feminin": "Opérateur de pad",
+   "feminin": "Opératrice de pad",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8529,7 +8529,7 @@
   },
   "OPE370": {
    "libelle": "Opérateur bandes antenne",
-   "feminin": "Opérateur bandes antenne",
+   "feminin": "Opératrice bandes antenne",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8544,7 +8544,7 @@
   },
   "OPE410": {
    "libelle": "Opérateur en restauration numérique",
-   "feminin": "Opérateur en restauration numérique",
+   "feminin": "Opératrice en restauration numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8562,7 +8562,7 @@
   },
   "TEC410": {
    "libelle": "Technicien restauration numérique",
-   "feminin": "Technicien restauration numérique",
+   "feminin": "Technicienne restauration numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8580,7 +8580,7 @@
   },
   "REL010": {
    "libelle": "Releveur de dialogue",
-   "feminin": "Releveur de dialogue",
+   "feminin": "Releveuse de dialogue",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8598,7 +8598,7 @@
   },
   "REP030": {
    "libelle": "Repéreur",
-   "feminin": "Repéreur",
+   "feminin": "Repéreuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8616,7 +8616,7 @@
   },
   "DET010": {
    "libelle": "Détecteur",
-   "feminin": "Détecteur",
+   "feminin": "Détectrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8634,7 +8634,7 @@
   },
   "TRA060": {
    "libelle": "Traducteur-adaptateur",
-   "feminin": "Traducteur-adaptateur",
+   "feminin": "Traductrice-adaptatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8652,7 +8652,7 @@
   },
   "TRA030": {
    "libelle": "Traducteur",
-   "feminin": "Traducteur",
+   "feminin": "Traductrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8671,7 +8671,7 @@
   },
   "ADA010": {
    "libelle": "Adaptateur",
-   "feminin": "Adaptateur",
+   "feminin": "Adaptatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8689,7 +8689,7 @@
   },
   "OPE380": {
    "libelle": "Opérateur de repérage",
-   "feminin": "Opérateur de repérage",
+   "feminin": "Opératrice de repérage",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8704,7 +8704,7 @@
   },
   "OPE390": {
    "libelle": "Opérateur simulation",
-   "feminin": "Opérateur simulation",
+   "feminin": "Opératrice simulation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8719,7 +8719,7 @@
   },
   "AUD010": {
    "libelle": "Audio descripteur",
-   "feminin": "Audio descripteur",
+   "feminin": "Audio descriptrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8737,7 +8737,7 @@
   },
   "MON100": {
    "libelle": "Monteur synchro",
-   "feminin": "Monteur synchro",
+   "feminin": "Monteuse synchro",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8773,7 +8773,7 @@
   },
   "ASS530": {
    "libelle": "Assistant artistique",
-   "feminin": "Assistant artistique",
+   "feminin": "Assistante artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8791,7 +8791,7 @@
   },
   "COO040": {
    "libelle": "Coordinateur linguistique",
-   "feminin": "Coordinateur linguistique",
+   "feminin": "Coordinatrice linguistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8809,7 +8809,7 @@
   },
   "ASS570": {
    "libelle": "Assistant coordinateur linguistique",
-   "feminin": "Assistant coordinateur linguistique",
+   "feminin": "Assistante coordinatrice linguistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8824,7 +8824,7 @@
   },
   "ASS710": {
    "libelle": "Assistant monteur AV",
-   "feminin": "Assistant monteur AV",
+   "feminin": "Assistante monteuse AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8842,7 +8842,7 @@
   },
   "MON110": {
    "libelle": "Monteur truquiste AV",
-   "feminin": "Monteur truquiste AV",
+   "feminin": "Monteuse truquiste AV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8860,7 +8860,7 @@
   },
   "OPE230": {
    "libelle": "Opérateur scanneur",
-   "feminin": "Opérateur scanneur",
+   "feminin": "Opératrice scanneur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8876,7 +8876,7 @@
   },
   "ASS660": {
    "libelle": "Assistant étalonneur",
-   "feminin": "Assistant étalonneur",
+   "feminin": "Assistante étalonneuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8895,7 +8895,7 @@
   },
   "CHE720": {
    "libelle": "Chef opérateur-étalonneur",
-   "feminin": "Chef opérateur-étalonneur",
+   "feminin": "Cheffe opératrice-étalonneuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8913,7 +8913,7 @@
   },
   "BRU020": {
    "libelle": "Bruiteur de complément",
-   "feminin": "Bruiteur de complément",
+   "feminin": "Bruiteuse de complément",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8931,7 +8931,7 @@
   },
   "DIR240": {
    "libelle": "Directeur logistique",
-   "feminin": "Directeur logistique",
+   "feminin": "Directrice logistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8949,7 +8949,7 @@
   },
   "LOG010": {
    "libelle": "Logisticien",
-   "feminin": "Logisticien",
+   "feminin": "Logisticienne",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8964,7 +8964,7 @@
   },
   "TEC550": {
    "libelle": "Technicien réseaux",
-   "feminin": "Technicien réseaux",
+   "feminin": "Technicienne réseaux",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -8982,7 +8982,7 @@
   },
   "LOG013": {
    "libelle": "Logisticien adjoint",
-   "feminin": "Logisticien adjoint",
+   "feminin": "Logisticienne adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9000,7 +9000,7 @@
   },
   "TEC350": {
    "libelle": "Technicien de scène",
-   "feminin": "Technicien de scène",
+   "feminin": "Technicienne de scène",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9015,7 +9015,7 @@
   },
   "ASS750": {
    "libelle": "Assistant technicien de scène",
-   "feminin": "Assistant technicien de scène",
+   "feminin": "Assistante technicienne de scène",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9030,7 +9030,7 @@
   },
   "TEC062": {
    "libelle": "Assistant technicien de plateau",
-   "feminin": "Assistant technicien de plateau",
+   "feminin": "Assistante technicienne de plateau",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9045,7 +9045,7 @@
   },
   "SUP130": {
    "libelle": "Superviseur de chantier",
-   "feminin": "Superviseur de chantier",
+   "feminin": "Superviseuse de chantier",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9063,7 +9063,7 @@
   },
   "SUP140": {
    "libelle": "Superviseur de chantier adjoint",
-   "feminin": "Superviseur de chantier adjoint",
+   "feminin": "Superviseuse de chantier adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9081,7 +9081,7 @@
   },
   "REG220": {
    "libelle": "Régisseur de salle",
-   "feminin": "Régisseur de salle",
+   "feminin": "Régisseuse de salle",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9096,7 +9096,7 @@
   },
   "CHE920": {
    "libelle": "Chef instrument de musique",
-   "feminin": "Chef instrument de musique",
+   "feminin": "Cheffe instrument de musique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9159,7 +9159,7 @@
   },
   "SON011": {
    "libelle": "Chef sonorisateur",
-   "feminin": "Chef sonorisateur",
+   "feminin": "Cheffe sonorisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9177,7 +9177,7 @@
   },
   "TEC430": {
    "libelle": "Technicien système",
-   "feminin": "Technicien système",
+   "feminin": "Technicienne système",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9195,7 +9195,7 @@
   },
   "ASS730": {
    "libelle": "Assistant sonorisateur",
-   "feminin": "Assistant sonorisateur",
+   "feminin": "Assistante sonorisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9249,7 +9249,7 @@
   },
   "POU011": {
    "libelle": "Chef poursuiteur",
-   "feminin": "Chef poursuiteur",
+   "feminin": "Cheffe poursuiteuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9267,7 +9267,7 @@
   },
   "PRO130": {
    "libelle": "Programmeur lumière",
-   "feminin": "Programmeur lumière",
+   "feminin": "Programmeuse lumière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9282,7 +9282,7 @@
   },
   "ENC020": {
    "libelle": "Encodeur lumière",
-   "feminin": "Encodeur lumière",
+   "feminin": "Encodeuse lumière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9315,7 +9315,7 @@
   },
   "DIR330": {
    "libelle": "Directeur de structure",
-   "feminin": "Directeur de structure",
+   "feminin": "Directrice de structure",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9330,7 +9330,7 @@
   },
   "SUP150": {
    "libelle": "Superviseur rigger",
-   "feminin": "Superviseur rigger",
+   "feminin": "Superviseuse rigger",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9345,7 +9345,7 @@
   },
   "CON280": {
    "libelle": "Concepteur motorisation asservie",
-   "feminin": "Concepteur motorisation asservie",
+   "feminin": "Conceptrice motorisation asservie",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9363,7 +9363,7 @@
   },
   "REG190": {
    "libelle": "Régisseur structure",
-   "feminin": "Régisseur structure",
+   "feminin": "Régisseuse structure",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9381,7 +9381,7 @@
   },
   "CHE930": {
    "libelle": "Chef / régisseur motorisation asservie",
-   "feminin": "Chef / régisseur motorisation asservie",
+   "feminin": "Cheffe / régisseuse motorisation asservie",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9399,7 +9399,7 @@
   },
   "PUP060": {
    "libelle": "Pupitreur motorisation asservie",
-   "feminin": "Pupitreur motorisation asservie",
+   "feminin": "Pupitreuse motorisation asservie",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9417,7 +9417,7 @@
   },
   "TEC560": {
    "libelle": "Technicien scaffolder",
-   "feminin": "Technicien scaffolder",
+   "feminin": "Technicienne scaffolder",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9432,7 +9432,7 @@
   },
   "TEC520": {
    "libelle": "Technicien échafaudeur",
-   "feminin": "Technicien échafaudeur",
+   "feminin": "Technicienne échafaudeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9447,7 +9447,7 @@
   },
   "TEC540": {
    "libelle": "Technicien motorisation asservie",
-   "feminin": "Technicien motorisation asservie",
+   "feminin": "Technicienne motorisation asservie",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9465,7 +9465,7 @@
   },
   "RIG012": {
    "libelle": "Assistant rigger",
-   "feminin": "Assistant rigger",
+   "feminin": "Assistante rigger",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9480,7 +9480,7 @@
   },
   "ASS950": {
    "libelle": "Assistant pupitreur motorisation asservie",
-   "feminin": "Assistant pupitreur motorisation asservie",
+   "feminin": "Assistante pupitreuse motorisation asservie",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9498,7 +9498,7 @@
   },
   "DIR320": {
    "libelle": "Directeur de production SV",
-   "feminin": "Directeur de production SV",
+   "feminin": "Directrice de production SV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9531,7 +9531,7 @@
   },
   "PRO100": {
    "libelle": "Programmeur multimédia",
-   "feminin": "Programmeur multimédia",
+   "feminin": "Programmeuse multimédia",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9546,7 +9546,7 @@
   },
   "ENC010": {
    "libelle": "Encodeur multimédia",
-   "feminin": "Encodeur multimédia",
+   "feminin": "Encodeuse multimédia",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9561,7 +9561,7 @@
   },
   "TEC510": {
    "libelle": "Technicien diffusion d’images",
-   "feminin": "Technicien diffusion d’images",
+   "feminin": "Technicienne diffusion d’images",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9579,7 +9579,7 @@
   },
   "TEC300": {
    "libelle": "Technicien de la vision SV",
-   "feminin": "Technicien de la vision SV",
+   "feminin": "Technicienne de la vision SV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9597,7 +9597,7 @@
   },
   "TEC530": {
    "libelle": "Technicien média serveur",
-   "feminin": "Technicien média serveur",
+   "feminin": "Technicienne média serveur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9615,7 +9615,7 @@
   },
   "TEC570": {
    "libelle": "Technicien vidéo SV",
-   "feminin": "Technicien vidéo SV",
+   "feminin": "Technicienne vidéo SV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9633,7 +9633,7 @@
   },
   "CAD050": {
    "libelle": "Cadreur SV",
-   "feminin": "Cadreur SV",
+   "feminin": "Cadreuse SV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9651,7 +9651,7 @@
   },
   "TOP010": {
    "libelle": "Toppeur",
-   "feminin": "Toppeur",
+   "feminin": "Toppeuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9669,7 +9669,7 @@
   },
   "OPE530": {
    "libelle": "Opérateur d’enregistrement SV",
-   "feminin": "Opérateur d’enregistrement SV",
+   "feminin": "Opératrice d’enregistrement SV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9687,7 +9687,7 @@
   },
   "ASS930": {
    "libelle": "Assistant média serveur",
-   "feminin": "Assistant média serveur",
+   "feminin": "Assistante média serveur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9723,7 +9723,7 @@
   },
   "PYR010": {
    "libelle": "Pyrotechnicien",
-   "feminin": "Pyrotechnicien",
+   "feminin": "Pyrotechnicienne",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9741,7 +9741,7 @@
   },
   "CHE630": {
    "libelle": "Chef de tir",
-   "feminin": "Chef de tir",
+   "feminin": "Cheffe de tir",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9759,7 +9759,7 @@
   },
   "MEC030": {
    "libelle": "Mécanicien groupman",
-   "feminin": "Mécanicien groupman",
+   "feminin": "Mécanicienne groupman",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9777,7 +9777,7 @@
   },
   "ELE012": {
    "libelle": "Assistant électricien",
-   "feminin": "Assistant électricien",
+   "feminin": "Assistante électricienne",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9792,7 +9792,7 @@
   },
   "DIR340": {
    "libelle": "Directeur décorateur",
-   "feminin": "Directeur décorateur",
+   "feminin": "Directrice décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9810,7 +9810,7 @@
   },
   "SUP110": {
    "libelle": "Superviseur constructeur de décors",
-   "feminin": "Superviseur constructeur de décors",
+   "feminin": "Superviseuse constructrice de décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9825,7 +9825,7 @@
   },
   "SUP120": {
    "libelle": "Superviseur constructeur de machinerie",
-   "feminin": "Superviseur constructeur de machinerie",
+   "feminin": "Superviseuse constructrice de machinerie",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9840,7 +9840,7 @@
   },
   "CON180": {
    "libelle": "Concepteur technique décor",
-   "feminin": "Concepteur technique décor",
+   "feminin": "Conceptrice technique décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9855,7 +9855,7 @@
   },
   "CON190": {
    "libelle": "Concepteur technique machinerie",
-   "feminin": "Concepteur technique machinerie",
+   "feminin": "Conceptrice technique machinerie",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9870,7 +9870,7 @@
   },
   "ASS920": {
    "libelle": "Assistant directeur décorateur",
-   "feminin": "Assistant directeur décorateur",
+   "feminin": "Assistante directrice décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9885,7 +9885,7 @@
   },
   "MEN021": {
    "libelle": "Chef menuisiers de décors",
-   "feminin": "Chef menuisiers de décors",
+   "feminin": "Cheffe menuisiers de décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9900,7 +9900,7 @@
   },
   "PEI031": {
    "libelle": "Chef peintre décorateur",
-   "feminin": "Chef peintre décorateur",
+   "feminin": "Cheffe peintre décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9920,7 +9920,7 @@
   },
   "SER011": {
    "libelle": "Chef serrurier",
-   "feminin": "Chef serrurier",
+   "feminin": "Cheffe serrurière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9935,7 +9935,7 @@
   },
   "CHE940": {
    "libelle": "Chef sculpteur",
-   "feminin": "Chef sculpteur",
+   "feminin": "Cheffe sculptrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9953,7 +9953,7 @@
   },
   "CHE960": {
    "libelle": "Chef tapissier",
-   "feminin": "Chef tapissier",
+   "feminin": "Cheffe tapissière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9971,7 +9971,7 @@
   },
   "CHE460": {
    "libelle": "Chef staffeur",
-   "feminin": "Chef staffeur",
+   "feminin": "Cheffe staffeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -9991,7 +9991,7 @@
   },
   "CON210": {
    "libelle": "Constructeur de machinerie",
-   "feminin": "Constructeur de machinerie",
+   "feminin": "Constructrice de machinerie",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10006,7 +10006,7 @@
   },
   "PEI050": {
    "libelle": "Peintre patineur",
-   "feminin": "Peintre patineur",
+   "feminin": "Peintre patineuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10024,7 +10024,7 @@
   },
   "ASS550": {
    "libelle": "Assistant constructeur de décors",
-   "feminin": "Assistant constructeur de décors",
+   "feminin": "Assistante constructrice de décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10039,7 +10039,7 @@
   },
   "ASS560": {
    "libelle": "Assistant constructeur de machinerie",
-   "feminin": "Assistant constructeur de machinerie",
+   "feminin": "Assistante constructrice de machinerie",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10054,7 +10054,7 @@
   },
   "MEN022": {
    "libelle": "Assistant menuisier de décors",
-   "feminin": "Assistant menuisier de décors",
+   "feminin": "Assistante menuisière de décors",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10069,7 +10069,7 @@
   },
   "PEI032": {
    "libelle": "Assistant peintre décorateur",
-   "feminin": "Assistant peintre décorateur",
+   "feminin": "Assistante peintre décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10087,7 +10087,7 @@
   },
   "SER012": {
    "libelle": "Assistant serrurier",
-   "feminin": "Assistant serrurier",
+   "feminin": "Assistante serrurière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10102,7 +10102,7 @@
   },
   "ASS960": {
    "libelle": "Assistant sculpteur",
-   "feminin": "Assistant sculpteur",
+   "feminin": "Assistante sculptrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10120,7 +10120,7 @@
   },
   "ASS970": {
    "libelle": "Assistant tapissier",
-   "feminin": "Assistant tapissier",
+   "feminin": "Assistante tapissière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10138,7 +10138,7 @@
   },
   "STA012": {
    "libelle": "Assistant staffeur",
-   "feminin": "Assistant staffeur",
+   "feminin": "Assistante staffeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10156,7 +10156,7 @@
   },
   "DIR310": {
    "libelle": "Directeur costumier",
-   "feminin": "Directeur costumier",
+   "feminin": "Directrice costumière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10174,7 +10174,7 @@
   },
   "DIR300": {
    "libelle": "Directeur coiffeur",
-   "feminin": "Directeur coiffeur",
+   "feminin": "Directrice coiffeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10189,7 +10189,7 @@
   },
   "COI011": {
    "libelle": "Chef coiffeur",
-   "feminin": "Chef coiffeur",
+   "feminin": "Cheffe coiffeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10208,7 +10208,7 @@
   },
   "ACC011": {
    "libelle": "Chef accessoiriste",
-   "feminin": "Chef accessoiriste",
+   "feminin": "Cheffe accessoiriste",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10226,7 +10226,7 @@
   },
   "COS012": {
    "libelle": "Assistant costumier",
-   "feminin": "Assistant costumier",
+   "feminin": "Assistante costumière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10241,7 +10241,7 @@
   },
   "ASS090": {
    "libelle": "Assistant coiffeur",
-   "feminin": "Assistant coiffeur",
+   "feminin": "Assistante coiffeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10257,7 +10257,7 @@
   },
   "ACC012": {
    "libelle": "Assistant accessoiriste",
-   "feminin": "Assistant accessoiriste",
+   "feminin": "Assistante accessoiriste",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10275,7 +10275,7 @@
   },
   "AID020": {
    "libelle": "Aide costumier",
-   "feminin": "Aide costumier",
+   "feminin": "Aide costumière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Création et événement",
@@ -10290,7 +10290,7 @@
   },
   "ADJ020": {
    "libelle": "Adjoint au producteur artistique",
-   "feminin": "Adjoint au producteur artistique",
+   "feminin": "Adjointe au producteur artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10305,7 +10305,7 @@
   },
   "COL050": {
    "libelle": "Collaborateur littéraire",
-   "feminin": "Collaborateur littéraire",
+   "feminin": "Collaboratrice littéraire",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10320,7 +10320,7 @@
   },
   "CON070": {
    "libelle": "Conseiller de programme",
-   "feminin": "Conseiller de programme",
+   "feminin": "Conseillère de programme",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10336,7 +10336,7 @@
   },
   "DIR080": {
    "libelle": "Directeur de la distribution artistique",
-   "feminin": "Directeur de la distribution artistique",
+   "feminin": "Directrice de la distribution artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10370,7 +10370,7 @@
   },
   "LEC010": {
    "libelle": "Lecteur de textes",
-   "feminin": "Lecteur de textes",
+   "feminin": "Lectrice de textes",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10386,7 +10386,7 @@
   },
   "PRO060": {
    "libelle": "Programmateur musical",
-   "feminin": "Programmateur musical",
+   "feminin": "Programmatrice musicale",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10402,7 +10402,7 @@
   },
   "PRE100": {
    "libelle": "Présentateur",
-   "feminin": "Présentateur",
+   "feminin": "Présentatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10422,7 +10422,7 @@
   },
   "ANN010": {
    "libelle": "Annonceur",
-   "feminin": "Annonceur",
+   "feminin": "Annonceuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10437,7 +10437,7 @@
   },
   "OPE200": {
    "libelle": "Opérateur prompteur",
-   "feminin": "Opérateur prompteur",
+   "feminin": "Opératrice prompteur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10456,7 +10456,7 @@
   },
   "COL060": {
    "libelle": "Collaborateur spécialisé d’émission",
-   "feminin": "Collaborateur spécialisé d’émission",
+   "feminin": "Collaboratrice spécialisée d’émission",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10472,7 +10472,7 @@
   },
   "CHA100": {
    "libelle": "Chauffeur de production",
-   "feminin": "Chauffeur de production",
+   "feminin": "Chauffeuse de production",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10487,7 +10487,7 @@
   },
   "CHE120": {
    "libelle": "Chef de production",
-   "feminin": "Chef de production",
+   "feminin": "Cheffe de production",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10502,7 +10502,7 @@
   },
   "CHA110": {
    "libelle": "Chargé d’encadrement de production",
-   "feminin": "Chargé d’encadrement de production",
+   "feminin": "Chargée d’encadrement de production",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10517,7 +10517,7 @@
   },
   "INT020": {
    "libelle": "Intervenant spécialisé",
-   "feminin": "Intervenant spécialisé",
+   "feminin": "Intervenante spécialisée",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10533,7 +10533,7 @@
   },
   "INT040": {
    "libelle": "Intervenant d’émission",
-   "feminin": "Intervenant d’émission",
+   "feminin": "Intervenante d’émission",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10563,7 +10563,7 @@
   },
   "TEC080": {
    "libelle": "Technicien de reportage",
-   "feminin": "Technicien de reportage",
+   "feminin": "Technicienne de reportage",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10578,7 +10578,7 @@
   },
   "CHE200": {
    "libelle": "Chef éclairagiste",
-   "feminin": "Chef éclairagiste",
+   "feminin": "Cheffe éclairagiste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10593,7 +10593,7 @@
   },
   "DEC050": {
    "libelle": "Décorateur peintre",
-   "feminin": "Décorateur peintre",
+   "feminin": "Décoratrice peintre",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10608,7 +10608,7 @@
   },
   "TAP030": {
    "libelle": "Tapissier décorateur",
-   "feminin": "Tapissier décorateur",
+   "feminin": "Tapissière décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10624,7 +10624,7 @@
   },
   "DEC060": {
    "libelle": "Décorateur tapissier",
-   "feminin": "Décorateur tapissier",
+   "feminin": "Décoratrice tapissière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10639,7 +10639,7 @@
   },
   "ASS400": {
    "libelle": "Assistant OPV",
-   "feminin": "Assistant OPV",
+   "feminin": "Assistante OPV",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10654,7 +10654,7 @@
   },
   "CAM011": {
    "libelle": "Chef cameraman",
-   "feminin": "Chef cameraman",
+   "feminin": "Cheffe cameraman",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10688,7 +10688,7 @@
   },
   "CHE290": {
    "libelle": "Chef maquilleur posticheur",
-   "feminin": "Chef maquilleur posticheur",
+   "feminin": "Cheffe maquilleuse posticheuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10707,7 +10707,7 @@
   },
   "MAQ050": {
    "libelle": "Maquilleur posticheur",
-   "feminin": "Maquilleur posticheur",
+   "feminin": "Maquilleuse posticheuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10723,7 +10723,7 @@
   },
   "CHE050": {
    "libelle": "Chef coiffeur perruquier",
-   "feminin": "Chef coiffeur perruquier",
+   "feminin": "Cheffe coiffeuse perruquière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10742,7 +10742,7 @@
   },
   "DEC030": {
    "libelle": "Décorateur ensemblier",
-   "feminin": "Décorateur ensemblier",
+   "feminin": "Décoratrice ensemblière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10757,7 +10757,7 @@
   },
   "CHE710": {
    "libelle": "Chef monteur truquiste",
-   "feminin": "Chef monteur truquiste",
+   "feminin": "Cheffe monteuse truquiste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10802,7 +10802,7 @@
   },
   "DES020": {
    "libelle": "Dessinateur d'animation",
-   "feminin": "Dessinateur d'animation",
+   "feminin": "Dessinatrice d'animation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10818,7 +10818,7 @@
   },
   "DES050": {
    "libelle": "Dessinateur en générique",
-   "feminin": "Dessinateur en générique",
+   "feminin": "Dessinatrice en générique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10833,7 +10833,7 @@
   },
   "TRA070": {
    "libelle": "Traducteur interprète",
-   "feminin": "Traducteur interprète",
+   "feminin": "Traductrice interprète",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10852,7 +10852,7 @@
   },
   "DES010": {
    "libelle": "Dessinateur artistique",
-   "feminin": "Dessinateur artistique",
+   "feminin": "Dessinatrice artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10867,7 +10867,7 @@
   },
   "CHR010": {
    "libelle": "Chroniqueur",
-   "feminin": "Chroniqueur",
+   "feminin": "Chroniqueuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10882,7 +10882,7 @@
   },
   "CHE600": {
    "libelle": "Chef de file",
-   "feminin": "Chef de file",
+   "feminin": "Cheffe de file",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Télédiffusion",
@@ -10912,7 +10912,7 @@
   },
   "ADJ010": {
    "libelle": "Adjoint au producteur",
-   "feminin": "Adjoint au producteur",
+   "feminin": "Adjointe au producteur",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -10927,7 +10927,7 @@
   },
   "ANI080": {
    "libelle": "Animateur technicien réalisateur",
-   "feminin": "Animateur technicien réalisateur",
+   "feminin": "Animatrice technicienne réalisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -10942,7 +10942,7 @@
   },
   "ASS760": {
    "libelle": "Assistant technicien réalisateur",
-   "feminin": "Assistant technicien réalisateur",
+   "feminin": "Assistante technicienne réalisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -10957,7 +10957,7 @@
   },
   "MUS050": {
    "libelle": "Musicien copiste radio",
-   "feminin": "Musicien copiste radio",
+   "feminin": "Musicienne copiste radio",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -10972,7 +10972,7 @@
   },
   "PRO030": {
    "libelle": "Producteur coordinateur délégué",
-   "feminin": "Producteur coordinateur délégué",
+   "feminin": "Productrice coordinatrice déléguée",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -10987,7 +10987,7 @@
   },
   "PRO040": {
    "libelle": "Producteur délégué d’émission radio",
-   "feminin": "Producteur délégué d’émission radio",
+   "feminin": "Productrice déléguée d’émission radio",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -11002,7 +11002,7 @@
   },
   "TEC280": {
    "libelle": "Technicien d’exploitation",
-   "feminin": "Technicien d’exploitation",
+   "feminin": "Technicienne d’exploitation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -11017,7 +11017,7 @@
   },
   "TEC240": {
    "libelle": "Technicien réalisateur",
-   "feminin": "Technicien réalisateur",
+   "feminin": "Technicienne réalisatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Radiodiffusion",
@@ -11032,7 +11032,7 @@
   },
   "DIR140": {
    "libelle": "Directeur d’écriture",
-   "feminin": "Directeur d’écriture",
+   "feminin": "Directrice d’écriture",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11050,7 +11050,7 @@
   },
   "ASS490": {
    "libelle": "Assistant storyboarder",
-   "feminin": "Assistant storyboarder",
+   "feminin": "Assistante storyboardeuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11065,7 +11065,7 @@
   },
   "DIR130": {
    "libelle": "Directeur décor",
-   "feminin": "Directeur décor",
+   "feminin": "Directrice décor",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11083,7 +11083,7 @@
   },
   "CHE180": {
    "libelle": "Chef dessinateur d'animation",
-   "feminin": "Chef dessinateur d'animation",
+   "feminin": "Cheffe dessinatrice d'animation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11098,7 +11098,7 @@
   },
   "DIR190": {
    "libelle": "Directeur / Superviseur lay-out",
-   "feminin": "Directeur / Superviseur lay-out",
+   "feminin": "Directrice / Superviseuse lay-out",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11116,7 +11116,7 @@
   },
   "INF030": {
    "libelle": "Infographiste lay-out / Chef infographiste lay-out",
-   "feminin": "Infographiste lay-out / Chef infographiste lay-out",
+   "feminin": "Infographiste lay-out / Cheffe infographiste lay-out",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11131,7 +11131,7 @@
   },
   "ASS270": {
    "libelle": "Assistant infographiste lay-out",
-   "feminin": "Assistant infographiste lay-out",
+   "feminin": "Assistante infographiste lay-out",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11149,7 +11149,7 @@
   },
   "DIR010": {
    "libelle": "Directeur / Superviseur d’animation",
-   "feminin": "Directeur / Superviseur d’animation",
+   "feminin": "Directrice / Superviseuse d’animation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11167,7 +11167,7 @@
   },
   "CHE020": {
    "libelle": "Chef animateur",
-   "feminin": "Chef animateur",
+   "feminin": "Cheffe animatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11182,7 +11182,7 @@
   },
   "ASS040": {
    "libelle": "Assistant animateur",
-   "feminin": "Assistant animateur",
+   "feminin": "Assistante animatrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11200,7 +11200,7 @@
   },
   "DIR030": {
    "libelle": "Directeur / Superviseur compositing",
-   "feminin": "Directeur / Superviseur compositing",
+   "feminin": "Directrice / Superviseuse compositing",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11218,7 +11218,7 @@
   },
   "DIR250": {
    "libelle": "Directeur technique de postproduction",
-   "feminin": "Directeur technique de postproduction",
+   "feminin": "Directrice technique de postproduction",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11248,7 +11248,7 @@
   },
   "MON041": {
    "libelle": "Chef monteur son",
-   "feminin": "Chef monteur son",
+   "feminin": "Cheffe monteuse son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11263,7 +11263,7 @@
   },
   "ETA040": {
    "libelle": "Étalonneur numérique",
-   "feminin": "Étalonneur numérique",
+   "feminin": "Étalonneuse numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11278,7 +11278,7 @@
   },
   "CHE650": {
    "libelle": "Chef étalonneur numérique",
-   "feminin": "Chef étalonneur numérique",
+   "feminin": "Cheffe étalonneuse numérique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11293,7 +11293,7 @@
   },
   "DET020": {
    "libelle": "Détecteur d’animation",
-   "feminin": "Détecteur d’animation",
+   "feminin": "Détectrice d’animation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11311,7 +11311,7 @@
   },
   "OPE092": {
    "libelle": "Assistant opérateur son",
-   "feminin": "Assistant opérateur son",
+   "feminin": "Assistante opératrice son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11347,7 +11347,7 @@
   },
   "ADM040": {
    "libelle": "Administrateur système et réseau",
-   "feminin": "Administrateur système et réseau",
+   "feminin": "Administratrice système et réseau",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11362,7 +11362,7 @@
   },
   "TEC440": {
    "libelle": "Technicien système réseau et maintenance",
-   "feminin": "Technicien système réseau et maintenance",
+   "feminin": "Technicienne système réseau et maintenance",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11377,7 +11377,7 @@
   },
   "COO030": {
    "libelle": "Coordinateur de production",
-   "feminin": "Coordinateur de production",
+   "feminin": "Coordinatrice de production",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11395,7 +11395,7 @@
   },
   "CHE310": {
    "libelle": "Chef modèles couleurs",
-   "feminin": "Chef modèles couleurs",
+   "feminin": "Cheffe modèles couleurs",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11413,7 +11413,7 @@
   },
   "DES040": {
    "libelle": "Dessinateur lay-out / Chef dessinateur lay-out",
-   "feminin": "Dessinateur lay-out / Chef dessinateur lay-out",
+   "feminin": "Dessinatrice lay-out / Cheffe dessinatrice lay-out",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11428,7 +11428,7 @@
   },
   "ANI040": {
    "libelle": "Animateur feuille d’exposition / Chef animateur feuille d’exposition",
-   "feminin": "Animateur feuille d’exposition / Chef animateur feuille d’exposition",
+   "feminin": "Animatrice feuille d’exposition / Cheffe animatrice feuille d’exposition",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11461,7 +11461,7 @@
   },
   "VER010": {
    "libelle": "Vérificateur d'animation",
-   "feminin": "Vérificateur d'animation",
+   "feminin": "Vérificatrice d'animation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11476,7 +11476,7 @@
   },
   "CHE490": {
    "libelle": "Chef vérificateur d'animation",
-   "feminin": "Chef vérificateur d'animation",
+   "feminin": "Cheffe vérificatrice d'animation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11491,7 +11491,7 @@
   },
   "VER040": {
    "libelle": "Vérificateur trace-colorisation / Chef vérificateur trace-colorisation",
-   "feminin": "Vérificateur trace-colorisation / Chef vérificateur trace-colorisation",
+   "feminin": "Vérificatrice trace-colorisation / Cheffe vérificatrice trace-colorisation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11524,7 +11524,7 @@
   },
   "TRA010": {
    "libelle": "Traceur",
-   "feminin": "Traceur",
+   "feminin": "Traceuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11542,7 +11542,7 @@
   },
   "GOU010": {
    "libelle": "Gouacheur",
-   "feminin": "Gouacheur",
+   "feminin": "Gouacheuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11560,7 +11560,7 @@
   },
   "DIR100": {
    "libelle": "Directeur de modélisation",
-   "feminin": "Directeur de modélisation",
+   "feminin": "Directrice de modélisation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11575,7 +11575,7 @@
   },
   "SUP020": {
    "libelle": "Superviseur de modélisation",
-   "feminin": "Superviseur de modélisation",
+   "feminin": "Superviseuse de modélisation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11590,7 +11590,7 @@
   },
   "INF010": {
    "libelle": "Infographiste de modélisation / Chef infographiste de modélisation",
-   "feminin": "Infographiste de modélisation / Chef infographiste de modélisation",
+   "feminin": "Infographiste de modélisation / Cheffe infographiste de modélisation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11605,7 +11605,7 @@
   },
   "ASS250": {
    "libelle": "Assistant infographiste de modélisation",
-   "feminin": "Assistant infographiste de modélisation",
+   "feminin": "Assistante infographiste de modélisation",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11623,7 +11623,7 @@
   },
   "DIR200": {
    "libelle": "Directeur rendu et éclairage",
-   "feminin": "Directeur rendu et éclairage",
+   "feminin": "Directrice rendu et éclairage",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11638,7 +11638,7 @@
   },
   "SUP040": {
    "libelle": "Superviseur rendu et éclairage",
-   "feminin": "Superviseur rendu et éclairage",
+   "feminin": "Superviseuse rendu et éclairage",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11668,7 +11668,7 @@
   },
   "ASS280": {
    "libelle": "Assistant infographiste rendu et éclairage",
-   "feminin": "Assistant infographiste rendu et éclairage",
+   "feminin": "Assistante infographiste rendu et éclairage",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11683,7 +11683,7 @@
   },
   "DIR160": {
    "libelle": "Directeur des effets visuels numériques",
-   "feminin": "Directeur des effets visuels numériques",
+   "feminin": "Directrice des effets visuels numériques",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11701,7 +11701,7 @@
   },
   "INF090": {
    "libelle": "Infographiste des effets visuels numériques / Chef infographiste des effets visuels numériques",
-   "feminin": "Infographiste des effets visuels numériques / Chef infographiste des effets visuels numériques",
+   "feminin": "Infographiste des effets visuels numériques / Cheffe infographiste des effets visuels numériques",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11716,7 +11716,7 @@
   },
   "ASS680": {
    "libelle": "Assistant infographiste des effets visuels numériques",
-   "feminin": "Assistant infographiste des effets visuels numériques",
+   "feminin": "Assistante infographiste des effets visuels numériques",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11734,7 +11734,7 @@
   },
   "ANI060": {
    "libelle": "Animateur volume",
-   "feminin": "Animateur volume",
+   "feminin": "Animatrice volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11749,7 +11749,7 @@
   },
   "CHE030": {
    "libelle": "Chef animateur volume",
-   "feminin": "Chef animateur volume",
+   "feminin": "Cheffe animatrice volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11764,7 +11764,7 @@
   },
   "DEC070": {
    "libelle": "Décorateur volume",
-   "feminin": "Décorateur volume",
+   "feminin": "Décoratrice volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11779,7 +11779,7 @@
   },
   "CHE160": {
    "libelle": "Chef décorateur volume",
-   "feminin": "Chef décorateur volume",
+   "feminin": "Cheffe décoratrice volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11794,7 +11794,7 @@
   },
   "OPE330": {
    "libelle": "Opérateur volume",
-   "feminin": "Opérateur volume",
+   "feminin": "Opératrice volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11809,7 +11809,7 @@
   },
   "CHE400": {
    "libelle": "Chef opérateur volume",
-   "feminin": "Chef opérateur volume",
+   "feminin": "Cheffe opératrice volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11824,7 +11824,7 @@
   },
   "PLA020": {
    "libelle": "Plasticien volume",
-   "feminin": "Plasticien volume",
+   "feminin": "Plasticienne volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11839,7 +11839,7 @@
   },
   "CHE430": {
    "libelle": "Chef plasticien volume",
-   "feminin": "Chef plasticien volume",
+   "feminin": "Cheffe plasticienne volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11869,7 +11869,7 @@
   },
   "CHE010": {
    "libelle": "Chef accessoiriste volume",
-   "feminin": "Chef accessoiriste volume",
+   "feminin": "Cheffe accessoiriste volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11884,7 +11884,7 @@
   },
   "TEC160": {
    "libelle": "Technicien effets spéciaux volume",
-   "feminin": "Technicien effets spéciaux volume",
+   "feminin": "Technicienne effets spéciaux volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11902,7 +11902,7 @@
   },
   "MOU010": {
    "libelle": "Mouleur volume / Chef mouleur volume",
-   "feminin": "Mouleur volume / Chef mouleur volume",
+   "feminin": "Mouleuse volume / Cheffe mouleuse volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11917,7 +11917,7 @@
   },
   "ASS050": {
    "libelle": "Assistant animateur volume",
-   "feminin": "Assistant animateur volume",
+   "feminin": "Assistante animatrice volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11935,7 +11935,7 @@
   },
   "ASS180": {
    "libelle": "Assistant décorateur volume",
-   "feminin": "Assistant décorateur volume",
+   "feminin": "Assistante décoratrice volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11953,7 +11953,7 @@
   },
   "ASS390": {
    "libelle": "Assistant opérateur volume",
-   "feminin": "Assistant opérateur volume",
+   "feminin": "Assistante opératrice volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11971,7 +11971,7 @@
   },
   "ASS420": {
    "libelle": "Assistant plasticien volume",
-   "feminin": "Assistant plasticien volume",
+   "feminin": "Assistante plasticienne volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -11989,7 +11989,7 @@
   },
   "ASS030": {
    "libelle": "Assistant accessoiriste volume",
-   "feminin": "Assistant accessoiriste volume",
+   "feminin": "Assistante accessoiriste volume",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -12007,7 +12007,7 @@
   },
   "MEC020": {
    "libelle": "Mécanicien volume / Chef mécanicien volume",
-   "feminin": "Mécanicien volume / Chef mécanicien volume",
+   "feminin": "Mécanicienne volume / Cheffe mécanicienne volume",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -12022,7 +12022,7 @@
   },
   "OPE020": {
    "libelle": "Opérateur capture de mouvement",
-   "feminin": "Opérateur capture de mouvement",
+   "feminin": "Opératrice capture de mouvement",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -12040,7 +12040,7 @@
   },
   "OPE470": {
    "libelle": "Opérateur retouche en temps réel",
-   "feminin": "Opérateur retouche en temps réel",
+   "feminin": "Opératrice retouche en temps réel",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Films d'animation",
@@ -12058,7 +12058,7 @@
   },
   "TEC010": {
    "libelle": "Technicien backliner",
-   "feminin": "Technicien backliner",
+   "feminin": "Technicienne backliner",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12094,7 +12094,7 @@
   },
   "DEU070": {
    "libelle": "2e assistant son",
-   "feminin": "2e assistant son",
+   "feminin": "2e assistante son",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12130,7 +12130,7 @@
   },
   "ASS070": {
    "libelle": "Assistant cadreur",
-   "feminin": "Assistant cadreur",
+   "feminin": "Assistante cadreuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12148,7 +12148,7 @@
   },
   "ANI120": {
    "libelle": "Animateur (vidéogramme d’animation)",
-   "feminin": "Animateur (vidéogramme d’animation)",
+   "feminin": "Animatrice (vidéogramme d’animation)",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12166,7 +12166,7 @@
   },
   "ILL020": {
    "libelle": "Illustrateur",
-   "feminin": "Illustrateur",
+   "feminin": "Illustratrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12184,7 +12184,7 @@
   },
   "PRE140": {
    "libelle": "1er assistant cadreur",
-   "feminin": "1er assistant cadreur",
+   "feminin": "1re assistante cadreuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12202,7 +12202,7 @@
   },
   "DEU080": {
    "libelle": "2eme assistant cadreur",
-   "feminin": "2eme assistant cadreur",
+   "feminin": "2eme assistante cadreuse",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12220,7 +12220,7 @@
   },
   "RED010": {
    "libelle": "Rédacteur",
-   "feminin": "Rédacteur",
+   "feminin": "Rédactrice",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12238,7 +12238,7 @@
   },
   "OPE190": {
    "libelle": "Opérateur projectionniste",
-   "feminin": "Opérateur projectionniste",
+   "feminin": "Opératrice projectionniste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12256,7 +12256,7 @@
   },
   "ASS110": {
    "libelle": "Assistant de plateau",
-   "feminin": "Assistant de plateau",
+   "feminin": "Assistante de plateau",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12274,7 +12274,7 @@
   },
   "MON050": {
    "libelle": "Monteur truquiste",
-   "feminin": "Monteur truquiste",
+   "feminin": "Monteuse truquiste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12292,7 +12292,7 @@
   },
   "DIR270": {
    "libelle": "Directeur artistique de production",
-   "feminin": "Directeur artistique de production",
+   "feminin": "Directrice artistique de production",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12310,7 +12310,7 @@
   },
   "CON220": {
    "libelle": "Conseiller artistique de production",
-   "feminin": "Conseiller artistique de production",
+   "feminin": "Conseillère artistique de production",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12346,7 +12346,7 @@
   },
   "MON020": {
    "libelle": "Monteur adjoint",
-   "feminin": "Monteur adjoint",
+   "feminin": "Monteuse adjointe",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12364,7 +12364,7 @@
   },
   "ASS780": {
    "libelle": "Assistant du directeur de la distribution artistique",
-   "feminin": "Assistant du directeur de la distribution artistique",
+   "feminin": "Assistante du directeur de la distribution artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12382,7 +12382,7 @@
   },
   "ASS840": {
    "libelle": "Assistant du directeur de la production artistique",
-   "feminin": "Assistant du directeur de la production artistique",
+   "feminin": "Assistante du directeur de la production artistique",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12397,7 +12397,7 @@
   },
   "MAQ042": {
    "libelle": "Assistant maquilleur",
-   "feminin": "Assistant maquilleur",
+   "feminin": "Assistante maquilleuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12412,7 +12412,7 @@
   },
   "ASS790": {
    "libelle": "Assistant du styliste",
-   "feminin": "Assistant du styliste",
+   "feminin": "Assistante du styliste",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12430,7 +12430,7 @@
   },
   "CON110": {
    "libelle": "Constructeur",
-   "feminin": "Constructeur",
+   "feminin": "Constructrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12466,7 +12466,7 @@
   },
   "ASS800": {
    "libelle": "Assistant ensemblier",
-   "feminin": "Assistant ensemblier",
+   "feminin": "Assistante ensemblière",
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12484,7 +12484,7 @@
   },
   "MAQ020": {
    "libelle": "Maquettiste staffeur",
-   "feminin": "Maquettiste staffeur",
+   "feminin": "Maquettiste staffeuse",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12502,7 +12502,7 @@
   },
   "CHE300": {
    "libelle": "Chef menuisier",
-   "feminin": "Chef menuisier",
+   "feminin": "Cheffe menuisière",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12520,7 +12520,7 @@
   },
   "CHE420": {
    "libelle": "Chef peintre",
-   "feminin": "Chef peintre",
+   "feminin": "Cheffe peintre",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12538,7 +12538,7 @@
   },
   "SCU030": {
    "libelle": "Sculpteur décorateur",
-   "feminin": "Sculpteur décorateur",
+   "feminin": "Sculptrice décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
@@ -12556,7 +12556,7 @@
   },
   "CHE450": {
    "libelle": "Chef sculpteur décorateur",
-   "feminin": "Chef sculpteur décorateur",
+   "feminin": "Cheffe sculptrice décoratrice",
    "pcs_ese": "637c",
    "statut": "technicien",
    "famille": "Édition phonographique",
