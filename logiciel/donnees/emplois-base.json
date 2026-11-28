@@ -1974,6 +1974,78 @@
    "emploi": "CHANTEUR",
    "annexe": 10
   },
+  "CHE170": {
+   "libelle": "Chef des chœurs",
+   "feminin": "Cheffe des chœurs",
+   "pcs_ese": "354b",
+   "statut": "artiste",
+   "famille": "Musique",
+   "cadre_par_defaut": true,
+   "statut_conventionnel": "04",
+   "minima": {},
+   "emploi": "CHEF DES CHOEURS",
+   "annexe": 10
+  },
+  "ARA020": {
+   "libelle": "Arrangeur musical",
+   "feminin": "Arrangeuse musicale",
+   "pcs_ese": "354b",
+   "statut": "artiste",
+   "famille": "Musique",
+   "cadre_par_defaut": true,
+   "statut_conventionnel": "04",
+   "minima": {},
+   "emploi": "ARRANGEUR MUSICAL",
+   "annexe": 10
+  },
+  "ARA010": {
+   "libelle": "Arrangeur-orchestrateur",
+   "feminin": "Arrangeuse-orchestratrice",
+   "pcs_ese": "354b",
+   "statut": "artiste",
+   "famille": "Musique",
+   "cadre_par_defaut": true,
+   "statut_conventionnel": "04",
+   "minima": {},
+   "emploi": "ARRANGEUR-ORCHESTRATEUR",
+   "annexe": 10
+  },
+  "MAI010": {
+   "libelle": "Maître de ballet",
+   "feminin": "Maîtresse de ballet",
+   "pcs_ese": "354e",
+   "statut": "artiste",
+   "famille": "Mise en scène et création",
+   "cadre_par_defaut": true,
+   "statut_conventionnel": "04",
+   "minima": {},
+   "emploi": "MAITRE DE BALLET",
+   "annexe": 10
+  },
+  "ILL010": {
+   "libelle": "Illusionniste",
+   "feminin": "Illusionniste",
+   "pcs_ese": "354f",
+   "statut": "artiste",
+   "famille": "Cirque et rue",
+   "cadre_par_defaut": false,
+   "statut_conventionnel": "05",
+   "minima": {},
+   "emploi": "ILLUSIONNISTE",
+   "annexe": 10
+  },
+  "ART050": {
+   "libelle": "Artiste de cabaret",
+   "feminin": "Artiste de cabaret",
+   "pcs_ese": "354f",
+   "statut": "artiste",
+   "famille": "Cirque et rue",
+   "cadre_par_defaut": false,
+   "statut_conventionnel": "05",
+   "minima": {},
+   "emploi": "ARTISTE DE CABARET",
+   "annexe": 10
+  },
   "CHE190": {
    "libelle": "Chef d'orchestre",
    "feminin": "Cheffe d'orchestre",
