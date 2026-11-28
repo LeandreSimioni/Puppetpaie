@@ -2632,14 +2632,10 @@ struct Apercu {
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
 /// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse.
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
-    let mois = c.mois;
     let (data, identites) = mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
     let r = apercu_des_paies(ctx, &data)?;
     let mut paies = Vec::new();
-    for (mut paie, engagement) in r.paies.into_iter().zip(identites) {
-        if let PaieVue::Calculee(v) = &mut paie {
-            dire_les_tarifs(ctx, mois, v)?;
-        }
+    for (paie, engagement) in r.paies.into_iter().zip(identites) {
         paies.push(PaieDeLApercu { paie, engagement });
     }
     let phrase = match &r.phrase_du_mois {
@@ -2668,49 +2664,6 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
         informations: r.informations,
         phrases,
     })
-}
-
-/// LE MONTANT D'UN REPAS OU D'UNE NUITEE DIT D'OU IL VIENT : une ligne au tarif de la convention (`engagement::tarif_conventionnel`,
-/// le barème de l'année, couche de la convention de la compagnie) le dit dans les informations de sa paie. Le tarif
-/// est daté : il se lit au premier jour du mois, au premier et au dernier jour de la paie dans le mois.
-fn dire_les_tarifs(ctx: &Contexte, mois: Mois, p: &mut VuePaie) -> R<()> {
-    let premier = mois.premier_jour();
-    let mut jours = vec![premier];
-    for j in std::iter::once(p.bornes.debut()).chain(p.bornes.fin()) {
-        if mois.contient(&j) && !jours.contains(&j) {
-            jours.push(j);
-        }
-    }
-    let mut dits: Vec<String> = Vec::new();
-    for l in &p.remuneration {
-        let mut tarif = None;
-        for j in &jours {
-            match engagement::tarif_conventionnel(ctx, &l.rubrique, j)? {
-                Some(t) if Some(t) == l.taux.par_unite() => {
-                    tarif = Some(t);
-                    break;
-                }
-                _ => {}
-            }
-        }
-        if let Some(tarif) = tarif {
-            let dit = format!("{} à {}", l.designation.to_lowercase(), socle::texte::euros(tarif));
-            if !dits.contains(&dit) {
-                dits.push(dit);
-            }
-        }
-    }
-    if dits.is_empty() {
-        return Ok(());
-    }
-    let idcc = ctx.entreprise.idcc.exigee("idcc")?;
-    let quoi = dits.join(", ");
-    let quoi = match nom_prenom(p.salarie.nom.portee(), p.salarie.prenom.portee()) {
-        Some(qui) => format!("{} : {}", qui, quoi),
-        None => quoi[..1].to_uppercase() + &quoi[1..],
-    };
-    p.informations.push(AvisVu::phrase(format!("{}, le tarif de la convention collective {}.", quoi, idcc)));
-    Ok(())
 }
 
 /// « Nom Prenom », de ce que la fiche dit ; rien quand elle ne dit ni l'un ni l'autre.

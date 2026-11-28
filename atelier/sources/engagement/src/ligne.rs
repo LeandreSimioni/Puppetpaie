@@ -357,8 +357,8 @@ pub struct Marques {
     pub cases: Vec<CaseDeFrais>,
     pub aides: BTreeMap<CaseDeFrais, String>,
     pub taux_saisi: Option<MontantUnitaire>,
-    /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (la limite d'exoneration, ce qui entre dans le brut, la
-    /// case qui l'eviterait) : l'aide de la ligne, pas un avertissement.
+    /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
+    /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait) : l'aide de la ligne, pas un avertissement.
     pub aide: Option<String>,
 }
 

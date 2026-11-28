@@ -1157,16 +1157,10 @@ pub(crate) fn engagements(
             sans_remuneration = sans;
             Some(lignes)
         } else {
+            dits.push(Vec::new());
             match &carte.lignes {
-                Some(l) => {
-                    let (lignes, avis) = frais_au_dela(ctx, carte.salarie.as_ref(), l.clone(), mois_dit, &qui)?;
-                    dits.push(avis);
-                    Some(lignes)
-                }
-                None => {
-                    dits.push(Vec::new());
-                    None
-                }
+                Some(l) => Some(frais_au_dela(ctx, carte.salarie.as_ref(), l.clone(), mois_dit, &qui)?),
+                None => None,
             }
         };
         // Un contrat d'usage commence dans l'ancien logiciel et continue ici : les jours du contrat entier comptent ceux
@@ -1489,10 +1483,10 @@ fn aide_de_case(case: CaseDeFrais, rubrique: &CodeDeRubrique, limites: Option<(M
 ///   profession (I, 2° et 5°, `atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`
 ///   l. 8 et 11 ; bareme, `frais_hors_assiette`) le sont entiers : « en cas de déduction forfaitaire spécifique » (l. 5).
 ///   Tout autre salarie suit les limites.
-pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<(Vec<LignePaie>, Vec<Avis>)> {
+pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<Vec<LignePaie>> {
     let limites_de = |l: &ligne::Frais| FRAIS_LIMITES.iter().find(|x| l.rubrique == x.rubrique);
     if !lignes.iter().any(|l| l.frais().and_then(limites_de).is_some()) {
-        return Ok((lignes, Vec::new()));
+        return Ok(lignes);
     }
     let sal = fiche_du_salarie(ctx, salarie.ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
     let cochee = |l: &ligne::Frais, k: CaseDeFrais| l.cochee(k);
@@ -1502,7 +1496,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
     for l in lignes.iter().filter(|l| *l.rubrique() == NUITEE) {
         nuits.extend(l.jours());
     }
-    let (mut out, mut au_dela, mut avis) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut out, mut au_dela) = (Vec::new(), Vec::new());
     // Les lignes a l'etranger se comptent ensemble, jour par jour, apres les autres : leur rang dans `out`.
     let mut etrangeres: Vec<(usize, droit::missions::LieuDeMission)> = Vec::new();
     for (rang, l) in ligne::RangDeLigne::de_chacun(lignes) {
@@ -1531,6 +1525,15 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         let ent = ctx.entreprise_au(&jour);
         let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|f| *f == lim.rubrique));
         let ou = territoire(&l);
+        let (quoi, unite) = if lim.rubrique == NUITEE { ("Nuitée", "nuit") } else { ("Repas", "repas") };
+        // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
+        // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
+        let mut aides: Vec<String> = Vec::new();
+        if let (Some(t), Some(idcc)) = (taux, ent.idcc.dite()) {
+            if tarif_conventionnel(ctx, &lim.rubrique, &jour_du_tarif(&dates, mois))? == Some(t) {
+                aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
+            }
+        }
         // Les deux limites de la metropole, quand le bareme les porte : les cases et leurs aides les disent.
         let metropole = (lim.metropole)(&bar);
         let mut part = None;
@@ -1607,12 +1610,14 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             // C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un avertissement, ni une
             // information sous la carte.
             let haute = metropole.map(|m| m.0);
-            let (quoi, unite, case) = if lim.rubrique == NUITEE {
-                ("Nuitée", "nuit", if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " })
+            let case = if lim.rubrique == NUITEE {
+                if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " }
+            } else if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute {
+                ""
             } else {
-                ("Repas", "repas", if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute { "" } else { "« au restaurant » s'il y est contraint, ou " })
+                "« au restaurant » s'il y est contraint, ou "
             };
-            l.marques.aide = Some(format!(
+            aides.push(format!(
                 "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
                 quoi,
                 socle::texte::euros(taux),
@@ -1624,14 +1629,16 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
         }
+        if !aides.is_empty() {
+            l.marques.aide = Some(aides.join(" "));
+        }
         out.push(LignePaie::Frais(l));
     }
-    let (parts, dits) = frais_a_l_etranger(&mut out, &etrangeres, &nuits, qui)?;
-    avis.extend(dits);
+    let parts = frais_a_l_etranger(&mut out, &etrangeres, &nuits, qui)?;
     // Les parts au-dela viennent apres les lignes saisies : une ligne garde son rang (la case de l'ecran le lit).
     out.extend(au_dela);
     out.extend(parts);
-    Ok((out, avis))
+    Ok(out)
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).
@@ -1652,15 +1659,15 @@ const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans 
 /// du premier repas), reduite de 65 % un jour sans nuitee dont un repas dit que la compagnie a paye l'hotel (`LOGE`).
 /// Ce qui depasse s'impute sur la nuitee du jour, puis sur les repas, hors des lignes au justificatif conserve : une
 /// part soumise par ecart d'un jour, et la ligne garde ce qui reste exonere sur toute sa quantite. Rend les parts
-/// soumises et les avis.
-fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::missions::LieuDeMission)], nuits: &[Jour], qui: &str) -> R<(Vec<LignePaie>, Vec<Avis>)> {
+/// soumises ; chaque ligne coupee le dit dans son aide.
+fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::missions::LieuDeMission)], nuits: &[Jour], qui: &str) -> R<Vec<LignePaie>> {
     let cochee = |l: &LignePaie, k: CaseDeFrais| l.cochee(k);
     // Une ligne a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
         l.frais_mut().ok_or_else(|| refus("une ligne à l'étranger qui n'est pas une ligne de frais : le signaler au développeur"))
     }
     if etrangeres.is_empty() {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(Vec::new());
     }
     // Pour chaque ligne : ses jours, et ce qu'elle paie un jour (taux x quantite d'un jour).
     struct Etrangere {
@@ -1730,7 +1737,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         };
         limites_du_jour.push((*j, limite, dit));
     }
-    let (mut parts, mut avis) = (Vec::new(), Vec::new());
+    let mut parts = Vec::new();
     for (k, e) in es.iter().enumerate() {
         let rubrique = if e.nuitee { NUITEE } else { REPAS };
         let au_dela = if e.nuitee { NUITEE_AU_DELA } else { REPAS_AU_DELA };
@@ -1760,6 +1767,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
         }
+        let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
             let quantite = e.unites.fois(dates.len());
             let premier = dates.first().map(DateDeLigne::jour);
@@ -1771,23 +1779,25 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
                 precision: None,
                 dates,
             }));
+            // LA LIGNE COUPEE SE DIT, dans son aide, comme en France (`frais_au_dela`) : la limite du lieu, ce qui entre
+            // dans le brut, et la case qui l'eviterait.
             if let Some((j0, lim, lieu)) = limites_du_jour.iter().find(|(j, _, _)| Some(*j) == premier) {
-                avis.push(Avis {
-                    info: true,
-                    convention: None,
-                    texte: format!(
-                        "{} : à l'étranger ({}), la limite du {} est de {} pour la nuitée et les repas du jour : {} par jour entrent dans le brut. Cocher « justificatif conservé » si la compagnie garde la facture.",
-                        qui,
-                        lieu,
-                        j0.jj_mm_aaaa(),
-                        socle::texte::euros(*lim),
-                        socle::texte::euros(ecart)
-                    ),
-                });
+                aides.push(format!(
+                    "À l'étranger ({}), la limite du {} est de {} pour la nuitée et les repas du jour : {} par jour entrent dans le brut. Cocher « justificatif conservé » si la compagnie garde la facture.",
+                    lieu,
+                    j0.jj_mm_aaaa(),
+                    socle::texte::euros(*lim),
+                    socle::texte::euros(ecart)
+                ));
             }
         }
+        if !aides.is_empty() {
+            let m = &mut frais(&mut lignes[e.rang])?.marques;
+            aides.splice(0..0, m.aide.take());
+            m.aide = Some(aides.join(" "));
+        }
     }
-    Ok((parts, avis))
+    Ok(parts)
 }
 
 /// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses repas et ses nuitees (`FRAIS_LIMITES`). Le reste de sa paie se
