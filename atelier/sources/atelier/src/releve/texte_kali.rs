@@ -5,7 +5,7 @@
 //! chaque article (`conventions::nettoyer` retire toutes les balises : chaque case d'un tableau y devient une ligne), ni
 //! l'ordre des articles dans leur texte, ni le plan. Ce fichier-ci garde la forme recue : le plan dans l'ordre du
 //! conteneur, des textes et de leurs sections (les fichiers de structure de la base), et le contenu de chaque article en
-//! blocs (`droit::texte_de_convention::Bloc`). Il se fabrique donc depuis les archives de la base, la globale puis les
+//! blocs (`droit::texte_de_convention::BlocDuTexte`). Il se fabrique donc depuis les archives de la base, la globale puis les
 //! livraisons parues depuis : le XML de chaque fichier, tel que servi.
 //!
 //! `nettoyer` reste tel quel : il garde les blancs du XML tels qu'ecrits entre les balises (le saut de ligne et le retrait
@@ -27,7 +27,7 @@ use crate::releve::entrepot_dila::{self as dila, dire, LecteurTar, LivraisonDila
 use droit::dila::{EtatDuTexteDila, IdDila};
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    Alignement, AlignementVertical, Alinea, ArticleDeLaConvention, Bloc, Case, ContenuDeCase, Division, ElementDuPlan, Morceau, Rangee, RubriqueDuPlan,
+    Alignement, AlignementVertical, Alinea, ArticleDeLaConvention, BlocDuTexte, Case, ContenuDeCase, Division, ElementDuPlan, Morceau, Rangee, RubriqueDuPlan,
     SectionDuPlan, StyleDuTexte, Tableau, TexteDeLaConvention, TexteDuPlan,
 };
 use socle::date::{Duree, Jour};
@@ -414,12 +414,12 @@ fn alinea(noeuds: &[Node], alignement: Option<Alignement>, ou: &str) -> R<Alinea
 /// LES BLOCS QUE PORTE `n` (le contenu d'un article, d'une case, d'une division), dans l'ordre : chaque paragraphe,
 /// tableau ou division, et entre eux le texte hors de tout paragraphe, s'il dit quelque chose ou saute une ligne (les
 /// seuls blancs entre deux blocs ne sont que la mise en page du XML).
-fn blocs(n: Node, ou: &str) -> R<Vec<Bloc>> {
+fn blocs(n: Node, ou: &str) -> R<Vec<BlocDuTexte>> {
     /// Le texte hors de tout paragraphe qui attend, pose en bloc s'il dit quelque chose ou saute une ligne.
-    fn poser(texte: &mut Vec<Node>, out: &mut Vec<Bloc>, ou: &str) -> R<()> {
+    fn poser(texte: &mut Vec<Node>, out: &mut Vec<BlocDuTexte>, ou: &str) -> R<()> {
         let dit = texte.iter().any(|t| !(t.is_text() && t.text().is_some_and(|x| x.chars().all(blanc_html))));
         if dit {
-            out.push(Bloc::Texte(alinea(texte, None, ou)?));
+            out.push(BlocDuTexte::Texte(alinea(texte, None, ou)?));
         }
         texte.clear();
         Ok(())
@@ -442,13 +442,13 @@ fn blocs(n: Node, ou: &str) -> R<Vec<Bloc>> {
                 if let Some(x) = enfants.iter().find(|x| !en_ligne(**x)) {
                     return Err(refus!("{} : un élément <{}> dans un paragraphe, que la lecture ne connaît pas", ou, x.tag_name().name()));
                 }
-                out.push(Bloc::Paragraphe(alinea(&enfants, alignement(c, ou)?, ou)?));
+                out.push(BlocDuTexte::Paragraphe(alinea(&enfants, alignement(c, ou)?, ou)?));
             }
             "div" => {
                 attributs_connus(c, &["align"], &[], ou)?;
-                out.push(Bloc::Division(Division { alignement: alignement(c, ou)?, blocs: blocs(c, ou)? }));
+                out.push(BlocDuTexte::Division(Division { alignement: alignement(c, ou)?, blocs: blocs(c, ou)? }));
             }
-            "table" => out.push(Bloc::Tableau(tableau(c, ou)?)),
+            "table" => out.push(BlocDuTexte::Tableau(tableau(c, ou)?)),
             autre => return Err(refus!("{} : un élément <{}>, que la lecture ne connaît pas", ou, autre)),
         }
     }
@@ -529,7 +529,7 @@ fn article(xml: &str, id: &str) -> R<ArticleDeLaConvention> {
     let contexte = enfant(racine, "CONTEXTE").ok_or_else(|| refus!("{} : un article sans CONTEXTE", id))?;
     let texte = enfant(contexte, "TEXTE").and_then(|t| t.attribute("cid")).ok_or_else(|| refus!("{} : un article sans son texte (CONTEXTE/TEXTE cid)", id))?;
     let chemin: Vec<String> = contexte.descendants().filter(|n| n.has_tag_name("TITRE_TM")).filter_map(texte_simple).collect();
-    let contenu = |bloc: &str| -> R<Vec<Bloc>> {
+    let contenu = |bloc: &str| -> R<Vec<BlocDuTexte>> {
         match au_bout(racine, &[bloc, "CONTENU"]) {
             Some(c) => blocs(c, id),
             None => Ok(Vec::new()),

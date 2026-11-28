@@ -3,7 +3,7 @@
 //! releve-conventions fichier`) ; la route `convention` le montre ; plus tard, puppetpaie.fr servira le meme fichier,
 //! tel quel. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections, leurs
 //! articles), puis chaque article et son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien d'autre
-//! (`Bloc`). Un mois ferme n'a plus besoin de la convention : le fichier ne porte que les articles en vigueur et ceux qui
+//! (`BlocDuTexte`). Un mois ferme n'a plus besoin de la convention : le fichier ne porte que les articles en vigueur et ceux qui
 //! l'ont ete depuis `depuis` (douze mois avant sa fabrication).
 
 use serde::{Deserialize, Serialize};
@@ -107,9 +107,9 @@ pub struct ArticleDeLaConvention {
     pub fin: Option<Jour>,
     pub texte: IdDila,
     pub chemin: Vec<String>,
-    pub blocs: Vec<Bloc>,
+    pub blocs: Vec<BlocDuTexte>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub nota: Vec<Bloc>,
+    pub nota: Vec<BlocDuTexte>,
 }
 
 /// UN BLOC DU CONTENU D'UN ARTICLE, tel que le XML de la DILA le porte : un paragraphe (`<p>`), du texte hors de tout
@@ -117,7 +117,7 @@ pub struct ArticleDeLaConvention {
 /// division (`<div>`) et les blocs qu'elle porte.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Bloc {
+pub enum BlocDuTexte {
     Paragraphe(Alinea),
     Texte(Alinea),
     Tableau(Tableau),
@@ -230,7 +230,7 @@ pub struct ContenuDeCase {
     pub alignement: Option<Alignement>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alignement_vertical: Option<AlignementVertical>,
-    pub blocs: Vec<Bloc>,
+    pub blocs: Vec<BlocDuTexte>,
 }
 
 /// UNE DIVISION (`<div>`) : son alignement s'il en a un, et ses blocs.
@@ -239,7 +239,7 @@ pub struct ContenuDeCase {
 pub struct Division {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alignement: Option<Alignement>,
-    pub blocs: Vec<Bloc>,
+    pub blocs: Vec<BlocDuTexte>,
 }
 
 impl Alinea {
@@ -256,20 +256,20 @@ impl Rangee {
     }
 }
 
-impl Bloc {
+impl BlocDuTexte {
     /// Son texte a plat : ses lignes, ses rangees ou ses blocs, joints d'un blanc.
     pub fn a_plat(&self) -> String {
         match self {
-            Bloc::Paragraphe(a) | Bloc::Texte(a) => a.a_plat(),
-            Bloc::Tableau(t) => t.toutes().map(Rangee::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "),
-            Bloc::Division(d) => a_plat(&d.blocs),
+            BlocDuTexte::Paragraphe(a) | BlocDuTexte::Texte(a) => a.a_plat(),
+            BlocDuTexte::Tableau(t) => t.toutes().map(Rangee::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "),
+            BlocDuTexte::Division(d) => a_plat(&d.blocs),
         }
     }
 }
 
 /// Le texte a plat de blocs, joints d'un blanc.
-pub fn a_plat(blocs: &[Bloc]) -> String {
-    blocs.iter().map(Bloc::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
+pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
+    blocs.iter().map(BlocDuTexte::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 // ------------------------------------------------------------------ un passage, et l'endroit qui le porte
@@ -292,14 +292,14 @@ fn compare(t: &str) -> String {
 /// Un bloc ou une rangee, la ou le passage se cherche.
 #[derive(Clone, Copy)]
 enum Noeud<'a> {
-    Bloc(&'a Bloc),
+    BlocDuTexte(&'a BlocDuTexte),
     Rangee(&'a Rangee),
 }
 
 impl<'a> Noeud<'a> {
     fn texte(self) -> String {
         compare(&match self {
-            Noeud::Bloc(b) => b.a_plat(),
+            Noeud::BlocDuTexte(b) => b.a_plat(),
             Noeud::Rangee(r) => r.a_plat(),
         })
     }
@@ -314,17 +314,17 @@ impl<'a> Noeud<'a> {
             (c, x)
         };
         match self {
-            Noeud::Bloc(Bloc::Paragraphe(_) | Bloc::Texte(_)) => Vec::new(),
-            Noeud::Bloc(Bloc::Division(d)) => vec![d.blocs.iter().enumerate().map(|(k, b)| sous(k, Noeud::Bloc(b))).collect()],
-            Noeud::Bloc(Bloc::Tableau(t)) => vec![t.toutes().enumerate().map(|(k, r)| sous(k, Noeud::Rangee(r))).collect()],
+            Noeud::BlocDuTexte(BlocDuTexte::Paragraphe(_) | BlocDuTexte::Texte(_)) => Vec::new(),
+            Noeud::BlocDuTexte(BlocDuTexte::Division(d)) => vec![d.blocs.iter().enumerate().map(|(k, b)| sous(k, Noeud::BlocDuTexte(b))).collect()],
+            Noeud::BlocDuTexte(BlocDuTexte::Tableau(t)) => vec![t.toutes().enumerate().map(|(k, r)| sous(k, Noeud::Rangee(r))).collect()],
             Noeud::Rangee(r) => {
                 let mut out = Vec::new();
                 for (ci, c) in r.cases.iter().enumerate() {
                     for (bi, b) in c.contenu().blocs.iter().enumerate() {
-                        if let Bloc::Tableau(_) = b {
+                        if let BlocDuTexte::Tableau(_) = b {
                             let mut p = chemin.to_vec();
                             p.extend([ci, bi]);
-                            out.push(vec![(p, Noeud::Bloc(b))]);
+                            out.push(vec![(p, Noeud::BlocDuTexte(b))]);
                         }
                     }
                 }
@@ -379,14 +379,14 @@ fn un_nombre(t: &str) -> bool {
 }
 
 /// Ajoute a `out` les cases des tableaux de `blocs` qui ne portent qu'un nombre, sous `chemin`.
-fn cases_de_nombres(blocs: &[Bloc], chemin: &[usize], out: &mut Vec<EndroitDansLArticle>) {
+fn cases_de_nombres(blocs: &[BlocDuTexte], chemin: &[usize], out: &mut Vec<EndroitDansLArticle>) {
     for (k, b) in blocs.iter().enumerate() {
         let mut ici = chemin.to_vec();
         ici.push(k);
         match b {
-            Bloc::Paragraphe(_) | Bloc::Texte(_) => {}
-            Bloc::Division(d) => cases_de_nombres(&d.blocs, &ici, out),
-            Bloc::Tableau(t) => {
+            BlocDuTexte::Paragraphe(_) | BlocDuTexte::Texte(_) => {}
+            BlocDuTexte::Division(d) => cases_de_nombres(&d.blocs, &ici, out),
+            BlocDuTexte::Tableau(t) => {
                 for (r, rangee) in t.toutes().enumerate() {
                     for (c, case) in rangee.cases.iter().enumerate() {
                         let mut la = ici.clone();
@@ -404,7 +404,7 @@ fn cases_de_nombres(blocs: &[Bloc], chemin: &[usize], out: &mut Vec<EndroitDansL
 
 /// LES CASES DES TABLEAUX DE `blocs` QUI NE PORTENT QU'UN NOMBRE, chacune par son endroit (celui d'une rangee, puis le
 /// rang de la case) : la page les aligne a droite, en chiffres de meme largeur, pour qu'une colonne de montants se lise.
-pub fn nombres(blocs: &[Bloc]) -> Vec<EndroitDansLArticle> {
+pub fn nombres(blocs: &[BlocDuTexte]) -> Vec<EndroitDansLArticle> {
     let mut out = Vec::new();
     cases_de_nombres(blocs, &[], &mut out);
     out
@@ -413,12 +413,12 @@ pub fn nombres(blocs: &[Bloc]) -> Vec<EndroitDansLArticle> {
 /// LE PLUS PETIT ENDROIT DU CONTENU `blocs` QUI PORTE LE PASSAGE `passage` : un paragraphe, la rangee d'un tableau, ou,
 /// s'il passe de l'un a l'autre, les blocs (ou les rangees) voisins qui le portent ensemble. Les blancs ne comptent pas
 /// (`compare`). Aucun : le passage n'est pas dans ces blocs.
-pub fn surligner(blocs: &[Bloc], passage: &str) -> Vec<EndroitDansLArticle> {
+pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticle> {
     let p = compare(passage);
     if p.is_empty() {
         return Vec::new();
     }
-    let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::Bloc(b))).collect();
+    let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::BlocDuTexte(b))).collect();
     let mut meilleur: Meilleur = None;
     chercher(&noeuds, &p, &mut meilleur);
     match meilleur {

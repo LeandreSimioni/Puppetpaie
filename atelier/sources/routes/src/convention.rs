@@ -17,7 +17,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
 use droit::dila::IdDila;
 use droit::fiche::Idcc;
-use droit::texte_de_convention::{fichier_de, nombres, surligner,ArticleDeLaConvention, Bloc, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan};
+use droit::texte_de_convention::{fichier_de, nombres, surligner,ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan};
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -169,9 +169,9 @@ struct ArticleMontre {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     chemin: Vec<String>,
     etat: String,
-    blocs: Vec<Bloc>,
+    blocs: Vec<BlocDuTexte>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    nota: Vec<Bloc>,
+    nota: Vec<BlocDuTexte>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     surligne: Vec<EndroitDansLArticle>,
     /// Les cases qui ne portent qu'un nombre : alignees a droite, en chiffres de meme largeur.
@@ -202,11 +202,13 @@ fn libelle(a: &ArticleDeLaConvention) -> String {
     jusqu_a(a, nom)
 }
 
-/// Son nom court, celui de la phrase : son numero, sans son titre.
+/// Son nom court, celui de la phrase : son numero, sans son titre ; sans numero (les articles d'un avenant de salaires,
+/// un par annexe), la section qui le porte, telle que la DILA la nomme (« Annexe 4 »).
 fn nom_court(a: &ArticleDeLaConvention) -> String {
-    match &a.num {
-        Some(n) => format!("Article {}", n),
-        None => "Article sans numéro".to_string(),
+    match (&a.num, a.chemin.last()) {
+        (Some(n), _) => format!("Article {}", n),
+        (None, Some(section)) => section.clone(),
+        (None, None) => "Article".to_string(),
     }
 }
 

@@ -1525,7 +1525,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
 | texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), puis ses articles en vigueur et ceux qui l'ont été dans les douze mois avant sa fabrication | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
-| bloc du contenu d'un article d'une convention (ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du texte hors de tout paragraphe, un tableau, une division) ; ses pièces : un alinéa et ses lignes (`Alinea`), un morceau de texte (`Morceau`) et ses styles (`StyleDuTexte`), un alignement (`Alignement`, `AlignementVertical`), un tableau (`Tableau`), sa rangée (`Rangee`), sa case (`Case`, d'en-tête ou de donnée) et ce qu'elle porte (`ContenuDeCase`), une division (`Division`) | `droit::texte_de_convention::Bloc` | `droit/src/texte_de_convention.rs` |
+| bloc du contenu d'un article d'une convention (ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du texte hors de tout paragraphe, un tableau, une division) ; ses pièces : un alinéa et ses lignes (`Alinea`), un morceau de texte (`Morceau`) et ses styles (`StyleDuTexte`), un alignement (`Alignement`, `AlignementVertical`), un tableau (`Tableau`), sa rangée (`Rangee`), sa case (`Case`, d'en-tête ou de donnée) et ce qu'elle porte (`ContenuDeCase`), une division (`Division`) | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
 | endroit dans le contenu d'un article d'une convention (le chemin, rang par rang, d'un bloc, d'une rangée ou d'une case : le passage que la route `convention` surligne, `surligner`, et les cases d'un nombre, `nombres`) | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |
 | statut | `droit::fiche::Statut` | `droit/src/fiche.rs` |
 | colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
@@ -2364,7 +2364,7 @@ pas : elle a son « Annuler ». Fermer la fenêtre par son bouton, revenir aux c
 jour y passent aussi (`avantDeQuitter`, `js/demarrage.js`) ; une fenêtre que le système ferme n'arrive pas à la page.
 **Le texte d'une convention se lit dans le logiciel, à côté de lui** (route `convention`, une lecture qu'aucune place
 n'appelle : `Ecran::Lecture`) : la route rend le plan, l'article ouvert en blocs tels que la DILA les livre
-(`droit::texte_de_convention::Bloc`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
+(`droit::texte_de_convention::BlocDuTexte`), ses liens (chacun sa charge et l'adresse de sa page), les endroits du passage
 qu'elle surligne et les cases qui ne portent qu'un nombre. **Un endroit de la convention a une seule adresse**,
 `/convention?idcc=…&article=…&passage=…` (`routes::convention::adresse`), la même dans la fenêtre du poste et dans un
 navigateur : la fenêtre en refait la charge, joue la route et pose sa réponse dans sa page (`convention.html`), que
