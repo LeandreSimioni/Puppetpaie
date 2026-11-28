@@ -2319,16 +2319,12 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         if let Some(n) = &e.numero {
             t.push_str(&format!(" · n° {}", n));
         }
+        if let Some(a_faire) = e.fin_de_contrat_a_faire()? {
+            t.push_str(&format!(" — dernier mois : {}", a_faire));
+        }
         if e.contrat().fin().is_some() {
             let place = e.place_du_mois()?;
             let d_usage = !nat.mensuelle();
-            if let (PlaceDuMois::Seul | PlaceDuMois::Dernier, false) = (place, d_usage) {
-                t.push_str(
-                    " — dernier mois : le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les \
-                     cinq jours et remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de \
-                     contrat)",
-                );
-            }
             if let PlaceDuMois::Dernier | PlaceDuMois::Milieu = place {
                 t.push_str(&format!(" — en cours depuis {}", debut.mois_civil().libelle(Graphie::Accentuee)));
                 if d_usage {

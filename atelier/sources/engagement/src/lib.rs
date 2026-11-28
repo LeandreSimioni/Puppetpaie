@@ -670,6 +670,23 @@ impl Engagement {
         })
     }
 
+    /// CE QUE LE DERNIER MOIS D'UN CONTRAT PAYE AU MOIS LAISSE A FAIRE : le bulletin porte le solde de tout compte, et la
+    /// fin du contrat se signale ensuite. La ligne du contrat le dit sous ses lignes de paie, et la DSN du mois le
+    /// rappelle avant son depot. `None` : un contrat d'usage, un contrat sans fin dite, ou un mois qui n'est pas le
+    /// dernier.
+    pub fn fin_de_contrat_a_faire(&self) -> R<Option<&'static str>> {
+        if !self.nat()?.mensuelle() || self.contrat().fin().is_none() {
+            return Ok(None);
+        }
+        Ok(match self.place_du_mois()? {
+            PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
+                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
+                 remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
+            ),
+            PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
+        })
+    }
+
     /// La periode de paie : le contrat borne au mois, ou la periode elementaire quand ce calcul en est une (`periode`).
     /// Refus : un contrat qui ne touche pas ce mois.
     pub fn periode_payee(&self) -> R<Periode> {

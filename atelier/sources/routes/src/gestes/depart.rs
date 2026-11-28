@@ -536,6 +536,18 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
                 mois.libelle(Graphie::Accentuee)
             )));
         }
+        // Le dernier mois d'un contrat paye au mois : la fin du contrat se signale apres cette DSN, un geste a faire.
+        if let Some(a_faire) = p.engagement.fin_de_contrat_a_faire()? {
+            let fin = p.engagement.contrat().fin().ok_or_else(|| socle::echec::refus("fin"))?;
+            avertissements.push(info(format!(
+                "{} : {}{}, dernier mois (fin le {}) : {}.",
+                documents::tableaux_export::qui_souple(&p.salarie),
+                p.engagement.nat()?.libelle,
+                engagement::numeros::numero_dit(p.engagement.numero.as_ref(), " (n° ", ")", ""),
+                fin.jj_mm_aaaa(),
+                a_faire
+            )));
+        }
     }
 
     let fiche = ctx.entreprise_du_mois(mois);
