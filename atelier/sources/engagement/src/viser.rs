@@ -17,27 +17,23 @@ use socle::echec::Echec;
 use socle::grandeurs::{Coefficient, Montant, MontantUnitaire};
 use socle::mois::Mois;
 
-/// CE QUI SE VISE : le brut ; le net a payer et le cout employeur, chacun avec ou sans les indemnites de frais (les
-/// lignes de frais hors assiette : repas et nuitees dans leur limite, defraiements, `HorsAssiette::Frais`). Le net a
-/// payer les compte (`Paie::net_a_payer`), le cout employeur non (`Paie::cout_employeur`) ; le brut n'en a jamais.
-/// Le net a payer ne compte pas les avantages en nature (R. 3243-1, 9°, la somme versee avant impot) : viser un net,
-/// c'est viser l'argent verse.
-/// L'acompte, une avance et non une indemnite, reste ce qu'il est : retire du net, hors du cout. La charge du montant
-/// vise le dit `brut`, `net`, `net_sans_frais`, `cout`, `cout_avec_frais`.
+/// CE QUI SE VISE : les trois montants de la carte, le brut, le net a payer (`Paie::net_a_payer`, indemnites de frais
+/// comprises) et le cout employeur (`Paie::cout_employeur`, celui du bulletin : le brut et les cotisations patronales,
+/// sans les frais). Le net a payer ne compte pas les avantages en nature (R. 3243-1, 9°, la somme versee avant impot) :
+/// viser un net, c'est viser l'argent verse. L'acompte, une avance et non une indemnite, reste ce qu'il est : retire du
+/// net, hors du cout. Le net d'une ligne de salaire est ce net sans ses frais. La charge le dit `brut`, `net`, `cout`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Cible {
     Brut,
     Cout,
-    CoutAvecFrais,
     Net,
-    NetSansFrais,
 }
 
 /// CE QUI SE VISE EST UNE LISTE QU'UNE CHARGE LIT. Ses libelles sont ceux des montants de la carte (« Net », « Brut »,
 /// « Coût employeur ») : la boite qui vise les choisit apres « de » (« Viser 428,94 € de coût employeur »).
 impl socle::liste::ListeFermee for Cible {
-    const TOUTES: &'static [Cible] = &[Cible::Cout, Cible::Net, Cible::Brut, Cible::NetSansFrais, Cible::CoutAvecFrais];
+    const TOUTES: &'static [Cible] = &[Cible::Cout, Cible::Net, Cible::Brut];
 
     fn code(&self) -> socle::echec::R<String> {
         socle::liste::code_ecrit(self)
@@ -48,8 +44,6 @@ impl socle::liste::ListeFermee for Cible {
             Cible::Cout => "coût employeur",
             Cible::Net => "net",
             Cible::Brut => "brut",
-            Cible::NetSansFrais => "net sans les indemnités",
-            Cible::CoutAvecFrais => "coût employeur et indemnités",
         })
     }
 }
@@ -71,25 +65,9 @@ pub fn offertes(ligne: Option<RangDeLigne>) -> &'static [Cible] {
     }
 }
 
-/// CE QUE LA VISEE ADMET : pour une ligne, ce qu'elle offre (`D_UNE_LIGNE`) ; pour la carte, toute cible, celles qu'elle
-/// n'offre pas (le net sans les indemnites, le cout indemnites comprises) comprises.
+/// CE QUE LA VISEE ADMET : ce que la carte, ou la ligne, offre (`offertes`).
 fn admise(ligne: Option<RangDeLigne>, cible: Cible) -> bool {
-    match ligne {
-        None => true,
-        Some(_) => D_UNE_LIGNE.contains(&cible),
-    }
-}
-
-/// Les indemnites de frais de la paie `p` : ses lignes hors assiette qui remboursent un frais (`HorsAssiette::Frais`).
-fn frais_de(ctx: &Contexte, p: &Paie) -> R<Montant> {
-    let mut total = Montant::ZERO;
-    for l in p.remuneration.iter().filter(|l| !l.soumis) {
-        let r = droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au).map_err(RefusVisee::Refus)?;
-        if r.hors_assiette().map_err(RefusVisee::Refus)? == droit::catalogue::HorsAssiette::Frais {
-            total += l.montant;
-        }
-    }
-    Ok(total)
+    offertes(ligne).contains(&cible)
 }
 
 /// Pourquoi la recherche n'aboutit pas : un refus de la recherche elle-meme, ou le calcul de la saisie qui refuse.
@@ -288,23 +266,21 @@ fn sans_la_ligne(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: RangDeL
 }
 
 /// La `cible` de la paie de l'engagement `i` : le calcul du mois rend une paie par engagement de la saisie, dans son ordre.
-fn montant_de(ctx: &Contexte, paies: &[Paie], i: RangDansLeMois, cible: Cible) -> R<Montant> {
+fn montant_de(paies: &[Paie], i: RangDansLeMois, cible: Cible) -> R<Montant> {
     let p = i.dans(paies).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
     Ok(match cible {
         Cible::Net => p.net_a_payer,
-        Cible::NetSansFrais => p.net_a_payer - frais_de(ctx, p)?,
         Cible::Brut => p.brut,
         Cible::Cout => p.cout_employeur,
-        Cible::CoutAvecFrais => p.cout_employeur + frais_de(ctx, p)?,
     })
 }
 
 /// La `cible` de ce qui se vise : celle de la carte, ou, quand `sans` porte les paies de la carte sans la ligne visee, ce
 /// que la ligne y ajoute.
-fn part(ctx: &Contexte, paies: &[Paie], sans: Option<&[Paie]>, i: RangDansLeMois, cible: Cible) -> R<Montant> {
-    let toute = montant_de(ctx, paies, i, cible)?;
+fn part(paies: &[Paie], sans: Option<&[Paie]>, i: RangDansLeMois, cible: Cible) -> R<Montant> {
+    let toute = montant_de(paies, i, cible)?;
     Ok(match sans {
-        Some(s) => toute - montant_de(ctx, s, i, cible)?,
+        Some(s) => toute - montant_de(s, i, cible)?,
         None => toute,
     })
 }
@@ -321,7 +297,7 @@ pub fn depart(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option
         Some(k) => Some(sans_la_ligne(ctx, &data, i, k)?),
         None => None,
     };
-    cibles.iter().map(|&c| part(ctx, &paies, sans.as_deref(), i, c)).collect()
+    cibles.iter().map(|&c| part(&paies, sans.as_deref(), i, c)).collect()
 }
 
 /// Le salaire mensuel de la carte multiplie par `facteur`, au centime, dans sa forme la plus courte.
@@ -396,7 +372,7 @@ pub fn viser(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option<
             ));
         }
         let paies = paies_de(ctx, &d)?;
-        let atteint = part(ctx, &paies, sans.as_deref(), i, cible)?;
+        let atteint = part(&paies, sans.as_deref(), i, cible)?;
         Ok((d, paies, atteint))
     };
 

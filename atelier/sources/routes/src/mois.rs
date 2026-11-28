@@ -229,7 +229,7 @@ charge! {
         modifications: Vec<ModificationEnCours> = MODIFICATIONS,
         engagement: Identite = IDENTITE,
         ligne: Option<engagement::ligne::RangDeLigne> = dit("Ligne", "le rang de la ligne de paie dont on vise le montant (0 pour la première), l'une de celles que l'aperçu dit se viser (se_vise) ; seul son taux change ; absente : la carte"),
-        cible: Option<Cible> = dit("Ce qui se vise", "le montant que la paie atteint, l'un de ceux que rend depart ; les indemnités de frais sont les repas, nuitées et défraiements, et l'acompte reste retiré du net ; absent avec le montant : rien ne se vise, la route rend d'où l'on part"),
+        cible: Option<Cible> = dit("Ce qui se vise", "le montant que la paie atteint, l'un de ceux que rend depart ; absent avec le montant : rien ne se vise, la route rend d'où l'on part"),
         /// Le montant vise, un nombre, ou tel qu'il est tape (« 1 850,00 € »), converti a la porte (`Charge::lire`).
         montant: Option<Montant> = dit("Montant voulu", "le montant voulu, en euros ; absent avec la cible : la route rend d'où l'on part"),
     }
