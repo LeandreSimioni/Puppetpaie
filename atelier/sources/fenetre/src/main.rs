@@ -67,14 +67,16 @@ fn devant() {
     }
 }
 
-/// La fenetre de la convention, a cote de la principale (`a_cote`).
-const CONVENTION: &str = "convention";
+/// Les fenetres de la convention, a cote de la principale (`a_cote`) : une par lien, `convention-1`, `convention-2`…
+const CONVENTION: &str = "convention-";
+/// Le numero de la prochaine fenetre de la convention.
+static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 /// Le chemin de la page de la convention (`routes::convention::adresse`).
 const PAGE_DE_LA_CONVENTION: &str = "/convention";
 
 /// UNE PAGE QUE LA PAGE OUVRE DANS UN NOUVEL ONGLET (`target="_blank"`, `window.open`). La convention, servie par la
-/// fenetre (`PAGE_DE_LA_CONVENTION`, sur l'origine de la page) : une seconde fenetre du logiciel, avec sa barre a elle,
-/// qu'on ferme ou garde a cote ; ouverte, elle va a la nouvelle adresse et revient devant. Elle a le profil de la
+/// fenetre (`PAGE_DE_LA_CONVENTION`, sur l'origine de la page) : une fenetre neuve du logiciel par lien (Leandre,
+/// 28/11/2026 : « une par lien »), avec sa barre a elle, qu'on ferme ou garde a cote. Elle a le profil de la
 /// principale (`profil`) : le jeton passe en cookie lui sert. Elle se construit sur le fil de la fenetre, apres la
 /// demande : la demande, elle, ne s'ouvre pas. Toute autre page s'ouvre comme avant.
 fn a_cote(app: &tauri::AppHandle, origine: &Url, profil: &Path, demandee: Url) -> NewWindowResponse<tauri::Wry> {
@@ -84,17 +86,7 @@ fn a_cote(app: &tauri::AppHandle, origine: &Url, profil: &Path, demandee: Url) -
     }
     let (a, profil) = (app.clone(), profil.to_path_buf());
     let construite = app.run_on_main_thread(move || {
-        if let Some(w) = a.get_webview_window(CONVENTION) {
-            if let Err(e) = w.navigate(demandee) {
-                eprintln!("La fenetre de la convention ne va pas a l'adresse demandee : {}.", e);
-            }
-            for (fait, quoi) in [(w.unminimize(), "ne se deplie pas"), (w.show(), "ne se montre pas"), (w.set_focus(), "ne prend pas la main")] {
-                if let Err(e) = fait {
-                    eprintln!("La fenetre de la convention {} : {}.", quoi, e);
-                }
-            }
-            return;
-        }
+        let etiquette = format!("{}{}", CONVENTION, PROCHAINE_CONVENTION.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
         let ecran = match a.primary_monitor() {
             Ok(m) => m,
             Err(e) => {
@@ -103,7 +95,7 @@ fn a_cote(app: &tauri::AppHandle, origine: &Url, profil: &Path, demandee: Url) -
             }
         };
         let (largeur, hauteur) = taille_d_ouverture(ecran);
-        if let Err(e) = WebviewWindowBuilder::new(&a, CONVENTION, WebviewUrl::External(demandee))
+        if let Err(e) = WebviewWindowBuilder::new(&a, etiquette, WebviewUrl::External(demandee))
             .title("PuppetPaie · convention")
             .inner_size(largeur.into(), hauteur.into())
             .min_inner_size(LARGEUR_MIN.into(), HAUTEUR_MIN.into())
@@ -255,11 +247,13 @@ fn main() -> std::process::ExitCode {
             let page = w.clone();
             let pour_la_convention = app.handle().clone();
             w.on_window_event(move |evenement| {
-                // LA PRINCIPALE PARTIE, LA CONVENTION AUSSI : le logiciel se ferme avec sa derniere fenetre.
+                // LA PRINCIPALE PARTIE, LES CONVENTIONS AUSSI : le logiciel se ferme avec sa derniere fenetre.
                 if let WindowEvent::Destroyed = evenement {
-                    if let Some(c) = pour_la_convention.get_webview_window(CONVENTION) {
-                        if let Err(e) = c.destroy() {
-                            eprintln!("La fenetre de la convention ne se ferme pas avec le logiciel : {}.", e);
+                    for (etiquette, c) in pour_la_convention.webview_windows() {
+                        if etiquette.starts_with(CONVENTION) {
+                            if let Err(e) = c.destroy() {
+                                eprintln!("La fenetre de la convention ne se ferme pas avec le logiciel : {}.", e);
+                            }
                         }
                     }
                     return;
