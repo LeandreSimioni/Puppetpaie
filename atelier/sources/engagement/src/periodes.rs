@@ -14,7 +14,7 @@ use crate::calcul::{ligne_de_reduction, pile_de_la_paie, BaseDeCotisation, Ligne
 use droit::reduction::{reduction_au_coefficient, reduction_generale};
 use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
-use crate::{Avis, Engagement, LignePaie};
+use crate::{Engagement, LignePaie};
 use socle::echec::{refus, R};
 use socle::grandeurs::{Heures, Montant};
 
@@ -292,7 +292,20 @@ partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
     m.assiette_chomage = montants(&|p| p.assiette_chomage);
     m.heures_travaillees = heures_mois;
     m.heures_absence = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_absence);
-    let decrites: Vec<String> = parts
+    m.periodes = parts;
+    Ok(paie)
+}
+
+/// CE QUE LA LIGNE DU CONTRAT DIT D'UNE PAIE DECOUPEE (`Paie::periodes`) : le contrat change en cours de mois, et chaque
+/// periode elementaire est payee pour ses heures (Cass. soc., 20/01/1999, n° 96-45.042), sur ses cotisations et sa part
+/// du plafond ; la DSN declare les remunerations et les bases de chacune (norme DSN, § 2.1.3.2). `None` pour un mois
+/// d'un seul tenant.
+pub fn decoupage_dit(paie: &Paie) -> R<Option<String>> {
+    if paie.periodes.is_empty() {
+        return Ok(None);
+    }
+    let decrites: Vec<String> = paie
+        .periodes
         .iter()
         .filter_map(|p| p.engagement.periode.map(|b| (p, b)))
         .map(|(p, b)| {
@@ -307,18 +320,11 @@ partagent entre periodes d'apres un texte depose. Rien n'est calcule.",
             ))
         })
         .collect::<R<_>>()?;
-    m.avertissements.push(Avis {
-        info: true,
-        convention: None,
-        texte: format!(
-            "{} : le contrat (statut, categorie, duree du travail, salaire) change en cours de mois ; la paie se decoupe en {} periodes \
-elementaires, chacune payee pour ses heures (Cass. soc., 20/01/1999, n° 96-45.042), sur ses cotisations et sa part du plafond : {}. La DSN declare les remunerations et les bases de \
-chacune (norme DSN, § 2.1.3.2).",
-            eng.qui(),
-            parts.len(),
-            decrites.join(" ; ")
-        ),
-    });
-    m.periodes = parts;
-    Ok(paie)
+    Ok(Some(format!(
+        "le contrat (statut, catégorie, durée du travail, salaire) change en cours de mois : la paie se découpe en {} périodes \
+         élémentaires, chacune payée pour ses heures (Cass. soc., 20/01/1999, n° 96-45.042), sur ses cotisations et sa part \
+         du plafond : {} ; la DSN déclare les rémunérations et les bases de chacune (norme DSN, § 2.1.3.2)",
+        paie.periodes.len(),
+        decrites.join(" ; ")
+    )))
 }

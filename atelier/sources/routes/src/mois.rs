@@ -2310,8 +2310,9 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         m.push(format!("brut {}", socle::texte::euros(p.brut)));
         m.join(" · ")
     };
-    // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE : ses bornes et ses jours travailles (`bornes_dites`), son numero, et
-    // ce qu'il fait par rapport au mois (en cours depuis un mois passe, se poursuit au mois suivant).
+    // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE : ses bornes et ses jours travailles (`bornes_dites`), son numero, ce
+    // qu'il fait par rapport au mois (en cours depuis un mois passe, se poursuit au mois suivant, son dernier mois) et ce
+    // que cela fait de ce mois, et la paie decoupee en periodes elementaires (`engagement::periodes::decoupage_dit`).
     let contrat_dit = {
         let debut = e.contrat().debut();
         let mut t = bornes_dites(debut, e.contrat().fin(), nat.mensuelle(), Some(e.jours));
@@ -2320,12 +2321,38 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         }
         if e.contrat().fin().is_some() {
             let place = e.place_du_mois()?;
+            let d_usage = !nat.mensuelle();
+            if let (PlaceDuMois::Seul | PlaceDuMois::Dernier, false) = (place, d_usage) {
+                t.push_str(
+                    " — dernier mois : le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les \
+                     cinq jours et remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de \
+                     contrat)",
+                );
+            }
             if let PlaceDuMois::Dernier | PlaceDuMois::Milieu = place {
                 t.push_str(&format!(" — en cours depuis {}", debut.mois_civil().libelle(Graphie::Accentuee)));
+                if d_usage {
+                    t.push_str(" : le contrat et la DPAE sont faits avec son premier mois, ce mois-ci n'a que son bulletin");
+                }
             }
             if let PlaceDuMois::Premier | PlaceDuMois::Milieu = place {
-                t.push_str(&format!(" — se poursuit en {}", e.debut_mois().mois_civil().suivant().libelle(Graphie::Accentuee)));
+                let suivant = e.debut_mois().mois_civil().suivant().libelle(Graphie::Accentuee);
+                t.push_str(&format!(" — se poursuit en {}", suivant));
+                if d_usage {
+                    let planning = match (place, e.planning_connu()) {
+                        (PlaceDuMois::Premier, true) => " ; le contrat imprimé couvre toutes les dates",
+                        (PlaceDuMois::Premier, false) => " ; le contrat imprimé chiffre ce mois-ci et renvoie au planning pour la suite",
+                        (PlaceDuMois::Seul | PlaceDuMois::Dernier | PlaceDuMois::Milieu, _) => "",
+                    };
+                    t.push_str(&format!(
+                        " : ce mois-ci est payé maintenant, la suite le sera avec {} ; le certificat Congés Spectacles partira à la fin du contrat, pour le contrat entier{}",
+                        suivant, planning
+                    ));
+                }
             }
+        }
+        if let Some(d) = engagement::periodes::decoupage_dit(p)? {
+            t.push_str(&format!(" — {}", d));
         }
         t
     };

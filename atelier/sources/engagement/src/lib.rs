@@ -57,7 +57,7 @@ use droit::fiche::Statut;
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, Nature, NatureDeContrat, QuotiteDuContrat};
 pub use ligne::{DateDeLigne, LignePaie};
 use socle::date::{Jour, Periode, PeriodeOuverte};
-use socle::mois::{Graphie, Mois};
+use socle::mois::Mois;
 use droit::emplois;
 
 use socle::echec::{refus, Echec, R};
@@ -2013,89 +2013,6 @@ pub fn signe_ailleurs_de(racine: &Path, nat: &Nature, salarie: &IdSalarie, debut
     Ok(stock::commence_avant_le_logiciel(racine, debut, mois)? || importe::vient_d_un_ancien_logiciel(racine, salarie, debut, numero)?)
 }
 
-/// Un contrat permanent court d'un bout a l'autre, son numero est celui de l'engagement, et le dernier mois le dit.
-fn suivre_permanent(ctx: &Contexte, eng: &mut Engagement) -> R<Vec<Avis>> {
-    let mut avis = Vec::new();
-    let fiche = fiche_du_salarie(ctx, &eng.salarie)?;
-    let qui = qui_de(&fiche)?;
-    let libelle = eng.nat()?.libelle.clone();
-    if let PlaceDuMois::Seul | PlaceDuMois::Dernier = eng.place_du_mois()? {
-        let fin = eng.contrat().fin().ok_or_else(|| refus("fin"))?;
-        avis.push(Avis {
-            info: true,
-            convention: None,
-            texte: format!(
-                "{} : {}{}, dernier mois (fin le {}). Le bulletin porte le \
-                 solde de tout compte ; ensuite, signaler la fin de contrat dans \
-                 les cinq jours et remettre au salarié son certificat de travail \
-                 et son reçu pour solde de tout compte (Fin de contrat).",
-                qui,
-                libelle,
-                numeros::numero_dit(eng.numero.as_ref(), " (n° ", ")", ""),
-                fin.jj_mm_aaaa()
-            ),
-        });
-    }
-    Ok(avis)
-}
-
-/// Ce que devient un contrat a cheval sur plusieurs mois : sur un mois qui n'est pas le premier, il porte le numero de
-/// l'engagement s'il en a un et les jours du contrat entier (`stock`, `jours_contrat`), et les
-/// avertissements le disent. Un contrat paye au mois a sa propre suite (`suivre_permanent`).
-pub fn suivre_contrat(ctx: &Contexte, eng: &mut Engagement) -> R<Vec<Avis>> {
-    let mut avis = Vec::new();
-    if eng.nat()?.mensuelle() {
-        return suivre_permanent(ctx, eng);
-    }
-    let place_du_mois = eng.place_du_mois()?;
-    if place_du_mois == PlaceDuMois::Seul {
-        return Ok(avis);
-    }
-    let fiche = fiche_du_salarie(ctx, &eng.salarie)?;
-    let qui = qui_de(&fiche)?;
-    let contrat = eng.contrat().fermee().ok_or_else(|| refus("contrat a cheval sans fin"))?;
-    let bornes = format!("du {} au {}", contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa());
-    let mois_du_contrat = eng.mois_du_contrat()?;
-    if let PlaceDuMois::Dernier | PlaceDuMois::Milieu = place_du_mois {
-        avis.push(Avis {
-            info: true,
-            convention: None,
-            texte: format!(
-                "{} : contrat {} en cours depuis {}{} ; le contrat et \
-                 la DPAE sont faits avec son premier mois, ce mois-ci n'a que son bulletin.",
-                qui,
-                bornes,
-                mois_du_contrat[0].libelle(Graphie::Accentuee),
-                numeros::numero_dit(eng.numero.as_ref(), " (n° ", ")", "")
-            ),
-        });
-    }
-    if let PlaceDuMois::Premier | PlaceDuMois::Milieu = place_du_mois {
-        let place = mois_du_contrat.iter().position(|m| *m == eng.mois).ok_or_else(|| refus("mois hors du contrat"))?;
-        let suivant = mois_du_contrat.get(place + 1).ok_or_else(|| refus(socle::fichiers::trop_courte("les mois du contrat")))?;
-        let fin_de_phrase = match (place_du_mois, eng.planning_connu()) {
-            (PlaceDuMois::Premier, true) => " Le contrat imprimé couvre toutes les dates.",
-            (PlaceDuMois::Premier, false) => " Le contrat imprimé chiffre ce mois-ci et renvoie au planning pour la suite.",
-            (PlaceDuMois::Seul | PlaceDuMois::Dernier | PlaceDuMois::Milieu, _) => "",
-        };
-        avis.push(Avis {
-            info: true,
-            convention: None,
-            texte: format!(
-                "{} : contrat {}, se poursuit en {} ; ce mois-ci est payé \
-                 maintenant, la suite le sera avec {}. Le certificat Congés \
-                 Spectacles partira à la fin du contrat, pour le contrat \
-                 entier.{}",
-                qui,
-                bornes,
-                suivant.libelle(Graphie::Accentuee),
-                suivant.libelle(Graphie::Accentuee),
-                fin_de_phrase
-            ),
-        });
-    }
-    Ok(avis)
-}
 
 // ------------------------------------------------------------------ charger
 
@@ -2229,19 +2146,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }
-    // Les contrats qui debordent du mois.
-    for p in paies.iter_mut() {
-        let p = p.ecrire();
-        let avis = suivre_contrat(ctx, &mut p.engagement)?;
-        p.avertissements.extend(avis);
-    }
     Ok(Saisie { mois, paies })
 }
 
 // ------------------------------------------------------------------ les gestes de l'ecran
 
 /// LE CALCUL D'UNE SAISIE POUR L'ECRAN : les paies de la saisie `data` (un formulaire, enregistre ou non) telles que
-/// la validation les calculera, avec leurs avertissements (minima, SMIC, contrat qui deborde du mois), et chacune son
+/// la validation les calculera, avec leurs avertissements (minima, SMIC), et chacune son
 /// prelevement a la source (`etats::prelevement`). Rien ne s'ecrit et rien ne part d'elles : un document ne lit que les
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
@@ -2286,9 +2197,8 @@ pub fn embauche(ctx: &Contexte, eng: &Engagement) -> R<calcul::Paie> {
 }
 
 /// LA SAISIE LUE SANS PAIE (l'ecran, le panneau, les DPAE a faire) : l'embauche de chaque engagement de la saisie `data`
-/// (`embauche`), dans l'ordre de l'ecran ; chaque contrat qui deborde du mois suivi (`suivre_contrat` : il reprend le
-/// numero de son premier mois) ; et les lignes de remuneration de chaque engagement paye au cachet telles que le calcul
-/// les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
+/// (`embauche`), dans l'ordre de l'ecran ; et les lignes de remuneration de chaque engagement paye au cachet telles que
+/// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
 #[cfg(feature = "ecran")]
 pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
     let mut paies = Vec::new();
@@ -2297,7 +2207,6 @@ pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::
     }
     for p in paies.iter_mut() {
         let p = p.ecrire();
-        suivre_contrat(ctx, &mut p.engagement)?;
         if !p.engagement.nat()?.mensuelle() {
             p.remuneration = calcul::lignes_brut(&p.engagement, ctx)?;
         }
