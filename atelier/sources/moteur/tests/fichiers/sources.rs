@@ -299,8 +299,13 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     let minima_releves = r["minima"].as_array().unwrap();
                     for x in minima_releves {
                         vus += 1;
-                        // Le montant ecrit, ou celui de la repetition de l'annexe qu'il reprend.
+                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, ou le palier de la grille de
+                        // cachets qu'il reprend, qui finit ou il finit.
                         let valeur = match &x["montant"] {
+                            Value::Object(o) if o.contains_key("cachets") => {
+                                let paliers = &c["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
+                                paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
+                            }
                             Value::Object(o) => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                             ecrit => ecrit,
                         };

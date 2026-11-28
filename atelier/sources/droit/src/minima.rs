@@ -139,13 +139,24 @@ pub struct MinimumDeLAnnexe {
 }
 
 /// LE MONTANT D'UN MINIMUM RELEVE POUR UN METIER : ecrit la, quand l'annexe le fixe a ce metier ; ou celui que l'annexe
-/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), qu'il reprend : un montant n'a qu'une place, que
-/// lisent le releve et les autres metiers.
+/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), ou a une grille de cachets d'autres metiers
+/// (`GrilleDeCachets`), qu'il reprend : un montant n'a qu'une place, que lisent le releve et les autres metiers.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum MontantDuMinimum {
     Ecrit(MontantUnitaire),
     DeLaRepetition(RepetitionReprise),
+    DeLaGrille(CachetRepris),
+}
+
+/// LE CACHET D'UNE GRILLE DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle de sa grille (`cachets`) ; le palier
+/// est celui de la grille qui finit ou finit le minimum (`Palier::jusqu_a` et `MinimumDeLAnnexe::jusqu_a`, egaux). La meme ligne de l'avenant paie deux metiers
+/// (annexe 5, « Artistes interprètes du cirque et musiciens(nes) », KALIARTI000053721756).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CachetRepris {
+    pub annexe: crate::fiche::AnnexeConvention,
+    pub cachets: CleDeGrille,
 }
 
 /// LE MONTANT DE LA REPETITION D'UNE ANNEXE qu'un minimum reprend : l'annexe, lequel de ses montants, et l'abattement
@@ -205,12 +216,18 @@ impl Convention {
         self.metiers.iter().flatten().find(|m| m.metiers.contains(code))
     }
 
-    /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien, ou celui de la repetition de l'annexe qu'il
-    /// reprend, moins son abattement, au centime vers zero comme tout minimum ramene a une unite (aucun texte ne dit cet
-    /// arrondi). Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
+    /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien ; le palier de la grille de cachets qu'il reprend,
+    /// qui finit ou il finit ; ou celui de la repetition de l'annexe qu'il reprend, moins son abattement, au centime vers
+    /// zero comme tout minimum ramene a une unite (aucun texte ne dit cet arrondi). Une reprise que la table ne porte pas
+    /// refuse la table a sa lecture (`table`).
     pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<MontantUnitaire> {
         let r = match &m.montant {
             MontantDuMinimum::Ecrit(montant) => return Ok(*montant),
+            MontantDuMinimum::DeLaGrille(g) => {
+                let grille = self.annexes.as_ref().and_then(|a| a.get(&g.annexe)).and_then(|a| a.cachets.as_ref()).and_then(|c| c.get(&g.cachets));
+                let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == m.jusqu_a));
+                return palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, m.jusqu_a)));
+            }
             MontantDuMinimum::DeLaRepetition(r) => r,
         };
         let repetition = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.repetition.as_ref());
