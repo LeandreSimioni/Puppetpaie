@@ -24,7 +24,8 @@ use std::time::Instant;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-use crate::releve::entrepot_dila::{self as dila, dire, Entrepot, EtatDuTexteDila, IdDila, LecteurTar, LivraisonDila, Source};
+use crate::releve::entrepot_dila::{self as dila, dire, Entrepot, LecteurTar, LivraisonDila, Source};
+use droit::dila::{EtatDuTexteDila, IdDila};
 use crate::sources::Manifeste;
 use crate::EnOrdre;
 use droit::fiche::Idcc;

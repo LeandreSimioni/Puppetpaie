@@ -1,0 +1,198 @@
+//! CE QUE LES BASES DE LA DILA NOMMENT (LEGI, KALI, JORF) : l'identifiant d'un texte, d'un article ou d'une convention,
+//! et l'etat d'un texte. L'atelier les lit dans les livraisons (`atelier::releve`) ; le logiciel les lit dans le texte
+//! d'une convention que la compagnie garde (`texte_de_convention`).
+
+use serde::Serialize;
+use socle::echec::{refus, R};
+
+/// Les familles d'identifiants que nous suivons : un texte de LEGI (`LEGITEXT`), un article de LEGI (`LEGIARTI`), un texte,
+/// un article, une section et un conteneur (une convention) de KALI (`KALITEXT`, `KALIARTI`, `KALISCTA`, `KALICONT`), un
+/// texte du JORF non codifie (`JORFTEXT`).
+const FAMILLES_DILA: [&str; 7] = ["LEGITEXT", "LEGIARTI", "KALITEXT", "KALIARTI", "KALISCTA", "KALICONT", "JORFTEXT"];
+
+/// L'IDENTIFIANT D'UN TEXTE DE LA DILA (LEGI, KALI, JORF) : sa famille (`FAMILLES_DILA`) et douze chiffres
+/// (« KALICONT000028157262 », « LEGITEXT000006072050 »), tel que les bases et `sources.json` l'ecrivent. Il s'ecrit et se
+/// trie comme son texte ; un identifiant que l'atelier ecrit en Rust est une constante (`du_moteur`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(transparent)]
+pub struct IdDila(std::borrow::Cow<'static, str>);
+
+impl IdDila {
+    /// L'identifiant `texte`, ou la phrase qui le refuse.
+    pub fn lire(texte: &str) -> R<IdDila> {
+        let (famille, chiffres) = match texte.char_indices().nth(8) {
+            Some((i, _)) => texte.split_at(i),
+            None => (texte, ""),
+        };
+        if FAMILLES_DILA.contains(&famille) && chiffres.len() == 12 && chiffres.bytes().all(|b| b.is_ascii_digit()) {
+            Ok(IdDila(std::borrow::Cow::Owned(texte.to_string())))
+        } else {
+            Err(refus(format!(
+                "« {} » n'est pas un identifiant de la DILA : {} et douze chiffres.",
+                texte,
+                FAMILLES_DILA.join(", ")
+            )))
+        }
+    }
+
+    /// UN IDENTIFIANT QUE L'ATELIER NOMME, ecrit en Rust : le compilateur refuse un texte qui n'en a pas la forme.
+    pub const fn du_moteur(texte: &'static str) -> IdDila {
+        let o = texte.as_bytes();
+        assert!(o.len() == 20, "un identifiant de la DILA a vingt signes");
+        let mut f = 0;
+        let mut connue = false;
+        while f < FAMILLES_DILA.len() {
+            let p = FAMILLES_DILA[f].as_bytes();
+            let mut i = 0;
+            let mut pareil = true;
+            while i < 8 {
+                if p[i] != o[i] {
+                    pareil = false;
+                }
+                i += 1;
+            }
+            if pareil {
+                connue = true;
+            }
+            f += 1;
+        }
+        assert!(connue, "un identifiant de la DILA commence par sa famille");
+        let mut i = 8;
+        while i < 20 {
+            assert!(o[i].is_ascii_digit(), "un identifiant de la DILA finit par douze chiffres");
+            i += 1;
+        }
+        IdDila(std::borrow::Cow::Borrowed(texte))
+    }
+
+    /// Son texte.
+    pub fn texte(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for IdDila {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for IdDila {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        IdDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+    }
+}
+
+/// L'ETAT D'UN TEXTE DE LA DILA (l'element `ETAT` d'un article, d'un texte ou d'une convention des bases LEGI et KALI).
+/// La liste est celle que les bases portent, relevee le 13/11/2026 dans les entrepots et les pieces de
+/// `atelier/reference/sources/` (`legi-entrepot/`, `kali-entrepot/`, les `xml/` des codes) : elle s'ecrit par son nom ; un
+/// autre nom se refuse en se citant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EtatDuTexteDila {
+    Abroge,
+    AbrogeDiff,
+    Annule,
+    Deplace,
+    Disjoint,
+    Modifie,
+    ModifieMortNe,
+    Perime,
+    Remplace,
+    Transfere,
+    Vigueur,
+    VigueurDiff,
+    VigueurEten,
+    VigueurNonEten,
+}
+
+impl EtatDuTexteDila {
+    const TOUS: [EtatDuTexteDila; 14] = [
+        EtatDuTexteDila::Abroge,
+        EtatDuTexteDila::AbrogeDiff,
+        EtatDuTexteDila::Annule,
+        EtatDuTexteDila::Deplace,
+        EtatDuTexteDila::Disjoint,
+        EtatDuTexteDila::Modifie,
+        EtatDuTexteDila::ModifieMortNe,
+        EtatDuTexteDila::Perime,
+        EtatDuTexteDila::Remplace,
+        EtatDuTexteDila::Transfere,
+        EtatDuTexteDila::Vigueur,
+        EtatDuTexteDila::VigueurDiff,
+        EtatDuTexteDila::VigueurEten,
+        EtatDuTexteDila::VigueurNonEten,
+    ];
+
+    /// Son nom, tel que les bases l'ecrivent.
+    pub fn nom(self) -> &'static str {
+        match self {
+            EtatDuTexteDila::Abroge => "ABROGE",
+            EtatDuTexteDila::AbrogeDiff => "ABROGE_DIFF",
+            EtatDuTexteDila::Annule => "ANNULE",
+            EtatDuTexteDila::Deplace => "DEPLACE",
+            EtatDuTexteDila::Disjoint => "DISJOINT",
+            EtatDuTexteDila::Modifie => "MODIFIE",
+            EtatDuTexteDila::ModifieMortNe => "MODIFIE_MORT_NE",
+            EtatDuTexteDila::Perime => "PERIME",
+            EtatDuTexteDila::Remplace => "REMPLACE",
+            EtatDuTexteDila::Transfere => "TRANSFERE",
+            EtatDuTexteDila::Vigueur => "VIGUEUR",
+            EtatDuTexteDila::VigueurDiff => "VIGUEUR_DIFF",
+            EtatDuTexteDila::VigueurEten => "VIGUEUR_ETEN",
+            EtatDuTexteDila::VigueurNonEten => "VIGUEUR_NON_ETEN",
+        }
+    }
+
+    /// CE QUE L'ON EN DIT A LA PERSONNE QUI LIT LE TEXTE : son nom en mots (« En vigueur, étendu »). INFERENCE : la base
+    /// ne livre que le code ; chaque mot dit le code, sans rien y ajouter (« étendu » : l'arrêté d'extension, « différé » :
+    /// une date d'effet a venir).
+    pub fn libelle(self) -> &'static str {
+        match self {
+            EtatDuTexteDila::Abroge => "Abrogé",
+            EtatDuTexteDila::AbrogeDiff => "Abrogé, à une date à venir",
+            EtatDuTexteDila::Annule => "Annulé",
+            EtatDuTexteDila::Deplace => "Déplacé",
+            EtatDuTexteDila::Disjoint => "Disjoint",
+            EtatDuTexteDila::Modifie => "Modifié",
+            EtatDuTexteDila::ModifieMortNe => "Modifié, sans être entré en vigueur",
+            EtatDuTexteDila::Perime => "Périmé",
+            EtatDuTexteDila::Remplace => "Remplacé",
+            EtatDuTexteDila::Transfere => "Transféré",
+            EtatDuTexteDila::Vigueur => "En vigueur",
+            EtatDuTexteDila::VigueurDiff => "En vigueur à une date à venir",
+            EtatDuTexteDila::VigueurEten => "En vigueur, étendu",
+            EtatDuTexteDila::VigueurNonEten => "En vigueur, non étendu",
+        }
+    }
+
+    /// L'etat que `texte` nomme, ou la phrase qui le refuse.
+    pub fn lire(texte: &str) -> R<EtatDuTexteDila> {
+        match EtatDuTexteDila::TOUS.into_iter().find(|e| e.nom() == texte) {
+            Some(e) => Ok(e),
+            None => Err(refus(format!("« {} » n'est pas un etat d'un texte de la DILA.", texte))),
+        }
+    }
+
+    /// Un etat de vigueur : son nom commence par `VIGUEUR` (la vigueur differee, l'etendue et la non etendue comprises).
+    pub fn de_vigueur(self) -> bool {
+        matches!(self, EtatDuTexteDila::Vigueur | EtatDuTexteDila::VigueurDiff | EtatDuTexteDila::VigueurEten | EtatDuTexteDila::VigueurNonEten)
+    }
+}
+
+impl std::fmt::Display for EtatDuTexteDila {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.nom())
+    }
+}
+
+impl Serialize for EtatDuTexteDila {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.nom())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for EtatDuTexteDila {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        EtatDuTexteDila::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+    }
+}

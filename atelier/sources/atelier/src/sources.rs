@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use socle::fichiers::Empreinte;
 use socle::garde_reseau::Url;
 
-use crate::releve::entrepot_dila::IdDila;
+use droit::dila::IdDila;
 use crate::releve::kali::{self, Evenement, Rapport, Suivi};
 use droit::fiche::Idcc;
 use crate::EnOrdre;

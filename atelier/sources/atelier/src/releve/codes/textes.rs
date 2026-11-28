@@ -10,7 +10,7 @@
 //! Les commentaires disent pourquoi chaque article est la ; ils citent le moteur sous les noms qu'il avait quand
 //! l'article est entre (`calcul.representation_du_personnel`, ...).
 
-use crate::releve::entrepot_dila::IdDila;
+use droit::dila::IdDila;
 
 /// Un domaine d'un texte : un titre du document lisible, et les numeros d'article qu'on y cherche.
 pub struct Domaine {
