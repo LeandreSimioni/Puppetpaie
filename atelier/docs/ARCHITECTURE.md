@@ -2618,20 +2618,26 @@ datée, vérifiable**.
   28/11/2026) : `metiers` d'une convention de cette table relève, pour un métier (ses codes du catalogue), **chaque
   annexe dont le texte le nomme**, sous le nom qu'elle lui donne, et dans chacune chaque rubrique qu'elle prévoit pour
   lui, sous le nom qu'elle lui donne (« Cachet par représentation », « Cachet de base des journées de répétition ») et
-  payée par la rubrique du catalogue qui lui correspond, ses minimums (ce que chacun paie, son palier de représentations
-  dans le mois, son montant) et ses règles sans montant ; **chacun porte son passage** : l'article de l'entrepôt KALI et
+  payée par **la rubrique du catalogue qui a le même sens** (le « Cachet par représentation » est le `cachet`) : une
+  rubrique neuve seulement quand aucune n'a ce sens, jamais une rubrique d'un autre sens ; l'aide dit le nom du texte.
+  Chaque rubrique dit le texte de salaires qui fixe ses minimums (`texte` : le plus récent qui en dit quelque chose,
+  que l'avertissement cite), ses minimums (ce que chacun paie, son palier de représentations
+  dans le mois, son montant) et ses règles sans montant. **Un montant n'a qu'une place** : le repas et la nuitée n'ont
+  pas de minimum dans le relevé, leur tarif est celui du barème (`tarifs_conventionnels`), que l'aide, l'avertissement et
+  le calcul lisent par `engagement::tarif_conventionnel` (`engagement::minima::minimum_de_la_rubrique`) ; la première
+  règle de la rubrique porte le passage qui le fixe. **Chacun porte son passage** : l'article de l'entrepôt KALI et
   le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. Les paliers comptent **les représentations du salarié dans le mois, toutes ses cartes comprises**
-  (`engagement::minima::representations_du_salarie`, les cachets des rubriques de `droit::catalogue::REPRESENTATIONS` ;
+  (`engagement::minima::representations_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET` ;
   le cachet de répétition n'en est pas une). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
   l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce à quoi il correspond,
   puis « voir plus », qui déplie sur place chaque minimum et chaque règle, chacun avec l'adresse de la convention à son
   passage ; l'annexe de la fiche Entreprise vient seule, les autres se déplient (sans annexe dite, toutes). La forme ne
   contraint pas : sous le minimum, l'avertissement le dit, rien ne se refuse. **Un seul chemin** : pour un métier
   relevé, l'avertissement de minimum ne lit que ce relevé, le même minimum que l'aide
-  (`droit::minima::RubriqueDeLAnnexe::minimum_pour`), dans l'annexe de la compagnie ou, sans elle, le plus bas des
+  (`engagement::minima::minimum_de_la_rubrique`), dans l'annexe de la compagnie ou, sans elle, le plus bas des
   annexes qui le nomment ; une rubrique que la convention ne prévoit pas pour lui ne s'avertit pas (le SMIC reste). Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
   `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.

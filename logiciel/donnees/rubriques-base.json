@@ -23,26 +23,6 @@
       "annexe": "X",
       "plafond_mensuel": 28
     },
-    "cachet_representation": {
-      "libelle": "Cachet par représentation",
-      "unite": "cachet",
-      "nature": "salaire",
-      "sens": "+", "compte_pour": "droits_et_montant",
-      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
-      "saisie": [
-        "quantite",
-        "taux"
-      ],
-      "heures_forfait": 12,
-      "plafond": "cachet",
-      "aem": "cachet",
-      "dsn_type": "010",
-      "soumis": true,
-      "imposable": true,
-      "conges_spectacles": true,
-      "source": "Le nom que la CCN 3090 donne au cachet d'une representation : « Cachet par représentation » (avenant du 21/07/2025, annexe 4, KALIARTI000053721755), « cachet de représentation » (annexe 2, titre II, II.5, art. 1er, KALIARTI000028157647). C'est un cachet : il se declare comme lui, un cachet valant 12 heures (reglement d'assurance chomage, annexe X, article 3 : « Lorsque l'activité des artistes est déclarée sous la forme de cachets, chaque cachet est converti en heures sur la base de 1 cachet égal 12 heures », plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 116-117). Ses cachets comptent les representations du mois que les paliers de la convention lisent (`engagement::minima::representations_du_salarie`).",
-      "annexe": "X"
-    },
     "cachet_repetition": {
       "libelle": "Cachet de répétition",
       "unite": "cachet",
@@ -60,7 +40,7 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Le cachet que la CCN 3090 paie pour une journee ou un service de repetition : « Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée » (annexe 4, art. 2.2.1, KALIARTI000028157829) ; ce qu'il contient se lit dans chaque annexe (annexe 2 : « Cachet de base des journées de répétition » ; annexe 5 : « Cachet de base par jour » ; annexe 6 : « Cachet minimal de répétition », un service de 3 heures). C'est un cachet : il se declare comme lui, un cachet valant 12 heures (reglement d'assurance chomage, annexe X, article 3, plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 116-117). Ce n'est pas une representation : il ne compte pas dans les paliers du mois.",
+      "source": "Le cachet que la CCN 3090 paie pour une journee ou un service de repetition : « Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée » (annexe 4, art. 2.2.1, KALIARTI000028157829) ; ce qu'il contient se lit dans chaque annexe (annexe 2 : « Cachet de base des journées de répétition » ; annexe 4, orchestres de 10 musiciens et plus : « La journée de répétitions de 2 services » ; annexe 5 : « Cachet de base par jour » ; annexe 6 : « Cachet minimum de répétitions », un service de 3 heures, avenant du 21/07/2025, KALIARTI000053721752 à …757). C'est un cachet : il se declare comme lui, un cachet valant 12 heures (reglement d'assurance chomage, annexe X, article 3, plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 116-117). Ce n'est pas une representation : il ne compte pas dans les paliers du mois.",
       "annexe": "X"
     },
     "heure": {

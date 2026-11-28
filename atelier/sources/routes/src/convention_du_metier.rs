@@ -23,7 +23,8 @@ use droit::emplois::CodeEmploi;
 use droit::fiche::{AnnexeConvention, CaseEntreprise, Idcc, NomDeFiche};
 use droit::minima::{MetierDansLAnnexe, RubriqueDeLAnnexe};
 use droit::source::Fondement;
-use engagement::minima::ce_que_fixe_la_convention;
+use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique};
+use socle::date::Jour;
 use socle::echec::Classe;
 
 /// Les routes de ce module, et leurs fiches.
@@ -150,12 +151,20 @@ fn lire(idcc: &Idcc, source: &Fondement) -> R<LireDansLaConvention> {
     Ok(LireDansLaConvention { libelle: "lire dans la convention", adresse: crate::convention::adresse(idcc, article.as_ref(), Some(&passage)) })
 }
 
-/// L'aide de la rubrique `r` dans l'annexe `a`, pour `n` representations du salarie dans le mois.
-fn aide_de_l_annexe(idcc: &Idcc, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, n: Cachets) -> R<AideDeLAnnexe> {
+/// L'aide de la rubrique `r` dans l'annexe `a`, pour `n` representations du salarie dans le mois, au `jour` (celui du
+/// tarif d'une rubrique sans minimums : `engagement::minima::minimum_de_la_rubrique`).
+fn aide_de_l_annexe(ctx: &Contexte, idcc: &Idcc, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, n: Cachets, jour: &Jour) -> R<AideDeLAnnexe> {
     let titre = titre_de(a.annexe)?;
-    let (tete, dit) = match r.minimum_pour(n) {
-        Some(m) => (format!("{} · à partir de {}", titre, euros(m.montant)), format!("{}, {}", r.nom, m.quoi)),
-        None => (
+    // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
+    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, r, n, jour)? {
+        Ok(m) => (m, None),
+        Err(e) => (None, Some(e.phrase)),
+    };
+    let (tete, dit) = match (&minimum, illisible) {
+        (Some((montant, quoi)), _) => (format!("{} · à partir de {}", titre, euros(*montant)), format!("{}, {}", r.nom, quoi)),
+        (None, Some(phrase)) => (titre, format!("{} : {}", r.nom, phrase)),
+        (None, None) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
+        (None, None) => (
             format!("{} · le SMIC", titre),
             format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, representations_dites(n)),
         ),
@@ -163,6 +172,10 @@ fn aide_de_l_annexe(idcc: &Idcc, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, n
     let mut detail = Vec::new();
     for m in &r.minima {
         detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.quoi, euros(m.montant)), lire: lire(idcc, &m.source)? });
+    }
+    // Le tarif d'une rubrique sans minimums : au passage de sa premiere regle, celui qui le fixe.
+    if let (true, Some((montant, quoi)), Some(g)) = (r.minima.is_empty(), &minimum, r.regles.first()) {
+        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", r.nom, quoi, euros(*montant)), lire: lire(idcc, &g.source)? });
     }
     for g in &r.regles {
         detail.push(LigneDuDetail { dit: g.dit.clone(), lire: lire(idcc, &g.source)? });
@@ -189,7 +202,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let mut autres = Vec::new();
         for a in &f.releve.annexes {
             let Some(r) = a.rubrique(&code) else { continue };
-            let aide = aide_de_l_annexe(&f.idcc, a, r, n)?;
+            let aide = aide_de_l_annexe(ctx, &f.idcc, a, r, n, &c.mois.premier_jour())?;
             if f.annexe.is_none_or(|x| x == a.annexe) {
                 annexes.push(aide);
             } else {

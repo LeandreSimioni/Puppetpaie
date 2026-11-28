@@ -1333,12 +1333,23 @@ pub(crate) fn a_finir(phrase: impl Into<String>) -> Echec {
 /// pas le bareme de l'annee ; le taux se saisit.
 /// Ce que la compagnie a pose et qui empeche de les lire (`Contexte::tarifs_conventionnels`) se refuse.
 pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Option<MontantUnitaire>> {
+    tarif_lu(ctx, code, jour)?
+}
+
+/// Le meme tarif, la seule lecture des tarifs d'une rubrique ; `Ok(Err)` : ce que la compagnie a pose empeche de les
+/// lire. Le calcul le refuse (`tarif_conventionnel`) ; une lecture qui peut s'en passer le dit et continue (l'aide d'une
+/// ligne, `engagement::minima::minimum_de_la_rubrique`).
+pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<MontantUnitaire>, Echec>> {
     if *code != REPAS && *code != NUITEE {
-        return Ok(None);
+        return Ok(Ok(None));
     }
-    let Some(tarifs) = ctx.tarifs_conventionnels(jour)?? else { return Ok(None) };
+    let tarifs = match ctx.tarifs_conventionnels(jour)? {
+        Ok(Some(t)) => t,
+        Ok(None) => return Ok(Ok(None)),
+        Err(e) => return Ok(Err(e)),
+    };
     let tarif = if *code == REPAS { tarifs.repas } else { tarifs.nuitee };
-    Ok(tarif.and_then(|n| n.0))
+    Ok(Ok(tarif.and_then(|n| n.0)))
 }
 
 /// Les lignes d'un engagement au cachet dont la rubrique a un tarif de la convention (`tarif_conventionnel`) et qui ne

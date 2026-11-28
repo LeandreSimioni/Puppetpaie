@@ -106,13 +106,21 @@ pub struct MetierDansLAnnexe {
 
 /// UNE RUBRIQUE DE PAIE QU'UNE ANNEXE PREVOIT POUR UN METIER : la rubrique du catalogue qui la paie (`rubriques-base.json`),
 /// le nom que l'annexe lui donne, ses minimums (chacun ce qu'il paie et son palier) et ses regles sans montant, chacun
-/// avec le passage du texte qui le dit (`source` : l'article de l'entrepot KALI, et le passage recopie).
+/// avec le passage du texte qui le dit (`source` : l'article de l'entrepot KALI, et le passage recopie). La rubrique est
+/// celle du catalogue qui a le meme sens que le nom du texte (le « Cachet par représentation » est le `cachet`) ; le nom
+/// du texte est ce que l'aide dit.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RubriqueDeLAnnexe {
     pub rubrique: crate::catalogue::CodeDeRubrique,
     /// Le nom que l'annexe donne a ce qu'elle paie (« Cachet par représentation »).
     pub nom: String,
+    /// Le texte de salaires qui fixe ses minimums, le plus recent qui en dit quelque chose (« avenant du 21/07/2025 ») :
+    /// ce que l'avertissement de minimum cite.
+    pub texte: String,
+    /// Ses minimums. Aucun pour une rubrique dont la convention fixe le tarif (le repas, la nuitee) : son montant n'a
+    /// qu'une place, le bareme (`tarifs_conventionnels`), que l'aide, l'avertissement et le calcul lisent par
+    /// `engagement::tarif_conventionnel` ; sa premiere regle porte le passage qui le fixe.
     pub minima: Vec<MinimumDeLAnnexe>,
     pub regles: Vec<RegleDeLAnnexe>,
 }

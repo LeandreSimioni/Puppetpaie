@@ -285,17 +285,11 @@ impl From<CodeDeRubrique> for String {
 /// La rubrique du cachet : celle que les annexes VIII et X convertissent en heures (`cumul::Constantes`).
 pub const CACHET: CodeDeRubrique = CodeDeRubrique::du_moteur("cachet");
 
-/// Le cachet d'une representation, sous le nom que la CCN 3090 lui donne (« Cachet par représentation »).
-pub const CACHET_REPRESENTATION: CodeDeRubrique = CodeDeRubrique::du_moteur("cachet_representation");
-
-/// Le cachet d'une journee ou d'un service de repetition, sous le nom que la CCN 3090 lui donne.
+/// Le cachet d'une journee ou d'un service de repetition, sous le nom que la CCN 3090 lui donne. Ce n'est pas une
+/// representation : les paliers des grilles (« Nombre de représentations par mois ») ne comptent que les cachets de la
+/// rubrique `CACHET` (« Les cachets de représentation partent de la première représentation », annexe 4, art. 2.3.3,
+/// KALIARTI000028157832).
 pub const CACHET_REPETITION: CodeDeRubrique = CodeDeRubrique::du_moteur("cachet_repetition");
-
-/// LES RUBRIQUES DONT LES CACHETS SONT DES REPRESENTATIONS, celles que comptent les paliers des grilles (« Nombre de
-/// représentations par mois », CCN 3090, avenant du 21/07/2025) : le cachet, et le cachet par representation. Le cachet
-/// de repetition n'en est pas une (« Les cachets de représentation partent de la première représentation », annexe 4,
-/// art. 2.3.3, KALIARTI000028157832).
-pub const REPRESENTATIONS: [CodeDeRubrique; 2] = [CACHET, CACHET_REPRESENTATION];
 
 /// La rubrique de l'heure de travail d'un intermittent.
 pub const HEURE: CodeDeRubrique = CodeDeRubrique::du_moteur("heure");
