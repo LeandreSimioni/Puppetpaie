@@ -1,0 +1,775 @@
+//! `moteur-atelier releve-conventions fichier <dossier> <IDCC>` : LE TEXTE D'UNE CONVENTION, tel que la base KALI de la DILA
+//! le livre, dans le fichier que la compagnie garde (`droit::texte_de_convention`) : `<dossier>/<IDCC>.json`.
+//!
+//! POURQUOI une lecture a part de celle de l'entrepot (`conventions.rs`) : l'entrepot ne garde que le texte a plat de
+//! chaque article (`conventions::nettoyer` retire toutes les balises : chaque case d'un tableau y devient une ligne), ni
+//! l'ordre des articles dans leur texte, ni le plan. Ce fichier-ci garde la forme recue : le plan dans l'ordre du
+//! conteneur, des textes et de leurs sections (les fichiers de structure de la base), et le contenu de chaque article en
+//! blocs (`droit::texte_de_convention::Bloc`). Il se fabrique donc depuis les archives de la base, la globale puis les
+//! livraisons parues depuis : le XML de chaque fichier, tel que servi.
+//!
+//! `nettoyer` reste tel quel : il garde les blancs du XML tels qu'ecrits entre les balises (le saut de ligne et le retrait
+//! entre deux `<td>`), que les blocs, lus comme une page les montre, ne gardent pas ; ses textes sont ceux que citent les
+//! transcriptions, verifiees par `moteur/tests/fichiers/sources.rs`.
+//!
+//! LA PERIODE : un mois ferme n'a plus besoin de la convention ; le fichier ne garde que les articles sans fin, ou dont la
+//! fin tombe dans les douze mois avant le jour de sa fabrication, et les textes et sections qui en portent.
+
+use std::collections::{HashMap, HashSet};
+use std::io::Read;
+use std::path::Path;
+use std::sync::OnceLock;
+
+use regex::Regex;
+use roxmltree::Node;
+
+use crate::releve::entrepot_dila::{self as dila, dire, LecteurTar, LivraisonDila, Source};
+use droit::dila::{EtatDuTexteDila, IdDila};
+use droit::fiche::Idcc;
+use droit::texte_de_convention::{
+    Alignement, AlignementVertical, Alinea, ArticleDeLaConvention, Bloc, Case, ContenuDeCase, Division, ElementDuPlan, Morceau, Rangee, RubriqueDuPlan,
+    SectionDuPlan, StyleDuTexte, Tableau, TexteDeLaConvention, TexteDuPlan,
+};
+use socle::date::{Duree, Jour};
+use socle::echec::R;
+
+/// LA FIN QUE LA BASE ECRIT POUR « SANS FIN » : un article en vigueur porte `DATE_FIN` 2999-01-01 (releve le 28/11/2026
+/// dans l'archive globale du 08/11/2026 : 706 des 871 articles de la 3090). Le fichier n'ecrit pas de fin pour lui.
+const SANS_FIN: &str = "2999-01-01";
+
+// ------------------------------------------------------------------ les fichiers de la base, au fil des archives
+
+/// LES FICHIERS DE LA BASE QUI PORTENT UNE CONVENTION, tels que la derniere archive les a servis : le conteneur, la
+/// structure et la version de chacun de ses textes, leurs sections, et ses articles (le XML de chacun, par identifiant).
+struct FichiersDeLaConvention {
+    conteneur: IdDila,
+    /// Le XML du conteneur.
+    fiche: Option<String>,
+    /// Les textes que le conteneur a cites, dans une de ses versions lues : leurs fichiers se gardent.
+    textes: HashSet<String>,
+    structures: HashMap<String, String>,
+    versions: HashMap<String, String>,
+    sections: HashMap<String, String>,
+    articles: HashMap<String, String>,
+}
+
+/// L'identifiant au bout du chemin d'un membre (`…/KALITEXT000028157267.xml`).
+fn id_du_membre(nom: &str) -> &str {
+    let fin = match nom.rsplit_once('/') {
+        Some((_, f)) => f,
+        None => nom,
+    };
+    match fin.strip_suffix(".xml") {
+        Some(id) => id,
+        None => fin,
+    }
+}
+
+/// Le texte (KALITEXT) auquel une section appartient : le premier `cid` d'un texte de son XML, celui de son contexte.
+fn texte_de_la_section(xml: &str) -> Option<&str> {
+    static M: OnceLock<Regex> = OnceLock::new();
+    M.get_or_init(|| Regex::new(r#"cid="(KALITEXT[0-9]{12})""#).expect("motif")).captures(xml).and_then(|c| c.get(1)).map(|m| m.as_str())
+}
+
+impl FichiersDeLaConvention {
+    /// Les textes que le XML du conteneur cite (`LIEN_TXT idtxt`).
+    fn noter_les_textes(&mut self, xml: &str) {
+        static M: OnceLock<Regex> = OnceLock::new();
+        for c in M.get_or_init(|| Regex::new(r#"idtxt="(KALITEXT[0-9]{12})""#).expect("motif")).captures_iter(xml) {
+            self.textes.insert(c[1].to_string());
+        }
+    }
+
+    /// Fait defiler une archive et garde, de chaque fichier de la convention, la version qu'elle sert. Le conteneur vient
+    /// en tete de chaque archive (puis les sections, les textes, les articles : l'ordre de la base, releve le 28/11/2026
+    /// dans la globale et une livraison) : les textes qu'il cite sont connus quand leurs fichiers passent. Une liste des
+    /// suppressions retire ce qu'elle nomme.
+    fn passer<L: Read>(&mut self, tar: &mut LecteurTar<L>) -> R<()> {
+        let cont = self.conteneur.texte().to_string();
+        while let Some(m) = tar.suivant()? {
+            if !m.fichier {
+                continue;
+            }
+            if m.nom.ends_with(".dat") && m.nom.contains("suppression") {
+                let liste = String::from_utf8_lossy(&tar.lire()?).into_owned();
+                for l in socle::texte::lignes_du_texte(&liste).into_iter().map(dila::sans_blancs).filter(|l| !l.is_empty()) {
+                    let id = id_du_membre(l);
+                    self.structures.remove(id);
+                    self.versions.remove(id);
+                    self.sections.remove(id);
+                    self.articles.remove(id);
+                }
+                continue;
+            }
+            if !m.nom.ends_with(".xml") {
+                continue;
+            }
+            let id = id_du_membre(&m.nom).to_string();
+            if m.nom.contains("/conteneur/") {
+                if id == cont {
+                    let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+                    self.noter_les_textes(&xml);
+                    self.fiche = Some(xml);
+                }
+            } else if m.nom.contains("/texte/struct/") {
+                if self.textes.contains(&id) {
+                    self.structures.insert(id, String::from_utf8_lossy(&tar.lire()?).into_owned());
+                }
+            } else if m.nom.contains("/texte/version/") {
+                if self.textes.contains(&id) {
+                    self.versions.insert(id, String::from_utf8_lossy(&tar.lire()?).into_owned());
+                }
+            } else if m.nom.contains("/section_ta/") {
+                let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+                if texte_de_la_section(&xml).is_some_and(|t| self.textes.contains(t)) {
+                    self.sections.insert(id, xml);
+                }
+            } else if m.nom.contains("/article/") {
+                let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+                if xml.contains(cont.as_str()) {
+                    self.articles.insert(id, xml);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Le conteneur KALI de la convention `idcc`, tel que `sources.json` le cite.
+fn conteneur_de(manifeste: &crate::sources::Manifeste, idcc: &Idcc) -> R<IdDila> {
+    let suivies = crate::releve::conventions::suivies(manifeste);
+    match suivies.0.iter().find(|(_, i)| i.as_str() == &**idcc) {
+        Some((c, _)) => IdDila::lire(c),
+        None => Err(refus!("La convention {} n'est pas suivie : sources.json ne cite aucun de ses textes.", idcc)),
+    }
+}
+
+/// Lit la base KALI (l'archive globale la plus recente, puis les livraisons parues depuis, dans l'ordre) et rend les
+/// fichiers de la convention, et ce qui a ete lu (la note `source` du fichier).
+fn lire_la_base(source: &dyn Source, conteneur: IdDila) -> R<(FichiersDeLaConvention, String)> {
+    let mut f = FichiersDeLaConvention {
+        conteneur,
+        fiche: None,
+        textes: HashSet::new(),
+        structures: HashMap::new(),
+        versions: HashMap::new(),
+        sections: HashMap::new(),
+        articles: HashMap::new(),
+    };
+    let glob = crate::releve::conventions::globale(source)?;
+    dire(&format!("== base KALI entiere : {} ==", glob));
+    f.passer(&mut dila::tar_gz(source.flux(&format!("{}{}", crate::releve::conventions::BASE, glob))?))?;
+    let date_globale = Regex::new(r"(\d{8})").expect("motif").captures(&glob).map(|c| c[1].to_string()).ok_or_else(|| refus!("« {} » : une archive globale sans date", glob))?;
+    let livraisons: Vec<LivraisonDila> =
+        dila::livraisons(&dila::page(source, crate::releve::conventions::BASE)?, "KALI")?.into_iter().filter(|l| l.jour().aaaammjj() >= date_globale).collect();
+    dire(&format!("== {} livraison(s) depuis ==", livraisons.len()));
+    let urls: Vec<String> = livraisons.iter().map(|l| format!("{}KALI_{}.tar.gz", crate::releve::conventions::BASE, l)).collect();
+    let mut panne = None;
+    dila::en_ordre(source, &urls, 8, |i, octets| {
+        // Une livraison manquee arrete tout : la suivante ne s'applique pas par-dessus un trou.
+        let r = octets.and_then(|o| f.passer(&mut dila::archive(&o)));
+        match r {
+            Ok(()) => true,
+            Err(e) => {
+                panne = Some(e.reformuler(|p| format!("livraison {} : {}", livraisons[i], p)));
+                false
+            }
+        }
+    });
+    if let Some(e) = panne {
+        return Err(e);
+    }
+    let source = match livraisons.last() {
+        Some(l) => format!("Base KALI de la DILA (open data) : l'archive {}, puis {} livraison(s) jusqu'à celle du {}.", glob, livraisons.len(), l.jour().jj_mm_aaaa()),
+        None => format!("Base KALI de la DILA (open data) : l'archive {}.", glob),
+    };
+    Ok((f, source))
+}
+
+// ------------------------------------------------------------------ le XML d'un fichier de la base
+
+/// Le premier enfant de `n` nomme `nom`.
+fn enfant<'a, 'i>(n: Node<'a, 'i>, nom: &str) -> Option<Node<'a, 'i>> {
+    n.children().find(|c| c.is_element() && c.tag_name().name() == nom)
+}
+
+/// L'element au bout de `chemin` sous `n`.
+fn au_bout<'a, 'i>(n: Node<'a, 'i>, chemin: &[&str]) -> Option<Node<'a, 'i>> {
+    let mut courant = n;
+    for nom in chemin {
+        courant = enfant(courant, nom)?;
+    }
+    Some(courant)
+}
+
+/// Le texte d'un element, ses blancs ramenes a un (comme une page les montre), s'il dit quelque chose.
+fn texte_simple(n: Node) -> Option<String> {
+    let t: String = n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect();
+    let t = blancs_ramenes(&t);
+    if t.is_empty() {
+        None
+    } else {
+        Some(t)
+    }
+}
+
+/// Le texte au bout de `chemin`, s'il y est et dit quelque chose.
+fn texte_au_bout(n: Node, chemin: &[&str]) -> Option<String> {
+    au_bout(n, chemin).and_then(texte_simple)
+}
+
+/// Un jour ecrit `AAAA-MM-JJ` par la base ; un element absent ou vide n'en dit aucun.
+fn jour_lu(t: Option<String>, ou: &str) -> R<Option<Jour>> {
+    match t {
+        Some(d) => match socle::piece::Zone::lue(&d, socle::piece::format::JourIso).valeur() {
+            Some(j) => Ok(Some(j)),
+            None => Err(refus!("{} : « {} » n'est pas un jour AAAA-MM-JJ", ou, d)),
+        },
+        None => Ok(None),
+    }
+}
+
+/// La fin d'un texte ou d'un article : aucune quand la base ecrit `SANS_FIN`.
+fn fin_lue(t: Option<String>, ou: &str) -> R<Option<Jour>> {
+    jour_lu(t.filter(|d| d != SANS_FIN), ou)
+}
+
+/// Un etat ecrit par la base ; un element absent ou vide n'en dit aucun.
+fn etat_lu(t: Option<String>) -> R<Option<EtatDuTexteDila>> {
+    t.map(|e| EtatDuTexteDila::lire(&e)).transpose()
+}
+
+fn document<'i>(xml: &'i str, ou: &str) -> R<roxmltree::Document<'i>> {
+    roxmltree::Document::parse(xml).map_err(|e| refus!("{} : XML illisible ({})", ou, e))
+}
+
+// ------------------------------------------------------------------ le contenu d'un article, en blocs
+
+/// Les blancs qu'une page ramene a un seul : ceux de HTML (l'espace, la tabulation, les sauts de ligne et de page).
+/// L'espace insecable n'en est pas un : il se garde.
+fn blanc_html(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}')
+}
+
+/// `t`, chaque suite de blancs ramenee a un blanc, sans blanc de tete ni de queue.
+fn blancs_ramenes(t: &str) -> String {
+    t.split(blanc_html).filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Refuse un attribut que l'element `n` porte et que sa forme ne lit pas : un attribut neuf de la DILA se dit, il ne se
+/// perd pas en silence. `ignores` : ceux que la forme ne garde pas, sachant ce qu'ils sont (la largeur d'une case en
+/// pixels, la bordure d'un tableau, toujours 1).
+fn attributs_connus(n: Node, lus: &[&str], ignores: &[&str], ou: &str) -> R<()> {
+    match n.attributes().find(|a| !lus.contains(&a.name()) && !ignores.contains(&a.name())) {
+        Some(a) => Err(refus!("{} : l'élément <{}> porte l'attribut {}=\"{}\", que la lecture ne connaît pas", ou, n.tag_name().name(), a.name(), a.value())),
+        None => Ok(()),
+    }
+}
+
+fn alignement(n: Node, ou: &str) -> R<Option<Alignement>> {
+    match n.attribute("align") {
+        None => Ok(None),
+        Some("left") => Ok(Some(Alignement::Gauche)),
+        Some("center") => Ok(Some(Alignement::Centre)),
+        Some("right") => Ok(Some(Alignement::Droite)),
+        Some(a) => Err(refus!("{} : align=\"{}\" sur <{}>, que la lecture ne connaît pas", ou, a, n.tag_name().name())),
+    }
+}
+
+fn alignement_vertical(n: Node, ou: &str) -> R<Option<AlignementVertical>> {
+    match n.attribute("valign") {
+        None => Ok(None),
+        Some("top") => Ok(Some(AlignementVertical::Haut)),
+        Some("bottom") => Ok(Some(AlignementVertical::Bas)),
+        Some(a) => Err(refus!("{} : valign=\"{}\" sur <{}>, que la lecture ne connaît pas", ou, a, n.tag_name().name())),
+    }
+}
+
+fn etendue(n: Node, nom: &str, ou: &str) -> R<Option<usize>> {
+    match n.attribute(nom) {
+        None => Ok(None),
+        Some(v) => v.trim().parse::<usize>().map(Some).map_err(|_| refus!("{} : {}=\"{}\" n'est pas un nombre de cases", ou, nom, v)),
+    }
+}
+
+/// Un element de texte (et non de bloc) : ce qui se lit dans une ligne.
+fn en_ligne(n: Node) -> bool {
+    n.is_text() || (n.is_element() && matches!(n.tag_name().name(), "br" | "strong" | "b" | "em" | "i" | "u" | "sup" | "font"))
+}
+
+/// Les styles `styles` et `s` en plus, ranges, chacun une fois.
+fn avec(styles: &[StyleDuTexte], s: StyleDuTexte) -> Vec<StyleDuTexte> {
+    let mut v = styles.to_vec();
+    if !v.contains(&s) {
+        v.push(s);
+        v.sort();
+    }
+    v
+}
+
+/// Ajoute a `lignes` ce que porte l'element de texte `n` (un texte, un saut de ligne, un style et ce qu'il entoure).
+fn lire_en_ligne(n: Node, styles: &[StyleDuTexte], lignes: &mut Vec<Vec<Morceau>>, ou: &str) -> R<()> {
+    if n.is_text() {
+        let t = n.text().ok_or_else(|| refus!("{} : un texte vide", ou))?;
+        let ligne = lignes.last_mut().ok_or_else(|| refus!("{} : une ligne sans debut", ou))?;
+        ligne.push(Morceau { texte: t.to_string(), styles: styles.to_vec() });
+        return Ok(());
+    }
+    if !n.is_element() {
+        return Ok(());
+    }
+    let nom = n.tag_name().name();
+    let style = match nom {
+        "br" => {
+            attributs_connus(n, &[], &["clear"], ou)?;
+            lignes.push(Vec::new());
+            return Ok(());
+        }
+        "strong" | "b" => Some(StyleDuTexte::Gras),
+        "em" | "i" => Some(StyleDuTexte::Italique),
+        "u" => Some(StyleDuTexte::Souligne),
+        "sup" => Some(StyleDuTexte::Exposant),
+        "font" => None,
+        _ => return Err(refus!("{} : un élément <{}> au milieu du texte, que la lecture ne connaît pas", ou, nom)),
+    };
+    let styles = match style {
+        Some(s) => {
+            attributs_connus(n, &[], &[], ou)?;
+            avec(styles, s)
+        }
+        None => {
+            attributs_connus(n, &["color", "size"], &[], ou)?;
+            // Le gris des notes de la DILA (« (1) Avenant… ») ; le noir est la couleur du texte, il ne change rien.
+            let mut v = match n.attribute("color").map(|c| c.trim_start_matches('#')) {
+                None | Some("000000") => styles.to_vec(),
+                Some("808080") | Some("999999") => avec(styles, StyleDuTexte::Gris),
+                Some(c) => return Err(refus!("{} : <font color=\"{}\">, une couleur que la lecture ne connaît pas", ou, c)),
+            };
+            match n.attribute("size") {
+                None => {}
+                Some("1") => v = avec(&v, StyleDuTexte::Petit),
+                Some(s) => return Err(refus!("{} : <font size=\"{}\">, une taille que la lecture ne connaît pas", ou, s)),
+            }
+            v
+        }
+    };
+    for c in n.children() {
+        lire_en_ligne(c, &styles, lignes, ou)?;
+    }
+    Ok(())
+}
+
+/// Les lignes d'un alinea telles qu'une page les montre : dans chaque ligne, une suite de blancs est un blanc, qu'elle
+/// passe d'un morceau a l'autre ou non, et la ligne n'en a ni en tete ni en queue ; deux morceaux voisins de memes
+/// styles n'en font qu'un, un morceau vide s'en va.
+fn lignes_montrees(lignes: Vec<Vec<Morceau>>) -> Vec<Vec<Morceau>> {
+    lignes
+        .into_iter()
+        .map(|ligne| {
+            let mut out: Vec<Morceau> = Vec::new();
+            // Vrai : ce qui precede est un blanc, ou le debut de la ligne.
+            let mut apres_un_blanc = true;
+            for m in ligne {
+                let mut t = String::new();
+                for c in m.texte.chars() {
+                    if blanc_html(c) {
+                        if !apres_un_blanc {
+                            t.push(' ');
+                            apres_un_blanc = true;
+                        }
+                    } else {
+                        t.push(c);
+                        apres_un_blanc = false;
+                    }
+                }
+                if t.is_empty() {
+                    continue;
+                }
+                match out.last_mut() {
+                    Some(d) if d.styles == m.styles => d.texte.push_str(&t),
+                    _ => out.push(Morceau { texte: t, styles: m.styles }),
+                }
+            }
+            // Le blanc de queue : celui du dernier morceau, et le morceau s'il n'etait que lui.
+            if let Some(d) = out.last_mut() {
+                if d.texte.ends_with(' ') {
+                    d.texte.pop();
+                }
+            }
+            out.retain(|m| !m.texte.is_empty());
+            out
+        })
+        .collect()
+}
+
+/// L'alinea que forment les elements de texte `noeuds`, avec son alignement.
+fn alinea(noeuds: &[Node], alignement: Option<Alignement>, ou: &str) -> R<Alinea> {
+    let mut lignes: Vec<Vec<Morceau>> = vec![Vec::new()];
+    for n in noeuds {
+        lire_en_ligne(*n, &[], &mut lignes, ou)?;
+    }
+    Ok(Alinea { alignement, lignes: lignes_montrees(lignes) })
+}
+
+/// LES BLOCS QUE PORTE `n` (le contenu d'un article, d'une case, d'une division), dans l'ordre : chaque paragraphe,
+/// tableau ou division, et entre eux le texte hors de tout paragraphe, s'il dit quelque chose ou saute une ligne (les
+/// seuls blancs entre deux blocs ne sont que la mise en page du XML).
+fn blocs(n: Node, ou: &str) -> R<Vec<Bloc>> {
+    /// Le texte hors de tout paragraphe qui attend, pose en bloc s'il dit quelque chose ou saute une ligne.
+    fn poser(texte: &mut Vec<Node>, out: &mut Vec<Bloc>, ou: &str) -> R<()> {
+        let dit = texte.iter().any(|t| !(t.is_text() && t.text().is_some_and(|x| x.chars().all(blanc_html))));
+        if dit {
+            out.push(Bloc::Texte(alinea(texte, None, ou)?));
+        }
+        texte.clear();
+        Ok(())
+    }
+    let mut out = Vec::new();
+    let mut texte: Vec<Node> = Vec::new();
+    for c in n.children() {
+        if c.is_comment() || c.is_pi() {
+            continue;
+        }
+        if en_ligne(c) {
+            texte.push(c);
+            continue;
+        }
+        poser(&mut texte, &mut out, ou)?;
+        match c.tag_name().name() {
+            "p" => {
+                attributs_connus(c, &["align"], &[], ou)?;
+                let enfants: Vec<Node> = c.children().filter(|x| !x.is_comment()).collect();
+                if let Some(x) = enfants.iter().find(|x| !en_ligne(**x)) {
+                    return Err(refus!("{} : un élément <{}> dans un paragraphe, que la lecture ne connaît pas", ou, x.tag_name().name()));
+                }
+                out.push(Bloc::Paragraphe(alinea(&enfants, alignement(c, ou)?, ou)?));
+            }
+            "div" => {
+                attributs_connus(c, &["align"], &[], ou)?;
+                out.push(Bloc::Division(Division { alignement: alignement(c, ou)?, blocs: blocs(c, ou)? }));
+            }
+            "table" => out.push(Bloc::Tableau(tableau(c, ou)?)),
+            autre => return Err(refus!("{} : un élément <{}>, que la lecture ne connaît pas", ou, autre)),
+        }
+    }
+    poser(&mut texte, &mut out, ou)?;
+    Ok(out)
+}
+
+/// Refuse un texte pose directement dans `n` (un tableau, son corps, une rangee), ou seules des cases en portent : il ne
+/// se perd pas en silence. Les blancs n'y sont que la mise en page du XML.
+fn sans_texte(n: Node, ou: &str) -> R<()> {
+    match n.children().filter(|c| c.is_text()).filter_map(|c| c.text()).find(|t| !t.chars().all(blanc_html)) {
+        Some(t) => Err(refus!("{} : du texte (« {} ») directement dans <{}>, hors de toute case", ou, blancs_ramenes(t), n.tag_name().name())),
+        None => Ok(()),
+    }
+}
+
+/// Une rangee (`<tr>`) et ses cases.
+fn rangee(tr: Node, ou: &str) -> R<Rangee> {
+    attributs_connus(tr, &["align"], &[], ou)?;
+    sans_texte(tr, ou)?;
+    let mut cases = Vec::new();
+    for td in tr.children().filter(|x| x.is_element()) {
+        attributs_connus(td, &["align", "valign", "colspan", "rowspan"], &["width", "height"], ou)?;
+        let contenu = ContenuDeCase {
+            colonnes: etendue(td, "colspan", ou)?,
+            rangees: etendue(td, "rowspan", ou)?,
+            alignement: alignement(td, ou)?,
+            alignement_vertical: alignement_vertical(td, ou)?,
+            blocs: blocs(td, ou)?,
+        };
+        cases.push(match td.tag_name().name() {
+            "th" => Case::Entete(contenu),
+            "td" => Case::Donnee(contenu),
+            autre => return Err(refus!("{} : un élément <{}> dans une rangée, que la lecture ne connaît pas", ou, autre)),
+        });
+    }
+    Ok(Rangee { alignement: alignement(tr, ou)?, cases })
+}
+
+/// Les rangees que porte `n`, l'en-tete ou le corps d'un tableau.
+fn rangees(n: Node, ou: &str) -> R<Vec<Rangee>> {
+    attributs_connus(n, &[], &[], ou)?;
+    sans_texte(n, ou)?;
+    let mut out = Vec::new();
+    for tr in n.children().filter(|x| x.is_element()) {
+        if tr.tag_name().name() != "tr" {
+            return Err(refus!("{} : un élément <{}> parmi les rangées d'un tableau, que la lecture ne connaît pas", ou, tr.tag_name().name()));
+        }
+        out.push(rangee(tr, ou)?);
+    }
+    Ok(out)
+}
+
+/// Un tableau : son en-tete (`<thead>`), puis ses rangees (`<tbody>`, ou posees sous le tableau meme).
+fn tableau(n: Node, ou: &str) -> R<Tableau> {
+    attributs_connus(n, &[], &["border", "cellpadding", "cellspacing", "width", "align"], ou)?;
+    sans_texte(n, ou)?;
+    let mut t = Tableau { entete: Vec::new(), rangees: Vec::new() };
+    for c in n.children().filter(|x| x.is_element()) {
+        match c.tag_name().name() {
+            "thead" => t.entete.extend(rangees(c, ou)?),
+            "tbody" => t.rangees.extend(rangees(c, ou)?),
+            "tr" => t.rangees.push(rangee(c, ou)?),
+            autre => return Err(refus!("{} : un élément <{}> dans un tableau, que la lecture ne connaît pas", ou, autre)),
+        }
+    }
+    Ok(t)
+}
+
+// ------------------------------------------------------------------ un article, un texte, le plan
+
+/// L'ARTICLE DE XML `xml`, tel que le fichier le garde : ses metadonnees, son chemin de titres, son contenu et sa note en
+/// blocs.
+fn article(xml: &str, id: &str) -> R<ArticleDeLaConvention> {
+    let doc = document(xml, id)?;
+    let racine = doc.root_element();
+    let meta = |c: &str| texte_au_bout(racine, &["META", "META_SPEC", "META_ARTICLE", c]);
+    let contexte = enfant(racine, "CONTEXTE").ok_or_else(|| refus!("{} : un article sans CONTEXTE", id))?;
+    let texte = enfant(contexte, "TEXTE").and_then(|t| t.attribute("cid")).ok_or_else(|| refus!("{} : un article sans son texte (CONTEXTE/TEXTE cid)", id))?;
+    let chemin: Vec<String> = contexte.descendants().filter(|n| n.has_tag_name("TITRE_TM")).filter_map(texte_simple).collect();
+    let contenu = |bloc: &str| -> R<Vec<Bloc>> {
+        match au_bout(racine, &[bloc, "CONTENU"]) {
+            Some(c) => blocs(c, id),
+            None => Ok(Vec::new()),
+        }
+    };
+    Ok(ArticleDeLaConvention {
+        id: IdDila::lire(id)?,
+        num: meta("NUM"),
+        titre: meta("TITRE"),
+        etat: etat_lu(meta("ETAT"))?,
+        debut: jour_lu(meta("DATE_DEBUT"), id)?,
+        fin: fin_lue(meta("DATE_FIN"), id)?,
+        texte: IdDila::lire(texte)?,
+        chemin,
+        blocs: contenu("BLOC_TEXTUEL")?,
+        nota: contenu("NOTA")?,
+    })
+}
+
+/// CE QUE LE PLAN GARDE, et ce qu'il met en ordre : les articles lus (ceux de la periode seulement), dans l'ordre ou le
+/// plan les rencontre.
+struct Assemblage<'f> {
+    fichiers: &'f FichiersDeLaConvention,
+    depuis: Jour,
+    ranges: Vec<ArticleDeLaConvention>,
+    vus: HashSet<String>,
+}
+
+impl Assemblage<'_> {
+    /// L'article `id`, s'il est de la convention et de la periode ; il se range, une fois.
+    fn article(&mut self, id: &str) -> R<Option<IdDila>> {
+        if self.vus.contains(id) {
+            return Ok(None);
+        }
+        let Some(xml) = self.fichiers.articles.get(id) else {
+            return Ok(None);
+        };
+        let a = article(xml, id)?;
+        if a.fin.is_some_and(|f| f < self.depuis) {
+            return Ok(None);
+        }
+        self.vus.insert(id.to_string());
+        let lu = a.id.clone();
+        self.ranges.push(a);
+        Ok(Some(lu))
+    }
+
+    /// Ce que porte la structure `n` (celle d'un texte, `STRUCT`, ou d'une section, `STRUCTURE_TA`), dans son ordre : ses
+    /// sections et ses articles, ceux de la periode ; une section qui n'en porte aucun ne se garde pas.
+    fn contenu(&mut self, n: Node, ou: &str) -> R<Vec<ElementDuPlan>> {
+        let mut out = Vec::new();
+        for c in n.children().filter(|x| x.is_element()) {
+            let id = c.attribute("id").ok_or_else(|| refus!("{} : un lien <{}> sans identifiant", ou, c.tag_name().name()))?;
+            match c.tag_name().name() {
+                "LIEN_ART" => {
+                    if let Some(a) = self.article(id)? {
+                        out.push(ElementDuPlan::Article(a));
+                    }
+                }
+                "LIEN_SECTION_TA" => {
+                    let Some(xml) = self.fichiers.sections.get(id) else {
+                        dire(&format!("  ! {} : la section {} n'est pas dans la base lue", ou, id));
+                        continue;
+                    };
+                    let doc = document(xml, id)?;
+                    let racine = doc.root_element();
+                    let titre = match texte_au_bout(racine, &["TITRE_TA"]) {
+                        Some(t) => t,
+                        None => texte_simple(c).ok_or_else(|| refus!("{} : une section sans titre", id))?,
+                    };
+                    let contenu = match enfant(racine, "STRUCTURE_TA") {
+                        Some(s) => self.contenu(s, id)?,
+                        None => Vec::new(),
+                    };
+                    if !contenu.is_empty() {
+                        out.push(ElementDuPlan::Section(SectionDuPlan { id: IdDila::lire(id)?, titre, contenu }));
+                    }
+                }
+                autre => return Err(refus!("{} : un lien <{}> dans une structure, que la lecture ne connaît pas", ou, autre)),
+            }
+        }
+        Ok(out)
+    }
+
+    /// Le texte `id` du plan, tel que sa version le dit, et ce que porte sa structure ; `titre_du_lien` : le titre que le
+    /// conteneur lui donne, s'il n'a pas de version lue. Aucun : il ne porte aucun article de la periode.
+    fn texte(&mut self, id: &str, titre_du_lien: Option<&str>) -> R<Option<TexteDuPlan>> {
+        let contenu = match self.fichiers.structures.get(id) {
+            Some(xml) => {
+                let doc = document(xml, id)?;
+                match enfant(doc.root_element(), "STRUCT") {
+                    Some(s) => self.contenu(s, id)?,
+                    None => Vec::new(),
+                }
+            }
+            None => {
+                dire(&format!("  ! le texte {} n'a pas de structure dans la base lue", id));
+                Vec::new()
+            }
+        };
+        if contenu.is_empty() {
+            return Ok(None);
+        }
+        let du_lien = || -> R<String> { Ok(titre_du_lien.ok_or_else(|| refus!("{} : un texte sans titre", id))?.to_string()) };
+        let Some(xml) = self.fichiers.versions.get(id) else {
+            dire(&format!("  ! le texte {} n'a pas de version dans la base lue : son titre est celui du conteneur", id));
+            return Ok(Some(TexteDuPlan {
+                id: IdDila::lire(id)?,
+                titre: du_lien()?,
+                titre_court: None,
+                nature: None,
+                signe_le: None,
+                etat: None,
+                debut: None,
+                fin: None,
+                extension: None,
+                contenu,
+            }));
+        };
+        let doc = document(xml, id)?;
+        let r = doc.root_element();
+        let v = |c: &str| texte_au_bout(r, &["META", "META_SPEC", "META_TEXTE_VERSION", c]);
+        let titre_court = v("TITRE");
+        let titre = match v("TITREFULL").or_else(|| titre_court.clone()) {
+            Some(x) => x,
+            None => du_lien()?,
+        };
+        Ok(Some(TexteDuPlan {
+            id: IdDila::lire(id)?,
+            titre,
+            titre_court,
+            nature: texte_au_bout(r, &["META", "META_COMMUN", "NATURE"]),
+            signe_le: jour_lu(texte_au_bout(r, &["META", "META_SPEC", "META_TEXTE_CHRONICLE", "DATE_TEXTE"]).filter(|d| d != SANS_FIN), id)?,
+            etat: etat_lu(v("ETAT"))?,
+            debut: jour_lu(v("DATE_DEBUT"), id)?,
+            fin: fin_lue(v("DATE_FIN"), id)?,
+            extension: v("LIBELLE_EXTENSION"),
+            contenu,
+        }))
+    }
+}
+
+/// LE TEXTE DE LA CONVENTION, assemble depuis les fichiers lus : le plan du conteneur (ses rubriques, leurs textes, leurs
+/// sections, leurs articles), puis les articles de la periode, dans l'ordre du plan. Un article de la convention que le
+/// plan n'atteint pas se range a la fin de son texte (le dire le compte) ; un article d'un texte que le plan ne porte
+/// pas, nulle part (le dire le compte aussi).
+fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour) -> R<TexteDeLaConvention> {
+    let ou = f.conteneur.texte();
+    let fiche = f.fiche.as_deref().ok_or_else(|| refus!("{} : le conteneur n'est pas dans la base lue", ou))?;
+    let doc = document(fiche, ou)?;
+    let racine = doc.root_element();
+    let titre = texte_au_bout(racine, &["META", "META_SPEC", "META_CONTENEUR", "TITRE"]).ok_or_else(|| refus!("{} : un conteneur sans titre", ou))?;
+    let depuis = aujourdhui.avant(Duree::mois(12))?;
+    let mut a = Assemblage { fichiers: f, depuis, ranges: Vec::new(), vus: HashSet::new() };
+    let mut plan = Vec::new();
+    let structure = enfant(racine, "STRUCTURE_TXT").ok_or_else(|| refus!("{} : un conteneur sans STRUCTURE_TXT", ou))?;
+    for tm in structure.children().filter(|x| x.is_element()) {
+        if tm.tag_name().name() != "TM" {
+            return Err(refus!("{} : un élément <{}> dans la structure du conteneur, que la lecture ne connaît pas", ou, tm.tag_name().name()));
+        }
+        let titre_tm = texte_au_bout(tm, &["TITRE_TM"]).ok_or_else(|| refus!("{} : une rubrique sans titre", ou))?;
+        let mut textes = Vec::new();
+        for l in tm.children().filter(|x| x.is_element()) {
+            match l.tag_name().name() {
+                "TITRE_TM" => {}
+                "LIEN_TXT" => {
+                    let id = l.attribute("idtxt").ok_or_else(|| refus!("{} : un lien vers un texte sans identifiant", ou))?;
+                    if let Some(t) = a.texte(id, l.attribute("titretxt").map(str::trim))? {
+                        textes.push(t);
+                    }
+                }
+                autre => return Err(refus!("{} : un élément <{}> dans une rubrique du conteneur, que la lecture ne connaît pas", ou, autre)),
+            }
+        }
+        if !textes.is_empty() {
+            plan.push(RubriqueDuPlan { titre: titre_tm, textes });
+        }
+    }
+    // Les articles de la convention que le plan n'a pas atteints : a la fin de leur texte, dans l'ordre de leur numero.
+    let mut restes: Vec<(&String, ArticleDeLaConvention)> = Vec::new();
+    for (id, xml) in &f.articles {
+        if !a.vus.contains(id) {
+            let x = article(xml, id)?;
+            if x.fin.is_none_or(|fin| fin >= depuis) {
+                restes.push((id, x));
+            }
+        }
+    }
+    restes.sort_by(|(i, x), (j, y)| (&x.texte, &x.num, *i).cmp(&(&y.texte, &y.num, *j)));
+    let (mut ranges_hors, mut perdus) = (0usize, 0usize);
+    for (_, x) in restes {
+        let place = plan.iter_mut().flat_map(|r| r.textes.iter_mut()).find(|t| t.id == x.texte);
+        match place {
+            Some(t) => {
+                t.contenu.push(ElementDuPlan::Article(x.id.clone()));
+                a.ranges.push(x);
+                ranges_hors += 1;
+            }
+            None => perdus += 1,
+        }
+    }
+    if ranges_hors > 0 {
+        dire(&format!("  {} article(s) que le plan n'atteint pas, rangés à la fin de leur texte", ranges_hors));
+    }
+    if perdus > 0 {
+        dire(&format!("  ! {} article(s) d'un texte que le plan ne porte pas : laissés de côté", perdus));
+    }
+    // L'ordre des articles est celui du plan, lu de haut en bas.
+    let mut ordre: Vec<IdDila> = Vec::new();
+    fn parcourir(e: &[ElementDuPlan], ordre: &mut Vec<IdDila>) {
+        for x in e {
+            match x {
+                ElementDuPlan::Article(id) => ordre.push(id.clone()),
+                ElementDuPlan::Section(s) => parcourir(&s.contenu, ordre),
+            }
+        }
+    }
+    for t in plan.iter().flat_map(|r| r.textes.iter()) {
+        parcourir(&t.contenu, &mut ordre);
+    }
+    let mut par_id: HashMap<IdDila, ArticleDeLaConvention> = a.ranges.into_iter().map(|x| (x.id.clone(), x)).collect();
+    let articles: Vec<ArticleDeLaConvention> = ordre.iter().filter_map(|id| par_id.remove(id)).collect();
+    Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, depuis, plan, articles })
+}
+
+/// `fichier <dossier> <IDCC>` : lit la base, assemble le texte de la convention, et l'ecrit dans `<dossier>/<IDCC>.json` ;
+/// rend ce que la commande dit.
+pub fn fabriquer(dossier: &Path, idcc: &Idcc, manifeste: &crate::sources::Manifeste, source: &dyn Source, aujourdhui: Jour) -> R<String> {
+    let (fichiers, lu) = lire_la_base(source, conteneur_de(manifeste, idcc)?)?;
+    let texte = assembler(idcc, &fichiers, lu, aujourdhui)?;
+    let chemin = dossier.join(format!("{}.json", idcc));
+    std::fs::create_dir_all(dossier).map_err(|e| socle::echec::du_disque(&dossier, &e))?;
+    let ecrit = socle::ecriture::json_en_ligne(&texte);
+    std::fs::write(&chemin, format!("{}\n", ecrit)).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    Ok(format!(
+        "{} : {} articles ({} textes) en vigueur ou depuis le {}, {} octets.\n",
+        chemin.display(),
+        texte.articles.len(),
+        texte.plan.iter().map(|r| r.textes.len()).sum::<usize>(),
+        texte.depuis.jj_mm_aaaa(),
+        ecrit.len() + 1
+    ))
+}

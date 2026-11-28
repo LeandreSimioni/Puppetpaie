@@ -39,11 +39,14 @@ pub const DOSSIER: &str = "kali-entrepot";
 const USAGE: &str = "usage : moteur-atelier releve-conventions mettre-a-jour <sources> [--reconstruire]
        moteur-atelier releve-conventions article <sources> <IDCC> <numero> [...]
        moteur-atelier releve-conventions chercher <sources> <IDCC> <mot>
+       moteur-atelier releve-conventions fichier <dossier> <IDCC>
 
 Le texte complet des conventions collectives suivies (celles que cite logiciel/donnees/sources.json), tenu a jour dans
 <sources>/kali-entrepot/ depuis la base KALI de la DILA (open data). `mettre-a-jour` n'applique que les livraisons
 nouvelles (`--reconstruire` relit la base entiere, 180 Mo) ; `article` rend les articles en vigueur d'un numero ;
-`chercher` liste les articles en vigueur dont le texte porte le mot.";
+`chercher` liste les articles en vigueur dont le texte porte le mot. `fichier` ecrit <dossier>/<IDCC>.json, le texte
+d'une convention tel que la compagnie le garde (config/conventions/) : le plan, et chaque article en blocs, ceux en
+vigueur et ceux qui l'ont ete dans les douze derniers mois ; il relit la base entiere (180 Mo) et les livraisons.";
 
 /// UN ARTICLE D'UNE CONVENTION, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (IDCC,
 /// identifiant KALIARTI), son numero, son etat, ses dates, son conteneur, le texte auquel il appartient, son chemin de
@@ -256,7 +259,7 @@ fn passer<L: Read>(tar: &mut LecteurTar<L>, articles: &mut EnOrdre<ArticleKali>,
 }
 
 /// L'archive globale la plus recente de l'index.
-fn globale(source: &dyn Source) -> R<String> {
+pub(crate) fn globale(source: &dyn Source) -> R<String> {
     let page = dila::page(source, BASE)?;
     let m = Regex::new(r"(Freemium_kali_global_\d{8}-\d{6}\.tar\.gz)").expect("motif");
     let mut noms: Vec<String> = m.captures_iter(&page).map(|c| c[1].to_string()).collect();
@@ -475,6 +478,15 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         }
         "article" if args.len() >= 4 => sortie(Idcc::lire(&args[2]).and_then(|i| charger(racine).map(|e| rendre_articles(&e, &i, &args[3..])))),
         "chercher" if args.len() >= 4 => sortie(Idcc::lire(&args[2]).and_then(|i| charger(racine).map(|e| rendre_recherche(&e, &i, &args[3])))),
+        "fichier" if args.len() >= 3 => {
+            let r = Idcc::lire(&args[2]).and_then(|idcc| {
+                compagnie::installation::fixer_le_code()?;
+                let m = crate::sources::manifeste(&socle::fichiers::dossier_du_code())?;
+                let jour = droit::contexte::aujourdhui_sans_note()?;
+                crate::releve::texte_kali::fabriquer(racine, &idcc, &m, &dila::Reseau, jour)
+            });
+            sortie(r)
+        }
         _ => {
             eprintln!("{}", USAGE);
             ExitCode::from(2)
