@@ -1603,27 +1603,24 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 precision: None,
                 dates,
             }));
-            // LA LIGNE COUPEE SE DIT : la limite, ce qui entre dans le brut, et la case qui l'eviterait.
+            // LA LIGNE COUPEE SE DIT, dans son aide : la limite, ce qui entre dans le brut, et la case qui l'eviterait.
+            // C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un avertissement, ni une
+            // information sous la carte.
             let haute = metropole.map(|m| m.0);
             let (quoi, unite, case) = if lim.rubrique == NUITEE {
-                ("nuitée", "nuit", if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " })
+                ("Nuitée", "nuit", if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " })
             } else {
-                ("repas", "repas", if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute { "" } else { "« au restaurant » s'il y est contraint, ou " })
+                ("Repas", "repas", if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute { "" } else { "« au restaurant » s'il y est contraint, ou " })
             };
-            avis.push(Avis {
-                info: true,
-                convention: None,
-                texte: format!(
-                    "{} : {} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
-                    qui,
-                    quoi,
-                    socle::texte::euros(taux),
-                    socle::texte::euros(limite),
-                    socle::texte::euros(taux - limite),
-                    unite,
-                    case
-                ),
-            });
+            l.marques.aide = Some(format!(
+                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
+                quoi,
+                socle::texte::euros(taux),
+                socle::texte::euros(limite),
+                socle::texte::euros(taux - limite),
+                unite,
+                case
+            ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
         }

@@ -115,7 +115,8 @@ function caseDeLaCarte(div, d, choix) {
   if (d.forme === "lignes") {
     return `<div class="case case-lignes" data-cle="${d.cle}"><span class="case-libelle">${echapper(d.libelle)}</span>
       ${lignesDePaie(v || [], lignesChoixDe(div), { choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
-        bulles: bullesDeLaCarte(div), ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
+        bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
+        ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div) })}
       <button type="button" class="lien ajouter-ligne">+ une ligne</button>
       <p class="e-montre discret"></p></div>`;
@@ -452,7 +453,7 @@ function poserLesPaies(a) {
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
     // redessine quand ils changent, sinon seule sa paie se repeint (une case qu'on tape ne se redessine pas sous les
     // doigts).
-    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.carte, !x.a_completer] : null);
+    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, !x.a_completer] : null);
     try {
       if (forme(avant) !== forme(div._paie) && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);

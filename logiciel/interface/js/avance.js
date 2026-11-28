@@ -670,13 +670,16 @@ function joursDeLaLigne(p, colonnes, bouts, ouverte, unite) {
  *  sont offertes : sans elles, rien ne se coche et la valeur reste), et ce que sa rubrique dit d'elle-même (`dit`). Les
  *  mots de la rubrique (`mots` : « à », « € ») suivent ses nombres. `o.choix` : ce que les choix offrent à toutes les
  *  lignes (la rubrique) ; `choixDe(i)` : ce qu'ils offrent en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
- *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ; une
- *  ligne dont la rubrique en a une porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des
- *  lignes dont la bulle est ouverte). */
+ *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
+ *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
+ *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
+ *  est ouverte). */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix, rendues);
-  const bulleDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
+  const aideDe = (i) => ((o.aides || []).find((x) => x.ligne === i) || {}).aide || null;
+  const conventionDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
+  const bulleDe = (l, i) => (conventionDe(l) || aideDe(i) ? { convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
   const gabarit = colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)").concat("2rem", avecBulles ? ["1.5rem"] : []).join(" ");
   const tete = `<div class="ligne-paie tete">${colonnes.map((c) => `<span>${echapper(c.libelle)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
@@ -724,10 +727,12 @@ function lignesDePaie(lignes, choixDe, o) {
       avance,
       r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
     ].filter(Boolean);
-    const bulle = bulleDe(l);
+    const bulle = bulleDe(l, i);
     const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
+    const titre = bulle ? (bulle.convention ? bulle.convention.tete : bulle.aide) : "";
     const porte = !avecBulles ? "" : bulle
-      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(bulle.tete)}" aria-label="${echapper(bulle.etiquette)}">i</button>`
+      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
+        bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
       : "<span></span>";
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
       ${colonnes.map(cellule).join("")}
@@ -761,13 +766,16 @@ function aideDeLAnnexe(a) {
     : `<div>${echapper(a.dit)}</div>`}</div>`;
 }
 
-/** LA BULLE D'UNE LIGNE : ce que la route dit de sa rubrique (`tete`, ses `annexes`, et les `autres`, à déplier sous
- *  leur `libelle`), telle qu'elle le rend. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
+/** LA BULLE D'UNE LIGNE : ce que la ligne dit d'elle-même (`aide`), puis ce que la route dit de sa rubrique
+ *  (`convention` : `tete`, ses `annexes`, et les `autres`, à déplier sous leur `libelle`), tels que les routes les
+ *  rendent. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
 function bulleDeLaLigne(b, ouverte) {
+  const c = b.convention;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
-    <div><b>${echapper(b.tete)}</b></div>
-    ${b.annexes.map(aideDeLAnnexe).join("")}
-    ${b.autres ? `<details class="bulle-autres"><summary>${echapper(b.autres.libelle)}</summary>${b.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}
+    ${b.aide ? `<div>${echapper(b.aide)}</div>` : ""}
+    ${c ? `<div><b>${echapper(c.tete)}</b></div>
+    ${c.annexes.map(aideDeLAnnexe).join("")}
+    ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
   </div>`;
 }
 

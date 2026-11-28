@@ -1160,10 +1160,12 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
             let Some(p) = minimum_dans(cx, l, saisie)? else { continue };
             // Ce que la ligne paie de ce que le minimum compare : a l'heure, ou le prix de son unite (un cachet, un
-            // service, une journee se paient a l'unite).
+            // service, une journee se paient a l'unite). Un repas ou une nuitee dont la part au-dela de la limite s'est
+            // detachee (`crate::frais_au_dela`) paie le taux saisi, pas sa part sous la limite.
+            let saisi = saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi);
             let paye = match p.par {
                 Par::Heure => paye_a_l_heure(l),
-                Par::Unite | Par::Cachet | Par::Service => l.paiement.taux().par_unite(),
+                Par::Unite | Par::Cachet | Par::Service => saisi.or(l.paiement.taux().par_unite()),
             };
             let Some(paye) = paye else { continue };
             // D'ou vient le minimum : un minimum releve pour le metier cite son texte (`minimum_releve`) ; un autre, le

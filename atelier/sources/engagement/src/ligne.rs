@@ -349,14 +349,17 @@ pub enum LignePaie {
 }
 
 /// CE QUE LE MOTEUR POSE SUR UNE LIGNE DE FRAIS CALCULEE, pour l'ecran (`frais_au_dela`) : son rang parmi les lignes de
-/// la carte, les cases qui ont lieu d'etre et leur aide, et le taux saisi avant que sa part au-dela de la limite s'en
-/// detache.
+/// la carte, les cases qui ont lieu d'etre et leur aide, le taux saisi avant que sa part au-dela de la limite s'en
+/// detache, et l'aide de la ligne.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Marques {
     pub rang: Option<RangDeLigne>,
     pub cases: Vec<CaseDeFrais>,
     pub aides: BTreeMap<CaseDeFrais, String>,
     pub taux_saisi: Option<MontantUnitaire>,
+    /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (la limite d'exoneration, ce qui entre dans le brut, la
+    /// case qui l'eviterait) : l'aide de la ligne, pas un avertissement.
+    pub aide: Option<String>,
 }
 
 /// LE RANG D'UNE LIGNE parmi les lignes de sa carte, 0 pour la premiere : ce que la page lit pour la designer (une case
