@@ -26,10 +26,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.figurant"
-    },
     "1285": "dramatique",
     "3097": "figuration"
    },
@@ -78,10 +74,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.diseur_conteur"
-    },
     "1285": "dramatique"
    },
    "emploi": "CONTEUR",
@@ -111,10 +103,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.danseur_soliste"
-    },
     "1285": "dramatique",
     "2642": "choregraphique"
    },

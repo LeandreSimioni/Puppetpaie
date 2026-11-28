@@ -366,6 +366,51 @@
         {"dit": "Les indemnités journalières de déplacement en France : la chambre et le petit-déjeuner.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chambre et petit-déjeuner : 70,28 euros."}},
         {"dit": "Elles valent pour l'ensemble du personnel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}}
        ]}
+     ]},
+     {"annexe": "4", "nom": "Artiste dramatique", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "rôle principal, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.role_principal"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle principal [4] 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "rôle principal, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.role_principal"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle principal [4] 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "rôle principal, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.role_principal"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle principal [4] 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "rôle principal, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.role_principal"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle principal [4] 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "rôle de plus de 100 lignes, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.role_plus_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de plus de 100 lignes [2] 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "rôle de plus de 100 lignes, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.role_plus_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de plus de 100 lignes [2] 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "rôle de plus de 100 lignes, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.role_plus_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de plus de 100 lignes [2] 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "rôle de plus de 100 lignes, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.role_plus_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de plus de 100 lignes [2] 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "rôle de 1 à 100 lignes, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.role_1_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de 1 à 100 lignes [2] 132,72 118,11 107,65 96,75 2 056,25"}},
+        {"quoi": "rôle de 1 à 100 lignes, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.role_1_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de 1 à 100 lignes [2] 132,72 118,11 107,65 96,75 2 056,25"}},
+        {"quoi": "rôle de 1 à 100 lignes, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.role_1_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de 1 à 100 lignes [2] 132,72 118,11 107,65 96,75 2 056,25"}},
+        {"quoi": "rôle de 1 à 100 lignes, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.role_1_100"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Rôle de 1 à 100 lignes [2] 132,72 118,11 107,65 96,75 2 056,25"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : de 2 056,25 € (rôle de 1 à 100 lignes) à 2 975,50 € (rôle principal).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "La ligne compte 32 lettres ; le rôle principal se décide de gré à gré et se dit au contrat.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[2] La ligne s'entend de 32 lettres. [3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés. [4] Le rôle principal est décidé de gré à gré. Le ou les rôles principaux doivent être mentionnés comme tels au contrat."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
      ]}
     ]
    },
@@ -511,6 +556,74 @@
         {"dit": "Troupe : une soirée de deux représentations consécutives a son propre montant (136,07 € jusqu'à 7 cachets, danseur de revue, 300 places au plus) ; ou au mois, pour 26 à 30 représentations non consécutives (2 169,79 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Danseurs(euses) de revue 87,80 136,07 85,16 119,72 2 169,79 3 037,72 2 603,75"}},
         {"dit": "Deux shows sont consécutifs quand la pause entre eux dure de 35 à 60 minutes.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Shows consécutifs : sont considérés comme shows consécutifs deux shows dont le temps de pause entre les deux shows sera au minimum de 35 minutes et au maximum de 60 minutes."}}
        ]}
+     ]},
+     {"annexe": "4", "nom": "Artiste chorégraphique ; Danseur(euse)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "danseur soliste, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "danseur soliste, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "danseur soliste, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "danseur soliste, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "danseur du ballet, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.danseur_ballet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) du ballet 146,00 129,90 118,36 105,96 2 257,47"}},
+        {"quoi": "danseur du ballet, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.danseur_ballet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) du ballet 146,00 129,90 118,36 105,96 2 257,47"}},
+        {"quoi": "danseur du ballet, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.danseur_ballet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) du ballet 146,00 129,90 118,36 105,96 2 257,47"}},
+        {"quoi": "danseur du ballet, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.danseur_ballet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) du ballet 146,00 129,90 118,36 105,96 2 257,47"}},
+        {"quoi": "comédie musicale, 1er danseur soliste, 1 à 7", "jusqu_a": 7, "montant": 215.20, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er danseur(euse) soliste/1er rôle 215,20 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, 1er danseur soliste, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 192.55, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er danseur(euse) soliste/1er rôle 215,20 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, 1er danseur soliste, 16 et plus", "de": 16, "montant": 173.47, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er danseur(euse) soliste/1er rôle 215,20 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, danseur soliste/2d rôle, 1 à 7", "jusqu_a": 7, "montant": 200.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}},
+        {"quoi": "comédie musicale, danseur soliste/2d rôle, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 175.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}},
+        {"quoi": "comédie musicale, danseur soliste/2d rôle, 16 et plus", "de": 16, "montant": 154.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}},
+        {"quoi": "comédie musicale, d'ensemble, 1 à 7", "jusqu_a": 7, "montant": 172.87, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste chorégraphique d'ensemble 172,87 152,61 136,51 2 731,38"}},
+        {"quoi": "comédie musicale, d'ensemble, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 152.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste chorégraphique d'ensemble 172,87 152,61 136,51 2 731,38"}},
+        {"quoi": "comédie musicale, d'ensemble, 16 et plus", "de": 16, "montant": 136.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste chorégraphique d'ensemble 172,87 152,61 136,51 2 731,38"}},
+        {"quoi": "variétés, salle de moins de 300 places, 1 à 7", "jusqu_a": 7, "montant": 120.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 109.66, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 99.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 16 et plus", "de": 16, "montant": 91.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, autres salles, 1 à 7", "jusqu_a": 7, "montant": 124.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 110.37, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 101.25, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, 16 et plus", "de": 16, "montant": 93.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "cabaret, troupe, soliste, une représentation, jusqu'à 7", "jusqu_a": 7, "montant": 108.21, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes et autres artistes solistes 108,21 167,69 105,40 147,56 2 786,45 3 737,43"}},
+        {"quoi": "cabaret, troupe, soliste, une représentation, plus de 7", "de": 8, "montant": 105.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes et autres artistes solistes 108,21 167,69 105,40 147,56 2 786,45 3 737,43"}},
+        {"quoi": "cabaret, troupe, de revue, une représentation, jusqu'à 7", "jusqu_a": 7, "montant": 98.85, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) de revue 98,85 152,98 96,28 134,13 2 426,82 3 397,53"}},
+        {"quoi": "cabaret, troupe, de revue, une représentation, plus de 7", "de": 8, "montant": 96.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) de revue 98,85 152,98 96,28 134,13 2 426,82 3 397,53"}},
+        {"quoi": "cabaret, hors troupe, soliste, 1 à 7", "jusqu_a": 7, "montant": 129.35, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}},
+        {"quoi": "cabaret, hors troupe, soliste, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 118.32, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}},
+        {"quoi": "cabaret, hors troupe, soliste, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 115.92, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}},
+        {"quoi": "cabaret, hors troupe, 1 à 7", "jusqu_a": 7, "montant": 117.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) et autres artistes de cabaret 117,15 107,17 105,03"}},
+        {"quoi": "cabaret, hors troupe, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 107.17, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) et autres artistes de cabaret 117,15 107,17 105,03"}},
+        {"quoi": "cabaret, hors troupe, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 105.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) et autres artistes de cabaret 117,15 107,17 105,03"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 257,47 € (danseur du ballet), 2 975,50 € (soliste).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Cabaret, troupe : une soirée de deux représentations consécutives a son propre montant (152,98 € jusqu'à 7 cachets, danseur de revue).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) de revue 98,85 152,98 96,28 134,13 2 426,82 3 397,53"}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
      ]}
     ]
    },
@@ -599,6 +712,137 @@
         {"dit": "Troupe : une soirée de deux représentations consécutives a son propre montant (145,84 € jusqu'à 7 cachets, 300 places au plus) ; ou au mois, pour 26 à 30 représentations non consécutives (2 321,80 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Danseurs(euses) solistes et autres artistes solistes 94,10 145,84 91,65 128,31 2 321,80 3 250,53 2 786,16"}},
         {"dit": "Deux shows sont consécutifs quand la pause entre eux dure de 35 à 60 minutes.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Shows consécutifs : sont considérés comme shows consécutifs deux shows dont le temps de pause entre les deux shows sera au minimum de 35 minutes et au maximum de 60 minutes."}}
        ]}
+     ]},
+     {"annexe": "4", "nom": "Danseur(euse) soliste", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.danseur_soliste"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste 197,91 179,53 160,92 139,41 2 975,50"}},
+        {"quoi": "comédie musicale, 1er danseur soliste, 1 à 7", "jusqu_a": 7, "montant": 215.20, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er danseur(euse) soliste/1er rôle 215,20 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, 1er danseur soliste, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 192.55, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er danseur(euse) soliste/1er rôle 215,20 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, 1er danseur soliste, 16 et plus", "de": 16, "montant": 173.47, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er danseur(euse) soliste/1er rôle 215,20 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, danseur soliste/2d rôle, 1 à 7", "jusqu_a": 7, "montant": 200.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}},
+        {"quoi": "comédie musicale, danseur soliste/2d rôle, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 175.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}},
+        {"quoi": "comédie musicale, danseur soliste/2d rôle, 16 et plus", "de": 16, "montant": 154.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}},
+        {"quoi": "cabaret, troupe, une représentation, jusqu'à 7", "jusqu_a": 7, "montant": 108.21, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes et autres artistes solistes 108,21 167,69 105,40 147,56 2 786,45 3 737,43"}},
+        {"quoi": "cabaret, troupe, une représentation, plus de 7", "de": 8, "montant": 105.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes et autres artistes solistes 108,21 167,69 105,40 147,56 2 786,45 3 737,43"}},
+        {"quoi": "cabaret, hors troupe, 1 à 7", "jusqu_a": 7, "montant": 129.35, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}},
+        {"quoi": "cabaret, hors troupe, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 118.32, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}},
+        {"quoi": "cabaret, hors troupe, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 115.92, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 975,50 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["ART070"],
+    "note": "L'artiste de complément est le figurant : « Artiste de complément/figurant/figurante » (grille de fonctions, art. 6.3, KALIARTI000028157356). L'annexe 4 le nomme « Figurant(e) », l'annexe 6 « Figuration chorégraphique ». Les montants sont ceux de l'avenant du 21/07/2025.",
+    "annexes": [
+     {"annexe": "4", "nom": "Figurant(e)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.figurant"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Figurant(e) 109,98 103,86 98,23 90,74 1 897,95"}},
+        {"quoi": "8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.figurant"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Figurant(e) 109,98 103,86 98,23 90,74 1 897,95"}},
+        {"quoi": "12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.figurant"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Figurant(e) 109,98 103,86 98,23 90,74 1 897,95"}},
+        {"quoi": "16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.figurant"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Figurant(e) 109,98 103,86 98,23 90,74 1 897,95"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 1 897,95 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CON130"],
+    "note": "Seule l'annexe 4 nomme le conteur dans une grille de salaires (« Diseur(euse), conteur(euse) », KALIARTI000053721755). Les montants sont ceux de l'avenant du 21/07/2025, repris de la grille de l'annexe (`annexes.4.cachets.dramatique.diseur_conteur`).",
+    "annexes": [
+     {"annexe": "4", "nom": "Diseur(euse), conteur(euse)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "dramatique.diseur_conteur"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Diseur(euse), conteur(euse) 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "dramatique.diseur_conteur"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Diseur(euse), conteur(euse) 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "dramatique.diseur_conteur"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Diseur(euse), conteur(euse) 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.diseur_conteur"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Diseur(euse), conteur(euse) 176,76 156,88 141,24 109,90 2 402,93"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 402,93 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
      ]}
     ]
    },
@@ -628,6 +872,46 @@
        ],
        "regles": [
         {"dit": "Une répétition dure 4 h au plus pour un artiste lyrique.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157523", "citation": "La durée maximale d'une répétition est fixée à 4 heures pour les artistes dramatiques et lyriques"}}
+       ]}
+     ]},
+     {"annexe": "4", "nom": "Artiste lyrique", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1er rôle, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "lyrique.premier_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er rôle 219,99 202,26 183,33 154,19 3 286,81"}},
+        {"quoi": "1er rôle, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "lyrique.premier_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er rôle 219,99 202,26 183,33 154,19 3 286,81"}},
+        {"quoi": "1er rôle, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "lyrique.premier_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er rôle 219,99 202,26 183,33 154,19 3 286,81"}},
+        {"quoi": "1er rôle, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "lyrique.premier_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er rôle 219,99 202,26 183,33 154,19 3 286,81"}},
+        {"quoi": "second rôle, 1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "lyrique.second_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Second rôle 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "second rôle, 8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "lyrique.second_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Second rôle 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "second rôle, 12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "lyrique.second_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Second rôle 176,76 156,88 141,24 109,90 2 402,93"}},
+        {"quoi": "second rôle, 16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "lyrique.second_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Second rôle 176,76 156,88 141,24 109,90 2 402,93"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 402,93 € (second rôle), 3 286,81 € (1er rôle).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
        ]}
      ]}
     ]
@@ -731,6 +1015,53 @@
        "regles": [
         {"dit": "Les indemnités journalières de déplacement en France : la chambre et le petit-déjeuner.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chambre et petit-déjeuner : 70,28 euros."}},
         {"dit": "Elles valent pour l'ensemble du personnel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}}
+       ]}
+     ]},
+     {"annexe": "4", "nom": "Choriste", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "comédie musicale, 1 à 7", "jusqu_a": 7, "montant": 120.99, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,99 106,62 95,69 1 911,64"}},
+        {"quoi": "comédie musicale, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 106.62, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,99 106,62 95,69 1 911,64"}},
+        {"quoi": "comédie musicale, 16 et plus", "de": 16, "montant": 95.69, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,99 106,62 95,69 1 911,64"}},
+        {"quoi": "variétés, salle de moins de 300 places, 1 à 7", "jusqu_a": 7, "montant": 120.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 109.66, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 99.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 16 et plus", "de": 16, "montant": 91.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, autres salles, partie intégrée au score, 1 à 7", "jusqu_a": 7, "montant": 152.92, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, partie intégrée au score, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 136.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, partie intégrée au score, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 124.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, partie intégrée au score, 16 et plus", "de": 16, "montant": 121.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, 1 à 7", "jusqu_a": 7, "montant": 124.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 110.37, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 101.25, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, 16 et plus", "de": 16, "montant": 93.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75"}}
+       ],
+       "regles": [
+        {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 930,75 € à 2 420,32 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
        ]}
      ]}
     ]
@@ -853,6 +1184,58 @@
         {"dit": "Troupe : une soirée de deux représentations consécutives a son propre montant (177,17 € jusqu'à 7 cachets, 300 places au plus) ; ou au mois, pour 26 à 30 représentations non consécutives (2 821,26 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chanteur(euse) 114,31 177,17 111,34 155,86 2 821,26 3 949,77 3 385,51"}},
         {"dit": "Deux shows sont consécutifs quand la pause entre eux dure de 35 à 60 minutes.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Shows consécutifs : sont considérés comme shows consécutifs deux shows dont le temps de pause entre les deux shows sera au minimum de 35 minutes et au maximum de 60 minutes."}}
        ]}
+     ]},
+     {"annexe": "4", "nom": "Chanteur(euse) soliste ; Chanteur(euse)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "comédie musicale, 1er chanteur soliste, 1 à 7", "jusqu_a": 7, "montant": 215.19, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er chanteur(euse) soliste/1er rôle 215,19 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, 1er chanteur soliste, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 192.55, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er chanteur(euse) soliste/1er rôle 215,19 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, 1er chanteur soliste, 16 et plus", "de": 16, "montant": 173.47, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "1er chanteur(euse) soliste/1er rôle 215,19 192,55 173,47 3 464,57"}},
+        {"quoi": "comédie musicale, chanteur soliste/2d rôle, 1 à 7", "jusqu_a": 7, "montant": 172.87, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste/2d rôle 172,87 152,61 136,51 2 731,38"}},
+        {"quoi": "comédie musicale, chanteur soliste/2d rôle, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 152.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste/2d rôle 172,87 152,61 136,51 2 731,38"}},
+        {"quoi": "comédie musicale, chanteur soliste/2d rôle, 16 et plus", "de": 16, "montant": 136.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste/2d rôle 172,87 152,61 136,51 2 731,38"}},
+        {"quoi": "variétés, salle de moins de 300 places, 1 à 7", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 8 à 11", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 12 à 15", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 16 et plus", "de": 16, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, autres salles, 1 à 7", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, 8 à 11", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, 12 à 15", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, 16 et plus", "de": 16, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "cabaret, troupe, une représentation, jusqu'à 7", "jusqu_a": 7, "montant": 132.19, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) 132,19 204,91 128,75 180,25 3 261,67 4 566,31"}},
+        {"quoi": "cabaret, troupe, une représentation, plus de 7", "de": 8, "montant": 128.75, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) 132,19 204,91 128,75 180,25 3 261,67 4 566,31"}},
+        {"quoi": "cabaret, hors troupe, soliste ou groupe, 1 à 7", "jusqu_a": 7, "montant": 143.00, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euses) soliste ou groupe de chanteurs(euses) solistes 143,00 130,85 128,23"}},
+        {"quoi": "cabaret, hors troupe, soliste ou groupe, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 130.85, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euses) soliste ou groupe de chanteurs(euses) solistes 143,00 130,85 128,23"}},
+        {"quoi": "cabaret, hors troupe, soliste ou groupe, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 128.23, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euses) soliste ou groupe de chanteurs(euses) solistes 143,00 130,85 128,23"}}
+       ],
+       "regles": [
+        {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 977,21 € en petite salle, 2 962,17 € ailleurs).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Cabaret, troupe : une soirée de deux représentations consécutives a son propre montant (204,91 € jusqu'à 7 cachets).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) 132,19 204,91 128,75 180,25 3 261,67 4 566,31"}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
      ]}
     ]
    },
@@ -931,6 +1314,84 @@
        "regles": [
         {"dit": "Les indemnités journalières de déplacement en France : la chambre et le petit-déjeuner.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chambre et petit-déjeuner : 70,28 euros."}},
         {"dit": "Elles valent pour l'ensemble du personnel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}}
+       ]}
+     ]},
+     {"annexe": "4", "nom": "Artiste de cirque", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}},
+        {"quoi": "8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}},
+        {"quoi": "12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}},
+        {"quoi": "16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}}
+       ],
+       "regles": [
+        {"dit": "Engagé dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés ; ou au mois, 2 015,94 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["ART060", "CLO010"],
+    "note": "L'artiste de cirque, et le clown, dont l'art est une discipline du cirque (« art clownesque et art burlesque », art. 2.6, KALIARTI000028157300 ; annexe 5, art. 1.1) : l'annexe 4 (« Artiste de cirque ») et l'annexe 5 (« Artistes interprètes du cirque »). Les montants sont ceux de l'avenant du 21/07/2025, repris des grilles des annexes (`annexes.4.cachets.cirque`, `annexes.5.cachets.cirque`).",
+    "annexes": [
+     {"annexe": "4", "nom": "Artiste de cirque", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1 à 7 représentations dans le mois", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}},
+        {"quoi": "8 à 11 représentations dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}},
+        {"quoi": "12 à 15 représentations dans le mois", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}},
+        {"quoi": "16 représentations et plus dans le mois", "de": 16, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}}
+       ],
+       "regles": [
+        {"dit": "Engagé dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés ; ou au mois, 2 015,94 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
        ]}
      ]}
     ]
@@ -1039,6 +1500,70 @@
        "regles": [
         {"dit": "Hors troupe, la durée est le temps de travail sur scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "[1] Temps de travail effectué sur scène."}},
         {"dit": "Troupe : une soirée de deux représentations consécutives a son propre montant (177,17 € jusqu'à 7 cachets, 300 places au plus) ; ou au mois, pour 26 à 30 représentations non consécutives (2 821,26 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Attraction/artiste de variété 114,31 177,17 111,34 155,86 2 821,26 3 949,77 3 385,51"}}
+       ]}
+     ]},
+     {"annexe": "4", "nom": "Artistes de variétés ; Attraction/artiste de variété", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet par représentation",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "variétés, salle de moins de 300 places, 1 à 7", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 8 à 11", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 12 à 15", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, salle de moins de 300 places, 16 et plus", "de": 16, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.petites_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 120,44 109,66 99,44 91,08 1 977,21"}},
+        {"quoi": "variétés, autres salles, chanteur soliste, 1 à 7", "jusqu_a": 7, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, chanteur soliste, 8 à 11", "de": 8, "jusqu_a": 11, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, chanteur soliste, 12 à 15", "de": 12, "jusqu_a": 15, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, chanteur soliste, 16 et plus", "de": 16, "montant": {"annexe": "4", "cachets": "variete.chanteur_soliste.autres_salles"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) soliste 176,76 156,88 141,23 125,92 2 962,17"}},
+        {"quoi": "variétés, autres salles, groupe d'artistes solistes, 1 à 7", "jusqu_a": 7, "montant": 156.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 156,88 139,72 126,31 116,02 2 466,07"}},
+        {"quoi": "variétés, autres salles, groupe d'artistes solistes, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 139.72, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 156,88 139,72 126,31 116,02 2 466,07"}},
+        {"quoi": "variétés, autres salles, groupe d'artistes solistes, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 126.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 156,88 139,72 126,31 116,02 2 466,07"}},
+        {"quoi": "variétés, autres salles, groupe d'artistes solistes, 16 et plus", "de": 16, "montant": 116.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Groupe constitué d'artistes solistes 156,88 139,72 126,31 116,02 2 466,07"}},
+        {"quoi": "variétés, autres salles, choriste intégré au score, 1 à 7", "jusqu_a": 7, "montant": 152.92, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, choriste intégré au score, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 136.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, choriste intégré au score, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 124.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, choriste intégré au score, 16 et plus", "de": 16, "montant": 121.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste dont la partie est intégrée au score 152,92 136,06 124,02 121,03 2 420,32"}},
+        {"quoi": "variétés, autres salles, choriste ou danseur, 1 à 7", "jusqu_a": 7, "montant": 124.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75 Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, choriste ou danseur, 8 à 11", "de": 8, "jusqu_a": 11, "montant": 110.37, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75 Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, choriste ou danseur, 12 à 15", "de": 12, "jusqu_a": 15, "montant": 101.25, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75 Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "variétés, autres salles, choriste ou danseur, 16 et plus", "de": 16, "montant": 93.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75 Danseur(euse) 124,06 110,37 101,25 93,39 1 930,75"}},
+        {"quoi": "cabaret, troupe, une représentation, jusqu'à 7", "jusqu_a": 7, "montant": 134.82, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Attraction/artiste de variété 134,82 208,97 131,31 183,84 3 326,32 4 656,89"}},
+        {"quoi": "cabaret, troupe, une représentation, plus de 7", "de": 8, "montant": 131.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Attraction/artiste de variété 134,82 208,97 131,31 183,84 3 326,32 4 656,89"}},
+        {"quoi": "cabaret, hors troupe, 40 min sur scène, 1 à 7", "jusqu_a": 7, "montant": 165.07, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 40 min [1] 165,07 151,03 147,99"}},
+        {"quoi": "cabaret, hors troupe, 40 min sur scène, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 151.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 40 min [1] 165,07 151,03 147,99"}},
+        {"quoi": "cabaret, hors troupe, 40 min sur scène, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 147.99, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 40 min [1] 165,07 151,03 147,99"}},
+        {"quoi": "cabaret, hors troupe, 60 min sur scène, 1 à 7", "jusqu_a": 7, "montant": 223.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 60 min [1] 223,63 204,62 200,51"}},
+        {"quoi": "cabaret, hors troupe, 60 min sur scène, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 204.62, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 60 min [1] 223,63 204,62 200,51"}},
+        {"quoi": "cabaret, hors troupe, 60 min sur scène, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 200.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 60 min [1] 223,63 204,62 200,51"}},
+        {"quoi": "cabaret, hors troupe, 80 min sur scène, 1 à 7", "jusqu_a": 7, "montant": 258.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 80 min [1] 258,63 236,63 231,88"}},
+        {"quoi": "cabaret, hors troupe, 80 min sur scène, 8 à 15", "de": 8, "jusqu_a": 15, "montant": 236.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 80 min [1] 258,63 236,63 231,88"}},
+        {"quoi": "cabaret, hors troupe, 80 min sur scène, 16 à 24", "de": 16, "jusqu_a": 24, "montant": 231.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour 80 min [1] 258,63 236,63 231,88"}}
+       ],
+       "regles": [
+        {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 930,75 € à 2 962,17 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
+        {"dit": "Cabaret hors troupe : la durée est le temps de travail sur scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Temps de travail effectué sur scène."}},
+        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+       ],
+       "regles": [
+        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
+        {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
        ]}
      ]}
     ]
