@@ -251,8 +251,8 @@
       {"rubrique": "cachet", "nom": "Cachet",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "sous chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": 118.64, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Rémunération 118,64 108,03 1 938,27"}},
-        {"quoi": "sous chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": 108.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Rémunération 118,64 108,03 1 938,27"}},
+        {"quoi": "sous chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": {"annexe": "5", "cachets": "cirque.chapiteau"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Rémunération 118,64 108,03 1 938,27"}},
+        {"quoi": "sous chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque.chapiteau"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Rémunération 118,64 108,03 1 938,27"}},
         {"quoi": "en tournée hors chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Rémunération 130,13 115,79 2 015,94"}},
         {"quoi": "en tournée hors chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Rémunération 130,13 115,79 2 015,94"}}
        ],
@@ -1377,6 +1377,33 @@
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
        ]}
+     ]},
+     {"annexe": "5", "nom": "Artistes interprètes du cirque", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "sous chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": {"annexe": "5", "cachets": "cirque.chapiteau"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En situation d'itinérance (spectacles sous chapiteau) Rémunération 118,64 108,03 1 938,27"}},
+        {"quoi": "sous chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque.chapiteau"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En situation d'itinérance (spectacles sous chapiteau) Rémunération 118,64 108,03 1 938,27"}},
+        {"quoi": "en tournée hors chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}},
+        {"quoi": "en tournée hors chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois : 1 938,27 € sous chapiteau, 2 015,94 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}},
+        {"dit": "Chaque jour de représentation est payé au moins le minimum, quel que soit l'emploi.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "L'artiste – quel que soit son emploi – devra recevoir pour chaque jour de représentation une rémunération qui ne saurait être inférieure au minimum porté à l'annexe ci-jointe."}},
+        {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}},
+        {"dit": "Un intéressement à la recette peut s'ajouter au cachet minimum ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Répétitions. Création",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "cachet de base par jour", "montant": {"annexe": "5", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de base par jour 108,03"}},
+        {"quoi": "service isolé", "montant": {"annexe": "5", "repetition": "service_isole"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de répétition en cas de service isolé pour les artistes de cirque 63,17"}}
+       ],
+       "regles": [
+        {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}},
+        {"dit": "Un troisième service de répétition : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}},
+        {"dit": "Ou au mois en création : 1 801,80 € pour 151,67 h, un mois au moins, 5 jours par semaine.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "La rémunération mensuelle étant entendue pour 151,67 heures, pour un contrat d'une durée minimale d'un mois de date à date, sur une durée de 5 jours par semaine."}}
+       ]}
      ]}
     ]
    },
@@ -1418,6 +1445,33 @@
        "regles": [
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
+     ]},
+     {"annexe": "5", "nom": "Artistes interprètes du cirque", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "sous chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": {"annexe": "5", "cachets": "cirque.chapiteau"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En situation d'itinérance (spectacles sous chapiteau) Rémunération 118,64 108,03 1 938,27"}},
+        {"quoi": "sous chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque.chapiteau"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En situation d'itinérance (spectacles sous chapiteau) Rémunération 118,64 108,03 1 938,27"}},
+        {"quoi": "en tournée hors chapiteau, 1 à 7 cachets dans le mois", "jusqu_a": 7, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}},
+        {"quoi": "en tournée hors chapiteau, 8 à 11 cachets dans le mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois : 1 938,27 € sous chapiteau, 2 015,94 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}},
+        {"dit": "Chaque jour de représentation est payé au moins le minimum, quel que soit l'emploi.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "L'artiste – quel que soit son emploi – devra recevoir pour chaque jour de représentation une rémunération qui ne saurait être inférieure au minimum porté à l'annexe ci-jointe."}},
+        {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}},
+        {"dit": "Un intéressement à la recette peut s'ajouter au cachet minimum ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Répétitions. Création",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "cachet de base par jour", "montant": {"annexe": "5", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de base par jour 108,03"}},
+        {"quoi": "service isolé", "montant": {"annexe": "5", "repetition": "service_isole"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de répétition en cas de service isolé pour les artistes de cirque 63,17"}}
+       ],
+       "regles": [
+        {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}},
+        {"dit": "Un troisième service de répétition : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}},
+        {"dit": "Ou au mois en création : 1 801,80 € pour 151,67 h, un mois au moins, 5 jours par semaine.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "La rémunération mensuelle étant entendue pour 151,67 heures, pour un contrat d'une durée minimale d'un mois de date à date, sur une durée de 5 jours par semaine."}}
        ]}
      ]}
     ]
@@ -2053,8 +2107,21 @@
         "jusqu_a": 11,
         "montant": 115.79
        }
-      ],
-      "note": "sous chapiteau (itinerance) : 118,64 puis 108,03"
+      ]
+     },
+     "cirque.chapiteau": {
+      "libelle": "Artiste de cirque ou musicien en situation d'itinérance (sous chapiteau)",
+      "periode": "mois",
+      "paliers": [
+       {
+        "jusqu_a": 7,
+        "montant": 118.64
+       },
+       {
+        "jusqu_a": 11,
+        "montant": 108.03
+       }
+      ]
      }
     },
     "repetition": {
