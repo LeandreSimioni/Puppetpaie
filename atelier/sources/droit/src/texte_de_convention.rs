@@ -274,10 +274,11 @@ pub fn a_plat(blocs: &[Bloc]) -> String {
 
 // ------------------------------------------------------------------ un passage, et l'endroit qui le porte
 
-/// UN ENDROIT DANS LE CONTENU D'UN ARTICLE : le chemin, rang par rang, du bloc ou de la rangee qu'il designe. Le premier
-/// rang est celui d'un bloc de l'article ; sous une division, celui d'un de ses blocs ; sous un tableau, celui d'une de
-/// ses rangees (`Tableau::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case puis celui d'un bloc de cette
-/// case (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme bloc.
+/// UN ENDROIT DANS LE CONTENU D'UN ARTICLE : le chemin, rang par rang, du bloc, de la rangee ou de la case qu'il designe.
+/// Le premier rang est celui d'un bloc de l'article ; sous une division, celui d'un de ses blocs ; sous un tableau, celui
+/// d'une de ses rangees (`Tableau::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case ; sous une case, celui
+/// d'un de ses blocs (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme bloc ;
+/// `[2, 5, 1]`, sa deuxieme case.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct EndroitDansLArticle(Vec<usize>);
@@ -367,6 +368,46 @@ fn chercher(noeuds: &[(Vec<usize>, Noeud)], p: &str, meilleur: &mut Meilleur) {
             }
         }
     }
+}
+
+/// Une case qui ne porte qu'un nombre (un montant, un taux, un compte : « 2 975,50 », « 1,5 % ») : des chiffres, leurs
+/// separateurs (l'espace, la virgule, le point) et, au bout, un signe d'unite (« € », « % »).
+fn un_nombre(t: &str) -> bool {
+    let t = compare(t);
+    let sans_unite = t.trim_end_matches(['€', '%']).trim_end();
+    sans_unite.chars().any(|c| c.is_ascii_digit()) && sans_unite.chars().all(|c| c.is_ascii_digit() || matches!(c, ' ' | ',' | '.'))
+}
+
+/// Ajoute a `out` les cases des tableaux de `blocs` qui ne portent qu'un nombre, sous `chemin`.
+fn cases_de_nombres(blocs: &[Bloc], chemin: &[usize], out: &mut Vec<EndroitDansLArticle>) {
+    for (k, b) in blocs.iter().enumerate() {
+        let mut ici = chemin.to_vec();
+        ici.push(k);
+        match b {
+            Bloc::Paragraphe(_) | Bloc::Texte(_) => {}
+            Bloc::Division(d) => cases_de_nombres(&d.blocs, &ici, out),
+            Bloc::Tableau(t) => {
+                for (r, rangee) in t.toutes().enumerate() {
+                    for (c, case) in rangee.cases.iter().enumerate() {
+                        let mut la = ici.clone();
+                        la.extend([r, c]);
+                        if un_nombre(&a_plat(&case.contenu().blocs)) {
+                            out.push(EndroitDansLArticle(la.clone()));
+                        }
+                        cases_de_nombres(&case.contenu().blocs, &la, out);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// LES CASES DES TABLEAUX DE `blocs` QUI NE PORTENT QU'UN NOMBRE, chacune par son endroit (celui d'une rangee, puis le
+/// rang de la case) : la page les aligne a droite, en chiffres de meme largeur, pour qu'une colonne de montants se lise.
+pub fn nombres(blocs: &[Bloc]) -> Vec<EndroitDansLArticle> {
+    let mut out = Vec::new();
+    cases_de_nombres(blocs, &[], &mut out);
+    out
 }
 
 /// LE PLUS PETIT ENDROIT DU CONTENU `blocs` QUI PORTE LE PASSAGE `passage` : un paragraphe, la rangee d'un tableau, ou,

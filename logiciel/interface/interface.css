@@ -37,6 +37,7 @@
   --hachure: #cfe3f2;            /* les rayures d'une compagnie fictive */
   --logo: #2350c4;               /* le bleu du feutre : la marotte, la maison */
   --blanc: #fff;                 /* le texte sur un fond de couleur */
+  --surligne: #FFF4BF;           /* le passage d'une convention que la route surligne */
 }
 
 * { box-sizing: border-box; }
@@ -1583,3 +1584,44 @@ body.fictive button.envoi::after { content: " — simulé"; }
 
 /* La première lettre en capitale, quand une phrase du moteur ouvre un paragraphe. */
 .capitale::first-letter { text-transform: uppercase; }
+
+/* LE TEXTE D'UNE CONVENTION (route `convention`, `dessinerLaConvention` de js/avance.js) : le plan à gauche, l'article
+   au centre, en serif, environ 70 caractères par ligne ; un tableau trop large défile dans son cadre, jamais la page.
+   Sous 760 px, le plan passe au-dessus de l'article. */
+.convention { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 10px; }
+.convention .c-plan { position: sticky; top: 8px; max-height: 80vh; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--bord);
+  border-radius: 6px; background: var(--carte); font-size: 13px; }
+.convention .c-titre { margin: 0 0 8px; font-weight: bold; }
+.convention .c-rubrique { margin: 8px 0; }
+.convention .c-rubrique > b { display: block; margin-bottom: 4px; color: var(--discret); font-size: 12px; text-transform: uppercase; }
+.convention .c-texte, .convention .c-section { margin: 2px 0 2px 6px; }
+.convention .c-texte > summary small { display: block; color: var(--discret); }
+.convention .c-section { margin-left: 12px; }
+.convention .c-article { display: block; margin: 1px 0 1px 18px; padding: 1px 4px; text-align: left; }
+.convention .c-article.ici { background: var(--surligne); font-weight: bold; border-radius: 3px; }
+.convention .c-lecture { max-width: 72ch; min-width: 0; font: 16px/1.6 Georgia, "Times New Roman", serif; }
+.convention .c-entete { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--bord); }
+.convention .c-entete h3 { margin: 4px 0; font-size: 20px; }
+.convention .c-d-ou, .convention .c-chemin, .convention .c-etat { margin: 2px 0; font: 13px/1.4 Arial, Helvetica, sans-serif; color: var(--discret); }
+.convention .c-alinea { margin: 0 0 10px; }
+.convention .c-tableau .c-alinea { margin: 0; }
+.convention .al-gauche { text-align: left; }
+.convention .al-centre { text-align: center; }
+.convention .al-droite { text-align: right; }
+.convention .c-tableau .va-haut { vertical-align: top; }
+.convention .c-tableau .va-bas { vertical-align: bottom; }
+.convention .gris { color: var(--discret); }
+.convention .c-cadre { max-width: 100%; overflow-x: auto; margin: 10px 0; }
+.convention .c-tableau { border-collapse: collapse; font-size: 14px; line-height: 1.35; }
+.convention .c-tableau th, .convention .c-tableau td { border: 1px solid var(--bord); padding: 4px 8px; vertical-align: top; }
+.convention .c-tableau th { background: var(--fond); font-weight: bold; }
+.convention .c-tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.convention .surligne, .convention .surligne > th, .convention .surligne > td { background: var(--surligne); }
+.convention .c-nota { margin: 14px 0; padding: 8px 12px; border-left: 3px solid var(--bord); font-size: 14px; color: var(--discret); }
+.convention .c-liens { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; padding-top: 8px;
+  border-top: 1px solid var(--bord); font: 14px/1.4 Arial, Helvetica, sans-serif; }
+.convention .c-source { margin: 6px 0; font: 12px/1.4 Arial, Helvetica, sans-serif; color: var(--discret); }
+@media (max-width: 760px) {
+  .convention { grid-template-columns: minmax(0, 1fr); }
+  .convention .c-plan { position: static; max-height: 40vh; }
+}

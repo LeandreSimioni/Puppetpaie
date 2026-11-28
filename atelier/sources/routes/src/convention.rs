@@ -17,7 +17,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
 use droit::dila::IdDila;
 use droit::fiche::Idcc;
-use droit::texte_de_convention::{fichier_de, surligner, ArticleDeLaConvention, Bloc, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan};
+use droit::texte_de_convention::{fichier_de, nombres, surligner,ArticleDeLaConvention, Bloc, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan};
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -25,7 +25,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour) et la charge qui l'ouvre), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, legifrance, precedent, suivant)",
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour) et la charge qui l'ouvre), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier de la convention que la phrase dit illisible" },
@@ -157,6 +157,9 @@ struct ArticleMontre {
     nota: Vec<Bloc>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     surligne: Vec<EndroitDansLArticle>,
+    /// Les cases qui ne portent qu'un nombre : alignees a droite, en chiffres de meme largeur.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    nombres: Vec<EndroitDansLArticle>,
     legifrance: LienMontre,
     #[serde(skip_serializing_if = "Option::is_none")]
     precedent: Option<LienDArticle>,
@@ -339,6 +342,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         blocs: a.blocs.clone(),
         nota: a.nota.clone(),
         surligne,
+        nombres: nombres(&a.blocs),
         legifrance: LienMontre { libelle: "Voir sur Légifrance ↗", adresse: format!("https://www.legifrance.gouv.fr/conv_coll/id/{}", a.id) },
         precedent: voisin(rang.checked_sub(1), "← article précédent"),
         suivant: voisin(Some(rang + 1), "article suivant →"),
