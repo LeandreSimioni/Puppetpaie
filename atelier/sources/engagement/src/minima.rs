@@ -979,10 +979,11 @@ fn ligne_de_l_unite(unite: Unite) -> Option<CodeDeRubrique> {
 // ------------------------------------------------------------------ les deux lectures
 
 /// Une lecture, pas un verdict : la phrase renvoie au texte qu'elle nomme pour qu'on verifie. Elle s'affiche : elle le
-/// nomme en mots ; l'adresse de la convention (`lien` de la table) va a part (`Avis::convention`).
+/// nomme en mots ; l'adresse de la convention (`lien` de la table) va a part (`Avis::convention`). Une ligne payee sous
+/// le minimum est peut-etre une erreur : un avertissement, pas une information.
 fn a_verifier(t: &Table, idcc: &Idcc, phrase: String) -> Avis {
     Avis {
-        info: true,
+        info: false,
         texte: format!("{} Nous avons pu passer à côté d'un cas qui change ce minimum : vérifiez-le sur le texte de la convention.", phrase),
         convention: t.convention(idcc).and_then(|c| c.lien.clone()),
     }
