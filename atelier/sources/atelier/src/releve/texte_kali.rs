@@ -13,7 +13,11 @@
 //! transcriptions, verifiees par `moteur/tests/fichiers/sources.rs`.
 //!
 //! LA PERIODE : un mois ferme n'a plus besoin de la convention ; le fichier ne garde que les articles sans fin, ou dont la
-//! fin tombe dans les douze mois avant le jour de sa fabrication, et les textes et sections qui en portent.
+//! fin tombe dans les douze mois avant le jour de sa fabrication, et les textes et sections qui en portent ; une version
+//! d'une section finie avant ne se garde pas non plus (`Assemblage::de_la_periode`).
+//!
+//! RIEN NE SE PERD EN SILENCE : une section ou un article que la structure range dans la periode et que la base ne porte
+//! pas, un article dont le texte n'est pas dans le conteneur refusent la commande en les nommant.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -27,8 +31,9 @@ use crate::releve::entrepot_dila::{self as dila, dire, LecteurTar, LivraisonDila
 use droit::dila::{EtatDuTexteDila, IdDila};
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    Alignement, AlignementVertical, Alinea, ArticleDeLaConvention, BlocDuTexte, Case, ContenuDeCase, Division, ElementDuPlan, Morceau, Rangee, RubriqueDuPlan,
-    SectionDuPlan, StyleDuTexte, Tableau, TexteDeLaConvention, TexteDuPlan,
+    AlignementDeConvention, AlignementVerticalDeConvention, AlineaDeConvention, ArticleDeLaConvention, BlocDuTexte, CaseDeConvention, ContenuDeCaseDeConvention,
+    DivisionDeConvention, ElementDuPlan, MorceauDeConvention, RangeeDeConvention, RubriqueDuPlan, SectionDuPlan, StyleDeConvention, TableauDeConvention,
+    TexteDeLaConvention, TexteDuPlan,
 };
 use socle::date::{Duree, Jour};
 use socle::echec::R;
@@ -266,21 +271,21 @@ fn attributs_connus(n: Node, lus: &[&str], ignores: &[&str], ou: &str) -> R<()> 
     }
 }
 
-fn alignement(n: Node, ou: &str) -> R<Option<Alignement>> {
+fn alignement(n: Node, ou: &str) -> R<Option<AlignementDeConvention>> {
     match n.attribute("align") {
         None => Ok(None),
-        Some("left") => Ok(Some(Alignement::Gauche)),
-        Some("center") => Ok(Some(Alignement::Centre)),
-        Some("right") => Ok(Some(Alignement::Droite)),
+        Some("left") => Ok(Some(AlignementDeConvention::Gauche)),
+        Some("center") => Ok(Some(AlignementDeConvention::Centre)),
+        Some("right") => Ok(Some(AlignementDeConvention::Droite)),
         Some(a) => Err(refus!("{} : align=\"{}\" sur <{}>, que la lecture ne connaît pas", ou, a, n.tag_name().name())),
     }
 }
 
-fn alignement_vertical(n: Node, ou: &str) -> R<Option<AlignementVertical>> {
+fn alignement_vertical(n: Node, ou: &str) -> R<Option<AlignementVerticalDeConvention>> {
     match n.attribute("valign") {
         None => Ok(None),
-        Some("top") => Ok(Some(AlignementVertical::Haut)),
-        Some("bottom") => Ok(Some(AlignementVertical::Bas)),
+        Some("top") => Ok(Some(AlignementVerticalDeConvention::Haut)),
+        Some("bottom") => Ok(Some(AlignementVerticalDeConvention::Bas)),
         Some(a) => Err(refus!("{} : valign=\"{}\" sur <{}>, que la lecture ne connaît pas", ou, a, n.tag_name().name())),
     }
 }
@@ -298,7 +303,7 @@ fn en_ligne(n: Node) -> bool {
 }
 
 /// Les styles `styles` et `s` en plus, ranges, chacun une fois.
-fn avec(styles: &[StyleDuTexte], s: StyleDuTexte) -> Vec<StyleDuTexte> {
+fn avec(styles: &[StyleDeConvention], s: StyleDeConvention) -> Vec<StyleDeConvention> {
     let mut v = styles.to_vec();
     if !v.contains(&s) {
         v.push(s);
@@ -308,11 +313,11 @@ fn avec(styles: &[StyleDuTexte], s: StyleDuTexte) -> Vec<StyleDuTexte> {
 }
 
 /// Ajoute a `lignes` ce que porte l'element de texte `n` (un texte, un saut de ligne, un style et ce qu'il entoure).
-fn lire_en_ligne(n: Node, styles: &[StyleDuTexte], lignes: &mut Vec<Vec<Morceau>>, ou: &str) -> R<()> {
+fn lire_en_ligne(n: Node, styles: &[StyleDeConvention], lignes: &mut Vec<Vec<MorceauDeConvention>>, ou: &str) -> R<()> {
     if n.is_text() {
         let t = n.text().ok_or_else(|| refus!("{} : un texte vide", ou))?;
         let ligne = lignes.last_mut().ok_or_else(|| refus!("{} : une ligne sans debut", ou))?;
-        ligne.push(Morceau { texte: t.to_string(), styles: styles.to_vec() });
+        ligne.push(MorceauDeConvention { texte: t.to_string(), styles: styles.to_vec() });
         return Ok(());
     }
     if !n.is_element() {
@@ -325,10 +330,10 @@ fn lire_en_ligne(n: Node, styles: &[StyleDuTexte], lignes: &mut Vec<Vec<Morceau>
             lignes.push(Vec::new());
             return Ok(());
         }
-        "strong" | "b" => Some(StyleDuTexte::Gras),
-        "em" | "i" => Some(StyleDuTexte::Italique),
-        "u" => Some(StyleDuTexte::Souligne),
-        "sup" => Some(StyleDuTexte::Exposant),
+        "strong" | "b" => Some(StyleDeConvention::Gras),
+        "em" | "i" => Some(StyleDeConvention::Italique),
+        "u" => Some(StyleDeConvention::Souligne),
+        "sup" => Some(StyleDeConvention::Exposant),
         "font" => None,
         _ => return Err(refus!("{} : un élément <{}> au milieu du texte, que la lecture ne connaît pas", ou, nom)),
     };
@@ -342,12 +347,12 @@ fn lire_en_ligne(n: Node, styles: &[StyleDuTexte], lignes: &mut Vec<Vec<Morceau>
             // Le gris des notes de la DILA (« (1) Avenant… ») ; le noir est la couleur du texte, il ne change rien.
             let mut v = match n.attribute("color").map(|c| c.trim_start_matches('#')) {
                 None | Some("000000") => styles.to_vec(),
-                Some("808080") | Some("999999") => avec(styles, StyleDuTexte::Gris),
+                Some("808080") | Some("999999") => avec(styles, StyleDeConvention::Gris),
                 Some(c) => return Err(refus!("{} : <font color=\"{}\">, une couleur que la lecture ne connaît pas", ou, c)),
             };
             match n.attribute("size") {
                 None => {}
-                Some("1") => v = avec(&v, StyleDuTexte::Petit),
+                Some("1") => v = avec(&v, StyleDeConvention::Petit),
                 Some(s) => return Err(refus!("{} : <font size=\"{}\">, une taille que la lecture ne connaît pas", ou, s)),
             }
             v
@@ -362,11 +367,11 @@ fn lire_en_ligne(n: Node, styles: &[StyleDuTexte], lignes: &mut Vec<Vec<Morceau>
 /// Les lignes d'un alinea telles qu'une page les montre : dans chaque ligne, une suite de blancs est un blanc, qu'elle
 /// passe d'un morceau a l'autre ou non, et la ligne n'en a ni en tete ni en queue ; deux morceaux voisins de memes
 /// styles n'en font qu'un, un morceau vide s'en va.
-fn lignes_montrees(lignes: Vec<Vec<Morceau>>) -> Vec<Vec<Morceau>> {
+fn lignes_montrees(lignes: Vec<Vec<MorceauDeConvention>>) -> Vec<Vec<MorceauDeConvention>> {
     lignes
         .into_iter()
         .map(|ligne| {
-            let mut out: Vec<Morceau> = Vec::new();
+            let mut out: Vec<MorceauDeConvention> = Vec::new();
             // Vrai : ce qui precede est un blanc, ou le debut de la ligne.
             let mut apres_un_blanc = true;
             for m in ligne {
@@ -387,7 +392,7 @@ fn lignes_montrees(lignes: Vec<Vec<Morceau>>) -> Vec<Vec<Morceau>> {
                 }
                 match out.last_mut() {
                     Some(d) if d.styles == m.styles => d.texte.push_str(&t),
-                    _ => out.push(Morceau { texte: t, styles: m.styles }),
+                    _ => out.push(MorceauDeConvention { texte: t, styles: m.styles }),
                 }
             }
             // Le blanc de queue : celui du dernier morceau, et le morceau s'il n'etait que lui.
@@ -403,12 +408,12 @@ fn lignes_montrees(lignes: Vec<Vec<Morceau>>) -> Vec<Vec<Morceau>> {
 }
 
 /// L'alinea que forment les elements de texte `noeuds`, avec son alignement.
-fn alinea(noeuds: &[Node], alignement: Option<Alignement>, ou: &str) -> R<Alinea> {
-    let mut lignes: Vec<Vec<Morceau>> = vec![Vec::new()];
+fn alinea(noeuds: &[Node], alignement: Option<AlignementDeConvention>, ou: &str) -> R<AlineaDeConvention> {
+    let mut lignes: Vec<Vec<MorceauDeConvention>> = vec![Vec::new()];
     for n in noeuds {
         lire_en_ligne(*n, &[], &mut lignes, ou)?;
     }
-    Ok(Alinea { alignement, lignes: lignes_montrees(lignes) })
+    Ok(AlineaDeConvention { alignement, lignes: lignes_montrees(lignes) })
 }
 
 /// LES BLOCS QUE PORTE `n` (le contenu d'un article, d'une case, d'une division), dans l'ordre : chaque paragraphe,
@@ -446,7 +451,7 @@ fn blocs(n: Node, ou: &str) -> R<Vec<BlocDuTexte>> {
             }
             "div" => {
                 attributs_connus(c, &["align"], &[], ou)?;
-                out.push(BlocDuTexte::Division(Division { alignement: alignement(c, ou)?, blocs: blocs(c, ou)? }));
+                out.push(BlocDuTexte::Division(DivisionDeConvention { alignement: alignement(c, ou)?, blocs: blocs(c, ou)? }));
             }
             "table" => out.push(BlocDuTexte::Tableau(tableau(c, ou)?)),
             autre => return Err(refus!("{} : un élément <{}>, que la lecture ne connaît pas", ou, autre)),
@@ -466,13 +471,13 @@ fn sans_texte(n: Node, ou: &str) -> R<()> {
 }
 
 /// Une rangee (`<tr>`) et ses cases.
-fn rangee(tr: Node, ou: &str) -> R<Rangee> {
+fn rangee(tr: Node, ou: &str) -> R<RangeeDeConvention> {
     attributs_connus(tr, &["align"], &[], ou)?;
     sans_texte(tr, ou)?;
     let mut cases = Vec::new();
     for td in tr.children().filter(|x| x.is_element()) {
         attributs_connus(td, &["align", "valign", "colspan", "rowspan"], &["width", "height"], ou)?;
-        let contenu = ContenuDeCase {
+        let contenu = ContenuDeCaseDeConvention {
             colonnes: etendue(td, "colspan", ou)?,
             rangees: etendue(td, "rowspan", ou)?,
             alignement: alignement(td, ou)?,
@@ -480,16 +485,16 @@ fn rangee(tr: Node, ou: &str) -> R<Rangee> {
             blocs: blocs(td, ou)?,
         };
         cases.push(match td.tag_name().name() {
-            "th" => Case::Entete(contenu),
-            "td" => Case::Donnee(contenu),
+            "th" => CaseDeConvention::Entete(contenu),
+            "td" => CaseDeConvention::Donnee(contenu),
             autre => return Err(refus!("{} : un élément <{}> dans une rangée, que la lecture ne connaît pas", ou, autre)),
         });
     }
-    Ok(Rangee { alignement: alignement(tr, ou)?, cases })
+    Ok(RangeeDeConvention { alignement: alignement(tr, ou)?, cases })
 }
 
 /// Les rangees que porte `n`, l'en-tete ou le corps d'un tableau.
-fn rangees(n: Node, ou: &str) -> R<Vec<Rangee>> {
+fn rangees(n: Node, ou: &str) -> R<Vec<RangeeDeConvention>> {
     attributs_connus(n, &[], &[], ou)?;
     sans_texte(n, ou)?;
     let mut out = Vec::new();
@@ -503,10 +508,10 @@ fn rangees(n: Node, ou: &str) -> R<Vec<Rangee>> {
 }
 
 /// Un tableau : son en-tete (`<thead>`), puis ses rangees (`<tbody>`, ou posees sous le tableau meme).
-fn tableau(n: Node, ou: &str) -> R<Tableau> {
+fn tableau(n: Node, ou: &str) -> R<TableauDeConvention> {
     attributs_connus(n, &[], &["border", "cellpadding", "cellspacing", "width", "align"], ou)?;
     sans_texte(n, ou)?;
-    let mut t = Tableau { entete: Vec::new(), rangees: Vec::new() };
+    let mut t = TableauDeConvention { entete: Vec::new(), rangees: Vec::new() };
     for c in n.children().filter(|x| x.is_element()) {
         match c.tag_name().name() {
             "thead" => t.entete.extend(rangees(c, ou)?),
@@ -520,79 +525,100 @@ fn tableau(n: Node, ou: &str) -> R<Tableau> {
 
 // ------------------------------------------------------------------ un article, un texte, le plan
 
-/// L'ARTICLE DE XML `xml`, tel que le fichier le garde : ses metadonnees, son chemin de titres, son contenu et sa note en
-/// blocs.
-fn article(xml: &str, id: &str) -> R<ArticleDeLaConvention> {
+/// L'ARTICLE DE XML `xml`, tel que le fichier le garde (ses metadonnees, son contenu et sa note en blocs), et le texte
+/// auquel il appartient (`CONTEXTE/TEXTE cid`), qui le range quand le plan ne l'atteint pas.
+fn article(xml: &str, id: &str) -> R<(ArticleDeLaConvention, IdDila)> {
     let doc = document(xml, id)?;
     let racine = doc.root_element();
     let meta = |c: &str| texte_au_bout(racine, &["META", "META_SPEC", "META_ARTICLE", c]);
     let contexte = enfant(racine, "CONTEXTE").ok_or_else(|| refus!("{} : un article sans CONTEXTE", id))?;
     let texte = enfant(contexte, "TEXTE").and_then(|t| t.attribute("cid")).ok_or_else(|| refus!("{} : un article sans son texte (CONTEXTE/TEXTE cid)", id))?;
-    let chemin: Vec<String> = contexte.descendants().filter(|n| n.has_tag_name("TITRE_TM")).filter_map(texte_simple).collect();
     let contenu = |bloc: &str| -> R<Vec<BlocDuTexte>> {
         match au_bout(racine, &[bloc, "CONTENU"]) {
             Some(c) => blocs(c, id),
             None => Ok(Vec::new()),
         }
     };
-    Ok(ArticleDeLaConvention {
+    let a = ArticleDeLaConvention {
         id: IdDila::lire(id)?,
         num: meta("NUM"),
         titre: meta("TITRE"),
         etat: etat_lu(meta("ETAT"))?,
         debut: jour_lu(meta("DATE_DEBUT"), id)?,
         fin: fin_lue(meta("DATE_FIN"), id)?,
-        texte: IdDila::lire(texte)?,
-        chemin,
         blocs: contenu("BLOC_TEXTUEL")?,
         nota: contenu("NOTA")?,
-    })
+    };
+    Ok((a, IdDila::lire(texte)?))
 }
 
-/// CE QUE LE PLAN GARDE, et ce qu'il met en ordre : les articles lus (ceux de la periode seulement), dans l'ordre ou le
-/// plan les rencontre.
+/// Le nombre d'articles que porte `contenu`, ses sections comprises.
+fn articles_portes(contenu: &[ElementDuPlan]) -> usize {
+    contenu
+        .iter()
+        .map(|e| match e {
+            ElementDuPlan::Article(_) => 1,
+            ElementDuPlan::Section(s) => articles_portes(&s.contenu),
+        })
+        .sum()
+}
+
+/// CE QUE LE PLAN GARDE : la periode, et les articles deja ranges (chacun n'a qu'une place).
 struct Assemblage<'f> {
     fichiers: &'f FichiersDeLaConvention,
     depuis: Jour,
-    ranges: Vec<ArticleDeLaConvention>,
     vus: HashSet<String>,
 }
 
 impl Assemblage<'_> {
-    /// L'article `id`, s'il est de la convention et de la periode ; il se range, une fois.
-    fn article(&mut self, id: &str) -> R<Option<IdDila>> {
+    /// LE LIEN `lien` D'UNE STRUCTURE EST-IL DE LA PERIODE ? Une structure range chaque version d'une section ou d'un
+    /// article, chacune ses dates (`debut`, `fin`) : la 3090 range ainsi, dans son texte de base, le « Titre Ier » fini le
+    /// 01/01/2024 puis celui qui l'a remplace, et les memes articles sous l'un et l'autre (releve le 28/11/2026 dans
+    /// l'archive globale du 08/11/2026). Une version finie avant `depuis` ne se garde pas, comme un article fini.
+    fn de_la_periode(&self, lien: Node, ou: &str) -> R<bool> {
+        Ok(fin_lue(lien.attribute("fin").map(str::to_string), ou)?.is_none_or(|f| f >= self.depuis))
+    }
+
+    /// L'article `id`, qu'un lien de la periode range ici : lu, s'il est de la periode et n'est pas deja range plus haut
+    /// (deux versions d'une section, toutes deux de la periode, portent les memes articles : le premier lien les range).
+    /// Un article que la base ne porte pas refuse la commande : son texte serait perdu.
+    fn article(&mut self, id: &str, ou: &str) -> R<Option<ArticleDeLaConvention>> {
         if self.vus.contains(id) {
             return Ok(None);
         }
         let Some(xml) = self.fichiers.articles.get(id) else {
-            return Ok(None);
+            return Err(refus!("{} : l'article {} que la structure range n'est pas dans la base lue", ou, id));
         };
-        let a = article(xml, id)?;
+        let (a, _) = article(xml, id)?;
         if a.fin.is_some_and(|f| f < self.depuis) {
             return Ok(None);
         }
         self.vus.insert(id.to_string());
-        let lu = a.id.clone();
-        self.ranges.push(a);
-        Ok(Some(lu))
+        Ok(Some(a))
     }
 
     /// Ce que porte la structure `n` (celle d'un texte, `STRUCT`, ou d'une section, `STRUCTURE_TA`), dans son ordre : ses
-    /// sections et ses articles, ceux de la periode ; une section qui n'en porte aucun ne se garde pas.
+    /// sections et ses articles, ceux de la periode ; une section qui n'en porte aucun ne se garde pas. Une section de la
+    /// periode que la base ne porte pas refuse la commande : ses articles seraient perdus.
     fn contenu(&mut self, n: Node, ou: &str) -> R<Vec<ElementDuPlan>> {
         let mut out = Vec::new();
         for c in n.children().filter(|x| x.is_element()) {
             let id = c.attribute("id").ok_or_else(|| refus!("{} : un lien <{}> sans identifiant", ou, c.tag_name().name()))?;
+            if !matches!(c.tag_name().name(), "LIEN_ART" | "LIEN_SECTION_TA") {
+                return Err(refus!("{} : un lien <{}> dans une structure, que la lecture ne connaît pas", ou, c.tag_name().name()));
+            }
+            if !self.de_la_periode(c, id)? {
+                continue;
+            }
             match c.tag_name().name() {
                 "LIEN_ART" => {
-                    if let Some(a) = self.article(id)? {
+                    if let Some(a) = self.article(id, ou)? {
                         out.push(ElementDuPlan::Article(a));
                     }
                 }
-                "LIEN_SECTION_TA" => {
+                _ => {
                     let Some(xml) = self.fichiers.sections.get(id) else {
-                        dire(&format!("  ! {} : la section {} n'est pas dans la base lue", ou, id));
-                        continue;
+                        return Err(refus!("{} : la section {} que la structure range n'est pas dans la base lue", ou, id));
                     };
                     let doc = document(xml, id)?;
                     let racine = doc.root_element();
@@ -608,15 +634,15 @@ impl Assemblage<'_> {
                         out.push(ElementDuPlan::Section(SectionDuPlan { id: IdDila::lire(id)?, titre, contenu }));
                     }
                 }
-                autre => return Err(refus!("{} : un lien <{}> dans une structure, que la lecture ne connaît pas", ou, autre)),
             }
         }
         Ok(out)
     }
 
     /// Le texte `id` du plan, tel que sa version le dit, et ce que porte sa structure ; `titre_du_lien` : le titre que le
-    /// conteneur lui donne, s'il n'a pas de version lue. Aucun : il ne porte aucun article de la periode.
-    fn texte(&mut self, id: &str, titre_du_lien: Option<&str>) -> R<Option<TexteDuPlan>> {
+    /// conteneur lui donne, s'il n'a pas de version lue. Sans structure lue, il ne porte rien de lui-meme, et ses articles
+    /// s'y rangent a la fin (`assembler`) ; un texte qui ne porte aucun article de la periode quitte le plan, a la fin.
+    fn texte(&mut self, id: &str, titre_du_lien: Option<&str>) -> R<TexteDuPlan> {
         let contenu = match self.fichiers.structures.get(id) {
             Some(xml) => {
                 let doc = document(xml, id)?;
@@ -626,17 +652,14 @@ impl Assemblage<'_> {
                 }
             }
             None => {
-                dire(&format!("  ! le texte {} n'a pas de structure dans la base lue", id));
+                dire(&format!("  le texte {} n'a pas de structure dans la base lue : ses articles se rangent dans l'ordre de leur numéro", id));
                 Vec::new()
             }
         };
-        if contenu.is_empty() {
-            return Ok(None);
-        }
         let du_lien = || -> R<String> { Ok(titre_du_lien.ok_or_else(|| refus!("{} : un texte sans titre", id))?.to_string()) };
         let Some(xml) = self.fichiers.versions.get(id) else {
             dire(&format!("  ! le texte {} n'a pas de version dans la base lue : son titre est celui du conteneur", id));
-            return Ok(Some(TexteDuPlan {
+            return Ok(TexteDuPlan {
                 id: IdDila::lire(id)?,
                 titre: du_lien()?,
                 titre_court: None,
@@ -647,7 +670,7 @@ impl Assemblage<'_> {
                 fin: None,
                 extension: None,
                 contenu,
-            }));
+            });
         };
         let doc = document(xml, id)?;
         let r = doc.root_element();
@@ -657,7 +680,7 @@ impl Assemblage<'_> {
             Some(x) => x,
             None => du_lien()?,
         };
-        Ok(Some(TexteDuPlan {
+        Ok(TexteDuPlan {
             id: IdDila::lire(id)?,
             titre,
             titre_court,
@@ -668,14 +691,14 @@ impl Assemblage<'_> {
             fin: fin_lue(v("DATE_FIN"), id)?,
             extension: v("LIBELLE_EXTENSION"),
             contenu,
-        }))
+        })
     }
 }
 
 /// LE TEXTE DE LA CONVENTION, assemble depuis les fichiers lus : le plan du conteneur (ses rubriques, leurs textes, leurs
-/// sections, leurs articles), puis les articles de la periode, dans l'ordre du plan. Un article de la convention que le
-/// plan n'atteint pas se range a la fin de son texte (le dire le compte) ; un article d'un texte que le plan ne porte
-/// pas, nulle part (le dire le compte aussi).
+/// sections, leurs articles de la periode, chacun a sa place). Un article de la convention que le plan n'atteint pas se
+/// range a la fin de son texte (le dire le compte) ; un article dont le texte n'est pas dans le conteneur n'a pas de
+/// place : la commande refuse en le nommant, son texte serait perdu.
 fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour) -> R<TexteDeLaConvention> {
     let ou = f.conteneur.texte();
     let fiche = f.fiche.as_deref().ok_or_else(|| refus!("{} : le conteneur n'est pas dans la base lue", ou))?;
@@ -683,7 +706,7 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
     let racine = doc.root_element();
     let titre = texte_au_bout(racine, &["META", "META_SPEC", "META_CONTENEUR", "TITRE"]).ok_or_else(|| refus!("{} : un conteneur sans titre", ou))?;
     let depuis = aujourdhui.avant(Duree::mois(12))?;
-    let mut a = Assemblage { fichiers: f, depuis, ranges: Vec::new(), vus: HashSet::new() };
+    let mut a = Assemblage { fichiers: f, depuis, vus: HashSet::new() };
     let mut plan = Vec::new();
     let structure = enfant(racine, "STRUCTURE_TXT").ok_or_else(|| refus!("{} : un conteneur sans STRUCTURE_TXT", ou))?;
     for tm in structure.children().filter(|x| x.is_element()) {
@@ -697,62 +720,52 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
                 "TITRE_TM" => {}
                 "LIEN_TXT" => {
                     let id = l.attribute("idtxt").ok_or_else(|| refus!("{} : un lien vers un texte sans identifiant", ou))?;
-                    if let Some(t) = a.texte(id, l.attribute("titretxt").map(str::trim))? {
-                        textes.push(t);
-                    }
+                    textes.push(a.texte(id, l.attribute("titretxt").map(str::trim))?);
                 }
                 autre => return Err(refus!("{} : un élément <{}> dans une rubrique du conteneur, que la lecture ne connaît pas", ou, autre)),
             }
         }
-        if !textes.is_empty() {
-            plan.push(RubriqueDuPlan { titre: titre_tm, textes });
-        }
+        plan.push(RubriqueDuPlan { titre: titre_tm, textes });
     }
     // Les articles de la convention que le plan n'a pas atteints : a la fin de leur texte, dans l'ordre de leur numero.
-    let mut restes: Vec<(&String, ArticleDeLaConvention)> = Vec::new();
+    let mut restes: Vec<(&String, ArticleDeLaConvention, IdDila)> = Vec::new();
     for (id, xml) in &f.articles {
         if !a.vus.contains(id) {
-            let x = article(xml, id)?;
+            let (x, texte) = article(xml, id)?;
             if x.fin.is_none_or(|fin| fin >= depuis) {
-                restes.push((id, x));
+                restes.push((id, x, texte));
             }
         }
     }
-    restes.sort_by(|(i, x), (j, y)| (&x.texte, &x.num, *i).cmp(&(&y.texte, &y.num, *j)));
-    let (mut ranges_hors, mut perdus) = (0usize, 0usize);
-    for (_, x) in restes {
-        let place = plan.iter_mut().flat_map(|r| r.textes.iter_mut()).find(|t| t.id == x.texte);
-        match place {
+    restes.sort_by(|(i, x, t), (j, y, u)| (t, &x.num, *i).cmp(&(u, &y.num, *j)));
+    let mut ranges_hors = 0usize;
+    let mut sans_place: Vec<String> = Vec::new();
+    for (id, x, texte) in restes {
+        match plan.iter_mut().flat_map(|r| r.textes.iter_mut()).find(|t| t.id == texte) {
             Some(t) => {
-                t.contenu.push(ElementDuPlan::Article(x.id.clone()));
-                a.ranges.push(x);
+                t.contenu.push(ElementDuPlan::Article(x));
                 ranges_hors += 1;
             }
-            None => perdus += 1,
+            None => sans_place.push(format!("{} (du texte {})", id, texte)),
         }
+    }
+    if !sans_place.is_empty() {
+        return Err(refus!(
+            "{} : {} article(s) de la convention dont le texte n'est pas dans le conteneur, sans place dans le plan : {}",
+            ou,
+            sans_place.len(),
+            sans_place.join(", ")
+        ));
     }
     if ranges_hors > 0 {
         dire(&format!("  {} article(s) que le plan n'atteint pas, rangés à la fin de leur texte", ranges_hors));
     }
-    if perdus > 0 {
-        dire(&format!("  ! {} article(s) d'un texte que le plan ne porte pas : laissés de côté", perdus));
+    // Un texte ou une rubrique qui ne porte aucun article de la periode quitte le plan.
+    for r in &mut plan {
+        r.textes.retain(|t| !t.contenu.is_empty());
     }
-    // L'ordre des articles est celui du plan, lu de haut en bas.
-    let mut ordre: Vec<IdDila> = Vec::new();
-    fn parcourir(e: &[ElementDuPlan], ordre: &mut Vec<IdDila>) {
-        for x in e {
-            match x {
-                ElementDuPlan::Article(id) => ordre.push(id.clone()),
-                ElementDuPlan::Section(s) => parcourir(&s.contenu, ordre),
-            }
-        }
-    }
-    for t in plan.iter().flat_map(|r| r.textes.iter()) {
-        parcourir(&t.contenu, &mut ordre);
-    }
-    let mut par_id: HashMap<IdDila, ArticleDeLaConvention> = a.ranges.into_iter().map(|x| (x.id.clone(), x)).collect();
-    let articles: Vec<ArticleDeLaConvention> = ordre.iter().filter_map(|id| par_id.remove(id)).collect();
-    Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, depuis, plan, articles })
+    plan.retain(|r| !r.textes.is_empty());
+    Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, depuis, plan })
 }
 
 /// `fichier <dossier> <IDCC>` : lit la base, assemble le texte de la convention, et l'ecrit dans `<dossier>/<IDCC>.json` ;
@@ -767,7 +780,7 @@ pub fn fabriquer(dossier: &Path, idcc: &Idcc, manifeste: &crate::sources::Manife
     Ok(format!(
         "{} : {} articles ({} textes) en vigueur ou depuis le {}, {} octets.\n",
         chemin.display(),
-        texte.articles.len(),
+        texte.plan.iter().flat_map(|r| r.textes.iter()).map(|t| articles_portes(&t.contenu)).sum::<usize>(),
         texte.plan.iter().map(|r| r.textes.len()).sum::<usize>(),
         texte.depuis.jj_mm_aaaa(),
         ecrit.len() + 1

@@ -1,23 +1,26 @@
 //! LIRE SA CONVENTION COLLECTIVE (`convention`) : le texte que la compagnie garde dans son dossier
 //! (`droit::texte_de_convention`, `config/conventions/<IDCC>.json`), mis en page, sans Internet. Une lecture : elle repond
-//! toujours. Une convention absente du dossier, un article qu'elle ne porte pas, un passage introuvable se disent par une
-//! phrase ; le reste se montre. Le passage a surligner, c'est la route qui le trouve (`texte_de_convention::surligner`) :
-//! la page ne cherche rien, elle marque les endroits que la reponse nomme.
+//! toujours. Une convention absente du dossier, un fichier qui ne se lit pas, un article qu'elle ne porte pas, un passage
+//! introuvable se disent par une phrase ; le reste se montre. Le passage a surligner, c'est la route qui le trouve
+//! (`texte_de_convention::surligner`) : la page ne cherche rien, elle marque les endroits que la reponse nomme.
 //!
 //! Elle ne lit qu'un fichier et rend du texte : rien que le moteur du navigateur (la cible `wasm32-wasip1`) n'ait.
 
 use serde::Serialize;
 use socle::date::Jour;
-use socle::echec::{Classe, R};
+use socle::echec::R;
 use socle::forme::TexteDit;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Refus, Route, FORME};
-use crate::declaration::{charge, dit};
+use crate::catalogue::{Acte, Ecran, Fiche, Route, FORME};
+use crate::declaration::{charge, cle, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
 use droit::dila::IdDila;
 use droit::fiche::Idcc;
-use droit::texte_de_convention::{fichier_de, nombres, surligner,ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan};
+use droit::texte_de_convention::{
+    fichier_de, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
+    CONVENTIONS,
+};
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -25,11 +28,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
-    refus: &[
-        FORME,
-        Refus { classe: Classe::Disque, corriger: "le fichier de la convention que la phrase dit illisible" },
-    ],
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (le fichier illisible, l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
+    refus: &[FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
     phrase: 90,
@@ -37,16 +37,21 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     ecran: Ecran::Lecture,
 }];
 
-/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE (`moteur::interface`, la page `convention.html`) : la convention,
-/// l'article et le passage de la charge de la route, chacun sous sa cle. La meme dans la fenetre du poste et dans un
-/// navigateur ; la fenetre en refait la charge, que la route lit comme toute charge.
+/// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
+/// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge
+/// de la route (`adresse`), que la fenetre lit comme toute charge.
+pub const CHEMIN: &str = "/convention";
+
+/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article et le
+/// passage, chacun sous la cle de sa case dans la charge (`cle!`). La meme dans la fenetre du poste et dans un navigateur.
 pub fn adresse(idcc: &Idcc, article: Option<&IdDila>, passage: Option<&TexteDit>) -> String {
-    let mut a = format!("/convention?idcc={}", socle::html::pourcent(&idcc.to_string(), ""));
+    let parametre = |cle: &str, valeur: String| format!("{}={}", cle, socle::html::pourcent(&valeur, ""));
+    let mut a = format!("{}?{}", CHEMIN, parametre(cle!(ChargeDeLaConvention, idcc), idcc.to_string()));
     if let Some(x) = article {
-        a += &format!("&article={}", socle::html::pourcent(&x.to_string(), ""));
+        a += &format!("&{}", parametre(cle!(ChargeDeLaConvention, article), x.to_string()));
     }
     if let Some(p) = passage {
-        a += &format!("&passage={}", socle::html::pourcent(&p.to_string(), ""));
+        a += &format!("&{}", parametre(cle!(ChargeDeLaConvention, passage), p.to_string()));
     }
     a
 }
@@ -192,23 +197,69 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// Ce qu'un article s'appelle dans le plan : son numero, sinon son titre ; une version finie dit jusqu'a quand elle a
-/// valu.
-fn libelle(a: &ArticleDeLaConvention) -> String {
+/// UN ARTICLE A SA PLACE DANS LE PLAN : le texte et les sections qui le portent, du plus large au plus proche.
+struct ALaPlace<'t> {
+    texte: &'t TexteDuPlan,
+    sections: Vec<&'t SectionDuPlan>,
+    article: &'t ArticleDeLaConvention,
+}
+
+impl ALaPlace<'_> {
+    /// Ce qui le porte au plus pres : sa section, sinon son texte (`nom_du_texte`).
+    fn porte_par(&self) -> String {
+        match self.sections.last() {
+            Some(s) => s.titre.clone(),
+            None => nom_du_texte(self.texte),
+        }
+    }
+}
+
+/// Les articles du texte de la convention, chacun a sa place, dans l'ordre du plan lu de haut en bas : l'ordre des liens
+/// precedent et suivant.
+fn a_leur_place(t: &TexteDeLaConvention) -> Vec<ALaPlace<'_>> {
+    fn dans<'t>(texte: &'t TexteDuPlan, sections: &mut Vec<&'t SectionDuPlan>, contenu: &'t [ElementDuPlan], out: &mut Vec<ALaPlace<'t>>) {
+        for e in contenu {
+            match e {
+                ElementDuPlan::Article(article) => out.push(ALaPlace { texte, sections: sections.clone(), article }),
+                ElementDuPlan::Section(s) => {
+                    sections.push(s);
+                    dans(texte, sections, &s.contenu, out);
+                    sections.pop();
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for texte in t.plan.iter().flat_map(|r| r.textes.iter()) {
+        dans(texte, &mut Vec::new(), &texte.contenu, &mut out);
+    }
+    out
+}
+
+/// Le nom court d'un texte, tel que sa version le donne, sinon son titre entier.
+fn nom_du_texte(t: &TexteDuPlan) -> String {
+    match &t.titre_court {
+        Some(c) => c.clone(),
+        None => t.titre.clone(),
+    }
+}
+
+/// Ce qu'un article s'appelle dans le plan : son numero, sinon son titre, sinon ce qui le porte (`porte_par`) ; une
+/// version finie dit jusqu'a quand elle a valu.
+fn libelle(a: &ArticleDeLaConvention, porte_par: String) -> String {
     let nom = match (&a.num, &a.titre) {
-        (Some(_), _) | (None, None) => nom_court(a),
+        (Some(_), _) | (None, None) => nom_court(a, porte_par),
         (None, Some(t)) => t.clone(),
     };
     jusqu_a(a, nom)
 }
 
 /// Son nom court, celui de la phrase : son numero, sans son titre ; sans numero (les articles d'un avenant de salaires,
-/// un par annexe), la section qui le porte, telle que la DILA la nomme (« Annexe 4 »).
-fn nom_court(a: &ArticleDeLaConvention) -> String {
-    match (&a.num, a.chemin.last()) {
-        (Some(n), _) => format!("Article {}", n),
-        (None, Some(section)) => section.clone(),
-        (None, None) => "Article".to_string(),
+/// un par annexe), ce qui le porte, tel que la DILA le nomme (« Annexe 4 »).
+fn nom_court(a: &ArticleDeLaConvention, porte_par: String) -> String {
+    match &a.num {
+        Some(n) => format!("Article {}", n),
+        None => porte_par,
     }
 }
 
@@ -240,7 +291,7 @@ fn texte_dit(t: &TexteDuPlan) -> Option<String> {
 /// L'element du plan porte-t-il l'article `id` ?
 fn porte(e: &ElementDuPlan, id: &IdDila) -> bool {
     match e {
-        ElementDuPlan::Article(a) => a == id,
+        ElementDuPlan::Article(a) => &a.id == id,
         ElementDuPlan::Section(s) => s.contenu.iter().any(|x| porte(x, id)),
     }
 }
@@ -268,30 +319,24 @@ impl Montrer<'_> {
         }
     }
 
-    fn elements(&self, contenu: &[ElementDuPlan]) -> Vec<ElementMontre> {
-        let mut out = Vec::new();
-        for e in contenu {
-            match e {
-                ElementDuPlan::Section(s) => out.push(ElementMontre::Section(SectionMontree {
+    /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre.
+    fn elements(&self, contenu: &[ElementDuPlan], porte_par: &str) -> Vec<ElementMontre> {
+        contenu
+            .iter()
+            .map(|e| match e {
+                ElementDuPlan::Section(s) => ElementMontre::Section(SectionMontree {
                     titre: s.titre.clone(),
                     ouvert: self.autour(porte(e, self.ouvert)),
-                    contenu: self.elements(&s.contenu),
-                })),
-                ElementDuPlan::Article(id) => {
-                    // Un article du plan est dans le fichier (`releve-conventions fichier` les range ensemble) ; un fichier
-                    // qui ne le porte pas ne le montre pas.
-                    if let Some(a) = self.texte.articles.iter().find(|a| &a.id == id) {
-                        out.push(ElementMontre::Article(ArticleDuPlan {
-                            libelle: libelle(a),
-                            ouvert: if id == self.ouvert { Some(Ouvert::Ici) } else { None },
-                            charge: self.vers(id),
-                            adresse: self.adresse_de(id),
-                        }));
-                    }
-                }
-            }
-        }
-        out
+                    contenu: self.elements(&s.contenu, &s.titre),
+                }),
+                ElementDuPlan::Article(a) => ElementMontre::Article(ArticleDuPlan {
+                    libelle: libelle(a, porte_par.to_string()),
+                    ouvert: if &a.id == self.ouvert { Some(Ouvert::Ici) } else { None },
+                    charge: self.vers(&a.id),
+                    adresse: self.adresse_de(&a.id),
+                }),
+            })
+            .collect()
     }
 
     fn plan(&self) -> Vec<RubriqueMontree> {
@@ -307,7 +352,7 @@ impl Montrer<'_> {
                         titre: t.titre.clone(),
                         dit: texte_dit(t),
                         ouvert: self.autour(t.contenu.iter().any(|e| porte(e, self.ouvert))),
-                        contenu: self.elements(&t.contenu),
+                        contenu: self.elements(&t.contenu, &nom_du_texte(t)),
                     })
                     .collect(),
             })
@@ -317,15 +362,27 @@ impl Montrer<'_> {
 
 /// `convention` : la convention du dossier, l'article demande (le premier du plan sans lui), le passage surligne.
 fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
+    let sans_texte = |phrase: Phrase, phrases: Vec<Phrase>| Ok(LaConvention { phrase, phrases, convention: None });
     let chemin = fichier_de(&ctx.racine, &c.idcc)?;
     if !chemin.is_file() {
-        return Ok(LaConvention { phrase: socle::phrase!("La convention {} n'est pas dans le dossier de la compagnie.", c.idcc), phrases: Vec::new(), convention: None });
+        return sans_texte(socle::phrase!("La convention {} n'est pas dans le dossier de la compagnie.", c.idcc), Vec::new());
     }
-    let texte: TexteDeLaConvention = socle::forme::lire_fichier(&chemin, "Le texte de la convention ne se lit pas")?;
+    // UN FICHIER QUI NE SE LIT PAS se dit, comme un fichier absent : c'est une lecture, elle repond toujours. Il est a
+    // reposer ; ce qui ne se lit pas, et ou, suit la phrase.
+    let texte: TexteDeLaConvention = match socle::forme::lire_fichier(&chemin, "Le texte de la convention ne se lit pas") {
+        Ok(t) => t,
+        Err(e) => {
+            return sans_texte(
+                socle::phrase!("Le texte de la convention {} ne se lit pas : il est à reposer dans le dossier.", c.idcc),
+                vec![socle::phrase!("{}/{}.json : {}", CONVENTIONS, c.idcc, e.en_lignes())],
+            )
+        }
+    };
+    let places = a_leur_place(&texte);
     let mut phrases = Vec::new();
     let rang = match &c.article {
         None => 0,
-        Some(id) => match texte.articles.iter().position(|a| &a.id == id) {
+        Some(id) => match places.iter().position(|p| &p.article.id == id) {
             Some(i) => i,
             None => {
                 phrases.push(socle::phrase!("L'article {} n'est pas dans le texte de la convention : voici le premier.", id));
@@ -333,9 +390,10 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             }
         },
     };
-    let Some(a) = texte.articles.get(rang) else {
-        return Ok(LaConvention { phrase: socle::phrase!("Le texte de la convention {} ne porte aucun article.", c.idcc), phrases, convention: None });
+    let Some(ici) = places.get(rang) else {
+        return sans_texte(socle::phrase!("Le texte de la convention {} ne porte aucun article.", c.idcc), phrases);
     };
+    let a = ici.article;
     let surligne = match &c.passage {
         None => Vec::new(),
         Some(p) => {
@@ -348,20 +406,16 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     };
     let montrer = Montrer { texte: &texte, ouvert: &a.id };
     let voisin = |i: Option<usize>, mot: &str| {
-        i.and_then(|i| texte.articles.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.id), adresse: montrer.adresse_de(&v.id) })
+        i.and_then(|i| places.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.article.id), adresse: montrer.adresse_de(&v.article.id) })
     };
-    let du_texte = texte.plan.iter().flat_map(|r| r.textes.iter()).find(|t| t.id == a.texte);
-    let titre = match &a.titre {
-        Some(t) => format!("{} · {}", jusqu_a(a, nom_court(a)), t),
-        None => jusqu_a(a, nom_court(a)),
-    };
+    let nom = jusqu_a(a, nom_court(a, ici.porte_par()));
     let article = ArticleMontre {
-        texte: match du_texte {
-            Some(t) => t.titre.clone(),
-            None => a.texte.to_string(),
+        texte: ici.texte.titre.clone(),
+        titre: match &a.titre {
+            Some(t) => format!("{} · {}", nom, t),
+            None => nom.clone(),
         },
-        titre,
-        chemin: a.chemin.clone(),
+        chemin: ici.sections.iter().map(|s| s.titre.clone()).collect(),
         etat: etat_dit(a),
         blocs: a.blocs.clone(),
         nota: a.nota.clone(),
@@ -371,7 +425,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         precedent: voisin(rang.checked_sub(1), "← article précédent"),
         suivant: voisin(Some(rang + 1), "article suivant →"),
     };
-    let phrase = socle::phrase!("{} · convention {}.", jusqu_a(a, nom_court(a)), texte.idcc);
+    let phrase = socle::phrase!("{} · convention {}.", nom, texte.idcc);
     let source = socle::phrase!(
         "{} Articles en vigueur, et ceux qui l'ont été depuis le {} ; texte posé le {}.",
         texte.source,

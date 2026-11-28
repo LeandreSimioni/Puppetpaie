@@ -71,17 +71,15 @@ fn devant() {
 const CONVENTION: &str = "convention-";
 /// Le numero de la prochaine fenetre de la convention.
 static PROCHAINE_CONVENTION: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
-/// Le chemin de la page de la convention (`routes::convention::adresse`).
-const PAGE_DE_LA_CONVENTION: &str = "/convention";
 
 /// UNE PAGE QUE LA PAGE OUVRE DANS UN NOUVEL ONGLET (`target="_blank"`, `window.open`). La convention, servie par la
-/// fenetre (`PAGE_DE_LA_CONVENTION`, sur l'origine de la page) : une fenetre neuve du logiciel par lien (Leandre,
+/// fenetre (`routes::convention::CHEMIN`, sur l'origine de la page) : une fenetre neuve du logiciel par lien (Leandre,
 /// 28/11/2026 : « une par lien »), avec sa barre a elle, qu'on ferme ou garde a cote. Elle a le profil de la
 /// principale (`profil`) : le jeton passe en cookie lui sert. Elle se construit sur le fil de la fenetre, apres la
 /// demande : la demande, elle, ne s'ouvre pas. Toute autre page s'ouvre comme avant.
 fn a_cote(app: &tauri::AppHandle, origine: &Url, profil: &Path, demandee: Url) -> NewWindowResponse<tauri::Wry> {
     let de_la_page = demandee.scheme() == origine.scheme() && demandee.host_str() == origine.host_str() && demandee.port() == origine.port();
-    if !de_la_page || demandee.path() != PAGE_DE_LA_CONVENTION {
+    if !de_la_page || demandee.path() != routes::convention::CHEMIN {
         return NewWindowResponse::Allow;
     }
     let (a, profil) = (app.clone(), profil.to_path_buf());

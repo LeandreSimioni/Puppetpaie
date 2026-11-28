@@ -71,7 +71,7 @@ pub mod fiches;
 pub mod identite;
 mod metiers;
 mod convention_du_metier;
-mod convention;
+pub mod convention;
 pub mod bulletin;
 mod etablissements;
 mod atmp;

@@ -95,6 +95,8 @@ const CALE: &str = r#"<script>
 /// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete ; `maj` : ou en est la recherche que la
 ///   fenetre mene en fond (la version, elle, est la route `maj-etat`) ; `site` : ouvrir dans le navigateur du poste le site
 ///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse).
+/// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
+const JETON: &str = "jeton";
 const NOMS_ACCUEIL: &str = r#"["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site"]"#;
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
@@ -504,18 +506,6 @@ fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
         .replace("{{REPONSE}}", &json_dans_la_page(reponse)))
 }
 
-/// LA CHARGE QUE PORTE L'ADRESSE DE LA CONVENTION (`routes::convention::adresse`) : ses cles, telles qu'ecrites ; la
-/// route les lit comme toute charge, et refuse ce qui ne se lit pas.
-#[derive(Serialize)]
-struct ChargeDeLAdresse<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    idcc: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    article: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    passage: Option<&'a str>,
-}
-
 /// La page du logiciel, telle que la fenetre la recoit (publique pour `tests/interface_fichiers.rs`).
 pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret) -> R<String> {
     let brut = std::fs::read_to_string(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
@@ -745,7 +735,7 @@ impl Fenetre {
     }
 
     fn autorise(&self, r: &Requete) -> bool {
-        let fourni = r.param("jeton").map(String::from).or_else(|| r.entete("x-jeton").map(String::from)).or_else(|| r.cookie(&self.nom_du_cookie()));
+        let fourni = r.param(JETON).map(String::from).or_else(|| r.entete("x-jeton").map(String::from)).or_else(|| r.cookie(&self.nom_du_cookie()));
         let ok = fourni.is_some_and(|f| self.jeton.egal_a(&f));
         if ok {
             *tenu(&self.temoin) = Instant::now();
@@ -1115,7 +1105,7 @@ impl Fenetre {
                 if !self.autorise(&r) {
                     return Reponse::nouvelle(403, "text/plain; charset=utf-8", "jeton absent ou invalide");
                 }
-                if r.params.contains_key("jeton") && r.chemin == "/" {
+                if r.params.contains_key(JETON) && r.chemin == "/" {
                     // Le jeton passe en cookie, et l'adresse redevient propre.
                     return Reponse::nouvelle(303, "text/plain", Vec::new())
                         .avec("Location", "/")
@@ -1145,7 +1135,7 @@ impl Fenetre {
             }
             "/fictive/page" => self.piece_fictive(&r),
             "/apercu/bulletin" => self.apercu_bulletin(&r),
-            "/convention" => self.convention(&r),
+            routes::convention::CHEMIN => self.convention(&r),
             c if c.starts_with("/identite/") => self.identite(&r, c.trim_start_matches("/identite/")),
             c => match fichier_de_la_page(c) {
                 // UNE FEUILLE OU UN SCRIPT NOMME PAR SON EMPREINTE (`?v=`, `empreinte`) se garde : la page
@@ -1249,8 +1239,13 @@ impl Fenetre {
             return Reponse::nouvelle(403, "text/plain", Vec::new());
         }
         let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
-        let charge = ChargeDeLAdresse { idcc: r.param("idcc"), article: r.param("article"), passage: r.param("passage") };
-        let reponse = match Charge::de_forme(&charge) {
+        // CHAQUE PARAMETRE DE L'ADRESSE EST UNE CLE DE LA CHARGE, sa valeur le texte ecrit : la route la lit comme celle de
+        // `/api/convention`, strictement (une cle qu'elle ne connait pas, une valeur qui ne se lit pas la refusent), et
+        // la page dit le refus. Le jeton n'en est pas : il ouvre la porte (`autorise`), et ne va ni dans la charge ni dans
+        // un incident.
+        let mut cles = r.params.clone();
+        cles.remove(JETON);
+        let reponse = match Charge::de_forme(&cles) {
             Ok(c) => api::route(&racine, Route::Convention, &c),
             Err(e) => RouteReponse::de(Route::Convention, Err(e)),
         };

@@ -1,10 +1,17 @@
 //! LE TEXTE D'UNE CONVENTION COLLECTIVE, TEL QUE LA DILA LE LIVRE (la base KALI), que la compagnie garde dans son dossier
 //! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
 //! releve-conventions fichier`) ; la route `convention` le montre ; plus tard, puppetpaie.fr servira le meme fichier,
-//! tel quel. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections, leurs
-//! articles), puis chaque article et son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien d'autre
-//! (`BlocDuTexte`). Un mois ferme n'a plus besoin de la convention : le fichier ne porte que les articles en vigueur et ceux qui
-//! l'ont ete depuis `depuis` (douze mois avant sa fabrication).
+//! tel quel. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
+//! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
+//! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
+//! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. Un mois ferme n'a plus besoin de
+//! la convention : le fichier ne porte que les articles en vigueur et ceux qui l'ont ete depuis `depuis` (douze mois
+//! avant sa fabrication).
+//!
+//! LES NOMS DE SES PIECES portent « de convention » (`TableauDeConvention`, `CaseDeConvention`…) : la fabrique de PDF
+//! et les tableaux d'export ont les leurs. Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu` : celui-ci
+//! a des colonnes fixes et des cellules deja dites en un texte, quand le tableau recu a des cases qui couvrent plusieurs
+//! colonnes ou rangees, des alignements, du texte en gras ou en exposant, et parfois un tableau dans une case.
 
 use serde::{Deserialize, Serialize};
 use socle::date::Jour;
@@ -22,8 +29,8 @@ pub fn fichier_de(racine: &std::path::Path, idcc: &Idcc) -> socle::echec::R<std:
 }
 
 /// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la
-/// base KALI lues), le jour ou il a ete fabrique et celui depuis lequel il garde les articles, son plan et ses articles,
-/// dans l'ordre du plan.
+/// base KALI lues), le jour ou il a ete fabrique et celui depuis lequel il garde les articles, et son plan, qui porte ses
+/// articles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteDeLaConvention {
@@ -33,7 +40,6 @@ pub struct TexteDeLaConvention {
     pub fabrique_le: Jour,
     pub depuis: Jour,
     pub plan: Vec<RubriqueDuPlan>,
-    pub articles: Vec<ArticleDeLaConvention>,
 }
 
 /// UNE RUBRIQUE DU PLAN, telle que le conteneur KALI les range (« Texte de base », « Textes Attachés », « Textes
@@ -71,12 +77,12 @@ pub struct TexteDuPlan {
 }
 
 /// CE QUE PORTE UN TEXTE OU UNE SECTION, dans l'ordre de sa structure : une section (son titre et ce qu'elle porte), ou
-/// un article (son identifiant ; ce qu'il dit est dans `TexteDeLaConvention::articles`).
+/// un article.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ElementDuPlan {
     Section(SectionDuPlan),
-    Article(IdDila),
+    Article(ArticleDeLaConvention),
 }
 
 /// Une section d'un texte (un KALISCTA) : son titre et ce qu'elle porte.
@@ -89,8 +95,8 @@ pub struct SectionDuPlan {
 }
 
 /// UN ARTICLE (un KALIARTI, une version), tel que son XML le dit : son identifiant, son numero et son titre s'il en a,
-/// son etat, ses dates (aucune fin : la base n'en dit pas, elle ecrit 2999-01-01), le texte auquel il appartient, ses
-/// titres de sections (`chemin`), son contenu et sa note (`nota`) en blocs.
+/// son etat, ses dates (aucune fin : la base n'en dit pas, elle ecrit 2999-01-01), son contenu et sa note (`nota`) en
+/// blocs. Son texte et ses sections sont ce qui le porte dans le plan.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDeLaConvention {
@@ -105,8 +111,6 @@ pub struct ArticleDeLaConvention {
     pub debut: Option<Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fin: Option<Jour>,
-    pub texte: IdDila,
-    pub chemin: Vec<String>,
     pub blocs: Vec<BlocDuTexte>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub nota: Vec<BlocDuTexte>,
@@ -118,10 +122,10 @@ pub struct ArticleDeLaConvention {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BlocDuTexte {
-    Paragraphe(Alinea),
-    Texte(Alinea),
-    Tableau(Tableau),
-    Division(Division),
+    Paragraphe(AlineaDeConvention),
+    Texte(AlineaDeConvention),
+    Tableau(TableauDeConvention),
+    Division(DivisionDeConvention),
 }
 
 /// UN ALINEA : son alignement s'il en a un, et ses lignes (un saut de ligne, `<br/>`, en commence une), chacune ses
@@ -129,19 +133,19 @@ pub enum BlocDuTexte {
 /// n'en a ni en tete ni en queue.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Alinea {
+pub struct AlineaDeConvention {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alignement: Option<Alignement>,
-    pub lignes: Vec<Vec<Morceau>>,
+    pub alignement: Option<AlignementDeConvention>,
+    pub lignes: Vec<Vec<MorceauDeConvention>>,
 }
 
 /// UN MORCEAU DE TEXTE ET SES STYLES (gras, italique… : ceux des elements qui l'entourent), aucun s'il est droit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Morceau {
+pub struct MorceauDeConvention {
     pub texte: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub styles: Vec<StyleDuTexte>,
+    pub styles: Vec<StyleDeConvention>,
 }
 
 /// LE STYLE D'UN MORCEAU DE TEXTE, tel qu'un element du XML le pose : gras (`strong`, `b`), italique (`em`, `i`),
@@ -149,7 +153,7 @@ pub struct Morceau {
 /// petit (`font size="1"`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum StyleDuTexte {
+pub enum StyleDeConvention {
     Gras,
     Italique,
     Souligne,
@@ -161,7 +165,7 @@ pub enum StyleDuTexte {
 /// L'ALIGNEMENT D'UN ALINEA, D'UNE CASE, D'UNE RANGEE OU D'UNE DIVISION (`align`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Alignement {
+pub enum AlignementDeConvention {
     Gauche,
     Centre,
     Droite,
@@ -170,7 +174,7 @@ pub enum Alignement {
 /// L'ALIGNEMENT VERTICAL D'UNE CASE (`valign`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum AlignementVertical {
+pub enum AlignementVerticalDeConvention {
     Haut,
     Bas,
 }
@@ -178,15 +182,15 @@ pub enum AlignementVertical {
 /// UN TABLEAU : ses rangees d'en-tete (`<thead>`), aucune s'il n'en a pas, puis ses rangees.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Tableau {
+pub struct TableauDeConvention {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub entete: Vec<Rangee>,
-    pub rangees: Vec<Rangee>,
+    pub entete: Vec<RangeeDeConvention>,
+    pub rangees: Vec<RangeeDeConvention>,
 }
 
-impl Tableau {
+impl TableauDeConvention {
     /// Toutes ses rangees, celles de l'en-tete d'abord : l'ordre ou un endroit les compte (`EndroitDansLArticle`).
-    pub fn toutes(&self) -> impl Iterator<Item = &Rangee> {
+    pub fn toutes(&self) -> impl Iterator<Item = &RangeeDeConvention> {
         self.entete.iter().chain(self.rangees.iter())
     }
 }
@@ -194,25 +198,25 @@ impl Tableau {
 /// UNE RANGEE D'UN TABLEAU : son alignement s'il en a un, et ses cases.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Rangee {
+pub struct RangeeDeConvention {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alignement: Option<Alignement>,
-    pub cases: Vec<Case>,
+    pub alignement: Option<AlignementDeConvention>,
+    pub cases: Vec<CaseDeConvention>,
 }
 
 /// UNE CASE D'UN TABLEAU : une case d'en-tete (`<th>`) ou de donnee (`<td>`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Case {
-    Entete(ContenuDeCase),
-    Donnee(ContenuDeCase),
+pub enum CaseDeConvention {
+    Entete(ContenuDeCaseDeConvention),
+    Donnee(ContenuDeCaseDeConvention),
 }
 
-impl Case {
+impl CaseDeConvention {
     /// Ce qu'elle porte.
-    pub fn contenu(&self) -> &ContenuDeCase {
+    pub fn contenu(&self) -> &ContenuDeCaseDeConvention {
         match self {
-            Case::Entete(c) | Case::Donnee(c) => c,
+            CaseDeConvention::Entete(c) | CaseDeConvention::Donnee(c) => c,
         }
     }
 }
@@ -221,35 +225,35 @@ impl Case {
 /// `rowspan`, tels qu'ecrits), ses alignements, et ses blocs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ContenuDeCase {
+pub struct ContenuDeCaseDeConvention {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colonnes: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rangees: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alignement: Option<Alignement>,
+    pub alignement: Option<AlignementDeConvention>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alignement_vertical: Option<AlignementVertical>,
+    pub alignement_vertical: Option<AlignementVerticalDeConvention>,
     pub blocs: Vec<BlocDuTexte>,
 }
 
 /// UNE DIVISION (`<div>`) : son alignement s'il en a un, et ses blocs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Division {
+pub struct DivisionDeConvention {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alignement: Option<Alignement>,
+    pub alignement: Option<AlignementDeConvention>,
     pub blocs: Vec<BlocDuTexte>,
 }
 
-impl Alinea {
+impl AlineaDeConvention {
     /// Son texte a plat : ses lignes jointes d'un blanc.
     pub fn a_plat(&self) -> String {
         self.lignes.iter().map(|l| l.iter().map(|m| m.texte.as_str()).collect::<String>()).collect::<Vec<_>>().join(" ")
     }
 }
 
-impl Rangee {
+impl RangeeDeConvention {
     /// Son texte a plat : celui de ses cases, joint d'un blanc.
     pub fn a_plat(&self) -> String {
         self.cases.iter().map(|c| a_plat(&c.contenu().blocs)).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
@@ -261,7 +265,7 @@ impl BlocDuTexte {
     pub fn a_plat(&self) -> String {
         match self {
             BlocDuTexte::Paragraphe(a) | BlocDuTexte::Texte(a) => a.a_plat(),
-            BlocDuTexte::Tableau(t) => t.toutes().map(Rangee::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "),
+            BlocDuTexte::Tableau(t) => t.toutes().map(RangeeDeConvention::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "),
             BlocDuTexte::Division(d) => a_plat(&d.blocs),
         }
     }
@@ -276,9 +280,9 @@ pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
 
 /// UN ENDROIT DANS LE CONTENU D'UN ARTICLE : le chemin, rang par rang, du bloc, de la rangee ou de la case qu'il designe.
 /// Le premier rang est celui d'un bloc de l'article ; sous une division, celui d'un de ses blocs ; sous un tableau, celui
-/// d'une de ses rangees (`Tableau::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case ; sous une case, celui
-/// d'un de ses blocs (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme bloc ;
-/// `[2, 5, 1]`, sa deuxieme case.
+/// d'une de ses rangees (`TableauDeConvention::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case ; sous une
+/// case, celui d'un de ses blocs (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme
+/// bloc ; `[2, 5, 1]`, sa deuxieme case.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct EndroitDansLArticle(Vec<usize>);
@@ -292,14 +296,14 @@ fn compare(t: &str) -> String {
 /// Un bloc ou une rangee, la ou le passage se cherche.
 #[derive(Clone, Copy)]
 enum Noeud<'a> {
-    BlocDuTexte(&'a BlocDuTexte),
-    Rangee(&'a Rangee),
+    Bloc(&'a BlocDuTexte),
+    Rangee(&'a RangeeDeConvention),
 }
 
 impl<'a> Noeud<'a> {
     fn texte(self) -> String {
         compare(&match self {
-            Noeud::BlocDuTexte(b) => b.a_plat(),
+            Noeud::Bloc(b) => b.a_plat(),
             Noeud::Rangee(r) => r.a_plat(),
         })
     }
@@ -314,9 +318,9 @@ impl<'a> Noeud<'a> {
             (c, x)
         };
         match self {
-            Noeud::BlocDuTexte(BlocDuTexte::Paragraphe(_) | BlocDuTexte::Texte(_)) => Vec::new(),
-            Noeud::BlocDuTexte(BlocDuTexte::Division(d)) => vec![d.blocs.iter().enumerate().map(|(k, b)| sous(k, Noeud::BlocDuTexte(b))).collect()],
-            Noeud::BlocDuTexte(BlocDuTexte::Tableau(t)) => vec![t.toutes().enumerate().map(|(k, r)| sous(k, Noeud::Rangee(r))).collect()],
+            Noeud::Bloc(BlocDuTexte::Paragraphe(_) | BlocDuTexte::Texte(_)) => Vec::new(),
+            Noeud::Bloc(BlocDuTexte::Division(d)) => vec![d.blocs.iter().enumerate().map(|(k, b)| sous(k, Noeud::Bloc(b))).collect()],
+            Noeud::Bloc(BlocDuTexte::Tableau(t)) => vec![t.toutes().enumerate().map(|(k, r)| sous(k, Noeud::Rangee(r))).collect()],
             Noeud::Rangee(r) => {
                 let mut out = Vec::new();
                 for (ci, c) in r.cases.iter().enumerate() {
@@ -324,7 +328,7 @@ impl<'a> Noeud<'a> {
                         if let BlocDuTexte::Tableau(_) = b {
                             let mut p = chemin.to_vec();
                             p.extend([ci, bi]);
-                            out.push(vec![(p, Noeud::BlocDuTexte(b))]);
+                            out.push(vec![(p, Noeud::Bloc(b))]);
                         }
                     }
                 }
@@ -418,7 +422,7 @@ pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticl
     if p.is_empty() {
         return Vec::new();
     }
-    let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::BlocDuTexte(b))).collect();
+    let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::Bloc(b))).collect();
     let mut meilleur: Meilleur = None;
     chercher(&noeuds, &p, &mut meilleur);
     match meilleur {
