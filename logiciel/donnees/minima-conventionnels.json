@@ -268,6 +268,218 @@
        ]}
      ]}
     ]
+   },
+   {
+    "metiers": ["ART120", "COM010"],
+    "note": "L'artiste dramatique et le comédien sont un seul métier : l'annexe 2 les nomme ensemble (« Artiste dramatique, comédien/1er rôle »), la grille de fonctions ne connaît que l'« Artiste dramatique » (art. 6.3, KALIARTI000028157356). Au théâtre de l'annexe 1, les paliers comptent les représentations sur 3 mois ou 90 jours, que le mois ne dit pas : chaque colonne vaut tant que le mois ne l'exclut pas, et le plus bas des minimums vaut. Les montants sont ceux de l'avenant du 21/07/2025, un article par annexe (KALIARTI000053721752 à …757).",
+    "annexes": [
+     {"annexe": "1", "nom": "Rôle (artiste dramatique) ; Comédien(ne)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "théâtre, salle jusqu'à 200 places, jusqu'à 24 représentations sur 3 mois", "jusqu_a": 24, "montant": {"annexe": "1", "cachets": "theatre.role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Salles jusqu'à 200 places 119,42 101,20 87,03 2 024,00"}},
+        {"quoi": "théâtre, salle jusqu'à 200 places, de 25 à 48 représentations sur 3 mois", "jusqu_a": 48, "montant": {"annexe": "1", "cachets": "theatre.role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Salles jusqu'à 200 places 119,42 101,20 87,03 2 024,00"}},
+        {"quoi": "théâtre, salle jusqu'à 200 places, plus de 48 représentations sur 3 mois", "montant": {"annexe": "1", "cachets": "theatre.role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Salles jusqu'à 200 places 119,42 101,20 87,03 2 024,00"}},
+        {"quoi": "théâtre, salle jusqu'à 300 places, jusqu'à 24 représentations sur 3 mois", "jusqu_a": 24, "montant": 126.50, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Salles jusqu'à 300 places 126,50 107,27 95,13 2 210,21"}},
+        {"quoi": "théâtre, salle jusqu'à 300 places, de 25 à 48 représentations sur 3 mois", "jusqu_a": 48, "montant": 107.27, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Salles jusqu'à 300 places 126,50 107,27 95,13 2 210,21"}},
+        {"quoi": "théâtre, salle jusqu'à 300 places, plus de 48 représentations sur 3 mois", "montant": 95.13, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Salles jusqu'à 300 places 126,50 107,27 95,13 2 210,21"}},
+        {"quoi": "théâtre, salle de 301 à 600 places, jusqu'à 24 représentations sur 3 mois", "jusqu_a": 24, "montant": 141.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "De 301 à 600 places 141,68 120,43 106,26 2 477,38"}},
+        {"quoi": "théâtre, salle de 301 à 600 places, de 25 à 48 représentations sur 3 mois", "jusqu_a": 48, "montant": 120.43, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "De 301 à 600 places 141,68 120,43 106,26 2 477,38"}},
+        {"quoi": "théâtre, salle de 301 à 600 places, plus de 48 représentations sur 3 mois", "montant": 106.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "De 301 à 600 places 141,68 120,43 106,26 2 477,38"}},
+        {"quoi": "théâtre, salle de plus de 600 places, jusqu'à 24 représentations sur 3 mois", "jusqu_a": 24, "montant": 156.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Plus de 600 places 156,86 133,58 117,39 2 744,54"}},
+        {"quoi": "théâtre, salle de plus de 600 places, de 25 à 48 représentations sur 3 mois", "jusqu_a": 48, "montant": 133.58, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Plus de 600 places 156,86 133,58 117,39 2 744,54"}},
+        {"quoi": "théâtre, salle de plus de 600 places, plus de 48 représentations sur 3 mois", "montant": 117.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Plus de 600 places 156,86 133,58 117,39 2 744,54"}},
+        {"quoi": "théâtre musical, 1er rôle, 1 à 7 représentations", "jusqu_a": 7, "montant": 180.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste 180,02 166,31 131,15 2 992,46 3 147,45"}},
+        {"quoi": "théâtre musical, 1er rôle, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 166.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste 180,02 166,31 131,15 2 992,46 3 147,45"}},
+        {"quoi": "théâtre musical, 1er rôle, exploitation continue", "montant": 131.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste 180,02 166,31 131,15 2 992,46 3 147,45"}},
+        {"quoi": "théâtre musical, 2d rôle, 1 à 7 représentations", "jusqu_a": 7, "montant": 144.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 2d rôle 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, 2d rôle, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 128.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 2d rôle 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, 2d rôle, exploitation continue", "montant": 109.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 2d rôle 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, comédien(ne), 1 à 7 représentations", "jusqu_a": 7, "montant": 131.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 131,15 119,22 98,23 2 051,80 2 346,28"}},
+        {"quoi": "théâtre musical, comédien(ne), 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 119.22, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 131,15 119,22 98,23 2 051,80 2 346,28"}},
+        {"quoi": "théâtre musical, comédien(ne), exploitation continue", "montant": 98.23, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 131,15 119,22 98,23 2 051,80 2 346,28"}}
+       ],
+       "regles": [
+        {"dit": "Au théâtre, les paliers comptent les représentations sur 3 mois ou 90 jours au plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Rémunération au cachet (nombre de représentations sur une période maximum de 3 mois ou 90 jours calendaires)"}},
+        {"dit": "Au théâtre, ou au mois pour 24 représentations, dès un engagement de 2 mois : 2 024,00 € (200 places) à 2 744,54 € (plus de 600) ; chacune en plus, 1/24 du mensuel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Le salaire mensuel est applicable dès lors que l'engagement est prévu pour une période de 2 mois minimum ou 60 jours calendaires. Au-delà de 24 représentations par mois, chaque représentation supplémentaire donnera lieu à un cachet d'un montant de 1/24e de la rémunération mensuelle."}},
+        {"dit": "Théâtre musical, exploitation continue : au moins 7 fois le minimum par semaine, et 30 représentations (art. 1.6).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Garantie de 7 fois le minimum conventionnel par semaine et de 30 représentations minimum, sous réserve d'application : cf. article 1.6 de l'annexe 1."}},
+        {"dit": "Théâtre musical, ou au mois : 2 051,80 € (comédien) pour 24 représentations, contrat de plus d'un mois ; 2 346,28 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 131,15 119,22 98,23 2 051,80 2 346,28"}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
+       ],
+       "regles": [
+        {"dit": "Chaque service de répétition où l'artiste est convoqué et qu'il fait est rémunéré.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["ART040", "DAN010"],
+    "note": "L'artiste chorégraphique est le danseur : « Artiste chorégraphique (danseur/danseuse) » (grille de fonctions, art. 6.3, KALIARTI000028157356). Toutes les lignes qui nomment un danseur ou un artiste chorégraphique, soliste ou non : le rôle ne se lit pas, le plus bas vaut. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "annexes": [
+     {"annexe": "1", "nom": "Artiste chorégraphique", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "théâtre musical, 1er rôle, 1 à 7 représentations", "jusqu_a": 7, "montant": 180.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique 1er rôle 180,02 162,14 131,15"}},
+        {"quoi": "théâtre musical, 1er rôle, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 162.14, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique 1er rôle 180,02 162,14 131,15"}},
+        {"quoi": "théâtre musical, 1er rôle, exploitation continue", "montant": 131.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique 1er rôle 180,02 162,14 131,15"}},
+        {"quoi": "théâtre musical, 2d rôle, 1 à 7 représentations", "jusqu_a": 7, "montant": 168.10, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique 2d rôle 168,10 147,83 109,68 2 606,18 2 632,41"}},
+        {"quoi": "théâtre musical, 2d rôle, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 147.83, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique 2d rôle 168,10 147,83 109,68 2 606,18 2 632,41"}},
+        {"quoi": "théâtre musical, 2d rôle, exploitation continue", "montant": 109.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique 2d rôle 168,10 147,83 109,68 2 606,18 2 632,41"}},
+        {"quoi": "théâtre musical, d'ensemble, 1 à 7 représentations", "jusqu_a": 7, "montant": 144.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique d'ensemble 144,26 128,76 98,23 2 302,17 2 346,28"}},
+        {"quoi": "théâtre musical, d'ensemble, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 128.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique d'ensemble 144,26 128,76 98,23 2 302,17 2 346,28"}},
+        {"quoi": "théâtre musical, d'ensemble, exploitation continue", "montant": 98.23, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique d'ensemble 144,26 128,76 98,23 2 302,17 2 346,28"}}
+       ],
+       "regles": [
+        {"dit": "Exploitation continue : au moins 7 fois le minimum par semaine, et 30 représentations (art. 1.6).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Garantie de 7 fois le minimum conventionnel par semaine et de 30 représentations minimum, sous réserve d'application : cf. article 1.6 de l'annexe 1."}},
+        {"dit": "Ou au mois : 2 302,17 € (d'ensemble) pour 24 représentations, contrat de plus d'un mois ; 2 346,28 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste chorégraphique d'ensemble 144,26 128,76 98,23 2 302,17 2 346,28"}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
+       ],
+       "regles": [
+        {"dit": "Une répétition dure 3 h au plus pour un artiste chorégraphique, sauf répétition d'ensemble.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157523", "citation": "La durée maximale d'une répétition est fixée à 4 heures pour les artistes dramatiques et lyriques et, sauf répétitions d'ensemble, à 3 heures pour les artistes chorégraphiques."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["ART160"],
+    "note": "L'artiste lyrique, sous ce nom dans chaque annexe qui le nomme. Les artistes des chœurs sont une autre fonction (art. 6.3) : ils ne sont pas ici. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "annexes": [
+     {"annexe": "1", "nom": "Artiste lyrique", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "théâtre musical, 1er emploi, 1 à 7 représentations", "jusqu_a": 7, "montant": 180.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 1er emploi 180,02 166,31 131,15 2 920,93 3 147,45"}},
+        {"quoi": "théâtre musical, 1er emploi, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 166.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 1er emploi 180,02 166,31 131,15 2 920,93 3 147,45"}},
+        {"quoi": "théâtre musical, 1er emploi, exploitation continue", "montant": 131.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 1er emploi 180,02 166,31 131,15 2 920,93 3 147,45"}},
+        {"quoi": "théâtre musical, 2d emploi, 1 à 7 représentations", "jusqu_a": 7, "montant": 144.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, 2d emploi, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 128.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, 2d emploi, exploitation continue", "montant": 109.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}}
+       ],
+       "regles": [
+        {"dit": "Exploitation continue : au moins 7 fois le minimum par semaine, et 30 représentations (art. 1.6).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Garantie de 7 fois le minimum conventionnel par semaine et de 30 représentations minimum, sous réserve d'application : cf. article 1.6 de l'annexe 1."}},
+        {"dit": "Ou au mois : 2 302,17 € (2d emploi) pour 24 représentations, contrat de plus d'un mois ; 2 632,41 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
+       ],
+       "regles": [
+        {"dit": "Une répétition dure 4 h au plus pour un artiste lyrique.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157523", "citation": "La durée maximale d'une répétition est fixée à 4 heures pour les artistes dramatiques et lyriques"}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CHO020"],
+    "note": "Le choriste, sous ce nom (« Choriste », « Choristes de plateau ») : les artistes des chœurs et les chœurs d'orchestre sont une autre fonction de la grille (« Artiste des chœurs », « Choriste », art. 6.3, KALIARTI000028157356), que le catalogue n'a pas. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "annexes": [
+     {"annexe": "1", "nom": "Choristes de plateau", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "théâtre musical, 1 à 7 représentations", "jusqu_a": 7, "montant": 101.73, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Choristes de plateau 101,73 90,28 82,78 1 799,23 1 935,71"}},
+        {"quoi": "théâtre musical, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 90.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Choristes de plateau 101,73 90,28 82,78 1 799,23 1 935,71"}},
+        {"quoi": "théâtre musical, exploitation continue", "montant": 82.78, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Choristes de plateau 101,73 90,28 82,78 1 799,23 1 935,71"}}
+       ],
+       "regles": [
+        {"dit": "Exploitation continue : au moins 7 fois le minimum par semaine, et 30 représentations (art. 1.6).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Garantie de 7 fois le minimum conventionnel par semaine et de 30 représentations minimum, sous réserve d'application : cf. article 1.6 de l'annexe 1."}},
+        {"dit": "Ou au mois : 1 799,23 € pour 24 représentations, contrat de plus d'un mois ; 1 935,71 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Choristes de plateau 101,73 90,28 82,78 1 799,23 1 935,71"}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
+       ],
+       "regles": [
+        {"dit": "Chaque service de répétition où l'artiste est convoqué et qu'il fait est rémunéré.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CHA020"],
+    "note": "Le chanteur, partout où une ligne le nomme (« chanteur(euse) soliste », « Chanteur(euse) », « 2d emploi/chanteur »). L'« Artiste soliste » des salles de l'annexe 2, en création, ne dit pas qu'il chante : il n'est pas ici. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "annexes": [
+     {"annexe": "1", "nom": "1er(1re) chanteur(euse) soliste ; Artiste lyrique 2d emploi/chanteur", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "théâtre musical, 1er chanteur soliste, 1 à 7 représentations", "jusqu_a": 7, "montant": 180.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste 180,02 166,31 131,15 2 992,46 3 147,45"}},
+        {"quoi": "théâtre musical, 1er chanteur soliste, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 166.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste 180,02 166,31 131,15 2 992,46 3 147,45"}},
+        {"quoi": "théâtre musical, 1er chanteur soliste, exploitation continue", "montant": 131.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste 180,02 166,31 131,15 2 992,46 3 147,45"}},
+        {"quoi": "théâtre musical, 2d emploi/chanteur, 1 à 7 représentations", "jusqu_a": 7, "montant": 144.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, 2d emploi/chanteur, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 128.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}},
+        {"quoi": "théâtre musical, 2d emploi/chanteur, exploitation continue", "montant": 109.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}}
+       ],
+       "regles": [
+        {"dit": "Exploitation continue : au moins 7 fois le minimum par semaine, et 30 représentations (art. 1.6).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Garantie de 7 fois le minimum conventionnel par semaine et de 30 représentations minimum, sous réserve d'application : cf. article 1.6 de l'annexe 1."}},
+        {"dit": "Ou au mois : 2 302,17 € (2d emploi) pour 24 représentations, contrat de plus d'un mois ; 2 632,41 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste lyrique 2d emploi/chanteur 144,26 128,76 109,68 2 302,17 2 632,41"}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
+       ],
+       "regles": [
+        {"dit": "Chaque service de répétition où l'artiste est convoqué et qu'il fait est rémunéré.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["ACR010", "JON010"],
+    "note": "L'acrobate et le jongleur : la ligne du music-hall les nomme par leur numéro (« numéro visuel (jonglage, acrobaties…) », annexes 1 et 2), et le cirque par sa discipline (« acrobatie », « manipulation d'objets », art. 2.6, KALIARTI000028157300 ; annexe 5, art. 1.1). Les montants sont ceux de l'avenant du 21/07/2025.",
+    "annexes": [
+     {"annexe": "1", "nom": "Artiste de music-hall, illusionniste, numéro visuel (jonglage, acrobaties…)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "théâtre musical, 1 à 7 représentations", "jusqu_a": 7, "montant": 180.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste de music-hall, illusionniste, numéro visuel (jonglage, acrobaties…) 180,02 166,31 119,22 2 992,46 2 861,32"}},
+        {"quoi": "théâtre musical, 8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": 166.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste de music-hall, illusionniste, numéro visuel (jonglage, acrobaties…) 180,02 166,31 119,22 2 992,46 2 861,32"}},
+        {"quoi": "théâtre musical, exploitation continue", "montant": 119.22, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste de music-hall, illusionniste, numéro visuel (jonglage, acrobaties…) 180,02 166,31 119,22 2 992,46 2 861,32"}}
+       ],
+       "regles": [
+        {"dit": "Exploitation continue : au moins 7 fois le minimum par semaine, et 30 représentations (art. 1.6).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Garantie de 7 fois le minimum conventionnel par semaine et de 30 représentations minimum, sous réserve d'application : cf. article 1.6 de l'annexe 1."}},
+        {"dit": "Ou au mois : 2 992,46 € pour 24 représentations, contrat de plus d'un mois ; 2 861,32 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Artiste de music-hall, illusionniste, numéro visuel (jonglage, acrobaties…) 180,02 166,31 119,22 2 992,46 2 861,32"}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
+       ],
+       "regles": [
+        {"dit": "Chaque service de répétition où l'artiste est convoqué et qu'il fait est rémunéré.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CHE190"],
+    "note": "Seule l'annexe 1 nomme le chef d'orchestre dans une grille de salaires (« Chef d'orchestre », KALIARTI000053721752). Les montants sont ceux de l'avenant du 21/07/2025, repris de la grille de l'annexe (`annexes.1.cachets.chef_orchestre`).",
+    "annexes": [
+     {"annexe": "1", "nom": "Chef d'orchestre", "rubriques": [
+      {"rubrique": "cachet", "nom": "Rémunération au cachet",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "1 à 7 représentations", "jusqu_a": 7, "montant": {"annexe": "1", "cachets": "chef_orchestre"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Chef d'orchestre 262,29 214,59 184,79 3 695,86 3 815,09"}},
+        {"quoi": "8 à 16 représentations", "de": 8, "jusqu_a": 16, "montant": {"annexe": "1", "cachets": "chef_orchestre"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Chef d'orchestre 262,29 214,59 184,79 3 695,86 3 815,09"}},
+        {"quoi": "plus de 16 représentations", "de": 17, "montant": {"annexe": "1", "cachets": "chef_orchestre"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Chef d'orchestre 262,29 214,59 184,79 3 695,86 3 815,09"}}
+       ],
+       "regles": [
+        {"dit": "Ou au mois : 3 695,86 € pour 30 représentations (plus d'un mois), 3 815,09 € pour 151,67 h (plus de 3 mois).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Chef d'orchestre 262,29 214,59 184,79 3 695,86 3 815,09"}}
+       ]}
+     ]}
+    ]
    }
   ],
   "annexes": {
@@ -291,24 +503,7 @@
         "jusqu_a": null,
         "montant": 87.03
        }
-      ],
-      "autres_jauges": {
-       "<= 300 places": [
-        126.5,
-        107.27,
-        95.13
-       ],
-       "301 a 600 places": [
-        141.68,
-        120.43,
-        106.26
-       ],
-       "> 600 places": [
-        156.86,
-        133.58,
-        117.39
-       ]
-      }
+      ]
      },
      "chef_orchestre": {
       "libelle": "Chef d'orchestre",

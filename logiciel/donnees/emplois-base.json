@@ -11,10 +11,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.danseur_ballet"
-    },
     "1285": "dramatique",
     "2642": "choregraphique"
    },
@@ -50,10 +46,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.role_1_100"
-    },
     "1285": "dramatique",
     "3097": "acteur",
     "2642": "dramatique"
@@ -70,10 +62,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.role_1_100"
-    },
     "1285": "dramatique",
     "3097": "acteur",
     "2642": "dramatique"
@@ -108,10 +96,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "theatre.role",
-     "4": "dramatique.danseur_ballet"
-    },
     "1285": "dramatique",
     "2642": "choregraphique"
    },
@@ -395,10 +379,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "cirque",
-     "5": "cirque"
-    },
     "1285": "cirque"
    },
    "emploi": "ACROBATE",
@@ -413,10 +393,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "cirque",
-     "5": "cirque"
-    },
     "1285": "cirque"
    },
    "emploi": "ARTISTE DE CIRQUE",
@@ -461,10 +437,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "cirque",
-     "5": "cirque"
-    },
     "1285": "cirque"
    },
    "emploi": "CLOWN",
@@ -479,10 +451,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "cirque",
-     "5": "cirque"
-    },
     "1285": "cirque"
    },
    "emploi": "JONGLEUR",
@@ -1990,9 +1958,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "lyrique.second_role"
-    },
     "1285": "lyrique_soliste",
     "2642": "lyrique_soliste"
    },
@@ -2023,10 +1988,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "2": "chanteur.petites_salles",
-     "4": "variete.chanteur_soliste.petites_salles"
-    },
     "2642": "chanteur"
    },
    "emploi": "CHANTEUR",
@@ -2040,11 +2001,7 @@
    "famille": "Musique",
    "cadre_par_defaut": true,
    "statut_conventionnel": "04",
-   "minima": {
-    "3090": {
-     "1": "chef_orchestre"
-    }
-   },
+   "minima": {},
    "emploi": "CHEF D'ORCHESTRE",
    "annexe": 10
   },
@@ -2057,9 +2014,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "lyrique.choeurs"
-    },
     "1285": "choeur",
     "2642": "lyrique_choeur"
    },
