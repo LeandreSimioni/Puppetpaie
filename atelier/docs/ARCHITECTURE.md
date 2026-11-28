@@ -1487,7 +1487,6 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème absent | `droit::contexte::BaremeAbsent` | `droit/src/contexte.rs` |
 | ce que le logiciel ne livre pas pour calculer une paie (le barème de l'année, ou la couche de la convention de la compagnie, absente ou relevée sans être confirmée ; `Contexte::de_quoi_calculer` le rend à part, un refus partout ailleurs) | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
-| tarifs de la convention lus, avec le fichier du socle et la clé qui les portent | `droit::contexte::TarifsLus` | `droit/src/contexte.rs` |
 | emploi (un métier par son code ; sa fiche vient du catalogue ou de la nomenclature, `FicheDuMetier`, dont `FicheDuCatalogue` et `EmploiFt` sont les formes des fichiers ; les sept champs qu'il fait déclarer, `ChampsDuMetier` ; un métier d'un déroulant, `MetierDuDeroulant`, une réponse) | `Metier` | `droit/src/emplois.rs` |
 | emploi d'un engagement (ce qu'un engagement dit de l'emploi qu'il fait déclarer, chaque champ seulement quand il est dit : le métier de sa carte résolu sous ce que la carte écrit à la main, ou ce qu'un bulletin importé imprime, `PaieVersee.emploi_imprime` ; et le libellé lisible de son métier, que l'engagement résout ; le reste vient de la fiche, `emploi_de` ; écrit à plat, ses sept champs) | `EmploiEngagement` | `droit/src/emplois.rs` |
 | emploi écrit (les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case": "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit`) | `EmploiEcrit` | `droit/src/emplois.rs` |
@@ -1521,7 +1520,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |
 | période des paliers d'une grille de cachets (le mois, trois mois) | `PeriodeDesPaliers` | `droit/src/minima.rs` |
 | jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire (`autres_jauges`) | `JaugeDeLaGrille` | `droit/src/minima.rs` |
-| ce que la convention fixe au métier (le nom qu'elle lui donne, la tête de la bulle d'une ligne de paie, route `convention-du-metier`) et, pour une rubrique de paie, chaque montant et ce qu'il paie (`MontantFixe`), et le texte qui les fixe : l'article de la source de la valeur lue qui cite chaque montant (`droit::source::Fondement::qui_cite`) ; ce que la table des minima en relève, métier par métier, est sa forme, une variante par rubrique qui a son lecteur : `droit::minima::MetierDansLaConvention`, `CeQueFixeLaConvention` | `CeQueFixeAuMetier`, `CeQueFixe` | `engagement/src/minima.rs` |
+| ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier de représentations dans le mois et ses règles sans montant, chacun avec son passage) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
+| ce que la convention de la compagnie relève pour un métier à un jour, et l'annexe de sa fiche Entreprise (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
 | texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte chacun de ses articles en vigueur et de ceux qui l'ont été dans les douze mois avant sa fabrication, à sa place : un lien du plan vers un article absent, un article hors du plan ne s'écrivent pas | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
@@ -2614,22 +2614,27 @@ datée, vérifiable**.
   (`poste_depuis`) partout où un minimum en dépend (la grille administrative
   de la 3090, les conditions `anciennete` des grilles) ; sans la case, le
   calcul refuse en la nommant, jamais « aucune ancienneté ».
-  **Ce que la convention fixe au métier** (la bulle d'une ligne de paie, un « i » au bout de la ligne) : `metiers` d'une
-  convention de cette table nomme, par le code du métier, le nom que la convention lui donne et chaque rubrique pour
-  laquelle un texte déposé fixe un montant, avec ce qu'il faut pour la lire et rien de plus (l'annexe d'un cachet ou
-  d'une répétition, ce que paie le montant d'une répétition, d'un repas, d'une nuitée). Ni les montants ni leur texte ne
-  s'y écrivent : ils se lisent où le calcul les lit (la grille du métier dans l'annexe, la répétition de l'annexe, le
-  tarif de la convention, lu sans composer le barème : `engagement::minima::ce_que_fixe_la_convention`), au premier jour
-  du mois de la carte, et le texte affiché est l'article de la source de cette valeur qui cite chaque montant (un test
-  des sources le tient, `chaque_montant_de_la_bulle_est_dans_la_citation_de_sa_source`). La lecture dit ce qu'elle sait :
-  une rubrique dont la valeur ne se lit pas pour la compagnie ce jour-là ne se dit pas, et rien d'autre ne tombe.
-  **Un seul chemin** : pour un métier que `metiers` relève, l'avertissement de minimum lit la même grille que la bulle,
-  dans l'annexe que la table nomme, sans regarder l'annexe de la fiche Entreprise ; une rubrique que la table ne relève
-  pas ne s'avertit pas. La répétition se compare au jour (`droit::minima::Par::Jour`) : le cachet de répétition de
-  l'annexe vaut pour 1 ou 2 services dans la journée, et la journée la moins payée de la ligne (ses services au taux de
-  la ligne) s'y compare quand la ligne le dit (`engagement::minima::journee_la_moins_payee`) ; un musicien n'en a pas.
-  Ajouter un métier, c'est ajouter son entrée (et la `source` de sa grille si elle n'en a pas) ; une rubrique sans
-  lecteur (autre que cachet, répétition, repas, nuitée) ne se lit pas dans la table.
+  **Ce que la convention fixe au métier** (l'aide d'une ligne de paie, un « i » au bout de la ligne ; Léandre,
+  28/11/2026) : `metiers` d'une convention de cette table relève, pour un métier (ses codes du catalogue), **chaque
+  annexe dont le texte le nomme**, sous le nom qu'elle lui donne, et dans chacune chaque rubrique qu'elle prévoit pour
+  lui, sous le nom qu'elle lui donne (« Cachet par représentation », « Cachet de base des journées de répétition ») et
+  payée par la rubrique du catalogue qui lui correspond, ses minimums (ce que chacun paie, son palier de représentations
+  dans le mois, son montant) et ses règles sans montant ; **chacun porte son passage** : l'article de l'entrepôt KALI et
+  le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
+  `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
+  `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
+  lui donne pas. Les paliers comptent **les représentations du salarié dans le mois, toutes ses cartes comprises**
+  (`engagement::minima::representations_du_salarie`, les cachets des rubriques de `droit::catalogue::REPRESENTATIONS` ;
+  le cachet de répétition n'en est pas une). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
+  l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce à quoi il correspond,
+  puis « voir plus », qui déplie sur place chaque minimum et chaque règle, chacun avec l'adresse de la convention à son
+  passage ; l'annexe de la fiche Entreprise vient seule, les autres se déplient (sans annexe dite, toutes). La forme ne
+  contraint pas : sous le minimum, l'avertissement le dit, rien ne se refuse. **Un seul chemin** : pour un métier
+  relevé, l'avertissement de minimum ne lit que ce relevé, le même minimum que l'aide
+  (`droit::minima::RubriqueDeLAnnexe::minimum_pour`), dans l'annexe de la compagnie ou, sans elle, le plus bas des
+  annexes qui le nomment ; une rubrique que la convention ne prévoit pas pour lui ne s'avertit pas (le SMIC reste). Une
+  carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
+  `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,
   éditeur, URL, description, version et d'où on la lit, date de relevé,
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le

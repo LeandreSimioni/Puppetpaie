@@ -53,9 +53,12 @@ par ligne), ni l'ordre des articles ni le plan. Le fichier qu'une compagnie gard
 `moteur-atelier releve-conventions fichier <dossier> <IDCC>` relit l'archive globale et les livraisons parues depuis, et
 écrit `<dossier>/<IDCC>.json` (`atelier/sources/atelier/src/releve/texte_kali.rs`).
 
-**Où le moteur s'en sert** : nulle part encore directement. Une règle n'entre dans le code que par une transcription
-citée (`kali-<IDCC>-…` dans le dossier au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent
-que la 1285 et la 3090 (ticket #437 du privé).
+**Où le moteur s'en sert** : les sources qui le citent article par article (`…/articles.jsonl.gz#<IDCC>`, avec le
+KALIARTI) : ce que `minima-conventionnels.json` relève pour un métier de la 3090 (`metiers` : le marionnettiste et le
+musicien, chaque minimum et chaque règle avec son passage, celui que la route `convention` surligne), et quelques
+valeurs des grilles. Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
+au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent que la 1285 et la 3090 (ticket #437
+du privé).
 
 ## Empreintes
 

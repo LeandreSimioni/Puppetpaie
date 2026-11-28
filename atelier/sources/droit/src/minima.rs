@@ -75,41 +75,116 @@ forme_notee! {
         pub artistes: Option<Artistes3097>,
         pub complement: Option<Complement3097>,
         pub permanents_mensuel: Option<Permanents3097>,
-        /// CE QUE LA CONVENTION FIXE POUR CHAQUE METIER QU'ELLE NOMME, rubrique par rubrique (la bulle d'une ligne de
-        /// paie, `engagement::minima::ce_que_fixe_la_convention`) : un metier absent n'a rien de releve. Ni les montants
-        /// ni leur source ne s'y ecrivent : ils se lisent la ou le calcul les lit (la grille du metier, la repetition de
-        /// l'annexe, le tarif du bareme), chacun avec la source de sa valeur, un seul chemin.
-        pub metiers: Option<BTreeMap<crate::emplois::CodeEmploi, MetierDansLaConvention>>,
+        /// CE QUE LA CONVENTION FIXE A CHAQUE METIER QU'ELLE RELEVE, annexe par annexe et rubrique par rubrique, chaque
+        /// montant et chaque regle avec son passage : l'aide d'une ligne de paie le dit
+        /// (`engagement::minima::ce_que_fixe_la_convention`), et l'avertissement de minimum d'un metier releve le lit, lui
+        /// seul (`engagement::minima::avertissements`). Un metier absent n'a rien de releve.
+        pub metiers: Option<Vec<MetierDansLaConvention>>,
     }
 }
 
-/// UN METIER TEL QUE LA CONVENTION LE NOMME (`metiers` d'une convention) : le nom qu'elle lui donne, et chaque rubrique
-/// de paie pour laquelle un texte depose fixe un montant.
+/// UN METIER TEL QUE LA CONVENTION LE NOMME (`metiers` d'une convention) : les codes du catalogue qui le designent (le
+/// musicien en a deux), et chaque annexe dont le texte le nomme, quel que soit le nom qu'elle lui donne, avec ce qu'elle
+/// fixe. Une annexe qui ne le nomme pas n'y est pas : rien ne rattache un metier a une ligne que le texte ne lui donne pas.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MetierDansLaConvention {
-    /// Le nom que la convention donne au metier (« Artiste marionnettiste »).
-    pub nom: String,
-    pub rubriques: Vec<CeQueFixeLaConvention>,
+    pub metiers: Vec<crate::emplois::CodeEmploi>,
+    pub annexes: Vec<MetierDansLAnnexe>,
     pub note: Option<String>,
 }
 
-/// UNE RUBRIQUE DE PAIE POUR LAQUELLE LA CONVENTION FIXE UN MONTANT AU METIER, et ce qu'il faut pour le lire, rien de
-/// plus : chaque rubrique a son lecteur (`engagement::minima::ce_que_fixe_la_convention`), et une rubrique qui n'en a pas
-/// ne se lit pas dans la table. Le montant et le texte qui le fixe viennent de la valeur que le calcul lit.
+/// CE QU'UNE ANNEXE FIXE A UN METIER : le nom qu'elle lui donne, et chaque rubrique de paie qu'elle prevoit pour lui.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(tag = "rubrique", rename_all = "lowercase", deny_unknown_fields)]
-pub enum CeQueFixeLaConvention {
-    /// La grille de cachets du metier : celle de sa ligne dans l'annexe `annexe` de la 3090 (`minima.3090` du metier),
-    /// ou celle de sa ligne d'une convention sans annexes (sans `annexe`). Ses paliers disent ce que paie chaque montant.
-    Cachet { annexe: Option<crate::fiche::AnnexeConvention> },
-    /// Le cachet de repetition de l'annexe `annexe` de la 3090, ou le service de repetition d'une convention sans annexes
-    /// (celui de la ligne du metier quand elle en a un propre) ; `condition` : ce qu'il paie, en peu de mots.
-    Repetition { annexe: Option<crate::fiche::AnnexeConvention>, condition: String },
-    /// Le tarif du repas que la convention fixe (le bareme, `tarifs_conventionnels`) ; `condition` : ce qu'il paie.
-    Repas { condition: String },
-    /// Le tarif de la nuitee que la convention fixe (le bareme, `tarifs_conventionnels`) ; `condition` : ce qu'il paie.
-    Nuitee { condition: String },
+#[serde(deny_unknown_fields)]
+pub struct MetierDansLAnnexe {
+    pub annexe: crate::fiche::AnnexeConvention,
+    /// Le nom que l'annexe donne au metier (« Artiste marionnettiste », « Musicien(ne) »).
+    pub nom: String,
+    pub rubriques: Vec<RubriqueDeLAnnexe>,
+}
+
+/// UNE RUBRIQUE DE PAIE QU'UNE ANNEXE PREVOIT POUR UN METIER : la rubrique du catalogue qui la paie (`rubriques-base.json`),
+/// le nom que l'annexe lui donne, ses minimums (chacun ce qu'il paie et son palier) et ses regles sans montant, chacun
+/// avec le passage du texte qui le dit (`source` : l'article de l'entrepot KALI, et le passage recopie).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriqueDeLAnnexe {
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    /// Le nom que l'annexe donne a ce qu'elle paie (« Cachet par représentation »).
+    pub nom: String,
+    pub minima: Vec<MinimumDeLAnnexe>,
+    pub regles: Vec<RegleDeLAnnexe>,
+}
+
+/// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier des
+/// representations du salarie dans le mois ou il vaut (`de`, `jusqu_a` ; absents : sans borne), et son montant.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MinimumDeLAnnexe {
+    pub quoi: String,
+    pub de: Option<Cachets>,
+    pub jusqu_a: Option<Cachets>,
+    pub montant: MontantUnitaire,
+    pub source: crate::source::Fondement,
+}
+
+/// UNE REGLE SANS MONTANT, ou avec des montants qu'aucune ligne ne compare (un salaire mensuel, une majoration), telle que
+/// l'annexe la dit, en peu de mots (`dit`), et le passage qui la dit.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegleDeLAnnexe {
+    pub dit: String,
+    pub source: crate::source::Fondement,
+}
+
+impl Convention {
+    /// Ce que la convention releve pour le metier `code` (`metiers`), ou rien.
+    pub fn metier_releve(&self, code: &crate::emplois::CodeEmploi) -> Option<&MetierDansLaConvention> {
+        self.metiers.iter().flatten().find(|m| m.metiers.contains(code))
+    }
+}
+
+impl MetierDansLaConvention {
+    /// Les annexes ou le metier se lit pour une compagnie de l'annexe `annexe` : la sienne seule quand elle la dit (aucune
+    /// quand son annexe ne nomme pas le metier), toutes celles qui le nomment quand elle ne la dit pas.
+    pub fn annexes_de(&self, annexe: Option<crate::fiche::AnnexeConvention>) -> impl Iterator<Item = &MetierDansLAnnexe> {
+        self.annexes.iter().filter(move |a| annexe.is_none_or(|x| x == a.annexe))
+    }
+
+    /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), une fois chacune, dans
+    /// l'ordre du releve.
+    pub fn rubriques_de(&self, annexe: Option<crate::fiche::AnnexeConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
+        let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
+        for r in self.annexes_de(annexe).flat_map(|a| &a.rubriques) {
+            if !codes.contains(&r.rubrique) {
+                codes.push(r.rubrique.clone());
+            }
+        }
+        codes
+    }
+}
+
+impl MetierDansLAnnexe {
+    /// Ce que l'annexe prevoit pour la rubrique `code`, ou rien.
+    pub fn rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> Option<&RubriqueDeLAnnexe> {
+        self.rubriques.iter().find(|r| r.rubrique == *code)
+    }
+}
+
+impl MinimumDeLAnnexe {
+    /// Le minimum vaut-il pour `n` representations du salarie dans le mois ?
+    pub fn vaut_pour(&self, n: Cachets) -> bool {
+        self.de.is_none_or(|d| n >= d) && self.jusqu_a.is_none_or(|j| n <= j)
+    }
+}
+
+impl RubriqueDeLAnnexe {
+    /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour `n` representations du salarie dans le mois (toute inconnue tire vers
+    /// le bas : la salle, la formation, la duree de l'engagement), ou rien quand aucun ne vaut pour elles.
+    pub fn minimum_pour(&self, n: Cachets) -> Option<&MinimumDeLAnnexe> {
+        self.minima.iter().filter(|m| m.vaut_pour(n)).min_by(|a, b| a.montant.cmp(&b.montant))
+    }
 }
 
 socle::noms_fermes! {
@@ -774,16 +849,14 @@ impl ParLaGrille {
     }
 }
 
-/// Ce qu'un minimum compare : le prix d'une heure, d'un cachet, d'un service, d'une unite de grille (la journee,
-/// la semaine, le mois), ou ce que paie un jour de repetition, ses services ensemble (le cachet de repetition de la 3090,
-/// « pour un ou deux services de répétitions de quatre heures dans la même journée »).
+/// Ce qu'un minimum compare : le prix d'une heure, d'un cachet, d'un service, ou d'une unite de grille ou de rubrique
+/// (la journee, la semaine, le mois, un repas).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Par {
     Heure,
     Cachet,
     Service,
     Unite,
-    Jour,
 }
 
 /// Le minimum conventionnel d'une ligne de paie, tel que les avertissements le lisent : le montant, la grille d'ou il

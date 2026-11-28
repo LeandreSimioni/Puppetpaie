@@ -1331,24 +1331,14 @@ pub(crate) fn a_finir(phrase: impl Into<String>) -> Echec {
 /// bareme, liste datee : l'avenant qui le fixe et sa date d'effet y sont cites), lu sans composer le bareme
 /// (`Contexte::tarifs_conventionnels`). `None` : la convention n'en fixe pas, ou pas encore a ce jour, ou le logiciel n'a
 /// pas le bareme de l'annee ; le taux se saisit.
+/// Ce que la compagnie a pose et qui empeche de les lire (`Contexte::tarifs_conventionnels`) se refuse.
 pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Option<MontantUnitaire>> {
-    Ok(tarif_et_ses_tarifs(ctx, code, jour)??.map(|(m, _)| m))
-}
-
-/// Le meme tarif, et les tarifs de la convention qui le portent (leur `source` le cite) : la seule lecture des tarifs
-/// d'une rubrique (`Contexte::tarifs_conventionnels`, sans composer le bareme). `Ok(Err)` : ce que la compagnie a pose
-/// empeche de les lire ; le calcul le refuse (`tarif_conventionnel`), la bulle le dit.
-pub(crate) fn tarif_et_ses_tarifs(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, droit::contexte::TarifsLus)>, Echec>> {
     if *code != REPAS && *code != NUITEE {
-        return Ok(Ok(None));
+        return Ok(None);
     }
-    let lus = match ctx.tarifs_conventionnels(jour)? {
-        Ok(Some(lus)) => lus,
-        Ok(None) => return Ok(Ok(None)),
-        Err(e) => return Ok(Err(e)),
-    };
-    let tarif = if *code == REPAS { lus.tarifs.repas } else { lus.tarifs.nuitee };
-    Ok(Ok(tarif.and_then(|n| n.0).map(|m| (m, lus))))
+    let Some(tarifs) = ctx.tarifs_conventionnels(jour)?? else { return Ok(None) };
+    let tarif = if *code == REPAS { tarifs.repas } else { tarifs.nuitee };
+    Ok(tarif.and_then(|n| n.0))
 }
 
 /// Les lignes d'un engagement au cachet dont la rubrique a un tarif de la convention (`tarif_conventionnel`) et qui ne
@@ -2150,8 +2140,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
         p.avertissements.extend(payes);
         p.engagement.suspensions = suspensions;
     }
-    // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus.
+    // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
+    // representations du salarie dans le mois, toutes ses cartes comprises.
     for p in paies.iter_mut() {
+        p.ecrire().representations_du_mois = crate::minima::representations_du_salarie(data, &p.salarie.id);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);

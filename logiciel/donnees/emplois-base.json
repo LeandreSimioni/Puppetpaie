@@ -149,9 +149,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "4": "marionnettiste"
-    },
     "1285": "dramatique"
    },
    "emploi": "MARIONNETTISTE",
@@ -2011,11 +2008,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "musicien",
-     "2": "musicien.petites_salles",
-     "4": "musicien.petites_salles"
-    },
     "1285": "musicien_autres",
     "2642": "musicien"
    },
@@ -2083,11 +2075,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "3090": {
-     "1": "musicien",
-     "2": "musicien.petites_salles",
-     "4": "musicien.petites_salles"
-    },
     "1285": "musicien_autres",
     "2642": "musicien"
    },

@@ -564,6 +564,10 @@ pub struct Contenu {
     /// Le plafond d'un salarie a temps partiel (`plafond_temps_partiel`), tel que le calcul l'a applique : ce que la DSN
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
+    /// LES REPRESENTATIONS DU SALARIE DANS LE MOIS, celles que comptent les paliers des minima
+    /// (`minima::representations_du_salarie`) : posees par `charger_donnees`, qui lit toutes ses cartes du mois ; avant,
+    /// celles de cette seule paie.
+    pub representations_du_mois: socle::grandeurs::Cachets,
 }
 
 impl Paie {
@@ -573,7 +577,9 @@ impl Paie {
         base_csg: Montant, plafond: Montant, plafond_urssaf: Montant, part_abattue_csg: Montant, smic: MontantUnitaire, heures: Heures,
         plafond_temps_partiel: PlafondTempsPartiel,
     ) -> Paie {
+        let representations_du_mois = crate::minima::representations(&engagement.lignes);
         Paie(Contenu {
+            representations_du_mois,
             engagement, salarie, spectacle, brut, base_csg, plafond, plafond_urssaf, part_abattue_csg, smic, heures,
             lignes: Vec::new(), total_pat: Montant::ZERO, total_sal: Montant::ZERO, net_a_payer: Montant::ZERO, net_social: Montant::ZERO,
             net_imposable: Montant::ZERO, cout_employeur: Montant::ZERO, numero_bulletin: None,

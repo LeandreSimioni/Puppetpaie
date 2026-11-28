@@ -5,7 +5,8 @@
 //! prime d'anciennete, la convention et l'annexe de la compagnie et le metier de la carte
 //! (`droit::clauses::prime_anciennete_possible`, les conditions de `droit::clauses::prime_anciennete`). Ce que la carte
 //! ne dit pas encore ne retire rien. La rubrique d'une ligne neuve est la premiere de salaire de ces rubriques, sur une
-//! carte au mois son premier frais, dans l'ordre du catalogue.
+//! carte au mois son premier frais, dans leur ordre : celles que la convention prevoit pour le metier en tete
+//! (`minima::rubriques_prevues`), puis les autres, dans l'ordre du catalogue.
 
 use droit::catalogue::{catalogue, Rubrique};
 use droit::clauses;
@@ -16,8 +17,8 @@ use socle::echec::R;
 
 use crate::saisie::Carte;
 
-/// Ce que la carte d'un engagement propose : les codes de ses rubriques, dans l'ordre du catalogue, et celle d'une ligne
-/// neuve.
+/// Ce que la carte d'un engagement propose : les codes de ses rubriques, celles que la convention prevoit pour le metier
+/// en tete, et celle d'une ligne neuve.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Proposees {
     pub rubriques: Vec<droit::catalogue::CodeDeRubrique>,
@@ -39,7 +40,17 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
             && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s))
             && (prime || r.code != clauses::RUBRIQUE_PRIME_ANCIENNETE)
     };
-    let siennes: Vec<&Rubrique> = cat.iter().filter(prend).collect();
+    let mut siennes: Vec<&Rubrique> = cat.iter().filter(prend).collect();
+    // Celles que la convention prevoit pour le metier viennent en tete, dans l'ordre de son releve ; les autres suivent,
+    // toutes possibles.
+    let prevues = match metier.map(droit::emplois::metier).transpose()?.flatten() {
+        Some(m) => crate::minima::rubriques_prevues(ctx, &m.code, *jour)?,
+        None => Vec::new(),
+    };
+    siennes.sort_by_key(|r| match prevues.iter().position(|c| *c == r.code) {
+        Some(i) => i,
+        None => prevues.len(),
+    });
     let par_defaut = match mensuelle {
         Some(true) => siennes.first(),
         _ => siennes.iter().find(|r| r.nature == droit::catalogue::NatureDeRubrique::Salaire),

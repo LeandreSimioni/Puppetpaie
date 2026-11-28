@@ -751,14 +751,23 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
   });
 }
 
-/** LA BULLE D'UNE LIGNE : ce que la route dit de sa rubrique (`tete`, `montants` : chacun sa `condition` et son
- *  `montant`, `texte`), telle qu'elle le rend. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
+/** L'AIDE D'UNE ANNEXE, telle que la route la rend : ses deux lignes (`tete`, `dit`), et, quand elle en a, « voir
+ *  plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail`, chacune avec son lien vers la convention
+ *  (`lire` : son libellé et son adresse, ouverte à côté). */
+function aideDeLAnnexe(a) {
+  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)} <a href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
+  return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}</div>${a.voir_plus
+    ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}</ul></details>`
+    : `<div>${echapper(a.dit)}</div>`}</div>`;
+}
+
+/** LA BULLE D'UNE LIGNE : ce que la route dit de sa rubrique (`tete`, ses `annexes`, et les `autres`, à déplier sous
+ *  leur `libelle`), telle qu'elle le rend. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
 function bulleDeLaLigne(b, ouverte) {
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     <div><b>${echapper(b.tete)}</b></div>
-    <table>${b.montants.map((m) => `<tr><td>${echapper(m.condition)}</td><td class="montant">${echapper(euros(m.montant))}</td></tr>`).join("")}</table>
-    <span class="bulle-texte">${echapper(b.texte)}</span>
-    ${b.ne_se_lit_pas.map((p) => `<span class="discret">${echapper(p)}</span>`).join("")}
+    ${b.annexes.map(aideDeLAnnexe).join("")}
+    ${b.autres ? `<details class="bulle-autres"><summary>${echapper(b.autres.libelle)}</summary>${b.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}
   </div>`;
 }
 

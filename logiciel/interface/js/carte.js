@@ -127,10 +127,10 @@ function caseDeLaCarte(div, d, choix) {
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
 
-/** Ce que la route `convention-du-metier` a rendu, par mois et par métier, sous le code de chaque rubrique : elle ne
- *  s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il s'oublie quand un mois
- *  se lit (pas quand il se repeint après une écriture) et au retour sur Engagements (`oublierLesBulles`) : la convention ou
- *  l'annexe ont pu changer. */
+/** Ce que la route `convention-du-metier` a rendu, par mois, par métier et par salarié, sous le code de chaque
+ *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
+ *  s'oublie quand un mois se lit, au retour sur Engagements et après chaque écriture d'une carte (`oublierLesBulles`) :
+ *  la convention, l'annexe ou les représentations du salarié dans le mois ont pu changer. */
 const CONVENTION_DU_METIER = new Map();
 
 /** Oublie ce que la route a rendu : la carte qui se redessine la redemande. */
@@ -153,20 +153,21 @@ function joursOuverts(div) {
   return div._parJour || (div._parJour = new Set());
 }
 
-/** CE QUE LA CONVENTION FIXE AU MÉTIER DE LA CARTE, sous le code de chaque rubrique (`rubriques` de la route), chacune
- *  avec la tête de sa bulle (la `phrase` de la route : le nom que la convention donne au métier), le nom du « i »
- *  (`etiquette`) et ce qui ne se lit pas (`ne_se_lit_pas`), tels que la route les rend. Avant sa réponse, rien :
- *  elle redessine la carte quand elle arrive avec quelque chose à dire (pas sous les doigts). */
+/** L'AIDE DE CHAQUE LIGNE DE LA CARTE, sous le code de sa rubrique (`rubriques` de la route), chacune avec la tête de
+ *  sa bulle (la `phrase` de la route : la convention et les représentations du salarié dans le mois) et le nom du « i »
+ *  (`etiquette`), tels que la route les rend. Avant sa réponse, rien : elle redessine la carte quand elle arrive avec
+ *  quelque chose à dire (pas sous les doigts). */
 function bullesDeLaCarte(div) {
   const metier = metierDeLaCarte(div);
   if (!metier) return {};
   const mois = MOIS_AFFICHE;
-  const cle = `${mois} ${metier}`;
+  const salarie = salarieDuBloc(div);
+  const cle = `${mois} ${metier} ${salarie || ""}`;
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, metier }).then((r) => {
+  api("convention-du-metier", { mois, metier, salarie }).then((r) => {
     CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique,
-      { ...x, tete: r.phrase, etiquette: r.etiquette, ne_se_lit_pas: r.ne_se_lit_pas }])));
+      { ...x, tete: r.phrase, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
   }, (e) => {
     CONVENTION_DU_METIER.set(cle, {});
@@ -339,6 +340,8 @@ async function changer(div, changements) {
     return;
   }
   div.dataset.engagement = JSON.stringify(r.engagement);
+  // Les représentations du salarié dans le mois ont pu changer : son aide se redemande.
+  oublierLesBulles();
   div._proposee = null;
   div._carte = r.brouillon;
   div._aCompleter = r.a_completer;

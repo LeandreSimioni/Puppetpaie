@@ -198,8 +198,8 @@ impl Fondement {
     /// « 135,54 », « 2 094,16 ») : la premiere source dont la citation le porte entier, aux espaces insecables pres (ni
     /// « 8,70 » dans « 98,70 », ni « 98,7 » dans « 98,70 », ni « 234,00 » dans « 1 234,00 » : une espace, ordinaire ou
     /// insecable, precedee d'un groupe d'un a trois chiffres qui n'est pas la fin d'un autre montant, separe des milliers).
-    /// Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux montants. Ce qui tient un montant affiche
-    /// au texte qu'on affiche avec lui (`engagement::minima::ce_que_fixe_la_convention`).
+    /// Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux montants. Ce qui tient chaque minimum que
+    /// l'aide d'une ligne de paie montre au passage qu'elle surligne (`metiers` de `minima-conventionnels.json`).
     pub fn qui_cite(&self, ecrit: &str) -> Option<&Source> {
         let ecrit = ecrit.replace(['\u{a0}', '\u{202f}'], " ");
         self.sources().into_iter().find(|s| {
