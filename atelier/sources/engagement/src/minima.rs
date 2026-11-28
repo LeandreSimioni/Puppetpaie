@@ -56,14 +56,18 @@ fn cachets_de<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>, voulue
         .sum()
 }
 
-/// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` (`droit::minima::CompteDuMois`) : ses representations et ses
-/// journees de repetition, sur toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du
-/// 21/07/2025), que l'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
-pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> droit::minima::CompteDuMois {
-    let lignes = || vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie)).flat_map(|c| c.lignes());
+/// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` (`droit::minima::CompteDuMois`), pour une carte du spectacle
+/// `spectacle` : ses representations, sur toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090,
+/// avenant du 21/07/2025), et ses journees de repetition, sur celles du meme spectacle seules. La repetition est « une
+/// séance de travail pendant laquelle les artistes musiciens participent à la mise au point d'un spectacle en vue de sa
+/// représentation » (annexe 1, art. 2.13, KALIARTI000028157555 ; annexe 2, KALIARTI000028157630) : ses journees, que
+/// comptent les abattements, sont celles d'un spectacle ; le texte ne dit pas sur quelle duree, et le mois en compte le
+/// moins, donc le plus petit abattement. L'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
+pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie, spectacle: Option<&droit::contexte::IdSpectacle>) -> droit::minima::CompteDuMois {
+    let cartes = || vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
     droit::minima::CompteDuMois {
-        representations: cachets_de(lignes(), cachet),
-        repetitions: cachets_de(lignes(), |c| *c == droit::catalogue::CACHET_REPETITION),
+        representations: cachets_de(cartes().flat_map(|c| c.lignes()), cachet),
+        repetitions: cachets_de(cartes().filter(|c| c.spectacle.as_ref() == spectacle).flat_map(|c| c.lignes()), |c| *c == droit::catalogue::CACHET_REPETITION),
     }
 }
 fn repetition(c: &CodeDeRubrique) -> bool {
@@ -172,7 +176,8 @@ struct Cx<'a> {
     /// Les representations du salarie dans le mois, toutes ses cartes comprises (`compte_du_salarie`) : ce qu'un palier
     /// de grille compte.
     nb_cachets: Cachets,
-    /// Ses representations et ses journees de repetition du mois : ce que comptent les paliers d'un minimum releve.
+    /// Ses representations du mois et ses journees de repetition du spectacle de la paie dans le mois : ce que comptent
+    /// les paliers d'un minimum releve.
     compte: droit::minima::CompteDuMois,
     /// Le mois de la paie : le jour du tarif d'une ligne sans dates (`crate::jour_du_tarif`).
     mois: socle::mois::Mois,

@@ -33,7 +33,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier, rubrique par rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010"}"#,
-    rend: "phrase : la convention, et les représentations et les journées de répétition du salarié dans le mois ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », dit : ce que paie ce minimum, voir_plus, detail : chaque minimum et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
+    rend: "phrase : la convention, et les représentations du salarié dans le mois et ses journées de répétition du spectacle de la carte ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », dit : ce que paie ce minimum, voir_plus, detail : chaque minimum et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
@@ -41,7 +41,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     ],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
-    phrase: 90,
+    phrase: 100,
     ecran: Ecran::Lecture,
 }];
 
@@ -54,7 +54,7 @@ charge! {
         mois: Mois = legendes::MOIS,
         metier: TexteDit = dit("Métier", "le code du métier (MAR010…)"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations et ses journées de répétition du mois font le palier"),
-        spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; une émission de télévision change la convention du contrat"),
+        spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; ses journées de répétition du mois font le palier d'un cachet de répétition, et une émission de télévision change la convention du contrat"),
         modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
     }
 }
@@ -149,7 +149,7 @@ fn compte_dit(n: Cachets, un: &str, plusieurs: &str, aucune: &str) -> String {
 fn ce_que_compte(compte: &CompteDuMois, rubrique: &CodeDeRubrique) -> String {
     let n = compte.pour(rubrique);
     if *rubrique == droit::catalogue::CACHET_REPETITION {
-        compte_dit(n, "journée de répétition", "journées de répétition", "aucune journée de répétition")
+        compte_dit(n, "journée de répétition du spectacle", "journées de répétition du spectacle", "aucune journée de répétition du spectacle")
     } else {
         compte_dit(n, "représentation", "représentations", "aucune représentation")
     }
@@ -222,7 +222,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     let Some(f) = ce_que_fixe_la_convention(ctx, &code, c.mois, contrat)? else { return Ok(rien()) };
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
-            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)), None),
+            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s, c.spectacle.as_ref())), None),
             Err(e) => (None, Some(e.phrase)),
         },
         // Une carte sans salarie : personne dont compter les representations.

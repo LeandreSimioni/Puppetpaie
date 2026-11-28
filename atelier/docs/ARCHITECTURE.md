@@ -2636,9 +2636,10 @@ datée, vérifiable**.
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. Les paliers comptent **les représentations du salarié dans le mois, toutes ses cartes comprises**
   (`engagement::minima::compte_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET` ;
-  le cachet de répétition n'en est pas une) ; ceux d'un cachet de répétition, ses journées de répétition du mois (les
-  cachets de `droit::catalogue::CACHET_REPETITION`), que suivent les abattements du musicien de l'annexe 1 (art. 2.13 :
-  une reprise porte son `abattement`) : `droit::minima::CompteDuMois`. Sans compte (une carte sans salarié, un mois qui
+  le cachet de répétition n'en est pas une) ; ceux d'un cachet de répétition, ses journées de répétition du mois sur les
+  cartes du même spectacle (les cachets de `droit::catalogue::CACHET_REPETITION` ; la répétition est la « mise au point
+  d'un spectacle », annexe 1, art. 2.13 : le texte ne dit pas la durée, le mois en compte le moins), que suivent les
+  abattements du musicien des annexes 1 (art. 2.13) et 2 (une reprise porte son `abattement`) : `droit::minima::CompteDuMois`. Sans compte (une carte sans salarié, un mois qui
   ne se lit pas), l'aide dit le plus bas de tous les paliers. La convention est celle du contrat, la même pour l'aide et
   l'avertissement (`engagement::minima::convention_du_contrat`). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
   l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce à quoi il correspond,

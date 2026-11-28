@@ -170,10 +170,11 @@ pub struct RepetitionReprise {
     pub abattement: Option<socle::grandeurs::Taux>,
 }
 
-/// CE QUE COMPTENT LES PALIERS D'UN MINIMUM RELEVE (`MinimumDeLAnnexe::de`, `jusqu_a`), pour un salarie dans le mois,
-/// toutes ses cartes comprises : ses representations, les cachets de sa rubrique `cachet` (« Nombre de représentations
-/// par mois », avenant du 21/07/2025), et ses journees de repetition, les cachets de sa rubrique `cachet_repetition`
-/// (« un cachet journalier indivisible », annexe 4, art. 2.2.1), que comptent les abattements de l'annexe 1, art. 2.13.
+/// CE QUE COMPTENT LES PALIERS D'UN MINIMUM RELEVE (`MinimumDeLAnnexe::de`, `jusqu_a`), pour un salarie dans le mois :
+/// ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet` (« Nombre de représentations
+/// par mois », avenant du 21/07/2025), et ses journees de repetition, celles des cartes du meme spectacle, les cachets
+/// de sa rubrique `cachet_repetition` (« un cachet journalier indivisible », annexe 4, art. 2.2.1), que comptent les
+/// abattements des annexes 1 (art. 2.13) et 2 (`engagement::minima::compte_du_salarie`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
