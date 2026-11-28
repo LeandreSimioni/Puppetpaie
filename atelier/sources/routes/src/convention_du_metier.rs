@@ -216,14 +216,27 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
 fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), manque: None, etiquette: None, rubriques: Vec::new() };
     let Some(code) = CodeEmploi::du_texte(&c.metier)? else { return Ok(rien()) };
-    let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-    let spectacle = c.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-    let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
-    let Some(f) = ce_que_fixe_la_convention(ctx, &code, c.mois, contrat)? else { return Ok(rien()) };
+    // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
+    // erreur technique (un refus qui porte sa classe) remonte.
+    let dit_ce_qui_manque = |e: socle::echec::Echec| match e.classe {
+        None => Ok(e.phrase),
+        Some(_) => Err(e),
+    };
+    let lu = (|| {
+        let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
+        let spectacle = c.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
+        let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
+        ce_que_fixe_la_convention(ctx, &code, c.mois, contrat)
+    })();
+    let f = match lu {
+        Ok(Some(f)) => f,
+        Ok(None) => return Ok(rien()),
+        Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
+    };
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
             Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s, c.spectacle.as_ref())), None),
-            Err(e) => (None, Some(e.phrase)),
+            Err(e) => (None, Some(dit_ce_qui_manque(e)?)),
         },
         // Une carte sans salarie : personne dont compter les representations.
         None => (None, None),

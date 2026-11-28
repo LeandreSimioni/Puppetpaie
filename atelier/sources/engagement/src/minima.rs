@@ -62,12 +62,13 @@ fn cachets_de<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>, voulue
 /// séance de travail pendant laquelle les artistes musiciens participent à la mise au point d'un spectacle en vue de sa
 /// représentation » (annexe 1, art. 2.13, KALIARTI000028157555 ; annexe 2, KALIARTI000028157630) : ses journees, que
 /// comptent les abattements, sont celles d'un spectacle ; le texte ne dit pas sur quelle duree, et le mois en compte le
-/// moins, donc le plus petit abattement. L'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
+/// moins, donc le plus petit abattement. Une carte sans spectacle n'a de journees d'aucun spectacle : aucun abattement.
+/// L'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
 pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie, spectacle: Option<&droit::contexte::IdSpectacle>) -> droit::minima::CompteDuMois {
     let cartes = || vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
     droit::minima::CompteDuMois {
         representations: cachets_de(cartes().flat_map(|c| c.lignes()), cachet),
-        repetitions: cachets_de(cartes().filter(|c| c.spectacle.as_ref() == spectacle).flat_map(|c| c.lignes()), |c| *c == droit::catalogue::CACHET_REPETITION),
+        repetitions: cachets_de(cartes().filter(|c| spectacle.is_some() && c.spectacle.as_ref() == spectacle).flat_map(|c| c.lignes()), |c| *c == droit::catalogue::CACHET_REPETITION),
     }
 }
 fn repetition(c: &CodeDeRubrique) -> bool {

@@ -1547,7 +1547,8 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
         let mut aides: Vec<String> = Vec::new();
         if let (Some(t), Some(idcc)) = (taux, ent.idcc.dite()) {
-            if tarif_conventionnel(ctx, &lim.rubrique, &jour_du_tarif(&dates, mois))? == Some(t) {
+            // Une aide ne refuse pas le calcul : un barème illisible la tait (`tarif_lu`, comme `minimum_de_la_rubrique`).
+            if matches!(tarif_lu(ctx, &lim.rubrique, &jour_du_tarif(&dates, mois))?, Ok(Some(lu)) if lu == t) {
                 aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
             }
         }
