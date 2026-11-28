@@ -446,6 +446,29 @@ pub struct NatureDecrite<F> {
     pub nature: NatureDeContrat,
     pub cases: Vec<CaseDecrite<F>>,
     pub motifs_recours: Vec<MotifDecrit<F>>,
+    /// Le titre du repli « Avancé » d'une carte de cette nature avant qu'une paie dise ses cases : ses cases de toujours
+    /// sous « Avancé » (`titre_de_l_avance`).
+    pub avance: Option<String>,
+}
+
+/// LE TITRE DU REPLI « AVANCÉ » D'UNE CARTE, ce qu'il cache : les libelles de ses cases `cases` qui y sont, joints
+/// (« Période d'essai, clauses particulières, payé le ») ; un libelle qui suit le premier perd sa capitale, sauf un sigle
+/// (« PCS-ESE »). Les lignes de paie ont leur rangee et n'y sont pas. `None` : rien n'y est.
+pub fn titre_de_l_avance(cases: impl IntoIterator<Item = (Champ, PlaceDeLaCase)>) -> Option<String> {
+    let mut dits: Vec<String> = Vec::new();
+    for (c, place) in cases {
+        if place != PlaceDeLaCase::Avance || c == Champ::Lignes {
+            continue;
+        }
+        let l = libelle(c);
+        let mut lettres = l.chars();
+        let dit = match (lettres.next(), lettres.next()) {
+            (Some(a), Some(b)) if !dits.is_empty() && a.is_uppercase() && b.is_lowercase() => a.to_lowercase().chain(l.chars().skip(1)).collect(),
+            _ => l.to_string(),
+        };
+        dits.push(dit);
+    }
+    (!dits.is_empty()).then(|| dits.join(", "))
 }
 
 /// Une case d'une nature : sa cle sur la carte, son libelle, ce qu'elle est, sa forme (ce que l'ecran en saisit : une
@@ -555,7 +578,8 @@ impl CarteValide {
                     },
                 })
                 .collect();
-            out.push(NatureDecrite { nature: n, cases: decrire(n), motifs_recours });
+            let avance = titre_de_l_avance(CarteValide::cases_de(n).iter().zip(CarteValide::ouvertures_de(n)).filter(|(_, (_, o, _))| *o == TOUJOURS).map(|((c, _), (_, _, p))| (*c, *p)));
+            out.push(NatureDecrite { nature: n, cases: decrire(n), motifs_recours, avance });
         }
         Ok(out)
     }
@@ -1226,7 +1250,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Lignes => "Lignes de paie",
         Champ::CongesPris => "Congés pris",
         Champ::Primes => "Primes",
-        Champ::DatePaiement => "Payé le",
+        Champ::DatePaiement => "Date de paiement",
         Champ::Jours => "Jours travaillés",
         Champ::HeuresSupplementaires => "Heures supplémentaires",
         Champ::HeuresSupplementairesA50 => "Dont à 50 %",

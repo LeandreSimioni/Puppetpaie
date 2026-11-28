@@ -103,6 +103,8 @@ formes! {
         droit::fiche::Nir,
         droit::fiche::CodePcsEse,
         droit::fiche::Courriel,
+        droit::fiche::Idcc,
+        droit::dila::IdDila,
         // Le nom d'une case d'une fiche : ses libelles sont dans la table des fiches, et propres a chacune.
         droit::fiche::CaseDeFiche,
         droit::emplois::CodeEmploi,
@@ -123,6 +125,7 @@ formes! {
         socle::date::Duree<socle::date::EnJours>,
         droit::natures::NumeroDOrdre,
         engagement::numeros::NumeroDAvenant,
+        engagement::ligne::RangDeLigne,
     ],
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
     Forme::OuiNon => [bool],

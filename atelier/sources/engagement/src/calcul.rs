@@ -564,6 +564,10 @@ pub struct Contenu {
     /// Le plafond d'un salarie a temps partiel (`plafond_temps_partiel`), tel que le calcul l'a applique : ce que la DSN
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
+    /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations et ses journees de repetition, que comptent les paliers
+    /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
+    /// avant.
+    pub compte_du_mois: Option<droit::minima::CompteDuMois>,
 }
 
 impl Paie {
@@ -574,6 +578,7 @@ impl Paie {
         plafond_temps_partiel: PlafondTempsPartiel,
     ) -> Paie {
         Paie(Contenu {
+            compte_du_mois: None,
             engagement, salarie, spectacle, brut, base_csg, plafond, plafond_urssaf, part_abattue_csg, smic, heures,
             lignes: Vec::new(), total_pat: Montant::ZERO, total_sal: Montant::ZERO, net_a_payer: Montant::ZERO, net_social: Montant::ZERO,
             net_imposable: Montant::ZERO, cout_employeur: Montant::ZERO, numero_bulletin: None,
@@ -663,78 +668,20 @@ impl Paie {
         self.lignes.iter().find(|l| l.est(id))
     }
 
-    /// Ce que la paie paye, en une ligne, la plus courte qu'une personne reconnaisse (`en_bref`).
+    /// CE QUE LA PAIE DECLARE, en une ligne, au plus simple (Léandre, 28/11/2026 : « Les détails, ils sont écrits
+    /// au-dessus ») : tous ses cachets, de représentation comme de répétition, puis ses heures, ceux que la DSN déclare en
+    /// activité (`Engagement::cachets`, `Engagement::heures` : `crate::cachets_et_heures`) : « 3 cachets + 6 h ». Un repas,
+    /// une nuitée ne se déclarent pas en activité ; un salaire mensuel s'y dit par ses heures, une absence en retire. Rien :
+    /// la paie ne déclare ni cachet ni heure.
     pub fn paye_en_bref(&self) -> String {
-        en_bref(&self.remuneration)
+        let e = &self.engagement;
+        let cachets = (!e.cachets.est_nul()).then(|| match e.cachets == socle::grandeurs::Cachets::UN {
+            true => "1 cachet".to_string(),
+            false => format!("{} cachets", socle::texte::virgule(e.cachets)),
+        });
+        let heures = e.heures.filter(|h| !h.est_nul()).map(socle::texte::heures);
+        cachets.into_iter().chain(heures).collect::<Vec<_>>().join(" + ")
     }
-}
-
-/// Des lignes de remuneration en une ligne, la plus courte qu'une personne reconnaisse : « 4 cachets, 8 repas,
-/// 4 nuitées », « 28 h de travail », « salaire mensuel de base, 119 h d'absence maladie, maintien de salaire,
-/// indemnités journalières (22 jours) ». Le detail ligne a ligne est celui du bulletin (`LigneBrut::designation`).
-/// - Les lignes d'une meme rubrique s'additionnent.
-/// - La part d'un repas ou d'une nuitee au-dela de sa limite (`REPAS_AU_DELA`, `NUITEE_AU_DELA`) est celle d'une ligne deja comptee.
-/// - Deux rubriques qui ne different que par leur precision entre parentheses, sur la meme mesure, se disent une fois :
-///   les indemnites journalieres deduites puis versees.
-/// - Ce qui rend, juste apres elle, ce qu'une deduction a retire (la meme mesure) se dit sans la repeter : le maintien
-///   de salaire d'une absence, l'indemnite des conges pris.
-pub fn en_bref(lignes: &[LigneBrut]) -> String {
-    let mut groupes: Vec<LigneBrut> = Vec::new();
-    for l in lignes.iter().filter(|l| l.code != crate::NUITEE_AU_DELA && l.code != crate::REPAS_AU_DELA) {
-        // Deux quantites d'une meme rubrique sont de la meme grandeur ; deux grandeurs ne s'ajouteraient pas, et se diraient
-        // a part.
-        match groupes.iter_mut().find(|g| g.code == l.code && g.precision == l.precision).and_then(|g| g.paiement.plus(l.paiement).map(|p| (g, p))) {
-            Some((g, p)) => {
-                g.paiement = p;
-                g.montant += l.montant;
-                // Les heures que la designation dit (« 3 services de répétition (11 h) ») sont celles du groupe entier.
-                g.heures_annexes += l.heures_annexes;
-                // Une ligne du groupe qui ne les dit pas : le groupe ne les dit pas non plus (une part ne vaut pas le tout).
-                g.heures_faites = g.heures_faites.zip(l.heures_faites).map(|(a, b)| a + b);
-            }
-            None => groupes.push(l.clone()),
-        }
-    }
-    let base = |l: &LigneBrut| l.libelle.split_once(" (").map(|(b, _)| b.to_string());
-    let meme_mesure = |a: &LigneBrut, b: &LigneBrut| a.unite == b.unite && a.paiement.quantite_ou_base() == b.paiement.quantite_ou_base();
-    let mut dits = Vec::new();
-    let mut i = 0;
-    while i < groupes.len() {
-        let g = &groupes[i];
-        let jumelle = groupes.get(i + 1).filter(|s| meme_mesure(g, s) && base(g).is_some() && base(g) == base(s));
-        if let (Some(_), Some(commune)) = (jumelle, base(g)) {
-            let mut une = g.clone();
-            une.libelle = commune;
-            une.precision = None;
-            dits.push(bref(&une));
-            i += 2;
-            continue;
-        }
-        let rend = i > 0 && groupes[i - 1].montant < Montant::ZERO && g.montant >= Montant::ZERO && meme_mesure(&groupes[i - 1], g);
-        dits.push(if rend { g.libelle.to_lowercase() } else { bref(g) });
-        i += 1;
-    }
-    dits.join(", ")
-}
-
-/// Une ligne (deja additionnee) dite en bref : un forfait qui se compte dit son nombre (« 8 repas »), des heures de
-/// travail se disent en heures (« 28 h de travail ») ; le reste comme au bulletin.
-fn bref(l: &LigneBrut) -> String {
-    let Some(q) = l.paiement.quantite().map(QuantiteDeLigne::au_centieme) else { return l.designation().to_lowercase() };
-    let (tete, reste) = match l.libelle.split_once(' ') {
-        Some((t, r)) => (t, r),
-        None => (l.libelle.as_str(), ""),
-    };
-    let reste = if reste.is_empty() { String::new() } else { format!(" {}", reste) };
-    let dit = if l.unite == Unite::Forfait && q.entiere() && q.au_pluriel() {
-        let tete = if tete.ends_with('s') || tete.ends_with('x') { tete.to_string() } else { format!("{}s", tete) };
-        format!("{} {}{}", q.dit(), tete, reste)
-    } else if l.unite == Unite::Heure && tete.to_lowercase() == "heure" {
-        format!("{} h{}", q.dit(), reste)
-    } else {
-        l.designation()
-    };
-    dit.to_lowercase()
 }
 
 // ------------------------------------------------------ les allegements

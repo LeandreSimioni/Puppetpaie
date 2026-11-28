@@ -56,7 +56,8 @@ use std::time::Instant;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-use crate::releve::entrepot_dila::{self as dila, dire, Entrepot, IdDila, LecteurTar, LivraisonDila, Source};
+use crate::releve::entrepot_dila::{self as dila, dire, Entrepot, LecteurTar, LivraisonDila, Source};
+use droit::dila::IdDila;
 use crate::EnOrdre;
 use socle::date::Jour;
 

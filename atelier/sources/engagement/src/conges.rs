@@ -1478,9 +1478,7 @@ pub(crate) fn lignes_du_mois(
 
     // --- les repas et les nuitees de la carte
     if let Some(l) = &e.lignes {
-        let (l, a) = crate::frais_au_dela(ctx, e.salarie.as_ref(), l.clone(), mois, &qui(ctx, e))?;
-        lignes.extend(l);
-        avert.extend(a);
+        lignes.extend(crate::frais_au_dela(ctx, e.salarie.as_ref(), l.clone(), mois, &qui(ctx, e))?);
     }
     let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee);
     Ok((lignes, avert, Some(jours_travailles), Some(sans_remuneration)))

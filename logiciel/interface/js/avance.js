@@ -603,7 +603,8 @@ function clesDeLaLigne(r, communs) {
  *  de jours d'une rubrique (`jours` : ceux du mois, puis ceux des mois suivants) en une seule colonne, qui se coche dans
  *  un seul calendrier. Une liste à cocher (les cases d'une ligne de frais) et une clé que la route place sous « Avancé »
  *  (`place`) ne font pas de colonne : elles se posent sous leur ligne. Le montant que la route rend d'une ligne
- *  (`rendues`, `montant`) se montre sous la colonne `montant`, qu'une ligne au montant saisit. */
+ *  (`rendues`, `montant`) se montre sous la colonne `montant`, qu'une ligne au montant saisit ; il se clique quand la
+ *  route le dit (`se_vise`). */
 function colonnesDesLignes(lignes, communs, rendues) {
   const colonnes = [];
   const jours = { cle: null, cles: [], forme: "jours", libelle: "", colonne: 0 };
@@ -670,13 +671,16 @@ function joursDeLaLigne(p, colonnes, bouts, ouverte, unite) {
  *  sont offertes : sans elles, rien ne se coche et la valeur reste), et ce que sa rubrique dit d'elle-même (`dit`). Les
  *  mots de la rubrique (`mots` : « à », « € ») suivent ses nombres. `o.choix` : ce que les choix offrent à toutes les
  *  lignes (la rubrique) ; `choixDe(i)` : ce qu'ils offrent en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
- *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ; une
- *  ligne dont la rubrique en a une porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des
- *  lignes dont la bulle est ouverte). */
+ *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
+ *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
+ *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
+ *  est ouverte). */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix, rendues);
-  const bulleDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
+  const aideDe = (i) => ((o.aides || []).find((x) => x.ligne === i) || {}).aide || null;
+  const conventionDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
+  const bulleDe = (l, i) => (conventionDe(l) || aideDe(i) ? { convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
   const gabarit = colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)").concat("2rem", avecBulles ? ["1.5rem"] : []).join(" ");
   const tete = `<div class="ligne-paie tete">${colonnes.map((c) => `<span>${echapper(c.libelle)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
@@ -698,7 +702,12 @@ function lignesDePaie(lignes, choixDe, o) {
     const cellule = (col) => {
       const siennes = cles.filter((c) => col.cles.includes(c.cle));
       if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
-        return `<span class="colonne montant-rendu">${echapper(euros(rendue.montant))}</span>`;
+        // Un montant que la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le
+        // vise, sur cette cible.
+        const montant = echapper(euros(rendue.montant));
+        return rendue.se_vise
+          ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
+          : `<span class="colonne montant-rendu">${montant}</span>`;
       }
       if (!siennes.length) return `<span class="colonne vide"></span>`;
       const c = siennes[0];
@@ -715,7 +724,7 @@ function lignesDePaie(lignes, choixDe, o) {
     // ouvertes d'elles-mêmes quand l'une dit quelque chose.
     const avancees = cles.filter((c) => c.place === "avance");
     const dit = (x) => x != null && x !== "" && !(Array.isArray(x) && !x.length);
-    const avance = avancees.length ? `<details class="ligne-avance"${avancees.some((c) => dit(l[c.cle])) ? " open" : ""}><summary>Avancé</summary>${
+    const avance = avancees.length ? `<details class="ligne-avance"${avancees.some((c) => dit(l[c.cle])) ? " open" : ""}><summary>${avancees.map((c) => echapper(c.libelle)).join(" · ")}</summary>${
       avancees.map((c) => `<label class="colonne"${r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : ""}><span class="colonne-libelle">${
         echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label>`).join("")}</details>` : "";
     const sous = [
@@ -724,17 +733,29 @@ function lignesDePaie(lignes, choixDe, o) {
       avance,
       r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
     ].filter(Boolean);
-    const bulle = bulleDe(l);
+    const bulle = bulleDe(l, i);
     const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
+    const titre = bulle ? (bulle.convention ? bulle.convention.tete : bulle.aide) : "";
     const porte = !avecBulles ? "" : bulle
-      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(bulle.tete)}" aria-label="${echapper(bulle.etiquette)}">i</button>`
+      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
+        bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
       : "<span></span>";
+    // Ce qui se pose sous la ligne (ses cases à cocher, « Avancé ») monte dans la ligne même, à la place des premières
+    // colonnes qu'elle laisse vides après ses cases (le lieu et le montant d'un repas) ; sans colonne vide, sous elle.
+    const vide = (col) => !cles.some((c) => col.cles.includes(c.cle)) && !(col.cle === "montant" && rendue && rendue.montant != null);
+    const debut = sous.length ? colonnes.findIndex((c, k) => k > 0 && vide(c) && !vide(colonnes[k - 1])) : -1;
+    let fin = debut;
+    while (debut >= 0 && fin < colonnes.length && vide(colonnes[fin])) fin++;
+    const cellules = colonnes.map((c, k) => {
+      if (debut < 0 || k < debut || k >= fin) return cellule(c);
+      return k === debut ? `<div class="ligne-sous dans-la-ligne" style="grid-column: span ${fin - debut}">${sous.join("")}</div>` : "";
+    });
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
-      ${colonnes.map(cellule).join("")}
+      ${cellules.join("")}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
       ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, colonnes, avecBulles ? 2 : 1, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null) : ""}
-      ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
+      ${sous.length && debut < 0 ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
   }).join("")}</div>`;
@@ -751,14 +772,27 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
   });
 }
 
-/** LA BULLE D'UNE LIGNE : ce que la route dit de sa rubrique (`tete`, `montants` : chacun sa `condition` et son
- *  `montant`, `texte`), telle qu'elle le rend. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
+/** L'AIDE D'UNE ANNEXE, telle que la route la rend : ses deux lignes (`tete`, `dit`), et, quand elle en a, « voir
+ *  plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail`, chacune avec son lien vers la convention
+ *  (`lire` : son libellé et son adresse, ouverte à côté). */
+function aideDeLAnnexe(a) {
+  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
+  return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}</div>${a.voir_plus
+    ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}</ul></details>`
+    : `<div>${echapper(a.dit)}</div>`}</div>`;
+}
+
+/** LA BULLE D'UNE LIGNE : ce que la ligne dit d'elle-même (`aide`), puis ce que la route dit de sa rubrique
+ *  (`convention` : `tete`, ses `annexes`, et les `autres`, à déplier sous leur `libelle`), tels que les routes les
+ *  rendent. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
 function bulleDeLaLigne(b, ouverte) {
+  const c = b.convention;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
-    <div><b>${echapper(b.tete)}</b></div>
-    <table>${b.montants.map((m) => `<tr><td>${echapper(m.condition)}</td><td class="montant">${echapper(euros(m.montant))}</td></tr>`).join("")}</table>
-    <span class="bulle-texte">${echapper(b.texte)}</span>
-    ${b.ne_se_lit_pas.map((p) => `<span class="discret">${echapper(p)}</span>`).join("")}
+    ${b.aide ? `<div>${echapper(b.aide)}</div>` : ""}
+    ${c ? `<div><b>${echapper(c.tete)}</b></div>
+    ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
+    ${c.annexes.map(aideDeLAnnexe).join("")}
+    ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
   </div>`;
 }
 
@@ -928,14 +962,6 @@ function marquerLesManquantes(bloc, champs, charge) {
   const manque = (c) => c.obligatoire && charge[c.nom] == null;
   fautesDesCases(bloc, champs.map((c) => ({ cle: c.nom, anomalie: manque(c) ? { gravite: "erreur", message: "À remplir." } : null })));
   return champs.some(manque);
-}
-
-/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */
-function phrasesDe(r) {
-  const p = [];
-  if (r && r.phrase) p.push(r.phrase);
-  if (r && Array.isArray(r.phrases)) p.push(...r.phrases);
-  return p;
 }
 
 /** Dessine dans `cible` (porteuse de `data-auto`, le nom d'une place) les routes automatiques de cette place, chacune

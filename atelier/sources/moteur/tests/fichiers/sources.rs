@@ -9,7 +9,7 @@ use crate::outils::code_livre;
 
 use droit::source::{Fondement, Source};
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
@@ -87,9 +87,11 @@ type Cle = (String, String);
 
 /// Le texte des articles `voulus` d'un entrepot de la DILA (`articles.jsonl.gz`), toutes leurs versions deposees. Une
 /// ligne de LEGI s'ecrit cle en tete et les lignes se rangent par cle (`atelier/src/releve/entrepot_dila.rs`) : seule
-/// sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Une ligne de KALI se lit entiere.
-fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, String> {
-    let mut lus: HashMap<Cle, String> = HashMap::new();
+/// sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Une ligne de KALI se lit entiere. Avec le texte,
+/// s'il est du XML : LEGI garde le XML de l'article (`xml`), KALI son texte deja sans balises (`contenu`), ou « < 10
+/// musiciens » n'ouvre aucune balise.
+fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)> {
+    let mut lus: HashMap<Cle, (String, bool)> = HashMap::new();
     let Some(derniere) = voulus.iter().max() else { return lus };
     let f = std::fs::File::open(chemin).unwrap();
     let mut lecteur = BufReader::with_capacity(1 << 16, flate2::read::MultiGzDecoder::new(f));
@@ -111,7 +113,13 @@ fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, String> {
         };
         if voulus.contains(&cle) {
             let v: Value = serde_json::from_str(&ligne).unwrap();
-            lus.entry(cle).or_default().push_str(v["xml"].as_str().or(v["contenu"].as_str()).unwrap_or(""));
+            let (texte, xml) = match (v["xml"].as_str(), v["contenu"].as_str()) {
+                (Some(x), _) => (x, true),
+                (None, Some(c)) => (c, false),
+                (None, None) => ("", false),
+            };
+            let lu = lus.entry(cle).or_insert_with(|| (String::new(), xml));
+            lu.0.push_str(texte);
         }
         ligne.clear();
     }
@@ -145,7 +153,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
             voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.clone()));
         }
     }
-    let mut entrepots: HashMap<PathBuf, HashMap<Cle, String>> = HashMap::new();
+    let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
     let mut textes: HashMap<PathBuf, String> = HashMap::new();
     let mut fautes = Vec::new();
     for (ou, f) in tous {
@@ -166,12 +174,13 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
             Some(code) => {
                 let article = s.article.clone().unwrap_or_default();
                 let lus = entrepots.entry(chemin.clone()).or_insert_with(|| articles(&chemin, &voulus[&chemin]));
-                let xml = lus.get(&(code.to_string(), article.clone())).map(String::as_str).unwrap_or("");
-                if xml.is_empty() {
-                    fautes.push(format!("{} : l'article {} {} n'est pas dans l'entrepot depose", ou, code, article));
-                    continue;
+                match lus.get(&(code.to_string(), article.clone())) {
+                    Some((texte, xml)) if !texte.is_empty() => normaliser(texte, *xml),
+                    _ => {
+                        fautes.push(format!("{} : l'article {} {} n'est pas dans l'entrepot depose", ou, code, article));
+                        continue;
+                    }
                 }
-                normaliser(xml, true)
             }
             // Une page HTML se lit sans ses balises (`1<sup>er</sup>`) ; un XML, avec (une fiche de parametrage cite ses
             // `<taux>`) ou sans (un article LEGI cite ses alineas d'un `<p>` a l'autre).
@@ -223,29 +232,46 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     assert!(fautes.is_empty(), "{} source(s) fausse(s) :\n{}", fautes.len(), fautes.join("\n"));
 }
 
-/// Le montant `m` (un nombre du fichier) est-il porte par une citation de `source`, avec son article
-/// (`Fondement::qui_cite`, la lecture de la bulle) ? Sinon, la faute, sous `ou`.
-fn montant_cite(ou: &str, source: &Value, m: &Value, fautes: &mut Vec<String>) {
-    let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(m, "un montant") else {
-        return fautes.push(format!("{} : le montant manque ({})", ou, m));
+/// LE PASSAGE QUI CITE LE MONTANT `montant`, avec son article : la premiere source de `fondement` dont la citation le
+/// porte entier tel que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant
+/// rond aussi sans ses centimes, « 135 € »), aux espaces insecables pres : ni « 8,70 » dans « 98,70 », ni « 98,7 » dans
+/// « 98,70 », ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin
+/// d'un autre montant separe des milliers). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux.
+fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitaire) -> bool {
+    let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
+    let rond = ecrit.strip_suffix(",00").map(str::to_string);
+    let porte = |citation: &str, ecrit: &str| {
+        citation.match_indices(ecrit).any(|(i, _)| {
+            let mut avant = citation[..i].chars().rev().peekable();
+            let juste_avant = avant.next();
+            let apres = citation[i + ecrit.len()..].chars().next();
+            let colle = juste_avant.is_some_and(|c| c.is_ascii_digit() || c == ',');
+            // Le groupe de chiffres avant l'espace, et ce qui le precede.
+            let mut groupe: usize = 0;
+            while avant.next_if(char::is_ascii_digit).is_some() {
+                groupe += 1;
+            }
+            let millier = juste_avant == Some(' ') && (1..=3).contains(&groupe) && !avant.peek().is_some_and(|c| *c == ',' || *c == '.');
+            !colle && !millier && !apres.is_some_and(|c| c.is_ascii_digit())
+        })
     };
-    let ecrit = socle::texte::chiffres_en_euros(montant);
-    let Ok(fondement) = socle::forme::lire::<Fondement>(source, "une source") else {
-        return fautes.push(format!("{} : {} n'a pas de source", ou, ecrit));
-    };
-    if !fondement.qui_cite(&ecrit).is_some_and(|s| s.article.is_some()) {
-        fautes.push(format!("{} : aucune citation de sa source, avec son article, ne porte {}", ou, ecrit));
-    }
+    fondement.sources().into_iter().filter(|s| s.article.is_some()).any(|s| {
+        let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
+        porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
+    })
 }
 
-/// CHAQUE MONTANT QUE LA BULLE D'UNE LIGNE DE PAIE PEUT RENDRE EST DANS LA CITATION DE LA SOURCE DE SA VALEUR, celle
-/// qu'elle affiche avec lui (`engagement::minima::ce_que_fixe_la_convention`) : pour chaque rubrique que `metiers` d'une
-/// convention releve, chaque palier de la grille de cachets du metier et le cachet ou le service de repetition, dans la
-/// convention et chacun de ses accords ; chaque tarif de repas et de nuitee de la convention dans les baremes livres, a
-/// chacune de ses dates. Un avenant qui change un montant sans sa citation ne passe pas.
+/// CE QUE LA CONVENTION RELEVE POUR UN METIER SE LIT DANS SON TEXTE : chaque minimum que l'aide d'une ligne de paie peut
+/// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`) est dans le passage qu'elle surligne, avec
+/// son article (`montant_cite` ; le passage lui-meme se retrouve dans son article :
+/// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
+/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
+/// nuitee) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chacune de ses valeurs, dans chaque
+/// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme. Chaque rubrique est une rubrique
+/// livree, chaque metier un metier du catalogue. Un avenant qui change un montant sans son passage ne passe pas.
 #[test]
-fn chaque_montant_de_la_bulle_est_dans_la_citation_de_sa_source() {
-    let (minima, emplois) = (lu("minima-conventionnels.json"), lu("emplois-base.json"));
+fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
+    let (minima, emplois, rubriques) = (lu("minima-conventionnels.json"), lu("emplois-base.json"), lu("rubriques-base.json"));
     // Chaque bareme livre, quelle que soit son annee.
     let mut baremes: Vec<(String, Value)> = std::fs::read_dir(code_livre().join("baremes"))
         .unwrap()
@@ -254,74 +280,92 @@ fn chaque_montant_de_la_bulle_est_dans_la_citation_de_sa_source() {
         .map(|n| (n.trim_end_matches(".json").to_string(), lu(&format!("baremes/{}", n))))
         .collect();
     baremes.sort_by(|a, b| a.0.cmp(&b.0));
-    assert!(!baremes.is_empty());
     let mut fautes = Vec::new();
-    // Les montants vus, par rubrique relevee : aucune ne passe a vide.
-    let mut vus: BTreeMap<String, usize> = BTreeMap::new();
+    let mut vus = 0;
     for (idcc, c) in minima["conventions"].as_object().unwrap() {
-        let Some(metiers) = c["metiers"].as_object() else { continue };
-        let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
-        for (code, m) in metiers {
-            let lignes = &emplois["emplois"][code]["minima"][idcc];
-            for r in m["rubriques"].as_array().unwrap() {
-                let rubrique = r["rubrique"].as_str().unwrap();
-                let ou = format!("conventions.{}.metiers.{} {}", idcc, code, rubrique);
-                let vus = vus.entry(ou.clone()).or_insert(0);
-                for g in &grilles {
-                    // La grille (ou la repetition) de l'annexe que la rubrique nomme, sinon celle de la convention.
-                    let (dans, ligne) = match r["annexe"].as_str() {
-                        Some(a) => (&g["annexes"][a], &lignes[a]),
-                        None => (*g, lignes),
-                    };
-                    match rubrique {
-                        "cachet" => {
-                            let grille = &dans["cachets"][ligne.as_str().unwrap()];
-                            let Some(paliers) = grille["paliers"].as_array() else {
-                                fautes.push(format!("{} : la grille de cachets {} manque", ou, ligne));
+        for m in c["metiers"].as_array().into_iter().flatten() {
+            for code in m["metiers"].as_array().unwrap() {
+                if !emplois["emplois"][code.as_str().unwrap()].is_object() {
+                    fautes.push(format!("conventions.{}.metiers : {} n'est pas un metier du catalogue", idcc, code));
+                }
+            }
+            for a in m["annexes"].as_array().unwrap() {
+                for r in a["rubriques"].as_array().unwrap() {
+                    let rubrique = r["rubrique"].as_str().unwrap();
+                    let ou = format!("conventions.{}.metiers {:?}, annexe {}, {}", idcc, m["metiers"], a["annexe"], rubrique);
+                    if !rubriques["rubriques"][rubrique].is_object() {
+                        fautes.push(format!("{} : pas une rubrique livree", ou));
+                    }
+                    let minima_releves = r["minima"].as_array().unwrap();
+                    for x in minima_releves {
+                        vus += 1;
+                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, ou le palier de la grille de
+                        // cachets qu'il reprend, qui finit ou il finit.
+                        let valeur = match &x["montant"] {
+                            Value::Object(o) if o.contains_key("cachets") => {
+                                let paliers = &c["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
+                                paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
+                            }
+                            Value::Object(o) => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
+                            ecrit => ecrit,
+                        };
+                        let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
+                            fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
+                            continue;
+                        };
+                        let ecrit = socle::texte::chiffres_en_euros(montant);
+                        let Ok(fondement) = socle::forme::lire::<Fondement>(&x["source"], "une source") else {
+                            fautes.push(format!("{} : {} n'a pas de source", ou, ecrit));
+                            continue;
+                        };
+                        if !montant_cite(&fondement, montant) {
+                            fautes.push(format!("{} : aucun passage, avec son article, ne porte {}", ou, ecrit));
+                        }
+                        // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
+                        if let Some(a) = x["montant"].get("abattement") {
+                            let dit = format!("abattement de {} %", a);
+                            if !fondement.sources().into_iter().any(|s| s.article.is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                                fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
+                            }
+                        }
+                    }
+                    if !minima_releves.is_empty() {
+                        continue;
+                    }
+                    // Une rubrique sans minimums : le tarif de la convention, au bareme.
+                    let mut tarifs_vus = 0;
+                    for (an, b) in &baremes {
+                        let tarifs = &b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"];
+                        let valeurs: Vec<&Value> = match &tarifs[rubrique] {
+                            Value::Array(datees) => datees.iter().map(|d| &d["valeur"]).filter(|v| !v.is_null()).collect(),
+                            Value::Null => Vec::new(),
+                            seule => vec![seule],
+                        };
+                        let Ok(fondement) = socle::forme::lire::<Fondement>(&tarifs["source"], "une source") else {
+                            if !valeurs.is_empty() {
+                                fautes.push(format!("{} (barème {}) : le tarif n'a pas de source", ou, an));
+                            }
+                            continue;
+                        };
+                        for v in valeurs {
+                            tarifs_vus += 1;
+                            let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(v, "un montant") else {
+                                fautes.push(format!("{} (barème {}) : le tarif n'est pas un montant ({})", ou, an, v));
                                 continue;
                             };
-                            for p in paliers {
-                                *vus += 1;
-                                montant_cite(&ou, &grille["source"], &p["montant"], &mut fautes);
+                            if !montant_cite(&fondement, montant) {
+                                fautes.push(format!("{} (barème {}) : aucune citation de la source du tarif, avec son article, ne porte {}", ou, an, socle::texte::chiffres_en_euros(montant)));
                             }
                         }
-                        "repetition" if r["annexe"].is_string() => {
-                            *vus += 1;
-                            montant_cite(&ou, &dans["repetition"]["source"], &dans["repetition"]["cachet"], &mut fautes);
-                        }
-                        "repetition" => {
-                            let rep = &dans["repetition"];
-                            let propre = &rep["par_categorie"][ligne.as_str().unwrap()]["service"];
-                            *vus += 1;
-                            montant_cite(&ou, &rep["source"], if propre.is_null() { &rep["service"] } else { propre }, &mut fautes);
-                        }
-                        _ => {}
                     }
-                }
-                if rubrique == "repas" || rubrique == "nuitee" {
-                    // Les tarifs de la couche de la convention, et ceux du socle, que la bulle lit quand la couche n'en a
-                    // pas (`Contexte::tarifs_conventionnels`).
-                    for (an, b) in &baremes {
-                        for (ou_dans, tarifs) in [("couche", &b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"]), ("socle", &b["tarifs_conventionnels"])] {
-                            let valeurs: Vec<&Value> = match &tarifs[rubrique] {
-                                Value::Array(datees) => datees.iter().map(|d| &d["valeur"]).filter(|v| !v.is_null()).collect(),
-                                Value::Null => Vec::new(),
-                                seule => vec![seule],
-                            };
-                            for v in valeurs {
-                                *vus += 1;
-                                montant_cite(&format!("{} (barème {}, {})", ou, an, ou_dans), &tarifs["source"], v, &mut fautes);
-                            }
-                        }
+                    if tarifs_vus == 0 {
+                        fautes.push(format!("{} : ni minimum, ni tarif de la convention dans un barème livré", ou));
                     }
                 }
             }
         }
     }
-    // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier, rubrique par
-    // rubrique.
-    assert!(!vus.is_empty());
-    let a_vide: Vec<&String> = vus.iter().filter(|(_, n)| **n == 0).map(|(ou, _)| ou).collect();
-    assert!(a_vide.is_empty(), "rubriques relevées sans aucun montant vu : {:?}", a_vide);
-    assert!(fautes.is_empty(), "{} montant(s) sans leur citation :\n{}", fautes.len(), fautes.join("\n"));
+    // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
+    assert!(vus > 0);
+    assert!(fautes.is_empty(), "{} faute(s) :\n{}", fautes.len(), fautes.join("\n"));
 }

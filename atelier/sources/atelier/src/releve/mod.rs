@@ -6,3 +6,4 @@ pub mod conventions;
 pub mod entrepot_dila;
 pub mod kali;
 pub mod missions;
+pub mod texte_kali;

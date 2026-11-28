@@ -1,0 +1,432 @@
+//! LE TEXTE D'UNE CONVENTION COLLECTIVE, TEL QUE LA DILA LE LIVRE (la base KALI), que la compagnie garde dans son dossier
+//! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
+//! releve-conventions fichier`) ; la route `convention` le montre ; plus tard, puppetpaie.fr servira le meme fichier,
+//! tel quel. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
+//! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
+//! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
+//! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. Un mois ferme n'a plus besoin de
+//! la convention : le fichier ne porte que les articles en vigueur et ceux qui l'ont ete depuis `depuis` (douze mois
+//! avant sa fabrication).
+//!
+//! LES NOMS DE SES PIECES portent « de convention » (`TableauDeConvention`, `CaseDeConvention`…) : la fabrique de PDF
+//! et les tableaux d'export ont les leurs. Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu` : celui-ci
+//! a des colonnes fixes et des cellules deja dites en un texte, quand le tableau recu a des cases qui couvrent plusieurs
+//! colonnes ou rangees, des alignements, du texte en gras ou en exposant, et parfois un tableau dans une case.
+
+use serde::{Deserialize, Serialize};
+use socle::date::Jour;
+use socle::fichiers::{CheminRelatif, NomDeFichier};
+
+use crate::dila::{EtatDuTexteDila, IdDila};
+use crate::fiche::Idcc;
+
+/// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
+pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
+
+/// Le fichier du texte de la convention `idcc` dans la compagnie de racine `racine`.
+pub fn fichier_de(racine: &std::path::Path, idcc: &Idcc) -> socle::echec::R<std::path::PathBuf> {
+    Ok(CONVENTIONS.joint(&NomDeFichier::lire(&format!("{}.json", idcc))?).dans(racine))
+}
+
+/// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la
+/// base KALI lues), le jour ou il a ete fabrique et celui depuis lequel il garde les articles, et son plan, qui porte ses
+/// articles.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TexteDeLaConvention {
+    pub idcc: Idcc,
+    pub titre: String,
+    pub source: String,
+    pub fabrique_le: Jour,
+    pub depuis: Jour,
+    pub plan: Vec<RubriqueDuPlan>,
+}
+
+/// UNE RUBRIQUE DU PLAN, telle que le conteneur KALI les range (« Texte de base », « Textes Attachés », « Textes
+/// Salaires ») : son titre et ses textes, dans l'ordre du conteneur.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriqueDuPlan {
+    pub titre: String,
+    pub textes: Vec<TexteDuPlan>,
+}
+
+/// UN TEXTE DE LA CONVENTION (le texte de base, une annexe, un avenant, un accord : un KALITEXT), tel que sa version le
+/// dit : son titre entier et son titre court, sa nature (« Avenant »), le jour de sa signature, son etat et ses dates,
+/// ce qui l'etend (« Etendu par arrêté du … »), et son contenu (sections et articles, dans l'ordre de sa structure).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TexteDuPlan {
+    pub id: IdDila,
+    pub titre: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub titre_court: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nature: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signe_le: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub etat: Option<EtatDuTexteDila>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub debut: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fin: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extension: Option<String>,
+    pub contenu: Vec<ElementDuPlan>,
+}
+
+/// CE QUE PORTE UN TEXTE OU UNE SECTION, dans l'ordre de sa structure : une section (son titre et ce qu'elle porte), ou
+/// un article.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ElementDuPlan {
+    Section(SectionDuPlan),
+    Article(ArticleDeLaConvention),
+}
+
+/// Une section d'un texte (un KALISCTA) : son titre et ce qu'elle porte.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SectionDuPlan {
+    pub id: IdDila,
+    pub titre: String,
+    pub contenu: Vec<ElementDuPlan>,
+}
+
+/// UN ARTICLE (un KALIARTI, une version), tel que son XML le dit : son identifiant, son numero et son titre s'il en a,
+/// son etat, ses dates (aucune fin : la base n'en dit pas, elle ecrit 2999-01-01), son contenu et sa note (`nota`) en
+/// blocs. Son texte et ses sections sont ce qui le porte dans le plan.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArticleDeLaConvention {
+    pub id: IdDila,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub num: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub titre: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub etat: Option<EtatDuTexteDila>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub debut: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fin: Option<Jour>,
+    pub blocs: Vec<BlocDuTexte>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub nota: Vec<BlocDuTexte>,
+}
+
+/// UN BLOC DU CONTENU D'UN ARTICLE, tel que le XML de la DILA le porte : un paragraphe (`<p>`), du texte hors de tout
+/// paragraphe (dans une case, une division, ou entre deux blocs : ses sauts de ligne compris), un tableau (`<table>`), une
+/// division (`<div>`) et les blocs qu'elle porte.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BlocDuTexte {
+    Paragraphe(AlineaDeConvention),
+    Texte(AlineaDeConvention),
+    Tableau(TableauDeConvention),
+    Division(DivisionDeConvention),
+}
+
+/// UN ALINEA : son alignement s'il en a un, et ses lignes (un saut de ligne, `<br/>`, en commence une), chacune ses
+/// morceaux de texte. Les blancs s'y lisent comme une page les montre : une suite de blancs est un blanc, et une ligne
+/// n'en a ni en tete ni en queue.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AlineaDeConvention {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alignement: Option<AlignementDeConvention>,
+    pub lignes: Vec<Vec<MorceauDeConvention>>,
+}
+
+/// UN MORCEAU DE TEXTE ET SES STYLES (gras, italique… : ceux des elements qui l'entourent), aucun s'il est droit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MorceauDeConvention {
+    pub texte: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub styles: Vec<StyleDeConvention>,
+}
+
+/// LE STYLE D'UN MORCEAU DE TEXTE, tel qu'un element du XML le pose : gras (`strong`, `b`), italique (`em`, `i`),
+/// souligne (`u`), en exposant (`sup`), gris (`font color` 808080 ou 999999 : les notes de la DILA, « (1) Avenant… »),
+/// petit (`font size="1"`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StyleDeConvention {
+    Gras,
+    Italique,
+    Souligne,
+    Exposant,
+    Gris,
+    Petit,
+}
+
+/// L'ALIGNEMENT D'UN ALINEA, D'UNE CASE, D'UNE RANGEE OU D'UNE DIVISION (`align`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AlignementDeConvention {
+    Gauche,
+    Centre,
+    Droite,
+}
+
+/// L'ALIGNEMENT VERTICAL D'UNE CASE (`valign`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AlignementVerticalDeConvention {
+    Haut,
+    Bas,
+}
+
+/// UN TABLEAU : ses rangees d'en-tete (`<thead>`), aucune s'il n'en a pas, puis ses rangees.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableauDeConvention {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entete: Vec<RangeeDeConvention>,
+    pub rangees: Vec<RangeeDeConvention>,
+}
+
+impl TableauDeConvention {
+    /// Toutes ses rangees, celles de l'en-tete d'abord : l'ordre ou un endroit les compte (`EndroitDansLArticle`).
+    pub fn toutes(&self) -> impl Iterator<Item = &RangeeDeConvention> {
+        self.entete.iter().chain(self.rangees.iter())
+    }
+}
+
+/// UNE RANGEE D'UN TABLEAU : son alignement s'il en a un, et ses cases.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RangeeDeConvention {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alignement: Option<AlignementDeConvention>,
+    pub cases: Vec<CaseDeConvention>,
+}
+
+/// UNE CASE D'UN TABLEAU : une case d'en-tete (`<th>`) ou de donnee (`<td>`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CaseDeConvention {
+    Entete(ContenuDeCaseDeConvention),
+    Donnee(ContenuDeCaseDeConvention),
+}
+
+impl CaseDeConvention {
+    /// Ce qu'elle porte.
+    pub fn contenu(&self) -> &ContenuDeCaseDeConvention {
+        match self {
+            CaseDeConvention::Entete(c) | CaseDeConvention::Donnee(c) => c,
+        }
+    }
+}
+
+/// CE QUE PORTE UNE CASE : les colonnes et les rangees qu'elle couvre quand elle en couvre plusieurs (`colspan`,
+/// `rowspan`, tels qu'ecrits), ses alignements, et ses blocs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContenuDeCaseDeConvention {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colonnes: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rangees: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alignement: Option<AlignementDeConvention>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alignement_vertical: Option<AlignementVerticalDeConvention>,
+    pub blocs: Vec<BlocDuTexte>,
+}
+
+/// UNE DIVISION (`<div>`) : son alignement s'il en a un, et ses blocs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DivisionDeConvention {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alignement: Option<AlignementDeConvention>,
+    pub blocs: Vec<BlocDuTexte>,
+}
+
+impl AlineaDeConvention {
+    /// Son texte a plat : ses lignes jointes d'un blanc.
+    pub fn a_plat(&self) -> String {
+        self.lignes.iter().map(|l| l.iter().map(|m| m.texte.as_str()).collect::<String>()).collect::<Vec<_>>().join(" ")
+    }
+}
+
+impl RangeeDeConvention {
+    /// Son texte a plat : celui de ses cases, joint d'un blanc.
+    pub fn a_plat(&self) -> String {
+        self.cases.iter().map(|c| a_plat(&c.contenu().blocs)).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
+    }
+}
+
+impl BlocDuTexte {
+    /// Son texte a plat : ses lignes, ses rangees ou ses blocs, joints d'un blanc.
+    pub fn a_plat(&self) -> String {
+        match self {
+            BlocDuTexte::Paragraphe(a) | BlocDuTexte::Texte(a) => a.a_plat(),
+            BlocDuTexte::Tableau(t) => t.toutes().map(RangeeDeConvention::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "),
+            BlocDuTexte::Division(d) => a_plat(&d.blocs),
+        }
+    }
+}
+
+/// Le texte a plat de blocs, joints d'un blanc.
+pub fn a_plat(blocs: &[BlocDuTexte]) -> String {
+    blocs.iter().map(BlocDuTexte::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+// ------------------------------------------------------------------ un passage, et l'endroit qui le porte
+
+/// UN ENDROIT DANS LE CONTENU D'UN ARTICLE : le chemin, rang par rang, du bloc, de la rangee ou de la case qu'il designe.
+/// Le premier rang est celui d'un bloc de l'article ; sous une division, celui d'un de ses blocs ; sous un tableau, celui
+/// d'une de ses rangees (`TableauDeConvention::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case ; sous une
+/// case, celui d'un de ses blocs (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme
+/// bloc ; `[2, 5, 1]`, sa deuxieme case.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct EndroitDansLArticle(Vec<usize>);
+
+/// Un texte comme le passage se compare : chaque suite de blancs (l'espace insecable comprise) est un blanc, sans blanc de
+/// tete ni de queue. Un passage cite d'apres l'entrepot (une case par ligne) se retrouve ainsi dans sa rangee.
+fn compare(t: &str) -> String {
+    t.split(char::is_whitespace).filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Un bloc ou une rangee, la ou le passage se cherche.
+#[derive(Clone, Copy)]
+enum Noeud<'a> {
+    Bloc(&'a BlocDuTexte),
+    Rangee(&'a RangeeDeConvention),
+}
+
+impl<'a> Noeud<'a> {
+    fn texte(self) -> String {
+        compare(&match self {
+            Noeud::Bloc(b) => b.a_plat(),
+            Noeud::Rangee(r) => r.a_plat(),
+        })
+    }
+
+    /// Les suites de noeuds sous celui-ci, chacune avec le chemin de chaque noeud : les blocs d'une division, les rangees
+    /// d'un tableau ; sous une rangee, chaque tableau d'une de ses cases (seul : une rangee se surligne entiere, jamais
+    /// une case).
+    fn dessous(self, chemin: &[usize]) -> Vec<Vec<(Vec<usize>, Noeud<'a>)>> {
+        let sous = |k: usize, x: Noeud<'a>| {
+            let mut c = chemin.to_vec();
+            c.push(k);
+            (c, x)
+        };
+        match self {
+            Noeud::Bloc(BlocDuTexte::Paragraphe(_) | BlocDuTexte::Texte(_)) => Vec::new(),
+            Noeud::Bloc(BlocDuTexte::Division(d)) => vec![d.blocs.iter().enumerate().map(|(k, b)| sous(k, Noeud::Bloc(b))).collect()],
+            Noeud::Bloc(BlocDuTexte::Tableau(t)) => vec![t.toutes().enumerate().map(|(k, r)| sous(k, Noeud::Rangee(r))).collect()],
+            Noeud::Rangee(r) => {
+                let mut out = Vec::new();
+                for (ci, c) in r.cases.iter().enumerate() {
+                    for (bi, b) in c.contenu().blocs.iter().enumerate() {
+                        if let BlocDuTexte::Tableau(_) = b {
+                            let mut p = chemin.to_vec();
+                            p.extend([ci, bi]);
+                            out.push(vec![(p, Noeud::Bloc(b))]);
+                        }
+                    }
+                }
+                out
+            }
+        }
+    }
+}
+
+/// Le plus court des endroits trouves : sa longueur, et ce qu'il couvre.
+type Meilleur = Option<(usize, Vec<EndroitDansLArticle>)>;
+
+fn retenir(meilleur: &mut Meilleur, longueur: usize, endroits: Vec<EndroitDansLArticle>) {
+    let plus_court = match meilleur {
+        Some((l, _)) => longueur < *l,
+        None => true,
+    };
+    if plus_court {
+        *meilleur = Some((longueur, endroits));
+    }
+}
+
+/// Cherche `p` dans la suite `noeuds` : chaque noeud qui le porte, puis ce qu'il porte ; et les noeuds voisins qui ne le
+/// portent qu'ensemble (un passage sur deux paragraphes).
+fn chercher(noeuds: &[(Vec<usize>, Noeud)], p: &str, meilleur: &mut Meilleur) {
+    let textes: Vec<String> = noeuds.iter().map(|(_, n)| n.texte()).collect();
+    for (i, (chemin, n)) in noeuds.iter().enumerate() {
+        if textes[i].contains(p) {
+            retenir(meilleur, textes[i].len(), vec![EndroitDansLArticle(chemin.clone())]);
+            for suite in n.dessous(chemin) {
+                chercher(&suite, p, meilleur);
+            }
+        }
+    }
+    for i in 0..noeuds.len() {
+        for j in i + 1..noeuds.len() {
+            let ensemble = textes[i..=j].iter().filter(|t| !t.is_empty()).cloned().collect::<Vec<_>>().join(" ");
+            if ensemble.contains(p) {
+                retenir(meilleur, ensemble.len(), noeuds[i..=j].iter().map(|(c, _)| EndroitDansLArticle(c.clone())).collect());
+                break;
+            }
+        }
+    }
+}
+
+/// Une case qui ne porte qu'un nombre (un montant, un taux, un compte : « 2 975,50 », « 1,5 % ») : des chiffres, leurs
+/// separateurs (l'espace, la virgule, le point) et, au bout, un signe d'unite (« € », « % »).
+fn un_nombre(t: &str) -> bool {
+    let t = compare(t);
+    let sans_unite = t.trim_end_matches(['€', '%']).trim_end();
+    sans_unite.chars().any(|c| c.is_ascii_digit()) && sans_unite.chars().all(|c| c.is_ascii_digit() || matches!(c, ' ' | ',' | '.'))
+}
+
+/// Ajoute a `out` les cases des tableaux de `blocs` qui ne portent qu'un nombre, sous `chemin`.
+fn cases_de_nombres(blocs: &[BlocDuTexte], chemin: &[usize], out: &mut Vec<EndroitDansLArticle>) {
+    for (k, b) in blocs.iter().enumerate() {
+        let mut ici = chemin.to_vec();
+        ici.push(k);
+        match b {
+            BlocDuTexte::Paragraphe(_) | BlocDuTexte::Texte(_) => {}
+            BlocDuTexte::Division(d) => cases_de_nombres(&d.blocs, &ici, out),
+            BlocDuTexte::Tableau(t) => {
+                for (r, rangee) in t.toutes().enumerate() {
+                    for (c, case) in rangee.cases.iter().enumerate() {
+                        let mut la = ici.clone();
+                        la.extend([r, c]);
+                        if un_nombre(&a_plat(&case.contenu().blocs)) {
+                            out.push(EndroitDansLArticle(la.clone()));
+                        }
+                        cases_de_nombres(&case.contenu().blocs, &la, out);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// LES CASES DES TABLEAUX DE `blocs` QUI NE PORTENT QU'UN NOMBRE, chacune par son endroit (celui d'une rangee, puis le
+/// rang de la case) : la page les aligne a droite, en chiffres de meme largeur, pour qu'une colonne de montants se lise.
+pub fn nombres(blocs: &[BlocDuTexte]) -> Vec<EndroitDansLArticle> {
+    let mut out = Vec::new();
+    cases_de_nombres(blocs, &[], &mut out);
+    out
+}
+
+/// LE PLUS PETIT ENDROIT DU CONTENU `blocs` QUI PORTE LE PASSAGE `passage` : un paragraphe, la rangee d'un tableau, ou,
+/// s'il passe de l'un a l'autre, les blocs (ou les rangees) voisins qui le portent ensemble. Les blancs ne comptent pas
+/// (`compare`). Aucun : le passage n'est pas dans ces blocs.
+pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticle> {
+    let p = compare(passage);
+    if p.is_empty() {
+        return Vec::new();
+    }
+    let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::Bloc(b))).collect();
+    let mut meilleur: Meilleur = None;
+    chercher(&noeuds, &p, &mut meilleur);
+    match meilleur {
+        Some((_, endroits)) => endroits,
+        None => Vec::new(),
+    }
+}

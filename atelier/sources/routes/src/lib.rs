@@ -71,6 +71,7 @@ pub mod fiches;
 pub mod identite;
 mod metiers;
 mod convention_du_metier;
+pub mod convention;
 pub mod bulletin;
 mod etablissements;
 mod atmp;
@@ -319,6 +320,8 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
         // Un geste de l'ecran, une route : un module par geste.
         _ if dans(mois::ROUTES) => mois::route(&porte, charge),
         _ if dans(convention_du_metier::ROUTES) => convention_du_metier::route(&porte, charge),
+        // Lire sa convention, dans le texte que le dossier de la compagnie garde.
+        _ if dans(convention::ROUTES) => convention::route(&porte, charge),
         _ if dans(etapes::ROUTES) => etapes::route(&porte, charge),
         _ if dans(engagement::ROUTES) => engagement::route(&porte, charge),
         _ if dans(contrats::ROUTES) => contrats::route(&porte, charge),

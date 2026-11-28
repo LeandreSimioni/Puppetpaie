@@ -57,7 +57,7 @@ use droit::fiche::Statut;
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, Nature, NatureDeContrat, QuotiteDuContrat};
 pub use ligne::{DateDeLigne, LignePaie};
 use socle::date::{Jour, Periode, PeriodeOuverte};
-use socle::mois::{Graphie, Mois};
+use socle::mois::Mois;
 use droit::emplois;
 
 use socle::echec::{refus, Echec, R};
@@ -83,7 +83,7 @@ pub struct Engagement {
     pub planning_lieux: BTreeMap<Jour, String>,
     pub jours: Jours,
     pub jours_contrat: Jours,
-    /// Le jour du versement que la saisie dit pour CET engagement (« Payé le » : un paiement fait un autre jour), ou
+    /// Le jour du versement que la saisie dit pour CET engagement (« Date de paiement » : un paiement fait un autre jour), ou
     /// `None` : celui que la compagnie a choisi (`versement`).
     pub date_paiement: Option<Jour>,
     /// Le jour du versement que la compagnie a choisi dans sa configuration (`droit::versement`), lu au dernier jour du
@@ -670,6 +670,23 @@ impl Engagement {
         })
     }
 
+    /// CE QUE LE DERNIER MOIS D'UN CONTRAT PAYE AU MOIS LAISSE A FAIRE : le bulletin porte le solde de tout compte, et la
+    /// fin du contrat se signale ensuite. La ligne du contrat le dit sous ses lignes de paie, et la DSN du mois le
+    /// rappelle avant son depot. `None` : un contrat d'usage, un contrat sans fin dite, ou un mois qui n'est pas le
+    /// dernier.
+    pub fn fin_de_contrat_a_faire(&self) -> R<Option<&'static str>> {
+        if !self.nat()?.mensuelle() || self.contrat().fin().is_none() {
+            return Ok(None);
+        }
+        Ok(match self.place_du_mois()? {
+            PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
+                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
+                 remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
+            ),
+            PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
+        })
+    }
+
     /// La periode de paie : le contrat borne au mois, ou la periode elementaire quand ce calcul en est une (`periode`).
     /// Refus : un contrat qui ne touche pas ce mois.
     pub fn periode_payee(&self) -> R<Periode> {
@@ -1157,16 +1174,10 @@ pub(crate) fn engagements(
             sans_remuneration = sans;
             Some(lignes)
         } else {
+            dits.push(Vec::new());
             match &carte.lignes {
-                Some(l) => {
-                    let (lignes, avis) = frais_au_dela(ctx, carte.salarie.as_ref(), l.clone(), mois_dit, &qui)?;
-                    dits.push(avis);
-                    Some(lignes)
-                }
-                None => {
-                    dits.push(Vec::new());
-                    None
-                }
+                Some(l) => Some(frais_au_dela(ctx, carte.salarie.as_ref(), l.clone(), mois_dit, &qui)?),
+                None => None,
             }
         };
         // Un contrat d'usage commence dans l'ancien logiciel et continue ici : les jours du contrat entier comptent ceux
@@ -1331,37 +1342,45 @@ pub(crate) fn a_finir(phrase: impl Into<String>) -> Echec {
 /// bareme, liste datee : l'avenant qui le fixe et sa date d'effet y sont cites), lu sans composer le bareme
 /// (`Contexte::tarifs_conventionnels`). `None` : la convention n'en fixe pas, ou pas encore a ce jour, ou le logiciel n'a
 /// pas le bareme de l'annee ; le taux se saisit.
+/// Ce que la compagnie a pose et qui empeche de les lire (`Contexte::tarifs_conventionnels`) se refuse.
 pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Option<MontantUnitaire>> {
-    Ok(tarif_et_ses_tarifs(ctx, code, jour)??.map(|(m, _)| m))
+    tarif_lu(ctx, code, jour)?
 }
 
-/// Le meme tarif, et les tarifs de la convention qui le portent (leur `source` le cite) : la seule lecture des tarifs
-/// d'une rubrique (`Contexte::tarifs_conventionnels`, sans composer le bareme). `Ok(Err)` : ce que la compagnie a pose
-/// empeche de les lire ; le calcul le refuse (`tarif_conventionnel`), la bulle le dit.
-pub(crate) fn tarif_et_ses_tarifs(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, droit::contexte::TarifsLus)>, Echec>> {
+/// Le meme tarif, la seule lecture des tarifs d'une rubrique ; `Ok(Err)` : ce que la compagnie a pose empeche de les
+/// lire. Le calcul le refuse (`tarif_conventionnel`) ; une lecture qui peut s'en passer le dit et continue (l'aide d'une
+/// ligne, `engagement::minima::minimum_de_la_rubrique`).
+pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<MontantUnitaire>, Echec>> {
     if *code != REPAS && *code != NUITEE {
         return Ok(Ok(None));
     }
-    let lus = match ctx.tarifs_conventionnels(jour)? {
-        Ok(Some(lus)) => lus,
+    let tarifs = match ctx.tarifs_conventionnels(jour)? {
+        Ok(Some(t)) => t,
         Ok(None) => return Ok(Ok(None)),
         Err(e) => return Ok(Err(e)),
     };
-    let tarif = if *code == REPAS { lus.tarifs.repas } else { lus.tarifs.nuitee };
-    Ok(Ok(tarif.and_then(|n| n.0).map(|m| (m, lus))))
+    let tarif = if *code == REPAS { tarifs.repas } else { tarifs.nuitee };
+    Ok(Ok(tarif.and_then(|n| n.0)))
+}
+
+/// LE JOUR OU SE LIT LE TARIF D'UNE LIGNE DU MOIS `mois` (`tarif_conventionnel`) : le premier de ses jours `dates`, a
+/// defaut le premier jour du mois. Le calcul le pose ce jour-la (`lignes_au_tarif`) ; l'avertissement d'une ligne et
+/// l'aide d'une rubrique, qui n'a pas de jours, le lisent de meme (`minima`, route `convention-du-metier`).
+pub fn jour_du_tarif(dates: &[DateDeLigne], mois: Mois) -> Jour {
+    match dates.first() {
+        Some(j) => j.jour(),
+        None => mois.premier_jour(),
+    }
 }
 
 /// Les lignes d'un engagement au cachet dont la rubrique a un tarif de la convention (`tarif_conventionnel`) et qui ne
-/// disent pas leur taux le prennent, au premier jour de la ligne (a defaut, au premier jour du mois saisi). Le
-/// bareme ne se lit que pour une telle ligne.
+/// disent pas leur taux le prennent, au jour de son tarif (`jour_du_tarif`). Le bareme ne se lit que pour une telle
+/// ligne.
 fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) -> R<Option<Vec<LignePaie>>> {
     let mut neuves = lignes.to_vec();
     let mut change = false;
     for l in neuves.iter_mut() {
-        let jour = match l.dates().first() {
-            Some(j) => j.jour(),
-            None => mois.premier_jour(),
-        };
+        let jour = jour_du_tarif(l.dates(), mois);
         let rubrique = l.rubrique().clone();
         // Une ligne dont le taux est une case (`LignePaie::taux_saisi_mut`), et vide.
         let Some(case @ None) = l.taux_saisi_mut() else { continue };
@@ -1377,14 +1396,21 @@ fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) -> R<Option
 #[cfg(feature = "ecran")]
 pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R<()> {
     for e in data.engagements.iter_mut() {
-        if e.nature_lue()?.mensuelle() {
-            continue;
-        }
-        if let Some(neuves) = lignes_au_tarif(ctx, e.lignes(), data.mois)? {
+        if let Some(neuves) = carte_au_tarif(ctx, e, data.mois)? {
             e.lignes = Some(neuves);
         }
     }
     Ok(())
+}
+
+/// Les lignes de la carte `e` du mois `mois` au tarif de la convention (`lignes_au_tarif`), quand elle est au cachet ;
+/// `None` : rien n'y change.
+#[cfg(feature = "ecran")]
+pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R<Option<Vec<LignePaie>>> {
+    if e.nature_lue()?.mensuelle() {
+        return Ok(None);
+    }
+    lignes_au_tarif(ctx, e.lignes(), mois)
 }
 
 
@@ -1481,10 +1507,10 @@ fn aide_de_case(case: CaseDeFrais, rubrique: &CodeDeRubrique, limites: Option<(M
 ///   profession (I, 2° et 5°, `atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`
 ///   l. 8 et 11 ; bareme, `frais_hors_assiette`) le sont entiers : « en cas de déduction forfaitaire spécifique » (l. 5).
 ///   Tout autre salarie suit les limites.
-pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<(Vec<LignePaie>, Vec<Avis>)> {
+pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<Vec<LignePaie>> {
     let limites_de = |l: &ligne::Frais| FRAIS_LIMITES.iter().find(|x| l.rubrique == x.rubrique);
     if !lignes.iter().any(|l| l.frais().and_then(limites_de).is_some()) {
-        return Ok((lignes, Vec::new()));
+        return Ok(lignes);
     }
     let sal = fiche_du_salarie(ctx, salarie.ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
     let cochee = |l: &ligne::Frais, k: CaseDeFrais| l.cochee(k);
@@ -1494,7 +1520,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
     for l in lignes.iter().filter(|l| *l.rubrique() == NUITEE) {
         nuits.extend(l.jours());
     }
-    let (mut out, mut au_dela, mut avis) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut out, mut au_dela) = (Vec::new(), Vec::new());
     // Les lignes a l'etranger se comptent ensemble, jour par jour, apres les autres : leur rang dans `out`.
     let mut etrangeres: Vec<(usize, droit::missions::LieuDeMission)> = Vec::new();
     for (rang, l) in ligne::RangDeLigne::de_chacun(lignes) {
@@ -1523,6 +1549,16 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         let ent = ctx.entreprise_au(&jour);
         let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|f| *f == lim.rubrique));
         let ou = territoire(&l);
+        let (quoi, unite) = if lim.rubrique == NUITEE { ("Nuitée", "nuit") } else { ("Repas", "repas") };
+        // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
+        // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
+        let mut aides: Vec<String> = Vec::new();
+        if let (Some(t), Some(idcc)) = (taux, ent.idcc.dite()) {
+            // Une aide ne refuse pas le calcul : un barème illisible la tait (`tarif_lu`, comme `minimum_de_la_rubrique`).
+            if matches!(tarif_lu(ctx, &lim.rubrique, &jour_du_tarif(&dates, mois))?, Ok(Some(lu)) if lu == t) {
+                aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
+            }
+        }
         // Les deux limites de la metropole, quand le bareme les porte : les cases et leurs aides les disent.
         let metropole = (lim.metropole)(&bar);
         let mut part = None;
@@ -1595,38 +1631,39 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 precision: None,
                 dates,
             }));
-            // LA LIGNE COUPEE SE DIT : la limite, ce qui entre dans le brut, et la case qui l'eviterait.
+            // LA LIGNE COUPEE SE DIT, dans son aide : la limite, ce qui entre dans le brut, et la case qui l'eviterait.
+            // C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un avertissement, ni une
+            // information sous la carte.
             let haute = metropole.map(|m| m.0);
-            let (quoi, unite, case) = if lim.rubrique == NUITEE {
-                ("nuitée", "nuit", if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " })
+            let case = if lim.rubrique == NUITEE {
+                if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " }
+            } else if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute {
+                ""
             } else {
-                ("repas", "repas", if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute { "" } else { "« au restaurant » s'il y est contraint, ou " })
+                "« au restaurant » s'il y est contraint, ou "
             };
-            avis.push(Avis {
-                info: true,
-                convention: None,
-                texte: format!(
-                    "{} : {} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
-                    qui,
-                    quoi,
-                    socle::texte::euros(taux),
-                    socle::texte::euros(limite),
-                    socle::texte::euros(taux - limite),
-                    unite,
-                    case
-                ),
-            });
+            aides.push(format!(
+                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
+                quoi,
+                socle::texte::euros(taux),
+                socle::texte::euros(limite),
+                socle::texte::euros(taux - limite),
+                unite,
+                case
+            ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
         }
+        if !aides.is_empty() {
+            l.marques.aide = Some(aides.join(" "));
+        }
         out.push(LignePaie::Frais(l));
     }
-    let (parts, dits) = frais_a_l_etranger(&mut out, &etrangeres, &nuits, qui)?;
-    avis.extend(dits);
+    let parts = frais_a_l_etranger(&mut out, &etrangeres, &nuits, qui)?;
     // Les parts au-dela viennent apres les lignes saisies : une ligne garde son rang (la case de l'ecran le lit).
     out.extend(au_dela);
     out.extend(parts);
-    Ok((out, avis))
+    Ok(out)
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).
@@ -1647,15 +1684,15 @@ const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans 
 /// du premier repas), reduite de 65 % un jour sans nuitee dont un repas dit que la compagnie a paye l'hotel (`LOGE`).
 /// Ce qui depasse s'impute sur la nuitee du jour, puis sur les repas, hors des lignes au justificatif conserve : une
 /// part soumise par ecart d'un jour, et la ligne garde ce qui reste exonere sur toute sa quantite. Rend les parts
-/// soumises et les avis.
-fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::missions::LieuDeMission)], nuits: &[Jour], qui: &str) -> R<(Vec<LignePaie>, Vec<Avis>)> {
+/// soumises ; chaque ligne coupee le dit dans son aide.
+fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::missions::LieuDeMission)], nuits: &[Jour], qui: &str) -> R<Vec<LignePaie>> {
     let cochee = |l: &LignePaie, k: CaseDeFrais| l.cochee(k);
     // Une ligne a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
         l.frais_mut().ok_or_else(|| refus("une ligne à l'étranger qui n'est pas une ligne de frais : le signaler au développeur"))
     }
     if etrangeres.is_empty() {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(Vec::new());
     }
     // Pour chaque ligne : ses jours, et ce qu'elle paie un jour (taux x quantite d'un jour).
     struct Etrangere {
@@ -1725,7 +1762,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         };
         limites_du_jour.push((*j, limite, dit));
     }
-    let (mut parts, mut avis) = (Vec::new(), Vec::new());
+    let mut parts = Vec::new();
     for (k, e) in es.iter().enumerate() {
         let rubrique = if e.nuitee { NUITEE } else { REPAS };
         let au_dela = if e.nuitee { NUITEE_AU_DELA } else { REPAS_AU_DELA };
@@ -1755,6 +1792,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
         }
+        let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
             let quantite = e.unites.fois(dates.len());
             let premier = dates.first().map(DateDeLigne::jour);
@@ -1766,23 +1804,25 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
                 precision: None,
                 dates,
             }));
+            // LA LIGNE COUPEE SE DIT, dans son aide, comme en France (`frais_au_dela`) : la limite du lieu, ce qui entre
+            // dans le brut, et la case qui l'eviterait.
             if let Some((j0, lim, lieu)) = limites_du_jour.iter().find(|(j, _, _)| Some(*j) == premier) {
-                avis.push(Avis {
-                    info: true,
-                    convention: None,
-                    texte: format!(
-                        "{} : à l'étranger ({}), la limite du {} est de {} pour la nuitée et les repas du jour : {} par jour entrent dans le brut. Cocher « justificatif conservé » si la compagnie garde la facture.",
-                        qui,
-                        lieu,
-                        j0.jj_mm_aaaa(),
-                        socle::texte::euros(*lim),
-                        socle::texte::euros(ecart)
-                    ),
-                });
+                aides.push(format!(
+                    "À l'étranger ({}), la limite du {} est de {} pour la nuitée et les repas du jour : {} par jour entrent dans le brut. Cocher « justificatif conservé » si la compagnie garde la facture.",
+                    lieu,
+                    j0.jj_mm_aaaa(),
+                    socle::texte::euros(*lim),
+                    socle::texte::euros(ecart)
+                ));
             }
         }
+        if !aides.is_empty() {
+            let m = &mut frais(&mut lignes[e.rang])?.marques;
+            aides.splice(0..0, m.aide.take());
+            m.aide = Some(aides.join(" "));
+        }
     }
-    Ok((parts, avis))
+    Ok(parts)
 }
 
 /// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses repas et ses nuitees (`FRAIS_LIMITES`). Le reste de sa paie se
@@ -1962,7 +2002,7 @@ pub(crate) fn fiche_du_salarie(ctx: &Contexte, cle: &IdSalarie) -> R<droit::fich
 }
 
 /// LA FICHE DU SPECTACLE de cle `cle`, par sa cle exacte (`fiche_du_salarie`) ; une cle sans fiche se refuse en la nommant.
-pub(crate) fn fiche_du_spectacle(ctx: &Contexte, cle: &IdSpectacle) -> R<droit::fiche::Spectacle> {
+pub fn fiche_du_spectacle(ctx: &Contexte, cle: &IdSpectacle) -> R<droit::fiche::Spectacle> {
     let champs = ctx.spectacles.get(cle).ok_or_else(|| socle::refus!("Spectacle inconnu : {}.", socle::fichiers::repr(cle)))?;
     Ok(droit::fiche::Spectacle { cle: cle.clone(), champs: champs.clone() })
 }
@@ -1998,89 +2038,6 @@ pub fn signe_ailleurs_de(racine: &Path, nat: &Nature, salarie: &IdSalarie, debut
     Ok(stock::commence_avant_le_logiciel(racine, debut, mois)? || importe::vient_d_un_ancien_logiciel(racine, salarie, debut, numero)?)
 }
 
-/// Un contrat permanent court d'un bout a l'autre, son numero est celui de l'engagement, et le dernier mois le dit.
-fn suivre_permanent(ctx: &Contexte, eng: &mut Engagement) -> R<Vec<Avis>> {
-    let mut avis = Vec::new();
-    let fiche = fiche_du_salarie(ctx, &eng.salarie)?;
-    let qui = qui_de(&fiche)?;
-    let libelle = eng.nat()?.libelle.clone();
-    if let PlaceDuMois::Seul | PlaceDuMois::Dernier = eng.place_du_mois()? {
-        let fin = eng.contrat().fin().ok_or_else(|| refus("fin"))?;
-        avis.push(Avis {
-            info: true,
-            convention: None,
-            texte: format!(
-                "{} : {}{}, dernier mois (fin le {}). Le bulletin porte le \
-                 solde de tout compte ; ensuite, signaler la fin de contrat dans \
-                 les cinq jours et remettre au salarié son certificat de travail \
-                 et son reçu pour solde de tout compte (Fin de contrat).",
-                qui,
-                libelle,
-                numeros::numero_dit(eng.numero.as_ref(), " (n° ", ")", ""),
-                fin.jj_mm_aaaa()
-            ),
-        });
-    }
-    Ok(avis)
-}
-
-/// Ce que devient un contrat a cheval sur plusieurs mois : sur un mois qui n'est pas le premier, il porte le numero de
-/// l'engagement s'il en a un et les jours du contrat entier (`stock`, `jours_contrat`), et les
-/// avertissements le disent. Un contrat paye au mois a sa propre suite (`suivre_permanent`).
-pub fn suivre_contrat(ctx: &Contexte, eng: &mut Engagement) -> R<Vec<Avis>> {
-    let mut avis = Vec::new();
-    if eng.nat()?.mensuelle() {
-        return suivre_permanent(ctx, eng);
-    }
-    let place_du_mois = eng.place_du_mois()?;
-    if place_du_mois == PlaceDuMois::Seul {
-        return Ok(avis);
-    }
-    let fiche = fiche_du_salarie(ctx, &eng.salarie)?;
-    let qui = qui_de(&fiche)?;
-    let contrat = eng.contrat().fermee().ok_or_else(|| refus("contrat a cheval sans fin"))?;
-    let bornes = format!("du {} au {}", contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa());
-    let mois_du_contrat = eng.mois_du_contrat()?;
-    if let PlaceDuMois::Dernier | PlaceDuMois::Milieu = place_du_mois {
-        avis.push(Avis {
-            info: true,
-            convention: None,
-            texte: format!(
-                "{} : contrat {} en cours depuis {}{} ; le contrat et \
-                 la DPAE sont faits avec son premier mois, ce mois-ci n'a que son bulletin.",
-                qui,
-                bornes,
-                mois_du_contrat[0].libelle(Graphie::Accentuee),
-                numeros::numero_dit(eng.numero.as_ref(), " (n° ", ")", "")
-            ),
-        });
-    }
-    if let PlaceDuMois::Premier | PlaceDuMois::Milieu = place_du_mois {
-        let place = mois_du_contrat.iter().position(|m| *m == eng.mois).ok_or_else(|| refus("mois hors du contrat"))?;
-        let suivant = mois_du_contrat.get(place + 1).ok_or_else(|| refus(socle::fichiers::trop_courte("les mois du contrat")))?;
-        let fin_de_phrase = match (place_du_mois, eng.planning_connu()) {
-            (PlaceDuMois::Premier, true) => " Le contrat imprimé couvre toutes les dates.",
-            (PlaceDuMois::Premier, false) => " Le contrat imprimé chiffre ce mois-ci et renvoie au planning pour la suite.",
-            (PlaceDuMois::Seul | PlaceDuMois::Dernier | PlaceDuMois::Milieu, _) => "",
-        };
-        avis.push(Avis {
-            info: true,
-            convention: None,
-            texte: format!(
-                "{} : contrat {}, se poursuit en {} ; ce mois-ci est payé \
-                 maintenant, la suite le sera avec {}. Le certificat Congés \
-                 Spectacles partira à la fin du contrat, pour le contrat \
-                 entier.{}",
-                qui,
-                bornes,
-                suivant.libelle(Graphie::Accentuee),
-                suivant.libelle(Graphie::Accentuee),
-                fin_de_phrase
-            ),
-        });
-    }
-    Ok(avis)
-}
 
 // ------------------------------------------------------------------ charger
 
@@ -2150,8 +2107,12 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
         p.avertissements.extend(payes);
         p.engagement.suspensions = suspensions;
     }
-    // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus.
+    // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
+    // representations du salarie dans le mois, toutes ses cartes comprises, et ses journees de repetition du spectacle
+    // de la carte.
     for p in paies.iter_mut() {
+        let compte = crate::minima::compte_du_salarie(data, &p.salarie.id, p.engagement.spectacle.as_ref());
+        p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
@@ -2212,19 +2173,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }
-    // Les contrats qui debordent du mois.
-    for p in paies.iter_mut() {
-        let p = p.ecrire();
-        let avis = suivre_contrat(ctx, &mut p.engagement)?;
-        p.avertissements.extend(avis);
-    }
     Ok(Saisie { mois, paies })
 }
 
 // ------------------------------------------------------------------ les gestes de l'ecran
 
 /// LE CALCUL D'UNE SAISIE POUR L'ECRAN : les paies de la saisie `data` (un formulaire, enregistre ou non) telles que
-/// la validation les calculera, avec leurs avertissements (minima, SMIC, contrat qui deborde du mois), et chacune son
+/// la validation les calculera, avec leurs avertissements (minima, SMIC), et chacune son
 /// prelevement a la source (`etats::prelevement`). Rien ne s'ecrit et rien ne part d'elles : un document ne lit que les
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
@@ -2269,9 +2224,8 @@ pub fn embauche(ctx: &Contexte, eng: &Engagement) -> R<calcul::Paie> {
 }
 
 /// LA SAISIE LUE SANS PAIE (l'ecran, le panneau, les DPAE a faire) : l'embauche de chaque engagement de la saisie `data`
-/// (`embauche`), dans l'ordre de l'ecran ; chaque contrat qui deborde du mois suivi (`suivre_contrat` : il reprend le
-/// numero de son premier mois) ; et les lignes de remuneration de chaque engagement paye au cachet telles que le calcul
-/// les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
+/// (`embauche`), dans l'ordre de l'ecran ; et les lignes de remuneration de chaque engagement paye au cachet telles que
+/// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
 #[cfg(feature = "ecran")]
 pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
     let mut paies = Vec::new();
@@ -2280,7 +2234,6 @@ pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::
     }
     for p in paies.iter_mut() {
         let p = p.ecrire();
-        suivre_contrat(ctx, &mut p.engagement)?;
         if !p.engagement.nat()?.mensuelle() {
             p.remuneration = calcul::lignes_brut(&p.engagement, ctx)?;
         }

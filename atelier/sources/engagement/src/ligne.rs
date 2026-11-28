@@ -349,19 +349,23 @@ pub enum LignePaie {
 }
 
 /// CE QUE LE MOTEUR POSE SUR UNE LIGNE DE FRAIS CALCULEE, pour l'ecran (`frais_au_dela`) : son rang parmi les lignes de
-/// la carte, les cases qui ont lieu d'etre et leur aide, et le taux saisi avant que sa part au-dela de la limite s'en
-/// detache.
+/// la carte, les cases qui ont lieu d'etre et leur aide, le taux saisi avant que sa part au-dela de la limite s'en
+/// detache, et l'aide de la ligne.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Marques {
     pub rang: Option<RangDeLigne>,
     pub cases: Vec<CaseDeFrais>,
     pub aides: BTreeMap<CaseDeFrais, String>,
     pub taux_saisi: Option<MontantUnitaire>,
+    /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
+    /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait) : l'aide de la ligne, pas un avertissement.
+    pub aide: Option<String>,
 }
 
 /// LE RANG D'UNE LIGNE parmi les lignes de sa carte, 0 pour la premiere : ce que la page lit pour la designer (une case
-/// d'une ligne de frais, une ligne payee pendant un imprevu). Il s'ecrit en nombre.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+/// d'une ligne de frais, une ligne payee pendant un imprevu, la ligne dont on vise le montant). Il s'ecrit et se lit en
+/// nombre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct RangDeLigne(usize);
 
@@ -369,6 +373,16 @@ impl RangDeLigne {
     /// Chaque ligne de la carte (ou ce qui se range comme elles), avec son rang.
     pub fn de_chacun<I: IntoIterator>(liste: I) -> impl Iterator<Item = (RangDeLigne, I::Item)> {
         liste.into_iter().enumerate().map(|(i, x)| (RangDeLigne(i), x))
+    }
+
+    /// Celle de ce rang.
+    pub fn dans<T>(self, liste: &[T]) -> Option<&T> {
+        liste.get(self.0)
+    }
+
+    /// Celle de ce rang, a changer.
+    pub fn dans_mut<T>(self, liste: &mut [T]) -> Option<&mut T> {
+        liste.get_mut(self.0)
     }
 }
 
@@ -675,11 +689,6 @@ impl QuantiteDeLigne {
         chaque_quantite!(self, q => socle::texte::au_pluriel(q))
     }
 
-    /// Est-elle un nombre entier (`socle::grandeurs::entiere`) ?
-    pub fn entiere(self) -> bool {
-        chaque_quantite!(self, q => socle::grandeurs::entiere(q).is_some())
-    }
-
     /// Est-elle nulle ?
     pub fn est_nul(self) -> bool {
         chaque_quantite!(self, q => q.est_nul())
@@ -928,16 +937,6 @@ impl PaiementDeLigne {
         }
     }
 
-    /// DEUX PAIEMENTS D'UNE MEME RUBRIQUE AJOUTES (`calcul::en_bref`) : leurs quantites, ou leurs bases, au taux du
-    /// premier ; `None` : deux grandeurs, qui ne s'ajoutent pas.
-    pub fn plus(self, o: PaiementDeLigne) -> Option<PaiementDeLigne> {
-        match (self.quantite_ou_base(), o.quantite_ou_base(), self) {
-            (Ok(a), Ok(b), _) => a.plus(b).and_then(|q| self.avec_quantite(q)),
-            (Err(a), Err(b), PaiementDeLigne::Base(_, c)) => Some(PaiementDeLigne::Base(a + b, c)),
-            _ => None,
-        }
-    }
-
     /// Sa quantite, ou la base en euros d'une ligne en pourcentage, qui n'a pas de quantite.
     pub(crate) fn quantite_ou_base(self) -> Result<QuantiteDeLigne, Montant> {
         Ok(match self {
@@ -973,23 +972,6 @@ impl PaiementDeLigne {
             Ok(q) => q.dit(),
             Err(b) => socle::texte::euros(b),
         }
-    }
-
-    /// LE MEME PAIEMENT, SA QUANTITE DEVENUE `q` (deux lignes d'une meme rubrique additionnees, `calcul::en_bref`) ;
-    /// `None` : `q` n'est pas de sa grandeur.
-    pub fn avec_quantite(self, q: QuantiteDeLigne) -> Option<PaiementDeLigne> {
-        use PaiementDeLigne as P;
-        use QuantiteDeLigne as Q;
-        Some(match (self, q) {
-            (P::Heures(_, u), Q::Heures(q)) => P::Heures(q, u),
-            (P::Cachets(_, u), Q::Cachets(q)) => P::Cachets(q, u),
-            (P::Jours(_, u), Q::Jours(q)) => P::Jours(q, u),
-            (P::Services(_, u), Q::Services(q)) => P::Services(q, u),
-            (P::Semaines(_, u), Q::Semaines(q)) => P::Semaines(q, u),
-            (P::PartDuMois(_, u), Q::PartDuMois(q)) => P::PartDuMois(q, u),
-            (P::Unites(_, u), Q::Unites(q)) => P::Unites(q, u),
-            _ => return None,
-        })
     }
 
     /// Son taux.
@@ -1458,6 +1440,14 @@ impl LignePaie {
     /// Le premier jour de la ligne (ses dates, puis son planning) ; `None` : elle n'en a pas.
     pub fn premier_jour(&self) -> Option<Jour> {
         self.dates().first().or(self.planning().first()).map(DateDeLigne::jour)
+    }
+
+    /// LE JOUR OU SA RUBRIQUE SE LIT, sur la carte du mois `mois` : son premier jour, sinon le dernier jour du mois.
+    pub fn jour_de_sa_rubrique(&self, mois: Mois) -> Jour {
+        match self.premier_jour() {
+            Some(j) => j,
+            None => mois.dernier_jour(),
+        }
     }
 
     /// Une ligne en pourcentage, sa base et son pourcentage positifs ; une autre passe.

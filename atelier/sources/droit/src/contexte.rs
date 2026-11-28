@@ -30,16 +30,6 @@ pub const GABARITS: NomDeFichier = NomDeFichier::du_moteur("gabarits");
 /// Le dossier des socles livres, une annee par fichier (`<annee>.json`), sous `donnees/`.
 pub const SOCLES: CheminRelatif = CheminRelatif::du_moteur("baremes");
 
-/// LES TARIFS DE LA CONVENTION LUS (`Contexte::tarifs_conventionnels`), et ou : le fichier du socle livre qui les porte
-/// (`baremes/<an>.json` du code) et leur cle, celle de la couche de la convention ou celle du socle. Un defaut de leur
-/// source se dit a cet endroit.
-#[derive(Debug, Clone)]
-pub struct TarifsLus {
-    pub tarifs: crate::forme_bareme::Tarifs,
-    pub fichier: CheminRelatif,
-    pub cle: String,
-}
-
 // ------------------------------------------------------------ les petits outils
 
 /// Le texte d'une case de fiche, exigee : vide, elle se refuse en se nommant.
@@ -1645,10 +1635,9 @@ impl Contexte {
     /// le logiciel n'a pas le bareme de l'annee, ou ni le socle ni la convention n'en fixent. `Ok(Err)` : ce que la
     /// compagnie a pose empeche de les lire (sa surcouche `config/baremes/<an>.json` ne se lit pas, ou sa convention n'a
     /// pas de couche dans le socle de l'annee) ; une lecture qui peut s'en passer le dit et continue, le calcul le refuse.
-    /// Avec eux, ou ils se lisent : le fichier du socle livre et la cle qui les porte. Gardes tant que le socle et la
-    /// fiche sont les memes.
-    pub fn tarifs_conventionnels(&self, jour: &Jour) -> R<Result<Option<TarifsLus>, socle::echec::Echec>> {
-        type Cache = Mutex<HashMap<String, socle::fichiers::Notee<Result<Option<TarifsLus>, socle::echec::Echec>>>>;
+    /// Gardes tant que le socle et la fiche sont les memes.
+    pub fn tarifs_conventionnels(&self, jour: &Jour) -> R<Result<Option<crate::forme_bareme::Tarifs>, socle::echec::Echec>> {
+        type Cache = Mutex<HashMap<String, socle::fichiers::Notee<Result<Option<crate::forme_bareme::Tarifs>, socle::echec::Echec>>>>;
         static CACHE: OnceLock<Cache> = OnceLock::new();
         let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
         let fichier = match self.socle_de_l_annee(jour.annee()) {
@@ -1660,21 +1649,19 @@ impl Contexte {
         let ent = self.entreprise_au(jour);
         let cle = format!("{}|{:?}|{}|{:?}|{:?}", fichier.display(), socle::fichiers::signature(&fichier)?, jour.iso(), ent.idcc, ent.organisation_patronale);
         socle::fichiers::garde_notee(cache, cle, || {
-            let livre = CheminRelatif::sous(&self.code, &fichier)?;
             let (socle_an, _) = crate::forme_bareme::lire_le_socle(&fichier, jour, ent.organisation_patronale.dite())?;
             let de_la_convention = match ent.idcc.dite() {
                 Some(idcc) => match convention(&socle_an, idcc) {
-                    Ok(couche) => couche.and_then(|c| c.tarifs_conventionnels.clone()).map(|t| (t, format!("par_convention.{}.bareme.tarifs_conventionnels", idcc))),
+                    Ok(couche) => couche.and_then(|c| c.tarifs_conventionnels.clone()),
                     Err(non_couverte) => return Ok(Err(non_couverte.into())),
                 },
                 None => None,
             };
             // La couche de la convention remplace les tarifs du socle, comme a la fonte.
-            let lus = match de_la_convention {
+            Ok(Ok(match de_la_convention {
                 Some(de_la_convention) => Some(de_la_convention),
-                None => socle_an.tarifs_conventionnels.map(|t| (t, "tarifs_conventionnels".to_string())),
-            };
-            Ok(Ok(lus.map(|(tarifs, cle)| TarifsLus { tarifs, fichier: livre, cle })))
+                None => socle_an.tarifs_conventionnels,
+            }))
         })
     }
 

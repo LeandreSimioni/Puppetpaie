@@ -33,7 +33,8 @@ use serde::{Deserialize, Serialize};
 use droit::fiche::Idcc;
 use socle::date::Jour;
 
-use crate::releve::entrepot_dila::{EtatDuTexteDila, IdDila, LivraisonDila};
+use crate::releve::entrepot_dila::LivraisonDila;
+use droit::dila::{EtatDuTexteDila, IdDila};
 use crate::EnOrdre;
 
 pub const INDEX: &str = "https://echanges.dila.gouv.fr/OPENDATA/KALI/";
