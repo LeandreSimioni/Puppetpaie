@@ -580,9 +580,9 @@ un libellé, chacun sa forme.
 | numéro de retour | `NumeroDeRetour` | `compagnie/src/editeur.rs` |
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
-| identifiant de la DILA | `IdDila` | `atelier/src/releve/entrepot_dila.rs` |
+| identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
-| état d'un texte de la DILA | `EtatDuTexteDila` | `atelier/src/releve/entrepot_dila.rs` |
+| état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
 | rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
 | nom de fichier | `NomDeFichier` | `socle/src/fichiers.rs` |
@@ -930,20 +930,23 @@ un libellé, chacun sa forme.
   `CS`, `JETON`), elle se trie comme lui ; `dit()`, ses mots pour la personne. Que portent une ligne du journal des
   incidents, un paquet, ce qui part chez l'éditeur (`caviarde`), le compte de ce que l'import a enlevé d'un bulletin
   (`import::caviardage::Caviarde::enleves`).
-- **identifiant de la DILA** : un texte, un article ou une convention des bases LEGI, KALI, JORF
+- **identifiant de la DILA** : un texte, un article, une section ou une convention des bases LEGI, KALI, JORF
   (« KALICONT000028157262 », « LEGITEXT000006072050 ») : sa famille (`LEGITEXT`, `LEGIARTI`, `KALITEXT`, `KALIARTI`,
-  `KALICONT`, `JORFTEXT`) et douze chiffres. L'atelier seul : il s'écrit et se trie comme son texte ; un identifiant que
+  `KALISCTA`, `KALICONT`, `JORFTEXT`) et douze chiffres. Il s'écrit et se trie comme son texte ; un identifiant que
   l'atelier écrit en Rust, `IdDila::du_moteur`. Que portent le suivi KALI d'une source et une convention à relever
   (`sources.json`), le texte d'un code relevé (`releve::codes::textes`), les articles et les changements des entrepôts
-  (`legi-entrepot/`, `kali-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI.
+  (`legi-entrepot/`, `kali-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI, et le texte d'une
+  convention que la compagnie garde (`droit::texte_de_convention`) avec la charge de la route `convention`.
 - **livraison de la DILA** : une livraison quotidienne des bases LEGI et KALI, nommée par son estampille
   `AAAAMMJJ-HHMMSS` (`KALI_20260922-214912.tar.gz`), qui commence par son jour. L'atelier seul : elle s'écrit et se trie
   comme son estampille, `jour()` dit son jour. Que portent les livraisons appliquées d'un entrepôt et ses changements, la
   dernière livraison d'un relevé, ce que la veille KALI a lu.
 - **état d'un texte de la DILA** : l'élément `ETAT` d'un article, d'un texte ou d'une convention (`VIGUEUR_ETEN`,
   `ABROGE`…). Une liste relevée des bases (les entrepôts et les pièces de `atelier/reference/sources/`), écrite par son
-  nom ; un autre nom se refuse. `de_vigueur()` : les états dont le nom commence par `VIGUEUR`. Que portent un article
-  de l'entrepôt KALI et ses changements, la fiche d'une convention et un texte modifié de la veille KALI.
+  nom ; un autre nom se refuse. `de_vigueur()` : les états dont le nom commence par `VIGUEUR` ; `libelle()` : ce que
+  l'on en dit à la personne qui lit (« En vigueur, étendu »). Que portent un article de l'entrepôt KALI et ses
+  changements, la fiche d'une convention, un texte modifié de la veille KALI, et un texte et un article du texte d'une
+  convention que la compagnie garde.
 - **type d'une capture** : le type d'image d'une capture jointe à un message au développeur : PNG ou JPEG. Une liste du
   logiciel, écrit `image/png`, `image/jpeg` ; que portent une capture de la page, celle qui part et celle que l'aperçu
   montre.
@@ -1521,6 +1524,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que la convention fixe au métier (le nom qu'elle lui donne, la tête de la bulle d'une ligne de paie, route `convention-du-metier`) et, pour une rubrique de paie, chaque montant et ce qu'il paie (`MontantFixe`), et le texte qui les fixe : l'article de la source de la valeur lue qui cite chaque montant (`droit::source::Fondement::qui_cite`) ; ce que la table des minima en relève, métier par métier, est sa forme, une variante par rubrique qui a son lecteur : `droit::minima::MetierDansLaConvention`, `CeQueFixeLaConvention` | `CeQueFixeAuMetier`, `CeQueFixe` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
+| texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), puis ses articles en vigueur et ceux qui l'ont été dans les douze mois avant sa fabrication | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
+| bloc du contenu d'un article d'une convention (ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du texte hors de tout paragraphe, un tableau, une division) ; ses pièces : un alinéa et ses lignes (`Alinea`), un morceau de texte (`Morceau`) et ses styles (`StyleDuTexte`), un alignement (`Alignement`, `AlignementVertical`), un tableau (`Tableau`), sa rangée (`Rangee`), sa case (`Case`, d'en-tête ou de donnée) et ce qu'elle porte (`ContenuDeCase`), une division (`Division`) | `droit::texte_de_convention::Bloc` | `droit/src/texte_de_convention.rs` |
+| endroit dans le contenu d'un article d'une convention (le chemin, rang par rang, d'un bloc, d'une rangée ou d'une case : le passage que la route `convention` surligne, `surligner`, et les cases d'un nombre, `nombres`) | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |
 | statut | `droit::fiche::Statut` | `droit/src/fiche.rs` |
 | colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
 | répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
@@ -2356,6 +2362,10 @@ texte long, et le geste qui les enregistre ; un geste qui redessine l'écran qui
 `quitter` de `brancherLesGestes`). La boîte d'un geste ne l'est
 pas : elle a son « Annuler ». Fermer la fenêtre par son bouton, revenir aux compagnies et redémarrer pour la mise à
 jour y passent aussi (`avantDeQuitter`, `js/demarrage.js`) ; une fenêtre que le système ferme n'arrive pas à la page.
+**Le texte d'une convention se lit dans le logiciel** (route `convention`, sous « Avancé » des fiches) : la route rend le
+plan, l'article ouvert en blocs tels que la DILA les livre (`droit::texte_de_convention::Bloc`), ses liens (chacun sa
+charge), les endroits du passage qu'elle surligne et les cases qui ne portent qu'un nombre ; le dessinateur
+(`dessinerLaConvention`, `js/avance.js`) les pose et marque les endroits qu'elle nomme, sans rien chercher.
 
 ## L'engagement : un objet, ses paies validées dans le fichier de leur mois
 

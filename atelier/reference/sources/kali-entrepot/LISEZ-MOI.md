@@ -47,6 +47,12 @@ nombre d'articles.
 livraisons nouvelles ; `--reconstruire` relit la base entière, 180 Mo, pour une convention nouvelle). Le code :
 `atelier/sources/atelier/src/releve/conventions.rs`.
 
+**Le texte d'une convention, pour la compagnie** : l'entrepôt ne garde que le texte à plat (un tableau y devient une case
+par ligne), ni l'ordre des articles ni le plan. Le fichier qu'une compagnie garde pour lire sa convention
+(`config/conventions/<IDCC>.json`, route `convention`) se fabrique donc depuis la base même :
+`moteur-atelier releve-conventions fichier <dossier> <IDCC>` relit l'archive globale et les livraisons parues depuis, et
+écrit `<dossier>/<IDCC>.json` (`atelier/sources/atelier/src/releve/texte_kali.rs`).
+
 **Où le moteur s'en sert** : nulle part encore directement. Une règle n'entre dans le code que par une transcription
 citée (`kali-<IDCC>-…` dans le dossier au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent
 que la 1285 et la 3090 (ticket #437 du privé).
