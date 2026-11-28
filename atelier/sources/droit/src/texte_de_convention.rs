@@ -271,3 +271,117 @@ impl Bloc {
 pub fn a_plat(blocs: &[Bloc]) -> String {
     blocs.iter().map(Bloc::a_plat).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ")
 }
+
+// ------------------------------------------------------------------ un passage, et l'endroit qui le porte
+
+/// UN ENDROIT DANS LE CONTENU D'UN ARTICLE : le chemin, rang par rang, du bloc ou de la rangee qu'il designe. Le premier
+/// rang est celui d'un bloc de l'article ; sous une division, celui d'un de ses blocs ; sous un tableau, celui d'une de
+/// ses rangees (`Tableau::toutes` : l'en-tete d'abord) ; sous une rangee, celui d'une case puis celui d'un bloc de cette
+/// case (un tableau dans une case). `[2, 5]` : la sixieme rangee du tableau qui est le troisieme bloc.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(transparent)]
+pub struct EndroitDansLArticle(Vec<usize>);
+
+/// Un texte comme le passage se compare : chaque suite de blancs (l'espace insecable comprise) est un blanc, sans blanc de
+/// tete ni de queue. Un passage cite d'apres l'entrepot (une case par ligne) se retrouve ainsi dans sa rangee.
+fn compare(t: &str) -> String {
+    t.split(char::is_whitespace).filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Un bloc ou une rangee, la ou le passage se cherche.
+#[derive(Clone, Copy)]
+enum Noeud<'a> {
+    Bloc(&'a Bloc),
+    Rangee(&'a Rangee),
+}
+
+impl<'a> Noeud<'a> {
+    fn texte(self) -> String {
+        compare(&match self {
+            Noeud::Bloc(b) => b.a_plat(),
+            Noeud::Rangee(r) => r.a_plat(),
+        })
+    }
+
+    /// Les suites de noeuds sous celui-ci, chacune avec le chemin de chaque noeud : les blocs d'une division, les rangees
+    /// d'un tableau ; sous une rangee, chaque tableau d'une de ses cases (seul : une rangee se surligne entiere, jamais
+    /// une case).
+    fn dessous(self, chemin: &[usize]) -> Vec<Vec<(Vec<usize>, Noeud<'a>)>> {
+        let sous = |k: usize, x: Noeud<'a>| {
+            let mut c = chemin.to_vec();
+            c.push(k);
+            (c, x)
+        };
+        match self {
+            Noeud::Bloc(Bloc::Paragraphe(_) | Bloc::Texte(_)) => Vec::new(),
+            Noeud::Bloc(Bloc::Division(d)) => vec![d.blocs.iter().enumerate().map(|(k, b)| sous(k, Noeud::Bloc(b))).collect()],
+            Noeud::Bloc(Bloc::Tableau(t)) => vec![t.toutes().enumerate().map(|(k, r)| sous(k, Noeud::Rangee(r))).collect()],
+            Noeud::Rangee(r) => {
+                let mut out = Vec::new();
+                for (ci, c) in r.cases.iter().enumerate() {
+                    for (bi, b) in c.contenu().blocs.iter().enumerate() {
+                        if let Bloc::Tableau(_) = b {
+                            let mut p = chemin.to_vec();
+                            p.extend([ci, bi]);
+                            out.push(vec![(p, Noeud::Bloc(b))]);
+                        }
+                    }
+                }
+                out
+            }
+        }
+    }
+}
+
+/// Le plus court des endroits trouves : sa longueur, et ce qu'il couvre.
+type Meilleur = Option<(usize, Vec<EndroitDansLArticle>)>;
+
+fn retenir(meilleur: &mut Meilleur, longueur: usize, endroits: Vec<EndroitDansLArticle>) {
+    let plus_court = match meilleur {
+        Some((l, _)) => longueur < *l,
+        None => true,
+    };
+    if plus_court {
+        *meilleur = Some((longueur, endroits));
+    }
+}
+
+/// Cherche `p` dans la suite `noeuds` : chaque noeud qui le porte, puis ce qu'il porte ; et les noeuds voisins qui ne le
+/// portent qu'ensemble (un passage sur deux paragraphes).
+fn chercher(noeuds: &[(Vec<usize>, Noeud)], p: &str, meilleur: &mut Meilleur) {
+    let textes: Vec<String> = noeuds.iter().map(|(_, n)| n.texte()).collect();
+    for (i, (chemin, n)) in noeuds.iter().enumerate() {
+        if textes[i].contains(p) {
+            retenir(meilleur, textes[i].len(), vec![EndroitDansLArticle(chemin.clone())]);
+            for suite in n.dessous(chemin) {
+                chercher(&suite, p, meilleur);
+            }
+        }
+    }
+    for i in 0..noeuds.len() {
+        for j in i + 1..noeuds.len() {
+            let ensemble = textes[i..=j].iter().filter(|t| !t.is_empty()).cloned().collect::<Vec<_>>().join(" ");
+            if ensemble.contains(p) {
+                retenir(meilleur, ensemble.len(), noeuds[i..=j].iter().map(|(c, _)| EndroitDansLArticle(c.clone())).collect());
+                break;
+            }
+        }
+    }
+}
+
+/// LE PLUS PETIT ENDROIT DU CONTENU `blocs` QUI PORTE LE PASSAGE `passage` : un paragraphe, la rangee d'un tableau, ou,
+/// s'il passe de l'un a l'autre, les blocs (ou les rangees) voisins qui le portent ensemble. Les blancs ne comptent pas
+/// (`compare`). Aucun : le passage n'est pas dans ces blocs.
+pub fn surligner(blocs: &[Bloc], passage: &str) -> Vec<EndroitDansLArticle> {
+    let p = compare(passage);
+    if p.is_empty() {
+        return Vec::new();
+    }
+    let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::Bloc(b))).collect();
+    let mut meilleur: Meilleur = None;
+    chercher(&noeuds, &p, &mut meilleur);
+    match meilleur {
+        Some((_, endroits)) => endroits,
+        None => Vec::new(),
+    }
+}
