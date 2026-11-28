@@ -126,15 +126,43 @@ pub struct RubriqueDeLAnnexe {
 }
 
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier des
-/// representations du salarie dans le mois ou il vaut (`de`, `jusqu_a` ; absents : sans borne), et son montant.
+/// representations du salarie dans le mois ou il vaut (`de`, `jusqu_a` ; absents : sans borne), et son montant
+/// (`Convention::montant_du`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MinimumDeLAnnexe {
     pub quoi: String,
     pub de: Option<Cachets>,
     pub jusqu_a: Option<Cachets>,
-    pub montant: MontantUnitaire,
+    pub montant: MontantDuMinimum,
     pub source: crate::source::Fondement,
+}
+
+/// LE MONTANT D'UN MINIMUM RELEVE POUR UN METIER : ecrit la, quand l'annexe le fixe a ce metier ; ou celui que l'annexe
+/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), qu'il reprend : un montant n'a qu'une place, que
+/// lisent le releve et les autres metiers.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum MontantDuMinimum {
+    Ecrit(MontantUnitaire),
+    DeLaRepetition(RepetitionReprise),
+}
+
+/// LE MONTANT DE LA REPETITION D'UNE ANNEXE qu'un minimum reprend : l'annexe, et lequel de ses montants.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RepetitionReprise {
+    pub annexe: crate::fiche::AnnexeConvention,
+    pub repetition: MontantDeLaRepetition,
+}
+
+socle::noms_fermes! {
+    /// LES MONTANTS QU'UNE ANNEXE FIXE A LA REPETITION DE SES ARTISTES (`RepetitionDeLAnnexe`), qu'un minimum releve
+    /// pour un metier peut reprendre.
+    MontantDeLaRepetition, "Montant de la répétition" {
+        Cachet = "cachet",
+        ServiceIsole = "service_isole",
+    }
 }
 
 /// UNE REGLE SANS MONTANT, ou avec des montants qu'aucune ligne ne compare (un salaire mensuel, une majoration), telle que
@@ -150,6 +178,21 @@ impl Convention {
     /// Ce que la convention releve pour le metier `code` (`metiers`), ou rien.
     pub fn metier_releve(&self, code: &crate::emplois::CodeEmploi) -> Option<&MetierDansLaConvention> {
         self.metiers.iter().flatten().find(|m| m.metiers.contains(code))
+    }
+
+    /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien, ou celui de la repetition de l'annexe qu'il
+    /// reprend. Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
+    pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<MontantUnitaire> {
+        let r = match &m.montant {
+            MontantDuMinimum::Ecrit(montant) => return Ok(*montant),
+            MontantDuMinimum::DeLaRepetition(r) => r,
+        };
+        let repetition = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.repetition.as_ref());
+        let montant = repetition.and_then(|x| match r.repetition {
+            MontantDeLaRepetition::Cachet => x.cachet,
+            MontantDeLaRepetition::ServiceIsole => x.service_isole,
+        });
+        montant.ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.repetition.{}", r.annexe, r.repetition)))
     }
 }
 
@@ -189,9 +232,17 @@ impl MinimumDeLAnnexe {
 
 impl RubriqueDeLAnnexe {
     /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour `n` representations du salarie dans le mois (toute inconnue tire vers
-    /// le bas : la salle, la formation, la duree de l'engagement), ou rien quand aucun ne vaut pour elles.
-    pub fn minimum_pour(&self, n: Cachets) -> Option<&MinimumDeLAnnexe> {
-        self.minima.iter().filter(|m| m.vaut_pour(n)).min_by(|a, b| a.montant.cmp(&b.montant))
+    /// le bas : la salle, la formation, la duree de l'engagement), et son montant dans la convention `c`
+    /// (`Convention::montant_du`), ou rien quand aucun ne vaut pour elles.
+    pub fn minimum_pour(&self, n: Cachets, c: &Convention) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire)>> {
+        let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire)> = None;
+        for m in self.minima.iter().filter(|m| m.vaut_pour(n)) {
+            let montant = c.montant_du(m)?;
+            if le_plus_bas.is_none_or(|(_, x)| montant < x) {
+                le_plus_bas = Some((m, montant));
+            }
+        }
+        Ok(le_plus_bas)
     }
 }
 
@@ -668,6 +719,10 @@ pub fn table() -> R<Arc<Table>> {
     forme_en_cache(&CACHE, &BASE, ILLISIBLE, |t: Table| {
         for (idcc, c) in &t.conventions {
             heures_dans_leur_unite(c, &format!("conventions.{}", idcc))?;
+            // Chaque montant qu'un minimum releve reprend est dans la table.
+            for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).flat_map(|r| &r.minima) {
+                c.montant_du(m)?;
+            }
         }
         Ok(t)
     })

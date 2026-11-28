@@ -43,9 +43,9 @@ fn cachet(c: &CodeDeRubrique) -> bool {
 }
 
 /// LES REPRESENTATIONS QUE DISENT LES LIGNES `lignes` : les cachets de leurs lignes de representation
-/// (`droit::catalogue::CACHET`), ce que comptent les paliers des grilles. Un seul compte : celui des cartes d'un
-/// salarie dans le mois (`representations_du_salarie`), celui d'une paie avant qu'elle connaisse son mois.
-pub(crate) fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> Cachets {
+/// (`droit::catalogue::CACHET`), ce que comptent les paliers des grilles, sur les cartes d'un salarie dans le mois
+/// (`representations_du_salarie`).
+fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> Cachets {
     lignes
         .into_iter()
         .filter(|l| cachet(l.rubrique()))
@@ -155,8 +155,9 @@ struct Cx<'a> {
     /// La cle des cases du metier de la fiche, que la grille trouvee donne.
     par_la_grille: droit::minima::ParLaGrille,
     m: &'a emplois::Metier,
-    /// Ce que la table releve de la convention pour ce metier (`metiers`), quand elle en releve : le cachet et la
-    /// repetition se lisent alors dans l'annexe que la table nomme, celle que la bulle lit, sans l'annexe de la fiche.
+    /// Ce que la table releve de la convention pour ce metier (`metiers`), quand elle en releve : ses minimums se lisent
+    /// alors la seulement, dans l'annexe de la fiche Entreprise, ou dans toutes celles qui le nomment quand elle ne dit
+    /// pas la sienne (`minimum_releve`), comme l'aide de la ligne les dit.
     releve: Option<&'a droit::minima::MetierDansLaConvention>,
     fiche: &'a droit::fiche::SalarieDuContrat,
     paie: &'a Paie,
@@ -164,8 +165,11 @@ struct Cx<'a> {
     annexe: Option<AnnexeConvention>,
     /// L'organisation patronale de la compagnie, reconnue par le bareme (`Contexte::organisation_reconnue`) : sa cle.
     organisation: Option<droit::forme_bareme::OrganisationPatronale>,
-    /// Les cachets de la paie : ce qu'un palier compte.
+    /// Les representations du salarie dans le mois, toutes ses cartes comprises (`representations_du_salarie`) : ce
+    /// qu'un palier compte.
     nb_cachets: Cachets,
+    /// Le mois de la paie : le jour du tarif d'une ligne sans dates (`crate::jour_du_tarif`).
+    mois: socle::mois::Mois,
 }
 
 impl<'a> Cx<'a> {
@@ -238,20 +242,25 @@ impl<'a> Cx<'a> {
     /// Le tarif d'une rubrique sans minimums (le repas, la nuitee) se lit au jour `jour`. `quoi` cite le texte qui fixe
     /// le minimum (`RubriqueDeLAnnexe::texte`).
     fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: &Jour) -> R<Option<Minimum>> {
-        let n = self.paie.representations_du_mois;
+        // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
+        // d'unite a comparer.
+        let par = match l.paiement.quantite() {
+            Some(QuantiteDeLigne::Cachets(_)) => Par::Cachet,
+            Some(QuantiteDeLigne::Services(_)) => Par::Service,
+            Some(QuantiteDeLigne::Heures(_)) => Par::Heure,
+            Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)) => Par::Unite,
+            Some(QuantiteDeLigne::PartDuMois(_)) | None => return Ok(None),
+        };
+        let n = self.nb_cachets;
+        let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
         for a in releve.annexes_de(self.annexe) {
             let Some(r) = a.rubrique(&l.code) else { continue };
-            if let Some((montant, quoi)) = minimum_de_la_rubrique(self.ctx, r, n, jour)?? {
+            if let Some((montant, quoi)) = minimum_de_la_rubrique(self.ctx, c, r, n, jour)?? {
                 trouves.push((a.annexe, r, montant, quoi));
             }
         }
         let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else { return Ok(None) };
-        let par = match l.paiement.quantite() {
-            Some(QuantiteDeLigne::Cachets(_)) => Par::Cachet,
-            Some(QuantiteDeLigne::Services(_)) => Par::Service,
-            _ => Par::Unite,
-        };
         Ok(Some(Minimum {
             montant,
             quoi: format!("CCN {}, annexe {}, {} : {} ; {}", self.idcc, annexe, rubrique.nom, quoi, rubrique.texte),
@@ -923,7 +932,7 @@ impl<'a> Cx<'a> {
         for annexe in self.annexes_ou_la_sienne()? {
             let r = self.annexe_3090(&annexe)?.repetition.as_ref();
             let (service_musicien, heure, service_isole) = (r.and_then(|r| r.service_musicien), r.and_then(|r| r.heure), r.and_then(|r| r.service_isole));
-            let musicien = musicien_dans(refs, &annexe);
+            let musicien = chef_d_orchestre_dans(refs, &annexe);
             if let (true, Some(m)) = (musicien, service_musicien) {
                 trouves.push((m, annexe, false, "service de répétition d'un musicien"));
             } else if let (false, Some(h)) = (musicien, heure) {
@@ -942,10 +951,11 @@ impl<'a> Cx<'a> {
     }
 }
 
-/// La ligne de minima `refs` de l'annexe `annexe` (la 3090) est-elle celle d'un musicien ou d'un chef d'orchestre (sa
-/// sorte, avant le point) ?
-fn musicien_dans(refs: &BTreeMap<AnnexeConvention, CleDeGrille>, annexe: &AnnexeConvention) -> bool {
-    refs.get(annexe).is_some_and(|s| matches!(s.as_str().split('.').next(), Some("musicien" | "chef_orchestre")))
+/// La ligne de minima `refs` de l'annexe `annexe` (la 3090) est-elle celle du chef d'orchestre ? L'avenant du 21/07/2025
+/// met le « Service de répétition » de l'annexe 1 sous le tableau des artistes musiciens et de l'orchestre ; le musicien
+/// lui-meme est releve (`metiers`), et ne passe pas par ici.
+fn chef_d_orchestre_dans(refs: &BTreeMap<AnnexeConvention, CleDeGrille>, annexe: &AnnexeConvention) -> bool {
+    refs.get(annexe).is_some_and(|s| s.as_str() == "chef_orchestre")
 }
 
 /// Une grille qui se ramene a l'heure : elle dit les heures que sa valeur paie, celles du mois d'une grille au mois,
@@ -982,7 +992,10 @@ fn a_verifier(t: &Table, idcc: &Idcc, phrase: String) -> Avis {
 /// Le contexte d'un plancher pour cette paie (la convention du contrat, le metier de la fiche), passe a `f` ; rien
 /// quand la table ne connait pas la convention ou que la fiche ne dit pas de metier connu.
 fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) -> R<Option<T>> {
-    let ent = &ctx.entreprise;
+    // La fiche Entreprise au premier jour du mois de la paie, celle que l'aide de la ligne lit
+    // (`ce_que_fixe_la_convention`) : la meme convention, la meme annexe.
+    let mois = jour_de_paie(paie)?.mois_civil();
+    let ent = &ctx.entreprise_au(&mois.premier_jour());
     let Some(idcc_compagnie) = &ent.idcc else { return Ok(None) };
     let idcc = idcc_du_contrat(idcc_compagnie, paie.spectacle.as_ref(), &paie.salarie)?;
     let tab = table()?;
@@ -998,8 +1011,9 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     let Some(code) = paie.salarie.code_emploi_ft.dite() else { return Ok(None) };
     let Some(m) = emplois::metier(code)? else { return Ok(None) };
     let releve = t.convention(&idcc).and_then(|c| c.metier_releve(&m.code));
-    // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises.
-    let nb_cachets = paie.representations_du_mois;
+    // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
+    // une fois son mois lu (`charger_donnees`).
+    let nb_cachets = paie.representations_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
     // L'organisation de la fiche, reconnue par le bareme de l'annee du premier jour travaille : sa cle, celle des
     // signataires d'un accord. Sans jour travaille, aucun accord ne lie la compagnie (`grille_au`).
     let jour = premier_jour(paie);
@@ -1023,6 +1037,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
         annexe: ent.annexe_convention.dite().copied(),
         organisation,
         nb_cachets,
+        mois,
     };
     f(&cx)
 }
@@ -1031,12 +1046,8 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
 fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Option<Minimum>> {
     // Un metier que la convention releve ne se compare qu'a ce qu'elle releve, comme son aide le dit.
     if let Some(releve) = cx.releve {
-        // Un tarif se lit au premier jour de la ligne, comme le calcul le pose (`lignes_au_tarif`), sinon au dernier
-        // jour payé.
-        let jour = match saisie.and_then(|s| s.dates().first().map(|d| d.jour())) {
-            Some(j) => j,
-            None => jour_de_paie(cx.paie)?,
-        };
+        // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`).
+        let jour = crate::jour_du_tarif(saisie.map(|s| s.dates()).unwrap_or_default(), cx.mois);
         return cx.minimum_releve(releve, l, &jour);
     }
     let statut = cx.statut();
@@ -1107,17 +1118,21 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
             return Ok(None);
         }
         if let Some(releve) = cx.releve {
-            let n = paie.representations_du_mois;
-            return Ok(releve
-                .annexes_de(cx.annexe)
-                .filter_map(|a| a.rubrique(&droit::catalogue::CACHET_REPETITION).and_then(|r| r.minimum_pour(n).map(|m| (a.annexe, r, m))))
-                .max_by(|x, y| x.2.montant.cmp(&y.2.montant))
-                .map(|(annexe, r, m)| Minimum { montant: m.montant, quoi: format!("CCN 3090, annexe {}, {} : {}", annexe, r.nom, m.quoi), par: Par::Cachet, service_3090: false }));
+            let c = cx.c3090()?;
+            let mut le_plus_haut: Option<Minimum> = None;
+            for a in releve.annexes_de(cx.annexe) {
+                let Some(r) = a.rubrique(&droit::catalogue::CACHET_REPETITION) else { continue };
+                let Some((m, montant)) = r.minimum_pour(cx.nb_cachets, c)? else { continue };
+                if le_plus_haut.as_ref().is_none_or(|x| montant > x.montant) {
+                    le_plus_haut = Some(Minimum { montant, quoi: format!("CCN 3090, annexe {}, {} : {}", a.annexe, r.nom, m.quoi), par: Par::Cachet, service_3090: false });
+                }
+            }
+            return Ok(le_plus_haut);
         }
         let refs = cx.refs();
         let mut trouves: Vec<(MontantUnitaire, AnnexeConvention, String)> = Vec::new();
         for annexe in cx.annexes_ou_la_sienne()? {
-            if annexe == AnnexeConvention::A1 && musicien_dans(refs, &annexe) {
+            if annexe == AnnexeConvention::A1 && chef_d_orchestre_dans(refs, &annexe) {
                 return Ok(None);
             }
             let r = cx.annexe_3090(&annexe)?.repetition.as_ref();
@@ -1323,18 +1338,28 @@ pub fn cases_du_metier(ctx: &Contexte, code: &droit::fiche::CodeEmploiFt, jour: 
 #[derive(Debug, Clone)]
 pub struct CeQueFixeAuMetier {
     pub idcc: Idcc,
+    /// La table livree, ou la convention dit le montant de chaque minimum (`Convention::montant_du`).
+    pub table: std::sync::Arc<Table>,
     pub releve: droit::minima::MetierDansLaConvention,
     pub annexe: Option<AnnexeConvention>,
 }
 
-/// CE QUE LA CONVENTION DE LA COMPAGNIE RELEVE POUR LE METIER `code`, au `jour` (`metiers` de la table livree), et
-/// l'annexe de sa fiche Entreprise. Une lecture : un metier que rien ne releve, ou une compagnie sans convention, rien.
-pub fn ce_que_fixe_la_convention(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour) -> R<Option<CeQueFixeAuMetier>> {
-    let ent = ctx.entreprise_au(&jour);
+impl CeQueFixeAuMetier {
+    /// La convention de la compagnie, dans la table livree.
+    pub fn convention(&self) -> R<&Convention> {
+        self.table.convention(&self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))
+    }
+}
+
+/// CE QUE LA CONVENTION DE LA COMPAGNIE RELEVE POUR LE METIER `code`, pour une carte du mois `mois` (`metiers` de la table
+/// livree), et l'annexe de sa fiche Entreprise, lue au premier jour du mois comme l'avertissement la lit (`avec_cx`).
+/// Une lecture : un metier que rien ne releve, ou une compagnie sans convention, rien.
+pub fn ce_que_fixe_la_convention(ctx: &Contexte, code: &emplois::CodeEmploi, mois: socle::mois::Mois) -> R<Option<CeQueFixeAuMetier>> {
+    let ent = ctx.entreprise_au(&mois.premier_jour());
     let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
     let tab = table()?;
-    let Some(releve) = tab.convention(idcc).and_then(|c| c.metier_releve(code)) else { return Ok(None) };
-    Ok(Some(CeQueFixeAuMetier { idcc: idcc.clone(), releve: releve.clone(), annexe: ent.annexe_convention.dite().copied() }))
+    let Some(releve) = tab.convention(idcc).and_then(|c| c.metier_releve(code)).cloned() else { return Ok(None) };
+    Ok(Some(CeQueFixeAuMetier { idcc: idcc.clone(), table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
 }
 
 /// CE QUE LE TARIF D'UNE RUBRIQUE PAIE, dit par l'aide et l'avertissement (`minimum_de_la_rubrique`).
@@ -1346,18 +1371,18 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// ou le calcul le lit (`crate::tarif_conventionnel` : le repas, la nuitee). Le meme pour l'aide d'une ligne et pour
 /// l'avertissement. Rien : aucun minimum ne vaut, ou le logiciel n'a pas le tarif a ce jour. `Ok(Err)` : ce que la
 /// compagnie a pose empeche de lire le tarif (`crate::tarif_lu`) ; l'aide le dit, l'avertissement le refuse avec le calcul.
-pub fn minimum_de_la_rubrique(ctx: &Contexte, r: &droit::minima::RubriqueDeLAnnexe, n: Cachets, jour: &Jour) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
+pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima::RubriqueDeLAnnexe, n: Cachets, jour: &Jour) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
     if r.minima.is_empty() {
         return Ok(crate::tarif_lu(ctx, &r.rubrique, jour)?.map(|t| t.map(|t| (t, LE_TARIF.to_string()))));
     }
-    Ok(Ok(r.minimum_pour(n).map(|m| (m.montant, m.quoi.clone()))))
+    Ok(Ok(r.minimum_pour(n, c)?.map(|(m, montant)| (montant, m.quoi.clone()))))
 }
 
 /// LES RUBRIQUES QUE LA CONVENTION DE LA COMPAGNIE PREVOIT POUR LE METIER `code` au `jour`, dans son annexe ou, quand
 /// elle ne la dit pas, dans toutes celles qui le nomment (`MetierDansLaConvention::rubriques_de`) : celles qu'une carte
 /// propose en tete (`proposees`). Aucune pour un metier que rien ne releve.
 pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour) -> R<Vec<CodeDeRubrique>> {
-    Ok(match ce_que_fixe_la_convention(ctx, code, jour)? {
+    Ok(match ce_que_fixe_la_convention(ctx, code, jour.mois_civil())? {
         Some(f) => f.releve.rubriques_de(f.annexe),
         None => Vec::new(),
     })

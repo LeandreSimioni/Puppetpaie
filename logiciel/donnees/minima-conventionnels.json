@@ -32,7 +32,7 @@
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": 94.34, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
+        {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
        "regles": [
         {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
@@ -57,7 +57,7 @@
    },
    {
     "metiers": ["MUS010", "ART170"],
-    "note": "Les six annexes nomment le musicien : l'annexe 1 (« Musicien(ne) », titre II « artistes musiciens »), l'annexe 2 et l'annexe 4 (« Artistes musiciens(nes) »), l'annexe 3 (« Musicien(ne) », cabaret), l'annexe 5 (« Artistes interprètes du cirque et musiciens(nes) ») et l'annexe 6 (« musicien(ne)s », bals). Les montants sont ceux de l'avenant de salaires du 21/07/2025, qui a un article par annexe (KALIARTI000053721752 à …757), sauf la répétition musicale de création de l'annexe 3, que l'avenant ne nomme pas : son montant est celui de l'annexe (art. 4.3.2). Le repas et la nuitée n'ont pas de montant ici : ce sont les tarifs de la convention que le barème porte (`tarifs_conventionnels`), lus par `engagement::tarif_conventionnel`.",
+    "note": "Les six annexes nomment le musicien : l'annexe 1 (« Musicien(ne) », titre II « artistes musiciens »), l'annexe 2 et l'annexe 4 (« Artistes musiciens(nes) »), l'annexe 3 (« Musicien(ne) », cabaret), l'annexe 5 (« Artistes interprètes du cirque et musiciens(nes) ») et l'annexe 6 (« musicien(ne)s », bals). Les montants sont ceux de l'avenant de salaires du 21/07/2025, qui a un article par annexe (KALIARTI000053721752 à …757), sauf la répétition musicale de création de l'annexe 3, que l'avenant ne nomme pas : son montant est celui de l'annexe (art. 4.3.2). Les répétitions d'un musicien de l'annexe 1 se paient sur la base de l'annexe 2 (annexe 1, art. 2.13) : le « Service de répétition » de sa grille vaut « Sauf dispositions particulières prévues pour les artistes musiciens ». Un montant que l'annexe fixe à la répétition de tous ses artistes se reprend de `annexes.<a>.repetition` (`{\"annexe\", \"repetition\"}`), sa seule place. Le repas et la nuitée n'ont pas de montant ici : ce sont les tarifs de la convention que le barème porte (`tarifs_conventionnels`), lus par `engagement::tarif_conventionnel`.",
     "annexes": [
      {"annexe": "1", "nom": "Musicien(ne)", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet",
@@ -74,13 +74,14 @@
         {"dit": "Jeu de scène : au moins 120 % du minimum de sa catégorie.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157549", "citation": "lorsque le musicien est appelé à participer au jeu de scène, sa rémunération ne peut être inférieure à 120 % du salaire minimal de sa catégorie"}},
         {"dit": "Ou au mois : 3 004,10 € pour 30 représentations (plus d'un mois), 3 099,76 € pour 151,67 h (plus de 3 mois).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Musicien(ne) 176,45 155,09 136,52 3 004,10 3 099,76"}}
        ]},
-      {"rubrique": "repetition", "nom": "Service de répétition",
-       "texte": "avenant du 21/07/2025",
+      {"rubrique": "cachet_repetition", "nom": "Cachet de base des journées de répétition, de l'annexe 2",
+       "texte": "annexe 1, art. 2.13 ; avenant du 21/07/2025, annexe 2",
        "minima": [
-        {"quoi": "par service", "montant": 47.52, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Service de répétition [1] 47,52"}}
+        {"quoi": "par journée de répétition, la base de l'annexe 2", "montant": {"annexe": "2", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cachets de répétition Cachet de base des journées de répétition 106,20 €"}}
        ],
        "regles": [
-        {"dit": "Ce montant vaut « sauf dispositions particulières » des musiciens : leurs répétitions se paient sur la base de l'annexe 2, avec un abattement selon le nombre de journées.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "Les répétitions seront rémunérées sur la base définie dans la grille de salaires des exploitants de lieux, producteurs ou diffuseurs de spectacles de chanson, variétés jazz, musiques actuelles (annexe II), mais pourront faire l'objet des abattements suivants"}},
+        {"dit": "Les répétitions d'un musicien se paient sur la base de la grille de l'annexe 2, non au « Service de répétition » de la grille de l'annexe 1.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "Les répétitions seront rémunérées sur la base définie dans la grille de salaires des exploitants de lieux, producteurs ou diffuseurs de spectacles de chanson, variétés jazz, musiques actuelles (annexe II), mais pourront faire l'objet des abattements suivants"}},
+        {"dit": "Abattement possible : 5 % de 3 à 5 journées de répétition, 10 % de 6 à 10, 15 % de 11 à 15, 20 % au-delà de 16.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "au-delà de 16 journées de répétition, le cachet de base subira un abattement de 20 %"}},
         {"dit": "Un service convoqué et annulé moins de 48 h avant reste dû.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "Lorsqu'un service de répétition est annulé par la direction moins de 48 heures avant sa programmation, il reste dû à l'artiste musicien."}}
        ]}
      ]},
@@ -103,7 +104,7 @@
       {"rubrique": "cachet_repetition", "nom": "Cachet de base des journées de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "par journée de répétition", "montant": 106.20, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cachets de répétition Cachet de base des journées de répétition 106,20 €"}}
+        {"quoi": "par journée de répétition", "montant": {"annexe": "2", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cachets de répétition Cachet de base des journées de répétition 106,20 €"}}
        ],
        "regles": [
         {"dit": "Abattement de 5 % de la 3e à la 5e journée, 10 % de la 6e à la 10e, 15 % dès la 11e.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157630", "citation": "Entre 3 et 5 journées de répétition, le cachet de base subira un abattement de 5 %. Entre 6 et 10 journées de répétition, le cachet de base subira un abattement de 10 %. A la onzième journée de répétition, le cachet de base subira un abattement de 15 %."}},
@@ -112,10 +113,24 @@
       {"rubrique": "repetition", "nom": "Service isolé de 3 heures",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "par service isolé de 3 h", "montant": 73.83, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Service isolé de 3 heures 73,83 €"}}
+        {"quoi": "par service isolé de 3 h", "montant": {"annexe": "2", "repetition": "service_isole"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Service isolé de 3 heures 73,83 €"}}
        ],
        "regles": [
         {"dit": "Dès la première convocation de la journée, un service de répétition est dû, quelle que soit la durée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157630", "citation": "Dès la première convocation à une répétition dans une journée, quelle que soit la durée de travail de cette journée, le versement d'une rémunération correspondant à un service de répétition est garanti au salarié"}}
+       ]},
+      {"rubrique": "repas", "nom": "Repas principal",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Les indemnités journalières de déplacement en France : chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chaque repas principal : 17,85 euros."}},
+        {"dit": "Elles valent pour l'ensemble du personnel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}}
+       ]},
+      {"rubrique": "nuitee", "nom": "Chambre et petit-déjeuner",
+       "texte": "avenant du 21/07/2025",
+       "minima": [],
+       "regles": [
+        {"dit": "Les indemnités journalières de déplacement en France : la chambre et le petit-déjeuner.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chambre et petit-déjeuner : 70,28 euros."}},
+        {"dit": "Elles valent pour l'ensemble du personnel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}}
        ]}
      ]},
      {"annexe": "3", "nom": "Musicien(ne)", "rubriques": [
@@ -208,7 +223,7 @@
       {"rubrique": "cachet_repetition", "nom": "Cachet de base par jour",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "par jour de répétition, création", "montant": 108.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de base par jour 108,03"}}
+        {"quoi": "par jour de répétition, création", "montant": {"annexe": "5", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de base par jour 108,03"}}
        ],
        "regles": [
         {"dit": "Un musicien ne s'engage pas pour un service isolé.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les artistes musiciens ne peuvent pas être engagés pour un service isolé."}}

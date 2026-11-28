@@ -57,7 +57,7 @@ const MODIFICATIONS: Legende = dit(
 );
 
 /// Les modifications en cours de l'apercu : les memes, et absentes, aucune (le mois tel qu'il est enregistre).
-const MODIFICATIONS_FACULTATIVES: Legende = dit(
+pub(crate) const MODIFICATIONS_FACULTATIVES: Legende = dit(
     "Modifications en cours",
     "[{engagement (son identité), changements (comme modifier-engagement)}, …] : les engagements validés ouverts pour être modifiés, pas encore écrits ; absentes : aucune, le mois tel qu'il est enregistré. Une carte en saisie se lit telle qu'elle est enregistrée",
 );
@@ -1458,7 +1458,7 @@ pub(crate) fn refus_du_calcul(ctx: &Contexte, data: &VueDuMois, e: Echec) -> Ech
 /// chaque modification pas encore ecrite d'un engagement valide (`modifications`) : son brouillon (`Brouillon::de_la_carte`
 /// de sa vue) prend ses changements comme `modifier-engagement` les prendra, et se calcule a sa place, en saisie. Rend
 /// ce mois et l'identite de chacun de ses engagements, dans son ordre. Rien ne s'ecrit.
-fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoIterator<Item = ModificationEnCours>) -> R<(VueDuMois, Vec<Identite>)> {
+pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoIterator<Item = ModificationEnCours>) -> R<(VueDuMois, Vec<Identite>)> {
     let texte = mois.libelle(Graphie::Accentuee);
     // Un mois qu'aucun engagement ne touche encore se calcule vide.
     let mut v = match engagement::stock::vue_du_mois(&ctx.racine, mois)? {

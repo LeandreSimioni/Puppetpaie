@@ -1352,17 +1352,24 @@ pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<
     Ok(Ok(tarif.and_then(|n| n.0)))
 }
 
+/// LE JOUR OU SE LIT LE TARIF D'UNE LIGNE DU MOIS `mois` (`tarif_conventionnel`) : le premier de ses jours `dates`, a
+/// defaut le premier jour du mois. Le calcul le pose ce jour-la (`lignes_au_tarif`) ; l'avertissement d'une ligne et
+/// l'aide d'une rubrique, qui n'a pas de jours, le lisent de meme (`minima`, route `convention-du-metier`).
+pub fn jour_du_tarif(dates: &[DateDeLigne], mois: Mois) -> Jour {
+    match dates.first() {
+        Some(j) => j.jour(),
+        None => mois.premier_jour(),
+    }
+}
+
 /// Les lignes d'un engagement au cachet dont la rubrique a un tarif de la convention (`tarif_conventionnel`) et qui ne
-/// disent pas leur taux le prennent, au premier jour de la ligne (a defaut, au premier jour du mois saisi). Le
-/// bareme ne se lit que pour une telle ligne.
+/// disent pas leur taux le prennent, au jour de son tarif (`jour_du_tarif`). Le bareme ne se lit que pour une telle
+/// ligne.
 fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) -> R<Option<Vec<LignePaie>>> {
     let mut neuves = lignes.to_vec();
     let mut change = false;
     for l in neuves.iter_mut() {
-        let jour = match l.dates().first() {
-            Some(j) => j.jour(),
-            None => mois.premier_jour(),
-        };
+        let jour = jour_du_tarif(l.dates(), mois);
         let rubrique = l.rubrique().clone();
         // Une ligne dont le taux est une case (`LignePaie::taux_saisi_mut`), et vide.
         let Some(case @ None) = l.taux_saisi_mut() else { continue };
@@ -2154,7 +2161,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
     // representations du salarie dans le mois, toutes ses cartes comprises.
     for p in paies.iter_mut() {
-        p.ecrire().representations_du_mois = crate::minima::representations_du_salarie(data, &p.salarie.id);
+        p.ecrire().representations_du_mois = Some(crate::minima::representations_du_salarie(data, &p.salarie.id));
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);

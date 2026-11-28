@@ -232,14 +232,54 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     assert!(fautes.is_empty(), "{} source(s) fausse(s) :\n{}", fautes.len(), fautes.join("\n"));
 }
 
+/// LE PASSAGE QUI CITE LE MONTANT `montant`, avec son article : la premiere source de `fondement` dont la citation le
+/// porte entier tel que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant
+/// rond aussi sans ses centimes, « 135 € »), aux espaces insecables pres : ni « 8,70 » dans « 98,70 », ni « 98,7 » dans
+/// « 98,70 », ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin
+/// d'un autre montant separe des milliers). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux.
+fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitaire) -> bool {
+    let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
+    let rond = ecrit.strip_suffix(",00").map(str::to_string);
+    let porte = |citation: &str, ecrit: &str| {
+        citation.match_indices(ecrit).any(|(i, _)| {
+            let mut avant = citation[..i].chars().rev().peekable();
+            let juste_avant = avant.next();
+            let apres = citation[i + ecrit.len()..].chars().next();
+            let colle = juste_avant.is_some_and(|c| c.is_ascii_digit() || c == ',');
+            // Le groupe de chiffres avant l'espace, et ce qui le precede.
+            let mut groupe: usize = 0;
+            while avant.next_if(char::is_ascii_digit).is_some() {
+                groupe += 1;
+            }
+            let millier = juste_avant == Some(' ') && (1..=3).contains(&groupe) && !avant.peek().is_some_and(|c| *c == ',' || *c == '.');
+            !colle && !millier && !apres.is_some_and(|c| c.is_ascii_digit())
+        })
+    };
+    fondement.sources().into_iter().filter(|s| s.article.is_some()).any(|s| {
+        let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
+        porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
+    })
+}
+
 /// CE QUE LA CONVENTION RELEVE POUR UN METIER SE LIT DANS SON TEXTE : chaque minimum que l'aide d'une ligne de paie peut
 /// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`) est dans le passage qu'elle surligne, avec
-/// son article (le passage lui-meme se retrouve dans son article : `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`) ;
-/// un montant rond se cite aussi sans ses centimes (« 135 € ») ; chaque rubrique est une rubrique livree, chaque metier
-/// un metier du catalogue. Un avenant qui change un montant sans son passage ne passe pas.
+/// son article (`montant_cite` ; le passage lui-meme se retrouve dans son article :
+/// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
+/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`). Le tarif d'une rubrique sans minimums (le repas, la
+/// nuitee) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chacune de ses valeurs, dans chaque
+/// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme. Chaque rubrique est une rubrique
+/// livree, chaque metier un metier du catalogue. Un avenant qui change un montant sans son passage ne passe pas.
 #[test]
 fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
     let (minima, emplois, rubriques) = (lu("minima-conventionnels.json"), lu("emplois-base.json"), lu("rubriques-base.json"));
+    // Chaque bareme livre, quelle que soit son annee.
+    let mut baremes: Vec<(String, Value)> = std::fs::read_dir(code_livre().join("baremes"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".json"))
+        .map(|n| (n.trim_end_matches(".json").to_string(), lu(&format!("baremes/{}", n))))
+        .collect();
+    baremes.sort_by(|a, b| a.0.cmp(&b.0));
     let mut fautes = Vec::new();
     let mut vus = 0;
     for (idcc, c) in minima["conventions"].as_object().unwrap() {
@@ -256,9 +296,15 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     if !rubriques["rubriques"][rubrique].is_object() {
                         fautes.push(format!("{} : pas une rubrique livree", ou));
                     }
-                    for x in r["minima"].as_array().unwrap() {
+                    let minima_releves = r["minima"].as_array().unwrap();
+                    for x in minima_releves {
                         vus += 1;
-                        let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(&x["montant"], "un montant") else {
+                        // Le montant ecrit, ou celui de la repetition de l'annexe qu'il reprend.
+                        let valeur = match &x["montant"] {
+                            Value::Object(o) => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
+                            ecrit => ecrit,
+                        };
+                        let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
                             fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
                             continue;
                         };
@@ -267,11 +313,41 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             fautes.push(format!("{} : {} n'a pas de source", ou, ecrit));
                             continue;
                         };
-                        let rond = ecrit.strip_suffix(",00");
-                        let cite = |e: &str| fondement.qui_cite(e).is_some_and(|s| s.article.is_some());
-                        if !cite(&ecrit) && !rond.is_some_and(cite) {
+                        if !montant_cite(&fondement, montant) {
                             fautes.push(format!("{} : aucun passage, avec son article, ne porte {}", ou, ecrit));
                         }
+                    }
+                    if !minima_releves.is_empty() {
+                        continue;
+                    }
+                    // Une rubrique sans minimums : le tarif de la convention, au bareme.
+                    let mut tarifs_vus = 0;
+                    for (an, b) in &baremes {
+                        let tarifs = &b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"];
+                        let valeurs: Vec<&Value> = match &tarifs[rubrique] {
+                            Value::Array(datees) => datees.iter().map(|d| &d["valeur"]).filter(|v| !v.is_null()).collect(),
+                            Value::Null => Vec::new(),
+                            seule => vec![seule],
+                        };
+                        let Ok(fondement) = socle::forme::lire::<Fondement>(&tarifs["source"], "une source") else {
+                            if !valeurs.is_empty() {
+                                fautes.push(format!("{} (barème {}) : le tarif n'a pas de source", ou, an));
+                            }
+                            continue;
+                        };
+                        for v in valeurs {
+                            tarifs_vus += 1;
+                            let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(v, "un montant") else {
+                                fautes.push(format!("{} (barème {}) : le tarif n'est pas un montant ({})", ou, an, v));
+                                continue;
+                            };
+                            if !montant_cite(&fondement, montant) {
+                                fautes.push(format!("{} (barème {}) : aucune citation de la source du tarif, avec son article, ne porte {}", ou, an, socle::texte::chiffres_en_euros(montant)));
+                            }
+                        }
+                    }
+                    if tarifs_vus == 0 {
+                        fautes.push(format!("{} : ni minimum, ni tarif de la convention dans un barème livré", ou));
                     }
                 }
             }

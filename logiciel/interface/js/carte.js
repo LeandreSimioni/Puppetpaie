@@ -127,7 +127,7 @@ function caseDeLaCarte(div, d, choix) {
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
 
-/** Ce que la route `convention-du-metier` a rendu, par mois, par métier et par salarié, sous le code de chaque
+/** Ce que la route `convention-du-metier` a rendu, par mois, par métier, par salarié et par modifications en cours, sous le code de chaque
  *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
  *  s'oublie quand un mois se lit, au retour sur Engagements et après chaque écriture d'une carte (`oublierLesBulles`) :
  *  la convention, l'annexe ou les représentations du salarié dans le mois ont pu changer. */
@@ -162,10 +162,12 @@ function bullesDeLaCarte(div) {
   if (!metier) return {};
   const mois = MOIS_AFFICHE;
   const salarie = salarieDuBloc(div);
-  const cle = `${mois} ${metier} ${salarie || ""}`;
+  // Les modifications en cours, comme l'aperçu les calcule : les représentations du mois se comptent de même.
+  const modifications = modificationsAuMoteur();
+  const cle = `${mois} ${metier} ${salarie || ""} ${JSON.stringify(modifications)}`;
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, metier, salarie }).then((r) => {
+  api("convention-du-metier", { mois, metier, salarie, modifications }).then((r) => {
     CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique,
       { ...x, tete: r.phrase, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);

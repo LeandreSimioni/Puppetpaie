@@ -23,7 +23,7 @@ use droit::emplois::CodeEmploi;
 use droit::fiche::{AnnexeConvention, CaseEntreprise, Idcc, NomDeFiche};
 use droit::minima::{MetierDansLAnnexe, RubriqueDeLAnnexe};
 use droit::source::Fondement;
-use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique};
+use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier};
 use socle::date::Jour;
 use socle::echec::Classe;
 
@@ -53,6 +53,7 @@ charge! {
         mois: Mois = legendes::MOIS,
         metier: TexteDit = dit("Métier", "le code du métier (MAR010…)"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations du mois font le palier"),
+        modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
     }
 }
 
@@ -153,10 +154,11 @@ fn lire(idcc: &Idcc, source: &Fondement) -> R<LireDansLaConvention> {
 
 /// L'aide de la rubrique `r` dans l'annexe `a`, pour `n` representations du salarie dans le mois, au `jour` (celui du
 /// tarif d'une rubrique sans minimums : `engagement::minima::minimum_de_la_rubrique`).
-fn aide_de_l_annexe(ctx: &Contexte, idcc: &Idcc, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, n: Cachets, jour: &Jour) -> R<AideDeLAnnexe> {
+fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, n: Cachets, jour: &Jour) -> R<AideDeLAnnexe> {
+    let (idcc, convention) = (&f.idcc, f.convention()?);
     let titre = titre_de(a.annexe)?;
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
-    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, r, n, jour)? {
+    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, n, jour)? {
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
@@ -171,7 +173,7 @@ fn aide_de_l_annexe(ctx: &Contexte, idcc: &Idcc, a: &MetierDansLAnnexe, r: &Rubr
     };
     let mut detail = Vec::new();
     for m in &r.minima {
-        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.quoi, euros(m.montant)), lire: lire(idcc, &m.source)? });
+        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.quoi, euros(convention.montant_du(m)?)), lire: lire(idcc, &m.source)? });
     }
     // Le tarif d'une rubrique sans minimums : au passage de sa premiere regle, celui qui le fixe.
     if let (true, Some((montant, quoi)), Some(g)) = (r.minima.is_empty(), &minimum, r.regles.first()) {
@@ -183,26 +185,31 @@ fn aide_de_l_annexe(ctx: &Contexte, idcc: &Idcc, a: &MetierDansLAnnexe, r: &Rubr
     Ok(AideDeLAnnexe { tete, dit, voir_plus: Some("voir plus"), detail })
 }
 
-/// `convention-du-metier` : ce que releve la convention de la compagnie au premier jour du mois de la carte, pour les
-/// representations du salarie dans ce mois, toutes ses cartes comprises (`engagement::minima::representations_du_salarie`).
+/// `convention-du-metier` : ce que releve la convention de la compagnie pour une carte du mois
+/// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Entreprise que l'avertissement lit), pour les
+/// representations du salarie dans ce mois, toutes ses cartes comprises, ses modifications en cours avec elles, comme
+/// l'apercu les compte (`crate::mois::mois_designe`, `engagement::minima::representations_du_salarie`). Le tarif d'une
+/// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
 fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), etiquette: None, rubriques: Vec::new() };
     let Some(code) = CodeEmploi::du_texte(&c.metier)? else { return Ok(rien()) };
-    let Some(f) = ce_que_fixe_la_convention(ctx, &code, c.mois.premier_jour())? else { return Ok(rien()) };
+    let Some(f) = ce_que_fixe_la_convention(ctx, &code, c.mois)? else { return Ok(rien()) };
     let n = match &c.salarie {
-        Some(s) => match engagement::stock::vue_du_mois(&ctx.racine, c.mois)? {
-            Some(vue) => engagement::minima::representations_du_salarie(&vue, s),
-            None => Cachets::ZERO,
-        },
+        Some(s) => {
+            let (vue, _) = crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
+            engagement::minima::representations_du_salarie(&vue, s)
+        }
+        // Une carte sans salarie : personne dont compter les representations.
         None => Cachets::ZERO,
     };
+    let jour = engagement::jour_du_tarif(&[], c.mois);
     let mut rubriques = Vec::new();
     for code in f.releve.rubriques_de(None) {
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
         for a in &f.releve.annexes {
             let Some(r) = a.rubrique(&code) else { continue };
-            let aide = aide_de_l_annexe(ctx, &f.idcc, a, r, n, &c.mois.premier_jour())?;
+            let aide = aide_de_l_annexe(ctx, &f, a, r, n, &jour)?;
             if f.annexe.is_none_or(|x| x == a.annexe) {
                 annexes.push(aide);
             } else {
