@@ -488,6 +488,22 @@ struct Base {
     /// mois paie, rangees a part. Leur place dit leur piece ; aucune case ne la dit.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     au_mois: Vec<(CodeDeRubrique, ChampsRubrique)>,
+    /// LES RUBRIQUES QUI NE CHANGENT PAS LE CONTRAT (`HorsDuContrat`), chacune avec le texte qui le fonde : leur place le
+    /// dit, aucune case de la rubrique (une case, la compagnie pourrait la poser, et datee : ce que le contrat compare
+    /// dependrait du jour). Lues par un seul chemin, `ne_change_pas_le_contrat`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    hors_du_contrat: Vec<(CodeDeRubrique, HorsDuContrat)>,
+}
+
+/// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
+/// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
+/// signe. Ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, l'avenant) ni dans ce que le
+/// contrat ecrit imprime (`documents::avenant::au_contrat`) ; la paie et les declarations les lisent comme les autres.
+/// `source` : le texte qui fait de ce droit un effet de la convention (ou de la loi), et non une clause.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HorsDuContrat {
+    pub source: crate::source::Fondement,
 }
 
 impl Base {
@@ -521,6 +537,26 @@ fn base() -> R<Base> {
         let ou = if chemin.is_empty() { String::new() } else { format!(", à « {} »", chemin) };
         format!("Les rubriques livrées avec le logiciel (rubriques-base.json){} ne se lisent pas : {}. Le signaler au développeur.", ou, detail)
     })?;
+    verifiee(b)
+}
+
+/// `rubriques-base.json`, livre : ses rubriques livrees.
+const RUBRIQUES_BASE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json");
+
+/// Ce que `rubriques-base.json` doit tenir, au-dela de sa forme : la piece d'un salarie au mois est celle que le calcul
+/// compose, et une rubrique qui ne change pas le contrat est une rubrique livree, hors de cette piece.
+fn verifiee(b: Base) -> R<Base> {
+    let faute = |cle: &str, detail: String| {
+        socle::echec::refus_avec(
+            "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.".to_string(),
+            socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
+        )
+    };
+    for (code, _) in &b.hors_du_contrat {
+        if !b.rubriques.iter().any(|(c, _)| c == code) {
+            return Err(faute("hors_du_contrat", format!("{} n'est pas une rubrique de `rubriques`", code)));
+        }
+    }
     // La piece d'un salarie au mois est celle que le calcul compose (`RubriqueDuMois`) : ni plus, ni moins.
     let rangees: Vec<&str> = b.au_mois.iter().map(|(c, _)| c.as_str()).collect();
     let codes: Vec<CodeDeRubrique> = RubriqueDuMois::TOUTES.iter().map(|r| r.code()).collect();
@@ -529,7 +565,7 @@ fn base() -> R<Base> {
         return Err(socle::echec::refus_avec(
             "Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose : le signaler au développeur.".to_string(),
             socle::echec::Lieu {
-                fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }),
+                fichier: Some(RUBRIQUES_BASE),
                 cle: Some("au_mois".into()),
                 detail: Some(format!("la section porte {:?}, le calcul compose {:?} (`RubriqueDuMois`)", rangees, du_calcul)),
                 ..Default::default()
@@ -537,6 +573,17 @@ fn base() -> R<Base> {
         ));
     }
     Ok(b)
+}
+
+/// UNE LIGNE DE LA RUBRIQUE `code` NE CHANGE-T-ELLE PAS LE CONTRAT ? Oui pour une rubrique livree rangee dans
+/// `hors_du_contrat` de `rubriques-base.json` (`HorsDuContrat`), le seul chemin qui le lise ; non pour toute autre, celles
+/// de la compagnie comprises. Ce que la livraison dit vaut a toute date : ce que le contrat compare ne depend pas du jour.
+pub fn ne_change_pas_le_contrat(code: &CodeDeRubrique) -> R<bool> {
+    static CACHE: OnceLock<socle::fichiers::FormeGardee<Vec<CodeDeRubrique>>> = OnceLock::new();
+    let hors = socle::fichiers::forme_en_cache(&CACHE, &RUBRIQUES_BASE, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+        Ok(verifiee(b)?.hors_du_contrat.into_iter().map(|(c, _)| c).collect())
+    })?;
+    Ok(hors.contains(code))
 }
 
 /// LES RUBRIQUES DE LA PIECE D'UN SALARIE AU MOIS (`au_mois` de `rubriques-base.json`) : seul le calcul d'un contrat

@@ -1783,9 +1783,10 @@ pub fn mois_du_changement(v: &Valide, passee: stock::Version) -> R<Option<Mois>>
     let mut mois: Vec<Mois> = crate::paies::mois_ecrits(&v.objet)?.into_iter().chain(v.objet.mois_saisis()).chain(ancien.mois_saisis()).collect();
     mois.sort();
     mois.dedup();
-    let garder = |x: Option<Carte>| x.map(|c| clauses_de(&c, mensuel));
+    // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
+    let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&c).map(|c| clauses_de(&c, mensuel))).transpose() };
     for m in mois {
-        if garder(v.objet.vue(m)?) != garder(ancien.vue(m)?) {
+        if garder(v.objet.vue(m)?)? != garder(ancien.vue(m)?)? {
             return Ok(Some(m));
         }
     }
@@ -2133,6 +2134,32 @@ pub(crate) const CLAUSES: [Champ; 16] = [
     Champ::Emploi, Champ::Metier, Champ::Statut,
 ];
 
+/// LA CARTE TELLE QUE LE CONTRAT LA VOIT : sans les lignes d'une rubrique qui ne change pas le contrat
+/// (`droit::catalogue::ne_change_pas_le_contrat`), que la paie de la periode porte sans avenant.
+fn carte_du_contrat(c: &Carte) -> R<Carte> {
+    let mut out = c.clone();
+    if let Some(lignes) = &c.lignes {
+        let mut gardees = Vec::with_capacity(lignes.len());
+        for l in lignes {
+            if l.change_le_contrat()? {
+                gardees.push(l.clone());
+            }
+        }
+        out.lignes = Some(gardees);
+    }
+    Ok(out)
+}
+
+/// LA SAISIE TELLE QUE LE CONTRAT LA VOIT (`carte_du_contrat`) : sa carte et les faits de chaque mois ; ses avenants ne
+/// datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait.
+fn saisie_du_contrat(s: &stock::Saisie) -> R<stock::Saisie> {
+    let mut faits = BTreeMap::new();
+    for (m, f) in &s.faits {
+        faits.insert(*m, carte_du_contrat(f)?);
+    }
+    Ok(stock::Saisie { carte: carte_du_contrat(&s.carte)?, avenants: s.avenants.clone(), faits })
+}
+
 /// Les clauses d'une carte (`CLAUSES`), sans les lignes d'un contrat paye au mois.
 fn clauses_de(c: &Carte, mensuel: bool) -> Carte {
     let mut out = Carte::default();
@@ -2188,6 +2215,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     let present = v.version();
     let actuelle = v.objet.brut.valide.as_ref();
     let presente = actuelle.and_then(|a| a.saisie.as_ref());
+    // Ce que le contrat voit de la saisie presente (`saisie_du_contrat`) : ce qu'il compare.
+    let presente_au_contrat = presente.map(saisie_du_contrat).transpose()?;
     let mut derniers: BTreeMap<(u8, Option<Mois>), &Depart> = BTreeMap::new();
     for d in siens.iter().filter(|d| sorte(d.envoi)) {
         let rang = match d.envoi {
@@ -2205,7 +2234,7 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     // date apres lui (`stock::DATES`) est un changement que le salarie n'a pas signe.
     let contrat_parti = derniers.keys().any(|(sorte, _)| *sorte == 0);
     if sorte(Envoi::Contrat) && !contrat_parti && signe_ailleurs(ctx, &v.objet)? {
-        if clauses(presente, mensuel).is_some_and(|c| !c.avenants.is_empty()) {
+        if clauses(presente_au_contrat.as_ref(), mensuel).is_some_and(|c| !c.avenants.is_empty()) {
             out.push(ARefaire::Avenant { depuis: None });
         }
     }
@@ -2219,7 +2248,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
         let debut = |s: Option<&stock::Saisie>| s.and_then(|s| s.carte.debut_lu());
         match d.envoi {
             Envoi::Contrat => {
-                let partie = passee.saisie();
+                let partie = passee.saisie().map(saisie_du_contrat).transpose()?;
+                let (partie, presente) = (partie.as_ref(), presente_au_contrat.as_ref());
                 if clauses(partie, mensuel) != clauses(presente, mensuel) && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
                 }

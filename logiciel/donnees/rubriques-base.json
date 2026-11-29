@@ -934,6 +934,7 @@
       "source": "L'indemnite due pour les jours de conges pris : art. L3141-24, le plus favorable du dixieme de la remuneration de la periode de reference et du maintien de salaire. Le moteur calcule les deux et retient le plus favorable (`droit::permanents::indemnite_conges`) ; la regle et ses nombres sont dans `permanents-base.json`. Payee au mois : la caisse des Conges Spectacles paie les conges d'un intermittent (C. trav. D. 7121-38)."
     }
   },
+  "hors_du_contrat": {},
   "annexes": {
     "seuil_heures": 507,
     "plafond_formation_heures": 338,

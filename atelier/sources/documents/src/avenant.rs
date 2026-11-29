@@ -126,11 +126,23 @@ pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
     l.soumis
 }
 
+/// LES LIGNES DE REMUNERATION QUE LE CONTRAT CITE : toutes, sauf celles d'une rubrique qui ne change pas le contrat
+/// (`droit::catalogue::ne_change_pas_le_contrat`), que la paie de la periode porte sans avenant.
+pub(crate) fn au_contrat(remuneration: &[LigneBrut]) -> R<Vec<&LigneBrut>> {
+    let mut out = Vec::with_capacity(remuneration.len());
+    for l in remuneration {
+        if !droit::catalogue::ne_change_pas_le_contrat(&l.code)? {
+            out.push(l);
+        }
+    }
+    Ok(out)
+}
+
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
 /// 200,00 € et 6 h de masterclass à 40,00 € ». Le modele la dit « brut » : elle ne cite que les
 /// lignes qui font le brut ; les autres (les defraiements...) sont dans `remuneration_hors_brut`.
-fn remuneration_detaillee(remuneration: &[LigneBrut], e: &Engagement) -> R<String> {
-    let morceaux: Vec<String> = remuneration.iter().filter(|l| fait_le_brut(l)).map(ligne_citee).collect();
+fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement) -> R<String> {
+    let morceaux: Vec<String> = remuneration.iter().filter(|l| fait_le_brut(l)).map(|l| ligne_citee(l)).collect();
     let mut phrase = et(&morceaux);
     // Le contrat se poursuit apres le mois.
     if let PlaceDuMois::Premier | PlaceDuMois::Milieu = e.place_du_mois()? {
@@ -155,9 +167,9 @@ fn remuneration_detaillee(remuneration: &[LigneBrut], e: &Engagement) -> R<Strin
 /// indemnites hors assiette), convenues comme le reste : « 3 défraiements au forfait à 20,20 € ». `None` sans elles :
 /// l'alinea du modele qui les dit ne s'ecrit pas (`[si remuneration.hors_brut]`). Une ligne qui retranche (un acompte)
 /// n'est pas une clause du contrat.
-pub(crate) fn remuneration_hors_brut(remuneration: &[LigneBrut]) -> Option<String> {
+pub(crate) fn remuneration_hors_brut(remuneration: &[&LigneBrut]) -> Option<String> {
     let morceaux: Vec<String> =
-        remuneration.iter().filter(|l| !fait_le_brut(l) && l.montant > Montant::ZERO).map(ligne_citee).collect();
+        remuneration.iter().filter(|l| !fait_le_brut(l) && l.montant > Montant::ZERO).map(|l| ligne_citee(l)).collect();
     (!morceaux.is_empty()).then(|| et(&morceaux))
 }
 
@@ -181,6 +193,10 @@ fn periode_remuneration(e: &Engagement) -> R<Option<String>> {
 fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<String>>> {
     let mut out: BTreeMap<Jour, Vec<String>> = BTreeMap::new();
     for l in &e.lignes {
+        // Une ligne qui ne change pas le contrat ne s'y imprime pas (`au_contrat`).
+        if !l.change_le_contrat()? {
+            continue;
+        }
         let jour = match l.premier_jour() {
             Some(j) => j,
             None => e.mois.dernier_jour(),
@@ -249,7 +265,7 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// porte vraiment.
 fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
-    let remuneration = &paie.remuneration;
+    let remuneration = au_contrat(&paie.remuneration)?;
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
     let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
     let mut poser = |k: Marqueur, v: String| {
@@ -264,11 +280,11 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     // Le jour du versement que la paie dit (`engagement::Engagement::versement_dit`, que sa forme ecrite porte).
     let paiement = e.versement_dit()?.ok_or_else(|| socle::echec::cle("Un engagement ne se relit pas : le revalider.", "date_paiement"))?;
     poser(Marqueur::ContratDatePaiement, paiement.jj_mm_aaaa());
-    poser(Marqueur::RemunerationDetail, remuneration_detaillee(remuneration, e)?);
+    poser(Marqueur::RemunerationDetail, remuneration_detaillee(&remuneration, e)?);
     if let Some(p) = periode_remuneration(e)? {
         poser(Marqueur::RemunerationPeriode, p);
     }
-    if let Some(h) = remuneration_hors_brut(remuneration) {
+    if let Some(h) = remuneration_hors_brut(&remuneration) {
         poser(Marqueur::RemunerationHorsBrut, h);
     }
     poser(Marqueur::RemunerationCachets, socle::grandeurs::ecrit::sans_zero::dit(e.cachets));

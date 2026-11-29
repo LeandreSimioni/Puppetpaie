@@ -19,7 +19,7 @@ use serde::Serialize;
 use crate::marqueurs::{ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
 
-use crate::avenant::{de_devant, et, fait_le_brut, ligne_citee, remuneration_hors_brut};
+use crate::avenant::{au_contrat, de_devant, et, fait_le_brut, ligne_citee, remuneration_hors_brut};
 use socle::texte::chiffres_en_euros;
 use droit::contexte::Contexte;
 use droit::natures::{self, Nature, NatureDeContrat};
@@ -98,7 +98,9 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
     // des jours : le contrat dit celui de la derniere, ses termes a partir de l'avenant.
     let mut morceaux = Vec::new();
     let mut base = None;
-    for l in paie.remuneration.iter().filter(|l| fait_le_brut(l)) {
+    // Ce que le contrat cite (`avenant::au_contrat`) : sans les lignes qui ne le changent pas.
+    let remuneration = au_contrat(&paie.remuneration)?;
+    for l in remuneration.iter().copied().filter(|l| fait_le_brut(l)) {
         if l.conges_pris {
             continue;
         }
@@ -116,7 +118,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
         return Err(socle::refus!("Le contrat de {} ne dit aucune rémunération : la paie de son premier mois n'a pas de salaire de base. Rien n'est écrit.", nom));
     }
     m.insert(Marqueur::RemunerationDetail, et(&morceaux));
-    if let Some(h) = remuneration_hors_brut(&paie.remuneration) {
+    if let Some(h) = remuneration_hors_brut(&remuneration) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
     m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));

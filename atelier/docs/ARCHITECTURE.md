@@ -1475,6 +1475,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets (`Rubrique::declaree_en`, de sa nature et de son unité), pour dire quel plancher la compare (le SMIC ou le plus bas cachet de la convention) ; ce n'est pas `droit::natures::Mesure`, ce que compte une unité d'activité de la DSN (une journée y est des jours, ici des heures, que le SMIC compare) | `DeclareeEn` | `droit/src/catalogue.rs` |
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
 | origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
+| rubrique qui ne change pas le contrat : ses lignes sont un effet de la convention ou de la loi, que la paie de la période porte, et non une clause signée ; rangée dans `hors_du_contrat` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`droit::catalogue::ne_change_pas_le_contrat`, `LignePaie::change_le_contrat`) ; ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, `carte_du_contrat` : aucun avenant) ni dans ce que le contrat écrit imprime (`documents::avenant::au_contrat`), et la paie et les déclarations les lisent | `HorsDuContrat` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
 | famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
 | regroupement de la comparaison (aussi ce que la table de lecture des bulletins dit qu'une ligne de cotisation imprimée est, lu à sa porte : `cotisations` de `bulletins-lecture-base.json`) | `RegroupementDeComparaison`, `TotalDuBulletin` | `engagement/src/ecarts.rs` |
@@ -2556,6 +2557,13 @@ Ce que ça impose au moteur :
   aussi jour par jour, dans ce détail : la ligne n'a plus de colonne « Lieu » (`ligne::Cle::place`, rendue) ; la case du
   lieu de son premier jour, quand il n'en dit pas d'autre, est celle du lieu de la ligne, que chaque jour suivant qui
   n'en dit pas prend (`routes::mois::JourRendu`) : la forme écrite ne change pas.
+- **Des lignes qui ne changent pas le contrat** (Léandre, 29/11/2026 : « des choses qu'on doit changer mais qui n'ont
+  pas besoin de refaire un contrat ») : une rubrique livrée rangée dans `hors_du_contrat` de `rubriques-base.json`, avec
+  le texte qui fait de son droit un effet de la convention ou de la loi (`droit::catalogue::HorsDuContrat`). Ses lignes
+  s'ajoutent, changent ou se retirent sur un engagement validé sans avenant : le contrat ne les compare pas
+  (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_du_changement` prennent) et ne les imprime pas
+  (`documents::avenant::au_contrat`, les jours du contrat compris) ; la paie, le bulletin (rectificatif s'il est parti)
+  et la DSN les lisent comme les autres. La forme écrite d'une compagnie ne change pas : la clé est dans la donnée livrée.
 - **Une quantité par jour** (Léandre, 25/11/2026) : une ligne qui se compte jour par jour (des heures, des cachets, des
   journées, des services, un forfait) a une quantité par jour du mois. La porte des lignes (`LignePaie::jours_tenus`,
   `ligne::ranger`) ne compare la ligne reçue à rien d'autre qu'elle-même : quand aucun jour ne dit sa quantité (des

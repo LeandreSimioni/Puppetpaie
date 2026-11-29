@@ -1381,6 +1381,14 @@ impl LignePaie {
         self.avec_les_jours(sans(self.dates()), sans(self.planning()))
     }
 
+    /// CHANGE-T-ELLE LE CONTRAT ? Non pour une ligne d'une rubrique que la livraison range hors du contrat
+    /// (`droit::catalogue::ne_change_pas_le_contrat`) : l'ajouter, la changer ou la retirer ne demande pas d'avenant
+    /// (`etats::a_refaire`), et le contrat ecrit ne l'imprime pas (`documents::avenant`) ; la paie et les declarations la
+    /// lisent comme les autres.
+    pub fn change_le_contrat(&self) -> R<bool> {
+        Ok(!droit::catalogue::ne_change_pas_le_contrat(self.rubrique())?)
+    }
+
     /// La ligne sans ce que le moteur pose pour l'ecran (`Marques`), telle qu'elle s'ecrit.
     pub fn sans_marques(&self) -> LignePaie {
         let mut l = self.clone();
