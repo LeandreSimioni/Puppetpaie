@@ -2033,6 +2033,351 @@
        ]}
      ]}
     ]
+   },
+   {
+    "metiers": ["DIR210", "REG120", "DEC010", "SCE010", "CON020", "ING030", "CON260", "ECL010", "CON010", "REA060", "CHE350"],
+    "note": "Les cadres de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme : une seule ligne « Cadres », trois jauges. Le régisseur général y est.",
+    "annexes": [
+     {"annexe": "1", "nom": "Techniciens(nes), cadres", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 14.91, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef opérateur(trice) Par heure 14,91 19,01 23,62 Par mois 2 261,40 2 883,25 3 582,45"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 19.01, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef opérateur(trice) Par heure 14,91 19,01 23,62 Par mois 2 261,40 2 883,25 3 582,45"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 23.62, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef opérateur(trice) Par heure 14,91 19,01 23,62 Par mois 2 261,40 2 883,25 3 582,45"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 2261.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef opérateur(trice) Par heure 14,91 19,01 23,62 Par mois 2 261,40 2 883,25 3 582,45"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 2883.25, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef opérateur(trice) Par heure 14,91 19,01 23,62 Par mois 2 261,40 2 883,25 3 582,45"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 3582.45, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef opérateur(trice) Par heure 14,91 19,01 23,62 Par mois 2 261,40 2 883,25 3 582,45"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG010", "REG110", "REG050", "CON270", "CON250", "REG040", "REG150", "REG130", "REG070", "REG210", "REG140", "OPE090", "PRE070", "TEC030", "SON010", "REA090", "PUP010", "MON040", "CHE210", "TEC020", "OPE130", "CHE270", "ENS020", "ENS010", "CAD010", "MON010", "OPE110", "OPE320", "REG030"],
+    "note": "Les agents de maîtrise de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges. Le régisseur plateau son est régisseur plateau et régisseur son, que la ligne nomme tous deux.",
+    "annexes": [
+     {"annexe": "1", "nom": "Techniciens(nes), agents de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 14.41, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef de la sécurité Par heure 14,41 15,63 19,01 Par mois 2 185,56 2 370,60 2 883,25"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 15.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef de la sécurité Par heure 14,41 15,63 19,01 Par mois 2 185,56 2 370,60 2 883,25"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 19.01, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef de la sécurité Par heure 14,41 15,63 19,01 Par mois 2 185,56 2 370,60 2 883,25"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 2185.56, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef de la sécurité Par heure 14,41 15,63 19,01 Par mois 2 185,56 2 370,60 2 883,25"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 2370.60, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef de la sécurité Par heure 14,41 15,63 19,01 Par mois 2 185,56 2 370,60 2 883,25"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 2883.25, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef de la sécurité Par heure 14,41 15,63 19,01 Par mois 2 185,56 2 370,60 2 883,25"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG020", "TEC070", "TEC150", "ART010", "TEC250", "TEC220", "ELE010", "TEC230", "ACC010", "RIG010", "ASS170", "CIN010", "CON120", "CON170", "MEN050", "MEN010", "PEI030", "SER050", "SER010", "STA010", "TAP050", "TAP010", "MAC010", "TEC060", "TEC110", "TEC190", "TEC270", "PRO070"],
+    "note": "Les employés qualifiés de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges. Le technicien de plateau y est (employé qualifié du groupe 2 aux clauses communes) ; le technicien de maintenance, le sculpteur et le monteur de structures n'y sont pas : ils prennent les clauses communes.",
+    "annexes": [
+     {"annexe": "1", "nom": "Techniciens(nes), employés qualifiés", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 13.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "pompier(ière) civil Par heure 13,11 13,11 15,14 Par mois 1 988,39 1 988,39 2 296,28"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 13.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "pompier(ière) civil Par heure 13,11 13,11 15,14 Par mois 1 988,39 1 988,39 2 296,28"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 15.14, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "pompier(ière) civil Par heure 13,11 13,11 15,14 Par mois 1 988,39 1 988,39 2 296,28"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 1988.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "pompier(ière) civil Par heure 13,11 13,11 15,14 Par mois 1 988,39 1 988,39 2 296,28"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 1988.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "pompier(ière) civil Par heure 13,11 13,11 15,14 Par mois 1 988,39 1 988,39 2 296,28"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 2296.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "pompier(ière) civil Par heure 13,11 13,11 15,14 Par mois 1 988,39 1 988,39 2 296,28"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["TEC170", "PRO080", "SOU010", "POU010", "PEI010", "PEI020", "CAR020"],
+    "note": "Les employés de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges : le technicien groupe électrogène (employé qualifié du groupe 1 aux clauses communes), le prompteur, le souffleur, le poursuiteur, le peintre et le cariste de spectacles (du groupe 2). Le peintre de décors est au plus bas un « peintre ».",
+    "annexes": [
+     {"annexe": "1", "nom": "Techniciens(nes), employés", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 12.24, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "cariste de spectacles, agent(e) de sécurité Par heure 12,24 12,24 12,81 Par mois 1 856,44 1 856,44 1 942,89"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 12.24, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "cariste de spectacles, agent(e) de sécurité Par heure 12,24 12,24 12,81 Par mois 1 856,44 1 856,44 1 942,89"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 12.81, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "cariste de spectacles, agent(e) de sécurité Par heure 12,24 12,24 12,81 Par mois 1 856,44 1 856,44 1 942,89"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "théâtre jusqu'à 200 places", "montant": 1856.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "cariste de spectacles, agent(e) de sécurité Par heure 12,24 12,24 12,81 Par mois 1 856,44 1 856,44 1 942,89"}},
+       {"quoi": "théâtre de 201 à 500 places", "montant": 1856.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "cariste de spectacles, agent(e) de sécurité Par heure 12,24 12,24 12,81 Par mois 1 856,44 1 856,44 1 942,89"}},
+       {"quoi": "théâtre de plus de 500 places", "montant": 1942.89, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "cariste de spectacles, agent(e) de sécurité Par heure 12,24 12,24 12,81 Par mois 1 856,44 1 856,44 1 942,89"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CHE080", "CRE010"],
+    "note": "Les cadres de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : le chef costumier, le concepteur des costumes (le créateur de costumes).",
+    "annexes": [
+     {"annexe": "1", "nom": "Habilleurs(euses), couturiers(ières), maquillage, cadres", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres", "montant": 16.83, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "concepteur(trice) maquillage/masques Par heure 16,83 Par mois 2 552,61"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres", "montant": 2552.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "concepteur(trice) maquillage/masques Par heure 16,83 Par mois 2 552,61"}}], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REA030", "REA130", "REA040", "REA070"],
+    "note": "Les agents de maîtrise de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : les réalisateurs coiffure/perruques, costumes, maquillages/masques.",
+    "annexes": [
+     {"annexe": "1", "nom": "Habilleurs(euses), couturiers(ières), maquillage, agents de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 15.62, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef couturier(ière), chef habilleur(euse) Par heure 15,62 Par mois 2 369,09"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 2369.09, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef couturier(ière), chef habilleur(euse) Par heure 15,62 Par mois 2 369,09"}}], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["COI010", "POS010", "COU010", "MAQ040", "MOD020", "PER030", "PLU010", "TAI010"],
+    "note": "Les employés qualifiés de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752). L'habilleur n'y est pas : il peut être l'habilleur-repasseur, employé.",
+    "annexes": [
+     {"annexe": "1", "nom": "Habilleurs(euses), couturiers(ières), maquillage, employés qualifiés", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés", "montant": 14.41, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "habilleur(euse)-couturier(ière) Par heure 14,41 Par mois 2 185,56"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés", "montant": 2185.56, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "habilleur(euse)-couturier(ière) Par heure 14,41 Par mois 2 185,56"}}], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["HAB010", "LIN010", "REP010", "RET010"],
+    "note": "Les employés de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : l'habilleur-repasseur, le repasseur-lingère-retoucheur. L'habilleur peut aussi être l'habilleur-couturier, employé qualifié (14,41 € de l'heure) : le plus bas vaut.",
+    "annexes": [
+     {"annexe": "1", "nom": "Habilleurs(euses), couturiers(ières), maquillage, employés", "rubriques": [
+      {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés", "montant": 13.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "repasseur(euse)-lingère-retoucheur(euse) Par heure 13,11 Par mois 1 988,39"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés", "montant": 1988.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "repasseur(euse)-lingère-retoucheur(euse) Par heure 13,11 Par mois 1 988,39"}}], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG120"],
+    "note": "Le régisseur général de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754), « Régie/plateau », par jauge, à l'heure, à l'heure de 0 à 2 heures, au mois et au mois de travail de 0 à 2 heures.",
+    "annexes": [
+     {"annexe": "3", "nom": "Régisseur(euse) général(e), cadre groupe 2", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 17.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 19.67, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 22.55, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 24.79, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "salle de plus de 700 places", "montant": 23.44, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 25.79, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 2789.71, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 3420.16, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 3517.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "salle de plus de 700 places", "montant": 3555.14, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 3656.59, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) général(e) Cadre groupe 2 17,88 19,67 2 11,86 2 789,71 22,55 24,79 3 420,16 3 517,02 23,44 25,79 3 555,14 3 656,59"}}
+      ], "regles": [
+       {"dit": "Le mois d'une salle de moins de 300 places s'imprime « 2 11,86 » : le texte ne se lit pas, le logiciel n'en tire aucun montant.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "17,88 19,67 2 11,86 2 789,71"}}
+      ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG070"],
+    "note": "Le régisseur de scène de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754).",
+    "annexes": [
+     {"annexe": "3", "nom": "Régisseur(euse) de scène, agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 17.17, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 18.90, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 19.09, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 20.99, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "salle de plus de 700 places", "montant": 19.84, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 21.82, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 2604.17, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 2679.20, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2894.09, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2976.83, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "salle de plus de 700 places", "montant": 3009.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 3095.05, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "plateau Agent de maîtrise 17,17 18,90 2 604,17 2 679,20 19,09 20,99 2 894,09 2 976,83 19,84 21,82 3 009,02 3 095,05"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CHE270"],
+    "note": "Le chef machiniste de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754).",
+    "annexes": [
+     {"annexe": "3", "nom": "Chef machiniste, agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 17.30, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 19.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 19.01, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 20.91, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "salle de plus de 700 places", "montant": 19.77, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 21.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 2623.89, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 2698.14, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2883.25, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2965.34, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2998.52, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 3085.19, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef machiniste Agent de maîtrise 17,30 19,02 2 623,89 2 698,14 19,01 20,91 2 883,25 2 965,34 19,77 21,76 2 998,52 3 085,19"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG150", "REG130", "REG040", "REG140"],
+    "note": "Les régisseurs son, lumière, plateau de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) ; le régisseur plateau son est régisseur plateau et régisseur son.",
+    "annexes": [
+     {"annexe": "3", "nom": "Régisseur(euse) son, lumière, plateau, agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 15.49, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 17.05, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 17.05, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 18.75, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "salle de plus de 700 places", "montant": 17.72, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 19.50, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 2349.37, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 2417.12, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2585.97, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2659.94, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2687.59, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2765.02, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) son, lumière, plateau Agent de maîtrise 15,49 17,05 2 349,37 2 417,12 17,05 18,75 2 585,97 2 659,94 17,72 19,50 2 687,59 2 765,02"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG010"],
+    "note": "Le régisseur de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754), « Régisseur(euse) (cabaret jusqu'à 300 places) » : la grille ne le nomme que pour cette jauge.",
+    "annexes": [
+     {"annexe": "3", "nom": "Régisseur(euse) (cabaret jusqu'à 300 places), agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "cabaret jusqu'à 300 places", "montant": 13.71, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) (cabaret jusqu'à 300 places) Agent de maîtrise 13,71 15,08 2 079,40 2 139,26"}},
+       {"quoi": "heure de 0 à 2 heures, cabaret jusqu'à 300 places", "montant": 15.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) (cabaret jusqu'à 300 places) Agent de maîtrise 13,71 15,08 2 079,40 2 139,26"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "cabaret jusqu'à 300 places", "montant": 2079.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) (cabaret jusqu'à 300 places) Agent de maîtrise 13,71 15,08 2 079,40 2 139,26"}},
+       {"quoi": "mois de travail de 0 à 2 heures, cabaret jusqu'à 300 places", "montant": 2139.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Régisseur(euse) (cabaret jusqu'à 300 places) Agent de maîtrise 13,71 15,08 2 079,40 2 139,26"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["REG020", "ELE010", "ACC010", "MAC010"],
+    "note": "Les employés qualifiés du groupe 1 de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : le régisseur adjoint, l'électricien de spectacle (l'électricien de la grille de fonctions), l'accessoiriste, le machiniste.",
+    "annexes": [
+     {"annexe": "3", "nom": "Employés qualifiés groupe 1", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 12.87, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 14.10, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 14.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 15.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "salle de plus de 700 places", "montant": 14.67, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 16.13, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 1951.99, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 2008.21, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2140.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2200.19, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2225.00, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2288.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "électricien(ne) site, accessoiriste, machiniste Employés qualifiés groupe 1 12,87 14,10 1 951,99 2 008,21 14,11 15,51 2 140,06 2 200,19 14,67 16,13 2 225,00 2 288,86"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["TEC060"],
+    "note": "Le brigadier de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « Technicien(ne) de plateau ou brigadier(ière) » de la grille de fonctions.",
+    "annexes": [
+     {"annexe": "3", "nom": "Brigadier(ière), employé qualifié groupe 2", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 12.65, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 13.90, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 14.01, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 15.41, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "salle de plus de 700 places", "montant": 14.57, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 16.04, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 1918.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 1973.48, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2124.90, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2185.41, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2209.83, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2274.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Brigadier(ière) Employés qualifiés groupe 2 12,65 13,90 1 918,63 1 973,48 14,01 15,41 2 124,90 2 185,41 14,57 16,04 2 209,83 2 274,08"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["ROA010"],
+    "note": "Le manutentionnaire de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « le salarié manutentionnaire, ou « road » » (annexe 4, art. 3.2.3, KALIARTI000028157839).",
+    "annexes": [
+     {"annexe": "3", "nom": "Manutentionnaire, employé", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 12.53, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 13.79, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 13.77, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 15.16, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "salle de plus de 700 places", "montant": 14.32, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 15.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 1900.43, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de moins de 300 places", "montant": 1954.53, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2088.50, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2149.29, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2171.91, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
+       {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2234.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["COU010"],
+    "note": "Le couturier de la grille des costumes de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « Couturier(ière) », employé du groupe 2 ; le couturier senior (G1) est une autre fonction.",
+    "annexes": [
+     {"annexe": "3", "nom": "Couturier(ière), employé groupe 2", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 12.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 13.50, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 12.98, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 14.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "salle de plus de 700 places", "montant": 13.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 14.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 1862.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de moins de 300 places", "montant": 1915.07, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 1968.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2025.58, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2049.06, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2107.67, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) Employé Groupe 2 12,28 13,50 1 862,51 1 915,07 12,98 14,28 1 968,68 2 025,58 13,51 14,86 2 049,06 2 107,67"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["HAB010"],
+    "note": "L'habilleur de la grille des costumes de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « Habilleur(euse) », employé.",
+    "annexes": [
+     {"annexe": "3", "nom": "Habilleur(euse), employé", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 11.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 13.05, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 12.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 14.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "salle de plus de 700 places", "montant": 13.38, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 14.71, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 1801.80, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de moins de 300 places", "montant": 1850.33, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 1950.48, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2006.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2029.34, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2087.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Habilleur(euse) Employé 11,88 13,05 1 801,80 1 850,33 12,86 14,15 1 950,48 2 006,63 13,38 14,71 2 029,34 2 087,15"}}
+      ], "regles": []}
+     ]}
+    ]
    }
   ],
   "annexes": {
@@ -2062,16 +2407,7 @@
      "cachet": 84.0,
      "heure": 14.0
     },
-    "techniciens": {
-     "note": "taux horaire, theatre jusqu'a 200 places (201-500 et +500 places sont plus hauts)",
-     "cadre_groupe_1": 14.91,
-     "cadre_groupe_2": 14.91,
-     "cadre_groupe_3": 14.91,
-     "agent_de_maitrise": 14.41,
-     "employe_qualifie_1": 13.11,
-     "employe_qualifie_2": 13.11,
-     "employe": 12.24
-    }
+    "note": "Les grilles de ses techniciens et de ses habilleurs-couturiers-maquillage (avenant du 21/07/2025, KALIARTI000053721752) vont par fonction : elles se relèvent métier par métier (`metiers`) ; une fonction qu'elles ne nomment pas prend les clauses communes."
    },
    "2": {
     "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles de chanson, variétés, jazz, musiques actuelles",
@@ -2115,15 +2451,60 @@
      "service_isole": 73.83
     },
     "techniciens": {
-     "note": "clauses communes (la grille propre a l'annexe 2 distingue les jauges)",
-     "cadre_groupe_1": 17.53,
-     "cadre_groupe_2": 17.53,
-     "cadre_groupe_3": 15.57,
-     "agent_de_maitrise": 13.95,
-     "employe_qualifie_1": 12.57,
-     "employe_qualifie_2": 12.01,
-     "employe": 11.88
+     "note": "Avenant du 21/07/2025, annexe 2 (KALIARTI000053721753) : « Salaires production/création/salles (hors tournée) », deux jauges (plus et moins de 300 places), et « Techniciens en tournée », par la « Classification commune nouvelle convention », à l'heure et au mois pour 35 heures par semaine. « Le technicien devra percevoir un salaire qui ne saurait être inférieur aux minimal prévus au titre V de la présente annexe » (annexe 2, III.4, art. 1er, KALIARTI000028157700). La salle et la tournée, le logiciel ne les sait pas : le plus bas vaut, l'aide dit chacun. Les niveaux qu'elle ne nomme pas (le conseiller technique, cadre du groupe 3 ; les employés) prennent les clauses communes.",
+     "cadre_groupe_2": {"nom": "Cadres (Gr 2)", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "cadres, groupe 2, salle de moins de 300 places", "montant": 17.53, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cadres (Gr 2) < 300 places 17,53 2 658,78"}},
+       {"quoi": "cadres, groupe 2, salle de plus de 300 places", "montant": 19.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) général(e) site 19,31 2 928,75"}},
+       {"quoi": "cadres, groupe 2, en tournée", "montant": 20.27, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) général(e) site 20,27 3 074,35"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "cadres, groupe 2, salle de moins de 300 places", "montant": 2658.78, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cadres (Gr 2) < 300 places 17,53 2 658,78"}},
+       {"quoi": "cadres, groupe 2, salle de plus de 300 places", "montant": 2928.75, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) général(e) site 19,31 2 928,75"}},
+       {"quoi": "cadres, groupe 2, en tournée", "montant": 3074.35, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) général(e) site 20,27 3 074,35"}}
+      ], "regles": []}
+     ]},
+     "agent_de_maitrise": {"nom": "Agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "agents de maîtrise, salle de moins de 300 places", "montant": 13.95, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Agent de maîtrise < 300 places 13,95 2 115,80"}},
+       {"quoi": "agents de maîtrise, salle de plus de 300 places", "montant": 16.33, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) de site 16,33 2 476,77"}},
+       {"quoi": "agents de maîtrise, en tournée", "montant": 17.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) de site 17,28 2 620,86"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "agents de maîtrise, salle de moins de 300 places", "montant": 2115.80, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Agent de maîtrise < 300 places 13,95 2 115,80"}},
+       {"quoi": "agents de maîtrise, salle de plus de 300 places", "montant": 2476.77, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) de site 16,33 2 476,77"}},
+       {"quoi": "agents de maîtrise, en tournée", "montant": 2620.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "régisseur(euse) de site 17,28 2 620,86"}}
+      ], "regles": []}
+     ]},
+     "employe_qualifie_1": {"nom": "Employés qualifiés (Gr 1)", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "employés qualifiés, groupe 1, salle de moins de 300 places", "montant": 12.57, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Employés qualifiés (Gr1) < 300 places 12,57 1 906,49"}},
+       {"quoi": "employés qualifiés, groupe 1, salle de plus de 300 places", "montant": 13.65, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "tapissier(ière) site 13,65 2 070,30"}},
+       {"quoi": "employés qualifiés, groupe 1, en tournée", "montant": 14.91, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "tapissier(ière) site 14,91 2 261,40"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "employés qualifiés, groupe 1, salle de moins de 300 places", "montant": 1906.49, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Employés qualifiés (Gr1) < 300 places 12,57 1 906,49"}},
+       {"quoi": "employés qualifiés, groupe 1, salle de plus de 300 places", "montant": 2070.30, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "tapissier(ière) site 13,65 2 070,30"}},
+       {"quoi": "employés qualifiés, groupe 1, en tournée", "montant": 2261.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "tapissier(ière) site 14,91 2 261,40"}}
+      ], "regles": []}
+     ]},
+     "employe_qualifie_2": {"nom": "Employés qualifiés (Gr 2)", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "employés qualifiés, groupe 2, salle de moins de 300 places", "montant": 12.20, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Employés qualifiés (Gr 2) < 300 places 12,20 1 850,37"}},
+       {"quoi": "employés qualifiés, groupe 2, salle de plus de 300 places", "montant": 12.82, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "électricien(ne) d'entretien 12,82 1 944,41"}},
+       {"quoi": "employés qualifiés, groupe 2, en tournée", "montant": 13.71, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "électricien(ne) d'entretien 13,71 2 079,40"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "employés qualifiés, groupe 2, salle de moins de 300 places", "montant": 1850.37, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Employés qualifiés (Gr 2) < 300 places 12,20 1 850,37"}},
+       {"quoi": "employés qualifiés, groupe 2, salle de plus de 300 places", "montant": 1944.41, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "électricien(ne) d'entretien 12,82 1 944,41"}},
+       {"quoi": "employés qualifiés, groupe 2, en tournée", "montant": 2079.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "électricien(ne) d'entretien 13,71 2 079,40"}}
+      ], "regles": []}
+     ]}
     }
+   },
+   "3": {
+    "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles de cabarets",
+    "note": "La grille de ses techniciens (avenant du 21/07/2025, KALIARTI000053721754) va par fonction, « donnée à titre pratique » : elle se relève métier par métier (`metiers`) ; « pour toute fonction non comprise dans celle-ci, se reporter à la grille de fonction des clauses générales »."
    },
    "4": {
     "libelle": "Producteurs ou diffuseurs de spectacles en tournée (dramatiques, lyriques, chorégraphiques, marionnettes, music-hall, variétés...)",
@@ -2424,14 +2805,23 @@
      ]}
     },
     "techniciens": {
-     "note": "techniciens en tournee, taux horaire. La grille ne nomme que le cadre groupe 2 (20,27) : les groupes 1 et 3 prennent les clauses communes (17,53 et 15,57), le plus bas que le texte permet -- recopier 20,27 faisait crier a tort sur un conseiller technique (groupe 3), releve le 24/09/2026",
-     "cadre_groupe_1": 17.53,
-     "cadre_groupe_2": 20.27,
-     "cadre_groupe_3": 15.57,
-     "agent_de_maitrise": 17.28,
-     "employe_qualifie_1": 14.91,
-     "employe_qualifie_2": 13.71,
-     "employe": 11.88
+     "note": "Avenant du 21/07/2025, annexe 4, « Techniciens en tournée » (KALIARTI000053721755), par la « Classification commune nouvelle convention » : quatre niveaux, à l'heure et au mois pour 35 heures par semaine. « Le salarié devra percevoir un salaire qui ne saurait être inférieur aux minimal de la présente annexe » (annexe 4, art. 3.3.1, KALIARTI000028157846). Les niveaux qu'elle ne nomme pas (le conseiller technique, cadre du groupe 3 ; les employés) prennent les clauses communes.",
+     "cadre_groupe_2": {"nom": "Cadres (Gr 2)", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 2, en tournée", "montant": 20.27, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "régisseur(euse) général(e) site 20,27 3 074,35"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 2, en tournée", "montant": 3074.35, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "régisseur(euse) général(e) site 20,27 3 074,35"}}], "regles": []}
+     ]},
+     "agent_de_maitrise": {"nom": "Agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise, en tournée", "montant": 17.28, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "régisseur(euse) de site 17,28 2 620,86"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise, en tournée", "montant": 2620.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "régisseur(euse) de site 17,28 2 620,86"}}], "regles": []}
+     ]},
+     "employe_qualifie_1": {"nom": "Employés qualifiés (Gr 1)", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 1, en tournée", "montant": 14.91, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "tapissier(ière) site 14,91 2 261,40"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 1, en tournée", "montant": 2261.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "tapissier(ière) site 14,91 2 261,40"}}], "regles": []}
+     ]},
+     "employe_qualifie_2": {"nom": "Employés qualifiés (Gr 2)", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 2, en tournée", "montant": 13.71, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "électricien(ne) d'entretien 13,71 2 079,40"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire mensuel (35 heures hebdo)", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 2, en tournée", "montant": 2079.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "électricien(ne) d'entretien 13,71 2 079,40"}}], "regles": []}
+     ]}
     }
    },
    "5": {
@@ -2471,14 +2861,35 @@
      "service_isole": 63.17
     },
     "techniciens": {
-     "note": "clauses communes, sauf le cadre groupe 3 : l'annexe 5 (personnels techniques) le met a 15,26, sous les 15,57 des clauses communes -- le plus bas des deux, pour ne jamais crier a tort (24/09/2026)",
-     "cadre_groupe_1": 17.53,
-     "cadre_groupe_2": 17.53,
-     "cadre_groupe_3": 15.26,
-     "agent_de_maitrise": 13.95,
-     "employe_qualifie_1": 12.57,
-     "employe_qualifie_2": 12.01,
-     "employe": 11.88
+     "note": "Avenant du 21/07/2025, annexe 5, « Personnels techniques » (KALIARTI000053721756) : une grille par niveau, sans nom de fonction, à l'heure et au mois pour 151 heures 67 minutes. « Le salarié percevra une rémunération telle qu'elle est définie à l'annexe « Salaires personnels techniques » » (annexe 5, art. 4.3.1, KALIARTI000028157893) : elle vaut, et non les clauses communes.",
+     "cadre_groupe_1": {"nom": "Cadres, groupe 1", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 1", "montant": 23.67, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cadres Groupe 1 3 590,03 23,67"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 1", "montant": 3590.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cadres Groupe 1 3 590,03 23,67"}}], "regles": []}
+     ]},
+     "cadre_groupe_2": {"nom": "Cadres, groupe 2", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 2", "montant": 19.50, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cadres Groupe 2 2 957,57 19,50"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 2", "montant": 2957.57, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cadres Groupe 2 2 957,57 19,50"}}], "regles": []}
+     ]},
+     "cadre_groupe_3": {"nom": "Cadres, groupe 3", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 3", "montant": 15.26, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cadres Groupe 3 2 314,48 15,26"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 3", "montant": 2314.48, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cadres Groupe 3 2 314,48 15,26"}}], "regles": []}
+     ]},
+     "agent_de_maitrise": {"nom": "Agents de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 14.29, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Agents de maîtrise 2 167,36 14,29"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 2167.36, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Agents de maîtrise 2 167,36 14,29"}}], "regles": []}
+     ]},
+     "employe_qualifie_1": {"nom": "Employés qualifiés, groupe 1", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 1", "montant": 12.75, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Employés qualifiés Groupe 1 1 933,79 12,75"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 1", "montant": 1933.79, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Employés qualifiés Groupe 1 1 933,79 12,75"}}], "regles": []}
+     ]},
+     "employe_qualifie_2": {"nom": "Employés qualifiés, groupe 2", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 2", "montant": 12.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Employés qualifiés Groupe 2 1 832,17 12,08"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 2", "montant": 1832.17, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Employés qualifiés Groupe 2 1 832,17 12,08"}}], "regles": []}
+     ]},
+     "employe": {"nom": "Employés", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés", "montant": 11.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Employés 1 801,80 11,88"}}], "regles": []},
+      {"rubrique": "mois", "nom": "Salaire brut minimum pour un horaire mensuel de 151 heures 67 minutes", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés", "montant": 1801.80, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Employés 1 801,80 11,88"}}], "regles": []}
+     ]}
     }
    },
    "6": {
@@ -2504,14 +2915,31 @@
   },
   "clauses_communes": {
    "techniciens": {
-    "note": "grille des emplois techniques, taux horaire, quand aucune annexe ne donne mieux",
-    "cadre_groupe_1": 17.53,
-    "cadre_groupe_2": 17.53,
-    "cadre_groupe_3": 15.57,
-    "agent_de_maitrise": 13.95,
-    "employe_qualifie_1": 12.57,
-    "employe_qualifie_2": 12.01,
-    "employe": 11.88
+    "note": "Avenant du 21/07/2025, clauses communes, « Grille de salaires minimaux. Emplois techniques » (KALIARTI000053721751) : la grille de fonctions de l'art. 6.3 (KALIARTI000028157356), par niveau, à l'heure et au mois pour 151,67 heures. Elle vaut dans chaque annexe qui ne nomme ni la fonction ni le niveau (`droit::minima::Convention::releve_du_metier`). Elle n'a pas de cadre du groupe 1.",
+    "cadre_groupe_2": {"nom": "Cadres, groupe 2", "rubriques": [
+     {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 2", "montant": 17.53, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Régisseur(euse) général(e) site 17,53 2 658,78"}}], "regles": []},
+     {"rubrique": "mois", "nom": "Salaire mensuel 151,67 heures", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 2, pour 151,67 heures", "montant": 2658.78, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Régisseur(euse) général(e) site 17,53 2 658,78"}}], "regles": []}
+    ]},
+    "cadre_groupe_3": {"nom": "Cadres, groupe 3", "rubriques": [
+     {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 3", "montant": 15.57, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Conseiller(ière) technique 15,57 2 361,50"}}], "regles": [{"dit": "Le régisseur général, cadre du groupe 2, peut se voir appliquer les minima des cadres du groupe 3, sous des conditions que l'annexe 1 dit préciser.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "le régisseur général peut se voir appliquer les minima de la catégorie cadre groupe 3"}}]},
+     {"rubrique": "mois", "nom": "Salaire mensuel 151,67 heures", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres, groupe 3, pour 151,67 heures", "montant": 2361.50, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Conseiller(ière) technique 15,57 2 361,50"}}], "regles": []}
+    ]},
+    "agent_de_maitrise": {"nom": "Agents de maîtrise", "rubriques": [
+     {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 13.95, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Régisseur(euse) de site 13,95 2 115,80"}}], "regles": []},
+     {"rubrique": "mois", "nom": "Salaire mensuel 151,67 heures", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise, pour 151,67 heures", "montant": 2115.80, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Régisseur(euse) de site 13,95 2 115,80"}}], "regles": []}
+    ]},
+    "employe_qualifie_1": {"nom": "Employés qualifiés, groupe 1", "rubriques": [
+     {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 1", "montant": 12.57, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Tapissier(ière) site 12,57 1 906,49"}}], "regles": []},
+     {"rubrique": "mois", "nom": "Salaire mensuel 151,67 heures", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 1, pour 151,67 heures", "montant": 1906.49, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Tapissier(ière) site 12,57 1 906,49"}}], "regles": []}
+    ]},
+    "employe_qualifie_2": {"nom": "Employés qualifiés, groupe 2", "rubriques": [
+     {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 2", "montant": 12.01, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Électricien(ne) d'entretien 12,01 1 821,56"}}], "regles": []},
+     {"rubrique": "mois", "nom": "Salaire mensuel 151,67 heures", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés, groupe 2, pour 151,67 heures", "montant": 1821.56, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Électricien(ne) d'entretien 12,01 1 821,56"}}], "regles": []}
+    ]},
+    "employe": {"nom": "Employés", "rubriques": [
+     {"rubrique": "heure", "nom": "Salaire horaire", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés", "montant": 11.88, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Personnel d'entretien de véhicule 11,88 1 801,80"}}], "regles": []},
+     {"rubrique": "mois", "nom": "Salaire mensuel 151,67 heures", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés, pour 151,67 heures", "montant": 1801.80, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721751", "citation": "Personnel d'entretien de véhicule 11,88 1 801,80"}}], "regles": []}
+    ]}
    },
    "administratifs_mensuel_echelons": {
     "note": "avenant du 21/07/2025, clauses communes, grille administrative et commerciale pour 151,67 h (KALIARTI000053721751). Echelon 1 : moins de 5 ans dans l'entreprise et la fonction ; 2 : plus de 5 ans ; 3 : plus de 10 ; 4 : plus de 15 ; 5 : plus de 20. Lu sur `poste_depuis`, au dernier jour de la periode payee ; sans elle, le calcul refuse en la nommant. Le cadre du groupe 1 n'a qu'une valeur.",

@@ -270,9 +270,42 @@ pub struct RegleDeLAnnexe {
 }
 
 impl Convention {
-    /// Ce que la convention releve pour le metier `code` (`metiers`), ou rien.
-    pub fn metier_releve(&self, code: &crate::emplois::CodeEmploi) -> Option<&MetierDansLaConvention> {
-        self.metiers.iter().flatten().find(|m| m.metiers.contains(code))
+    /// CE QUE LA CONVENTION FIXE AU METIER `code`, annexe par annexe, dans la forme d'un releve
+    /// (`MetierDansLaConvention`) : chaque annexe que ses releves (`metiers`) nomment pour lui, et, pour un metier de
+    /// niveau `niveau` dans la grille de fonctions (`NiveauDeLaGrille`), chaque autre annexe a ce niveau, dans la grille
+    /// de l'annexe quand elle le nomme, dans celle des clauses communes sinon : la grille de l'annexe vaut la ou elle
+    /// nomme la fonction ou le niveau (« Le technicien devra percevoir un salaire qui ne saurait être inférieur aux
+    /// minimal prévus au titre V de la présente annexe », CCN 3090, annexe 2, III.4, art. 1er, KALIARTI000028157700),
+    /// les clauses communes ailleurs (« pour toute fonction non comprise dans celle-ci, se reporter à la grille de
+    /// fonction des clauses générales », annexe 3, KALIARTI000053721754). Rien : rien n'est releve pour lui.
+    pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>) -> Option<MetierDansLaConvention> {
+        let releves: Vec<&MetierDansLaConvention> = self.metiers.iter().flatten().filter(|m| m.metiers.contains(code)).collect();
+        let mut annexes: Vec<MetierDansLAnnexe> = releves.iter().flat_map(|m| m.annexes.iter().cloned()).collect();
+        if let (Some(n), Some(communes)) = (niveau, self.clauses_communes.as_ref()) {
+            for (a, annexe) in self.annexes.iter().flatten() {
+                if annexes.iter().any(|x| x.annexe == *a) {
+                    continue;
+                }
+                let (grille, ou) = match annexe.techniciens.as_ref().and_then(|g| g.du_niveau(n)) {
+                    Some(g) => (g, None),
+                    None => match communes.techniciens.du_niveau(n) {
+                        Some(g) => (g, Some("clauses communes")),
+                        None => continue,
+                    },
+                };
+                let nom = match ou {
+                    Some(ou) => format!("{} ({})", grille.nom, ou),
+                    None => grille.nom.clone(),
+                };
+                annexes.push(MetierDansLAnnexe { annexe: *a, nom, rubriques: grille.rubriques.clone() });
+            }
+            annexes.sort_by_key(|x| x.annexe);
+        }
+        if annexes.is_empty() {
+            return None;
+        }
+        let notes: Vec<&str> = releves.iter().filter_map(|m| m.note.as_deref()).collect();
+        Some(MetierDansLaConvention { metiers: vec![code.clone()], annexes, note: (!notes.is_empty()).then(|| notes.join(" ")) })
     }
 
     /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien ; le palier de la grille de cachets qu'il reprend,
@@ -418,21 +451,34 @@ impl JaugeDeLaGrille {
 }
 
 forme_notee! {
-    /// Une annexe de la 3090 : ses cachets d'artistes, sa repetition, le taux horaire de ses techniciens.
+    /// Une annexe de la 3090 : ses cachets d'artistes, sa repetition, et la grille de ses techniciens par niveau de la
+    /// grille de fonctions, quand elle en a une qui va par niveau (`Convention::releve_du_metier`) ; une grille qui va
+    /// par fonction se releve metier par metier (`metiers`).
     pub struct Annexe {
         pub libelle: String,
         pub cachets: Option<BTreeMap<CleDeGrille, GrilleDeCachets>>,
         pub repetition: Option<RepetitionDeLAnnexe>,
-        pub techniciens: Option<ParNiveau<MontantUnitaire>>,
+        pub techniciens: Option<ParNiveau<NiveauDeLaGrille>>,
     }
 }
 
 forme_notee! {
-    /// Les clauses communes de la 3090 : le taux horaire des techniciens, la grille mensuelle des administratifs.
+    /// Les clauses communes de la 3090 : la grille des techniciens par niveau, la grille mensuelle des administratifs.
     pub struct ClausesCommunes {
-        pub techniciens: ParNiveau<MontantUnitaire>,
+        pub techniciens: ParNiveau<NiveauDeLaGrille>,
         pub administratifs_mensuel_echelons: ParNiveau<Vec<MontantUnitaire>>,
     }
+}
+
+/// CE QU'UNE GRILLE PAR NIVEAU FIXE A UN NIVEAU de la grille de fonctions (`techniciens` des clauses communes ou d'une
+/// annexe) : le nom que le texte donne au niveau (« Agents de maîtrise »), et chaque rubrique qu'il paie, dans la forme
+/// d'un releve (`RubriqueDeLAnnexe` : ses minimums, chacun ce qu'il paie et son passage) ; ce que la convention fixe a
+/// un metier de ce niveau en est fait (`Convention::releve_du_metier`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NiveauDeLaGrille {
+    pub nom: String,
+    pub rubriques: Vec<RubriqueDeLAnnexe>,
 }
 
 /// UNE VALEUR PAR NIVEAU DE LA 3090 (`classification_3090.niveau` d'un metier), et ses notes.
@@ -473,6 +519,11 @@ impl<T> ParNiveau<T> {
             &self.employe,
         ];
         NIVEAUX.iter().zip(valeurs).find(|(n, _)| *n == niveau).and_then(|(_, v)| v.as_ref())
+    }
+
+    /// Les valeurs de la grille, niveau par niveau.
+    pub fn niveaux(&self) -> impl Iterator<Item = &T> {
+        [&self.cadre_groupe_1, &self.cadre_groupe_2, &self.cadre_groupe_3, &self.agent_de_maitrise, &self.employe_qualifie_1, &self.employe_qualifie_2, &self.employe].into_iter().flatten()
     }
 }
 
@@ -847,9 +898,23 @@ pub fn table() -> R<Arc<Table>> {
     forme_en_cache(&CACHE, &BASE, ILLISIBLE, |t: Table| {
         for (idcc, c) in &t.conventions {
             heures_dans_leur_unite(c, &format!("conventions.{}", idcc))?;
-            // Chaque montant qu'un minimum releve reprend est dans la table.
-            for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).flat_map(|r| &r.minima) {
+            // Chaque montant qu'un minimum releve, ou une grille par niveau, reprend est dans la table.
+            let par_niveau = c.clauses_communes.iter().map(|x| &x.techniciens).chain(c.annexes.iter().flat_map(|a| a.values()).filter_map(|a| a.techniciens.as_ref()));
+            let niveaux = par_niveau.flat_map(|g| g.niveaux()).flat_map(|n| &n.rubriques);
+            for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).chain(niveaux).flat_map(|r| &r.minima) {
                 c.montant_du(m)?;
+            }
+            // Une annexe ne fixe a un metier qu'une seule chose : deux releves qui le nomment dans la meme annexe se
+            // contrediraient (`Convention::releve_du_metier`).
+            let mut nommes = std::collections::BTreeSet::new();
+            for m in c.metiers.iter().flatten() {
+                for code in &m.metiers {
+                    for a in &m.annexes {
+                        if !nommes.insert((code.clone(), a.annexe)) {
+                            return Err(socle::echec::livree_dite(&BASE, "metiers", format!("conventions.{}, le métier {} est relevé deux fois dans l'annexe {}", idcc, code, a.annexe)));
+                        }
+                    }
+                }
             }
         }
         Ok(t)

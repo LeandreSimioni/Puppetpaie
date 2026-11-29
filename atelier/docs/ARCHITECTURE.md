@@ -1528,6 +1528,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | période des paliers d'une grille de cachets (le mois, trois mois) | `PeriodeDesPaliers` | `droit/src/minima.rs` |
 | jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire (`autres_jauges`) | `JaugeDeLaGrille` | `droit/src/minima.rs` |
 | ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier et ses règles sans montant, chacun avec son passage ; un minimum s'écrit à plat, `MinimumEcrit`, et dit ce qu'il paie, sa part comprise, par `MinimumDeLAnnexe::dit`) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
+| ce qu'une grille par niveau fixe à un niveau de la grille de fonctions (`techniciens` des clauses communes et d'une annexe : le nom que le texte donne au niveau, et ses rubriques dans la forme d'un relevé) ; ce que la convention fixe à un métier en est fait, annexe par annexe, avec ce que ses relevés nomment (`Convention::releve_du_metier` : la grille de l'annexe là où elle nomme la fonction ou le niveau, les clauses communes ailleurs) | `NiveauDeLaGrille` | `droit/src/minima.rs` |
 | le palier d'un minimum relevé : ses bornes, et ce qu'elles comptent, que le relevé dit pour chaque minimum (`compte`) : les représentations du salarié dans le mois, ou ce que le logiciel ne compte pas (les journées de répétition du spectacle, les représentations prévues au contrat, une grille qui ne dit pas sur quelle période), et chacun de ces paliers peut alors valoir | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
 | le montant d'un minimum relevé : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base ») (leur seule place, lue par le relevé comme par les autres métiers) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris` | `droit/src/minima.rs` |
 | ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, toutes ses cartes comprises | `CompteDuMois` | `droit/src/minima.rs` |
@@ -2610,8 +2611,10 @@ datée, vérifiable**.
   annexes 8 et 10 (elles disent qui relève de l'assurance chômage des intermittents, `caisse_conges::hors_de_l_annexe8`),
   et rien ne se refuse de plus.
 - `logiciel/donnees/minima-conventionnels.json` — les grilles de la **3090** (annexes
-  1, 2, 4, 5, 6 et clauses communes ; une annexe sans grille de techniciens, comme l'annexe 6 du bal, les renvoie aux
-  clauses communes, art. 1er) et de la **1285** (cachet, répétition,
+  1 à 6 et clauses communes ; un technicien se lit, annexe par annexe, dans ce que la convention lui fixe
+  (`droit::minima::Convention::releve_du_metier`) : la grille de l'annexe là où elle nomme sa fonction (les annexes 1
+  et 3, relevées métier par métier) ou son niveau (les annexes 2, 4 et 5, par `NiveauDeLaGrille`), les clauses communes
+  ailleurs, comme à l'annexe 6 du bal, art. 1er ; l'aide et l'avertissement lisent le même) et de la **1285** (cachet, répétition,
   cirque, musiciens, lyrique, chœur ; les accords suivants sous `accords`, chacun avec sa grille entière et la date où il lie la compagnie, `droit::minima::lie_depuis`).
   `engagement::minima::avertissements` compare chaque ligne à son plancher et
   rend une phrase : un salaire sous son minimum ne se refuse pas. **Toute inconnue tire vers le bas** :

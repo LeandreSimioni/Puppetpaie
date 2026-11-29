@@ -516,6 +516,12 @@ impl Metier {
         self.au_catalogue().and_then(|f| f.classification_3090.as_ref())
     }
 
+    /// Le niveau du metier dans la grille de fonctions technique (`classification_3090` de grille `technique`), que les
+    /// grilles par niveau lisent (`minima::Convention::releve_du_metier`), ou `None`.
+    pub fn niveau_technique(&self) -> Option<&crate::minima::CleDeGrille> {
+        self.classification_3090().filter(|c| c.grille == crate::minima::TECHNIQUE).map(|c| &c.niveau)
+    }
+
     /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier ? Ce n'est pas le deroulant : un metier
     /// porte dans `conventions` les conventions dont le deroulant le montre, dont celles qui le portent sans que leur liste
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).

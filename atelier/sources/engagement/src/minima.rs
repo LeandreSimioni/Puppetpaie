@@ -159,7 +159,7 @@ struct Cx<'a> {
     /// Ce que la table releve de la convention pour ce metier (`metiers`), quand elle en releve : ses minimums se lisent
     /// alors la seulement, dans l'annexe de la fiche Entreprise, ou dans toutes celles qui le nomment quand elle ne dit
     /// pas la sienne (`minimum_releve`), comme l'aide de la ligne les dit.
-    releve: Option<&'a droit::minima::MetierDansLaConvention>,
+    releve: Option<droit::minima::MetierDansLaConvention>,
     fiche: &'a droit::fiche::SalarieDuContrat,
     paie: &'a Paie,
     ent: &'a droit::fiche::ChampsEntreprise,
@@ -208,17 +208,20 @@ impl<'a> Cx<'a> {
     fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Option<Minimum>> {
         // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
         // d'unite a comparer.
-        let par = match l.paiement.quantite() {
-            Some(QuantiteDeLigne::Cachets(_)) => Par::Cachet,
-            Some(QuantiteDeLigne::Services(_)) => Par::Service,
-            Some(QuantiteDeLigne::Heures(_)) => Par::Heure,
-            Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)) => Par::Unite,
+        // Un salaire mensuel qui compte ses heures se compare, ramene a l'heure, au minimum horaire de l'annexe : un
+        // temps partiel paie moins que le mensuel d'un temps plein, pas moins que l'heure.
+        let (par, code, du_mensuel) = match l.paiement.quantite() {
+            Some(QuantiteDeLigne::Cachets(_)) => (Par::Cachet, &l.code, ""),
+            Some(QuantiteDeLigne::Services(_)) => (Par::Service, &l.code, ""),
+            Some(QuantiteDeLigne::Heures(_)) => (Par::Heure, &l.code, ""),
+            Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)) => (Par::Unite, &l.code, ""),
+            Some(QuantiteDeLigne::PartDuMois(_)) if mensuel(&l.code) && !l.heures_annexes.est_nul() => (Par::Heure, &HEURE, " (le mensuel ramené à l'heure)"),
             Some(QuantiteDeLigne::PartDuMois(_)) | None => return Ok(None),
         };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
         for a in releve.annexes_de(self.annexe) {
-            let Some(r) = a.rubrique(&l.code) else { continue };
+            let Some(r) = a.rubrique(code) else { continue };
             if let Some((montant, quoi)) = minimum_de_la_rubrique(self.ctx, c, r, Some(&self.compte), jour)?? {
                 trouves.push((a.annexe, r, montant, quoi));
             }
@@ -227,7 +230,7 @@ impl<'a> Cx<'a> {
         Ok(Some(Minimum {
             montant,
             // Le minimum est celui que la convention fixe : la convention, son annexe et le texte qui le fixe d'abord.
-            quoi: format!("CCN {}, annexe {} ({}), {} : {}", self.idcc, annexe, rubrique.texte, rubrique.nom, quoi),
+            quoi: format!("CCN {}, annexe {} ({}), {} : {}{}", self.idcc, annexe, rubrique.texte, rubrique.nom, quoi, du_mensuel),
             par,
         }))
     }
@@ -733,9 +736,9 @@ impl<'a> Cx<'a> {
         Ok((e, format!("échelon {}, dans la fonction depuis le {}", e, depuis.jj_mm_aaaa())))
     }
 
-    /// Le taux horaire minimum d'un technicien, par son niveau 3090 ou son
-    /// groupe CCNEAC. `mensuel` : la ligne est un salaire mensuel de permanent.
-    fn plancher_horaire(&self, mensuel: bool) -> R<Option<Plancher>> {
+    /// Le taux horaire minimum d'un salarie qui n'est pas artiste, par son groupe CCNEAC ou son niveau de la grille
+    /// administrative 3090 (une ligne a l'heure comme un salaire mensuel, ramene a l'heure).
+    fn plancher_horaire(&self) -> R<Option<Plancher>> {
         if *self.idcc == IDCC_CCNEAC {
             return self.plancher_horaire_1285();
         }
@@ -774,32 +777,9 @@ impl<'a> Cx<'a> {
                 ),
             ));
         }
-        let communes = &communes_cl.techniciens;
-        let (mut grille, mut ou) = (communes, "clauses communes".to_string());
-        // Une annexe sans grille de techniciens les renvoie a la convention : ceux du bal « relèvent des dispositions de
-        // la présente convention qui leur sont applicables » (annexe 6, art. 1er, KALIARTI000028157902), les clauses
-        // communes.
-        let propre = self.annexe.and_then(|a| t3090.annexes.as_ref().and_then(|m| m.get(&a)).and_then(|x| x.techniciens.as_ref()).map(|g| (a, g)));
-        if let Some((a, propre)) = propre {
-            grille = propre;
-            ou = format!("annexe {}", a);
-            // Un salaire mensuel : le plus bas de la grille des clauses communes et de celle de l'annexe.
-            if mensuel {
-                if let Some(c) = communes.du_niveau(&niveau) {
-                    let en_dessous = grille.du_niveau(&niveau).is_none_or(|x| c < x);
-                    if en_dessous {
-                        grille = communes;
-                        ou = "clauses communes".into();
-                    }
-                }
-            }
-        }
-        let Some(&montant) = grille.du_niveau(&niveau) else { return Ok(None) };
-        let du_mensuel = match mensuel {
-            true => format!(" (le mensuel pour {}, ramené à l'heure)", socle::texte::heures(heures_mensuelles(t3090, "3090")?)),
-            false => String::new(),
-        };
-        Ok(plancher(montant, format!("CCN 3090, {}, taux horaire {}{}", ou, niveau.as_str().replace('_', " "), du_mensuel)))
+        // Un technicien de la grille technique se lit dans ce que la convention lui fixe (`Cx::releve`,
+        // `droit::minima::Convention::releve_du_metier`), comme son aide le dit.
+        Ok(None)
     }
 
     /// Le plancher d'une ligne, ou rien.
@@ -832,11 +812,11 @@ impl<'a> Cx<'a> {
             return self.plancher_repetition();
         }
         if horaire(code) && statut == Statut::Technicien {
-            return self.plancher_horaire(false);
+            return self.plancher_horaire();
         }
         // Le salaire mensuel d'un permanent de la 3090 : sa grille est mensuelle, pour 151,67 h.
         if mensuel(code) && statut == Statut::Technicien && *self.idcc == IDCC_3090 && heures {
-            return self.plancher_horaire(true);
+            return self.plancher_horaire();
         }
         // Les mensuels des artistes de la CCNEAC : par grille, ramenes a l'heure.
         if mensuel(code) && statut == Statut::Artiste && *self.idcc == IDCC_CCNEAC && heures {
@@ -903,7 +883,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     }
     let Some(code) = paie.salarie.code_emploi_ft.dite() else { return Ok(None) };
     let Some(m) = emplois::metier(code)? else { return Ok(None) };
-    let releve = t.convention(&idcc).and_then(|c| c.metier_releve(&m.code));
+    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_technique()));
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
@@ -939,7 +919,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
 /// Le minimum d'une ligne de remuneration (`saisie` : la ligne telle que saisie, pour ses dates), ou rien.
 fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Option<Minimum>> {
     // Un metier que la convention releve ne se compare qu'a ce qu'elle releve, comme son aide le dit.
-    if let Some(releve) = cx.releve {
+    if let Some(releve) = &cx.releve {
         // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
         // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
         let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));
@@ -988,7 +968,7 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
         if *cx.idcc != IDCC_3090 || cx.statut() != Statut::Artiste {
             return Ok(None);
         }
-        let Some(releve) = cx.releve else { return Ok(None) };
+        let Some(releve) = &cx.releve else { return Ok(None) };
         let c = cx.c3090()?;
         let mut le_plus_haut: Option<Minimum> = None;
         for a in releve.annexes_de(cx.annexe) {
@@ -1276,7 +1256,13 @@ pub fn ce_que_fixe_la_convention(ctx: &Contexte, code: &emplois::CodeEmploi, moi
     };
     let Some((ent, idcc)) = lue else { return Ok(None) };
     let tab = table()?;
-    let Some(releve) = tab.convention(&idcc).and_then(|c| c.metier_releve(code)).cloned() else { return Ok(None) };
+    // Un metier que la compagnie a cree n'est pas au catalogue : il n'a pas de niveau.
+    let metier = match code.numero_cree() {
+        Some(_) => None,
+        None => Some(code.metier(&ctx.racine)?),
+    };
+    let niveau = metier.as_ref().and_then(|m| m.niveau_technique());
+    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau)) else { return Ok(None) };
     Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
 }
 
