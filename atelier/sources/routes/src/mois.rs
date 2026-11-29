@@ -1883,13 +1883,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
             };
             // Le mot de la rubrique accorde a la quantite du jour (un jour vide, au singulier) : son libelle quand son
             // premier mot nomme l'unite, sinon l'unite.
-            let mot = |q: engagement::ligne::QuantiteDeLigne| match engagement::calcul::libelle_accorde(&r.libelle, r.unite, q) {
-                Some(m) => {
-                    let mut c = m.chars();
-                    c.next().into_iter().flat_map(char::to_lowercase).chain(c).collect()
-                }
-                None => q.unite_dite(),
-            };
+            let mot = |q: engagement::ligne::QuantiteDeLigne| engagement::calcul::mot_de_la_quantite(&r.libelle, r.unite, q);
             let lieu_de_la_ligne = l.lieu().map(String::from);
             let case_du_lieu = |rang: usize, d: &engagement::ligne::DateDeLigne| {
                 let (libelle, forme) = (crate::ouverture::libelle_de_la_cle(Cle::Lieu), Forme::de_la_cle(Cle::Lieu));

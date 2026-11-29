@@ -120,6 +120,19 @@ pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Optio
     })
 }
 
+/// LE MOT QUI SUIT LA QUANTITE `q` D'UNE RUBRIQUE (`libelle`, `unite`) dans une phrase : son libelle accorde
+/// (`libelle_accorde`), l'initiale en minuscule (« 1 cachet de répétition », « 2 cachets ») ; son unite quand le libelle
+/// ne la nomme pas (« 6 heures »). Le detail d'un jour au contrat et sur la carte le disent ainsi.
+pub fn mot_de_la_quantite(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> String {
+    match libelle_accorde(libelle, unite, q) {
+        Some(m) => {
+            let mut c = m.chars();
+            c.next().into_iter().flat_map(char::to_lowercase).chain(c).collect()
+        }
+        None => q.unite_dite(),
+    }
+}
+
 impl LigneBrut {
     /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h de
     /// masterclass / action culturelle », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
