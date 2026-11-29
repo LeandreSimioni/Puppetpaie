@@ -33,7 +33,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier, rubrique par rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010"}"#,
-    rend: "phrase : la convention, et les représentations du salarié dans le mois et ses journées de répétition du spectacle de la carte ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », dit : ce que paie ce minimum, voir_plus, detail : chaque minimum et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
+    rend: "phrase : la convention, et les représentations du salarié dans le mois ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », dit : ce que paie ce minimum, voir_plus, detail : chaque minimum et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
@@ -47,14 +47,14 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 
 charge! {
     /// La charge : le mois de la carte, le code de son metier, tel que la carte l'ecrit, son salarie, dont les
-    /// representations et les journees de repetition du mois font le palier, et son spectacle (une emission de
-    /// television change la convention du contrat : `engagement::minima::convention_du_contrat`).
+    /// representations du mois font le palier, et son spectacle (une emission de television change la convention du
+    /// contrat : `engagement::minima::convention_du_contrat`).
     #[derive(Debug)]
     struct ChargeDuMetier {
         mois: Mois = legendes::MOIS,
         metier: TexteDit = dit("Métier", "le code du métier (MAR010…)"),
-        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations et ses journées de répétition du mois font le palier"),
-        spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; ses journées de répétition du mois font le palier d'un cachet de répétition, et une émission de télévision change la convention du contrat"),
+        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations du mois font le palier"),
+        spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; une émission de télévision change la convention du contrat"),
         modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
     }
 }
@@ -132,26 +132,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// « 3 représentations », « 1 représentation », « aucune représentation » ; de meme pour les journees de repetition
-/// (`un`, `plusieurs` : le nom, `aucune` : le compte nul).
-fn compte_dit(n: Cachets, un: &str, plusieurs: &str, aucune: &str) -> String {
+/// « 3 représentations », « 1 représentation », « aucune représentation ».
+fn representations_dites(n: Cachets) -> String {
     if n.est_nul() {
-        aucune.to_string()
+        "aucune représentation".to_string()
     } else if n == Cachets::UN {
-        format!("1 {}", un)
+        "1 représentation".to_string()
     } else {
-        format!("{} {}", virgule(n), plusieurs)
-    }
-}
-
-/// Ce que le salarie compte dans le mois, que les paliers de la rubrique `rubrique` comptent
-/// (`droit::minima::CompteDuMois::pour`).
-fn ce_que_compte(compte: &CompteDuMois, rubrique: &CodeDeRubrique) -> String {
-    let n = compte.pour(rubrique);
-    if *rubrique == droit::catalogue::CACHET_REPETITION {
-        compte_dit(n, "journée de répétition du spectacle", "journées de répétition du spectacle", "aucune journée de répétition du spectacle")
-    } else {
-        compte_dit(n, "représentation", "représentations", "aucune représentation")
+        format!("{} représentations", virgule(n))
     }
 }
 
@@ -181,7 +169,8 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
-    let (tete, dit) = match (&minimum, illisible, compte) {
+    // Ce que les paliers de la rubrique comptent dans le mois (`CompteDuMois::pour`) ; rien : tous peuvent valoir.
+    let (tete, dit) = match (&minimum, illisible, compte.and_then(|x| x.pour(&r.rubrique))) {
         (Some((montant, quoi)), _, _) => (format!("{} · à partir de {}", titre, euros(*montant)), format!("{}, {}", r.nom, quoi)),
         (None, Some(phrase), _) => (titre, format!("{} : {}", r.nom, phrase)),
         // Une rubrique sans minimum dont la convention ne fixe pas le tarif : le SMIC.
@@ -189,10 +178,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
             (format!("{} · le SMIC", titre), format!("{} : la convention ne fixe pas de minimum, le SMIC vaut", r.nom))
         }
         (None, None, _) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
-        (None, None, Some(compte)) => (
-            format!("{} · le SMIC", titre),
-            format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, ce_que_compte(compte, &r.rubrique)),
-        ),
+        (None, None, Some(n)) => (format!("{} · le SMIC", titre), format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, representations_dites(n))),
         // Sans compte, tous les paliers valent : une rubrique qui a des minimums en a un.
         (None, None, None) => (format!("{} · le SMIC", titre), format!("{} : l'annexe ne fixe pas de minimum", r.nom)),
     };
@@ -212,8 +198,8 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
 /// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Entreprise et la convention que l'avertissement lit : celle
-/// du salarie et du spectacle de la carte), pour les representations et les journees de repetition du salarie dans ce
-/// mois, toutes ses cartes comprises, ses modifications en cours avec elles, comme l'apercu les compte
+/// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, toutes ses cartes
+/// comprises, ses modifications en cours avec elles, comme l'apercu les compte
 /// (`crate::mois::mois_designe`, `engagement::minima::compte_du_salarie`). Le mois qui ne se lit pas ne ferme pas l'aide :
 /// elle dit ce qui manque (`manque`) et le plus bas des minimums, comme pour une carte sans salarie. Le tarif d'une
 /// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
@@ -239,7 +225,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     };
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
-            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s, c.spectacle.as_ref())), None),
+            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)), None),
             Err(e) => (None, Some(dit_ce_qui_manque(e)?)),
         },
         // Une carte sans salarie : personne dont compter les representations.
@@ -275,12 +261,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         rubriques.push(AideDeLaRubrique { rubrique: code, annexes, autres });
     }
     let phrase = match (&compte, &manque) {
-        (Some(x), _) => socle::phrase!(
-            "Convention {} : {}, {} dans le mois.",
-            f.idcc,
-            ce_que_compte(x, &droit::catalogue::CACHET),
-            ce_que_compte(x, &droit::catalogue::CACHET_REPETITION)
-        ),
+        (Some(x), _) => socle::phrase!("Convention {} : {} dans le mois.", f.idcc, representations_dites(x.representations)),
         (None, Some(_)) => socle::phrase!("Convention {} : le mois ne se compte pas, le plus bas des minimums.", f.idcc),
         (None, None) => socle::phrase!("Convention {} : sans salarié sur la carte, le plus bas des minimums.", f.idcc),
     };

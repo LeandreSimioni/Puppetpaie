@@ -125,8 +125,8 @@ pub struct RubriqueDeLAnnexe {
     pub regles: Vec<RegleDeLAnnexe>,
 }
 
-/// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier des
-/// representations du salarie dans le mois ou il vaut (`de`, `jusqu_a` ; absents : sans borne), et son montant
+/// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
+/// il vaut (`de`, `jusqu_a` ; absents : sans borne ; ce qu'il compte : `CompteDuMois::pour`), et son montant
 /// (`Convention::montant_du`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -176,24 +176,19 @@ pub struct RepetitionReprise {
 
 /// CE QUE COMPTENT LES PALIERS D'UN MINIMUM RELEVE (`MinimumDeLAnnexe::de`, `jusqu_a`), pour un salarie dans le mois :
 /// ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet` (« Nombre de représentations
-/// par mois », avenant du 21/07/2025), et ses journees de repetition, celles des cartes du meme spectacle, les cachets
-/// de sa rubrique `cachet_repetition` (« un cachet journalier indivisible », annexe 4, art. 2.2.1), que comptent les
-/// abattements des annexes 1 (art. 2.13) et 2 (`engagement::minima::compte_du_salarie`).
+/// par mois », CCN 3090, avenant du 21/07/2025 ; `engagement::minima::compte_du_salarie`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
-    pub repetitions: Cachets,
 }
 
 impl CompteDuMois {
-    /// Ce que comptent les paliers d'un minimum de la rubrique `rubrique` : les journees de repetition pour un cachet de
-    /// repetition, les representations pour toute autre.
-    pub fn pour(&self, rubrique: &crate::catalogue::CodeDeRubrique) -> Cachets {
-        if *rubrique == crate::catalogue::CACHET_REPETITION {
-            self.repetitions
-        } else {
-            self.representations
-        }
+    /// Ce que comptent les paliers d'un minimum de la rubrique `rubrique` dans le mois : les representations ; rien pour
+    /// un cachet de repetition, dont les paliers comptent les journees de repetition du spectacle entier (la repetition,
+    /// « la mise au point d'un spectacle », CCN 3090, annexe 1, art. 2.13, KALIARTI000028157555), que le mois ne voit
+    /// pas en entier : tous ses paliers peuvent valoir, et le plus bas se compare.
+    pub fn pour(&self, rubrique: &crate::catalogue::CodeDeRubrique) -> Option<Cachets> {
+        (*rubrique != crate::catalogue::CACHET_REPETITION).then_some(self.representations)
     }
 }
 
@@ -282,8 +277,7 @@ impl MetierDansLAnnexe {
 }
 
 impl MinimumDeLAnnexe {
-    /// Le minimum vaut-il pour `n` representations (ou journees de repetition, `CompteDuMois::pour`) du salarie dans le
-    /// mois ?
+    /// Le minimum vaut-il pour `n` representations du salarie dans le mois (`CompteDuMois::pour`) ?
     pub fn vaut_pour(&self, n: Cachets) -> bool {
         self.de.is_none_or(|d| n >= d) && self.jusqu_a.is_none_or(|j| n <= j)
     }
@@ -292,10 +286,11 @@ impl MinimumDeLAnnexe {
 impl RubriqueDeLAnnexe {
     /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte`, ce que comptent les
     /// paliers de cette rubrique : `CompteDuMois::pour`) (toute inconnue tire vers le bas : la salle, la formation, la
-    /// duree de l'engagement ; sans compte, une carte sans salarie ou un mois qui ne se lit pas, tous les paliers), et son montant
-    /// dans la convention `c` (`Convention::montant_du`), ou rien quand aucun ne vaut.
+    /// duree de l'engagement ; sans compte, une carte sans salarie, un mois qui ne se lit pas ou des paliers que le mois
+    /// ne compte pas, tous les paliers), et son montant dans la convention `c` (`Convention::montant_du`), ou rien quand
+    /// aucun ne vaut.
     pub fn minimum_pour(&self, compte: Option<&CompteDuMois>, c: &Convention) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire)>> {
-        let n = compte.map(|x| x.pour(&self.rubrique));
+        let n = compte.and_then(|x| x.pour(&self.rubrique));
         let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire)> = None;
         for m in self.minima.iter().filter(|m| n.is_none_or(|n| m.vaut_pour(n))) {
             let montant = c.montant_du(m)?;

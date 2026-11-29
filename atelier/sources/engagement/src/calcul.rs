@@ -564,7 +564,7 @@ pub struct Contenu {
     /// Le plafond d'un salarie a temps partiel (`plafond_temps_partiel`), tel que le calcul l'a applique : ce que la DSN
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
-    /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations et ses journees de repetition, que comptent les paliers
+    /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations, que comptent les paliers
     /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
     /// avant.
     pub compte_du_mois: Option<droit::minima::CompteDuMois>,

@@ -42,13 +42,12 @@ fn cachet(c: &CodeDeRubrique) -> bool {
     *c == droit::catalogue::CACHET
 }
 
-/// LES CACHETS QUE DISENT LES LIGNES `lignes` de la rubrique `voulue` (`cachet` : les representations, que comptent les
-/// paliers des grilles ; `cachet_repetition` : les journees de repetition), sur les cartes d'un salarie dans le mois
-/// (`compte_du_salarie`).
-fn cachets_de<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>, voulue: impl Fn(&CodeDeRubrique) -> bool) -> Cachets {
+/// LES REPRESENTATIONS QUE DISENT LES LIGNES `lignes` (les cachets de la rubrique `cachet`, que comptent les paliers des
+/// grilles), sur les cartes d'un salarie dans le mois (`compte_du_salarie`).
+fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> Cachets {
     lignes
         .into_iter()
-        .filter(|l| voulue(l.rubrique()))
+        .filter(|l| cachet(l.rubrique()))
         .filter_map(|l| match l.quantite(Unite::Cachet) {
             Some(QuantiteDeLigne::Cachets(c)) => Some(c),
             _ => None,
@@ -56,20 +55,13 @@ fn cachets_de<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>, voulue
         .sum()
 }
 
-/// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` (`droit::minima::CompteDuMois`), pour une carte du spectacle
-/// `spectacle` : ses representations, sur toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090,
-/// avenant du 21/07/2025), et ses journees de repetition, sur celles du meme spectacle seules. La repetition est « une
-/// séance de travail pendant laquelle les artistes musiciens participent à la mise au point d'un spectacle en vue de sa
-/// représentation » (annexe 1, art. 2.13, KALIARTI000028157555 ; annexe 2, KALIARTI000028157630) : ses journees, que
-/// comptent les abattements, sont celles d'un spectacle ; le texte ne dit pas sur quelle duree, et le mois en compte le
-/// moins, donc le plus petit abattement. Une carte sans spectacle n'a de journees d'aucun spectacle : aucun abattement.
-/// L'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
-pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie, spectacle: Option<&droit::contexte::IdSpectacle>) -> droit::minima::CompteDuMois {
+/// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` (`droit::minima::CompteDuMois`) : ses representations, sur
+/// toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025). Les journees de
+/// repetition ne se comptent pas : les paliers d'un cachet de repetition comptent celles du spectacle entier
+/// (`CompteDuMois::pour`). L'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
+pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> droit::minima::CompteDuMois {
     let cartes = || vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
-    droit::minima::CompteDuMois {
-        representations: cachets_de(cartes().flat_map(|c| c.lignes()), cachet),
-        repetitions: cachets_de(cartes().filter(|c| spectacle.is_some() && c.spectacle.as_ref() == spectacle).flat_map(|c| c.lignes()), |c| *c == droit::catalogue::CACHET_REPETITION),
-    }
+    droit::minima::CompteDuMois { representations: representations(cartes().flat_map(|c| c.lignes())) }
 }
 fn repetition(c: &CodeDeRubrique) -> bool {
     *c == REPETITION
@@ -177,8 +169,7 @@ struct Cx<'a> {
     /// Les representations du salarie dans le mois, toutes ses cartes comprises (`compte_du_salarie`) : ce qu'un palier
     /// de grille compte.
     nb_cachets: Cachets,
-    /// Ses representations du mois et ses journees de repetition du spectacle de la paie dans le mois : ce que comptent
-    /// les paliers d'un minimum releve.
+    /// Ses representations du mois : ce que comptent les paliers d'un minimum releve (`CompteDuMois::pour`).
     compte: droit::minima::CompteDuMois,
     /// Le mois de la paie : le jour du tarif d'une ligne sans dates (`crate::jour_du_tarif`).
     mois: socle::mois::Mois,
