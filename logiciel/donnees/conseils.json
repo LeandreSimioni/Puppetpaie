@@ -2975,9 +2975,9 @@
           "annexe": "X"
         }
       ],
-      "ciblage": "un artiste de la convention 3090 (hors musicien de l'annexe 1) dont une ligne « Service de répétition » à dates connues compte moins de 12 heures par jour pour une somme par jour au moins égale au cachet de répétition de la convention ; ni ses 507 heures assurées chez vous, ni un mois déjà sans allocation",
+      "ciblage": "un artiste de la convention 3090 dont le métier a un cachet de répétition relevé, dont une ligne « Service de répétition » à dates connues compte moins de 12 heures par jour pour une somme par jour au moins égale au cachet de répétition de la convention ; ni ses 507 heures assurées chez vous, ni un mois déjà sans allocation",
       "certitude": "sourcé ; le coût en jours est l'article 30 (heures ÷ 10 × 1,3), qui ne vaut que s'il est indemnisé ce mois-là",
-      "detail": "Ces répétitions comptent aujourd'hui {heures_avant|heure|heures} ({nb_jours|jour|jours}, {montant_jour} par jour). La convention prévoit un cachet de répétition pour 1 ou 2 services dans la même journée, d'au moins {minimum} : en cachet, chaque jour compterait {heures_cachet} heures. C'est précieux s'il manque des heures à {prenom} pour ses 507 heures. Si ses 507 heures sont déjà assurées et que {prenom} touche ses allocations ce mois-ci, mieux vaut s'abstenir : {prenom} perdrait environ {jours_perdus|jour|jours} d'allocation."
+      "detail": "Ces répétitions comptent aujourd'hui {heures_avant|heure|heures} ({nb_jours|jour|jours}, {montant_jour} par jour). La convention prévoit un cachet de répétition d'au moins {minimum} ({cachet_prevu}) : en cachet, chaque jour compterait {heures_cachet} heures. C'est précieux s'il manque des heures à {prenom} pour ses 507 heures. Si ses 507 heures sont déjà assurées et que {prenom} touche ses allocations ce mois-ci, mieux vaut s'abstenir : {prenom} perdrait environ {jours_perdus|jour|jours} d'allocation."
     },
     {
       "quand": "saisie:repetition-en-cachet",
@@ -3009,7 +3009,7 @@
       ],
       "ciblage": "comme saisie-repetition-en-cachet, quand le coût en jours d'allocation s'arrondit à zéro (moins d'un quart de jour)",
       "certitude": "sourcé ; le coût en jours est l'article 30 (heures ÷ 10 × 1,3), qui ne vaut que s'il est indemnisé ce mois-là",
-      "detail": "Ces répétitions comptent aujourd'hui {heures_avant|heure|heures} ({nb_jours|jour|jours}, {montant_jour} par jour). La convention prévoit un cachet de répétition pour 1 ou 2 services dans la même journée, d'au moins {minimum} : en cachet, chaque jour compterait {heures_cachet} heures. C'est précieux s'il manque des heures à {prenom} pour ses 507 heures. Un mois où {prenom} touche ses allocations, le coût serait de moins d'un demi-jour d'allocation."
+      "detail": "Ces répétitions comptent aujourd'hui {heures_avant|heure|heures} ({nb_jours|jour|jours}, {montant_jour} par jour). La convention prévoit un cachet de répétition d'au moins {minimum} ({cachet_prevu}) : en cachet, chaque jour compterait {heures_cachet} heures. C'est précieux s'il manque des heures à {prenom} pour ses 507 heures. Un mois où {prenom} touche ses allocations, le coût serait de moins d'un demi-jour d'allocation."
     },
     {
       "quand": "saisie:heures-pour-la-meme-somme",

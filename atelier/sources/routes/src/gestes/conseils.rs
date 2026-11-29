@@ -700,8 +700,9 @@ fn avec_jours(v: &mut Vec<(&str, Valeur)>, jours: Jours) {
 }
 
 /// Ce qu'une paie gagnerait en heures a suivre le conseil « cachet de repetition » : (heures avant, gain, jours,
-/// somme), ou rien. La convention 3090 fixe un « cachet de repetition pour 1 ou 2 services de repetition dans la meme
-/// journee » (`minima::cachet_de_repetition`) ; un cachet compte 12 heures (annexe X, art. 3). Seulement les lignes
+/// somme), ou rien. Le cachet de repetition est celui que la convention releve pour le metier (`minima::cachet_de_repetition`),
+/// que le conseil dit dans ses mots, annexe par annexe (la journee de 1 ou 2 services, le service isole, le service de
+/// 3 h) ; un cachet compte 12 heures (annexe X, art. 3). Seulement les lignes
 /// « Service de repetition » a dates connues, de 1 ou 2 services par jour, de moins de 12 heures par jour, dont la
 /// somme par jour couvre le cachet de repetition : sous le minimum, rien.
 struct GainRepetition {
@@ -940,6 +941,9 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
                         ("nb_jours", val_grandeur(g.jours)),
                         ("montant_jour", val_unitaire(*par_jour)),
                         ("minimum", val_unitaire(g.minimum.montant.au_centime())),
+                        // Ce que la convention paie a ce minimum, dans ses mots (la journee de 1 ou 2 services, le
+                        // service isole, le service de 3 h) : la phrase ne le dit pas a sa place.
+                        ("cachet_prevu", val_texte(g.minimum.quoi.clone())),
                         ("gain", val_grandeur(g.gain)),
                     ];
                     avec_jours(&mut v, *jours);
