@@ -651,12 +651,10 @@ pub struct DitParLEngagement {
 }
 
 impl DitParLEngagement {
-    /// Le metier que l'engagement choisit, sinon celui que nomme le code emploi de la fiche (`emplois::metier`).
+    /// Le metier de la paie (`emplois::metier_paye`) : celui que l'engagement choisit, sinon celui que nomme le code
+    /// emploi de la fiche.
     fn metier_lu(&self, fiche: &ChampsSalarie) -> R<Option<emplois::Metier>> {
-        match &self.metier {
-            Some(m) => Ok(Some(m.clone())),
-            None => Ok(fiche.code_emploi_ft.dite().map(emplois::metier).transpose()?.flatten()),
-        }
+        emplois::metier_paye(self.metier.as_ref(), fiche.code_emploi_ft.dite())
     }
 }
 
@@ -1208,18 +1206,15 @@ fn vise_par_la_prime(m: &emplois::Metier) -> bool {
 }
 
 /// La prime d'anciennete peut-elle viser un engagement de la compagnie (convention `idcc`, annexe `annexe`) dont la carte
-/// dit ce `metier` et ce `statut` : les conditions de `prime_anciennete`, quelle que soit la nature du contrat (l'art.
-/// 3.1 de l'annexe I nomme le CDI et le CDD du personnel technique, l'art. 3.11 « chaque technicien »). Ce que la carte
-/// ne dit pas encore (son metier, son statut) ne l'ecarte pas.
-pub fn prime_anciennete_possible(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&CodeEmploiFt>, statut: Option<Statut>) -> R<bool> {
+/// dit ce `metier` (le metier de la paie, `emplois::metier_paye`) et ce `statut` : les conditions de `prime_anciennete`,
+/// quelle que soit la nature du contrat (l'art. 3.1 de l'annexe I nomme le CDI et le CDD du personnel technique, l'art.
+/// 3.11 « chaque technicien »). Ce que la carte ne dit pas encore (son metier, son statut) ne l'ecarte pas.
+pub fn prime_anciennete_possible(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&emplois::Metier>, statut: Option<Statut>) -> R<bool> {
     let t = table()?;
     if prime_de_l_annexe(&t, idcc, annexe).is_none() || statut == Some(Statut::Artiste) {
         return Ok(false);
     }
-    Ok(match metier.map(emplois::metier).transpose()?.flatten() {
-        Some(m) => vise_par_la_prime(&m),
-        None => metier.is_none(),
-    })
+    Ok(metier.is_none_or(vise_par_la_prime))
 }
 
 /// La prime d'anciennete d'un technicien de l'annexe de la convention qui en porte une, pour le mois qui finit `jour`,

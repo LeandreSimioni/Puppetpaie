@@ -666,11 +666,10 @@ fn du_jour(ctx: &Contexte, decalage: Option<DecalageDansUneSuite>) -> R<Option<C
 
 // ------------------------------------------------------- les faits d'une paie
 
-/// L'annexe du salarie de cette paie, lue du metier de sa fiche : X pour un artiste, VIII pour un technicien ; rien
-/// sinon (rien ne se devine).
-fn annexe_de(sal: &droit::fiche::ChampsSalarie) -> R<Option<Annexe>> {
-    let Some(code) = sal.code_emploi_ft.dite() else { return Ok(None) };
-    let Some(m) = emplois::metier(code)? else { return Ok(None) };
+/// L'annexe d'un salarie, lue du metier `metier` (celui de sa paie, `emplois::metier_paye` ; sans paie, celui du code
+/// emploi de sa fiche) : X pour un artiste, VIII pour un technicien ; rien sinon (rien ne se devine).
+fn annexe_de(metier: Option<emplois::Metier>) -> R<Option<Annexe>> {
+    let Some(m) = metier else { return Ok(None) };
     Ok(Some(match m.statut() {
         droit::fiche::Statut::Artiste => Annexe::X,
         droit::fiche::Statut::Technicien => Annexe::Viii,
@@ -862,7 +861,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
         if e.sans_paie() || e.nat()?.mensuelle() {
             continue;
         }
-        let Some(annexe) = annexe_de(&p.salarie)? else { continue };
+        let Some(annexe) = annexe_de(p.salarie.metier_de_la_paie()?)? else { continue };
         let a30 = art30(annexe)?;
         let cle = p.salarie.id.to_string();
         // Chaque paie comptee ici l'a ete au mois de son salarie, juste avant.
@@ -1052,7 +1051,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     }
     let qui = prenom(fiche, cle);
     let fenetre = phrase_fenetre(&b, &pos, anniv);
-    let annexe = annexe_de(fiche)?;
+    let annexe = annexe_de(emplois::metier_paye(None, fiche.code_emploi_ft.dite())?)?;
     let a30 = match annexe {
         Some(a) => Some(art30(a)?),
         None => None,
@@ -1168,7 +1167,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let mut en_jeu: Vec<Annexe> = Vec::new();
     for (_, fiche, _) in &fiches {
         let annexe = match fiche {
-            Some(f) => annexe_de(f)?,
+            Some(f) => annexe_de(emplois::metier_paye(None, f.code_emploi_ft.dite())?)?,
             None => None,
         };
         for a in annexes_en_jeu(annexe) {

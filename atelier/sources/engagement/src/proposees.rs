@@ -25,9 +25,10 @@ pub struct Proposees {
     pub par_defaut: Option<droit::catalogue::CodeDeRubrique>,
 }
 
-/// Les rubriques que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier (`None` :
-/// pas encore dits) d'un engagement prennent, au catalogue de la compagnie a `jour`.
-pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::fiche::CodeEmploiFt>, jour: &Jour) -> R<Proposees> {
+/// Les rubriques que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier de la
+/// paie (`droit::emplois::metier_paye` ; `None` : pas encore dits) d'un engagement prennent, au catalogue de la
+/// compagnie a `jour`.
+pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<Proposees> {
     let cat = catalogue(&ctx.racine, jour)?;
     let ent = &ctx.entreprise;
     let prime = clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), metier, statut)?;
@@ -45,7 +46,7 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     let mut siennes: Vec<&Rubrique> = cat.iter().filter(prend).collect();
     // Celles que la convention prevoit pour le metier viennent en tete, dans l'ordre de son releve ; les autres suivent,
     // toutes possibles.
-    let prevues = match metier.map(droit::emplois::metier).transpose()?.flatten() {
+    let prevues = match metier {
         Some(m) => crate::minima::rubriques_prevues(ctx, &m.code, *jour)?,
         None => Vec::new(),
     };
@@ -73,7 +74,7 @@ pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<Proposees> {
         Some(code) => Some(code.metier(&ctx.racine)?),
         None => None,
     };
-    let metier = lu.as_ref().map(droit::emplois::Metier::code_emploi_ft).or_else(|| fiche.and_then(|f| f.code_emploi_ft.dite()).cloned());
+    let metier = droit::emplois::metier_paye(lu.as_ref(), fiche.and_then(|f| f.code_emploi_ft.dite()))?;
     let du_metier = lu.as_ref().map(droit::emplois::Metier::statut);
     let de_la_fiche = fiche.and_then(|f| f.statut.dite()).copied();
     let statut = carte.emploi.as_ref().and_then(|e| e.statut).or(du_metier).or(de_la_fiche);

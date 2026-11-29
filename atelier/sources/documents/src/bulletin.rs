@@ -262,10 +262,10 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// du code du travail, `atelier/reference/sources/code-du-travail/articles-20261028.md`). La categorie de la convention
 /// (`droit::clauses::profil` : la fiche, sinon le metier, jamais devinee) dite par le libelle de la convention, puis le
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
-/// lisent. Le niveau du metier est celui que l'engagement `e` dit (`Engagement::niveau`) ; sa fiche porte deja le reste
-/// de ce qu'il dit (`emplois::emploi_de`).
-fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &ChampsSalarie, e: &engagement::Engagement, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
-    let dit = droit::clauses::DitParLEngagement { niveau: e.niveau.clone(), ..Default::default() };
+/// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
+/// dit (`Engagement::niveau`) ; sa fiche porte deja le reste de ce qu'il dit (`emplois::emploi_de`).
+fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
+    let dit = droit::clauses::DitParLEngagement { niveau: e.niveau.clone(), metier: sal.metier_de_la_carte.clone(), ..Default::default() };
     let profil = droit::clauses::profil(idcc, sal, au_mois, &dit)?;
     // La categorie dite par la convention ; celle que la convention ne nomme pas s'imprime telle que la fiche la dit.
     let categorie = match profil.categorie {

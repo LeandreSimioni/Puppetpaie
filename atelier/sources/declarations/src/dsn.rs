@@ -1807,10 +1807,8 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     let s = &p.salarie;
     let niveau = p.engagement.niveau.as_ref();
     let code = s.code_emploi_ft.dite();
-    let m = match code {
-        Some(c) => droit::emplois::metier(c)?.filter(|m| m.au_catalogue().is_some()),
-        None => None,
-    };
+    // Le metier de la paie (`SalarieDuContrat::metier_de_la_paie`), au catalogue.
+    let m = s.metier_de_la_paie()?.filter(|m| m.au_catalogue().is_some());
     // Ce qui manque quand le catalogue ne dit rien du metier.
     let metier_dit = || match code {
         Some(c) => format!("son metier ({}) n'est pas au catalogue des metiers, qui les dirait", c),

@@ -3799,8 +3799,8 @@ impl std::ops::DerefMut for FicheSalarie {
 /// LA FICHE QUE LA PAIE D'UN CONTRAT LIT : celle du salarie a la date de la periode, telle que l'engagement la voit (son
 /// emploi l'emporte, `emplois::emploi_de`), avec ce que le contrat y ajoute : la convention de l'employeur
 /// (`caisse_conges::intermittent`), l'etablissement de rattachement (S21.G00.11.001), et la sante suspendue d'un mois
-/// sans indemnisation (`bareme::sans_sante`). Elle s'ecrit a cote de la paie (`engagement::relire::FichesDuCalcul`)
-/// par sa forme (`Figee`) et se relit telle quelle (`lire`).
+/// sans indemnisation (`bareme::sans_sante`), et le metier que sa carte choisit (`metier_de_la_carte`). Elle s'ecrit a
+/// cote de la paie (`engagement::relire::FichesDuCalcul`) par sa forme (`Figee`) et se relit telle quelle (`lire`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "Figee", into = "Figee")]
 pub struct SalarieDuContrat {
@@ -3808,6 +3808,10 @@ pub struct SalarieDuContrat {
     pub idcc_de_l_employeur: Option<Idcc>,
     pub etablissement: Option<Nic>,
     pub sante_suspendue: Option<String>,
+    /// Le metier que la carte de l'engagement choisit, lu (`emplois::CodeEmploi::metier`) ; `None` : elle n'en choisit
+    /// pas. Il ne s'ecrit pas avec la fiche : l'engagement, ecrit a cote de la paie, le porte, et la relecture le repose
+    /// (`engagement::relire`).
+    pub metier_de_la_carte: Option<crate::emplois::Metier>,
 }
 
 /// La forme ecrite de `SalarieDuContrat` : la cle du salarie, ses champs, et ce que le contrat y ajoute.
@@ -3826,7 +3830,7 @@ struct Figee {
 
 impl From<Figee> for SalarieDuContrat {
     fn from(f: Figee) -> SalarieDuContrat {
-        SalarieDuContrat { fiche: FicheSalarie { id: f.cle, champs: f.champs }, idcc_de_l_employeur: f.idcc_de_l_employeur, etablissement: f.etablissement, sante_suspendue: f.sante_suspendue }
+        SalarieDuContrat { fiche: FicheSalarie { id: f.cle, champs: f.champs }, idcc_de_l_employeur: f.idcc_de_l_employeur, etablissement: f.etablissement, sante_suspendue: f.sante_suspendue, metier_de_la_carte: None }
     }
 }
 
@@ -3852,7 +3856,13 @@ impl std::ops::DerefMut for SalarieDuContrat {
 impl SalarieDuContrat {
     /// La fiche, sans rien que le contrat ajoute.
     pub fn de(fiche: FicheSalarie) -> SalarieDuContrat {
-        SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None }
+        SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None, metier_de_la_carte: None }
+    }
+
+    /// LE METIER DE LA PAIE : celui que la carte choisit (`metier_de_la_carte`), sinon celui que nomme le code emploi
+    /// declare de la fiche (`emplois::metier_paye`).
+    pub fn metier_de_la_paie(&self) -> R<Option<crate::emplois::Metier>> {
+        crate::emplois::metier_paye(self.metier_de_la_carte.as_ref(), self.code_emploi_ft.dite())
     }
 }
 

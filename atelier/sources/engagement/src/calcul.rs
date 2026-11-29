@@ -1148,6 +1148,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         convention_de_l_employeur(ctx, emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?)
     };
     let mut fiche = etablissement_du_contrat(fiche, eng);
+    fiche.metier_de_la_carte = metier_de_la_carte(ctx, eng)?;
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
     // une anciennete ni dite ni lue reste vide, et ce qui la lit refuse en la nommant.
     match DebutDeLAnciennete::de(&ctx.racine, &fiche.fiche.champs, cle, eng.contrat().debut())? {
@@ -1155,6 +1156,13 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
     Ok(fiche)
+}
+
+/// LE METIER QUE LA CARTE DE L'ENGAGEMENT `eng` CHOISIT, lu (`Engagement::metier`, `CodeEmploi::metier` : un metier
+/// cree se lit dans les fichiers de la compagnie) : celui que la fiche de sa paie porte
+/// (`droit::fiche::SalarieDuContrat::metier_de_la_paie`). `None` : la carte n'en choisit pas.
+pub(crate) fn metier_de_la_carte(ctx: &Contexte, eng: &Engagement) -> R<Option<droit::emplois::Metier>> {
+    eng.metier.as_ref().map(|c| c.metier(&ctx.racine)).transpose()
 }
 
 /// LA CONVENTION DE L'EMPLOYEUR sur la fiche que la paie lit (`droit::caisse_conges::IDCC_DE_L_EMPLOYEUR`) : l'IDCC de

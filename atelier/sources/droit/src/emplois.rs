@@ -810,6 +810,20 @@ pub fn metier(code: &CodeEmploiFt) -> R<Option<Metier>> {
     }
 }
 
+/// LE METIER D'UNE PAIE, le seul chemin de ce qui lit le metier d'un engagement (son minimum et les rubriques que la
+/// convention prevoit pour lui, les cases de la fiche que ce minimum lit, la liste de l'annexe 8, la prime d'anciennete,
+/// les statuts que la DSN en lit, l'annexe d'un conseil) : celui que sa carte choisit (`choisi`, lu par
+/// `CodeEmploi::metier`), sinon celui que nomme le code emploi declare `declare` (S21.G00.40.005 : une reprise, une
+/// paie importee, une carte sans metier). Le code declare ne dit pas le metier quand la carte le dit : celui d'un metier
+/// que la nomenclature ne nomme pas est son voisin (`FicheDuCatalogue::code_declare`), celui d'un metier cree, sa copie.
+pub fn metier_paye(choisi: Option<&Metier>, declare: Option<&CodeEmploiFt>) -> R<Option<Metier>> {
+    match (choisi, declare) {
+        (Some(m), _) => Ok(Some(m.clone())),
+        (None, Some(code)) => metier(code),
+        (None, None) => Ok(None),
+    }
+}
+
 /// LES SEPT CHAMPS DECLARES POUR UN METIER, tels que la fiche du salarie les ecrit : l'emploi declare et son libelle,
 /// les codes PCS-ESE et France Travail, le statut, les statuts conventionnel (S21.G00.40.002) et categoriel de retraite
 /// complementaire (S21.G00.40.003).

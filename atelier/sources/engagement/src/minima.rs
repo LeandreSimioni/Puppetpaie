@@ -907,13 +907,13 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     if t.convention(&idcc).is_none() {
         return Ok(None);
     }
-    // Un metier que la compagnie a cree n'est pas celui dont il est la copie : il n'a pas de minimum releve, et son code
-    // declare (celui de la copie) ne le compare a rien.
-    if paie.engagement.metier.as_ref().is_some_and(|m| m.numero_cree().is_some()) {
+    // Le metier de la paie : celui de la carte, sinon celui du code declare (`SalarieDuContrat::metier_de_la_paie`).
+    let Some(m) = paie.salarie.metier_de_la_paie()? else { return Ok(None) };
+    // Un metier que la compagnie a cree n'est pas celui dont il est la copie : il n'a pas de minimum releve, et sa fiche,
+    // celle de la copie, ne le compare a aucune grille (`ce_que_fixe_la_convention` ne lui en lit pas non plus).
+    if m.code.numero_cree().is_some() {
         return Ok(None);
     }
-    let Some(code) = paie.salarie.code_emploi_ft.dite() else { return Ok(None) };
-    let Some(m) = emplois::metier(code)? else { return Ok(None) };
     // Le niveau du metier : celui que la carte dit quand il est a dire, sinon celui du catalogue, comme l'aide le lit.
     let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref())));
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
@@ -1213,7 +1213,8 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis)
 }
 
-/// LES CASES DE LA FICHE D'UN SALARIE QUE LE MINIMUM DE SON METIER LIT, pour un engagement de metier `code` a `jour` :
+/// LES CASES DE LA FICHE D'UN SALARIE QUE LE MINIMUM DE SON METIER LIT, pour un engagement de metier `m` (le metier de
+/// sa paie, `emplois::metier_paye`) a `jour` :
 /// les memes chemins que `Cx::plancher_de`, lus sans paie. L'echelon de la CCNEAC d'un emploi non artistique classe
 /// dans un groupe (`plancher_horaire_1285`, art. X.4.1) ; le poste depuis lequel la grille administrative de la 3090
 /// compte ses echelons (`echelon_3090`) ; et chaque case qu'une grille ou une majoration qui vise ce metier nomme
@@ -1222,11 +1223,10 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
 /// l'entreprise) ne retire rien : une case que le calcul peut demander se montre. La fiche du salarie montre ces
 /// cases-la, et seulement celles-la (`droit::fiche::Piece::Metier`, `routes::fiches::montres`) ; le calcul ne les lit
 /// qu'avec la cle de la grille trouvee (`droit::minima::ParLaGrille`).
-pub fn cases_du_metier(ctx: &Contexte, code: &droit::fiche::CodeEmploiFt, jour: &Jour) -> R<BTreeSet<CasePieceSalarie>> {
+pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BTreeSet<CasePieceSalarie>> {
     let mut lues = BTreeSet::new();
     let ent = ctx.entreprise_au(jour);
     let Some(idcc) = ent.idcc.dite() else { return Ok(lues) };
-    let Some(m) = emplois::metier(code)? else { return Ok(lues) };
     let tab = table()?;
     let t: &Table = &tab;
     // L'organisation telle que la fiche l'ecrit (sa cle, `reconnaitre` a l'enregistrement) : montrer les cases d'un metier
@@ -1370,7 +1370,7 @@ pub fn niveaux_a_dire(
     let tab = table()?;
     let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
     let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
-    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(&metier.code_emploi_ft()), Some(metier.statut()))?;
+    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(&metier), Some(metier.statut()))?;
     let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
         Some(categories) => {
             let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();

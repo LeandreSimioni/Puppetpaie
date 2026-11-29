@@ -2598,7 +2598,14 @@ datée, vérifiable**.
   métier de son dernier contrat, d'ici ou repris d'un ancien logiciel, quand il est dans ces métiers
   (`engagement::carte::metier_du_dernier_contrat` : le début le plus tard, puis le fichier du mois le plus tard, puis
   le rang ; un contrat qui ne se lit pas est passé, sans rien refuser), sinon la paie prend l'emploi de sa fiche. La
-  PCS-ESE, le code France Travail, les statuts et le cadre se lisent de son métier, jamais de sa carte.
+  PCS-ESE, le code France Travail, les statuts et le cadre se lisent de son métier, jamais de sa carte. **Le métier
+  d'une paie se lit par un seul chemin** (`droit::emplois::metier_paye`, `SalarieDuContrat::metier_de_la_paie`) : celui
+  que la carte choisit (la fiche du contrat le porte, `SalarieDuContrat::metier_de_la_carte`, que
+  `engagement::calcul::fiche_de_l_engagement` pose et la relecture repose), sinon celui que nomme le code déclaré de la
+  fiche (une reprise, une paie importée). Le minimum, les rubriques prévues, les cases du métier, la liste de l'annexe 8
+  (`caisse_conges`), la prime d'ancienneté, les statuts de la DSN et l'annexe d'un conseil le lisent là ; le code
+  déclaré ne se lit que pour ce qui se déclare (40.005, l'AEM, la DPAE, l'import), car celui d'un métier `CAT-` est son
+  voisin et celui d'un métier créé, sa copie.
   **Une fonction qu'une convention nomme et que la nomenclature de France Travail n'a pas** (l'accordeur, le nacelliste,
   Léandre, 29/11/2026 : « rattachés à un code voisin, information grise ») est au catalogue sous un code qui lui est
   propre (`CAT-` et son nom, `CodeEmploi::propre_au_catalogue` : ni un code de la nomenclature, ni celui d'un métier
