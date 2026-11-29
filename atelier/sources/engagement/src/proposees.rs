@@ -34,7 +34,9 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     let prend = |r: &&Rubrique| {
         let forme = mensuelle.is_none_or(|m| if m { crate::a_une_limite(&r.code) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) });
         // Une rubrique de la piece d'un salarie au mois ne se saisit pas : son calcul la compose (`rubrique_a_saisir`).
+        // Une rubrique sortie des choix (`Rubrique::hors_des_choix`) ne se propose plus : une ligne qui la porte la garde.
         !r.saisie.is_empty()
+            && r.hors_des_choix.is_none()
             && r.piece.is_none()
             && forme
             && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s))

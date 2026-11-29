@@ -3625,6 +3625,7 @@ fiche! {
         CongesPris(bool) = "conges_pris" => conges_pris,
         DsnBloc52(crate::type_de_prime::TypeDePrime) = "dsn_bloc52" => dsn_bloc52,
         Dit(String) = "dit" => dit,
+        HorsDesChoix(String) = "hors_des_choix" => hors_des_choix,
     }
     pieces CasePieceRubrique {}
 }
