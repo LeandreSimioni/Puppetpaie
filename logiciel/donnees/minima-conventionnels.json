@@ -2751,6 +2751,43 @@
     ]
    }
   ],
+  "a_tout_un_personnel": [
+   {
+    "pour": ["artistes", "personnel_technique", "administratifs"],
+    "rubrique": "heures_nuit",
+    "nom": "Heures de nuit",
+    "regles": [
+     {"dit": "Clauses générales, art. 8.12 : la nuit va de minuit à 7 h, et le bulletin en dit le nombre d'heures.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "la période de travail de nuit est fixée entre 24 heures et 7 heures"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}
+     ]}}
+    ]
+   },
+   {
+    "pour": ["administratifs"],
+    "rubrique": "majoration_nuit",
+    "nom": "Majoration heures de nuit",
+    "regles": [
+     {"dit": "Clauses générales, art. 8.20, personnel administratif dont le contrat ne prévoit pas d'horaires de nuit : cadre, 10 % du salaire brut horaire de base de 1 h à 2 h, 25 % au-delà de 2 h ; non-cadre, 20 % et 30 %.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "majoration de 10 % du salaire brut horaire de base pour les heures effectuées entre 1 et 2 heures du matin"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "majoration de 25 % du salaire brut horaire de base pour les heures effectuées au-delà de 2 heures du matin"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "majoration de 20 % du salaire brut horaire de base pour les heures effectuées entre 1 et 2 heures du matin"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "majoration de 30 % du salaire brut horaire de base pour les heures effectuées au-delà de 2 heures du matin"}
+     ]}}
+    ]
+   },
+   {
+    "pour": ["artistes"],
+    "rubrique": "majoration_nuit",
+    "nom": "Majoration heures de nuit",
+    "regles": [
+     {"dit": "Clauses générales, art. 8.20, artistes : un passage après 2 h dû à un retard de plus de 75 minutes, hors force majeure, donne un cachet majoré de 25 % (pas dans les festivals) ; ce n'est pas une majoration des heures.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "l'artiste percevra un cachet majoré de 25 %."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "Cette disposition n'est pas applicable aux festivals."}
+     ]}}
+    ]
+   }
+  ],
   "annexes": {
    "1": {
     "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles dramatiques, lyriques, chorégraphiques et de musique classique",
@@ -2788,6 +2825,21 @@
    },
    "2": {
     "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles de chanson, variétés, jazz, musiques actuelles",
+    "a_tout_un_personnel": [
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "majoration_nuit",
+      "nom": "Majoration heures de nuit",
+      "regles": [
+       {"dit": "Annexe 2, III.4, art. 2 : les heures entre 2 h et 6 h du matin sont majorées de 15 % (entre 3 h et 7 h dans un festival d'été en plein air), payées sur le bulletin de la période.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "au sein des festivals d'été en plein air, entre 3 heures et 7 heures du matin, donnent lieu à une majoration de 15 %"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}
+       ]}}
+      ],
+      "pourcentage": {"taux": 15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"}}
+     }
+    ],
     "cachets": {
      "chanteur.petites_salles": {
       "libelle": "Artiste soliste, choriste ou danseur(euse), salle de 300 places au plus",
@@ -2881,10 +2933,47 @@
    },
    "3": {
     "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles de cabarets",
+    "a_tout_un_personnel": [
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "majoration_nuit",
+      "nom": "Majoration heures de nuit",
+      "regles": [
+       {"dit": "Annexe 3, filière technique, art. 5.3 : 10 % pour toute heure commencée entre 0 h et 2 h quand l'horaire finit dans cette plage ; 20 % au-delà de 2 h quand ce travail est intégré au temps de travail quotidien, sauf accord d'annualisation ; au moins 30 % au-delà de 2 h pour une réparation dont dépend la représentation du lendemain.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157802", "citation": "le taux horaire de toute heure commencée sur la plage ci-avant indiquée sera majoré de 10 %"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157802", "citation": "les heures au-delà de 2 heures sont majorées de 20 %"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157802", "citation": "le salaire horaire sera majoré d'un minimum de 30 %"}
+       ]}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "majoration_nuit",
+      "nom": "Majoration heures de nuit",
+      "regles": [
+       {"dit": "Annexe 3, artistes, art. 4.3.1.1 : les salaires des grilles intègrent le travail au-delà de minuit.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "les salaires arrêtés dans les grilles ci-après intègrent le fait de travailler au-delà de minuit."}}
+      ]
+     }
+    ],
     "note": "La grille de ses techniciens (avenant du 21/07/2025, KALIARTI000053721754) va par fonction, « donnée à titre pratique » : elle se relève métier par métier (`metiers`) ; « pour toute fonction non comprise dans celle-ci, se reporter à la grille de fonction des clauses générales »."
    },
    "4": {
     "libelle": "Producteurs ou diffuseurs de spectacles en tournée (dramatiques, lyriques, chorégraphiques, marionnettes, music-hall, variétés...)",
+    "a_tout_un_personnel": [
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "majoration_nuit",
+      "nom": "Majoration heures de nuit",
+      "regles": [
+       {"dit": "Annexe 4, art. 3.2.10 : les heures entre 2 h et 6 h du matin sont majorées de 15 % (entre 3 h et 7 h dans un festival d'été en plein air), payées sur le bulletin de la période.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "au sein des festivals d'été en plein air, entre 3 heures et 7 heures du matin, donnent lieu à une majoration de 15 %"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}
+       ]}}
+      ],
+      "pourcentage": {"taux": 15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"}}
+     }
+    ],
     "montants": {
      "indemnite_vestimentaire.costume_de_ville": {
       "libelle": "Indemnité vestimentaire, costume de ville, par représentation et par costume fourni (avenant du 21/07/2025, KALIARTI000053721755)",

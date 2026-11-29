@@ -1786,6 +1786,30 @@ pub(crate) struct LigneRendue {
     se_vise: Option<Cible>,
     #[serde(skip_serializing_if = "Option::is_none")]
     par_jour: Option<ParJour>,
+    /// UNE MAJORATION D'HEURES (`engagement::ligne::MajorationDHeures`) : le taux horaire de la ligne d'heures qu'elle
+    /// majore, ecrit, qui n'est pas une case (« à 15,00 € », sous la colonne du taux) ; `None` : il ne se lit pas encore
+    /// (`manque` le dit), ou ce n'est pas une majoration.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    taux_majore: Option<String>,
+    /// La case de la ligne qu'elle majore (`Cle::Majore`), quand la carte a des lignes d'heures a des taux differents, et
+    /// seulement alors : ses choix sont ces lignes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    majore: Option<LigneMajoree>,
+    /// Ce qui manque a la ligne pour se calculer, dit sur elle seule (une majoration sans ligne d'heures).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    manque: Option<String>,
+}
+
+/// LA CASE DE LA LIGNE QU'UNE MAJORATION D'HEURES MAJORE (`LigneRendue::majore`) : sa cle, son libelle, sa forme (une
+/// liste fermee), sa valeur (le rang de la ligne, en texte : le code de son choix), et ses choix, chaque ligne d'heures de
+/// la carte (« Heure de travail · 15,00 € »).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LigneMajoree {
+    cle: &'static str,
+    libelle: &'static str,
+    forme: Forme,
+    valeur: Option<String>,
+    choix: Vec<crate::ouverture::Choix>,
 }
 
 /// LE DETAIL INSCRIT AU CONTRAT DES JOURS DU MOIS D'UNE LIGNE (Leandre, 29/11/2026 : « Détail inscrit au contrat ·
@@ -1862,8 +1886,34 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
     let se_visent = engagement::viser::lignes_qui_se_visent(ctx, e, mois)?;
+    // Les lignes d'heures de la carte, que ses majorations d'heures majorent, lues comme l'engagement les lit (au dernier
+    // jour du mois, `engagement::Engagement::nouveau`).
+    let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
+    let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
     for (rang, l) in RangDeLigne::de_chacun(e.lignes.iter().flatten()) {
         let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
+        // UNE MAJORATION D'HEURES : son taux horaire ecrit, celui de la ligne qu'elle majore ; son montant, heures x taux
+        // horaire x pourcentage, au centime comme le calcul le pose (`engagement::calcul::ligne_brut`) ; la case de la
+        // ligne qu'elle majore quand il faut la dire ; ce qui lui manque, sur elle.
+        let (mut taux_majore, mut majore, mut manque, mut montant_majore) = (None, None, None, None);
+        if let LignePaie::MajorationDHeures(m) = l {
+            if engagement::ligne::plusieurs_taux(&heures) {
+                majore = Some(LigneMajoree {
+                    cle: Cle::Majore.nom(),
+                    libelle: crate::ouverture::libelle_de_la_cle(Cle::Majore),
+                    forme: Forme::de_la_cle(Cle::Majore),
+                    valeur: m.majore.map(|x| x.to_string()),
+                    choix: heures.iter().map(|h| crate::ouverture::Choix::de(h.rang, h.dite())).collect(),
+                });
+            }
+            match engagement::ligne::ligne_majoree(&heures, m.majore) {
+                Ok(h) => taux_majore = h.taux.map(|t| format!("à {}", socle::texte::euros(t))),
+                Err(phrase) => manque = Some(phrase),
+            }
+            if let Ok(payee) = m.payee(&heures) {
+                montant_majore = Some(payee.paiement(r.unite)?.montant().au_centime());
+            }
+        }
         // Une ligne au taux vide prend le tarif de la convention (`engagement::lignes_au_tarif`), au jour ou le calcul le
         // pose : son montant se dit au meme taux. Un bareme illisible le tait : le calcul, lui, le dit.
         let au_tarif = match (l.taux(), l.quantite(r.unite)) {
@@ -1873,7 +1923,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
             },
             _ => None,
         };
-        let montant = l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime);
+        let montant = l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore);
         let cles = match FormeSaisie::de(&r)? {
             Some(f) => f.cles(),
             None => &[],
@@ -1932,7 +1982,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
             })
         };
         let se_vise = se_visent.contains(&rang).then_some(engagement::viser::D_UNE_LIGNE[0]);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, taux_majore, majore, manque });
     }
     Ok(out)
 }
@@ -1959,11 +2009,53 @@ pub(crate) struct Prerempli {
 /// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`Prerempli::lignes`).
 pub(crate) type LignesPreremplies = BTreeMap<droit::catalogue::CodeDeRubrique, LignePreremplie>;
 
-/// Ce qu'une ligne neuve d'une rubrique prend (`Prerempli::lignes`), sous la cle de la ligne : son taux.
-#[derive(Debug, Clone, Serialize)]
+/// Ce qu'une ligne neuve d'une rubrique prend (`Prerempli::lignes`), sous la cle de la ligne : son taux (une ligne de
+/// cachet), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
+/// `pourcentages_du_metier`). Chacun ne s'ecrit que dit.
+#[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct LignePreremplie {
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    taux: MontantUnitaire,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", skip_serializing_if = "Option::is_none")]
+    taux: Option<MontantUnitaire>,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", skip_serializing_if = "Option::is_none")]
+    taux_majoration: Option<socle::grandeurs::Taux>,
+}
+
+/// CE QU'UNE LIGNE NEUVE PREND SUR LA CARTE D'UN METIER `code` (de niveau `niveau`, au mois `mois`) : en plus de ce que
+/// le mois pre-remplit (`lignes`), le pourcentage que la convention fixe, seul, a une rubrique pour ce metier
+/// (`droit::minima::RubriqueDeLAnnexe::pourcentage`), dans l'annexe de la compagnie, ou, quand elle ne la dit pas, dans
+/// toutes celles qui le nomment, quand elles disent toutes le meme (la majoration des heures de nuit d'un technicien des
+/// annexes 2 et 4 de la CCN 3090 : 15 %). Il remplit la case d'une ligne neuve, qui se change. Une carte sans metier, ou
+/// un metier pour qui elle n'en fixe pas un seul : rien de plus.
+fn avec_les_pourcentages(ctx: &Contexte, lignes: &LignesPreremplies, code: Option<&droit::emplois::CodeEmploi>, niveau: Option<&droit::minima::CleDeGrille>, mois: Mois) -> R<LignesPreremplies> {
+    let Some(code) = code else { return Ok(lignes.clone()) };
+    let Some(f) = engagement::minima::ce_que_fixe_la_convention(ctx, code, niveau, mois, None)? else { return Ok(lignes.clone()) };
+    // Sous chaque rubrique, le pourcentage de chaque annexe ; `None` dans la liste : une annexe qui n'en fixe pas un seul.
+    let mut dits: BTreeMap<droit::catalogue::CodeDeRubrique, Vec<Option<socle::grandeurs::Taux>>> = BTreeMap::new();
+    for a in f.releve.annexes_de(f.annexe) {
+        for r in &a.rubriques {
+            dits.entry(r.rubrique.clone()).or_default().push(r.pourcentage.as_ref().map(|p| p.taux));
+        }
+    }
+    let mut out = lignes.clone();
+    for (rubrique, taux) in dits {
+        let Some(Some(premier)) = taux.first().copied() else { continue };
+        if taux.iter().all(|t| *t == Some(premier)) {
+            out.entry(rubrique).or_default().taux_majoration = Some(premier);
+        }
+    }
+    Ok(out)
+}
+
+/// `avec_les_pourcentages`, qui ne ferme rien : ce qui ne se lit pas va a `fautes` (`ou_vide`), et la ligne neuve prend
+/// ce que le mois pre-remplit.
+fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, code: Option<&droit::emplois::CodeEmploi>, niveau: Option<&droit::minima::CleDeGrille>, mois: Mois, fautes: &mut Vec<String>) -> LignesPreremplies {
+    match avec_les_pourcentages(ctx, &lignes, code, niveau, mois) {
+        Ok(l) => l,
+        Err(e) => {
+            fautes.push(e.phrase);
+            lignes
+        }
+    }
 }
 
 /// LE TAUX D'UNE LIGNE DE CACHET NEUVE, un pre-remplissage : celui du dernier cachet du mois `data`, sinon le dernier
@@ -1981,7 +2073,7 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
     Ok(droit::catalogue::catalogue(&ctx.racine, &data.mois.premier_jour())?
         .iter()
         .filter(|r| r.unite == droit::catalogue::Unite::Cachet)
-        .map(|r| (r.code.clone(), LignePreremplie { taux }))
+        .map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None }))
         .collect())
 }
 
@@ -2516,8 +2608,11 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         debut: brut.debut.is_none().then(|| e.contrat().debut()),
         // Sans metier sur la carte, la paie prend l'emploi de la fiche (`s`, qu'aucune case de la carte ne change).
         metier: if brut.metier.is_none() { ou_vide(metier_de_la_fiche(s.code_emploi_ft.dite()), f) } else { None },
-        lignes: lignes_ou_vide(lignes, f),
+        lignes: Default::default(),
     };
+    let du_mois = lignes_ou_vide(lignes, f);
+    let metier = brut.metier.clone().or(prerempli.metier.clone());
+    let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, metier.as_ref(), brut.niveau.as_ref(), data.mois, f), ..prerempli };
     metier_du_dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit);
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit };
     let carte = carte_rendue(ctx, brut, data.mois, sait);
@@ -2916,9 +3011,11 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
                 let prerempli = Prerempli {
                     debut: if e.debut.is_none() { e.debut_lu() } else { None },
                     metier: if e.metier.is_none() { ou_vide(metier_de_la_fiche(fiche.and_then(|x| x.code_emploi_ft.dite())), f) } else { None },
-                    lignes: lignes_ou_vide(lignes, f),
                     ..Prerempli::default()
                 };
+                let du_mois = lignes_ou_vide(lignes, f);
+                let metier = e.metier.clone().or(prerempli.metier.clone());
+                let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, metier.as_ref(), e.niveau.as_ref(), mois, f), ..prerempli };
                 metier_du_dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit);
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit };
                 let carte = carte_rendue(ctx, e, mois, sait);

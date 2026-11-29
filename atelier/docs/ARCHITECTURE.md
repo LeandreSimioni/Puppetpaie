@@ -1477,6 +1477,12 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
 | rubrique qui ne change pas le contrat : ses lignes sont un effet de la convention ou de la loi, que la paie de la période porte, et non une clause signée ; rangée dans `hors_du_contrat` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`droit::catalogue::ne_change_pas_le_contrat`, `LignePaie::change_le_contrat`) ; ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, `carte_du_contrat` : aucun avenant) ni dans ce que le contrat écrit imprime (`documents::avenant::au_contrat`), et la paie et les déclarations les lisent | `HorsDuContrat` | `droit/src/catalogue.rs` |
 | ligne qui dit un nombre et ne paie rien (les heures de nuit que le bulletin dit) : sa quantité dans l'unité de sa rubrique (nature `mention`) et ses jours du mois, ni taux ni montant ; l'engagement la range à part de ses lignes payées (`Engagement::mentions`), la paie écrite la garde, le bulletin la dit en nombre du mois | `Mention` | `engagement/src/ligne.rs` |
+| ligne d'heures majorées (la majoration des heures de nuit) : ses heures, son pourcentage, ses jours du mois, et la ligne d'heures qu'elle majore quand la carte en a plusieurs à des taux différents (`majore`, son rang) ; son taux horaire n'est pas une case, il se lit de cette ligne ; l'engagement la compose en ligne payée (`MajorationDHeures::payee`) | `MajorationDHeures` | `engagement/src/ligne.rs` |
+| ligne d'heures d'une carte, qu'une majoration d'heures peut majorer : une ligne de travail payée à l'heure (nature `salaire`, en heures, heures non déjà comptées), son rang, son libellé, son taux horaire (`lignes_d_heures`, `ligne_majoree`) | `LigneDHeures` | `engagement/src/ligne.rs` |
+| ce qu'un texte fixe à tout un personnel sans nommer ses métiers (`a_tout_un_personnel` d'une convention, ses clauses générales, et d'une annexe) : les personnels visés, la rubrique, ses règles et le pourcentage qu'il fixe seul ; le relevé d'un métier de ce personnel le porte dans chacune de ses annexes (`Convention::releve_du_metier`) | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
+| personnel qu'un texte vise en entier : les artistes, le personnel technique, le personnel administratif (`emplois::Metier::personnel`) | `Personnel` | `droit/src/minima.rs` |
+| pourcentage qu'un texte fixe seul à une rubrique (15 % de la majoration de nuit des techniciens, CCN 3090, annexes 2 et 4), avec son passage : une ligne neuve de la rubrique le prend (`routes::mois::LignePreremplie`) | `PourcentageReleve` | `droit/src/minima.rs` |
+| la case de la ligne qu'une majoration d'heures majore, que la route rend sur la ligne quand la carte a des lignes d'heures à des taux différents, et seulement alors (ses choix : ces lignes) | `LigneMajoree` | `routes/src/mois.rs` |
 | rubrique dont les heures sont déjà comptées par la ligne de travail qui les paie (les heures de nuit, les heures majorées) : rangée dans `heures_deja_comptees` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`Rubrique::heures_par_unite`, zéro heure par unité) ; ses lignes n'entrent dans aucun compte d'heures (déclarées, des annexes 8 et 10, du mois, du bulletin, la durée quotidienne) | `HeuresDejaComptees` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
 | famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
@@ -2578,6 +2584,16 @@ Ce que ça impose au moteur :
   les droits, et qui ne la contiennent donc pas ; elle ne fait aucun jour du contrat (`LignePaie::fait_des_jours`), n'a pas
   de planning, et la paie écrite la garde (`FormeDEngagement::mentions`, écrite quand il y en a) : le bulletin la dit en
   nombre du mois, dans sa période (« Heures de nuit : 3 h », `documents::bulletin::mentions`).
+- **Une ligne heures × taux horaire × pourcentage** (Léandre, 29/11/2026 : « Majoration heures de nuit ») : une rubrique
+  en heures saisie par ses heures et son pourcentage (`engagement::ligne::MajorationDHeures`). Son taux horaire n'est pas
+  une case : il se lit de la ligne d'heures de la carte qu'elle majore (`ligne::lignes_d_heures`, `ligne_majoree`), et la
+  suit ; quand la carte a des lignes d'heures à des taux différents, elle dit laquelle (`majore`, son rang ; la route rend
+  la case et ses choix, `routes::mois::LigneMajoree`, seulement alors). L'engagement la compose en ligne payée
+  (`PaiementDeLigne::HeuresMajorees`, heures × taux horaire × part, au centime comme toute ligne) ; sans ligne d'heures,
+  elle ne se calcule pas et le dit, sur elle. Le bulletin dit ses heures et le taux appliqué (« Majoration heures de nuit,
+  1 h à 15,00 × 15 % », C. trav. R. 3243-1, 5° ; `ligne::TauxDeLigne::Majore`). Le pourcentage qu'un texte fixe seul au
+  métier de la carte (`droit::minima::PourcentageReleve`, dans ce qu'il fixe à tout un personnel,
+  `RubriqueDUnPersonnel`) remplit la case d'une ligne neuve (`routes::mois::avec_les_pourcentages`), qui se change.
 - **Une quantité par jour** (Léandre, 25/11/2026) : une ligne qui se compte jour par jour (des heures, des cachets, des
   journées, des services, un forfait) a une quantité par jour du mois. La porte des lignes (`LignePaie::jours_tenus`,
   `ligne::ranger`) ne compare la ligne reçue à rien d'autre qu'elle-même : quand aucun jour ne dit sa quantité (des

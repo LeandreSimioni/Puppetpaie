@@ -80,6 +80,58 @@ forme_notee! {
         /// (`engagement::minima::ce_que_fixe_la_convention`), et l'avertissement de minimum d'un metier releve le lit, lui
         /// seul (`engagement::minima::avertissements`). Un metier absent n'a rien de releve.
         pub metiers: Option<Vec<MetierDansLaConvention>>,
+        /// CE QUE SES CLAUSES GENERALES FIXENT A TOUT UN PERSONNEL (`RubriqueDUnPersonnel`) : chaque annexe du releve
+        /// d'un metier de ce personnel le porte (`releve_du_metier`).
+        pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
+    }
+}
+
+socle::noms_fermes! {
+    /// UN PERSONNEL QU'UN TEXTE VISE en entier (`RubriqueDUnPersonnel::pour`) : les artistes, le personnel technique, le
+    /// personnel administratif (ce qui n'est ni l'un ni l'autre). Un metier est de l'un d'eux (`emplois::Metier::personnel`).
+    Personnel, "Personnel" {
+        Artistes = "artistes",
+        PersonnelTechnique = "personnel_technique",
+        Administratifs = "administratifs",
+    }
+}
+
+/// CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL, sans nommer ses metiers (`a_tout_un_personnel` d'une convention, ses clauses
+/// generales, et d'une annexe) : les personnels qu'il vise (`pour`), la rubrique du catalogue qui le paie ou le dit, le nom
+/// que l'aide lui donne, ses regles, chacune avec son passage, et le pourcentage qu'il fixe quand il en fixe un seul
+/// (`pourcentage`). Le releve d'un metier de ce personnel le porte dans chacune de ses annexes, comme une rubrique que
+/// l'annexe prevoit pour lui (`Convention::releve_du_metier`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriqueDUnPersonnel {
+    pub pour: Vec<Personnel>,
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub nom: String,
+    pub regles: Vec<RegleDeLAnnexe>,
+    pub pourcentage: Option<PourcentageReleve>,
+}
+
+/// UN POURCENTAGE QU'UN TEXTE FIXE, seul, a une rubrique (la majoration des heures de nuit des techniciens, CCN 3090,
+/// annexes 2 et 4 : 15 %), et le passage qui le dit : une ligne neuve de cette rubrique le prend
+/// (`routes::mois::LignePreremplie`), et il se change.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PourcentageReleve {
+    pub taux: socle::grandeurs::Taux,
+    pub source: crate::source::Fondement,
+}
+
+impl RubriqueDUnPersonnel {
+    /// Elle, comme une rubrique que l'annexe prevoit pour un metier (`RubriqueDeLAnnexe`) : sans minimum.
+    fn dans_l_annexe(&self) -> RubriqueDeLAnnexe {
+        RubriqueDeLAnnexe {
+            rubrique: self.rubrique.clone(),
+            nom: self.nom.clone(),
+            texte: String::new(),
+            minima: Vec::new(),
+            regles: self.regles.clone(),
+            pourcentage: self.pourcentage.clone(),
+        }
     }
 }
 
@@ -123,6 +175,8 @@ pub struct RubriqueDeLAnnexe {
     /// `engagement::tarif_conventionnel` ; sa premiere regle porte le passage qui le fixe.
     pub minima: Vec<MinimumDeLAnnexe>,
     pub regles: Vec<RegleDeLAnnexe>,
+    /// Le pourcentage que le texte fixe, seul, a cette rubrique (`PourcentageReleve`) ; absent : il n'en fixe pas un seul.
+    pub pourcentage: Option<PourcentageReleve>,
 }
 
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
@@ -295,7 +349,39 @@ impl Convention {
     /// minimal prévus au titre V de la présente annexe », CCN 3090, annexe 2, III.4, art. 1er, KALIARTI000028157700),
     /// les clauses communes ailleurs (« pour toute fonction non comprise dans celle-ci, se reporter à la grille de
     /// fonction des clauses générales », annexe 3, KALIARTI000053721754). Rien : rien n'est releve pour lui.
-    pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>) -> Option<MetierDansLaConvention> {
+    ///
+    /// Un metier du personnel `personnel` porte en plus, dans chacune de ces annexes, ce que la convention (ses clauses
+    /// generales) et cette annexe fixent a tout ce personnel (`a_tout_un_personnel`), apres ce qui le nomme.
+    pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
+        let mut releve = self.releve_nomme(code, niveau)?;
+        let du_personnel = |liste: &Option<Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDeLAnnexe> {
+            liste.iter().flatten().filter(|r| personnel.is_some_and(|p| r.pour.contains(&p))).map(RubriqueDUnPersonnel::dans_l_annexe).collect()
+        };
+        let generales = du_personnel(&self.a_tout_un_personnel);
+        for a in releve.annexes.iter_mut() {
+            let de_l_annexe = du_personnel(&self.annexes.as_ref().and_then(|x| x.get(&a.annexe)).and_then(|x| x.a_tout_un_personnel.clone()));
+            // Une rubrique deja la (que l'annexe ou les clauses generales fixent aussi) prend ses regles en plus : une
+            // rubrique, une aide.
+            for r in de_l_annexe.into_iter().chain(generales.iter().cloned()) {
+                match a.rubriques.iter_mut().find(|x| x.rubrique == r.rubrique) {
+                    Some(x) => {
+                        x.regles.extend(r.regles);
+                        // Deux textes qui fixent chacun un pourcentage different n'en fixent plus un seul.
+                        x.pourcentage = match (x.pourcentage.take(), r.pourcentage) {
+                            (Some(p), Some(q)) if p.taux != q.taux => None,
+                            (Some(p), _) => Some(p),
+                            (None, q) => q,
+                        };
+                    }
+                    None => a.rubriques.push(r),
+                }
+            }
+        }
+        Some(releve)
+    }
+
+    /// Ce que la convention releve en nommant le metier `code` ou son niveau `niveau` (`releve_du_metier`).
+    fn releve_nomme(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>) -> Option<MetierDansLaConvention> {
         let releves: Vec<&MetierDansLaConvention> = self.metiers.iter().flatten().filter(|m| m.metiers.contains(code)).collect();
         let mut annexes: Vec<MetierDansLAnnexe> = releves.iter().flat_map(|m| m.annexes.iter().cloned()).collect();
         if let (Some(n), Some(communes)) = (niveau, self.clauses_communes.as_ref()) {
@@ -501,6 +587,9 @@ forme_notee! {
         pub repetition: Option<RepetitionDeLAnnexe>,
         pub montants: Option<BTreeMap<CleDeGrille, MontantDeLAnnexe>>,
         pub techniciens: Option<ParNiveau<NiveauDeLaGrille>>,
+        /// Ce qu'elle fixe a tout un personnel (`RubriqueDUnPersonnel`), que le releve d'un metier de ce personnel porte
+        /// dans cette annexe.
+        pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
     }
 }
 

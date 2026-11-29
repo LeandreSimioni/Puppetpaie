@@ -916,7 +916,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
         return Ok(None);
     }
     // Le niveau du metier : celui que la carte dit quand il est a dire, sinon celui du catalogue, comme l'aide le lit.
-    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref())));
+    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), m.personnel()));
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
@@ -1424,7 +1424,7 @@ pub fn ce_que_fixe_la_convention(
     let Some((ent, idcc)) = lue else { return Ok(None) };
     let tab = table()?;
     let niveau = metier.niveau_de_l_aide(niveau);
-    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau)) else { return Ok(None) };
+    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau, metier.personnel())) else { return Ok(None) };
     Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
 }
 

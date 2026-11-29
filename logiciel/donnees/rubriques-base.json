@@ -81,6 +81,26 @@
       "conges_spectacles": false,
       "source": "Une mention, qui ne paie rien : le nombre d'heures de travail de nuit, que le bulletin dit (CCN 3090, clauses generales, art. 8.12, KALIARTI000028157396 : « la période de travail de nuit est fixée entre 24 heures et 7 heures » ; « Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit. » ; annexe 3, art. 8.1.1, KALIARTI000028157813). Ces heures sont deja payees par la ligne de travail : la mention n'a ni taux ni montant, et n'entre ni dans le brut, ni dans une cotisation, ni dans la DSN, ni aux Conges Spectacles, ni dans les droits (`heures_deja_comptees`). `compte_pour` n'est lu par rien pour elle."
     },
+    "majoration_nuit": {
+      "libelle": "Majoration heures de nuit",
+      "unite": "heure",
+      "nature": "salaire",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux_majoration",
+        "jours"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Les heures effectuees de nuit, deja payees par la ligne d'heures, majorees d'un pourcentage de son taux horaire : CCN 3090, annexe 2, titre III, III.4, art. 2 (KALIARTI000028157701) et annexe 4, art. 3.2.10 (KALIARTI000028157839) : « les heures effectuées de nuit [...] donnent lieu à une majoration de 15 % » ; « Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée. » Le bulletin dit les heures majorees et le taux applique (C. trav. R. 3243-1, 5°). Un salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail » ; imposable comme le salaire des heures qu'elle majore, aucun texte depose ne l'exonere) et dans l'assiette des Conges Spectacles comme le salaire de ces heures (la caisse prend les salaires soumis, `conges_spectacles` exige `soumis`). Ni salaire de base (DSN, S21.G00.51.011 type 010 : « à l'exclusion des compléments de salaire qu'ils soient légaux, conventionnels ») ni type propre : la norme n'en a pas pour une majoration de nuit ; elle entre dans la remuneration brute (type 001) et le salaire brut de l'assurance chomage (type 002, « uniquement les éléments de salaire »), `norme-dsn/texte/bloc-S21.G00.51.txt` l. 109-122. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`)."
+    },
     "heure_supplementaire": {
       "libelle": "Heures supplémentaires",
       "unite": "heure",
@@ -954,10 +974,12 @@
     }
   },
   "hors_du_contrat": {
-    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}}
+    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
+    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}}
   },
   "heures_deja_comptees": {
-    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}}
+    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
+    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}}
   },
   "annexes": {
     "seuil_heures": 507,

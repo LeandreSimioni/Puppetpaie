@@ -217,6 +217,11 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     let (tete, dit) = match (&minimum, illisible) {
         (Some((_, quoi)), _) => (format!("{} · à partir de", titre), format!("{}, {}", r.nom, quoi)),
         (None, Some(phrase)) => (titre, format!("{} : {}", r.nom, phrase)),
+        // Une rubrique que le texte regle sans minimum ni tarif (les heures de nuit, leur majoration) : ses regles, que
+        // « voir plus » cite chacune a son passage.
+        (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) && !r.regles.is_empty() => {
+            (titre, r.regles.iter().map(|g| g.dit.as_str()).collect::<Vec<_>>().join(" "))
+        }
         // Une rubrique sans minimum dont la convention ne fixe pas le tarif.
         (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => (titre, SANS_MINIMUM.to_string()),
         (None, None) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
@@ -311,12 +316,17 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
             }
         }
         // L'annexe de la compagnie ne prevoit pas cette rubrique pour ce metier : la convention ne lui fixe pas de
-        // minimum.
+        // minimum ; une rubrique que les autres annexes reglent sans minimum ni tarif (une majoration), elle ne la prevoit
+        // pas, et l'aide le dit.
+        let regle_ailleurs = f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique));
         if let (Some(x), true) = (f.annexe, annexes.is_empty()) {
             annexes.push(AideDeLAnnexe {
                 tete: titre_de(x)?,
                 minimum: None,
-                dit: SANS_MINIMUM.to_string(),
+                dit: match regle_ailleurs {
+                    Some(r) => format!("L'annexe ne prévoit pas de « {} » pour ce métier.", r.nom),
+                    None => SANS_MINIMUM.to_string(),
+                },
                 smic_du: None,
                 voir_plus: None,
                 detail: Vec::new(),

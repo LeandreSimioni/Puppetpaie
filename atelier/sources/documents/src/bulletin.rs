@@ -55,6 +55,10 @@ fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
         // Le montant d'une unite.
         engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_en_euros(u),
         engagement::ligne::TauxDeLigne::PartDeLaBase(c) => format!("{} %", socle::texte::virgule(c.en_taux())),
+        // Des heures majorees : le taux horaire de la ligne qu'elles majorent, et leur pourcentage (C. trav. R. 3243-1,
+        // 5° : « en mentionnant le ou les taux appliqués aux heures correspondantes »,
+        // `atelier/reference/sources/code-du-travail/articles-20260921.md`).
+        engagement::ligne::TauxDeLigne::Majore(u, c) => format!("{} × {} %", chiffres_en_euros(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
     }
 }
 

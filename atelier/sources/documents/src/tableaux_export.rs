@@ -112,6 +112,9 @@ macro_rules! chaque_grandeur {
             Val::TauxDeLigne(t) => match t {
                 TauxDeLigne::ParUnite($g) => $e,
                 TauxDeLigne::PartDeLaBase($g) => $e,
+                // Des heures majorees : le taux horaire de la ligne qu'elles majorent (leur designation dit le
+                // pourcentage).
+                TauxDeLigne::Majore($g, _) => $e,
             },
             $($p => $f,)+
         }

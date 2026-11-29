@@ -743,6 +743,7 @@ fn refaire<'a>(
         let par_unite = || match paiement.taux() {
             TauxDeLigne::ParUnite(u) => Ok(u),
             TauxDeLigne::PartDeLaBase(_) => Err(socle::refus!("la ligne « {} » paie une part de sa base, et sa rubrique ne la saisit pas ainsi : le signaler au développeur", libelle)),
+            TauxDeLigne::Majore(..) => Err(socle::refus!("la ligne « {} » paie des heures majorées, que l'import ne lit pas : le signaler au développeur", libelle)),
         };
         let (base, part) = match (voulue(Cle::Base), paiement) {
             (false, _) => (None, None),

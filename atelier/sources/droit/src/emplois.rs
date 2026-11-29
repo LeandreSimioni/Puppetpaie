@@ -716,6 +716,20 @@ impl Metier {
         self.classification_3090().filter(|c| c.grille == crate::minima::TECHNIQUE && c.parmi.is_none()).map(|c| &c.niveau)
     }
 
+    /// LE PERSONNEL DONT IL EST, qu'un texte vise en entier (`minima::Personnel`, `minima::RubriqueDUnPersonnel`) : un
+    /// artiste ; le personnel technique (`du_personnel_technique`) ; le personnel administratif, celui que la grille de
+    /// fonctions administrative classe. `None` : un emploi qu'un texte range hors du personnel technique sans le classer
+    /// dans la grille administrative (le dramaturge) : aucun texte de tout un personnel ne le vise.
+    pub fn personnel(&self) -> Option<crate::minima::Personnel> {
+        if self.statut() == Statut::Artiste {
+            return Some(crate::minima::Personnel::Artistes);
+        }
+        if self.du_personnel_technique() {
+            return Some(crate::minima::Personnel::PersonnelTechnique);
+        }
+        self.classification_3090().filter(|c| c.grille == crate::minima::ADMINISTRATIF).map(|_| crate::minima::Personnel::Administratifs)
+    }
+
     /// EST-IL DU PERSONNEL TECHNIQUE ? Ni artiste, ni range hors du personnel technique par un texte
     /// (`FicheDuCatalogue::personnel_technique`), ni d'une autre grille de fonctions que la technique ; un metier
     /// qu'aucune grille ne classe en est (rien ne l'ecarte).

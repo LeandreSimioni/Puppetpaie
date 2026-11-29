@@ -283,11 +283,25 @@ impl Engagement {
         for l in lignes_brutes {
             l.verifier_pourcentage()?;
         }
-        // Les mentions se rangent a part des lignes payees : rien de ce qui lit `lignes` ne les voit.
+        // Les rubriques se lisent a la fin du mois paye (le mois dit, sinon celui de la premiere date jouee).
+        let jour_lu = match (v.mois, jours_joues.first()) {
+            (Some(m), _) => m.dernier_jour(),
+            (None, Some(j)) => j.mois_civil().dernier_jour(),
+            (None, None) => droit::contexte::jour_reel(),
+        };
+        // Les mentions se rangent a part des lignes payees : rien de ce qui lit `lignes` ne les voit. Une majoration
+        // d'heures devient la ligne payee qu'elle est, au taux horaire de la ligne d'heures qu'elle majore : ce qui lui
+        // manque se refuse en la nommant, comme une case vide.
+        let heures = if lignes_brutes.iter().any(|l| matches!(l, LignePaie::MajorationDHeures(_))) { ligne::lignes_d_heures(racine, lignes_brutes, &jour_lu)? } else { Vec::new() };
         let (mut mentions, mut lignes) = (Vec::new(), Vec::new());
-        for l in lignes_brutes.iter().cloned() {
+        for (i, l) in lignes_brutes.iter().cloned().enumerate() {
             match l {
                 LignePaie::Mention(m) => mentions.push(m),
+                LignePaie::MajorationDHeures(m) => {
+                    let libelle = rubrique(racine, &m.rubrique, &jour_lu)?.libelle;
+                    let payee = m.payee(&heures).map_err(|phrase| a_finir(format!("{} : sa ligne {} (« {} ») : {}", qui, i + 1, libelle, phrase)))?;
+                    lignes.push(payee);
+                }
                 autre => lignes.push(autre),
             }
         }
@@ -355,12 +369,6 @@ impl Engagement {
         // Ce que la declaration compte : cachets et heures, derives des lignes (`cachets_et_heures`).
         let mut comptes = Vec::new();
         let mut premier_cachet: Option<&LignePaie> = None;
-        // Les rubriques se lisent a la fin du mois paye (le mois dit, sinon celui de la premiere date jouee).
-        let jour_lu = match (mois_saisi, jours_joues.first()) {
-            (Some(m), _) => m.dernier_jour(),
-            (None, Some(j)) => j.mois_civil().dernier_jour(),
-            (None, None) => droit::contexte::jour_reel(),
-        };
         for l in &lignes {
             let r = rubrique(racine, l.rubrique(), &jour_lu)?;
             let quantite = l.quantite(r.unite);
@@ -1986,6 +1994,9 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         let (quantite, taux, quoi, prix) = match l {
             // Une mention dit sa quantite, et rien qui paie.
             LignePaie::Mention(x) => (Some(mesure(x.quantite)), true, "la quantité", ""),
+            // Une majoration d'heures dit ses heures et son pourcentage ; son taux horaire est celui de la ligne qu'elle
+            // majore (`ligne::MajorationDHeures::payee`).
+            LignePaie::MajorationDHeures(x) => (Some(mesure(x.quantite)), x.taux_majoration.is_some(), "la quantité", "le pourcentage"),
             LignePaie::Unites(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::UnitesEtHeures(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::Frais(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),

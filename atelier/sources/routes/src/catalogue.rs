@@ -656,7 +656,7 @@ impl Forme {
             C::Heures | C::TauxMajoration => Forme::Nombre,
             C::Taux | C::Base | C::Montant => Forme::Montant,
             C::Cases => Forme::Liste,
-            C::Rubrique | C::Genre | C::Territoire => Forme::ChoixRendu,
+            C::Rubrique | C::Genre | C::Territoire | C::Majore => Forme::ChoixRendu,
             C::Lieu => Forme::Texte,
         }
     }
