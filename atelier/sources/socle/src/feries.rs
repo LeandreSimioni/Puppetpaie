@@ -43,6 +43,8 @@ struct FeteLue {
     chome_de_droit: bool,
     #[serde(rename = "chome_article")]
     _chome_article: Option<String>,
+    /// Ce que la loi dit du salarie qui travaille ce jour, la phrase et son article (L3133-6 : le 1er mai travaille).
+    si_travaille: Option<String>,
 }
 
 /// Le jour d'une fete : fixe dans l'annee, ou a tant de jours du dimanche de Paques.
@@ -56,6 +58,7 @@ struct Fete {
     nom: String,
     quand: Quand,
     chome_de_droit: bool,
+    si_travaille: Option<String>,
 }
 
 const ILLISIBLE: &str = "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
@@ -80,7 +83,7 @@ fn fetes() -> R<Arc<Vec<Fete>>> {
                         ))
                     }
                 };
-                Ok(Fete { nom: f.nom, quand, chome_de_droit: f.chome_de_droit })
+                Ok(Fete { nom: f.nom, quand, chome_de_droit: f.chome_de_droit, si_travaille: f.si_travaille })
             })
             .collect()
     })
@@ -140,6 +143,15 @@ pub fn chomes_de_droit(annee: Annee) -> R<Jours> {
     let fetes = fetes()?;
     let noms: Vec<&str> = fetes.iter().filter(|f| f.chome_de_droit).map(|f| f.nom.as_str()).collect();
     Ok(feries(annee)?.into_iter().filter(|(_, n)| noms.contains(&n.as_str())).collect())
+}
+
+/// LE JOUR `jour` EST-IL UNE FETE QUE LA LOI REND CHOMEE (`chomes_de_droit` : le 1er mai) ? Son nom, et ce que la loi dit
+/// du salarie qui y travaille (`si_travaille` du fichier livre) ; `None` : un autre jour.
+pub fn chome_de_droit(jour: &Jour) -> R<Option<(String, Option<String>)>> {
+    let fetes = fetes()?;
+    let Some((_, nom)) = chomes_de_droit(jour.annee())?.into_iter().find(|(j, _)| j == jour) else { return Ok(None) };
+    let dit = fetes.iter().find(|f| f.chome_de_droit && f.nom == nom).and_then(|f| f.si_travaille.clone());
+    Ok(Some((nom, dit)))
 }
 
 /// Ce que la fiche entreprise chome : `tous` les feries, sinon le 1er mai seulement.

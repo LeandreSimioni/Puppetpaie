@@ -2696,7 +2696,11 @@ datée, vérifiable**.
   le minimum, ou la part de ce palier que le texte fixe, `part`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
   Un cas que le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abîmé) est un minimum sans
   montant : il peut valoir comme un autre, le plus bas ne se sait donc plus, et ni l'aide ni l'avertissement n'en
-  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
+  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`). Une ligne de cachets dont
+  une date est une fête que la loi rend chômée (le 1er mai, `socle::feries::chome_de_droit`) porte une information,
+  chiffrée pour elle, sans rien pré-remplir ni refuser (Léandre, 29/11/2026) : ce que la loi dit de ce jour travaillé
+  (`si_travaille` de `feries-base.json`), puis les règles du relevé qui le disent (`RegleDeLAnnexe::chome_de_droit`),
+  puis le salaire d'un cachet de la ligne (`engagement::minima::jours_chomes_de_droit_travailles`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
   le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne

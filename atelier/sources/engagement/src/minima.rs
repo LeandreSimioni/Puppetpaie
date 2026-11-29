@@ -1172,6 +1172,62 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis.into_iter().flatten().collect())
 }
 
+/// UNE LIGNE DE CACHETS DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`socle::feries::chome_de_droit` : le 1er
+/// mai) : une information sur la carte, chiffree pour cette ligne, rien de pre-rempli ni de refuse (Leandre, 29/11/2026 :
+/// « Oui gris quand 1er mai », « Avertissement sans pré-rempli »). Elle dit ce que la loi dit du salarie qui travaille
+/// ce jour (`si_travaille` de `feries-base.json`), puis chaque regle que la convention du contrat releve pour le metier
+/// de la paie et cette rubrique, dans l'annexe de la compagnie ou, sans elle, dans toutes (`RegleDeLAnnexe::chome_de_droit`,
+/// avec l'adresse de la convention), puis le salaire d'un cachet de la ligne, auquel l'indemnite que ces textes nomment
+/// est egale. Une ligne qu'on ne rattache pas a sa saisie (`saisies_de`) n'a pas ses dates : rien.
+pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
+    let qui = crate::qui_de(&paie.salarie)?;
+    let mut avis = Vec::new();
+    for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
+        let Some(saisie) = saisie else { continue };
+        if rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.declaree_en() != Some(droit::catalogue::DeclareeEn::Cachets) {
+            continue;
+        }
+        let mut jours: Vec<Jour> = saisie.dates().iter().map(|d| d.jour()).collect();
+        jours.sort();
+        jours.dedup();
+        for jour in jours {
+            let Some((nom, loi)) = socle::feries::chome_de_droit(&jour)? else { continue };
+            let mut texte = format!("{}, {} : le {} ({}) est chômé de droit.", qui, l.designation(), jour.jj_mm_aaaa(), nom);
+            if let Some(loi) = loi {
+                texte.push(' ');
+                texte.push_str(&loi);
+            }
+            // Ce que la convention du contrat releve pour ce metier et cette rubrique, ce jour-la.
+            let de_la_convention = avec_cx(ctx, paie, |cx| {
+                let Some(releve) = &cx.releve else { return Ok(None) };
+                let mut dits = Vec::new();
+                for a in releve.annexes_de(cx.annexe) {
+                    for r in a.rubriques.iter().filter(|r| r.rubrique == l.code) {
+                        for g in r.regles.iter().filter(|g| g.chome_de_droit == Some(true)) {
+                            dits.push(format!("Convention, annexe {} ({}) : {}", a.annexe, a.nom, g.dit));
+                        }
+                    }
+                }
+                Ok((!dits.is_empty()).then(|| (dits, cx.t.convention(cx.idcc).and_then(|c| c.lien.clone()))))
+            })?;
+            let mut convention = None;
+            if let Some((dits, lien)) = de_la_convention {
+                for d in dits {
+                    texte.push(' ');
+                    texte.push_str(&d);
+                }
+                convention = lien;
+            }
+            let saisi = saisie.marques().and_then(|m| m.taux_saisi);
+            if let Some(cachet) = saisi.or(l.paiement.taux().par_unite()) {
+                texte.push_str(&format!(" Pour cette ligne, un cachet de ce jour est payé {} : l'indemnité égale à ce salaire est de {} par cachet de ce jour.", euros(cachet), euros(cachet)));
+            }
+            avis.push(Avis { info: true, texte, convention });
+        }
+    }
+    Ok(avis)
+}
+
 /// Les lignes de cette paie payees sous le SMIC horaire. Le SMIC est la loi :
 /// aucune convention, aucun statut, aucun catalogue de metiers n'entre ici.
 /// Les lignes visees portent des heures reellement faites (pas un forfait) ;

@@ -2158,6 +2158,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
+        avis.extend(crate::minima::jours_chomes_de_droit_travailles(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
         p.ecrire().avertissements.extend(avis);
     }
