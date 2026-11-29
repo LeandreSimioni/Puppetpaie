@@ -251,10 +251,12 @@ pub(crate) fn metiers(ctx: &Contexte) -> R<Vec<MetierDuDeroulant>> {
     Ok(liste)
 }
 
-/// LES METIERS QUE LA FICHE D'UN SALARIE CHOISIT : ceux du deroulant `emplois`, sans ceux que la compagnie a crees (la
-/// route `emploi` les refuse, `mois::emploi` : un metier cree se choisit sur la carte d'un engagement).
+/// LES METIERS QUE LA FICHE D'UN SALARIE CHOISIT : ceux du deroulant `emplois`, sans ceux qui ont un code propre, hors
+/// de la nomenclature (`CodeEmploi::hors_de_la_nomenclature` : un metier que la compagnie a cree, un code propre au
+/// catalogue) : la fiche ecrit un code de la nomenclature (`CodeEmploiFt`) ; ils se choisissent sur la carte d'un
+/// engagement.
 pub(crate) fn metiers_d_une_fiche(emplois: &[MetierDuDeroulant]) -> Vec<MetierDuDeroulant> {
-    emplois.iter().filter(|m| m.code.numero_cree().is_none()).cloned().collect()
+    emplois.iter().filter(|m| !m.code.hors_de_la_nomenclature()).cloned().collect()
 }
 
 /// Un metier d'une autre convention, que la compagnie peut ajouter a son deroulant : `de` dit lesquelles.

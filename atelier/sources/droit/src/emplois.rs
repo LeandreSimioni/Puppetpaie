@@ -193,6 +193,12 @@ impl CodeEmploi {
         CodeEmploi::nom_propre_de(&self.0).is_some()
     }
 
+    /// A-t-il un code qui lui est propre, hors de la nomenclature (un metier cree, `CIE-` ; un code propre au catalogue,
+    /// `CAT-`) ? Une fiche de salarie ne l'ecrit pas : son code emploi (S21.G00.40.005) est de la nomenclature.
+    pub fn hors_de_la_nomenclature(&self) -> bool {
+        self.numero_cree().is_some() || self.propre_au_catalogue()
+    }
+
     /// Le code du metier cree de numero `numero` : `CIE-1`, `CIE-2`...
     pub fn cree(numero: u32) -> CodeEmploi {
         CodeEmploi(format!("{}{}", PREFIXE_CREE, numero))
