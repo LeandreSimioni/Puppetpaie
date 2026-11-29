@@ -242,7 +242,7 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     let e = &paie.engagement;
     let remuneration = &paie.remuneration;
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
-    let mut m = parties(ent, fiche, Some(sp), e, numero)?;
+    let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
     let mut poser = |k: Marqueur, v: String| {
         m.insert(k, v);
     };
@@ -285,9 +285,9 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
 /// numero et le premier jour du contrat. `sp` : le spectacle (`None` pour un contrat qui n'en a pas). La convention se
 /// nomme comme le bareme du mois de la paie qui ecrit le document la nomme (`bareme::libelle_convention`) : le premier
 /// mois d'un contrat pour le contrat, le mois de l'avenant pour un avenant -- un contrat commence avant le logiciel n'a
-/// pas de bareme de son annee.
-pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: Option<&droit::fiche::Spectacle>, e: &Engagement, numero: Option<&NumeroContrat>) -> R<Valeurs> {
-    let (idcc, convention) = convention_du_contrat(ent, sp, fiche, &e.mois.premier_jour())?;
+/// pas de bareme de son annee. `metier` : le metier de la paie (`SalarieDuContrat::metier_de_la_paie`).
+pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, metier: Option<&droit::emplois::Metier>, sp: Option<&droit::fiche::Spectacle>, e: &Engagement, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+    let (idcc, convention) = convention_du_contrat(ent, sp, fiche, metier, &e.mois.premier_jour())?;
     let sig = ent.signataire.exigee("signataire")?;
     let mut m = Valeurs::new();
     let mut poser = |k: Marqueur, v: String| {
@@ -431,7 +431,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
             marqueurs(&ctx.racine, ent, &lue, &sp, paie, numero)?
         }
         None => {
-            let mut m = parties(ent, &lue, None, eng, numero)?;
+            let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;
             crate::contrat_ecrit::marqueurs_au_mois(paie, &nat, &mut m)?;
             m
         }

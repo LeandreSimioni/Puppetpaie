@@ -7172,7 +7172,7 @@
    "feminin": "Doublure",
    "pcs_ese": "354c",
    "statut": "artiste",
-   "famille": "Artistes",
+   "famille": "Production cinématographique",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
@@ -7184,7 +7184,7 @@
     "3090",
     "3097"
    ],
-   "note": "La doublure du cinema (titre III de la 3097) et celle du spectacle vivant : les annexes 1 et 2 de la 3090 ont une ligne « Doublure » (KALIARTI000053721752, KALIARTI000053721753) ; un seul metier, le meme code. Famille « Artistes » : une compagnie du spectacle vivant le trouve parmi ses artistes, une du cinema avec l'artiste dramatique, le comedien et l'artiste de complement, que la 3097 range deja la."
+   "note": "La doublure du cinema (titre III de la 3097) et celle du spectacle vivant : les annexes 1 et 2 de la 3090 ont une ligne « Doublure » (KALIARTI000053721752, KALIARTI000053721753) ; un seul metier, le meme code. Famille « Production cinematographique » : la famille « Artistes » le ferait relever de la 1734 dans une emission de television d'une compagnie de la 2642 ou de la 3241 (`droit::minima::idcc_du_contrat`), ce qu'aucun texte depose ne dit."
   },
   "CHA210": {
    "libelle": "Chapelier/Modiste",

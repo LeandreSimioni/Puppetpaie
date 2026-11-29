@@ -307,11 +307,11 @@ fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> 
     }
 }
 
-pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
+pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
     let Some(idcc_compagnie) = &ent.idcc else {
         return Err(socle::echec::cle("La fiche entreprise ne dit pas sa convention collective : la choisir dans Configuration › Entreprise.", "idcc"));
     };
-    let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal)?;
+    let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal, metier)?;
     let libelle = if idcc == droit::fiche::IDCC_1734 {
         "Artistes-interprètes engagés pour des émissions de télévision".to_string()
     } else {
@@ -933,7 +933,7 @@ pub struct Jeu<'a> {
 fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let p = j.paie;
     let (sal, e, sp) = (&p.salarie, &p.engagement, &p.spectacle);
-    let conv = convention_du_contrat(ent, sp.as_ref(), sal, &e.fin_mois())?;
+    let conv = convention_du_contrat(ent, sp.as_ref(), sal, sal.metier_de_la_paie()?.as_ref(), &e.fin_mois())?;
     let n = COLONNES;
     let nat = e.nat()?;
     let permanent = nat.mensuelle();

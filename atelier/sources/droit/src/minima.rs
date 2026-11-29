@@ -987,27 +987,24 @@ pub struct SpectacleDuContrat<'a> {
 /// L'IDCC d'un contrat : celui de la compagnie (`idcc`), sauf l'artiste-interprète d'une émission de télévision
 /// (`emission_tv_1734` du spectacle) d'une compagnie de la 2642 ou de la 3241, qui relève de la 1734
 /// (`minima-conventionnels.json`, la note de la 1734). Le contrat le déclare (S21.G00.40.017), le bulletin l'imprime, le
-/// minimum lit sa grille. Artiste-interprète se lit au métier du catalogue (familles « Artistes », « Cirque et rue ») :
-/// un métier hors catalogue ne dit pas s'il l'est, l'IDCC se refuse (règle 1).
-pub fn idcc_du_contrat(idcc: &crate::fiche::Idcc, sp: &SpectacleDuContrat, sal: &crate::fiche::ChampsSalarie) -> R<crate::fiche::Idcc> {
+/// minimum lit sa grille. Artiste-interprète se lit au métier de la paie (`metier` : `emplois::metier_paye`), dans sa
+/// famille du catalogue (« Artistes », « Cirque et rue ») : un métier hors catalogue ne dit pas s'il l'est, l'IDCC se
+/// refuse (règle 1).
+pub fn idcc_du_contrat(idcc: &crate::fiche::Idcc, sp: &SpectacleDuContrat, sal: &crate::fiche::ChampsSalarie, metier: Option<&crate::emplois::Metier>) -> R<crate::fiche::Idcc> {
     let idcc = idcc.clone();
     if (idcc != crate::fiche::IDCC_2642 && idcc != crate::fiche::IDCC_3241) || !sp.emission_tv_1734 || sal.statut.dite().is_some_and(|s| *s != crate::fiche::Statut::Artiste) {
         return Ok(idcc);
     }
-    let code = sal.code_emploi_ft.dite();
-    let metier = match code {
-        Some(c) => crate::emplois::metier(c)?,
-        None => None,
-    };
-    match metier.as_ref().and_then(|m| m.famille()) {
+    match metier.and_then(|m| m.famille()) {
         None => Err(socle::refus!(
             "Spectacle {}, émission de télévision (convention 1734) : le métier {} de {} n'est pas au catalogue, et \
              le logiciel ne sait pas s'il est artiste-interprète (1734) ou musicien, metteur en scène, artiste de \
              complément (convention de l'entreprise). Choisir un métier du catalogue.",
             sp.cle,
-            match code {
-                Some(c) => c.as_ref(),
-                None => "(aucun)",
+            match (metier, sal.code_emploi_ft.dite()) {
+                (Some(m), _) => m.code.to_string(),
+                (None, Some(c)) => c.as_ref().to_string(),
+                (None, None) => "(aucun)".to_string(),
             },
             match sal.nom.remplie() {
                 Some(nom) => nom,

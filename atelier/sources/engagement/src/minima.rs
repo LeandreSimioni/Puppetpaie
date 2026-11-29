@@ -26,10 +26,10 @@ use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Mont
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
-/// spectacle `sp` (un contrat paye au mois n'en a pas).
-pub fn idcc_du_contrat(idcc: &droit::fiche::Idcc, sp: Option<&droit::fiche::Spectacle>, sal: &droit::fiche::ChampsSalarie) -> R<droit::fiche::Idcc> {
+/// spectacle `sp` (un contrat paye au mois n'en a pas), pour le metier de la paie `metier`.
+pub fn idcc_du_contrat(idcc: &droit::fiche::Idcc, sp: Option<&droit::fiche::Spectacle>, sal: &droit::fiche::ChampsSalarie, metier: Option<&emplois::Metier>) -> R<droit::fiche::Idcc> {
     let Some(sp) = sp.filter(|s| s.emission_tv_1734.dite() == Some(&true)) else { return Ok(idcc.clone()) };
-    droit::minima::idcc_du_contrat(idcc, &SpectacleDuContrat { emission_tv_1734: true, cle: &sp.cle }, sal)
+    droit::minima::idcc_du_contrat(idcc, &SpectacleDuContrat { emission_tv_1734: true, cle: &sp.cle }, sal, metier)
 }
 
 /// Les rubriques que les minima savent comparer (`rubriques-base.json`).
@@ -900,15 +900,16 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     // La convention du contrat, comme l'aide de la ligne la lit (`ce_que_fixe_la_convention`) : la meme convention, la
     // meme annexe.
     let mois = jour_de_paie(paie)?.mois_civil();
-    let Some((ent, idcc)) = convention_du_contrat(ctx, mois, paie.spectacle.as_ref(), &paie.salarie)? else { return Ok(None) };
+    // Le metier de la paie : celui de la carte, sinon celui du code declare (`SalarieDuContrat::metier_de_la_paie`).
+    let metier = paie.salarie.metier_de_la_paie()?;
+    let Some((ent, idcc)) = convention_du_contrat(ctx, mois, paie.spectacle.as_ref(), &paie.salarie, metier.as_ref())? else { return Ok(None) };
     let ent = &ent;
     let tab = table()?;
     let t: &Table = &tab;
     if t.convention(&idcc).is_none() {
         return Ok(None);
     }
-    // Le metier de la paie : celui de la carte, sinon celui du code declare (`SalarieDuContrat::metier_de_la_paie`).
-    let Some(m) = paie.salarie.metier_de_la_paie()? else { return Ok(None) };
+    let Some(m) = metier else { return Ok(None) };
     // Un metier que la compagnie a cree n'est pas celui dont il est la copie : il n'a pas de minimum releve, et sa fiche,
     // celle de la copie, ne le compare a aucune grille (`ce_que_fixe_la_convention` ne lui en lit pas non plus).
     if m.code.numero_cree().is_some() {
@@ -1353,12 +1354,12 @@ impl CeQueFixeAuMetier {
 
 /// LA CONVENTION QUI LIE UN CONTRAT DU MOIS `mois` : la fiche Entreprise au premier jour du mois, et la convention de la
 /// compagnie, ou celle que le spectacle `spectacle` impose a son salarie `salarie` (`idcc_du_contrat` : une emission de
-/// television). Le seul chemin de l'aide d'une ligne et de l'avertissement de minimum. Une compagnie sans convention :
-/// rien.
-pub fn convention_du_contrat(ctx: &Contexte, mois: socle::mois::Mois, spectacle: Option<&droit::fiche::Spectacle>, salarie: &droit::fiche::ChampsSalarie) -> R<Option<(droit::fiche::ChampsEntreprise, Idcc)>> {
+/// television, pour le metier de la paie `metier`). Le seul chemin de l'aide d'une ligne et de l'avertissement de
+/// minimum. Une compagnie sans convention : rien.
+pub fn convention_du_contrat(ctx: &Contexte, mois: socle::mois::Mois, spectacle: Option<&droit::fiche::Spectacle>, salarie: &droit::fiche::ChampsSalarie, metier: Option<&emplois::Metier>) -> R<Option<(droit::fiche::ChampsEntreprise, Idcc)>> {
     let ent = ctx.entreprise_au(&mois.premier_jour());
     let Some(idcc_compagnie) = ent.idcc.dite() else { return Ok(None) };
-    let idcc = idcc_du_contrat(idcc_compagnie, spectacle, salarie)?;
+    let idcc = idcc_du_contrat(idcc_compagnie, spectacle, salarie, metier)?;
     Ok(Some((ent, idcc)))
 }
 
@@ -1376,8 +1377,9 @@ pub fn ce_que_fixe_la_convention(
     mois: socle::mois::Mois,
     contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>,
 ) -> R<Option<CeQueFixeAuMetier>> {
+    let du_code = code.metier(&ctx.racine)?;
     let lue = match contrat {
-        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie)?,
+        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(&du_code))?,
         None => {
             let ent = ctx.entreprise_au(&mois.premier_jour());
             ent.idcc.dite().cloned().map(|idcc| (ent, idcc))
@@ -1388,7 +1390,7 @@ pub fn ce_que_fixe_la_convention(
     // Un metier que la compagnie a cree n'est pas au catalogue : il n'a pas de niveau.
     let metier = match code.numero_cree() {
         Some(_) => None,
-        None => Some(code.metier(&ctx.racine)?),
+        None => Some(du_code),
     };
     let niveau = metier.as_ref().and_then(|m| m.niveau_de_l_aide(niveau));
     let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau)) else { return Ok(None) };
@@ -1416,7 +1418,7 @@ pub fn niveaux_a_dire(
         return Ok(Vec::new());
     }
     let lue = match contrat {
-        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie)?,
+        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(&metier))?,
         None => {
             let ent = ctx.entreprise_au(&mois.premier_jour());
             ent.idcc.dite().cloned().map(|idcc| (ent, idcc))

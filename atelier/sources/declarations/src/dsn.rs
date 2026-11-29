@@ -1917,7 +1917,8 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         }
     };
     // Les statuts se lisent, ou refusent (`statuts_du_contrat`), avant qu'une ligne du contrat soit ecrite.
-    let idcc_du_contrat = ent.idcc.dite().map(|i| engagement::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie)).transpose()?;
+    let metier_de_la_paie = p.salarie.metier_de_la_paie()?;
+    let idcc_du_contrat = ent.idcc.dite().map(|i| engagement::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie, metier_de_la_paie.as_ref())).transpose()?;
     let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, idcc_du_contrat.as_ref())?;
     f.add(droit::rubrique!("S21.G00.40.001"), e.contrat().debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.40.002"), statut_conventionnel.as_str());
@@ -1987,7 +1988,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     } else {
         f.add_opt(droit::rubrique!("S21.G00.40.016"), nat.code(droit::rubrique!("S21.G00.40.016")))?;
     }
-    f.add(droit::rubrique!("S21.G00.40.017"), engagement::minima::idcc_du_contrat(ent.idcc.exigee("idcc")?, p.spectacle.as_ref(), &p.salarie)?.to_string());
+    f.add(droit::rubrique!("S21.G00.40.017"), engagement::minima::idcc_du_contrat(ent.idcc.exigee("idcc")?, p.spectacle.as_ref(), &p.salarie, metier_de_la_paie.as_ref())?.to_string());
     f.add_opt(droit::rubrique!("S21.G00.40.018"), nat.code(droit::rubrique!("S21.G00.40.018")))?;
     f.add_case(droit::rubrique!("S21.G00.40.019"), &ent.siret, "siret")?;
     f.add_opt(droit::rubrique!("S21.G00.40.020"), nat.code(droit::rubrique!("S21.G00.40.020")))?;

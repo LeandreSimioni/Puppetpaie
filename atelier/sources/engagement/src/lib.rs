@@ -1114,8 +1114,9 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     let resolu = |code: &emplois::CodeEmploi, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
         let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
         let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
-        let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs)).transpose()?;
-        code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref())).map_err(nomme)
+        let m = code.metier(&ctx.racine).map_err(nomme)?;
+        let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs, Some(&m))).transpose()?;
+        emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref()).map_err(nomme)
     };
     // `du_metier` : le metier de la carte, dont tout se prend ; `du_niveau` : ce que le niveau dit decide, de l'un ou de
     // celui de la fiche.
@@ -2172,7 +2173,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
         };
         let habituellement_cadre = match &m {
             Some((_, m)) => {
-                let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie)).transpose()?;
+                let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie, Some(m))).transpose()?;
                 m.cadre_par_defaut(idcc.as_ref(), e.niveau.as_ref())? == Some(true)
             }
             None => false,

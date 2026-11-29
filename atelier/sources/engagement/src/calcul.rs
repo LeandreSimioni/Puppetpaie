@@ -1099,7 +1099,7 @@ pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Na
 /// certificat d'un mois importe (`routes::dossier_salarie`) le lisent ici.
 pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche::Spectacle>, sal: &SalarieDuContrat) -> R<Option<socle::grandeurs::MontantUnitaire>> {
     let idcc_du_contrat = match ctx.entreprise.idcc.dite() {
-        Some(i) => Some(crate::minima::idcc_du_contrat(i, spectacle, sal)?),
+        Some(i) => Some(crate::minima::idcc_du_contrat(i, spectacle, sal, sal.metier_de_la_paie()?.as_ref())?),
         None => None,
     };
     droit::clauses::plafond_conges_spectacles(idcc_du_contrat.as_ref(), ctx.entreprise.plafond_conges_spectacles, sal.code_emploi_ft.dite().filter(|c| !c.est_permanent()))
