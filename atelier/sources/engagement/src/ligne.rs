@@ -1587,6 +1587,12 @@ impl LignePaie {
         !matches!(self, LignePaie::Frais(_) | LignePaie::Mention(_) | LignePaie::MajorationDHeures(_))
     }
 
+    /// PAIE-T-ELLE QUELQUE CHOSE ? Non pour une mention, qui dit une quantite et ne paie rien (`Mention`) : un lecteur des
+    /// lignes d'une carte qui compte ce qui se paie (un jour paye pendant un imprevu, `imprevus`) ne la voit pas.
+    pub fn paie(&self) -> bool {
+        !matches!(self, LignePaie::Mention(_))
+    }
+
     /// PEUT-ELLE DIRE DES JOURS A VENIR (`planning`) ? Non pour une mention ni une majoration d'heures, qui disent ce qui
     /// s'est fait dans le mois.
     fn fait_des_jours_a_venir(&self) -> bool {

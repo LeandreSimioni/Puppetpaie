@@ -996,6 +996,10 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &I
 fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDansLeMois, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<CachetPaye>> {
     let mut out = Vec::new();
     for (j, l) in crate::ligne::RangDeLigne::de_chacun(e.lignes()) {
+        // Une ligne qui ne paie rien n'est pas un jour paye (`LignePaie::paie`).
+        if !l.paie() {
+            continue;
+        }
         let dedans: Vec<Jour> = l.jours().into_iter().filter(|x| absence.contient(x)).collect();
         if dedans.is_empty() {
             continue;

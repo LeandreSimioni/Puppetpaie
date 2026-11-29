@@ -610,7 +610,7 @@ fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec
     // quelle, a sa place ; les autres suivent les lignes de remuneration une a une.
     let mut payees = p.remuneration.iter().enumerate();
     for src in brutes {
-        if let LignePaie::Mention(_) = src {
+        if !src.paie() {
             out.push(src.clone());
             continue;
         }
