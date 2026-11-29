@@ -1249,14 +1249,15 @@ impl LignePaie {
     /// Elle s'ecrit sous sa seule forme : des jours dont les quantites sont la repartition de son total ne les disent pas
     /// (`quantites_des_jours` les relit telles), ils ne les disent que quand ils en different (un jour modifie, un jour
     /// vide). Une ligne qui ne se compte pas jour par jour, et un jour d'un mois suivant, ne portent aucune quantite de
-    /// jour. Ses heures par unite (le forfait d'un cachet) ne changent pas. Chaque jour garde son lieu et son detail ; un
-    /// detail sur un jour d'une ligne qui n'est pas du travail (une autre nature que `salaire`) se refuse en la nommant.
+    /// jour. Ses heures par unite (le forfait d'un cachet) ne changent pas. Chaque jour garde son lieu et son detail ; une
+    /// ligne qui n'est pas du travail (une autre nature que `salaire`) ne porte le detail d'aucun jour.
     fn jours_tenus(self, donnee: Option<Option<QuantiteDeLigne>>, r: &droit::catalogue::Rubrique) -> R<LignePaie> {
         let unite = r.unite;
-        // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : le detail d'un jour d'une autre ligne
-        // n'aurait aucun lecteur.
+        // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : sur une autre ligne, le detail d'un jour
+        // n'a pas de sens et ne s'ecrit pas, comme la quantite d'un jour d'une ligne qui ne se compte pas par jour (on
+        // change de rubrique : ce qu'elle ne lit pas tombe, rien ne s'en refuse).
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire && self.dates().iter().chain(self.planning()).any(|d| d.detail().is_some()) {
-            return Err(socle::refus!("la ligne « {} » ne s'inscrit pas jour par jour au contrat : ses jours ne disent pas de détail.", r.libelle));
+            return self.sans_le_detail().jours_tenus(donnee, r);
         }
         let dits: Vec<QuantiteDeLigne> = self.dates().iter().filter_map(DateDeLigne::quantite).collect();
         // Leur somme ; `None` : deux unites, qui ne s'ajoutent pas (aucune quantite ne l'egale).

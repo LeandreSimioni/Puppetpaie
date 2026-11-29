@@ -190,8 +190,10 @@ fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<Str
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire {
             continue;
         }
-        let quantites = l.quantites_des_jours(r.unite).unwrap_or_else(|| vec![None; l.dates().len()]);
-        for (d, q) in l.dates().iter().zip(quantites) {
+        let quantites = l.quantites_des_jours(r.unite);
+        for (i, d) in l.dates().iter().enumerate() {
+            // Une ligne qui ne se compte pas jour par jour (`None`) ne dit la quantite d'aucun jour : seul son detail.
+            let q = quantites.as_ref().and_then(|q| q.get(i).copied().flatten());
             let compte = q.filter(|q| !q.est_nul()).map(|q| format!("{} {}", q.dit(), q.unite_dite()));
             let dit = match (compte, d.detail()) {
                 (Some(c), Some(detail)) => format!("{}, {}", c, detail.trim()),

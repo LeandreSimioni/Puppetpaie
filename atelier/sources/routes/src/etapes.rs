@@ -2961,8 +2961,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => None,
         },
     ];
-    // LE LIEN DU DETAIL vers ce qui est parti : seulement quand une piece est passee par le logiciel, ou vers le contrat
-    // signe hors du logiciel, que son dossier garde. Sur la carte ouverte, c'est le carre lui-meme qui le dit, a la place
+    // LE LIEN DU DETAIL vers les pieces : la DPAE partie, le contrat parti, ou le contrat signe (recu, ou signe hors du
+    // logiciel : ses pieces disent ce que son dossier garde, ou qu'il a ete note signe sans fichier). Sur la carte ouverte, c'est le carre lui-meme qui le dit, a la place
     // de son nom (Leandre, 29/11/2026 : « Il ne faut pas qu'il y ait de répétition ») : « DPAE partie », « Contrat signé ».
     let liens = [
         d.fait.is_some().then_some("DPAE partie"),

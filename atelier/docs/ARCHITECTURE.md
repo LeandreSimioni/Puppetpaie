@@ -2549,8 +2549,8 @@ Ce que ça impose au moteur :
   `{"jour": …, "quantite": …, "lieu": …, "detail": …}` (`JourDeLigne`, chacun ne s'écrivant que s'il est dit) ; une
   date détaillée est une date, tout ce qui parcourt des jours continue de marcher sans le savoir.
 - **Le détail inscrit au contrat** (Léandre, 29/11/2026) : chaque jour d'une ligne de travail dit, s'il le veut, ce que
-  le contrat en écrit après sa quantité (`detail`, un texte libre : « 18/11/2026 (1 cachet de répétition, 2 services de
-  répétition de 3 heures) », `documents::avenant`). Seul le contrat le lit : le changer demande un avenant, jamais un
+  le contrat en écrit après sa quantité (`detail`, un texte libre : « 18/11/2026 (1 cachet, 2 services de répétition de
+  3 heures) », la quantité dans le mot de son unité, `documents::avenant`). Seul le contrat le lit : le changer demande un avenant, jamais un
   bulletin rectificatif ni une DSN (`LignePaie::sans_le_detail`, que la comparaison des paies prend). Le lieu se dit
   aussi jour par jour, dans ce détail : la ligne n'a plus de colonne « Lieu » (`ligne::Cle::place`, rendue) ; la case du
   lieu de son premier jour, quand il n'en dit pas d'autre, est celle du lieu de la ligne, que chaque jour suivant qui
