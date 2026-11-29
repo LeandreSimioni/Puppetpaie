@@ -424,13 +424,11 @@ pub struct Palier {
 }
 
 forme_notee! {
-    /// La repetition d'une annexe de la 3090 : le cachet de repetition, le taux horaire, le service d'un musicien, le
-    /// service isole.
+    /// La repetition d'une annexe de la 3090, pour tous ses artistes : le cachet de repetition, le taux horaire, le
+    /// service isole, que les minimums releves pour ses metiers reprennent (`RepetitionReprise`).
     pub struct RepetitionDeLAnnexe {
         pub cachet: Option<MontantUnitaire>,
-        pub cachet_libelle: Option<String>,
         pub heure: Option<MontantUnitaire>,
-        pub service_musicien: Option<MontantUnitaire>,
         pub service_isole: Option<MontantUnitaire>,
     }
 }
@@ -888,7 +886,7 @@ pub fn accord<'a>(t: &'a Table, id: &AccordDeSalaires) -> Option<&'a Convention>
 
 crate::cle_opaque! {
     /// UNE CLE DES GRILLES DES MINIMA : ce qui nomme une ligne ou une colonne des grilles de `minima-conventionnels.json`
-    /// (une grille de cachets `theatre.role`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de
+    /// (une grille de cachets `music_hall`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de
     /// la 3090 `cadre_groupe_1`, une jauge, une periode, une categorie d'une grille), et ce qui la designe ailleurs : la
     /// ligne de minima d'un metier et sa classification 3090 (`emplois-base.json`), la grille et le niveau que la prime
     /// d'anciennete lit (`clauses-conventionnelles-base.json`). `decisions-t8.md` Q4 (b) : un type opaque, sans liste
@@ -976,12 +974,11 @@ pub enum Par {
 }
 
 /// Le minimum conventionnel d'une ligne de paie, tel que les avertissements le lisent : le montant, la grille d'ou il
-/// vient, ce qu'il compare. `service_3090` : le service de repetition d'un artiste de la 3090 (sa phrase est a part).
+/// vient, ce qu'il compare.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minimum {
     /// Le prix d'une unite de ce qu'il compare (`par`).
     pub montant: MontantUnitaire,
     pub quoi: String,
     pub par: Par,
-    pub service_3090: bool,
 }

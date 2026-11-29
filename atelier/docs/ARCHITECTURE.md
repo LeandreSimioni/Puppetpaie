@@ -1985,7 +1985,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   ou par son numéro (`8`, `10` : `emplois-base.json`, la nomenclature, un métier rendu, `emplois::annexe_en_nombre`).
   Que portent un métier (`Metier::annexe`), la rubrique, une source citée, les annexes en jeu d'un conseil.
 - **clé de grille des minima** : ce qui nomme une ligne ou une colonne des grilles de `minima-conventionnels.json` (une
-  grille de cachets `theatre.role`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de la 3090,
+  grille de cachets `music_hall`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de la 3090,
   une jauge, une période, une catégorie de grille, le groupe d'une majoration) et ce qui la désigne : la ligne de minima
   d'un métier et sa classification 3090 (`emplois-base.json`), les niveaux et les grilles de la prime d'ancienneté
   (`clauses-conventionnelles-base.json`). Une clé du logiciel, non vide ; celles que le moteur lit sont des constantes
@@ -2000,8 +2000,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   (`clauses::DitParLEngagement`) et la case « Catégorie dans la convention » de la fiche, qui ne porte pas `non_cadre`
   (la case cadre le dit) : sa lecture le refuse, la faute nomme la case.
 - **annexe de la convention 3090** : l'annexe (`1` à `6`) de la convention du spectacle vivant privé dont relève
-  l'entreprise, un choix de sa fiche. Que portent la fiche Entreprise, les annexes des minima, la ligne de minima 3090
-  d'un métier, les clauses d'annexe de l'indemnité de licenciement, la prime d'ancienneté, la prévoyance par annexe.
+  l'entreprise, un choix de sa fiche. Que portent la fiche Entreprise, les annexes des minima, les annexes où la 3090
+  relève un métier, les clauses d'annexe de l'indemnité de licenciement, la prime d'ancienneté, la prévoyance par annexe.
 - **statut** : artiste ou technicien ; écrit `artiste`, `technicien`. Que portent la fiche, les sections `par_statut` du
   barème (d'une catégorie aussi), la section d'un effet de seuil, les `statuts` de la réduction générale, le `statut`
   d'une ligne du bordereau et d'une grille des minima (absent : tous).
@@ -2612,8 +2612,7 @@ datée, vérifiable**.
   rend une phrase : un salaire sous son minimum ne se refuse pas. **Toute inconnue tire vers le bas** :
   jauge minimale, palier du mois pour un barème trimestriel, la plus basse
   des annexes quand la fiche entreprise ne dit pas la sienne
-  (`annexe_convention`). Quand une grille distingue les jauges, le métier
-  pointe la ligne la plus basse et la grille porte les autres pour mémoire.
+  (`annexe_convention`).
   Sauf l'échelon et l'ancienneté, que seule la compagnie connaît : l'échelon
   CCNEAC d'un emploi autre qu'artistique (`echelon_ccneac`, un entier de 1
   à 12, attribué par l'employeur, X.4.1) et l'ancienneté dans le poste
@@ -2652,7 +2651,9 @@ datée, vérifiable**.
   contraint pas : sous le minimum, l'avertissement le dit, rien ne se refuse. **Un seul chemin** : pour un métier
   relevé, l'avertissement de minimum ne lit que ce relevé, le même minimum que l'aide
   (`engagement::minima::minimum_de_la_rubrique`), dans l'annexe de la compagnie ou, sans elle, le plus bas des
-  annexes qui le nomment ; une rubrique que la convention ne prévoit pas pour lui ne s'avertit pas (le SMIC reste). Une
+  annexes qui le nomment ; une rubrique que la convention ne prévoit pas pour lui ne s'avertit pas (le SMIC reste). Dans
+  la 3090, `metiers` est le seul chemin du minimum d'un artiste : un artiste que rien n'y relève n'a que le SMIC
+  (`engagement::minima::sous_le_smic`) ; les techniciens et les administratifs lisent leurs grilles par niveau. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
   `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,

@@ -23,7 +23,7 @@ use socle::echec::R;
 use socle::date::{Jour, Periode};
 
 use crate::contexte::{Contexte, IdSalarie};
-use crate::fiche::{AnnexeConvention, CaseDeFiche, CaseSalarie, CodeEmploiFt, CodePcsEse, FicheSalarie, Idcc, Lue, Statut, StatutCategorielRc, StatutConventionnel};
+use crate::fiche::{CaseDeFiche, CaseSalarie, CodeEmploiFt, CodePcsEse, FicheSalarie, Idcc, Lue, Statut, StatutCategorielRc, StatutConventionnel};
 use crate::minima::CleDeGrille;
 
 /// `emplois-base.json` : le catalogue des metiers, dans l'ordre ou le deroulant les montre, et les noms courts des
@@ -304,13 +304,14 @@ pub struct FicheDuCatalogue {
     pub note: Option<String>,
 }
 
-/// La ligne de minima de chaque convention qui nomme le metier : la 3090 par annexe (annexe -> ligne), les autres en
-/// une ligne.
+/// La ligne de minima de chaque convention qui en donne une au metier (1285, 2642, 3097). La 3090 releve ses metiers
+/// dans sa table (`droit::minima::Convention::metiers`) ; la ligne qu'un metier y avait par annexe se lit encore dans le
+/// fichier d'une compagnie qui a cree un metier en le copiant (`config/metiers-crees.json`), et ne dit rien.
 #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Minima {
-    #[serde(rename = "3090", skip_serializing_if = "Option::is_none")]
-    pub ccn_3090: Option<BTreeMap<AnnexeConvention, CleDeGrille>>,
+    #[serde(rename = "3090", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+    pub ccn_3090: socle::forme::NonLue,
     #[serde(rename = "1285", skip_serializing_if = "Option::is_none")]
     pub ccn_1285: Option<CleDeGrille>,
     #[serde(rename = "2642", skip_serializing_if = "Option::is_none")]

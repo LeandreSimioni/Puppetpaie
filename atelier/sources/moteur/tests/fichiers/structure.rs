@@ -1498,7 +1498,7 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let metiers = emplois["emplois"].as_object().unwrap();
     let niveaux: BTreeSet<&str> = metiers.values().filter_map(|m| m["classification_3090"]["niveau"].as_str()).collect();
     // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
-    let (mut rangements, mut primes, mut lignes_3090) = (0, 0, 0);
+    let (mut rangements, mut primes, mut reprises_3090) = (0, 0, 0);
     for (idcc, c) in clauses["conventions"].as_object().unwrap() {
         if let Some(par) = c["categories"]["par_niveau_3090"].as_object() {
             rangements += 1;
@@ -1527,20 +1527,12 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
         }
     }
     let annexes_3090 = &minima["conventions"]["3090"]["annexes"];
-    for (code, m) in metiers {
-        for (annexe, ligne) in m["minima"]["3090"].as_object().into_iter().flatten() {
-            lignes_3090 += 1;
-            if annexes_3090[annexe.as_str()]["cachets"].get(ligne.as_str().unwrap()).is_none() {
-                fautes.push(format!("emplois {} : la ligne {} n'est pas une grille de cachets de l'annexe {} de la 3090", code, ligne, annexe));
-            }
-        }
-    }
     // La grille de cachets qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`) est une
     // grille de cachets de cette annexe.
     for m in minima["conventions"]["3090"]["metiers"].as_array().into_iter().flatten() {
         let minimums = m["annexes"].as_array().into_iter().flatten().flat_map(|a| a["rubriques"].as_array().into_iter().flatten()).flat_map(|r| r["minima"].as_array().into_iter().flatten());
         for reprise in minimums.map(|x| &x["montant"]).filter(|x| x.get("cachets").is_some()) {
-            lignes_3090 += 1;
+            reprises_3090 += 1;
             let (annexe, ligne) = (reprise["annexe"].as_str().unwrap_or(""), reprise["cachets"].as_str().unwrap_or(""));
             if annexes_3090[annexe]["cachets"].get(ligne).is_none() {
                 fautes.push(format!("minima 3090.metiers {:?} : la ligne {} n'est pas une grille de cachets de l'annexe {}", m["metiers"], ligne, annexe));
@@ -1559,12 +1551,12 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
         }
     }
     assert!(
-        !niveaux.is_empty() && rangements > 0 && primes > 0 && lignes_3090 > 0,
-        "le test ne parcourt rien : niveaux 3090 {}, par_niveau_3090 {}, primes d'anciennete {}, lignes de minima 3090 {}",
+        !niveaux.is_empty() && rangements > 0 && primes > 0 && reprises_3090 > 0,
+        "le test ne parcourt rien : niveaux 3090 {}, par_niveau_3090 {}, primes d'anciennete {}, grilles reprises par un minimum releve de la 3090 {}",
         niveaux.len(),
         rangements,
         primes,
-        lignes_3090
+        reprises_3090
     );
     assert!(fautes.is_empty(), "chaque cle des grilles et des clauses citee existe dans le fichier qu'elle designe :\n{}", fautes.join("\n"));
 }
