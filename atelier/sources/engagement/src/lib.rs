@@ -1162,16 +1162,32 @@ pub(crate) fn engagements(
         // Le metier de ce contrat : six champs declares, que l'engagement
         // ecrit par-dessus, et son libelle lisible (`emploi_affichage`). Le cadre est celui du metier, au niveau que la
         // carte dit, dans la convention du contrat (celle que la DSN declare, `minima::idcc_du_contrat`) ; seule la cle
-        // gardee d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`).
-        let declare = match &carte.metier {
-            Some(code) => {
+        // gardee d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`). Une carte qui dit un niveau sans
+        // metier le dit du metier de la fiche de son salarie (celui que la paie applique) : il se resout de meme, a ce
+        // niveau, quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`).
+        let resolu = |code: &emplois::CodeEmploi, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
+            let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
+            let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
+            let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs)).transpose()?;
+            code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref())).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))
+        };
+        let declare = match (&carte.metier, &carte.niveau, &carte.salarie) {
+            (Some(code), _, _) => {
                 let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
-                let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
-                let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
-                let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs)).transpose()?;
-                Some(code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref())).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?)
+                Some(resolu(code, &salarie)?)
             }
-            None => None,
+            (None, Some(_), Some(cle)) => {
+                let salarie = fiche_du_salarie(ctx, cle)?;
+                let de_la_fiche = match droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft) {
+                    Some(c) => emplois::CodeEmploi::du_code_declare(c)?,
+                    None => None,
+                };
+                match de_la_fiche {
+                    Some(code) if code.metier(&ctx.racine)?.niveau_a_dire() => Some(resolu(&code, &salarie)?),
+                    _ => None,
+                }
+            }
+            (None, _, _) => None,
         };
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;

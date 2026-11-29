@@ -1132,9 +1132,10 @@ impl Changements {
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
     /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
-    /// (`niveau_parmi_les_choix`).
+    /// (`niveau_parmi_les_choix`) : quand il se dit, et quand le metier d'une carte qui en dit un change.
     pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
         let mut essai = b.clone();
+        let metier_avant = b.en_carte().metier;
         let niveau_dit = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
@@ -1150,8 +1151,9 @@ impl Changements {
             let ch = ch.ranger(&|l| crate::ligne::ranger(&ctx.racine, mois, l, &q), &|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
-        if niveau_dit {
-            niveau_parmi_les_choix(ctx, mois, &essai.en_carte(), &qui(&essai))?;
+        let carte = essai.en_carte();
+        if niveau_dit || (carte.niveau.is_some() && carte.metier != metier_avant) {
+            niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, &qui(&essai))?;
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
         *b = essai;
@@ -1161,8 +1163,8 @@ impl Changements {
 
 /// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
 /// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
-/// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme.
-fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, c: &Carte, qui: &str) -> R<()> {
+/// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme, `nature` : celle de la carte.
+fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str) -> R<()> {
     let Some(niveau) = &c.niveau else { return Ok(()) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let metier = match (&c.metier, &salarie) {
@@ -1176,7 +1178,7 @@ fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mo
     let choix = match &metier {
         Some(code) => {
             let spectacle = c.spectacle.as_ref().map(|s| crate::fiche_du_spectacle(ctx, s)).transpose()?;
-            crate::minima::niveaux_a_dire(ctx, code, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
+            crate::minima::niveaux_a_dire(ctx, code, nature, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
         }
         None => Vec::new(),
     };

@@ -2036,7 +2036,7 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     // Le metier de la carte, sinon celui que la paie applique : son niveau est peut-etre a dire. Des niveaux qui ne se
     // lisent pas (le metier, le salarie, le spectacle) ne ferment pas la carte : la case ne s'ouvre pas, et elle le dit.
     let metier = e.metier.clone().or_else(|| prerempli.metier.clone());
-    let niveaux = match niveaux_de_la_carte(ctx, e, mois, metier.as_ref()) {
+    let niveaux = match niveaux_de_la_carte(ctx, e, n, mois, metier.as_ref()) {
         Ok(n) => n,
         Err(m) => {
             ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Niveau), m.phrase));
@@ -2065,12 +2065,12 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
 type ChoixDeLaCarte = BTreeMap<&'static str, Vec<crate::ouverture::Choix>>;
 
 /// Les niveaux que la carte `e` du mois `mois` peut dire pour son metier `metier`, comme l'aide de ses lignes lit la
-/// convention : celle de son salarie et de son spectacle (`engagement::minima::niveaux_a_dire`).
-fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
+/// convention : celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
+fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, n: NatureDeContrat, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
     let Some(code) = metier else { return Ok(Vec::new()) };
     let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-    engagement::minima::niveaux_a_dire(ctx, code, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
+    engagement::minima::niveaux_a_dire(ctx, code, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
 }
 
 /// Les cases ouvertes de la carte `e` de nature `n`, lues des faits que le moteur sait d'elle

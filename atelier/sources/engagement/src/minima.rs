@@ -1344,10 +1344,17 @@ pub fn ce_que_fixe_la_convention(
 /// convention du contrat, comme l'aide la lit (`ce_que_fixe_la_convention` ; `emplois::Metier::niveaux_possibles`),
 /// chacun avec le nom que le texte lui donne, quand le catalogue ne sait pas celui du metier
 /// (`emplois::Metier::niveau_a_dire`) et qu'un calcul paye ou une declaration le lit : la prime d'anciennete de
-/// l'annexe de la compagnie (`clauses::prime_anciennete_possible`), ou le statut DSN, quand ces niveaux n'ont pas tous
-/// la meme categorie dans la convention (`emplois::categories_des_niveaux` : cadre, agent de maitrise, employe). Rien :
-/// aucun ne le lit, la convention ne range pas ses techniciens par niveau, ou le catalogue sait le niveau.
-pub fn niveaux_a_dire(ctx: &Contexte, code: &emplois::CodeEmploi, mois: socle::mois::Mois, contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>) -> R<Vec<(CleDeGrille, String)>> {
+/// l'annexe de la compagnie (`clauses::prime_anciennete_possible`), qui ne se calcule que sur un contrat de nature
+/// `nature` payee au mois (`conges`), ou le statut DSN, quand ces niveaux n'ont pas tous la meme categorie dans la
+/// convention (`emplois::categories_des_niveaux` : cadre, agent de maitrise, employe). Rien : aucun ne le lit, la
+/// convention ne range pas ses techniciens par niveau, ou le catalogue sait le niveau.
+pub fn niveaux_a_dire(
+    ctx: &Contexte,
+    code: &emplois::CodeEmploi,
+    nature: droit::natures::NatureDeContrat,
+    mois: socle::mois::Mois,
+    contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>,
+) -> R<Vec<(CleDeGrille, String)>> {
     let metier = code.metier(&ctx.racine)?;
     if !metier.niveau_a_dire() {
         return Ok(Vec::new());
@@ -1363,7 +1370,7 @@ pub fn niveaux_a_dire(ctx: &Contexte, code: &emplois::CodeEmploi, mois: socle::m
     let tab = table()?;
     let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
     let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
-    let paye = droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(&metier.code_emploi_ft()), Some(metier.statut()))?;
+    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(&metier.code_emploi_ft()), Some(metier.statut()))?;
     let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
         Some(categories) => {
             let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();
