@@ -1136,6 +1136,7 @@ impl Changements {
     pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
         let mut essai = b.clone();
         let metier_avant = b.en_carte().metier;
+        let nature_avant = b.nature();
         let niveau_dit = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
@@ -1151,9 +1152,14 @@ impl Changements {
             let ch = ch.ranger(&|l| crate::ligne::ranger(&ctx.racine, mois, l, &q), &|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
-        let carte = essai.en_carte();
-        if niveau_dit || (carte.niveau.is_some() && carte.metier != metier_avant) {
-            niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, &qui(&essai))?;
+        let mut carte = essai.en_carte();
+        if niveau_dit || (carte.niveau.is_some() && (carte.metier != metier_avant || essai.nature() != nature_avant)) {
+            // Un niveau que le metier ou la nature, changes, n'ouvrent plus n'a plus de case : il s'efface, comme les
+            // faits que le motif n'appelle pas ; un niveau dit a l'instant se refuse.
+            if !niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, &qui(&essai), niveau_dit)? {
+                carte.niveau = None;
+                essai = Brouillon::de_la_carte(&carte, &qui(&essai))?;
+            }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
         *b = essai;
@@ -1164,8 +1170,9 @@ impl Changements {
 /// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
 /// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
 /// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme, `nature` : celle de la carte.
-fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str) -> R<()> {
-    let Some(niveau) = &c.niveau else { return Ok(()) };
+/// `false` : la carte n'ouvre plus la case (aucun choix) et le niveau n'est pas `dit` a l'instant ; il est a effacer.
+fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
+    let Some(niveau) = &c.niveau else { return Ok(true) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let metier = match (&c.metier, &salarie) {
         (Some(m), _) => Some(m.clone()),
@@ -1183,7 +1190,10 @@ fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mo
         None => Vec::new(),
     };
     if choix.iter().any(|(n, _)| n == niveau) {
-        return Ok(());
+        return Ok(true);
+    }
+    if choix.is_empty() && !dit {
+        return Ok(false);
     }
     let case = guillemets(&[libelle(Champ::Niveau)]);
     if choix.is_empty() {
