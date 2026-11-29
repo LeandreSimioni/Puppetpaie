@@ -6,7 +6,7 @@
 //! que demandent la grille administrative de la 3090 et les conditions `anciennete` des grilles) : sans la case de la
 //! fiche, l'avertissement de la ligne la nomme et la demande ; le minimum, une aide, ne ferme jamais le mois.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use droit::clauses::IDCC_CCNEAC;
 use droit::fiche::AnnexeConvention;
@@ -1380,6 +1380,24 @@ impl CeQueFixeAuMetier {
     /// La convention de la compagnie, dans la table livree.
     pub fn convention(&self) -> R<&Convention> {
         self.table.convention(&self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))
+    }
+
+    /// LES POURCENTAGES QU'UNE LIGNE NEUVE PREND, rubrique par rubrique : celui que chaque annexe de l'aide
+    /// (`MetierDansLaConvention::annexes_de` l'annexe de la compagnie, toutes quand elle ne la dit pas) fixe seul a la
+    /// rubrique (`droit::minima::RubriqueDeLAnnexe::pourcentage`), quand toutes disent le meme. Une annexe de l'aide qui
+    /// n'en fixe pas, ou qui ne prevoit pas la rubrique, n'en dit aucun : rien ne se propose alors, et l'aide dit chaque
+    /// annexe (route `convention-du-metier`).
+    pub fn pourcentages_proposes(&self) -> BTreeMap<CodeDeRubrique, socle::grandeurs::Taux> {
+        let mut out = BTreeMap::new();
+        for code in self.releve.rubriques_de(self.annexe) {
+            let dits: Vec<Option<socle::grandeurs::Taux>> = self.releve.annexes_de(self.annexe).map(|a| a.rubrique(&code).and_then(|r| r.pourcentage.as_ref()).map(|p| p.taux)).collect();
+            if let Some(Some(premier)) = dits.first().copied() {
+                if dits.iter().all(|t| *t == Some(premier)) {
+                    out.insert(code, premier);
+                }
+            }
+        }
+        out
     }
 }
 

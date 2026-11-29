@@ -2031,36 +2031,25 @@ pub(crate) struct LignePreremplie {
     taux_majoration: Option<socle::grandeurs::Taux>,
 }
 
-/// CE QU'UNE LIGNE NEUVE PREND SUR LA CARTE D'UN METIER `code` (de niveau `niveau`, au mois `mois`) : en plus de ce que
-/// le mois pre-remplit (`lignes`), le pourcentage que la convention fixe, seul, a une rubrique pour ce metier
-/// (`droit::minima::RubriqueDeLAnnexe::pourcentage`), dans l'annexe de la compagnie, ou, quand elle ne la dit pas, dans
-/// toutes celles qui le nomment, quand elles disent toutes le meme (la majoration des heures de nuit d'un technicien des
-/// annexes 2 et 4 de la CCN 3090 : 15 %). Il remplit la case d'une ligne neuve, qui se change. Une carte sans metier, ou
-/// un metier pour qui elle n'en fixe pas un seul : rien de plus.
-fn avec_les_pourcentages(ctx: &Contexte, lignes: &LignesPreremplies, code: Option<&droit::emplois::CodeEmploi>, niveau: Option<&droit::minima::CleDeGrille>, mois: Mois) -> R<LignesPreremplies> {
+/// CE QU'UNE LIGNE NEUVE PREND SUR LA CARTE `e` D'UN METIER `code` (au mois `mois`) : en plus de ce que le mois
+/// pre-remplit (`lignes`), le pourcentage que la convention du contrat fixe seul a une rubrique pour ce metier, dans
+/// chaque annexe que son aide lit (`engagement::minima::CeQueFixeAuMetier::pourcentages_proposes`), lue comme l'aide la
+/// lit (`crate::convention_du_metier::de_la_carte` : son salarie et son spectacle). Il remplit la case d'une ligne neuve,
+/// qui se change. Une carte sans metier, ou un metier pour qui elle n'en fixe pas un seul : rien de plus.
+fn avec_les_pourcentages(ctx: &Contexte, lignes: &LignesPreremplies, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois) -> R<LignesPreremplies> {
     let Some(code) = code else { return Ok(lignes.clone()) };
-    let Some(f) = engagement::minima::ce_que_fixe_la_convention(ctx, code, niveau, mois, None)? else { return Ok(lignes.clone()) };
-    // Sous chaque rubrique, le pourcentage de chaque annexe ; `None` dans la liste : une annexe qui n'en fixe pas un seul.
-    let mut dits: BTreeMap<droit::catalogue::CodeDeRubrique, Vec<Option<socle::grandeurs::Taux>>> = BTreeMap::new();
-    for a in f.releve.annexes_de(f.annexe) {
-        for r in &a.rubriques {
-            dits.entry(r.rubrique.clone()).or_default().push(r.pourcentage.as_ref().map(|p| p.taux));
-        }
-    }
+    let Some(f) = crate::convention_du_metier::de_la_carte(ctx, code, e.niveau.as_ref(), mois, e.salarie.as_ref(), e.spectacle.as_ref())? else { return Ok(lignes.clone()) };
     let mut out = lignes.clone();
-    for (rubrique, taux) in dits {
-        let Some(Some(premier)) = taux.first().copied() else { continue };
-        if taux.iter().all(|t| *t == Some(premier)) {
-            out.entry(rubrique).or_default().taux_majoration = Some(premier);
-        }
+    for (rubrique, taux) in f.pourcentages_proposes() {
+        out.entry(rubrique).or_default().taux_majoration = Some(taux);
     }
     Ok(out)
 }
 
 /// `avec_les_pourcentages`, qui ne ferme rien : ce qui ne se lit pas va a `fautes` (`ou_vide`), et la ligne neuve prend
 /// ce que le mois pre-remplit.
-fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, code: Option<&droit::emplois::CodeEmploi>, niveau: Option<&droit::minima::CleDeGrille>, mois: Mois, fautes: &mut Vec<String>) -> LignesPreremplies {
-    match avec_les_pourcentages(ctx, &lignes, code, niveau, mois) {
+fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois, fautes: &mut Vec<String>) -> LignesPreremplies {
+    match avec_les_pourcentages(ctx, &lignes, e, code, mois) {
         Ok(l) => l,
         Err(e) => {
             fautes.push(e.phrase);
@@ -2670,7 +2659,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
     };
     let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
-    let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, metier.as_ref(), brut.niveau.as_ref(), data.mois, f), ..prerempli };
+    let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
     metier_du_dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit);
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit };
     let carte = carte_rendue(ctx, brut, data.mois, sait);
@@ -3074,7 +3063,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
                 };
                 let du_mois = lignes_ou_vide(lignes, f);
                 let metier = e.metier.clone().or(prerempli.metier.clone());
-                let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, metier.as_ref(), e.niveau.as_ref(), mois, f), ..prerempli };
+                let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
                 metier_du_dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit);
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit };
                 let carte = carte_rendue(ctx, e, mois, sait);

@@ -263,6 +263,24 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     Ok(AideDeLAnnexe { tete, minimum: le_plus_bas, dit, smic_du, voir_plus: Some("voir plus"), detail })
 }
 
+/// CE QUE FIXE LA CONVENTION DU CONTRAT D'UNE CARTE pour le metier `code` (de niveau `niveau`, au mois `mois`) : celle
+/// que lient son salarie `salarie` et son spectacle `spectacle` (`ce_que_fixe_la_convention`) ; sans salarie, celle de
+/// la compagnie. La seule lecture de l'aide de la convention (route `convention-du-metier`) et du pourcentage qu'une
+/// ligne neuve prend (`crate::mois::avec_les_pourcentages`).
+pub(crate) fn de_la_carte(
+    ctx: &Contexte,
+    code: &CodeEmploi,
+    niveau: Option<&droit::minima::CleDeGrille>,
+    mois: Mois,
+    salarie: Option<&droit::contexte::IdSalarie>,
+    spectacle: Option<&droit::contexte::IdSpectacle>,
+) -> R<Option<CeQueFixeAuMetier>> {
+    let salarie = salarie.map(|s| ctx.fiche_de(s)).transpose()?;
+    let spectacle = spectacle.map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
+    let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
+    ce_que_fixe_la_convention(ctx, code, niveau, mois, contrat)
+}
+
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
 /// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Entreprise et la convention que l'avertissement lit : celle
 /// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, toutes ses cartes
@@ -279,13 +297,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         None => Ok(e.phrase),
         Some(_) => Err(e),
     };
-    let lu = (|| {
-        let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-        let spectacle = c.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-        let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
-        ce_que_fixe_la_convention(ctx, &code, c.niveau.as_ref(), c.mois, contrat)
-    })();
-    let f = match lu {
+    let f = match de_la_carte(ctx, &code, c.niveau.as_ref(), c.mois, c.salarie.as_ref(), c.spectacle.as_ref()) {
         Ok(Some(f)) => f,
         Ok(None) => return Ok(rien()),
         Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
@@ -306,30 +318,39 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     for code in f.releve.rubriques_de(None) {
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
+        // Une rubrique qu'une annexe regle sans minimum ni tarif (une majoration) : une annexe qui nomme le metier sans
+        // la prevoir ne la prevoit pas, et l'aide le dit, annexe par annexe ; aucun texte releve ne la fixe a ce metier
+        // la (`droit::minima::Convention::releve_du_metier` y porte aussi ce que les clauses generales fixent a tout son
+        // personnel).
+        let regle_ailleurs = f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique));
+        let ne_prevoit_pas = |annexe: AnnexeConvention, nom: &str| -> R<AideDeLAnnexe> {
+            Ok(AideDeLAnnexe {
+                tete: titre_de(annexe)?,
+                minimum: None,
+                dit: format!("L'annexe ne prévoit pas de « {} » pour ce métier.", nom),
+                smic_du: None,
+                voir_plus: None,
+                detail: Vec::new(),
+            })
+        };
         for a in &f.releve.annexes {
-            let Some(r) = a.rubrique(&code) else { continue };
-            let aide = aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour, smic)?;
+            let aide = match (a.rubrique(&code), regle_ailleurs) {
+                (Some(r), _) => aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour, smic)?,
+                (None, Some(r)) => ne_prevoit_pas(a.annexe, &r.nom)?,
+                (None, None) => continue,
+            };
             if f.annexe.is_none_or(|x| x == a.annexe) {
                 annexes.push(aide);
             } else {
                 autres.push(aide);
             }
         }
-        // L'annexe de la compagnie ne prevoit pas cette rubrique pour ce metier : la convention ne lui fixe pas de
-        // minimum ; une rubrique que les autres annexes reglent sans minimum ni tarif (une majoration), elle ne la prevoit
-        // pas, et l'aide le dit.
-        let regle_ailleurs = f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique));
+        // L'annexe de la compagnie ne nomme pas ce metier : la convention ne lui fixe pas de minimum, ni la rubrique
+        // qu'une autre annexe regle sans minimum.
         if let (Some(x), true) = (f.annexe, annexes.is_empty()) {
-            annexes.push(AideDeLAnnexe {
-                tete: titre_de(x)?,
-                minimum: None,
-                dit: match regle_ailleurs {
-                    Some(r) => format!("L'annexe ne prévoit pas de « {} » pour ce métier.", r.nom),
-                    None => SANS_MINIMUM.to_string(),
-                },
-                smic_du: None,
-                voir_plus: None,
-                detail: Vec::new(),
+            annexes.push(match regle_ailleurs {
+                Some(r) => ne_prevoit_pas(x, &r.nom)?,
+                None => AideDeLAnnexe { tete: titre_de(x)?, minimum: None, dit: SANS_MINIMUM.to_string(), smic_du: None, voir_plus: None, detail: Vec::new() },
             });
         }
         let autres = (!autres.is_empty()).then(|| AutresAnnexes {

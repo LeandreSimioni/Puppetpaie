@@ -2791,6 +2791,16 @@
   "annexes": {
    "1": {
     "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles dramatiques, lyriques, chorégraphiques et de musique classique",
+    "a_tout_un_personnel": [
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "majoration_nuit",
+      "nom": "Majoration heures de nuit",
+      "regles": [
+       {"dit": "Annexe 1, art. 3.5 : après le dernier service de représentation en soirée, quand le travail dépasse l'heure du plan de travail, ou à partir de minuit en période de montage et de démontage, la première heure est payée au tarif horaire doublé ; ce n'est pas un pourcentage des heures de nuit.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157569", "citation": "si le travail se poursuit au-delà de l'heure prévue au plan de travail, ou à partir de minuit en période de montage et de démontage, la première heure est rémunérée au tarif horaire doublé"}}
+      ]
+     }
+    ],
     "montants": {
      "indemnite_restauration": {
       "libelle": "Indemnité de restauration des personnels techniques, par repas (avenant du 21/07/2025, KALIARTI000053721752)",
