@@ -300,6 +300,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     let minima_releves = r["minima"].as_array().unwrap();
                     for x in minima_releves {
                         vus += 1;
+                        // Un minimum que le texte nomme sans montant qui se lise : son passage, avec son article, le
+                        // montre (`droit::minima::MinimumDeLAnnexe::montant`).
+                        if x["montant"].is_null() {
+                            if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article.is_some())) {
+                                fautes.push(format!("{} : un minimum sans montant n'a pas de passage avec son article", ou));
+                            }
+                            continue;
+                        }
                         // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, ou le palier de la grille de
                         // cachets qu'il reprend, qui finit ou il finit.
                         let valeur = match &x["montant"] {

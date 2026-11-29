@@ -163,6 +163,9 @@ fn lire(idcc: &Idcc, source: &Fondement) -> R<LireDansLaConvention> {
 /// plancher des cachets de la convention : `engagement::minima::avertissements`).
 const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
 
+/// CE QUE DIT L'AIDE D'UN MINIMUM QUE LE TEXTE NOMME SANS MONTANT QUI SE LISE (`droit::minima::MinimumDeLAnnexe::montant`).
+const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
+
 /// L'aide de la rubrique `r` dans l'annexe `a`, pour ce que le salarie compte dans le mois (`compte` ; sans compte, le
 /// plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
 /// `engagement::minima::minimum_de_la_rubrique`).
@@ -181,19 +184,27 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
         (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => (titre, SANS_MINIMUM.to_string()),
         (None, None) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
         // Des minimums, dont aucun ne vaut pour les representations du salarie dans le mois : sans compte, chacun
-        // peut valoir, et le plus bas est la.
-        (None, None) => {
-            let n = compte.map(|x| x.representations);
-            let dit = match n {
-                Some(n) => format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, representations_dites(n)),
-                None => format!("{} : l'annexe ne fixe pas de minimum", r.nom),
-            };
-            (titre, dit)
-        }
+        // peut valoir, et le plus bas est la. Ou l'un de ceux qui peuvent valoir n'a pas de montant dans le texte : le
+        // plus bas ne se sait pas, l'aide n'en annonce aucun (`RubriqueDeLAnnexe::minimum_pour`).
+        (None, None) => match r.sans_montant_qui_peut_valoir(compte) {
+            Some(m) => (titre, format!("{} : {} : {}", r.nom, m.dit(), SANS_MONTANT)),
+            None => {
+                let n = compte.map(|x| x.representations);
+                let dit = match n {
+                    Some(n) => format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, representations_dites(n)),
+                    None => format!("{} : l'annexe ne fixe pas de minimum", r.nom),
+                };
+                (titre, dit)
+            }
+        },
     };
     let mut detail = Vec::new();
     for m in &r.minima {
-        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), euros(convention.montant_du(m)?)), lire: lire(idcc, &m.source)? });
+        let montant = match convention.montant_du(m)? {
+            Some(x) => euros(x),
+            None => SANS_MONTANT.to_string(),
+        };
+        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), montant), lire: lire(idcc, &m.source)? });
     }
     // Le tarif d'une rubrique sans minimums : au passage de sa premiere regle, celui qui le fixe.
     if let (true, Some((montant, quoi)), Some(g)) = (r.minima.is_empty(), &minimum, r.regles.first()) {

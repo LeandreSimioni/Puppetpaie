@@ -126,14 +126,16 @@ pub struct RubriqueDeLAnnexe {
 }
 
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
-/// il vaut (`palier` ; aucun : il vaut toujours), et son montant (`Convention::montant_du`). Il s'ecrit a plat
+/// il vaut (`palier` ; aucun : il vaut toujours), et son montant (`Convention::montant_du`). Sans montant : le cas que
+/// le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abime), que le passage cite ; il peut
+/// valoir comme un autre, et le plus bas ne se sait plus (`RubriqueDeLAnnexe::minimum_pour`). Il s'ecrit a plat
 /// (`MinimumEcrit`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "MinimumEcrit")]
 pub struct MinimumDeLAnnexe {
     pub quoi: String,
     pub palier: Option<PalierDuMinimum>,
-    pub montant: MontantDuMinimum,
+    pub montant: Option<MontantDuMinimum>,
     pub source: crate::source::Fondement,
 }
 
@@ -142,7 +144,7 @@ impl MinimumDeLAnnexe {
     /// n'en reprend qu'une part (`CachetRepris::part`), lue de sa seule place.
     pub fn dit(&self) -> String {
         match &self.montant {
-            MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(p), .. }) => format!("{}, {} du cachet", self.quoi, socle::texte::pourcent(*p)),
+            Some(MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(p), .. })) => format!("{}, {} du cachet", self.quoi, socle::texte::pourcent(*p)),
             _ => self.quoi.clone(),
         }
     }
@@ -166,7 +168,7 @@ struct MinimumEcrit {
     compte: Option<CeQueComptentLesPaliers>,
     de: Option<Cachets>,
     jusqu_a: Option<Cachets>,
-    montant: MontantDuMinimum,
+    montant: Option<MontantDuMinimum>,
     source: crate::source::Fondement,
 }
 
@@ -312,20 +314,22 @@ impl Convention {
     /// qui finit ou il finit, ou la part de ce palier qu'il dit ; ou celui de la repetition de l'annexe qu'il reprend,
     /// moins son abattement ; une part ou un abattement, au centime vers zero comme tout minimum ramene a une unite
     /// (aucun texte ne dit cet arrondi). Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
-    pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<MontantUnitaire> {
+    /// Rien : le texte ne lui donne pas de montant qui se lise (`MinimumDeLAnnexe::montant`).
+    pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<Option<MontantUnitaire>> {
         let r = match &m.montant {
-            MontantDuMinimum::Ecrit(montant) => return Ok(*montant),
-            MontantDuMinimum::DeLaGrille(g) => {
+            None => return Ok(None),
+            Some(MontantDuMinimum::Ecrit(montant)) => return Ok(Some(*montant)),
+            Some(MontantDuMinimum::DeLaGrille(g)) => {
                 let grille = self.annexes.as_ref().and_then(|a| a.get(&g.annexe)).and_then(|a| a.cachets.as_ref()).and_then(|c| c.get(&g.cachets));
                 let jusqu_a = m.palier.and_then(|p| p.jusqu_a);
                 let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == jusqu_a));
                 let montant = palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, jusqu_a)))?;
-                return Ok(match g.part {
+                return Ok(Some(match g.part {
                     Some(part) => montant.fois_taux(part).au_centime_vers_zero(),
                     None => montant,
-                });
+                }));
             }
-            MontantDuMinimum::DeLaRepetition(r) => r,
+            Some(MontantDuMinimum::DeLaRepetition(r)) => r,
         };
         let repetition = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.repetition.as_ref());
         let montant = repetition.and_then(|x| match r.repetition {
@@ -334,10 +338,10 @@ impl Convention {
             MontantDeLaRepetition::Heure => x.heure,
         });
         let montant = montant.ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.repetition.{}", r.annexe, r.repetition)))?;
-        Ok(match r.abattement {
+        Ok(Some(match r.abattement {
             Some(a) => montant.fois_taux(socle::grandeurs::Taux::CENT_POUR_CENT - a).au_centime_vers_zero(),
             None => montant,
-        })
+        }))
     }
 }
 
@@ -392,16 +396,24 @@ impl RubriqueDeLAnnexe {
     /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte` ;
     /// `minima_qui_peuvent_valoir`) (toute inconnue tire vers le bas : la salle, la formation, la duree de l'engagement,
     /// ce que les paliers comptent sans que le logiciel le compte), et son montant dans la convention `c`
-    /// (`Convention::montant_du`), ou rien quand aucun ne vaut.
+    /// (`Convention::montant_du`), ou rien quand aucun ne vaut, ou quand l'un de ceux qui peuvent valoir n'a pas de
+    /// montant dans le texte (`sans_montant_qui_peut_valoir`) : le plus bas ne se sait pas, et rien ne s'annonce ni ne
+    /// se compare plus haut que lui.
     pub fn minimum_pour(&self, compte: Option<&CompteDuMois>, c: &Convention) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire)>> {
         let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire)> = None;
         for m in self.minima_qui_peuvent_valoir(compte) {
-            let montant = c.montant_du(m)?;
+            let Some(montant) = c.montant_du(m)? else { return Ok(None) };
             if le_plus_bas.is_none_or(|(_, x)| montant < x) {
                 le_plus_bas = Some((m, montant));
             }
         }
         Ok(le_plus_bas)
+    }
+
+    /// Le premier des minimums qui peuvent valoir pour ce que le salarie compte dans le mois (`compte`) et que le texte
+    /// nomme sans montant qui se lise (`MinimumDeLAnnexe::montant`), ou rien.
+    pub fn sans_montant_qui_peut_valoir(&self, compte: Option<&CompteDuMois>) -> Option<&MinimumDeLAnnexe> {
+        self.minima_qui_peuvent_valoir(compte).find(|m| m.montant.is_none())
     }
 }
 
@@ -898,7 +910,8 @@ pub fn table() -> R<Arc<Table>> {
     forme_en_cache(&CACHE, &BASE, ILLISIBLE, |t: Table| {
         for (idcc, c) in &t.conventions {
             heures_dans_leur_unite(c, &format!("conventions.{}", idcc))?;
-            // Chaque montant qu'un minimum releve, ou une grille par niveau, reprend est dans la table.
+            // Chaque montant qu'un minimum releve, ou une grille par niveau, reprend est dans la table (un minimum sans
+            // montant n'en reprend aucun).
             let par_niveau = c.clauses_communes.iter().map(|x| &x.techniciens).chain(c.annexes.iter().flat_map(|a| a.values()).filter_map(|a| a.techniciens.as_ref()));
             let niveaux = par_niveau.flat_map(|g| g.niveaux()).flat_map(|n| &n.rubriques);
             for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).chain(niveaux).flat_map(|r| &r.minima) {

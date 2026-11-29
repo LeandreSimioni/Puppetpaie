@@ -1188,12 +1188,14 @@ fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<Annex
     t.convention(idcc).and_then(|c| c.prime_anciennete.as_ref()).filter(|sec| annexe == Some(sec.annexe))
 }
 
-/// La classification 3090 d'un metier que la prime vise : sa grille technique. Le titre III de l'annexe I vaut pour le
-/// « personnel technique (y compris régisseurs, habilleuses et couturières) » (art. 3.1,
-/// `atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt`) : ni les
-/// administratifs, ni les artistes.
-fn grille_technique(m: &emplois::Metier) -> Option<&emplois::Classification3090> {
-    m.classification_3090().filter(|c| c.grille == crate::minima::TECHNIQUE)
+/// LE METIER EST-IL DU PERSONNEL QUE LA PRIME VISE ? Le titre III de l'annexe I vaut pour le « personnel technique (y
+/// compris régisseurs, habilleuses et couturières) » (art. 3.1,
+/// `atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt`) : ni les administratifs,
+/// ni les artistes. Son niveau de la grille de fonctions technique (`Metier::niveau_technique`) le dit ; un metier qui
+/// n'est pas artiste et qu'aucune grille de la 3090 ne classe (`classification_3090`) n'est pas ecarte : la prime ne sait
+/// pas son niveau, et le dit (`prime_anciennete`).
+fn vise_par_la_prime(m: &emplois::Metier) -> bool {
+    m.statut() != Statut::Artiste && (m.niveau_technique().is_some() || m.classification_3090().is_none())
 }
 
 /// La prime d'anciennete peut-elle viser un engagement de la compagnie (convention `idcc`, annexe `annexe`) dont la carte
@@ -1206,7 +1208,7 @@ pub fn prime_anciennete_possible(idcc: Option<&Idcc>, annexe: Option<AnnexeConve
         return Ok(false);
     }
     Ok(match metier.map(emplois::metier).transpose()?.flatten() {
-        Some(m) => grille_technique(&m).is_some(),
+        Some(m) => vise_par_la_prime(&m),
         None => metier.is_none(),
     })
 }
@@ -1227,7 +1229,9 @@ pub fn prime_anciennete(
     let m = e.metier_lu(fiche)?;
     let Some(m) = m.as_ref() else { return Ok(None) };
     let code = &m.code;
-    let Some(c3090) = grille_technique(m) else { return Ok(None) };
+    if !vise_par_la_prime(m) {
+        return Ok(None);
+    }
     // Artiste : l'engagement le dit, sinon la fiche, sinon son metier, qui est ici d'une grille technique (`m.statut()`).
     // Le metier n'est pas une valeur par defaut : c'est ce que l'engagement dit de plus precis quand ni lui ni la fiche
     // ne nomment le statut.
@@ -1263,7 +1267,17 @@ pub fn prime_anciennete(
             premiere
         )))));
     };
-    let Some(niveau) = sec.niveaux.get(&c3090.niveau) else {
+    // Le salaire conventionnel est celui du niveau du metier : sans niveau, la prime ne se calcule pas, et le dit.
+    let Some(niveau_du_metier) = m.niveau_technique() else {
+        return Ok(Some(prime(
+            None,
+            Some(format!(
+                "le métier {} n'a pas de niveau dans la grille de fonctions de la convention (aucun texte ne le classe), et le salaire conventionnel en dépend",
+                code
+            )),
+        )));
+    };
+    let Some(niveau) = sec.niveaux.get(niveau_du_metier) else {
         return Ok(Some(prime(None, Some(format!("le niveau 3090 du metier {} n'est pas connu", code)))));
     };
     let base = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {

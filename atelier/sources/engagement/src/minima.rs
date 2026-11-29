@@ -4,7 +4,7 @@
 //! Chaque minimum prend, quand la paie ne dit pas tout, l'hypothese la plus basse : un avertissement qui crie a tort ne
 //! se lit plus. Sauf l'echelon et l'anciennete, que seule la compagnie connait (l'echelon de la CCNEAC, l'anciennete
 //! que demandent la grille administrative de la 3090 et les conditions `anciennete` des grilles) : sans la case de la
-//! fiche, le calcul refuse en la nommant.
+//! fiche, l'avertissement de la ligne la nomme et la demande ; le minimum, une aide, ne ferme jamais le mois.
 
 use std::collections::BTreeSet;
 
@@ -205,35 +205,49 @@ impl<'a> Cx<'a> {
     /// annexes qui nomment le metier quand elle ne dit pas la sienne, pour les representations du salarie dans le mois.
     /// Une rubrique que la convention ne prevoit pas pour lui, ou aucun minimum pour ces representations : rien.
     /// Le tarif d'une rubrique sans minimums (le repas, la nuitee) se lit au jour `jour` ; sans jour, il ne se compare
-    /// pas. `quoi` cite le texte qui fixe le minimum (`RubriqueDeLAnnexe::texte`).
-    fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Option<Minimum>> {
+    /// pas. `quoi` cite le texte qui fixe le minimum (`RubriqueDeLAnnexe::texte`). `Ok(Err)` : ce que la compagnie a
+    /// pose empeche de lire le tarif (`minimum_de_la_rubrique`) ; l'avertissement de la ligne le dit.
+    fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Result<Option<Minimum>, Echec>> {
         // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
         // d'unite a comparer.
-        // Un salaire mensuel qui compte ses heures se compare, ramene a l'heure, au minimum horaire de l'annexe : un
-        // temps partiel paie moins que le mensuel d'un temps plein, pas moins que l'heure.
-        let (par, code, du_mensuel) = match l.paiement.quantite() {
-            Some(QuantiteDeLigne::Cachets(_)) => (Par::Cachet, &l.code, ""),
-            Some(QuantiteDeLigne::Services(_)) => (Par::Service, &l.code, ""),
-            Some(QuantiteDeLigne::Heures(_)) => (Par::Heure, &l.code, ""),
-            Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)) => (Par::Unite, &l.code, ""),
-            Some(QuantiteDeLigne::PartDuMois(_)) if mensuel(&l.code) && !l.heures_annexes.est_nul() => (Par::Heure, &HEURE, " (le mensuel ramené à l'heure)"),
-            Some(QuantiteDeLigne::PartDuMois(_)) | None => return Ok(None),
+        // Un salaire paye a une unite de temps (la journee, la semaine, le mois : l'unite de sa rubrique) dont les heures se
+        // saisissent, et qui en compte, se compare, ramene a l'heure, au minimum horaire de l'annexe : un temps partiel
+        // paie moins que le mensuel d'un temps plein, pas moins que l'heure ; une journee de 4 heures, pas moins que
+        // 4 heures.
+        let r = rubrique(&self.ctx.racine, &l.code, &self.ctx.lue_au)?;
+        let heures_saisies = r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
+        let ramenee = match r.unite {
+            _ if !heures_saisies || l.heures_annexes.est_nul() => None,
+            Unite::Jour => Some(" (la journée ramenée à l'heure)"),
+            Unite::Semaine => Some(" (la semaine ramenée à l'heure)"),
+            Unite::Mois => Some(" (le mensuel ramené à l'heure)"),
+            Unite::Cachet | Unite::Heure | Unite::Service | Unite::Forfait | Unite::Pourcentage => None,
+        };
+        let (par, code, dit_ramenee) = match (l.paiement.quantite(), ramenee) {
+            (Some(QuantiteDeLigne::Cachets(_)), _) => (Par::Cachet, &l.code, ""),
+            (Some(QuantiteDeLigne::Services(_)), _) => (Par::Service, &l.code, ""),
+            (Some(QuantiteDeLigne::Heures(_)), _) => (Par::Heure, &l.code, ""),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Par::Heure, &HEURE, dit),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)), None) => (Par::Unite, &l.code, ""),
+            (Some(QuantiteDeLigne::PartDuMois(_)), None) | (None, _) => return Ok(Ok(None)),
         };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
         for a in releve.annexes_de(self.annexe) {
             let Some(r) = a.rubrique(code) else { continue };
-            if let Some((montant, quoi)) = minimum_de_la_rubrique(self.ctx, c, r, Some(&self.compte), jour)?? {
-                trouves.push((a.annexe, r, montant, quoi));
+            match minimum_de_la_rubrique(self.ctx, c, r, Some(&self.compte), jour)? {
+                Ok(Some((montant, quoi))) => trouves.push((a.annexe, r, montant, quoi)),
+                Ok(None) => {}
+                Err(e) => return Ok(Err(e)),
             }
         }
-        let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else { return Ok(None) };
-        Ok(Some(Minimum {
+        let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else { return Ok(Ok(None)) };
+        Ok(Ok(Some(Minimum {
             montant,
             // Le minimum est celui que la convention fixe : la convention, son annexe et le texte qui le fixe d'abord.
-            quoi: format!("CCN {}, annexe {} ({}), {} : {}{}", self.idcc, annexe, rubrique.texte, rubrique.nom, quoi, du_mensuel),
+            quoi: format!("CCN {}, annexe {} ({}), {} : {}{}", self.idcc, annexe, rubrique.texte, rubrique.nom, quoi, dit_ramenee),
             par,
-        }))
+        })))
     }
 
     /// Le texte d'ou vient la grille lue, et, pour un accord qui suit la grille de la convention, depuis quand il lie la
@@ -273,7 +287,8 @@ impl<'a> Cx<'a> {
     /// L'echelon de la CCNEAC, celui de la fiche (1 a 12) : « Lors de son embauche (ou lorsqu'il est promu dans un nouvel
     /// emploi au sein de l'entreprise) chaque salarié bénéficie d'un échelon qui lui est attribué par l'employeur »
     /// (art. X.4.1, `atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`). Seule la compagnie le
-    /// connait : sans lui, le calcul refuse en nommant la case (son type le borne a 1..12, `droit::fiche::EchelonCcneac`).
+    /// connait : sans lui, le minimum refuse en nommant la case (son type le borne a 1..12,
+    /// `droit::fiche::EchelonCcneac`), et l'avertissement de la ligne la demande (`minimum_dans`).
     fn echelon_ccneac(&self) -> R<(droit::fiche::EchelonCcneac, String)> {
         let Some(e) = self.fiche.metier.ouvrir(&self.par_la_grille).echelon_ccneac.dite() else {
             return Err(socle::echec::cle(
@@ -282,7 +297,8 @@ impl<'a> Cx<'a> {
                     crate::qui_de(self.fiche)?
                 ),
                 "echelon_ccneac",
-            ));
+            )
+            .reclasser(socle::echec::Classe::CaseExigee));
         };
         Ok((*e, format!("échelon {} de la fiche", e)))
     }
@@ -509,7 +525,8 @@ impl<'a> Cx<'a> {
             }
         }
         // L'anciennete, en dernier : elle ne se demande que si tout le reste vise la ligne. Seule la compagnie sait depuis
-        // quand ; sans la case, le calcul refuse en la nommant.
+        // quand ; sans la case, le minimum refuse en la nommant, et l'avertissement de la ligne la demande
+        // (`minimum_dans`).
         if let Some(a) = c.anciennete {
             let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
                 return Err(socle::echec::cle(
@@ -519,7 +536,8 @@ impl<'a> Cx<'a> {
                         a.ans.ans_revolus_dits()
                     ),
                     a.champ.cle().nom(),
-                ));
+                )
+                .reclasser(socle::echec::Classe::CaseExigee));
             };
             if socle::date::Anciennete::revolue(&depuis, &jour_de_paie(self.paie)?) < a.ans {
                 return Ok(false);
@@ -719,7 +737,7 @@ impl<'a> Cx<'a> {
     /// du 21/07/2025, clauses communes, KALIARTI000053721751,
     /// `atelier/reference/sources/kali-3090-avenant-2025-administratifs-anciennete-20260929.md`). « Plus de » : les ans
     /// revolus a la veille du dernier jour paye. Seule la compagnie sait depuis quand (`poste_depuis`) : sans elle, le
-    /// calcul refuse en nommant la case.
+    /// minimum refuse en nommant la case, et l'avertissement de la ligne la demande (`minimum_dans`).
     fn echelon_3090(&self) -> R<(usize, String)> {
         let Some(depuis) = self.fiche.metier.ouvrir(&self.par_la_grille).poste_depuis.dite() else {
             return Err(socle::echec::cle(
@@ -728,7 +746,8 @@ impl<'a> Cx<'a> {
                     crate::qui_de(self.fiche)?
                 ),
                 "poste_depuis",
-            ));
+            )
+            .reclasser(socle::echec::Classe::CaseExigee));
         };
         let veille = jour_de_paie(self.paie)?.avant(Duree::jours(1))?;
         // Un echelon de plus par periode entiere de cinq ans revolus, au plus le cinquieme ; aucun avant la premiere.
@@ -917,8 +936,11 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     f(&cx)
 }
 
-/// Le minimum d'une ligne de remuneration (`saisie` : la ligne telle que saisie, pour ses dates), ou rien.
-fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Option<Minimum>> {
+/// Le minimum d'une ligne de remuneration (`saisie` : la ligne telle que saisie, pour ses dates), ou rien. `Ok(Err)` :
+/// il lui manque ce que seule la compagnie dit (une case de la fiche que le minimum demande, `Echec::manque_une_case` ;
+/// ce qu'elle a pose et qui empeche de lire un tarif) : la ligne le dit, le reste du mois se calcule (« Le logiciel est
+/// doux ») ; une panne remonte.
+fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
     // Un metier que la convention releve ne se compare qu'a ce qu'elle releve, comme son aide le dit.
     if let Some(releve) = &cx.releve {
         // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
@@ -926,7 +948,12 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
         let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));
         return cx.minimum_releve(releve, l, jour.as_ref());
     }
-    let Some(p) = cx.plancher_de(l)? else { return Ok(None) };
+    let p = match cx.plancher_de(l) {
+        Ok(p) => p,
+        Err(e) if e.manque_une_case() => return Ok(Err(e)),
+        Err(e) => return Err(e),
+    };
+    let Some(p) = p else { return Ok(Ok(None)) };
     let par = if p.unite {
         Par::Unite
     } else if horaire(&l.code) || mensuel(&l.code) {
@@ -936,7 +963,7 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
     } else {
         Par::Service
     };
-    Ok(Some(Minimum { montant: p.montant, quoi: p.quoi, par }))
+    Ok(Ok(Some(Minimum { montant: p.montant, quoi: p.quoi, par })))
 }
 
 /// Les lignes saisies de cette paie, une par ligne de remuneration ; `Null` quand elles ne se correspondent pas.
@@ -950,12 +977,17 @@ pub(crate) fn saisies_de(paie: &Paie) -> Vec<Option<&crate::LignePaie>> {
 }
 
 /// Le minimum conventionnel de la ligne `i` de la remuneration de cette paie, tel que `avertissements` le compare
-/// (les conseils de saisie s'en servent pour ne jamais proposer moins que lui ; `conseils::de_saisie`).
+/// (les conseils de saisie s'en servent pour ne jamais proposer moins que lui ; `conseils::de_saisie`). `Ok(Err)` : ce
+/// qui lui manque et que seule la compagnie dit (`minimum_dans`), que l'avertissement de la ligne demande.
 #[cfg(feature = "ecran")]
-pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Option<Minimum>> {
-    let Some(l) = paie.remuneration.get(i) else { return Ok(None) };
+pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Result<Option<Minimum>, Echec>> {
+    let Some(l) = paie.remuneration.get(i) else { return Ok(Ok(None)) };
     let saisie = saisies_de(paie)[i];
-    avec_cx(ctx, paie, |cx| minimum_dans(cx, l, saisie))
+    // Sans convention ni metier au catalogue (`avec_cx`), aucun minimum.
+    Ok(match avec_cx(ctx, paie, |cx| minimum_dans(cx, l, saisie).map(Some))? {
+        Some(m) => m,
+        None => Ok(None),
+    })
 }
 
 /// LE CACHET DE REPETITION de la 3090 pour ce metier : le « Cachet de répétition » qu'elle prevoit pour lui (`metiers`),
@@ -1054,9 +1086,22 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         let texte_source = cx.texte_de_la_grille()?;
         let mut avis = Vec::new();
         for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
-            let Some(p) = minimum_dans(cx, l, saisie)? else {
-                avis.extend(sous_le_plancher_des_cachets(cx, &qui, l, saisie)?);
-                continue;
+            let p = match minimum_dans(cx, l, saisie)? {
+                Ok(Some(p)) => p,
+                Ok(None) => {
+                    avis.extend(sous_le_plancher_des_cachets(cx, &qui, l, saisie)?);
+                    continue;
+                }
+                // Il manque au minimum de la ligne ce que seule la compagnie dit : la ligne le demande, et elle seule ;
+                // une aide ne ferme pas le mois.
+                Err(manque) => {
+                    avis.push(Avis {
+                        info: true,
+                        texte: format!("{}, {} : le minimum conventionnel ne se compare pas. {}", qui, l.designation(), manque.phrase),
+                        convention: t.convention(idcc).and_then(|c| c.lien.clone()),
+                    });
+                    continue;
+                }
             };
             // Ce que la ligne paie de ce que le minimum compare : a l'heure, ou le prix de son unite (un cachet, un
             // service, une journee se paient a l'unite). Un repas ou une nuitee dont la part au-dela de la limite s'est

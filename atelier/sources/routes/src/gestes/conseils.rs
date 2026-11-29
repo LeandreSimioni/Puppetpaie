@@ -773,7 +773,9 @@ fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>>
         if heures <= Heures::ZERO || montant <= Montant::ZERO {
             continue;
         }
-        let Some(m) = p.minimum_de_la_ligne(ctx, i)? else { continue };
+        // Un minimum auquel il manque ce que seule la compagnie dit ne propose rien : l'avertissement de la ligne le
+        // demande (`engagement::minima::avertissements`).
+        let Ok(Some(m)) = p.minimum_de_la_ligne(ctx, i)? else { continue };
         if m.par != Par::Heure || m.montant <= MontantUnitaire::ZERO {
             continue;
         }
