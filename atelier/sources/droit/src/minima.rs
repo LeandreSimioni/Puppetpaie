@@ -271,7 +271,9 @@ socle::noms_fermes! {
 pub struct RegleDeLAnnexe {
     pub dit: String,
     pub source: crate::source::Fondement,
-    pub chome_de_droit: Option<bool>,
+    /// Absente : la regle ne parle pas d'une fete chomee de droit.
+    #[serde(default)]
+    pub chome_de_droit: bool,
 }
 
 impl Convention {

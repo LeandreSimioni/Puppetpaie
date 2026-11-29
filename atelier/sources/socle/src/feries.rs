@@ -43,6 +43,8 @@ struct FeteLue {
     chome_de_droit: bool,
     #[serde(rename = "chome_article")]
     _chome_article: Option<String>,
+    /// Ce que la loi dit de ce jour chome, la phrase et son article (L3133-4) : celle d'une fete chomee de droit.
+    chome_dit: Option<String>,
     /// Ce que la loi dit du salarie qui travaille ce jour, la phrase et son article (L3133-6 : le 1er mai travaille).
     si_travaille: Option<String>,
 }
@@ -53,12 +55,29 @@ enum Quand {
     Paques(i64),
 }
 
-/// Une fete legale, telle que le fichier livre la dit.
+/// Une fete legale, telle que le fichier livre la dit ; `chomee` : ce que la loi en dit quand elle la rend chomee.
 struct Fete {
     nom: String,
     quand: Quand,
-    chome_de_droit: bool,
+    chomee: Option<ChomeeDeDroit>,
+}
+
+/// Ce que la loi dit d'une fete qu'elle rend chomee (`feries-base.json`) : de ce jour (`dit`, L3133-4), et du salarie qui
+/// y travaille (`si_travaille`, L3133-6), chaque phrase avec son article.
+#[derive(Debug, Clone, PartialEq)]
+struct ChomeeDeDroit {
+    dit: String,
     si_travaille: Option<String>,
+}
+
+/// UN JOUR QUE LA LOI REND CHOME (`chome_de_droit` : le 1er mai) : le nom de sa fete, ce que la loi dit de ce jour
+/// (`dit`) et du salarie qui y travaille (`si_travaille`), chaque phrase avec son article, telles que `feries-base.json`
+/// les livre.
+#[derive(Debug, Clone, PartialEq)]
+pub struct JourChomeDeDroit {
+    pub nom: String,
+    pub dit: String,
+    pub si_travaille: Option<String>,
 }
 
 const ILLISIBLE: &str = "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
@@ -83,7 +102,19 @@ fn fetes() -> R<Arc<Vec<Fete>>> {
                         ))
                     }
                 };
-                Ok(Fete { nom: f.nom, quand, chome_de_droit: f.chome_de_droit, si_travaille: f.si_travaille })
+                // Une fete chomee de droit dit ce que la loi en dit ; une autre n'en dit rien.
+                let chomee = match (f.chome_de_droit, f.chome_dit, f.si_travaille) {
+                    (true, Some(dit), si_travaille) => Some(ChomeeDeDroit { dit, si_travaille }),
+                    (false, None, None) => None,
+                    _ => {
+                        return Err(crate::echec::a_la_cle(
+                            ILLISIBLE,
+                            &format!("jours[{}]", i),
+                            "une fête chômée de droit dit ce que la loi en dit (`chome_dit`) ; une autre ne dit rien de son chômage",
+                        ))
+                    }
+                };
+                Ok(Fete { nom: f.nom, quand, chomee })
             })
             .collect()
     })
@@ -141,17 +172,16 @@ pub fn feries(annee: Annee) -> R<Jours> {
 /// Ceux que la loi rend chomes : le 1er mai, et lui seul.
 pub fn chomes_de_droit(annee: Annee) -> R<Jours> {
     let fetes = fetes()?;
-    let noms: Vec<&str> = fetes.iter().filter(|f| f.chome_de_droit).map(|f| f.nom.as_str()).collect();
+    let noms: Vec<&str> = fetes.iter().filter(|f| f.chomee.is_some()).map(|f| f.nom.as_str()).collect();
     Ok(feries(annee)?.into_iter().filter(|(_, n)| noms.contains(&n.as_str())).collect())
 }
 
-/// LE JOUR `jour` EST-IL UNE FETE QUE LA LOI REND CHOMEE (`chomes_de_droit` : le 1er mai) ? Son nom, et ce que la loi dit
-/// du salarie qui y travaille (`si_travaille` du fichier livre) ; `None` : un autre jour.
-pub fn chome_de_droit(jour: &Jour) -> R<Option<(String, Option<String>)>> {
+/// LE JOUR `jour` EST-IL UNE FETE QUE LA LOI REND CHOMEE (`chomes_de_droit` : le 1er mai) ? Ce que le fichier livre en
+/// dit (`JourChomeDeDroit`) ; `None` : un autre jour.
+pub fn chome_de_droit(jour: &Jour) -> R<Option<JourChomeDeDroit>> {
     let fetes = fetes()?;
     let Some((_, nom)) = chomes_de_droit(jour.annee())?.into_iter().find(|(j, _)| j == jour) else { return Ok(None) };
-    let dit = fetes.iter().find(|f| f.chome_de_droit && f.nom == nom).and_then(|f| f.si_travaille.clone());
-    Ok(Some((nom, dit)))
+    Ok(fetes.iter().find(|f| f.nom == nom).and_then(|f| f.chomee.clone()).map(|c| JourChomeDeDroit { nom, dit: c.dit, si_travaille: c.si_travaille }))
 }
 
 /// Ce que la fiche entreprise chome : `tous` les feries, sinon le 1er mai seulement.

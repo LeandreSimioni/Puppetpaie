@@ -245,6 +245,7 @@ un libellé, chacun sa forme.
 | jour de la semaine | `JourDeLaSemaine` | `socle/src/date.rs` |
 | semaine d'un calendrier (du lundi au vendredi, du lundi au samedi) | `Semaine` | `socle/src/date.rs` |
 | jours ouvrés, jours ouvrables (un compte de jours que le calendrier change en jour : pas une `Duree`) | `JoursOuvres`, `JoursOuvrables` | `socle/src/date.rs` |
+| jour que la loi rend chômé (le 1er mai : le nom de sa fête, ce que la loi dit de ce jour et du salarié qui y travaille, chaque phrase avec son article, telles que `feries-base.json` les livre) | `JourChomeDeDroit` | `socle/src/feries.rs` |
 | heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
 | délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
 | délai d'une obligation | `declarations::obligations::Delai` (il court d'un fait), `declarations::obligations::AvecLaMensuelle` (le signalement d'un employeur subrogé) | `declarations/src/obligations.rs` |
@@ -2696,11 +2697,13 @@ datée, vérifiable**.
   le minimum, ou la part de ce palier que le texte fixe, `part`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
   Un cas que le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abîmé) est un minimum sans
   montant : il peut valoir comme un autre, le plus bas ne se sait donc plus, et ni l'aide ni l'avertissement n'en
-  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`). Une ligne de cachets dont
-  une date est une fête que la loi rend chômée (le 1er mai, `socle::feries::chome_de_droit`) porte une information,
-  chiffrée pour elle, sans rien pré-remplir ni refuser (Léandre, 29/11/2026) : ce que la loi dit de ce jour travaillé
-  (`si_travaille` de `feries-base.json`), puis les règles du relevé qui le disent (`RegleDeLAnnexe::chome_de_droit`),
-  puis le salaire d'un cachet de la ligne (`engagement::minima::jours_chomes_de_droit_travailles`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
+  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`). Une ligne de salaire
+  (en cachets, en heures, à la journée : `Rubrique::declaree_en`) dont une date est une fête que la loi rend chômée (le
+  1er mai, `socle::feries::chome_de_droit`, `JourChomeDeDroit`) porte une information, chiffrée pour elle, sans rien
+  pré-remplir ni refuser (Léandre, 29/11/2026) : ce que la loi dit de ce jour et de ce jour travaillé (`chome_dit` et
+  `si_travaille` de `feries-base.json`, L3133-4 et L3133-6, qui vise tout salarié occupé ce jour), puis les règles du
+  relevé qui le disent (`RegleDeLAnnexe::chome_de_droit`), chacune avec son passage, puis le salaire d'une unité de la
+  ligne (`engagement::minima::jours_chomes_de_droit_travailles`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
   le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne

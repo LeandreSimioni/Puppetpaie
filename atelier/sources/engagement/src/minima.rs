@@ -1173,39 +1173,52 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis.into_iter().flatten().collect())
 }
 
-/// UNE LIGNE DE CACHETS DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`socle::feries::chome_de_droit` : le 1er
+/// UNE LIGNE DE SALAIRE DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`socle::feries::chome_de_droit` : le 1er
 /// mai) : une information sur la carte, chiffree pour cette ligne, rien de pre-rempli ni de refuse (Leandre, 29/11/2026 :
-/// « Oui gris quand 1er mai », « Avertissement sans pré-rempli »). Elle dit ce que la loi dit du salarie qui travaille
-/// ce jour (`si_travaille` de `feries-base.json`), puis chaque regle que la convention du contrat releve pour le metier
-/// de la paie et cette rubrique, dans l'annexe de la compagnie ou, sans elle, dans toutes (`RegleDeLAnnexe::chome_de_droit`,
-/// avec l'adresse de la convention), puis le salaire d'un cachet de la ligne, auquel l'indemnite que ces textes nomment
-/// est egale. Une ligne qu'on ne rattache pas a sa saisie (`saisies_de`) n'a pas ses dates : rien.
+/// « Oui gris quand 1er mai », « Avertissement sans pré-rempli »). La loi vise tout salarie occupe ce jour (L3133-6) :
+/// toute ligne payee au temps, en cachets, en heures, a la journee (`Rubrique::declaree_en`). Elle dit ce que la loi dit
+/// de ce jour et du salarie qui y travaille (`chome_dit` et `si_travaille` de `feries-base.json`), puis chaque regle que
+/// la convention du contrat releve pour le metier de la paie et cette rubrique, dans l'annexe de la compagnie ou, sans
+/// elle, dans toutes (`RegleDeLAnnexe::chome_de_droit`), avec son passage (l'article et le texte cite) et l'adresse de la
+/// convention, puis le salaire d'une unite de la ligne, auquel l'indemnite que ces textes nomment est egale. Une ligne
+/// qu'on ne rattache pas a sa saisie (`saisies_de`) n'a pas ses dates : rien.
 pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     let qui = crate::qui_de(&paie.salarie)?;
     let mut avis = Vec::new();
     for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
         let Some(saisie) = saisie else { continue };
-        if rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.declaree_en() != Some(droit::catalogue::DeclareeEn::Cachets) {
+        let rub = rubrique(&ctx.racine, &l.code, &ctx.lue_au)?;
+        if rub.declaree_en().is_none() {
             continue;
         }
         let mut jours: Vec<Jour> = saisie.dates().iter().map(|d| d.jour()).collect();
         jours.sort();
         jours.dedup();
         for jour in jours {
-            let Some((nom, loi)) = socle::feries::chome_de_droit(&jour)? else { continue };
-            let mut texte = format!("{}, {} : le {} ({}) est chômé de droit.", qui, l.designation(), jour.jj_mm_aaaa(), nom);
-            if let Some(loi) = loi {
+            let Some(chome) = socle::feries::chome_de_droit(&jour)? else { continue };
+            let mut texte = format!("{}, {} : le {} ({}). {}", qui, l.designation(), jour.jj_mm_aaaa(), chome.nom, chome.dit);
+            if let Some(loi) = &chome.si_travaille {
                 texte.push(' ');
-                texte.push_str(&loi);
+                texte.push_str(loi);
             }
-            // Ce que la convention du contrat releve pour ce metier et cette rubrique, ce jour-la.
+            // Ce que la convention du contrat releve pour ce metier et cette rubrique, ce jour-la, chaque regle avec son
+            // passage.
             let de_la_convention = avec_cx(ctx, paie, |cx| {
                 let Some(releve) = &cx.releve else { return Ok(None) };
                 let mut dits = Vec::new();
                 for a in releve.annexes_de(cx.annexe) {
                     for r in a.rubriques.iter().filter(|r| r.rubrique == l.code) {
-                        for g in r.regles.iter().filter(|g| g.chome_de_droit == Some(true)) {
-                            dits.push(format!("Convention, annexe {} ({}) : {}", a.annexe, a.nom, g.dit));
+                        for g in r.regles.iter().filter(|g| g.chome_de_droit) {
+                            let passages: Vec<String> = g
+                                .source
+                                .sources()
+                                .iter()
+                                .map(|s| match &s.article {
+                                    Some(article) => format!("« {} » ({})", s.citation, article),
+                                    None => format!("« {} »", s.citation),
+                                })
+                                .collect();
+                            dits.push(format!("Convention, annexe {} ({}) : {} {}", a.annexe, a.nom, g.dit, passages.join(" ; ")));
                         }
                     }
                 }
@@ -1219,9 +1232,13 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 }
                 convention = lien;
             }
+            // Le salaire d'une unite de ce jour : un cachet, une heure, une journee, un service ; une semaine ou un mois
+            // n'est pas le salaire d'un jour.
+            let unite = rub.unite;
+            let du_jour = matches!(unite, droit::catalogue::Unite::Cachet | droit::catalogue::Unite::Heure | droit::catalogue::Unite::Jour | droit::catalogue::Unite::Service);
             let saisi = saisie.marques().and_then(|m| m.taux_saisi);
-            if let Some(cachet) = saisi.or(l.paiement.taux().par_unite()) {
-                texte.push_str(&format!(" Pour cette ligne, un cachet de ce jour est payé {} : l'indemnité égale à ce salaire est de {} par cachet de ce jour.", euros(cachet), euros(cachet)));
+            if let (true, Some(prix)) = (du_jour, saisi.or(l.paiement.taux().par_unite())) {
+                texte.push_str(&format!(" Pour cette ligne, payée {} par {} : l'indemnité égale à ce salaire est de {} par {} de ce jour.", euros(prix), unite, euros(prix), unite));
             }
             avis.push(Avis { info: true, texte, convention });
         }
