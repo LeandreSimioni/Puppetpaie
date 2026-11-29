@@ -558,6 +558,9 @@ impl<T> ParNiveau<T> {
 
 forme_notee! {
     /// La grille des cachets d'un emploi : ses paliers sur le nombre de representations, et sa jauge quand elle en depend.
+    /// Un montant par representation que l'annexe fixe a plusieurs metiers sans palier (l'indemnite vestimentaire par
+    /// costume fourni) y est une grille d'un seul palier : ecrit une fois, les minimums de ces metiers le reprennent
+    /// (`CachetRepris`).
     pub struct GrilleDeCachets {
         pub libelle: String,
         pub periode: Option<PeriodeDesPaliers>,
