@@ -1129,6 +1129,7 @@ impl Importe {
             dates_travail,
             // Ses lignes de remuneration sont celles du bulletin (`remuneration`) : il n'a aucune ligne saisie.
             lignes: Vec::new(),
+            mentions: Vec::new(),
             contrat,
             numero: self.numero_de_la_paie(p),
             mois,

@@ -353,10 +353,44 @@ pub struct Maintien {
     pub reconstitution: Option<Box<crate::maintien::Reconstitution>>,
 }
 
+/// UNE MENTION (une rubrique de nature `mention`, `saisie` : `quantite`, `jours`) : une quantite dans l'unite de sa
+/// rubrique, que le bulletin dit en nombre du mois (« Heures de nuit : 3 h », CCN 3090, art. 8.12 : « Les bulletins de
+/// salaire devront faire apparaître le nombre d'heures de travail de nuit »), et ses jours. Elle n'a ni taux ni montant :
+/// elle ne paie rien, et rien de ce qui se calcule d'un montant ne la voit. L'engagement la range a part de ses lignes
+/// payees (`Engagement::mentions`) : ni le brut, ni une cotisation, ni la DSN, ni les Conges Spectacles, ni les droits ne
+/// la lisent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mention {
+    pub rubrique: CodeDeRubrique,
+    pub quantite: Option<QuantiteDeLigne>,
+    pub dates: Vec<DateDeLigne>,
+    pub planning: Vec<DateDeLigne>,
+}
+
+impl Mention {
+    /// Sa forme canonique (`LignePaie::canon`).
+    pub fn canon(&self) -> Mention {
+        let jours = self.dates.iter().map(|d| d.portant(d.quantite().map(QuantiteDeLigne::sans_zero))).collect();
+        Mention { quantite: self.quantite.map(QuantiteDeLigne::sans_zero), dates: jours, ..self.clone() }
+    }
+
+    /// CE QUE LE BULLETIN DIT D'UNE MENTION de la rubrique `libelle`, sa quantite du mois `q` (« Heures de nuit : 3 h »).
+    pub fn dite(libelle: &str, q: QuantiteDeLigne) -> String {
+        let q = q.au_centieme();
+        let dite = match q {
+            QuantiteDeLigne::Heures(_) => format!("{} h", q.dit()),
+            autre => format!("{} {}", autre.dit(), autre.unite_dite()),
+        };
+        format!("{} : {}", libelle, dite)
+    }
+}
+
 /// UNE LIGNE DE PAIE, sa forme dite (`forme`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "forme", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LignePaie {
+    Mention(Mention),
     Unites(Unites),
     UnitesEtHeures(UnitesEtHeures),
     Frais(Frais),
@@ -1055,6 +1089,7 @@ impl LignePaie {
     /// Le code de sa rubrique au catalogue (`droit::catalogue::rubrique`).
     pub fn rubrique(&self) -> &CodeDeRubrique {
         match self {
+            LignePaie::Mention(l) => &l.rubrique,
             LignePaie::Unites(l) => &l.rubrique,
             LignePaie::UnitesEtHeures(l) => &l.rubrique,
             LignePaie::Frais(l) => &l.rubrique,
@@ -1074,6 +1109,7 @@ impl LignePaie {
     /// part de sa base (une ligne en pourcentage, qui n'a pas de quantite).
     pub fn quantite(&self, unite: Unite) -> Option<QuantiteDeLigne> {
         match self {
+            LignePaie::Mention(l) => l.quantite,
             LignePaie::Unites(l) => l.quantite,
             LignePaie::UnitesEtHeures(l) => l.quantite,
             LignePaie::Frais(l) => l.quantite,
@@ -1107,7 +1143,7 @@ impl LignePaie {
             LignePaie::Pourcentage(l) => l.base,
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => montant.filter(|_| unite == Unite::Pourcentage),
             LignePaie::Composee(Composee { paiement, .. }) | LignePaie::RetenueArret(RetenueArret { paiement, .. }) | LignePaie::Maintien(Maintien { paiement, .. }) => paiement.quantite_ou_base().err(),
-            LignePaie::Unites(_) | LignePaie::UnitesEtHeures(_) | LignePaie::Frais(_) | LignePaie::IndemniteJournaliere(_) => None,
+            LignePaie::Mention(_) | LignePaie::Unites(_) | LignePaie::UnitesEtHeures(_) | LignePaie::Frais(_) | LignePaie::IndemniteJournaliere(_) => None,
         }
     }
 
@@ -1116,6 +1152,7 @@ impl LignePaie {
     pub fn taux(&self) -> Option<TauxDeLigne> {
         use TauxDeLigne::{ParUnite, PartDeLaBase};
         match self {
+            LignePaie::Mention(_) => None,
             LignePaie::Unites(l) => l.taux.map(ParUnite),
             LignePaie::UnitesEtHeures(l) => l.taux.map(ParUnite),
             LignePaie::Frais(l) => l.taux.map(ParUnite),
@@ -1157,6 +1194,9 @@ impl LignePaie {
     /// aussi.
     pub fn paiement(&self, unite: Unite) -> R<PaiementDeLigne> {
         match self {
+            // Une mention ne paie rien : l'engagement la range a part de ses lignes payees (`Engagement::mentions`), et
+            // rien de ce qui se calcule d'un montant ne la lit.
+            LignePaie::Mention(l) => Err(socle::refus!("la ligne « {} » ne paie rien : elle ne se calcule pas. Le signaler au développeur.", l.rubrique)),
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => {
                 Ok(PaiementDeLigne::une_fois(unite, montant.ok_or_else(|| socle::fichiers::absent("montant"))?))
             }
@@ -1182,13 +1222,14 @@ impl LignePaie {
             LignePaie::UnitesEtHeures(l) => l.heures,
             LignePaie::Composee(l) => l.heures,
             LignePaie::IndemniteJournaliere(_) | LignePaie::Maintien(_) => Some(HeuresParUnite::ZERO),
-            LignePaie::Unites(_) | LignePaie::Frais(_) | LignePaie::Pourcentage(_) | LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) | LignePaie::RetenueArret(_) => None,
+            LignePaie::Mention(_) | LignePaie::Unites(_) | LignePaie::Frais(_) | LignePaie::Pourcentage(_) | LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) | LignePaie::RetenueArret(_) => None,
         }
     }
 
     /// Ses jours du mois.
     pub fn dates(&self) -> &[DateDeLigne] {
         match self {
+            LignePaie::Mention(l) => &l.dates,
             LignePaie::Unites(l) => &l.dates,
             LignePaie::UnitesEtHeures(l) => &l.dates,
             LignePaie::Frais(l) => &l.dates,
@@ -1200,6 +1241,7 @@ impl LignePaie {
     /// Ses jours des mois suivants.
     pub fn planning(&self) -> &[DateDeLigne] {
         match self {
+            LignePaie::Mention(l) => &l.planning,
             LignePaie::Unites(l) => &l.planning,
             LignePaie::UnitesEtHeures(l) => &l.planning,
             LignePaie::Frais(l) => &l.planning,
@@ -1212,6 +1254,7 @@ impl LignePaie {
     pub fn avec_les_jours(&self, dates: Vec<DateDeLigne>, planning: Vec<DateDeLigne>) -> LignePaie {
         let mut l = self.clone();
         match &mut l {
+            LignePaie::Mention(x) => (x.dates, x.planning) = (dates, planning),
             LignePaie::Unites(x) => (x.dates, x.planning) = (dates, planning),
             LignePaie::UnitesEtHeures(x) => (x.dates, x.planning) = (dates, planning),
             LignePaie::Frais(x) => (x.dates, x.planning) = (dates, planning),
@@ -1253,6 +1296,11 @@ impl LignePaie {
     /// ligne qui n'est pas du travail (une autre nature que `salaire`) ne porte le detail d'aucun jour.
     fn jours_tenus(self, donnee: Option<Option<QuantiteDeLigne>>, r: &droit::catalogue::Rubrique) -> R<LignePaie> {
         let unite = r.unite;
+        // Une ligne qui dit ce qui s'est fait dans le mois (une mention) n'a pas de planning : un jour d'un mois suivant
+        // se dit dans la carte de son mois.
+        if !self.fait_des_jours_a_venir() && !self.planning().is_empty() {
+            return Err(socle::refus!("la ligne « {} » dit des jours du mois : un jour d'un mois suivant se dit dans la carte de son mois.", r.libelle));
+        }
         // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : sur une autre ligne, le detail d'un jour
         // n'a pas de sens et ne s'ecrit pas, comme la quantite d'un jour d'une ligne qui ne se compte pas par jour (on
         // change de rubrique : ce qu'elle ne lit pas tombe, rien ne s'en refuse).
@@ -1342,6 +1390,7 @@ impl LignePaie {
     /// La quantite qu'elle dit dans sa case, vide ou dite ; `None` : une ligne dont la quantite n'est pas une case.
     fn quantite_dite(&self) -> Option<Option<QuantiteDeLigne>> {
         match self {
+            LignePaie::Mention(x) => Some(x.quantite),
             LignePaie::Unites(x) => Some(x.quantite),
             LignePaie::UnitesEtHeures(x) => Some(x.quantite),
             LignePaie::Frais(x) => Some(x.quantite),
@@ -1353,6 +1402,7 @@ impl LignePaie {
     fn avec_la_quantite(self, quantite: Option<QuantiteDeLigne>) -> LignePaie {
         let mut l = self;
         match &mut l {
+            LignePaie::Mention(x) => x.quantite = quantite,
             LignePaie::Unites(x) => x.quantite = quantite,
             LignePaie::UnitesEtHeures(x) => x.quantite = quantite,
             LignePaie::Frais(x) => x.quantite = quantite,
@@ -1366,6 +1416,7 @@ impl LignePaie {
     pub fn sans_quantite(&self) -> LignePaie {
         let mut l = self.clone();
         match &mut l {
+            LignePaie::Mention(x) => x.quantite = None,
             LignePaie::Unites(x) => x.quantite = None,
             LignePaie::UnitesEtHeures(x) => x.quantite = None,
             LignePaie::Frais(x) => x.quantite = None,
@@ -1387,6 +1438,17 @@ impl LignePaie {
     /// lisent comme les autres.
     pub fn change_le_contrat(&self) -> R<bool> {
         Ok(!droit::catalogue::ne_change_pas_le_contrat(self.rubrique())?)
+    }
+
+    /// FAIT-ELLE DES JOURS DE TRAVAIL de l'engagement (`crate::jours_des_lignes`) ? Non pour une ligne de frais (`frais`)
+    /// et une mention, qui disent ce qui s'est passe des jours que le travail fait deja.
+    pub fn fait_des_jours(&self) -> bool {
+        !matches!(self, LignePaie::Frais(_) | LignePaie::Mention(_))
+    }
+
+    /// PEUT-ELLE DIRE DES JOURS A VENIR (`planning`) ? Non pour une mention, qui dit ce qui s'est fait dans le mois.
+    fn fait_des_jours_a_venir(&self) -> bool {
+        !matches!(self, LignePaie::Mention(_))
     }
 
     /// La ligne sans ce que le moteur pose pour l'ecran (`Marques`), telle qu'elle s'ecrit.
@@ -1515,6 +1577,7 @@ impl LignePaie {
             x.iter().map(|d| d.portant(qo(d.quantite()))).collect()
         }
         match self.clone() {
+            LignePaie::Mention(l) => LignePaie::Mention(l.canon()),
             LignePaie::Unites(l) => LignePaie::Unites(Unites { quantite: qo(l.quantite), taux: o(l.taux), dates: jo(l.dates), ..l }),
             LignePaie::UnitesEtHeures(l) => {
                 LignePaie::UnitesEtHeures(UnitesEtHeures { quantite: qo(l.quantite), taux: o(l.taux), heures: o(l.heures), dates: jo(l.dates), ..l })
@@ -1634,6 +1697,8 @@ pub enum FormeSaisie {
     Pourcentage,
     Montant,
     AvantageEnNature,
+    /// Une mention (`Mention`) : sa quantite et ses jours du mois, rien qui paie.
+    Mention,
 }
 
 impl FormeSaisie {
@@ -1647,7 +1712,15 @@ impl FormeSaisie {
         dit.sort_unstable();
         let frais = r.nature == droit::catalogue::NatureDeRubrique::Frais;
         let pourcentage = r.unite == Unite::Pourcentage;
+        let mention = r.nature == droit::catalogue::NatureDeRubrique::Mention;
         Ok(Some(match (dit.as_slice(), frais) {
+            ([C::Quantite], false) if mention && !pourcentage => FormeSaisie::Mention,
+            _ if mention => {
+                return Err(socle::refus!(
+                    "La rubrique « {} » est mal décrite : une mention se saisit par sa seule quantité (saisie : quantite, jours). Le signaler au développeur.",
+                    r.libelle
+                ))
+            }
             ([C::Quantite, C::Taux], false) if !pourcentage => FormeSaisie::Unites,
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_un_lieu(&r.code) => FormeSaisie::Frais,
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.code) => FormeSaisie::FraisALimiteSeule,
@@ -1682,6 +1755,9 @@ impl FormeSaisie {
             FormeSaisie::Pourcentage => &[Base, Rubrique, TauxMajoration],
             FormeSaisie::Montant => &[Rubrique, Montant],
             FormeSaisie::AvantageEnNature => &[Rubrique, Montant, Genre],
+            // Ce qu'elle dit s'est fait dans le mois (Leandre, 29/11/2026 : la nuit se sait apres coup, au moment de la
+            // paie) : ses jours du mois, pas de planning.
+            FormeSaisie::Mention => &[Dates, Quantite, Rubrique],
         }
     }
 
@@ -1691,7 +1767,7 @@ impl FormeSaisie {
     pub fn gardees(self) -> &'static [Cle] {
         match self {
             FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
-            FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature => &[],
+            FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature | FormeSaisie::Mention => &[],
         }
     }
 }
@@ -1830,6 +1906,13 @@ impl LignePaie {
         let texte = |x: &Option<String>| x.clone().map(Some);
         let jours = |x: &Vec<DateDeLigne>| (!x.is_empty()).then(|| x.clone());
         Some(match self {
+            LignePaie::Mention(l) => LigneDonnee {
+                rubrique: Some(l.rubrique.clone()),
+                quantite: Some(l.quantite),
+                dates: jours(&l.dates),
+                planning: jours(&l.planning),
+                ..LigneDonnee::default()
+            },
             LignePaie::Unites(l) => LigneDonnee {
                 rubrique: Some(l.rubrique.clone()),
                 quantite: Some(l.quantite),
@@ -2000,6 +2083,7 @@ impl LigneDonnee {
             FormeSaisie::Pourcentage => LignePaie::Pourcentage(EnPourcentage { rubrique, base: dit(self.base), taux_majoration: dit(self.taux_majoration) }),
             FormeSaisie::Montant => LignePaie::Montant(AuMontant { rubrique, montant: dit(self.montant) }),
             FormeSaisie::AvantageEnNature => LignePaie::AvantageEnNature(AvantageEnNature { rubrique, montant: dit(self.montant), genre: self.genre.flatten() }),
+            FormeSaisie::Mention => LignePaie::Mention(Mention { rubrique, quantite: dit(self.quantite), dates: jours(self.dates), planning: Vec::new() }),
         })
     }
 }

@@ -927,6 +927,30 @@ pub struct Jeu<'a> {
     /// Les garanties de prevoyance de la paie (`engagement::calcul::garanties_de_prevoyance`) : leurs lignes sont
     /// facultatives.
     pub prevoyance: Vec<IdDeCotisation>,
+    /// Ce que les mentions de l'engagement font dire au bulletin, en nombre du mois (`mentions`) : « Heures de nuit :
+    /// 3 h » (CCN 3090, art. 8.12 : « Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de
+    /// nuit », `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`, KALIARTI000028157396).
+    pub mentions: Vec<String>,
+}
+
+/// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique, au
+/// dernier jour de la periode de la paie : une par rubrique, ses quantites du mois ajoutees.
+pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
+    // Une mention d'une paie calculee dit toujours sa quantite (`engagement::lignes_dites`).
+    let mut par_rubrique: Vec<(droit::catalogue::CodeDeRubrique, engagement::ligne::QuantiteDeLigne)> = Vec::new();
+    for m in &p.engagement.mentions {
+        let q = m.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
+        match par_rubrique.iter_mut().find(|(c, _)| *c == m.rubrique) {
+            Some((_, total)) => *total = total.plus(q).ok_or_else(|| socle::refus!("la mention « {} » dit deux unités : le signaler au développeur.", m.rubrique))?,
+            None => par_rubrique.push((m.rubrique.clone(), q)),
+        }
+    }
+    let mut out = Vec::new();
+    for (code, q) in par_rubrique {
+        let r = droit::catalogue::rubrique(&ctx.racine, &code, &ctx.lue_au)?;
+        out.push(engagement::ligne::Mention::dite(&r.libelle, q));
+    }
+    Ok(out)
 }
 
 /// Les blocs d'UN bulletin.
@@ -1139,6 +1163,9 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         )),
     ];
     periode.extend(travail);
+    for m in &j.mentions {
+        periode.push(mt(format!(" {} {}", tiret, m)));
+    }
     blocs.push(para(periode, mesure!("7"), Some(GRIS), mesure!("5"), mesure!("5")));
 
     // Le tableau : le modele de l'arrete du 25/02/2016, art. 1, I (redaction du 25/06/2024, seul modele depuis le
@@ -1394,6 +1421,7 @@ pub fn jeux_et_description(
             remboursements: remboursements(ctx, p)?,
             en_nature: en_nature(ctx, p)?,
             prevoyance: engagement::calcul::garanties_de_prevoyance(ctx, p)?,
+            mentions: mentions(ctx, p)?,
         });
     }
     if jeux.is_empty() {

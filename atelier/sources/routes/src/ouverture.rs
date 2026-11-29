@@ -1424,9 +1424,15 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
 }
 
 pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
-    let saisie = match engagement::ligne::FormeSaisie::de(r)? {
-        Some(f) => f.cles(),
-        None => return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle)),
+    let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
+        return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle));
+    };
+    let saisie = forme.cles();
+    // Les mots autour de ses nombres, selon sa forme : une mention n'a que sa quantite, et rien ne la suit.
+    let mots = match forme {
+        engagement::ligne::FormeSaisie::Mention => ["", "", ""],
+        engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
+        _ => ["", "à", "€"],
     };
     let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne() }).collect();
     let non_appliques: Vec<&'static str> = [
@@ -1495,7 +1501,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         non_appliques,
         source: r.source.clone(),
         dit: r.dit.clone(),
-        mots: if r.saisie.contains(&droit::catalogue::CaseSaisie::TauxMajoration) { ["€", "à", "%"] } else { ["", "à", "€"] },
+        mots,
     })
 }
 

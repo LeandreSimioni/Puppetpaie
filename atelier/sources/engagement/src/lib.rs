@@ -72,7 +72,11 @@ pub struct Engagement {
     /// La clé de la fiche du spectacle, telle que la carte l'écrit ; `None` : un contrat payé au mois n'en a pas.
     pub spectacle: Option<IdSpectacle>,
     pub dates_travail: Vec<Jour>,
+    /// Ses lignes payees : aucune mention n'y est (`mentions`).
     pub lignes: Vec<LignePaie>,
+    /// SES MENTIONS (`ligne::Mention`, les heures de nuit) : ce que le bulletin dit en nombre, a part des lignes payees,
+    /// que ni le brut, ni une cotisation, ni une declaration ne lisent : elles ne sont pas dans `lignes`.
+    pub mentions: Vec<ligne::Mention>,
     /// Les dates du contrat : son debut, et sa fin quand elle est dite (seul un contrat permanent ouvert n'en a pas).
     /// Elles se lisent par `contrat()`.
     contrat: PeriodeOuverte,
@@ -279,7 +283,14 @@ impl Engagement {
         for l in lignes_brutes {
             l.verifier_pourcentage()?;
         }
-        let lignes: Vec<LignePaie> = lignes_brutes.clone();
+        // Les mentions se rangent a part des lignes payees : rien de ce qui lit `lignes` ne les voit.
+        let (mut mentions, mut lignes) = (Vec::new(), Vec::new());
+        for l in lignes_brutes.iter().cloned() {
+            match l {
+                LignePaie::Mention(m) => mentions.push(m),
+                autre => lignes.push(autre),
+            }
+        }
 
         // Un refus nomme le salarie : c'est lui que la personne voit sur la carte.
         let qui = qui.to_string();
@@ -505,6 +516,7 @@ impl Engagement {
             spectacle: v.spectacle.clone(),
             dates_travail: jours_joues,
             lignes,
+            mentions,
             contrat: PeriodeOuverte::du(debut, fin)?,
             numero: v.numero.clone(),
             mois,
@@ -788,6 +800,7 @@ impl Engagement {
             spectacle: self.spectacle.clone(),
             dates_travail: self.dates_travail.clone(),
             lignes: self.lignes.iter().map(LignePaie::canon).collect(),
+            mentions: self.mentions.iter().map(ligne::Mention::canon).collect(),
             contrat: self.contrat(),
             numero: self.numero.clone(),
             mois: self.mois,
@@ -841,6 +854,7 @@ impl Engagement {
             spectacle: f.spectacle.clone(),
             dates_travail: f.dates_travail.clone(),
             lignes: f.lignes.clone(),
+            mentions: f.mentions.clone(),
             contrat: f.contrat,
             numero: f.numero.clone(),
             mois: f.mois,
@@ -948,7 +962,7 @@ impl From<AvisEcrit> for Avis {
 /// chacun nu ou detaille `{jour, lieu}` quand une ligne dit ou elle se joue.
 pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<DateDeLigne> {
     let (mut out, mut vus) = (Vec::new(), BTreeSet::new());
-    for l in lignes.iter().filter(|l| l.frais().is_none()) {
+    for l in lignes.iter().filter(|l| l.fait_des_jours()) {
         for j in if planning { l.planning() } else { l.dates() } {
             if !vus.insert(j.jour()) {
                 continue;
@@ -1970,6 +1984,8 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         // qu'elle compte : negatif, nul, et tel qu'une phrase le dit.
         let mesure = |q: Option<ligne::QuantiteDeLigne>| q.map(|q| (q.est_negative(), q.est_nul(), q.dit()));
         let (quantite, taux, quoi, prix) = match l {
+            // Une mention dit sa quantite, et rien qui paie.
+            LignePaie::Mention(x) => (Some(mesure(x.quantite)), true, "la quantité", ""),
             LignePaie::Unites(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::UnitesEtHeures(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::Frais(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),

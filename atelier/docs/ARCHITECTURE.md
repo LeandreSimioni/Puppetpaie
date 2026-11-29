@@ -1476,6 +1476,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
 | origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
 | rubrique qui ne change pas le contrat : ses lignes sont un effet de la convention ou de la loi, que la paie de la période porte, et non une clause signée ; rangée dans `hors_du_contrat` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`droit::catalogue::ne_change_pas_le_contrat`, `LignePaie::change_le_contrat`) ; ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, `carte_du_contrat` : aucun avenant) ni dans ce que le contrat écrit imprime (`documents::avenant::au_contrat`), et la paie et les déclarations les lisent | `HorsDuContrat` | `droit/src/catalogue.rs` |
+| ligne qui dit un nombre et ne paie rien (les heures de nuit que le bulletin dit) : sa quantité dans l'unité de sa rubrique (nature `mention`) et ses jours du mois, ni taux ni montant ; l'engagement la range à part de ses lignes payées (`Engagement::mentions`), la paie écrite la garde, le bulletin la dit en nombre du mois | `Mention` | `engagement/src/ligne.rs` |
 | rubrique dont les heures sont déjà comptées par la ligne de travail qui les paie (les heures de nuit, les heures majorées) : rangée dans `heures_deja_comptees` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`Rubrique::heures_par_unite`, zéro heure par unité) ; ses lignes n'entrent dans aucun compte d'heures (déclarées, des annexes 8 et 10, du mois, du bulletin, la durée quotidienne) | `HeuresDejaComptees` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
 | famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
@@ -2533,8 +2534,8 @@ bulletin, une AEM. Le format est dans le `README.md`.
 Ce que ça impose au moteur :
 
 - `jours_des_lignes` (`engagement/src/lib.rs`) est le **seul endroit** qui sache où
-  chercher les jours d'un engagement : dans ses lignes de travail (une ligne de frais n'en fait
-  aucun, `LignePaie::frais`), et nulle part
+  chercher les jours d'un engagement : dans ses lignes de travail (une ligne de frais ni une mention n'en font
+  aucun, `LignePaie::fait_des_jours`), et nulle part
   ailleurs. Une ligne de frais n'a donc pas de lieu (rien ne le lirait) ; un repas ou une nuitée hors de la
   métropole dit son territoire, qui change sa limite (`ligne::Frais::territoire`, sous « Avancé » : `ligne::Cle::place`).
   Chaque ligne de frais s'exonère à sa limite. Le non-cumul des indemnités de repas et de restauration (arrêté du 4
@@ -2570,6 +2571,13 @@ Ce que ça impose au moteur :
   qui le lise est celui où les heures d'une ligne se comptent (`Rubrique::heures_par_unite` : zéro heure par unité) :
   ses lignes n'entrent ni dans les heures déclarées, ni dans celles des annexes 8 et 10, ni dans celles du mois, ni dans
   les heures de travail du bulletin, ni dans la durée quotidienne (`engagement::duree`).
+- **Une ligne qui dit un nombre et ne paie rien** (Léandre, 29/11/2026 : « Heures de nuit ») : une rubrique de nature
+  `mention` (`droit::catalogue::NatureDeRubrique::Mention`), saisie par sa quantité et ses jours du mois
+  (`engagement::ligne::Mention`, `FormeSaisie::Mention`). Elle n'a ni taux ni montant : l'engagement la range à part de ses
+  lignes payées (`Engagement::mentions`), que lisent le brut, les cotisations, la DSN, l'AEM, les Congés Spectacles et
+  les droits, et qui ne la contiennent donc pas ; elle ne fait aucun jour du contrat (`LignePaie::fait_des_jours`), n'a pas
+  de planning, et la paie écrite la garde (`FormeDEngagement::mentions`, écrite quand il y en a) : le bulletin la dit en
+  nombre du mois, dans sa période (« Heures de nuit : 3 h », `documents::bulletin::mentions`).
 - **Une quantité par jour** (Léandre, 25/11/2026) : une ligne qui se compte jour par jour (des heures, des cachets, des
   journées, des services, un forfait) a une quantité par jour du mois. La porte des lignes (`LignePaie::jours_tenus`,
   `ligne::ranger`) ne compare la ligne reçue à rien d'autre qu'elle-même : quand aucun jour ne dit sa quantité (des

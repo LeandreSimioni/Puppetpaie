@@ -606,7 +606,15 @@ fn libelle_de_case(case: engagement::CaseDeFrais) -> &'static str {
 /// la page le relit pour le remettre dans ses champs.
 fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec<LignePaie>> {
     let mut out = Vec::new();
-    for (i, (l, src)) in p.remuneration.iter().zip(brutes).enumerate() {
+    // Une mention ne paie rien : elle n'a pas de ligne de remuneration (`Engagement::mentions`), et se garde telle
+    // quelle, a sa place ; les autres suivent les lignes de remuneration une a une.
+    let mut payees = p.remuneration.iter().enumerate();
+    for src in brutes {
+        if let LignePaie::Mention(_) = src {
+            out.push(src.clone());
+            continue;
+        }
+        let Some((i, l)) = payees.next() else { break };
         let saisi = p.engagement.lignes.get(i).and_then(|x| x.marques()).and_then(|m| m.taux_saisi);
         let quantite = l.paiement.quantite();
         let taux = match saisi {
@@ -1873,8 +1881,9 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
         let quantites = l.quantites_des_jours(r.unite);
         let avec_lieu = cles.contains(&Cle::Lieu);
         // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : seule une ligne de travail a un detail.
+        // Une ligne que le contrat n'imprime pas (`LignePaie::change_le_contrat`) n'a rien d'inscrit au contrat.
         let au_contrat = r.nature == droit::catalogue::NatureDeRubrique::Salaire;
-        let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || (quantites.is_none() && !avec_lieu && !au_contrat) {
+        let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
             None
         } else {
             let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {

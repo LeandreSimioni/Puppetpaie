@@ -62,6 +62,25 @@
       "conges_spectacles": true,
       "source": "CSS L.242-1. Les heures declarees sont les heures faites."
     },
+    "heures_nuit": {
+      "libelle": "Heures de nuit",
+      "unite": "heure",
+      "nature": "mention",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "jours"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "Une mention, qui ne paie rien : le nombre d'heures de travail de nuit, que le bulletin dit (CCN 3090, clauses generales, art. 8.12, KALIARTI000028157396 : « la période de travail de nuit est fixée entre 24 heures et 7 heures » ; « Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit. » ; annexe 3, art. 8.1.1, KALIARTI000028157813). Ces heures sont deja payees par la ligne de travail : la mention n'a ni taux ni montant, et n'entre ni dans le brut, ni dans une cotisation, ni dans la DSN, ni aux Conges Spectacles, ni dans les droits (`heures_deja_comptees`). `compte_pour` n'est lu par rien pour elle."
+    },
     "heure_supplementaire": {
       "libelle": "Heures supplémentaires",
       "unite": "heure",
@@ -934,8 +953,12 @@
       "source": "L'indemnite due pour les jours de conges pris : art. L3141-24, le plus favorable du dixieme de la remuneration de la periode de reference et du maintien de salaire. Le moteur calcule les deux et retient le plus favorable (`droit::permanents::indemnite_conges`) ; la regle et ses nombres sont dans `permanents-base.json`. Payee au mois : la caisse des Conges Spectacles paie les conges d'un intermittent (C. trav. D. 7121-38)."
     }
   },
-  "hors_du_contrat": {},
-  "heures_deja_comptees": {},
+  "hors_du_contrat": {
+    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}}
+  },
+  "heures_deja_comptees": {
+    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}}
+  },
   "annexes": {
     "seuil_heures": 507,
     "plafond_formation_heures": 338,

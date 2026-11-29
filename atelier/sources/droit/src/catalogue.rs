@@ -71,12 +71,17 @@ pub enum NatureDeRubrique {
     Prime,
     Retenue,
     Absence,
+    /// UNE MENTION : une quantite que le bulletin dit, et qui ne paie rien (`engagement::ligne::Mention`) : ni taux ni
+    /// montant, hors du brut, de toute cotisation, de la DSN, des Conges Spectacles et des droits, par sa forme meme (elle
+    /// n'a pas de montant a exclure). Les heures de nuit que le bulletin doit faire apparaitre (CCN 3090, art. 8.12).
+    Mention,
 }
 
 impl NatureDeRubrique {
     /// Son nom ecrit.
     pub fn cle(self) -> &'static str {
         match self {
+            NatureDeRubrique::Mention => "mention",
             NatureDeRubrique::Salaire => "salaire",
             NatureDeRubrique::Frais => "frais",
             NatureDeRubrique::AvantageNature => "avantage_nature",
@@ -440,7 +445,7 @@ impl Rubrique {
                 Unite::Heure | Unite::Jour | Unite::Semaine | Unite::Mois | Unite::Service => Some(DeclareeEn::Heures),
                 Unite::Forfait | Unite::Pourcentage => None,
             },
-            NatureDeRubrique::Frais | NatureDeRubrique::AvantageNature | NatureDeRubrique::Indemnite | NatureDeRubrique::Prime | NatureDeRubrique::Retenue | NatureDeRubrique::Absence => None,
+            NatureDeRubrique::Frais | NatureDeRubrique::AvantageNature | NatureDeRubrique::Indemnite | NatureDeRubrique::Prime | NatureDeRubrique::Retenue | NatureDeRubrique::Absence | NatureDeRubrique::Mention => None,
         }
     }
 
