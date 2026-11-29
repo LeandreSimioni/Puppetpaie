@@ -206,7 +206,8 @@ impl<'a> Cx<'a> {
     /// Une rubrique que la convention ne prevoit pas pour lui, ou aucun minimum pour ces representations : rien.
     /// Le tarif d'une rubrique sans minimums (le repas, la nuitee) se lit au jour `jour` ; sans jour, il ne se compare
     /// pas. `quoi` cite le texte qui fixe le minimum (`RubriqueDeLAnnexe::texte`). `Ok(Err)` : ce que la compagnie a
-    /// pose empeche de lire le tarif (`minimum_de_la_rubrique`) ; l'avertissement de la ligne le dit.
+    /// pose empeche de lire le tarif (`minimum_de_la_rubrique`) et aucune annexe ne dit de minimum ; l'avertissement de
+    /// la ligne le dit.
     fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Result<Option<Minimum>, Echec>> {
         // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
         // d'unite a comparer.
@@ -233,15 +234,25 @@ impl<'a> Cx<'a> {
         };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
+        // Une annexe dont le tarif ne se lit pas ne fait pas oublier les autres : ce qui s'y lit se garde ; le refus ne
+        // se rend que si aucune ne dit rien.
+        let mut illisible = None;
         for a in releve.annexes_de(self.annexe) {
             let Some(r) = a.rubrique(code) else { continue };
             match minimum_de_la_rubrique(self.ctx, c, r, Some(&self.compte), jour)? {
                 Ok(Some((montant, quoi))) => trouves.push((a.annexe, r, montant, quoi)),
                 Ok(None) => {}
-                Err(e) => return Ok(Err(e)),
+                Err(e) => {
+                    illisible.get_or_insert(e);
+                }
             }
         }
-        let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else { return Ok(Ok(None)) };
+        let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else {
+            return Ok(match illisible {
+                Some(e) => Err(e),
+                None => Ok(None),
+            });
+        };
         Ok(Ok(Some(Minimum {
             montant,
             // Le minimum est celui que la convention fixe : la convention, son annexe et le texte qui le fixe d'abord.
@@ -1020,7 +1031,8 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
 /// minimums qu'elle fixe a une rubrique declaree en cachets (`droit::catalogue::Rubrique::declaree_en`), pour un
 /// metier qu'elle releve (`metiers` de la table), dans l'annexe de la compagnie, ou dans toutes quand elle ne la dit
 /// pas ; chacun de leurs paliers peut valoir (le plus bas). Son montant, le nom que l'annexe donne a ce metier, et
-/// l'annexe. Rien : la convention ne releve aucun cachet.
+/// l'annexe. Rien : la convention ne releve aucun cachet, ou l'un de ces minimums n'a pas de montant dans le texte (le
+/// plus bas ne se sait pas).
 fn plancher_des_cachets(cx: &Cx) -> R<Option<(MontantUnitaire, String, AnnexeConvention)>> {
     let Some(c) = cx.t.convention(cx.idcc) else { return Ok(None) };
     let mut en_cachets: std::collections::BTreeMap<CodeDeRubrique, bool> = std::collections::BTreeMap::new();
@@ -1037,6 +1049,11 @@ fn plancher_des_cachets(cx: &Cx) -> R<Option<(MontantUnitaire, String, AnnexeCon
             };
             if !declaree {
                 continue;
+            }
+            // Un minimum que le texte nomme sans montant peut valoir : le plus bas ne se sait plus, aucun plancher ne
+            // s'annonce (regle 6 bis : l'avertissement ne sonne qu'au plus bas), comme `minimum_pour`.
+            if r.sans_montant_qui_peut_valoir(None).is_some() {
+                return Ok(None);
             }
             let Some((_, montant)) = r.minimum_pour(None, c)? else { continue };
             if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
@@ -1352,7 +1369,8 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// ou le calcul le lit (`crate::tarif_conventionnel` : le repas, la nuitee). Le meme pour l'aide d'une ligne et pour
 /// l'avertissement. Rien : aucun minimum ne vaut, ou le logiciel n'a pas le tarif a ce jour, ou il ne sait pas le jour
 /// du tarif (`jour` vide : une ligne de paie que rien ne rattache a sa ligne saisie). `Ok(Err)` : ce que la
-/// compagnie a pose empeche de lire le tarif (`crate::tarif_lu`) ; l'aide le dit, l'avertissement le refuse avec le calcul.
+/// compagnie a pose empeche de lire le tarif (`crate::tarif_lu`) ; l'aide le dit, et l'avertissement de la ligne aussi,
+/// sans fermer le calcul du mois (`minimum_dans`, `avertissements`).
 pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima::RubriqueDeLAnnexe, compte: Option<&droit::minima::CompteDuMois>, jour: Option<&Jour>) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
     if r.minima.is_empty() {
         let Some(jour) = jour else { return Ok(Ok(None)) };
