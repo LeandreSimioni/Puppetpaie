@@ -3813,7 +3813,7 @@ pub struct SalarieDuContrat {
     pub etablissement: Option<Nic>,
     pub sante_suspendue: Option<String>,
     /// Le metier que la carte de l'engagement choisit, lu (`emplois::CodeEmploi::metier`) ; `None` : elle n'en choisit
-    /// pas, ou le contrat n'a pas de carte. Prive : chaque construction le dit (`de_la_carte`, `sans_carte`,
+    /// pas, ou la fiche est faite sans lui (`sans_carte`). Prive : chaque construction le dit (`de_la_carte`, `sans_carte`,
     /// `avec_le_metier_de_la_carte`). Il s'ecrit avec la fiche, tel que le calcul l'a lu (`Figee`) ; une fiche ecrite
     /// avant qu'il s'ecrive ne le porte pas, et la relecture le repose de la carte (`engagement::relire`).
     metier_de_la_carte: Option<crate::emplois::Metier>,
@@ -3880,8 +3880,10 @@ impl SalarieDuContrat {
         SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None, metier_de_la_carte: metier }
     }
 
-    /// La fiche d'un contrat qu'aucune carte ne porte (un imprevu, une paie importee, la DPAE d'une embauche), sans rien
-    /// que le contrat ajoute : son metier est celui que nomme son code declare (`metier_de_la_paie`).
+    /// La fiche d'un contrat sans le metier d'une carte, et sans rien que le contrat ajoute : celle d'un contrat qu'aucune
+    /// carte ne porte (une paie importee, la DPAE d'une embauche), ou celle dont on ne lit que l'identite du salarie et
+    /// l'etablissement (un imprevu et ses signalements, l'etablissement d'un engagement), qu'une carte porte ou non. Son
+    /// metier, si quelque chose le lisait, serait celui que nomme son code declare (`metier_de_la_paie`).
     pub fn sans_carte(fiche: FicheSalarie) -> SalarieDuContrat {
         SalarieDuContrat::de_la_carte(fiche, None)
     }
@@ -3892,7 +3894,7 @@ impl SalarieDuContrat {
         SalarieDuContrat { metier_de_la_carte: metier, ..self }
     }
 
-    /// Le metier que la carte choisit, lu ; `None` : elle n'en choisit pas, ou le contrat n'a pas de carte.
+    /// Le metier que la carte choisit, lu ; `None` : elle n'en choisit pas, ou la fiche est faite sans lui (`sans_carte`).
     pub fn metier_de_la_carte(&self) -> Option<&crate::emplois::Metier> {
         self.metier_de_la_carte.as_ref()
     }
