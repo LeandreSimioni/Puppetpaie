@@ -1513,7 +1513,7 @@ pub enum Cle {
 
 impl Cle {
     /// Une cle que la ligne peut omettre : absente, elle est vide (le lieu, les jours, le planning, et pour un repas ou
-    /// une nuitee le territoire et les cases).
+    /// une nuitee le territoire et les cases, pour une restauration les cases).
     pub fn facultative(self) -> bool {
         matches!(self, Cle::Territoire | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning)
     }
@@ -1579,8 +1579,10 @@ pub enum FormeSaisie {
     /// Un repas ou une nuitee en deplacement : sa limite d'exoneration se choisit par le lieu et les cases
     /// (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
-    /// Les autres frais au forfait : ni lieu ni case ; une limite seule peut leur etre attachee (la restauration sur le
-    /// lieu de travail, `frais_au_dela`).
+    /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, `frais_au_dela`) : ni lieu ni case
+    /// qui choisisse sa limite, la seule case du justificatif conserve.
+    FraisALimiteSeule,
+    /// Les autres frais au forfait : ni lieu, ni limite, ni case.
     FraisSansLieu,
     Pourcentage,
     Montant,
@@ -1601,6 +1603,7 @@ impl FormeSaisie {
         Ok(Some(match (dit.as_slice(), frais) {
             ([C::Quantite, C::Taux], false) if !pourcentage => FormeSaisie::Unites,
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_un_lieu(&r.code) => FormeSaisie::Frais,
+            ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.code) => FormeSaisie::FraisALimiteSeule,
             ([C::Quantite, C::Taux], true) if !pourcentage => FormeSaisie::FraisSansLieu,
             ([C::Quantite, C::Taux, C::Heures], false) if !pourcentage => FormeSaisie::UnitesEtHeures,
             ([C::Base, C::TauxMajoration], _) if pourcentage => FormeSaisie::Pourcentage,
@@ -1627,6 +1630,7 @@ impl FormeSaisie {
             // Une ligne de frais n'a pas de case de lieu (`gardees`) : le lieu d'un repas ou d'une nuitee hors de la
             // metropole, qui change sa limite, est son territoire.
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Cases],
+            FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
             FormeSaisie::Pourcentage => &[Base, Rubrique, TauxMajoration],
             FormeSaisie::Montant => &[Rubrique, Montant],
@@ -1639,7 +1643,7 @@ impl FormeSaisie {
     /// frais : rien ne le lit, et une ligne ecrite le porte.
     pub fn gardees(self) -> &'static [Cle] {
         match self {
-            FormeSaisie::Frais | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
+            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
             FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature => &[],
         }
     }
@@ -1919,7 +1923,7 @@ impl LigneDonnee {
                 dates: jours(self.dates),
                 planning: jours(self.planning),
             }),
-            FormeSaisie::Frais => {
+            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule => {
                 let mut cases = self.cases.into_iter().flatten().collect::<Vec<_>>();
                 cases.sort();
                 cases.dedup();

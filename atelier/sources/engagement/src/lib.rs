@@ -1493,8 +1493,8 @@ enum SorteDeLimite {
         hors_metropole: fn(&droit::forme_bareme::LogementEtRepas) -> MontantUnitaire,
         nom_hors_metropole: &'static str,
     },
-    /// Une seule limite au bareme, sans lieu ni case : la restauration sur le lieu de travail (arrete du 4 septembre
-    /// 2025, art. 3, 2° ; BOSS, Frais professionnels, § 180).
+    /// Une seule limite au bareme, sans lieu ni case qui la choisisse : la restauration sur le lieu de travail (arrete
+    /// du 4 septembre 2025, art. 3, 2° ; BOSS, Frais professionnels, § 180). Sa ligne n'a que la case du justificatif.
     Seule(fn(&droit::forme_bareme::Pile) -> Option<MontantUnitaire>),
 }
 
@@ -1531,7 +1531,8 @@ pub fn a_une_limite(code: &CodeDeRubrique) -> bool {
 }
 
 /// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
-/// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`).
+/// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`) ; une limite seule n'a que la case du
+/// justificatif (`ligne::FormeSaisie::FraisALimiteSeule`).
 pub fn a_un_lieu(code: &CodeDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
 }
@@ -1639,7 +1640,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             }
         }
         // Les deux limites de la metropole d'un frais de deplacement, quand le bareme les porte : les cases et leurs aides
-        // les disent. Une limite seule n'a ni lieu ni case.
+        // les disent. Une limite seule n'a ni lieu ni case qui la choisisse.
         let (metropole, case_de_la_ligne) = match &lim.sorte {
             SorteDeLimite::Deplacement { case, metropole, .. } => (metropole(&bar), Some(*case)),
             SorteDeLimite::Seule(_) => (None, None),
@@ -1691,23 +1692,24 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 })
             }
         };
-        // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne d'un frais de deplacement dit que la
-        // compagnie garde le justificatif ; une limite seule n'a pas de case.
+        // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne dit que la compagnie garde le
+        // justificatif : la fraction excedentaire d'une allocation forfaitaire s'exonere si l'employeur justifie son
+        // utilisation (BOSS, Frais professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 : « Pour
+        // les allocations forfaitaires dont le montant dépasse les limites […], l'employeur doit justifier leur
+        // utilisation conformément à leur objet pour obtenir l'exonération de la fraction excédentaire » ; § 270), une
+        // limite seule comme les autres.
         if let (Some(taux), Some(limite)) = (taux, limite) {
             if taux > limite {
-                if case_de_la_ligne.is_some() {
-                    cases.push(JUSTIFICATIF);
-                }
-                if case_de_la_ligne.is_none() || !cochee(&l, JUSTIFICATIF) {
+                cases.push(JUSTIFICATIF);
+                if !cochee(&l, JUSTIFICATIF) {
                     part = Some((taux, limite));
                 }
             }
         }
-        if let Some(case) = case_de_la_ligne {
-            for k in [case, JUSTIFICATIF] {
-                if cochee(&l, k) && !cases.contains(&k) && (k == JUSTIFICATIF || ou.is_none()) {
-                    cases.push(k);
-                }
+        let cochables = case_de_la_ligne.filter(|_| ou.is_none()).into_iter().chain([JUSTIFICATIF]);
+        for k in cochables {
+            if cochee(&l, k) && !cases.contains(&k) {
+                cases.push(k);
             }
         }
         marquer_les_cases(&mut l, &cases, &lim.rubrique, metropole);
@@ -1726,24 +1728,21 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             // information sous la carte.
             let haute = metropole.map(|m| m.0);
             let a_cocher = match case_de_la_ligne {
-                None => None,
-                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute => Some(""),
-                Some(PARIS) => Some("« Paris ou petite couronne » si c'est le lieu, ou "),
-                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute => Some(""),
-                Some(_) => Some("« au restaurant » s'il y est contraint, ou "),
+                None => "",
+                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute => "",
+                Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu, ou ",
+                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute => "",
+                Some(_) => "« au restaurant » s'il y est contraint, ou ",
             };
-            let mut dit = format!(
-                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut.",
+            aides.push(format!(
+                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
                 quoi,
                 socle::texte::euros(taux),
                 socle::texte::euros(limite),
                 socle::texte::euros(taux - limite),
-                unite
-            );
-            if let Some(case) = a_cocher {
-                dit.push_str(&format!(" Cocher {}« justificatif conservé » si la compagnie garde la facture.", case));
-            }
-            aides.push(dit);
+                unite,
+                a_cocher
+            ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
         }
