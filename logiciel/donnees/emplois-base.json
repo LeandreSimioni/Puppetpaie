@@ -469,11 +469,16 @@
    "famille": "Costume, coiffure, maquillage",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "classification_1285": {
     "groupe": 8,
     "emploi_xi3": "ouvrier professionnel, chapelier"
    },
    "minima": {},
+   "note": "Niveau 3090 par INFERENCE (ecrite dans la `note` du catalogue, `conventions_hors_liste`) : la liste 6 de l'annexe 8 joint par une barre « Chapelier/modiste » (unedic-annexe8-convention-20241115.txt, l. 2990), la meme fonction ; la grille de fonctions de la 3090 met le « Modiste de spectacles » en employes qualifies, groupe 1 (avenant du 21/07/2025, KALIARTI000053721751).",
    "emploi": "CHAPELIER",
    "annexe": 8,
    "conventions": [
@@ -602,6 +607,7 @@
     "fonction": "Créateur de costume"
    },
    "minima": {},
+   "note": "Hors de la liste 7 de l'annexe 8 (`conventions_hors_liste` 3090), par la regle de la `note` du catalogue : la liste nomme « Costumier » (unedic-annexe8-convention-20241115.txt, l. 3178), qui n'est pas un intitule plus general de « Createur de costumes » au sens de cette regle (le Menuisier nomme le menuisier de decors : le meme mot, sans son complement) ; la grille de fonctions de la 3090 en fait deux fonctions (« Costumier(ière) (spectacle en tournée) », employe qualifie G1 ; « Concepteur(trice) des costumes », cadre G2, KALIARTI000053721751), et les listes nomment a part les concepteurs qu'elles visent (concepteur des eclairages, du son, des coiffures).",
    "emploi": "CREATEUR DE COSTUME",
    "annexe": 8,
    "conventions": [
@@ -2728,7 +2734,7 @@
    "statut_conventionnel": "04",
    "classification_3090": {
     "grille": "technique",
-    "niveau": "cadre_groupe_3"
+    "niveau": "cadre_groupe_2"
    },
    "classification_1285": {
     "groupe": 4,
@@ -3240,11 +3246,16 @@
    "famille": "Son",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "classification_1285": {
     "groupe": 7,
     "emploi_xi3": "technicien son (autres techniciens)"
    },
    "minima": {},
+   "note": "Niveau 3090 par INFERENCE (ecrite dans la `note` du catalogue, `conventions_hors_liste`) : les listes 6 et 7 de l'annexe 8 joignent par une barre « Technicien son/technicien HF » (unedic-annexe8-convention-20241115.txt, l. 3114 et 3291), la meme fonction ; la grille de fonctions de la 3090 met le « Technicien(ne) son » en employes qualifies, groupe 1 (avenant du 21/07/2025, KALIARTI000053721751).",
    "emploi": "TECHNICIEN HF",
    "annexe": 8,
    "conventions": [
@@ -3823,7 +3834,7 @@
    "statut": "technicien",
    "famille": "Production audiovisuelle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "statut_conventionnel": "07",
    "classification_2642": {
     "fonction": "Chauffeur"
    },
@@ -3948,7 +3959,7 @@
    "statut": "technicien",
    "famille": "Production audiovisuelle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "07",
+   "statut_conventionnel": "05",
    "classification_2642": {
     "fonction": "Chef électricien"
    },
@@ -4743,7 +4754,7 @@
    "statut": "technicien",
    "famille": "Production audiovisuelle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "statut_conventionnel": "07",
    "classification_2642": {
     "fonction": "Régisseur adjoint"
    },
@@ -7143,7 +7154,7 @@
    "statut": "technicien",
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "statut_conventionnel": "06",
    "classification_3090": {
     "grille": "administratif",
     "niveau": "employe_qualifie_1"
@@ -7163,8 +7174,8 @@
    "pcs_ese": "465b",
    "statut": "technicien",
    "famille": "Techniques du spectacle",
-   "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "cadre_par_defaut": true,
+   "statut_conventionnel": "04",
    "classification_3090": {
     "grille": "technique",
     "niveau": "cadre_groupe_2"
@@ -7210,7 +7221,7 @@
    "statut": "technicien",
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "statut_conventionnel": "07",
    "classification_3090": {
     "grille": "technique",
     "niveau": "employe"
@@ -7231,7 +7242,7 @@
    "statut": "technicien",
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "statut_conventionnel": "07",
    "classification_3090": {
     "grille": "technique",
     "niveau": "employe"
@@ -7280,7 +7291,7 @@
    "statut": "technicien",
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "07",
+   "statut_conventionnel": "05",
    "classification_3090": {
     "grille": "technique",
     "niveau": "agent_de_maitrise"
@@ -9498,7 +9509,7 @@
    "statut": "technicien",
    "famille": "Création et événement",
    "cadre_par_defaut": false,
-   "statut_conventionnel": "05",
+   "statut_conventionnel": "07",
    "minima": {},
    "classification_3090": {
     "grille": "technique",
