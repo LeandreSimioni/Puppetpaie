@@ -173,6 +173,8 @@ que par la structure :
   - `une_liste_de_la_norme_est_celle_des_versions_livrees` : chaque `ListeDeLaNorme` est l'union des listes relevées
     des versions livrées ;
   - `aucun_fichier_livre_ne_porte_une_cle_en_souligne` : aucune clé en `_` dans les données livrées ;
+  - `le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait` : relu puis réécrit, chaque `minima` de
+    `emplois-base.json` se retrouve entier (une clé `socle::forme::NonLue` ne sert qu'aux fichiers d'une compagnie) ;
   - `chaque_script_de_la_page_se_charge` : chaque script de la page passe `node --check`, sans nom déclaré deux fois ;
   - `la_page_ne_coupe_aucun_texte` : le CSS de la page ne cache aucun texte ;
   - `chaque_type_du_glossaire_existe` : chaque type que « Le glossaire » cite est déclaré dans un des fichiers du code

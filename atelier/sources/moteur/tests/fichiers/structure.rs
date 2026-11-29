@@ -1486,10 +1486,10 @@ fn une_piece_produite_n_est_que_d_une_sorte() {
 /// Q4 (b) : `droit::minima::CleDeGrille` est opaque, sans liste dans le code).
 /// Le niveau 3090 de chaque metier (`emplois-base.json`) a sa categorie dans `par_niveau_3090` de chaque convention qui
 /// en porte, et cette categorie est une de ses `categories.valeurs` ; il a sa ligne dans `niveaux` de chaque prime
-/// d'anciennete, et cette ligne a son salaire dans chacune de ses grilles (`costume`, chaque jauge de `technique`) ; la
-/// ligne de minima 3090 d'un metier, annexe par annexe, est une grille de cachets de cette annexe
-/// (`minima-conventionnels.json`), comme chaque grille qu'un minimum releve pour un metier reprend (`metiers`) ; une
-/// grille que `remplace` nomme est une grille de la meme convention ou du meme accord.
+/// d'anciennete, et cette ligne a son salaire dans chacune de ses grilles (`costume`, chaque jauge de `technique`) ;
+/// chaque grille qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`) est une grille de
+/// cachets de cette annexe (`minima-conventionnels.json`) ; une grille que `remplace` nomme est une grille de la meme
+/// convention ou du meme accord.
 #[test]
 fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let lire = |f: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(f)).unwrap()).unwrap() };
@@ -1559,6 +1559,27 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
         reprises_3090
     );
     assert!(fautes.is_empty(), "chaque cle des grilles et des clauses citee existe dans le fichier qu'elle designe :\n{}", fautes.join("\n"));
+}
+
+/// LE CATALOGUE LIVRE N'ECRIT AUCUNE CLE QUE SA FORME TAIT : une clé de `minima` d'un métier que la forme lit pour le
+/// fichier d'une compagnie et ne garde pas (`droit::emplois::Minima`, une `socle::forme::NonLue`, qui ne se réécrit pas)
+/// se lirait et se jetterait sans bruit dans le catalogue livré. Lu puis réécrit, chaque `minima` de
+/// `emplois-base.json` se retrouve donc entier.
+#[test]
+fn le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait() {
+    let emplois: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/emplois-base.json")).unwrap()).unwrap();
+    let metiers = emplois["emplois"].as_object().unwrap();
+    // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
+    assert!(metiers.values().any(|m| m["minima"].as_object().is_some_and(|x| !x.is_empty())));
+    let mut fautes = Vec::new();
+    for (code, m) in metiers {
+        let lu: droit::emplois::Minima = socle::forme::lire(&m["minima"], "les minima d'un métier").unwrap();
+        let reecrit = serde_json::to_value(&lu).unwrap();
+        if reecrit != m["minima"] {
+            fautes.push(format!("{} : minima {} se relit {}", code, m["minima"], reecrit));
+        }
+    }
+    assert!(fautes.is_empty(), "le catalogue livré porte des clés que la forme tait :\n{}", fautes.join("\n"));
 }
 
 /// LE FORMULAIRE PUBLIE DE « REMPLIR MA FICHE » EST CELUI QUE LE MOTEUR DECLARE : le fichier commite sous
