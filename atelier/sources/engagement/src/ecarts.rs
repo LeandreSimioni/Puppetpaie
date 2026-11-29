@@ -713,12 +713,12 @@ fn refaire<'a>(
         };
         use crate::ligne::{self, Cle, FormeSaisie, LigneDonnee, LignePaie, PaiementDeLigne, TauxDeLigne};
         let lue = droit::catalogue::rubrique(&ctx.racine, r, &fin).map_err(|m| refusee(c, m))?;
-        // UN CONTRAT PAYE AU MOIS ne porte en ligne que ses repas et ses nuitees (`crate::a_une_limite`) : son salaire se
+        // UN CONTRAT PAYE AU MOIS ne porte en ligne que ses frais a limite (`crate::a_une_limite`) : son salaire se
         // dit dans les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
         if mensuelle && !crate::a_une_limite(&lue.code) {
             if lue.code != droit::catalogue::HEURE && lue.code != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(
-                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel, ses repas et ses nuitées",
+                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais à limite (repas, nuitées, restauration)",
                     libelle
                 ));
             }

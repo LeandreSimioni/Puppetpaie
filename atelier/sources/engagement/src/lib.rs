@@ -1464,42 +1464,76 @@ pub const NUITEE: CodeDeRubrique = CodeDeRubrique::du_moteur("nuitee");
 pub const NUITEE_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("nuitee_au_dela");
 pub const REPAS: CodeDeRubrique = CodeDeRubrique::du_moteur("repas");
 pub const REPAS_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("repas_au_dela");
+/// La restauration sur le lieu de travail ; sa part au-dela de la limite est celle d'un repas (`REPAS_AU_DELA`).
+pub const RESTAURATION: CodeDeRubrique = CodeDeRubrique::du_moteur("restauration");
 use ligne::CaseDeFrais::{Justificatif as JUSTIFICATIF, Loge as LOGE, Paris as PARIS, Restaurant as RESTAURANT};
 pub use ligne::CaseDeFrais;
 
 pub use ligne::{LieuDeFrais, TerritoireHorsMetropole};
 
-/// Les deux limites d'une rubrique de frais au barème, et la case de la ligne qui choisit la plus haute.
+/// La limite d'exoneration d'une rubrique de frais au barème (`cle`), et la rubrique de sa part au-dela.
 struct Limites {
     rubrique: CodeDeRubrique,
     au_dela: CodeDeRubrique,
     cle: &'static str,
-    case: CaseDeFrais,
-    /// Les limites de la metropole au bareme (la haute, la basse), par nuit ou par repas.
-    metropole: fn(&droit::forme_bareme::Pile) -> Option<(MontantUnitaire, MontantUnitaire)>,
-    /// Sa limite hors de la metropole (`frais_hors_metropole`), et son nom.
-    hors_metropole: fn(&droit::forme_bareme::LogementEtRepas) -> MontantUnitaire,
-    nom_hors_metropole: &'static str,
+    /// Ce que la ligne paie, et son unite, tels que l'aide d'une ligne coupee les dit.
+    quoi: &'static str,
+    unite: &'static str,
+    sorte: SorteDeLimite,
 }
 
-static FRAIS_LIMITES: [Limites; 2] = [
+/// Les limites d'un frais de deplacement, qui dependent du lieu et d'une case de la ligne ; ou une limite seule.
+enum SorteDeLimite {
+    Deplacement {
+        /// La case de la ligne qui choisit la plus haute des limites de la metropole.
+        case: CaseDeFrais,
+        /// Les limites de la metropole au bareme (la haute, la basse), par nuit ou par repas.
+        metropole: fn(&droit::forme_bareme::Pile) -> Option<(MontantUnitaire, MontantUnitaire)>,
+        /// Sa limite hors de la metropole (`frais_hors_metropole`), et son nom.
+        hors_metropole: fn(&droit::forme_bareme::LogementEtRepas) -> MontantUnitaire,
+        nom_hors_metropole: &'static str,
+    },
+    /// Une seule limite au bareme, sans lieu ni case : la restauration sur le lieu de travail (arrete du 4 septembre
+    /// 2025, art. 3, 2° ; BOSS, Frais professionnels, § 180).
+    Seule(fn(&droit::forme_bareme::Pile) -> Option<MontantUnitaire>),
+}
+
+static FRAIS_LIMITES: [Limites; 3] = [
     Limites {
-        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", case: PARIS,
-        metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
-        hors_metropole: |z| z.logement, nom_hors_metropole: "logement",
+        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Nuitée", unite: "nuit",
+        sorte: SorteDeLimite::Deplacement {
+            case: PARIS,
+            metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
+            hors_metropole: |z| z.logement,
+            nom_hors_metropole: "logement",
+        },
     },
     Limites {
-        rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", case: RESTAURANT,
-        metropole: |b| b.repas_deplacement.as_ref().map(|f| (f.restaurant, f.hors_restaurant)),
-        hors_metropole: |z| z.repas, nom_hors_metropole: "repas",
+        rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", quoi: "Repas", unite: "repas",
+        sorte: SorteDeLimite::Deplacement {
+            case: RESTAURANT,
+            metropole: |b| b.repas_deplacement.as_ref().map(|f| (f.restaurant, f.hors_restaurant)),
+            hors_metropole: |z| z.repas,
+            nom_hors_metropole: "repas",
+        },
+    },
+    Limites {
+        rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, cle: "restauration_sur_le_lieu_de_travail", quoi: "Restauration", unite: "repas",
+        sorte: SorteDeLimite::Seule(|b| b.restauration_sur_le_lieu_de_travail.as_ref().map(|f| f.par_repas)),
     },
 ];
 
-/// Une limite d'exoneration (`FRAIS_LIMITES`) est-elle attachee a cette rubrique ? Seuls ses repas et ses nuitees disent
-/// un lieu et des cases, et se saisissent sur la carte d'un contrat paye au mois, aux memes limites que ceux de tout
-/// salarie (le reste de sa paie se compose de ses faits).
+/// Une limite d'exoneration (`FRAIS_LIMITES`) est-elle attachee a cette rubrique ? Ses lignes se saisissent sur la
+/// carte d'un contrat paye au mois, aux memes limites que celles de tout salarie (le reste de sa paie se compose de ses
+/// faits).
 pub fn a_une_limite(code: &CodeDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code)
+}
+
+/// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
+/// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`).
+pub fn a_un_lieu(code: &CodeDeRubrique) -> bool {
+    FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
 }
 
 /// La reduction de l'indemnite de mission a l'etranger quand le salarie est loge gratuitement (arrete du 3 juillet
@@ -1594,7 +1628,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         let ent = ctx.entreprise_au(&jour);
         let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|f| *f == lim.rubrique));
         let ou = territoire(&l);
-        let (quoi, unite) = if lim.rubrique == NUITEE { ("Nuitée", "nuit") } else { ("Repas", "repas") };
+        let (quoi, unite) = (lim.quoi, lim.unite);
         // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
         // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
         let mut aides: Vec<String> = Vec::new();
@@ -1604,8 +1638,12 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
             }
         }
-        // Les deux limites de la metropole, quand le bareme les porte : les cases et leurs aides les disent.
-        let metropole = (lim.metropole)(&bar);
+        // Les deux limites de la metropole d'un frais de deplacement, quand le bareme les porte : les cases et leurs aides
+        // les disent. Une limite seule n'a ni lieu ni case.
+        let (metropole, case_de_la_ligne) = match &lim.sorte {
+            SorteDeLimite::Deplacement { case, metropole, .. } => (metropole(&bar), Some(*case)),
+            SorteDeLimite::Seule(_) => (None, None),
+        };
         let mut part = None;
         let erreur_bareme = |cle: &str, taux: MontantUnitaire| {
             socle::echec::cle(
@@ -1618,14 +1656,15 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 cle,
             )
         };
-        let limite = match (&ou, taux) {
+        let limite = match (&lim.sorte, &ou, taux) {
             _ if de_l_annexe => None,
-            (Some(LieuDeFrais::Etranger(lieu)), _) => {
+            (_, Some(LieuDeFrais::Etranger(lieu)), _) => {
                 etrangeres.push((out.len(), lieu.clone()));
                 None
             }
-            (_, None) => None,
-            (None, Some(taux)) => {
+            (_, _, None) => None,
+            (SorteDeLimite::Seule(seule), _, Some(taux)) => Some(seule(&bar).ok_or_else(|| erreur_bareme(lim.cle, taux))?),
+            (SorteDeLimite::Deplacement { case, .. }, None, Some(taux)) => {
                 let (haute, basse) = metropole.ok_or_else(|| erreur_bareme(lim.cle, taux))?;
                 // Un repas d'un jour dont la nuit, ou celle de la veille, est payee en nuitee : le grand deplacement
                 // (art. 5, I, 1°), a la limite haute sans case.
@@ -1636,14 +1675,14 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                         Ok(tout && (nuits.contains(&j) || nuits.contains(&j.avant(socle::date::Duree::jours(1))?)))
                     })?;
                 if taux > basse && !en_grand_deplacement {
-                    cases.push(lim.case);
+                    cases.push(*case);
                 }
-                Some(if en_grand_deplacement || cochee(&l, lim.case) { haute } else { basse })
+                Some(if en_grand_deplacement || cochee(&l, *case) { haute } else { basse })
             }
-            (Some(LieuDeFrais::HorsMetropole(t)), Some(taux)) => {
-                let cle = format!("frais_hors_metropole.{}.{}", t.texte(), lim.nom_hors_metropole);
+            (SorteDeLimite::Deplacement { hors_metropole, nom_hors_metropole, .. }, Some(LieuDeFrais::HorsMetropole(t)), Some(taux)) => {
+                let cle = format!("frais_hors_metropole.{}.{}", t.texte(), nom_hors_metropole);
                 let zones = bar.frais_hors_metropole.as_ref();
-                let par_zone = |zone: Option<&droit::forme_bareme::LogementEtRepas>| zone.map(lim.hors_metropole).ok_or_else(|| erreur_bareme(&cle, taux));
+                let par_zone = |zone: Option<&droit::forme_bareme::LogementEtRepas>| zone.map(*hors_metropole).ok_or_else(|| erreur_bareme(&cle, taux));
                 Some(match t {
                     TerritoireHorsMetropole::Taaf => MontantUnitaire::ZERO,
                     TerritoireHorsMetropole::Dom => par_zone(zones.map(|z| &z.dom))?,
@@ -1652,17 +1691,23 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 })
             }
         };
+        // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne d'un frais de deplacement dit que la
+        // compagnie garde le justificatif ; une limite seule n'a pas de case.
         if let (Some(taux), Some(limite)) = (taux, limite) {
             if taux > limite {
-                cases.push(JUSTIFICATIF);
-                if !cochee(&l, JUSTIFICATIF) {
+                if case_de_la_ligne.is_some() {
+                    cases.push(JUSTIFICATIF);
+                }
+                if case_de_la_ligne.is_none() || !cochee(&l, JUSTIFICATIF) {
                     part = Some((taux, limite));
                 }
             }
         }
-        for k in [lim.case, JUSTIFICATIF] {
-            if cochee(&l, k) && !cases.contains(&k) && (k == JUSTIFICATIF || ou.is_none()) {
-                cases.push(k);
+        if let Some(case) = case_de_la_ligne {
+            for k in [case, JUSTIFICATIF] {
+                if cochee(&l, k) && !cases.contains(&k) && (k == JUSTIFICATIF || ou.is_none()) {
+                    cases.push(k);
+                }
             }
         }
         marquer_les_cases(&mut l, &cases, &lim.rubrique, metropole);
@@ -1680,22 +1725,25 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             // C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un avertissement, ni une
             // information sous la carte.
             let haute = metropole.map(|m| m.0);
-            let case = if lim.rubrique == NUITEE {
-                if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " }
-            } else if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute {
-                ""
-            } else {
-                "« au restaurant » s'il y est contraint, ou "
+            let a_cocher = match case_de_la_ligne {
+                None => None,
+                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute => Some(""),
+                Some(PARIS) => Some("« Paris ou petite couronne » si c'est le lieu, ou "),
+                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute => Some(""),
+                Some(_) => Some("« au restaurant » s'il y est contraint, ou "),
             };
-            aides.push(format!(
-                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
+            let mut dit = format!(
+                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut.",
                 quoi,
                 socle::texte::euros(taux),
                 socle::texte::euros(limite),
                 socle::texte::euros(taux - limite),
-                unite,
-                case
-            ));
+                unite
+            );
+            if let Some(case) = a_cocher {
+                dit.push_str(&format!(" Cocher {}« justificatif conservé » si la compagnie garde la facture.", case));
+            }
+            aides.push(dit);
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
         }
@@ -1870,7 +1918,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
     Ok(parts)
 }
 
-/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses repas et ses nuitees (`FRAIS_LIMITES`). Le reste de sa paie se
+/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite, repas, nuitees, restauration (`FRAIS_LIMITES`). Le reste de sa paie se
 /// compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se refuse.
 fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
@@ -1880,7 +1928,7 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
         }
         let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
         return Err(socle::refus!(
-            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne qu'un repas ou une nuitée ; son \
+            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne qu'un repas, une nuitée ou une restauration ; son \
              salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
