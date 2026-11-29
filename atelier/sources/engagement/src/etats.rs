@@ -1378,7 +1378,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
                 let fin = p.engagement.periode_payee()?.fin();
                 let config = empreinte::configuration(ctx, &fin, salarie, spectacle.map(|s| s.as_str()))?;
                 let entree_fiches = empreinte::fiches(ctx, mois, salarie, spectacle)?;
-                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p), prelevement(ctx, p)?, conges, fin, config, entree_fiches))
+                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p)?, prelevement(ctx, p)?, conges, fin, config, entree_fiches))
             })
             .collect::<R<Vec<_>>>()
     })?;

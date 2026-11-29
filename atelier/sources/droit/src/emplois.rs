@@ -549,9 +549,12 @@ pub enum FicheDuMetier {
     Nomenclature(EmploiFt),
 }
 
-/// La forme ecrite d'un `Metier`, tel que le calcul d'une paie l'a lu : son code, le code qu'il fait declarer, et sa
-/// fiche, du catalogue ou de la nomenclature. La fiche ecrite d'une paie le garde (`fiche::SalarieDuContrat`) : la
-/// relecture d'une paie ecrite ne relit rien d'aujourd'hui (ni le catalogue livre, ni `config/metiers-crees.json`).
+/// LE METIER FIGE : la forme ecrite d'un `Metier`, tel que le calcul d'une paie l'a lu : son code, le code qu'il fait
+/// declarer, et sa fiche, du catalogue ou de la nomenclature. La fiche ecrite de chaque paie le garde
+/// (`fiche::SalarieDuContrat`, `paies/AAAA-MM.json`) : la relecture d'une paie ecrite ne relit rien d'aujourd'hui (ni le
+/// catalogue livre, ni `config/metiers-crees.json`). C'est donc une forme ecrite dans les fichiers des compagnies, comme
+/// `FicheDuCatalogue` qu'il porte entiere : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
+/// l'ancienne forme (`atelier/AGENTS.md`, « Une mise à jour ne ferme jamais une compagnie »).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct MetierFige {
