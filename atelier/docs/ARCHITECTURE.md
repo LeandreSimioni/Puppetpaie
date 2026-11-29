@@ -2534,9 +2534,9 @@ Ce que ça impose au moteur :
   aucun, `LignePaie::frais`), et nulle part
   ailleurs. Une ligne de frais n'a donc pas de lieu (rien ne le lirait) ; un repas ou une nuitée hors de la
   métropole dit son territoire, qui change sa limite (`ligne::Frais::territoire`, sous « Avancé » : `ligne::Cle::place`).
-  Un repas et une restauration sur le lieu de travail d'un même jour ne se cumulent pas (arrêté du 4 septembre 2025,
-  art. 3 ; BOSS § 170) : seule la ligne à la plus haute limite s'exonère, l'autre passe entière au-delà
-  (`engagement::frais_au_dela`). La lecture d'un engagement (`Engagement::nouveau`) passe par lui, et le décompte des droits (`cumul.rs`)
+  Chaque ligne de frais s'exonère à sa limite. Le non-cumul des indemnités de repas et de restauration (arrêté du 4
+  septembre 2025, art. 3 ; BOSS § 170) vaut pour « une même période de travail », que le logiciel ne sait pas : le calcul
+  ne le tranche pas, l'aide de la ligne l'explique et la compagnie choisit (`Limites::regle_a_dire`). La lecture d'un engagement (`Engagement::nouveau`) passe par lui, et le décompte des droits (`cumul.rs`)
   lit ce qu'elle a lu.
 - **Une seule écriture.** `Engagement` exige
   `lignes` ; `cachets` et `heures` en sont **dérivés** (l'AEM, le bloc 53 de

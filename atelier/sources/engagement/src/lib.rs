@@ -1480,26 +1480,16 @@ struct Limites {
     quoi: &'static str,
     unite: &'static str,
     sorte: SorteDeLimite,
-    /// Une indemnite de nourriture de l'arrete du 4 septembre 2025, art. 3 (1°, 2°, 3° : le repas, la restauration sur le
-    /// lieu de travail) : elles ne se cumulent pas le meme jour (`frais_au_dela`).
-    nourriture: bool,
+    /// Une regle de son texte qui depend d'un fait que la ligne ne dit pas : le calcul ne la tranche pas a la place de
+    /// la compagnie, l'aide de la ligne l'explique (`frais_au_dela`).
+    regle_a_dire: Option<&'static str>,
 }
 
-/// Une ligne de frais a limite, sa limite lue (`frais_au_dela`) : sa place dans les lignes, ce que la limite en dit, et,
-/// quand le non-cumul l'evince, l'indemnite qui s'exonere a sa place (ce qu'elle paie, sa limite).
-struct LigneALimite {
-    place: usize,
-    lim: &'static Limites,
-    taux: Option<MontantUnitaire>,
-    limite: Option<MontantUnitaire>,
-    evincee_par: Option<(&'static str, MontantUnitaire)>,
-    cases: Vec<CaseDeFrais>,
-    case_de_la_ligne: Option<CaseDeFrais>,
-    ou: Option<LieuDeFrais>,
-    metropole: Option<(MontantUnitaire, MontantUnitaire)>,
-    aides: Vec<String>,
-    dates: Vec<DateDeLigne>,
-}
+/// LE NON-CUMUL DES INDEMNITES DE NOURRITURE (arrete du 4 septembre 2025, art. 3, dernier alinea,
+/// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md` l. 146 ; BOSS, Frais
+/// professionnels, § 170, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 250-252) : le texte
+/// dit « une même période de travail », et le logiciel ne sait pas si deux indemnites d'un meme jour en sont une.
+const NON_CUMUL_DE_LA_NOURRITURE: &str = "Une seule indemnité de repas ou de restauration s'exonère pour une même période de travail : quand le salarié est « placé simultanément au cours d'une même période de travail » dans plusieurs de ces situations, « seule l'une des indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction » (arrêté du 4 septembre 2025, art. 3) ; « seule l'indemnité dont le montant est le plus élevé doit être prise en compte » (BOSS, frais professionnels, § 170). Si c'est le cas, à la compagnie de payer l'autre en salaire.";
 
 /// Les limites d'un frais de deplacement, qui dependent du lieu et d'une case de la ligne ; ou une limite seule.
 enum SorteDeLimite {
@@ -1526,7 +1516,7 @@ static FRAIS_LIMITES: [Limites; 3] = [
             hors_metropole: |z| z.logement,
             nom_hors_metropole: "logement",
         },
-        nourriture: false,
+        regle_a_dire: None,
     },
     Limites {
         rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", quoi: "Repas", unite: "repas",
@@ -1536,12 +1526,12 @@ static FRAIS_LIMITES: [Limites; 3] = [
             hors_metropole: |z| z.repas,
             nom_hors_metropole: "repas",
         },
-        nourriture: true,
+        regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
     },
     Limites {
         rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, cle: "restauration_sur_le_lieu_de_travail", quoi: "Restauration", unite: "repas",
         sorte: SorteDeLimite::Seule(|b| b.restauration_sur_le_lieu_de_travail.as_ref().map(|f| f.par_repas)),
-        nourriture: true,
+        regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
     },
 ];
 
@@ -1625,8 +1615,6 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
     let (mut out, mut au_dela) = (Vec::new(), Vec::new());
     // Les lignes a l'etranger se comptent ensemble, jour par jour, apres les autres : leur rang dans `out`.
     let mut etrangeres: Vec<(usize, droit::missions::LieuDeMission)> = Vec::new();
-    // Les lignes a limite, leur limite lue : leur part au-dela se calcule quand toutes le sont (le non-cumul).
-    let mut en_attente: Vec<LigneALimite> = Vec::new();
     for (rang, l) in ligne::RangDeLigne::de_chacun(lignes) {
         let (mut l, lim) = match l {
             LignePaie::Frais(f) => match limites_de(&f) {
@@ -1653,7 +1641,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         let ent = ctx.entreprise_au(&jour);
         let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|f| *f == lim.rubrique));
         let ou = territoire(&l);
-        let quoi = lim.quoi;
+        let (quoi, unite) = (lim.quoi, lim.unite);
         // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
         // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
         let mut aides: Vec<String> = Vec::new();
@@ -1669,6 +1657,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             SorteDeLimite::Deplacement { case, metropole, .. } => (metropole(&bar), Some(*case)),
             SorteDeLimite::Seule(_) => (None, None),
         };
+        let mut part = None;
         let erreur_bareme = |cle: &str, taux: MontantUnitaire| {
             socle::echec::cle(
                 format!(
@@ -1715,63 +1704,27 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 })
             }
         };
-        en_attente.push(LigneALimite { place: out.len(), lim, taux, limite, evincee_par: None, cases, case_de_la_ligne, ou, metropole, aides, dates });
-        out.push(LignePaie::Frais(l));
-    }
-    // LE NON-CUMUL DES INDEMNITES DE NOURRITURE (arrete du 4 septembre 2025, art. 3, dernier alinea : « seule l'une des
-    // indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction » ; BOSS, Frais professionnels, § 170 :
-    // « Seule l'indemnité dont le montant est le plus élevé doit être prise en compte ») : deux lignes de nourriture
-    // du salarie qui partagent un jour, chacune a sa limite ; celle dont la limite est la plus basse (a egalite, la
-    // seconde) n'ouvre droit a aucune deduction, et passe entiere au-dela de sa limite.
-    let jours_de = |a: &LigneALimite| a.dates.iter().map(DateDeLigne::jour).collect::<Vec<Jour>>();
-    for k in 0..en_attente.len() {
-        let a = &en_attente[k];
-        let Some(la_sienne) = a.limite.filter(|_| a.lim.nourriture) else { continue };
-        let ses_jours = jours_de(a);
-        let plus_haute = en_attente
-            .iter()
-            .enumerate()
-            .filter(|(j, b)| *j != k && b.lim.nourriture && jours_de(b).iter().any(|x| ses_jours.contains(x)))
-            .filter_map(|(j, b)| b.limite.filter(|l| *l > la_sienne || (*l == la_sienne && j < k)).map(|l| (b.lim.quoi, l)))
-            .max_by(|x, y| x.1.cmp(&y.1));
-        if let Some(evincee_par) = plus_haute {
-            en_attente[k].evincee_par = Some(evincee_par);
-        }
-    }
-    for a in en_attente {
-        let LigneALimite { place, lim, taux, limite, evincee_par, mut cases, case_de_la_ligne, ou, metropole, mut aides, dates } = a;
-        let l = out.get_mut(place).and_then(LignePaie::frais_mut).ok_or_else(|| refus("une ligne de frais à limite introuvable : le signaler au développeur"))?;
-        let (quoi, unite) = (lim.quoi, lim.unite);
-        // Evincee par le non-cumul, la ligne n'a plus de limite, ni de case qui la choisisse.
-        let limite = match evincee_par {
-            Some(_) => {
-                cases.clear();
-                limite.map(|_| MontantUnitaire::ZERO)
-            }
-            None => limite,
-        };
         // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne dit que la compagnie garde le
         // justificatif : la fraction excedentaire d'une allocation forfaitaire s'exonere si l'employeur justifie son
         // utilisation (BOSS, Frais professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 : « Pour
         // les allocations forfaitaires dont le montant dépasse les limites […], l'employeur doit justifier leur
         // utilisation conformément à leur objet pour obtenir l'exonération de la fraction excédentaire » ; § 270), une
         // limite seule comme les autres.
-        let mut part = None;
         if let (Some(taux), Some(limite)) = (taux, limite) {
             if taux > limite {
                 cases.push(JUSTIFICATIF);
-                if !l.cochee(JUSTIFICATIF) {
+                if !cochee(&l, JUSTIFICATIF) {
                     part = Some((taux, limite));
                 }
             }
         }
-        let cochables = case_de_la_ligne.filter(|_| ou.is_none() && evincee_par.is_none()).into_iter().chain([JUSTIFICATIF]);
+        let cochables = case_de_la_ligne.filter(|_| ou.is_none()).into_iter().chain([JUSTIFICATIF]);
         for k in cochables {
-            if l.cochee(k) && !cases.contains(&k) {
+            if cochee(&l, k) && !cases.contains(&k) {
                 cases.push(k);
             }
         }
-        marquer_les_cases(l, &cases, &lim.rubrique, metropole);
+        marquer_les_cases(&mut l, &cases, &lim.rubrique, metropole);
         if let Some((taux, limite)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
             let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - limite));
@@ -1787,38 +1740,33 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             // information sous la carte.
             let haute = metropole.map(|m| m.0);
             let a_cocher = match case_de_la_ligne {
-                _ if evincee_par.is_some() => "",
                 None => "",
-                Some(PARIS) if ou.is_some() || l.cochee(PARIS) || Some(limite) == haute => "",
+                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute => "",
                 Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu, ou ",
-                Some(_) if ou.is_some() || l.cochee(RESTAURANT) || Some(limite) == haute => "",
+                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute => "",
                 Some(_) => "« au restaurant » s'il y est contraint, ou ",
             };
-            let coupee = match evincee_par {
-                Some((autre, sa_limite)) => format!(
-                    "{} le même jour qu'une indemnité « {} » exonérée jusqu'à {} : une seule s'exonère, la plus haute (arrêté du 4 septembre 2025, art. 3) ; {} par {} entrent dans le brut.",
-                    quoi,
-                    autre,
-                    socle::texte::euros(sa_limite),
-                    socle::texte::euros(taux),
-                    unite
-                ),
-                None => format!(
-                    "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut.",
-                    quoi,
-                    socle::texte::euros(taux),
-                    socle::texte::euros(limite),
-                    socle::texte::euros(taux - limite),
-                    unite
-                ),
-            };
-            aides.push(format!("{} Cocher {}« justificatif conservé » si la compagnie garde la facture.", coupee, a_cocher));
+            aides.push(format!(
+                "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
+                quoi,
+                socle::texte::euros(taux),
+                socle::texte::euros(limite),
+                socle::texte::euros(taux - limite),
+                unite,
+                a_cocher
+            ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
+        }
+        // LA REGLE QUE LE CALCUL NE TRANCHE PAS SE DIT, dans l'aide de la ligne, la ou le texte qui la porte vaut : en
+        // metropole, hors de la deduction forfaitaire qui met la ligne hors assiette.
+        if let Some(regle) = lim.regle_a_dire.filter(|_| ou.is_none() && !de_l_annexe) {
+            aides.push(regle.to_string());
         }
         if !aides.is_empty() {
             l.marques.aide = Some(aides.join(" "));
         }
+        out.push(LignePaie::Frais(l));
     }
     let parts = frais_a_l_etranger(&mut out, &etrangeres, &nuits, qui)?;
     // Les parts au-dela viennent apres les lignes saisies : une ligne garde son rang (la case de l'ecran le lit).
