@@ -59,15 +59,7 @@ enum Quand {
 struct Fete {
     nom: String,
     quand: Quand,
-    chomee: Option<ChomeeDeDroit>,
-}
-
-/// Ce que la loi dit d'une fete qu'elle rend chomee (`feries-base.json`) : de ce jour (`dit`, L3133-4), et du salarie qui
-/// y travaille (`si_travaille`, L3133-6), chaque phrase avec son article.
-#[derive(Debug, Clone, PartialEq)]
-struct ChomeeDeDroit {
-    dit: String,
-    si_travaille: Option<String>,
+    chomee: Option<JourChomeDeDroit>,
 }
 
 /// UN JOUR QUE LA LOI REND CHOME (`chome_de_droit` : le 1er mai) : le nom de sa fete, ce que la loi dit de ce jour
@@ -104,7 +96,7 @@ fn fetes() -> R<Arc<Vec<Fete>>> {
                 };
                 // Une fete chomee de droit dit ce que la loi en dit ; une autre n'en dit rien.
                 let chomee = match (f.chome_de_droit, f.chome_dit, f.si_travaille) {
-                    (true, Some(dit), si_travaille) => Some(ChomeeDeDroit { dit, si_travaille }),
+                    (true, Some(dit), si_travaille) => Some(JourChomeDeDroit { nom: f.nom.clone(), dit, si_travaille }),
                     (false, None, None) => None,
                     _ => {
                         return Err(crate::echec::a_la_cle(
@@ -181,7 +173,7 @@ pub fn chomes_de_droit(annee: Annee) -> R<Jours> {
 pub fn chome_de_droit(jour: &Jour) -> R<Option<JourChomeDeDroit>> {
     let fetes = fetes()?;
     let Some((_, nom)) = chomes_de_droit(jour.annee())?.into_iter().find(|(j, _)| j == jour) else { return Ok(None) };
-    Ok(fetes.iter().find(|f| f.nom == nom).and_then(|f| f.chomee.clone()).map(|c| JourChomeDeDroit { nom, dit: c.dit, si_travaille: c.si_travaille }))
+    Ok(fetes.iter().find(|f| f.nom == nom).and_then(|f| f.chomee.clone()))
 }
 
 /// Ce que la fiche entreprise chome : `tous` les feries, sinon le 1er mai seulement.
