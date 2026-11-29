@@ -2209,7 +2209,31 @@
                   "date_anciennete": "2026-11-02",
                   "actif": true
                 },
-                "idcc_de_l_employeur": "3090"
+                "idcc_de_l_employeur": "3090",
+                "metier": {
+                  "du_code_declare": {
+                    "code": "COM010",
+                    "code_declare": "COM010",
+                    "fiche": {
+                      "catalogue": {
+                        "libelle": "Comédien",
+                        "feminin": "Comédienne",
+                        "pcs_ese": "354c",
+                        "statut": "artiste",
+                        "famille": "Artistes",
+                        "cadre_par_defaut": false,
+                        "statut_conventionnel": "05",
+                        "minima": {
+                          "1285": "dramatique",
+                          "2642": "dramatique",
+                          "3097": "acteur"
+                        },
+                        "emploi": "COMEDIEN",
+                        "annexe": 10
+                      }
+                    }
+                  }
+                }
               },
               "periodes": []
             },
@@ -2229,9 +2253,9 @@
                 "fichier code:contrats-base.json": "48dab9343d5cb6bf745e841e11f0e127a80f9b87076128a58a09541f61a8f7c4",
                 "fichier code:emplois-base.json": "b40eddf6c64813d7ef827d2a52515882c2952c98ed2cb76303aa43994cfc4f7d",
                 "fichier code:feries-base.json": "8c046c37b1b92aec8999bcadf74fb9da77b1b464de84821332580b39116f2d13",
-                "fichier code:minima-conventionnels.json": "bfa3fd730b5f60db623e1ebe6b868daffc33336a5871067cd9614c6f09b32e24",
+                "fichier code:minima-conventionnels.json": "970ece1cb43f4e96039d6d4b0d618517048d39f0b2b55c7c8ebb50eeeb733958",
                 "fichier code:nomenclature-emplois-ft.json": "967387102a06a48ee44c8d44bea16c8822748d5f9fec8f0f37667e8f178e001a",
-                "fichier code:rubriques-base.json": "ee2dc1c15470ac67da485969e05b2028515a008dbc06229c461428ff16e42fc6",
+                "fichier code:rubriques-base.json": "f9100e8b5469fded2def687a4754d43b70fac93be34b4d5e09d0355915c4176d",
                 "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
                 "moteur": "<moteur>",
                 "pas FULLER 2026-11-30 2026-11": "[\"8.30\",\"01\",\"442936195\"]",
