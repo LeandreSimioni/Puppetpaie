@@ -3625,9 +3625,13 @@ fiche! {
         CongesPris(bool) = "conges_pris" => conges_pris,
         DsnBloc52(crate::type_de_prime::TypeDePrime) = "dsn_bloc52" => dsn_bloc52,
         Dit(String) = "dit" => dit,
-        HorsDesChoix(String) = "hors_des_choix" => hors_des_choix,
+        HorsDesChoix(bool) = "hors_des_choix" => hors_des_choix,
     }
     pieces CasePieceRubrique {}
+    notes {
+        /// Ce que la rubrique est, et pourquoi elle est ainsi (une rubrique sortie des choix : pourquoi).
+        note,
+    }
 }
 
 /// Les trois fiches que la table des cases juge (`FicheSaisie`).

@@ -345,9 +345,9 @@ pub struct Rubrique {
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
-    /// POURQUOI ELLE N'EST PLUS PROPOSEE a une ligne neuve (`engagement::proposees`) : une ligne qui la porte deja se lit,
-    /// se calcule et se garde telle qu'elle s'ecrivait. Absent : elle se propose.
-    pub hors_des_choix: Option<String>,
+    /// ELLE N'EST PLUS PROPOSEE a une ligne neuve (`engagement::proposees`) ; une ligne qui la porte deja se lit, se calcule
+    /// et se garde telle qu'elle s'ecrivait. La `note` de sa fiche dit pourquoi. Le fichier qui ne l'ecrit pas la propose.
+    pub hors_des_choix: bool,
 }
 
 impl Rubrique {
@@ -646,7 +646,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         piece,
         origine,
         dit: f.dit,
-        hors_des_choix: f.hors_des_choix,
+        hors_des_choix: f.hors_des_choix == Some(true),
     };
     r.verifier()?;
     Ok(r)
