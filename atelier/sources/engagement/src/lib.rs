@@ -1348,7 +1348,8 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
 }
 
 /// LES RUBRIQUES DONT LA CONVENTION FIXE LE TARIF (`tarifs_conventionnels` du bareme) : le repas et la nuitee. Une
-/// autre rubrique qu'une convention prevoit sans minimum a le SMIC pour minimum (l'aide d'une ligne le dit).
+/// autre rubrique qu'une convention prevoit sans minimum a le SMIC pour minimum si elle paie du travail
+/// (`droit::catalogue::NatureDeRubrique::paie_du_travail` ; l'aide d'une ligne le dit), et aucun sinon.
 pub fn a_un_tarif_conventionnel(code: &CodeDeRubrique) -> bool {
     *code == REPAS || *code == NUITEE
 }

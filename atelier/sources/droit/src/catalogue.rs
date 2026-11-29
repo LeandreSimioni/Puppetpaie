@@ -86,6 +86,14 @@ impl NatureDeRubrique {
             NatureDeRubrique::Absence => "absence",
         }
     }
+
+    /// UNE RUBRIQUE DE CETTE NATURE, A L'UNITE `unite`, PAIE-T-ELLE DU TRAVAIL : un salaire compte en temps ou en
+    /// prestations (une heure, une journee, une semaine, un mois, un cachet, un service), ce que le SMIC paie au moins
+    /// (C. trav. L. 3231-2) ; ni un frais, ni une indemnite, ni une prime, ni une majoration (un pourcentage) ou un
+    /// forfait. C'est d'elle seule que l'aide d'une ligne dit « le SMIC » quand la convention ne lui fixe pas de minimum.
+    pub fn paie_du_travail(self, unite: Unite) -> bool {
+        self == NatureDeRubrique::Salaire && matches!(unite, Unite::Heure | Unite::Jour | Unite::Semaine | Unite::Mois | Unite::Cachet | Unite::Service)
+    }
 }
 
 impl std::fmt::Display for NatureDeRubrique {

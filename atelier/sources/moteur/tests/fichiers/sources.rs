@@ -268,7 +268,7 @@ fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitair
 /// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement ou la part qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
 /// nuitee) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chacune de ses valeurs, dans chaque
 /// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme ; une autre rubrique sans minimums
-/// a le SMIC pour minimum, et porte la regle qui le dit (`engagement::a_un_tarif_conventionnel`). Chaque rubrique est une rubrique
+/// (`engagement::a_un_tarif_conventionnel`) porte la regle qui dit comment la convention la paie. Chaque rubrique est une rubrique
 /// livree, chaque metier un metier du catalogue. Un avenant qui change un montant sans son passage ne passe pas.
 #[test]
 fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
@@ -367,14 +367,15 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             }
                         }
                     }
-                    // Le tarif d'une rubrique qui en a un est au bareme ; une autre a le SMIC pour minimum, et une regle
-                    // porte le passage qui le dit.
+                    // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
+                    // (l'aide dit le SMIC si elle paie du travail, `NatureDeRubrique::paie_du_travail`, rien sinon) : une
+                    // regle porte le passage qui dit comment la convention la paie.
                     let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
                     if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
                         fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
                     }
                     if !engagement::a_un_tarif_conventionnel(&code) && r["regles"].as_array().is_none_or(|g| g.is_empty()) {
-                        fautes.push(format!("{} : ni minimum, ni règle qui dise que le SMIC vaut", ou));
+                        fautes.push(format!("{} : ni minimum, ni tarif, ni règle dont le passage dise comment la convention la paie", ou));
                     }
                 }
             }
