@@ -672,9 +672,13 @@ pub struct Profil {
 pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMois>, e: &DitParLEngagement) -> R<Profil> {
     let t = table()?;
     let sec = t.convention(idcc).and_then(|c| c.categories.as_ref());
-    // Le code que les phrases citent : celui de l'engagement, sinon celui de la fiche, metier ou non.
-    let code = e.metier.as_ref().map(emplois::Metier::code_emploi_ft).or_else(|| fiche.code_emploi_ft.dite().cloned());
     let m = e.metier_lu(fiche)?;
+    // Le code que les phrases citent, a cote du niveau de ce metier : celui du metier de la paie (son code propre, pas le
+    // voisin qu'il declare), sinon le code de la fiche qu'aucun metier ne lit.
+    let code = match &m {
+        Some(m) => Some(m.code.to_string()),
+        None => fiche.code_emploi_ft.dite().map(|c| c.as_ref().to_string()),
+    };
     let c3090 = m.as_ref().and_then(|m| m.classification_3090());
     let grille = c3090.map(|c| c.grille.clone());
     let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source };
@@ -732,7 +736,7 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMoi
         return Ok(profil(Some(*c), format!("le niveau 3090 du métier {} ({})", code, niveau)));
     }
     let code_dit = match &code {
-        Some(c) => c.as_ref(),
+        Some(c) => c.as_str(),
         None => "aucun code métier",
     };
     Ok(profil(None, format!("ni la fiche, ni le métier ({}) ne disent la catégorie", code_dit)))

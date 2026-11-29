@@ -1136,6 +1136,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
     let emploi = &eng.emploi;
+    let metier = metier_de_la_carte(ctx, eng)?;
     let fiche = if let Some(au_mois) = nat.au_mois() {
         // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
         // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere. La dispense de
@@ -1143,12 +1144,11 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| refus("aucune periode de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
         let fiche = dispense_de_la_periode(emploi_de(&du_mois, emploi)?, &au_mois, &derniere)?;
-        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, fiche))?
+        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
     } else {
-        convention_de_l_employeur(ctx, emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?)
+        convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?, metier))
     };
     let mut fiche = etablissement_du_contrat(fiche, eng);
-    fiche.metier_de_la_carte = metier_de_la_carte(ctx, eng)?;
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
     // une anciennete ni dite ni lue reste vide, et ce qui la lit refuse en la nommant.
     match DebutDeLAnciennete::de(&ctx.racine, &fiche.fiche.champs, cle, eng.contrat().debut())? {
@@ -1168,9 +1168,9 @@ pub(crate) fn metier_de_la_carte(ctx: &Contexte, eng: &Engagement) -> R<Option<d
 /// LA CONVENTION DE L'EMPLOYEUR sur la fiche que la paie lit (`droit::caisse_conges::IDCC_DE_L_EMPLOYEUR`) : l'IDCC de
 /// l'entreprise, telle que `ctx` la lit. Le domaine d'activite de l'annexe 8 se lit a cette convention
 /// (`droit::caisse_conges::intermittent`).
-pub(crate) fn convention_de_l_employeur(ctx: &Contexte, fiche: FicheSalarie) -> SalarieDuContrat {
-    let idcc = ctx.entreprise.idcc.dite().filter(|i| !i.is_empty()).cloned();
-    SalarieDuContrat { idcc_de_l_employeur: idcc, ..SalarieDuContrat::de(fiche) }
+pub(crate) fn convention_de_l_employeur(ctx: &Contexte, mut fiche: SalarieDuContrat) -> SalarieDuContrat {
+    fiche.idcc_de_l_employeur = ctx.entreprise.idcc.dite().filter(|i| !i.is_empty()).cloned();
+    fiche
 }
 
 /// L'ETABLISSEMENT DE RATTACHEMENT du salarie pour ce contrat (S21.G00.11.001, « l'etablissement de rattachement
@@ -1463,13 +1463,16 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     }
     .ok_or_else(|| socle::fichiers::absent("debut"))?;
     let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-    let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &e.metier) {
+    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; la
+    // fiche porte le code qu'il declare, sauf celui que la carte ecrit a la main, comme l'engagement le resout.
+    let metier = e.metier.as_ref().map(|m| m.metier(&ctx.racine)).transpose()?;
+    let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &metier) {
         (Some(c), _) => Some(c),
-        (None, Some(m)) => Some(m.metier(&ctx.racine)?.code_emploi_ft()),
+        (None, Some(m)) => Some(m.code_emploi_ft()),
         (None, None) => None,
     };
     let emploi = EmploiEngagement { ecrit: EmploiEcrit { code_emploi_ft, ..Default::default() }, emploi_affichage: None };
-    let fiche = convention_de_l_employeur(ctx, emploi_de(&ctx.salarie_au(cle, fin)?, &emploi)?);
+    let fiche = convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, fin)?, &emploi)?, metier));
     droit::caisse_conges::affilie(&nat, &fiche, &contrat)
 }
 

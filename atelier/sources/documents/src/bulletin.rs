@@ -265,7 +265,7 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
 /// dit (`Engagement::niveau`) ; sa fiche porte deja le reste de ce qu'il dit (`emplois::emploi_de`).
 fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
-    let dit = droit::clauses::DitParLEngagement { niveau: e.niveau.clone(), metier: sal.metier_de_la_carte.clone(), ..Default::default() };
+    let dit = droit::clauses::DitParLEngagement { statut: e.emploi.ecrit.statut, niveau: e.niveau.clone(), metier: sal.metier_de_la_carte().cloned(), ..Default::default() };
     let profil = droit::clauses::profil(idcc, sal, au_mois, &dit)?;
     // La categorie dite par la convention ; celle que la convention ne nomme pas s'imprime telle que la fiche la dit.
     let categorie = match profil.categorie {

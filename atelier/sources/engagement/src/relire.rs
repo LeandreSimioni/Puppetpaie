@@ -76,9 +76,8 @@ impl FichesDuCalcul {
         // Le metier de la carte ne s'ecrit pas avec la fiche (`SalarieDuContrat::metier_de_la_carte`) : la fiche
         // calculee se compare a l'ecrite sans lui.
         let sans = |s: &droit::fiche::SalarieDuContrat| {
-            let mut s = s.clone();
+            let mut s = s.clone().avec_le_metier_de_la_carte(None);
             s.fiche.champs = droit::pas::sans_taux_recus(&s.fiche.champs);
-            s.metier_de_la_carte = None;
             s
         };
         FichesDuCalcul { paie: sans(&p.salarie), periodes: p.periodes.iter().map(|q| sans(&q.salarie)).collect() }
@@ -94,7 +93,7 @@ pub fn paie_sur_ses_fiches(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis
 fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
     let sal = match fiche {
         // La fiche ecrite ne porte pas le metier de la carte : l'engagement le porte (`calcul::metier_de_la_carte`).
-        Some(f) => droit::fiche::SalarieDuContrat { metier_de_la_carte: crate::calcul::metier_de_la_carte(ctx, &eng)?, ..f.clone() },
+        Some(f) => f.clone().avec_le_metier_de_la_carte(crate::calcul::metier_de_la_carte(ctx, &eng)?),
         None => fiche_de_l_engagement(ctx, &eng)?,
     };
     let spectacle = if eng.nat()?.mensuelle() {

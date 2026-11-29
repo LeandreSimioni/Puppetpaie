@@ -3813,9 +3813,10 @@ pub struct SalarieDuContrat {
     pub etablissement: Option<Nic>,
     pub sante_suspendue: Option<String>,
     /// Le metier que la carte de l'engagement choisit, lu (`emplois::CodeEmploi::metier`) ; `None` : elle n'en choisit
-    /// pas. Il ne s'ecrit pas avec la fiche : l'engagement, ecrit a cote de la paie, le porte, et la relecture le repose
-    /// (`engagement::relire`).
-    pub metier_de_la_carte: Option<crate::emplois::Metier>,
+    /// pas, ou le contrat n'a pas de carte. Prive : chaque construction le dit (`de_la_carte`, `sans_carte`,
+    /// `avec_le_metier_de_la_carte`). Il ne s'ecrit pas avec la fiche : l'engagement, ecrit a cote de la paie, le porte,
+    /// et la relecture le repose (`engagement::relire`).
+    metier_de_la_carte: Option<crate::emplois::Metier>,
 }
 
 /// La forme ecrite de `SalarieDuContrat` : la cle du salarie, ses champs, et ce que le contrat y ajoute.
@@ -3858,9 +3859,27 @@ impl std::ops::DerefMut for SalarieDuContrat {
 }
 
 impl SalarieDuContrat {
-    /// La fiche, sans rien que le contrat ajoute.
-    pub fn de(fiche: FicheSalarie) -> SalarieDuContrat {
-        SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None, metier_de_la_carte: None }
+    /// La fiche du contrat d'une carte, sans rien d'autre que le contrat ajoute : `metier`, le metier que la carte
+    /// choisit, lu ; `None` : elle n'en choisit pas.
+    pub fn de_la_carte(fiche: FicheSalarie, metier: Option<crate::emplois::Metier>) -> SalarieDuContrat {
+        SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None, metier_de_la_carte: metier }
+    }
+
+    /// La fiche d'un contrat qu'aucune carte ne porte (un imprevu, une paie importee, la DPAE d'une embauche), sans rien
+    /// que le contrat ajoute : son metier est celui que nomme son code declare (`metier_de_la_paie`).
+    pub fn sans_carte(fiche: FicheSalarie) -> SalarieDuContrat {
+        SalarieDuContrat::de_la_carte(fiche, None)
+    }
+
+    /// La meme fiche, sur le metier que la carte choisit (`metier`, `None` : elle n'en choisit pas) : la relecture d'une
+    /// fiche ecrite, qui ne le porte pas, le repose (`engagement::relire`).
+    pub fn avec_le_metier_de_la_carte(self, metier: Option<crate::emplois::Metier>) -> SalarieDuContrat {
+        SalarieDuContrat { metier_de_la_carte: metier, ..self }
+    }
+
+    /// Le metier que la carte choisit, lu ; `None` : elle n'en choisit pas, ou le contrat n'a pas de carte.
+    pub fn metier_de_la_carte(&self) -> Option<&crate::emplois::Metier> {
+        self.metier_de_la_carte.as_ref()
     }
 
     /// LE METIER DE LA PAIE : celui que la carte choisit (`metier_de_la_carte`), sinon celui que nomme le code emploi

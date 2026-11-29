@@ -1050,7 +1050,8 @@ pub(crate) fn nic_de_l_engagement(ctx: &Contexte, e: &engagement::etats::Etat) -
 /// `nic_de_l_engagement`, sur l'engagement tel qu'il est ecrit.
 pub(crate) fn nic_de_l_engagement_ecrit(ctx: &Contexte, brut: &engagement::stock::Ecrit) -> R<Option<Nic>> {
     let Some(cle) = brut.saisie.carte.salarie.as_ref() else { return Ok(None) };
-    let mut fiche = droit::fiche::SalarieDuContrat::de(ctx.fiche_de(cle)?);
+    // L'etablissement seul se lit ici : le metier n'y compte pas.
+    let mut fiche = droit::fiche::SalarieDuContrat::sans_carte(ctx.fiche_de(cle)?);
     if let Some(n) = &brut.saisie.carte.etablissement {
         fiche.etablissement = Some(n.clone());
     }
