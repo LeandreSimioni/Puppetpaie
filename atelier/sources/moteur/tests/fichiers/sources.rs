@@ -313,13 +313,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             }
                             continue;
                         }
-                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, ou le palier de la grille de
-                        // cachets qu'il reprend, qui finit ou il finit.
+                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, le palier de la grille de
+                        // cachets qu'il reprend, qui finit ou il finit, ou le montant de l'annexe qu'il reprend.
                         let valeur = match &x["montant"] {
                             Value::Object(o) if o.contains_key("cachets") => {
                                 let paliers = &c["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
                                 paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
                             }
+                            Value::Object(o) if o.contains_key("montants") => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
                             Value::Object(o) => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                             ecrit => ecrit,
                         };

@@ -198,14 +198,24 @@ socle::noms_fermes! {
 }
 
 /// LE MONTANT D'UN MINIMUM RELEVE POUR UN METIER : ecrit la, quand l'annexe le fixe a ce metier ; ou celui que l'annexe
-/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), ou a une grille de cachets d'autres metiers
-/// (`GrilleDeCachets`), qu'il reprend : un montant n'a qu'une place, que lisent le releve et les autres metiers.
+/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), a une grille de cachets d'autres metiers
+/// (`GrilleDeCachets`), ou a plusieurs metiers sans palier (`MontantDeLAnnexe`), qu'il reprend : un montant n'a qu'une
+/// place, que lisent le releve et les autres metiers.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum MontantDuMinimum {
     Ecrit(MontantUnitaire),
     DeLaRepetition(RepetitionReprise),
     DeLaGrille(CachetRepris),
+    DeLAnnexe(MontantRepris),
+}
+
+/// LE MONTANT DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle du montant (`montants` de l'annexe).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MontantRepris {
+    pub annexe: crate::fiche::AnnexeConvention,
+    pub montants: CleDeGrille,
 }
 
 /// LE CACHET D'UNE GRILLE DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle de sa grille (`cachets`) ; le palier
@@ -344,6 +354,10 @@ impl Convention {
                     None => montant,
                 }));
             }
+            Some(MontantDuMinimum::DeLAnnexe(r)) => {
+                let montant = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.montants.as_ref()).and_then(|x| x.get(&r.montants));
+                return montant.map(|x| Some(x.montant)).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.montants.{}", r.annexe, r.montants)));
+            }
             Some(MontantDuMinimum::DeLaRepetition(r)) => r,
         };
         let repetition = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.repetition.as_ref());
@@ -478,15 +492,26 @@ impl JaugeDeLaGrille {
 }
 
 forme_notee! {
-    /// Une annexe de la 3090 : ses cachets d'artistes, sa repetition, et la grille de ses techniciens par niveau de la
-    /// grille de fonctions, quand elle en a une qui va par niveau (`Convention::releve_du_metier`) ; une grille qui va
-    /// par fonction se releve metier par metier (`metiers`).
+    /// Une annexe de la 3090 : ses cachets d'artistes, sa repetition, les montants qu'elle fixe a plusieurs metiers sans
+    /// palier, et la grille de ses techniciens par niveau de la grille de fonctions, quand elle en a une qui va par niveau
+    /// (`Convention::releve_du_metier`) ; une grille qui va par fonction se releve metier par metier (`metiers`).
     pub struct Annexe {
         pub libelle: String,
         pub cachets: Option<BTreeMap<CleDeGrille, GrilleDeCachets>>,
         pub repetition: Option<RepetitionDeLAnnexe>,
+        pub montants: Option<BTreeMap<CleDeGrille, MontantDeLAnnexe>>,
         pub techniciens: Option<ParNiveau<NiveauDeLaGrille>>,
     }
+}
+
+/// UN MONTANT QUE L'ANNEXE FIXE A PLUSIEURS METIERS, sans palier (l'indemnite vestimentaire par representation et par
+/// costume fourni) : ce qu'il paie (`libelle`, avec son texte) et son montant ; ecrit une fois, les minimums de ces
+/// metiers le reprennent (`MontantRepris`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MontantDeLAnnexe {
+    pub libelle: String,
+    pub montant: MontantUnitaire,
 }
 
 forme_notee! {
@@ -563,9 +588,6 @@ impl<T> ParNiveau<T> {
 
 forme_notee! {
     /// La grille des cachets d'un emploi : ses paliers sur le nombre de representations, et sa jauge quand elle en depend.
-    /// Un montant par representation que l'annexe fixe a plusieurs metiers sans palier (l'indemnite vestimentaire par
-    /// costume fourni) y est une grille d'un seul palier : ecrit une fois, les minimums de ces metiers le reprennent
-    /// (`CachetRepris`).
     pub struct GrilleDeCachets {
         pub libelle: String,
         pub periode: Option<PeriodeDesPaliers>,

@@ -471,8 +471,8 @@
       {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité vestimentaire",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": {"annexe": "4", "cachets": "indemnite_vestimentaire.costume_de_ville"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
-        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": {"annexe": "4", "cachets": "indemnite_vestimentaire.tenue_de_soiree"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
+        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": {"annexe": "4", "montants": "indemnite_vestimentaire.costume_de_ville"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
+        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": {"annexe": "4", "montants": "indemnite_vestimentaire.tenue_de_soiree"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
        ],
        "regles": [
         {"dit": "Due quand l'artiste, à la demande de l'employeur, fournit son costume : pour chaque représentation et pour chaque costume fourni. Sinon, l'employeur fournit tous les costumes de scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."}},
@@ -1811,8 +1811,8 @@
       {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité vestimentaire",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": {"annexe": "4", "cachets": "indemnite_vestimentaire.costume_de_ville"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
-        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": {"annexe": "4", "cachets": "indemnite_vestimentaire.tenue_de_soiree"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
+        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": {"annexe": "4", "montants": "indemnite_vestimentaire.costume_de_ville"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
+        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": {"annexe": "4", "montants": "indemnite_vestimentaire.tenue_de_soiree"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
        ],
        "regles": [
         {"dit": "Due quand l'artiste, à la demande de l'employeur, fournit son costume : pour chaque représentation et pour chaque costume fourni. Sinon, l'employeur fournit tous les costumes de scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."}},
@@ -1993,8 +1993,8 @@
       {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité vestimentaire",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": {"annexe": "4", "cachets": "indemnite_vestimentaire.costume_de_ville"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
-        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": {"annexe": "4", "cachets": "indemnite_vestimentaire.tenue_de_soiree"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
+        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": {"annexe": "4", "montants": "indemnite_vestimentaire.costume_de_ville"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
+        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": {"annexe": "4", "montants": "indemnite_vestimentaire.tenue_de_soiree"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
        ],
        "regles": [
         {"dit": "Due quand l'artiste, à la demande de l'employeur, fournit son costume : pour chaque représentation et pour chaque costume fourni. Sinon, l'employeur fournit tous les costumes de scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."}},
@@ -2759,25 +2759,17 @@
    },
    "4": {
     "libelle": "Producteurs ou diffuseurs de spectacles en tournée (dramatiques, lyriques, chorégraphiques, marionnettes, music-hall, variétés...)",
-    "cachets": {
+    "montants": {
      "indemnite_vestimentaire.costume_de_ville": {
       "libelle": "Indemnité vestimentaire, costume de ville, par représentation et par costume fourni (avenant du 21/07/2025, KALIARTI000053721755)",
-      "paliers": [
-       {
-        "jusqu_a": null,
-        "montant": 9.11
-       }
-      ]
+      "montant": 9.11
      },
      "indemnite_vestimentaire.tenue_de_soiree": {
       "libelle": "Indemnité vestimentaire, tenue de soirée, par représentation et par costume fourni (avenant du 21/07/2025, KALIARTI000053721755)",
-      "paliers": [
-       {
-        "jusqu_a": null,
-        "montant": 12.61
-       }
-      ]
-     },
+      "montant": 12.61
+     }
+    },
+    "cachets": {
      "dramatique.role_principal": {
       "libelle": "Artiste dramatique, rôle principal",
       "periode": "mois",

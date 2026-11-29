@@ -1487,8 +1487,8 @@ fn une_piece_produite_n_est_que_d_une_sorte() {
 /// Le niveau 3090 de chaque metier (`emplois-base.json`) a sa categorie dans `par_niveau_3090` de chaque convention qui
 /// en porte, et cette categorie est une de ses `categories.valeurs` ; il a sa ligne dans `niveaux` de chaque prime
 /// d'anciennete, et cette ligne a son salaire dans chacune de ses grilles (`costume`, chaque jauge de `technique`) ;
-/// chaque grille qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`) est une grille de
-/// cachets de cette annexe (`minima-conventionnels.json`) ; une grille que `remplace` nomme est une grille de la meme
+/// chaque grille, ou montant, qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`,
+/// `{"annexe", "montants"}`) est une grille de cachets, ou un montant, de cette annexe (`minima-conventionnels.json`) ; une grille que `remplace` nomme est une grille de la meme
 /// convention ou du meme accord.
 #[test]
 fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
@@ -1527,15 +1527,16 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
         }
     }
     let annexes_3090 = &minima["conventions"]["3090"]["annexes"];
-    // La grille de cachets qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`) est une
-    // grille de cachets de cette annexe.
+    // La grille de cachets, ou le montant de l'annexe, qu'un minimum releve pour un metier reprend (`metiers`,
+    // `{"annexe", "cachets"}`, `{"annexe", "montants"}`) est une grille de cachets, ou un montant, de cette annexe.
     for m in minima["conventions"]["3090"]["metiers"].as_array().into_iter().flatten() {
         let minimums = m["annexes"].as_array().into_iter().flatten().flat_map(|a| a["rubriques"].as_array().into_iter().flatten()).flat_map(|r| r["minima"].as_array().into_iter().flatten());
-        for reprise in minimums.map(|x| &x["montant"]).filter(|x| x.get("cachets").is_some()) {
+        for reprise in minimums.map(|x| &x["montant"]) {
+            let Some(table) = ["cachets", "montants"].into_iter().find(|t| reprise.get(*t).is_some()) else { continue };
             reprises_3090 += 1;
-            let (annexe, ligne) = (reprise["annexe"].as_str().unwrap_or(""), reprise["cachets"].as_str().unwrap_or(""));
-            if annexes_3090[annexe]["cachets"].get(ligne).is_none() {
-                fautes.push(format!("minima 3090.metiers {:?} : la ligne {} n'est pas une grille de cachets de l'annexe {}", m["metiers"], ligne, annexe));
+            let (annexe, ligne) = (reprise["annexe"].as_str().unwrap_or(""), reprise[table].as_str().unwrap_or(""));
+            if annexes_3090[annexe][table].get(ligne).is_none() {
+                fautes.push(format!("minima 3090.metiers {:?} : la ligne {} n'est pas dans les {} de l'annexe {}", m["metiers"], ligne, table, annexe));
             }
         }
     }
