@@ -288,7 +288,11 @@
       {"rubrique": "cachet", "nom": "Cachet de base",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}},
+        {"quoi": "chacun des 2 cachets d'une journée qui a une autre prestation, ou le bal du deuxième jour et des suivants au même lieu, 75 % du cachet de base", "montant": {"annexe": "6", "cachets": "musique_et_danse", "part": 75}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}]}}
        ],
        "regles": [
         {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
@@ -690,7 +694,11 @@
       {"rubrique": "cachet", "nom": "Cachet de base",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}},
+        {"quoi": "chacun des 2 cachets d'une journée qui a une autre prestation, ou le bal du deuxième jour et des suivants au même lieu, 75 % du cachet de base", "montant": {"annexe": "6", "cachets": "musique_et_danse", "part": 75}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}]}}
        ],
        "regles": [
         {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le danseur en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
@@ -1158,7 +1166,11 @@
       {"rubrique": "cachet", "nom": "Cachet de base",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}},
+        {"quoi": "chacun des 2 cachets d'une journée qui a une autre prestation, ou le bal du deuxième jour et des suivants au même lieu, 75 % du cachet de base", "montant": {"annexe": "6", "cachets": "musique_et_danse", "part": 75}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}]}}
        ],
        "regles": [
         {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le choriste en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
@@ -1365,7 +1377,11 @@
       {"rubrique": "cachet", "nom": "Cachet de base",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}},
+        {"quoi": "chacun des 2 cachets d'une journée qui a une autre prestation, ou le bal du deuxième jour et des suivants au même lieu, 75 % du cachet de base", "montant": {"annexe": "6", "cachets": "musique_et_danse", "part": 75}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}]}}
        ],
        "regles": [
         {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le chanteur en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
@@ -1806,7 +1822,11 @@
       {"rubrique": "cachet", "nom": "Cachet de base",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}},
+        {"quoi": "chacun des 2 cachets d'une journée qui a une autre prestation, ou le bal du deuxième jour et des suivants au même lieu, 75 % du cachet de base", "montant": {"annexe": "6", "cachets": "musique_et_danse", "part": 75}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}]}}
        ],
        "regles": [
         {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le chef d'orchestre en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},

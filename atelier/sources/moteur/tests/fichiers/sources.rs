@@ -265,7 +265,7 @@ fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitair
 /// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`) est dans le passage qu'elle surligne, avec
 /// son article (`montant_cite` ; le passage lui-meme se retrouve dans son article :
 /// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
-/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
+/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement ou la part qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
 /// nuitee) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chacune de ses valeurs, dans chaque
 /// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme ; une autre rubrique sans minimums
 /// a le SMIC pour minimum, et porte la regle qui le dit (`engagement::a_un_tarif_conventionnel`). Chaque rubrique est une rubrique
@@ -325,6 +325,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
                         if let Some(a) = x["montant"].get("abattement") {
                             let dit = format!("abattement de {} %", a);
+                            if !fondement.sources().into_iter().any(|s| s.article.is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                                fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
+                            }
+                        }
+                        // La part du cachet repris qu'il dit (« 75 % du cachet de base ») : dans un passage, avec son
+                        // article.
+                        if let Some(p) = x["montant"].get("part") {
+                            let dit = format!("{} % du", p);
                             if !fondement.sources().into_iter().any(|s| s.article.is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
                             }
