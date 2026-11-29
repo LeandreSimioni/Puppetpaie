@@ -2351,8 +2351,7 @@ pub(crate) struct CaseDeFrais {
 /// CE QUE DISENT D'ELLES-MEMES LES MENTIONS ET LES MAJORATIONS D'HEURES DE LA CARTE `e` de `mois` (`AideDeLigne`), ce que
 /// la convention en dit etant l'aide de leur rubrique (route `convention-du-metier`) : une mention ne paie rien ; une
 /// majoration dit d'ou vient son taux horaire (la ligne d'heures qu'elle majore, deja payee) et ce que le bulletin en dit
-/// (C. trav. R. 3243-1, 5°), ou ce qui lui manque ; chacune, quand elle ne change pas le contrat
-/// (`LignePaie::change_le_contrat`), le dit.
+/// (C. trav. R. 3243-1, 5°), ou ce qui lui manque.
 fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<AideDeLigne>> {
     use engagement::ligne::RangDeLigne;
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
@@ -2362,9 +2361,8 @@ fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: 
     }
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
     for (rang, l) in RangDeLigne::de_chacun(&toutes) {
-        let contrat = if l.change_le_contrat()? { "" } else { " Elle ne change pas le contrat." };
         let aide = match l {
-            LignePaie::Mention(_) => format!("Cette ligne ne paie rien : le bulletin en dit le nombre.{}", contrat),
+            LignePaie::Mention(_) => "Cette ligne ne paie rien : le bulletin en dit le nombre.".to_string(),
             LignePaie::MajorationDHeures(m) => {
                 let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
                 match (engagement::ligne::ligne_majoree(&heures, m.majore), m.quantite, m.taux_majoration) {
@@ -2379,12 +2377,12 @@ fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: 
                             ),
                             _ => String::new(),
                         };
-                        format!("Les {} sont le taux de la ligne « {} », déjà payée.{}{}", socle::texte::euros(taux), h.libelle, au_bulletin, contrat)
+                        format!("Les {} sont le taux de la ligne « {} », déjà payée.{}", socle::texte::euros(taux), h.libelle, au_bulletin)
                     }
                     (Err(phrase), _, _) => {
                         let mut c = phrase.chars();
                         let tete: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
-                        format!("{}{}{}", tete, c.as_str(), contrat)
+                        format!("{}{}", tete, c.as_str())
                     }
                 }
             }
