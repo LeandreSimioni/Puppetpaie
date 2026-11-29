@@ -39,16 +39,18 @@ pub struct BaseEmplois {
     pub emplois: Vec<(CodeEmploi, FicheDuCatalogue)>,
     /// La PCS-ESE (S21.G00.40.004) d'un metier dont l'engagement dit le niveau, par la categorie que la convention du
     /// contrat donne a ce niveau (`Metier::categorie_du_niveau_dit`) : celle que les fiches Insee donnent a cette
-    /// categorie du personnel technique des spectacles (`resoudre`). Une categorie absente garde la PCS du catalogue.
+    /// categorie du personnel technique des spectacles (`resoudre`), a la place de la PCS du catalogue que l'entree
+    /// remplace (`PcsDUneCategorie::remplace`). Une categorie absente, ou une autre PCS, garde la PCS du catalogue.
     pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
 }
 
-/// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), et ce
-/// qui la fonde.
+/// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), les
+/// PCS-ESE du catalogue (rubriques du personnel technique des spectacles) qu'elle remplace, et ce qui la fonde.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PcsDUneCategorie {
     pub pcs_ese: CodePcsEse,
+    pub remplace: Vec<CodePcsEse>,
     pub source: crate::source::Fondement,
 }
 
@@ -772,10 +774,11 @@ pub fn resoudre(m: &Metier, cadre: Option<bool>, feminin: bool, idcc: Option<&Id
         return Err(socle::refus!("Le métier {} est hors catalogue : la fiche doit dire s'il est cadre.", repr(m.code.as_str())));
     };
     let libelle = if feminin { m.feminin() } else { m.libelle() };
-    // La PCS-ESE suit la categorie du niveau dit (`BaseEmplois::pcs_par_categorie`), comme le cadre et le statut ; une
-    // carte qui garde sa cle `cadre` decide seule du cadre, et garde la PCS du catalogue.
-    let du_niveau = match (cadre, m.categorie_du_niveau_dit(idcc, niveau)?) {
-        (None, Some(c)) => base()?.pcs_par_categorie.get(&c).map(|p| p.pcs_ese.clone()),
+    // La PCS-ESE suit la categorie du niveau dit (`BaseEmplois::pcs_par_categorie`), comme le cadre et le statut, pour
+    // un metier dont le catalogue dit une PCS que la table remplace ; une carte qui garde sa cle `cadre` decide seule du
+    // cadre, et garde la PCS du catalogue. Hors catalogue, la PCS reste celle de la fiche.
+    let du_niveau = match (cadre, m.pcs_ese(), m.categorie_du_niveau_dit(idcc, niveau)?) {
+        (None, Some(du_catalogue), Some(c)) => base()?.pcs_par_categorie.get(&c).filter(|p| p.remplace.contains(du_catalogue)).map(|p| p.pcs_ese.clone()),
         _ => None,
     };
     Ok(ChampsDuMetier {
