@@ -2268,8 +2268,13 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                     Some(a) => paie(stock::Version::Presente(a), m)?,
                     None => None,
                 };
+                // Le bulletin lit toute la paie ; la DSN, ce qu'elle en declare (`PaieEcrite::ce_que_la_dsn_lit`).
+                let egaux = |a: &PaieEcrite, b: &PaieEcrite| match d.envoi {
+                    Envoi::Dsn => chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit()),
+                    _ => chiffres_egaux(a, b),
+                };
                 let change = match (paie(passee, m)?, presente) {
-                    (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !chiffres_egaux(&a, &b),
+                    (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !egaux(&a, &b),
                     (a, b) => a.is_some() != b.is_some(),
                 };
                 if change {
