@@ -2218,6 +2218,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
             );
             p.ecrire().avertissements.push(Avis::de(texte, true));
         }
+        // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code voisin que
+        // l'editeur a choisi : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`).
+        if let Some(code) = &e.metier {
+            if let Some(v) = code.metier(&ctx.racine)?.code_voisin() {
+                p.ecrire().avertissements.push(Avis::de(v.dit.clone(), true));
+            }
+        }
         // Une journee au-dela de la duree quotidienne maximale : on le dit, l'employeur en repond.
         if let Some(texte) = duree::au_dela_du_maximum(ctx, e.lignes(), &qui_de(&p.salarie)?)? {
             p.ecrire().avertissements.push(Avis::de(texte, false));

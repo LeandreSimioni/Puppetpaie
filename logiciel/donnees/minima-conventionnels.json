@@ -2169,8 +2169,8 @@
     ]
    },
    {
-    "metiers": ["DIR210", "REG120", "DEC010", "SCE010", "CON020", "ING030", "CON260", "ECL010", "CON010", "REA060", "CHE350"],
-    "note": "Les cadres de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme : une seule ligne « Cadres », trois jauges. Le régisseur général y est.",
+    "metiers": ["DIR210", "REG120", "DEC010", "SCE010", "CON020", "ING030", "CON260", "ECL010", "CON010", "REA060", "CHE350", "CAT-REALISATEUR-DIFFUSION", "CAT-INGENIEUR-SON-VIDEO"],
+    "note": "Les cadres de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme : une seule ligne « Cadres », trois jauges. Le régisseur général y est, et le réalisateur pour diffusion intégrée au spectacle et l'ingénieur du son-vidéo, que la nomenclature de France Travail ne nomme pas.",
     "annexes": [
      {"annexe": "1", "nom": "Techniciens(nes), cadres", "rubriques": [
       {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
@@ -2187,8 +2187,8 @@
     ]
    },
    {
-    "metiers": ["REG010", "REG110", "REG050", "CON270", "CON250", "REG040", "REG150", "REG130", "REG070", "REG210", "REG140", "OPE090", "PRE070", "TEC030", "SON010", "REA090", "PUP010", "MON040", "CHE210", "TEC020", "OPE130", "CHE270", "ENS020", "ENS010", "CAD010", "MON010", "OPE110", "OPE320", "REG030"],
-    "note": "Les agents de maîtrise de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges. Le régisseur plateau son est régisseur plateau et régisseur son, que la ligne nomme tous deux.",
+    "metiers": ["REG010", "REG110", "REG050", "CON270", "CON250", "REG040", "REG150", "REG130", "REG070", "REG210", "REG140", "OPE090", "PRE070", "TEC030", "SON010", "REA090", "PUP010", "MON040", "CHE210", "TEC020", "OPE130", "CHE270", "ENS020", "ENS010", "CAD010", "MON010", "OPE110", "OPE320", "REG030", "CAT-CHEF-MONTEUR-STRUCTURES", "CAT-CHEF-SECURITE"],
+    "note": "Les agents de maîtrise de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges. Le régisseur plateau son est régisseur plateau et régisseur son, que la ligne nomme tous deux. Le chef monteur de structures et le chef de la sécurité y sont aussi.",
     "annexes": [
      {"annexe": "1", "nom": "Techniciens(nes), agents de maîtrise", "rubriques": [
       {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
@@ -2205,8 +2205,8 @@
     ]
    },
    {
-    "metiers": ["REG020", "TEC070", "TEC150", "ART010", "TEC250", "TEC220", "ELE010", "TEC230", "ACC010", "RIG010", "ASS170", "CIN010", "CON120", "CON170", "MEN050", "MEN010", "PEI030", "SER050", "SER010", "STA010", "TAP050", "TAP010", "MAC010", "TEC060", "TEC110", "TEC190", "TEC270", "PRO070"],
-    "note": "Les employés qualifiés de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges. Le technicien de plateau y est (employé qualifié du groupe 2 aux clauses communes) ; le technicien de maintenance, le sculpteur et le monteur de structures n'y sont pas : ils prennent les clauses communes.",
+    "metiers": ["REG020", "TEC070", "TEC150", "ART010", "TEC250", "TEC220", "ELE010", "TEC230", "ACC010", "RIG010", "ASS170", "CIN010", "CON120", "CON170", "MEN050", "MEN010", "PEI030", "SER050", "SER010", "STA010", "TAP050", "TAP010", "MAC010", "TEC060", "TEC110", "TEC190", "TEC270", "PRO070", "OPE200", "CAT-ACCORDEUR", "CAT-ACCESSOIRISTE-CONSTRUCTEUR", "CAT-CONSTRUCTEUR-MACHINISTE"],
+    "note": "Les employés qualifiés de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges, l'accordeur, l'accessoiriste-constructeur, le constructeur machiniste et le technicien prompteur (l'opérateur prompteur) compris. Le technicien de plateau y est (employé qualifié du groupe 2 aux clauses communes) ; le technicien de maintenance, le sculpteur et le monteur de structures n'y sont pas : ils prennent les clauses communes.",
     "annexes": [
      {"annexe": "1", "nom": "Techniciens(nes), employés qualifiés", "rubriques": [
       {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
@@ -2223,8 +2223,8 @@
     ]
    },
    {
-    "metiers": ["TEC170", "PRO080", "SOU010", "POU010", "PEI010", "PEI020", "CAR020"],
-    "note": "Les employés de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges : le technicien groupe électrogène (employé qualifié du groupe 1 aux clauses communes), le prompteur, le souffleur, le poursuiteur, le peintre et le cariste de spectacles (du groupe 2). Le peintre de décors est au plus bas un « peintre ».",
+    "metiers": ["TEC170", "PRO080", "SOU010", "POU010", "PEI010", "PEI020", "CAR020", "CAT-AGENT-SECURITE"],
+    "note": "Les employés de la grille des techniciens de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752), qui les nomme, trois jauges : le technicien groupe électrogène (employé qualifié du groupe 1 aux clauses communes), le prompteur, le souffleur, le poursuiteur, le peintre, le cariste de spectacles et l'agent de sécurité (du groupe 2). Le peintre de décors est au plus bas un « peintre ».",
     "annexes": [
      {"annexe": "1", "nom": "Techniciens(nes), employés", "rubriques": [
       {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [
@@ -2241,8 +2241,8 @@
     ]
    },
    {
-    "metiers": ["CHE080", "CRE010"],
-    "note": "Les cadres de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : le chef costumier, le concepteur des costumes (le créateur de costumes).",
+    "metiers": ["CHE080", "CRE010", "CAT-COSTUMIER-ENSEMBLIER", "CAT-CONCEPTEUR-COIFFURE", "CAT-CONCEPTEUR-MAQUILLAGE"],
+    "note": "Les cadres de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : le chef costumier, le concepteur des costumes (le créateur de costumes), le costumier-ensemblier, le concepteur coiffure/perruques, le concepteur maquillage/masques.",
     "annexes": [
      {"annexe": "1", "nom": "Habilleurs(euses), couturiers(ières), maquillage, cadres", "rubriques": [
       {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres", "montant": 16.83, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "concepteur(trice) maquillage/masques Par heure 16,83 Par mois 2 552,61"}}], "regles": []},
@@ -2251,8 +2251,8 @@
     ]
    },
    {
-    "metiers": ["REA030", "REA130", "REA040", "REA070"],
-    "note": "Les agents de maîtrise de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : les réalisateurs coiffure/perruques, costumes, maquillages/masques.",
+    "metiers": ["REA030", "REA130", "REA040", "REA070", "CAT-RESPONSABLE-COSTUMES", "CAT-RESPONSABLE-COUTURE", "COU011", "HAB011"],
+    "note": "Les agents de maîtrise de la grille des habilleurs-couturiers-maquillage de l'annexe 1 (avenant du 21/07/2025, KALIARTI000053721752) : les réalisateurs coiffure/perruques, costumes, maquillages/masques, le responsable costumes, le responsable couture, le chef couturier et le chef habilleur.",
     "annexes": [
      {"annexe": "1", "nom": "Habilleurs(euses), couturiers(ières), maquillage, agents de maîtrise", "rubriques": [
       {"rubrique": "heure", "nom": "Par heure", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 15.62, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef couturier(ière), chef habilleur(euse) Par heure 15,62 Par mois 2 369,09"}}], "regles": []},
@@ -2421,8 +2421,8 @@
     ]
    },
    {
-    "metiers": ["REG020", "ELE010", "ACC010", "MAC010"],
-    "note": "Les employés qualifiés du groupe 1 de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : le régisseur adjoint, l'électricien de spectacle (l'électricien de la grille de fonctions), l'accessoiriste, le machiniste.",
+    "metiers": ["REG020", "ELE010", "ACC010", "MAC010", "CAT-ELECTRICIEN-SITE"],
+    "note": "Les employés qualifiés du groupe 1 de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : le régisseur adjoint, l'électricien de spectacle (l'électricien de la grille de fonctions), l'électricien site, l'accessoiriste, le machiniste.",
     "annexes": [
      {"annexe": "3", "nom": "Employés qualifiés groupe 1", "rubriques": [
       {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
@@ -2469,8 +2469,8 @@
     ]
    },
    {
-    "metiers": ["ROA010"],
-    "note": "Le manutentionnaire de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « le salarié manutentionnaire, ou « road » » (annexe 4, art. 3.2.3, KALIARTI000028157839).",
+    "metiers": ["ROA010", "CAT-PERSONNEL-ENTRETIEN"],
+    "note": "Le manutentionnaire et le personnel d'entretien de la grille des techniciens de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « le salarié manutentionnaire, ou « road » » (annexe 4, art. 3.2.3, KALIARTI000028157839).",
     "annexes": [
      {"annexe": "3", "nom": "Manutentionnaire, employé", "rubriques": [
       {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
@@ -2488,6 +2488,54 @@
        {"quoi": "mois de travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2149.29, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
        {"quoi": "salle de plus de 700 places", "montant": 2171.91, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}},
        {"quoi": "mois de travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2234.68, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Manutentionnaire Personnel entretien Employés 12,53 13,79 1 900,43 1 954,53 13,77 15,16 2 088,50 2 149,29 14,32 15,76 2 171,91 2 234,68"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["HAB011", "COU011"],
+    "note": "Le chef habilleur et le chef couturier de la grille des costumes de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « Chef habilleur(euse) chef couturier », agent de maîtrise.",
+    "annexes": [
+     {"annexe": "3", "nom": "Chef habilleur(euse) chef couturier, agent de maîtrise", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 13.95, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 15.34, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 15.49, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 17.05, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "salle de plus de 700 places", "montant": 16.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 17.72, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 2115.80, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de moins de 300 places", "montant": 2175.57, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2349.37, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2417.12, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2443.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2513.42, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Chef habilleur(euse) chef couturier Agent de maîtrise 13,95 15,34 2 115,80 2 175,57 15,49 17,05 2 349,37 2 417,12 16,11 17,72 2 443,40 2 513,42"}}
+      ], "regles": []}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CAT-COUTURIER-G1"],
+    "note": "Le couturier senior de la grille des costumes de l'annexe 3 (avenant du 21/07/2025, KALIARTI000053721754) : « Couturier(ière) senior (G1) », employé du groupe 1, le « Couturier(ière) G1 » de la grille de fonctions.",
+    "annexes": [
+     {"annexe": "3", "nom": "Couturier(ière) senior (G1), employé groupe 1", "rubriques": [
+      {"rubrique": "heure", "nom": "Heures", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 12.60, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "heure de 0 à 2 heures, salle de moins de 300 places", "montant": 13.86, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 13.93, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "heure de 0 à 2 heures, salle de 300 à 700 places", "montant": 15.31, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "salle de plus de 700 places", "montant": 14.46, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "heure de 0 à 2 heures, salle de plus de 700 places", "montant": 15.90, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}}
+      ], "regles": []},
+      {"rubrique": "mois", "nom": "Mois", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "salle de moins de 300 places", "montant": 1911.04, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de moins de 300 places", "montant": 1965.59, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "salle de 300 à 700 places", "montant": 2112.76, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de 300 à 700 places", "montant": 2172.41, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "salle de plus de 700 places", "montant": 2193.15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}},
+       {"quoi": "mois travail de 0 à 2 heures, salle de plus de 700 places", "montant": 2256.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Couturier(ière) senior (G1) Employé Groupe 1 12,60 13,86 1 911,04 1 965,59 13,93 15,31 2 112,76 2 172,41 14,46 15,90 2 193,15 2 256,08"}}
       ], "regles": []}
      ]}
     ]

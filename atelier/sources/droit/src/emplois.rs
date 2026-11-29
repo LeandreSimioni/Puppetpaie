@@ -144,8 +144,11 @@ pub mod annexe_en_nombre {
 /// metier du catalogue (`emplois-base.json`) a le sien, et un metier hors catalogue se choisit dans la nomenclature
 /// (sa `note`) : le metier qu'une carte choisit, la cle du catalogue, celui d'un deroulant. Un metier que la compagnie a
 /// cree (Configuration › Métiers, `MetierCree`) a le sien, `CIE-` et son numero : il ne s'ecrit jamais comme un code de
-/// la nomenclature (ses codes n'ont que des lettres et des chiffres), et ne masque donc aucun metier du catalogue. Hors
-/// de ces deux formes, un code se refuse. Saisi, il se range sans ses blancs de bord et en capitales.
+/// la nomenclature (ses codes n'ont que des lettres et des chiffres), et ne masque donc aucun metier du catalogue. Un
+/// metier du catalogue que la nomenclature ne nomme pas (une fonction de la grille d'une convention sans code France
+/// Travail : l'accordeur) a le sien, `CAT-` et un nom en capitales (`CodeEmploi::propre_au_catalogue`), et declare le
+/// code voisin que le catalogue choisit (`FicheDuCatalogue::code_declare`). Hors de ces trois formes, un code se refuse.
+/// Saisi, il se range sans ses blancs de bord et en capitales.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 pub struct CodeEmploi(String);
@@ -153,8 +156,12 @@ pub struct CodeEmploi(String);
 /// Le debut du code d'un metier que la compagnie a cree (`CodeEmploi::cree`).
 const PREFIXE_CREE: &str = "CIE-";
 
+/// Le debut du code d'un metier du catalogue que la nomenclature ne nomme pas (`CodeEmploi::propre_au_catalogue`).
+const PREFIXE_DU_CATALOGUE: &str = "CAT-";
+
 impl CodeEmploi {
-    /// Le code `texte`, s'il est de la nomenclature, ou celui d'un metier cree (`CIE-` et son numero).
+    /// Le code `texte`, s'il est de la nomenclature, celui d'un metier cree (`CIE-` et son numero) ou un code propre au
+    /// catalogue (`CAT-` et son nom).
     pub fn lire(texte: &str) -> R<CodeEmploi> {
         match CodeEmploi::du_texte(texte)? {
             Some(c) => Ok(c),
@@ -162,13 +169,28 @@ impl CodeEmploi {
         }
     }
 
-    /// Le code `texte`, s'il est de la nomenclature ou celui d'un metier cree ; `None` sinon (une frappe en cours, un
-    /// code qu'aucune liste n'a). Une lecture, qui n'a rien a refuser d'un code inconnu, le lit ici.
+    /// Le code `texte`, s'il est de la nomenclature, celui d'un metier cree ou un code propre au catalogue ; `None` sinon
+    /// (une frappe en cours, un code qu'aucune liste n'a). Une lecture, qui n'a rien a refuser d'un code inconnu, le lit
+    /// ici.
     pub fn du_texte(texte: &str) -> R<Option<CodeEmploi>> {
-        if CodeEmploi::numero_de(texte).is_some() {
+        if CodeEmploi::numero_de(texte).is_some() || CodeEmploi::nom_propre_de(texte).is_some() {
             return Ok(Some(CodeEmploi(texte.to_string())));
         }
         CodeEmploi::de_la_nomenclature(texte)
+    }
+
+    /// Le nom d'un code propre au catalogue (`CAT-` et des capitales, des chiffres ou des tirets, sans tiret au bord), ou
+    /// `None`. Il porte un tiret : il ne s'ecrit jamais comme un code de la nomenclature, et son debut n'est pas celui
+    /// d'un metier cree.
+    fn nom_propre_de(texte: &str) -> Option<&str> {
+        let n = texte.strip_prefix(PREFIXE_DU_CATALOGUE)?;
+        let bon = !n.is_empty() && !n.starts_with('-') && !n.ends_with('-') && n.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-');
+        bon.then_some(n)
+    }
+
+    /// Est-il le code propre d'un metier du catalogue que la nomenclature ne nomme pas (`CAT-` et son nom) ?
+    pub fn propre_au_catalogue(&self) -> bool {
+        CodeEmploi::nom_propre_de(&self.0).is_some()
     }
 
     /// Le code du metier cree de numero `numero` : `CIE-1`, `CIE-2`...
@@ -228,10 +250,13 @@ impl CodeEmploi {
         Ok(m.metier())
     }
 
-    /// Le metier d'un code de la nomenclature : celui du catalogue, sinon celui de la nomenclature.
+    /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
     fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
-            return Ok(Metier { code: self.clone(), code_declare: self.clone(), fiche: FicheDuMetier::Catalogue(f.clone()) });
+            return Ok(Metier::du_catalogue(self, f));
+        }
+        if self.propre_au_catalogue() {
+            return Err(socle::refus!("Le métier {} n'est plus dans le catalogue des métiers livré avec le logiciel : en choisir un autre.", self));
         }
         let n = nomenclature()?.emplois.get(self).cloned().ok_or_else(|| socle::echec::livree(&NOMENCLATURE, &self.0))?;
         Ok(Metier { code: self.clone(), code_declare: self.clone(), fiche: FicheDuMetier::Nomenclature(n) })
@@ -326,6 +351,24 @@ pub struct FicheDuCatalogue {
     pub classification_3097: Option<Classification3097>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// Le code de la nomenclature que declare un metier du catalogue que la nomenclature ne nomme pas (son code est
+    /// propre au catalogue, `CodeEmploi::propre_au_catalogue`) : le code voisin que l'editeur a choisi, et la phrase qui
+    /// le dit sur la carte. Absent : le metier declare son propre code. Un metier cree ne le porte pas : il a le sien
+    /// (`MetierCree::code_declare`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code_declare: Option<CodeVoisin>,
+}
+
+/// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE DE FRANCE TRAVAIL NE NOMME PAS
+/// (`FicheDuCatalogue::code_declare`) : un code de la nomenclature (S21.G00.40.005, CCH-18 : « une valeur présente dans
+/// la table de nomenclature des emplois du spectacle »), choisi par ce que le texte de la fonction dit (la meme famille,
+/// le meme travail ; la `note` du metier dit pourquoi), et la phrase que la carte d'un engagement de ce metier montre en
+/// gris (`engagement::charger_donnees`, un `Avis` d'information).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodeVoisin {
+    pub code: CodeEmploi,
+    pub dit: String,
 }
 
 impl FicheDuCatalogue {
@@ -451,7 +494,21 @@ const CATALOGUE_ILLISIBLE: &str = "Le catalogue des métiers livré avec le logi
 /// LA SEULE LECTURE D'`emplois-base.json`.
 pub fn base() -> R<Arc<BaseEmplois>> {
     static CACHE: OnceLock<FormeGardee<BaseEmplois>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, CATALOGUE_ILLISIBLE, Ok)
+    forme_en_cache(&CACHE, &BASE, CATALOGUE_ILLISIBLE, BaseEmplois::tenue)
+}
+
+impl BaseEmplois {
+    /// Le catalogue, si chaque metier declare un code de la nomenclature : un code propre au catalogue a son code voisin
+    /// (`FicheDuCatalogue::code_declare`), qui est de la nomenclature ; un code de la nomenclature n'en a pas.
+    fn tenue(self) -> R<BaseEmplois> {
+        for (code, f) in &self.emplois {
+            let voisin_de_la_nomenclature = f.code_declare.as_ref().map(|v| !v.code.propre_au_catalogue() && v.code.numero_cree().is_none());
+            if voisin_de_la_nomenclature != code.propre_au_catalogue().then_some(true) {
+                return Err(socle::echec::livree(&BASE, &format!("emplois.{}.code_declare", code)));
+            }
+        }
+        Ok(self)
+    }
 }
 
 /// LA SEULE LECTURE DE `nomenclature-emplois-ft.json`.
@@ -487,10 +544,30 @@ pub enum FicheDuMetier {
 }
 
 impl Metier {
+    /// Le metier du catalogue de code `code` et de fiche `f` : il declare le code voisin de sa fiche, s'il en a un, sinon
+    /// le sien.
+    fn du_catalogue(code: &CodeEmploi, f: &FicheDuCatalogue) -> Metier {
+        let code_declare = match &f.code_declare {
+            Some(v) => v.code.clone(),
+            None => code.clone(),
+        };
+        Metier { code: code.clone(), code_declare, fiche: FicheDuMetier::Catalogue(f.clone()) }
+    }
+
     /// LE CODE EMPLOI QU'IL FAIT DECLARER (S21.G00.40.005) : un code de la nomenclature des emplois du spectacle, la
-    /// table ART (CCH-18, `fiche::CodeEmploiFt`), le sien ou, pour un metier cree, celui que la compagnie lui a donne.
+    /// table ART (CCH-18, `fiche::CodeEmploiFt`), le sien ou, pour un metier cree, celui que la compagnie lui a donne, ou,
+    /// pour un metier du catalogue que la nomenclature ne nomme pas, le code voisin que le catalogue choisit.
     pub fn code_emploi_ft(&self) -> CodeEmploiFt {
         CodeEmploiFt::du_metier(&self.code_declare)
+    }
+
+    /// Le code voisin que le catalogue choisit pour lui et la phrase qui le dit, quand la nomenclature ne le nomme pas
+    /// (`FicheDuCatalogue::code_declare`) ; `None` sinon, et pour un metier cree.
+    pub fn code_voisin(&self) -> Option<&CodeVoisin> {
+        if self.code.numero_cree().is_some() {
+            return None;
+        }
+        self.au_catalogue().and_then(|f| f.code_declare.as_ref())
     }
 
     /// Sa fiche du catalogue, ou `None` hors catalogue.
@@ -1067,6 +1144,8 @@ impl MetierCree {
         fiche.libelle = libelle;
         fiche.cadre_par_defaut = cadre;
         fiche.cadre_selon_la_convention = None;
+        // Le code qu'il fait declarer est le sien (`MetierCree::code_declare`) : celui que sa copie declarait.
+        fiche.code_declare = None;
         Ok(MetierCree { code, copie_de: de.code.clone(), code_declare: de.code_declare.clone(), fiche })
     }
 
@@ -1088,9 +1167,9 @@ impl MetierCree {
     /// la nomenclature (un code hors catalogue n'est sur aucune liste : `Metier::nomme_par_l_annexe8`). Le reste de sa
     /// fiche, et le rattachement aux minima qu'il tient de sa copie, ne changent pas.
     pub fn declarer(&mut self, code: CodeEmploi) -> R<()> {
-        if code.numero_cree().is_some() {
+        if code.numero_cree().is_some() || code.propre_au_catalogue() {
             return Err(socle::refus!(
-                "Le code {} est celui d'un métier créé : un métier se déclare par un code de la nomenclature des emplois du spectacle de France Travail (DSN, S21.G00.40.005).",
+                "Le code {} n'est pas de la nomenclature de France Travail : un métier se déclare par un code de la nomenclature des emplois du spectacle (DSN, S21.G00.40.005).",
                 code
             ));
         }
@@ -1129,7 +1208,8 @@ pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
     let Some(lus) = socle::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? else { return Ok(Vec::new()) };
     let mut vus = std::collections::BTreeSet::new();
     for m in &lus.metiers {
-        if m.code.numero_cree().is_none() || m.code_declare.numero_cree().is_some() || !vus.insert(m.code.clone()) {
+        let declare_hors_nomenclature = m.code_declare.numero_cree().is_some() || m.code_declare.propre_au_catalogue();
+        if m.code.numero_cree().is_none() || declare_hors_nomenclature || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
             return Err(illisible(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code)));
         }
     }
@@ -1159,7 +1239,8 @@ pub struct MetierDuDeroulant {
     /// Le metier dont il est la copie, pour un metier que la compagnie a cree.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copie_de: Option<CodeEmploi>,
-    /// Le code qu'il fait declarer (S21.G00.40.005), pour un metier que la compagnie a cree.
+    /// Le code qu'il fait declarer (S21.G00.40.005), quand ce n'est pas le sien : pour un metier que la compagnie a cree,
+    /// ou un metier du catalogue que la nomenclature ne nomme pas (son code voisin).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code_declare: Option<CodeEmploi>,
 }
@@ -1168,7 +1249,7 @@ pub struct MetierDuDeroulant {
 /// de chaque metier lu dans la convention `idcc`, pour un deroulant, dans l'ordre des fichiers.
 pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDeroulant>> {
     let du_deroulant = |code: &CodeEmploi, f: &FicheDuCatalogue, cree: Option<&MetierCree>| -> R<MetierDuDeroulant> {
-        let m = Metier { code: code.clone(), code_declare: code.clone(), fiche: FicheDuMetier::Catalogue(f.clone()) };
+        let m = Metier::du_catalogue(code, f);
         Ok(MetierDuDeroulant {
             cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Metier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?,
             code: code.clone(),
@@ -1184,7 +1265,10 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
                 None => f.conventions.iter().flatten().cloned().collect(),
             },
             copie_de: cree.map(|c| c.copie_de.clone()),
-            code_declare: cree.map(|c| c.code_declare.clone()),
+            code_declare: match cree {
+                Some(c) => Some(c.code_declare.clone()),
+                None => f.code_declare.as_ref().map(|v| v.code.clone()),
+            },
         })
     };
     let mut out = base()?.emplois.iter().map(|(code, f)| du_deroulant(code, f, None)).collect::<R<Vec<_>>>()?;
