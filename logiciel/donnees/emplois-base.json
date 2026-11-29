@@ -2051,6 +2051,45 @@
    "emploi": "ARTISTE DE CABARET",
    "annexe": 10
   },
+  "ART080": {
+   "libelle": "Artiste de revue",
+   "feminin": "Artiste de revue",
+   "pcs_ese": "354f",
+   "statut": "artiste",
+   "famille": "Cirque et rue",
+   "cadre_par_defaut": false,
+   "statut_conventionnel": "05",
+   "minima": {},
+   "emploi": "ARTISTE DE REVUE",
+   "annexe": 10,
+   "note": "PCS-ESE 354f par inference : la fiche Insee y range l'artiste de cabaret ; l'artiste de revue joue dans la troupe d'un cabaret (CCN 3090, annexe 3, art. 3.8, KALIARTI000028157783)."
+  },
+  "ART150": {
+   "libelle": "Artiste du music-hall",
+   "feminin": "Artiste du music-hall",
+   "pcs_ese": "354f",
+   "statut": "artiste",
+   "famille": "Cirque et rue",
+   "cadre_par_defaut": false,
+   "statut_conventionnel": "05",
+   "minima": {},
+   "emploi": "ARTISTE DU MUSIC-HALL",
+   "annexe": 10,
+   "note": "PCS-ESE 354f par inference : la fiche Insee y range l'artiste de varietes, le fantaisiste et l'illusionniste, que la 3090 met sur la meme ligne que l'artiste de music-hall."
+  },
+  "MAG010": {
+   "libelle": "Magicien",
+   "feminin": "Magicienne",
+   "pcs_ese": "354f",
+   "statut": "artiste",
+   "famille": "Cirque et rue",
+   "cadre_par_defaut": false,
+   "statut_conventionnel": "05",
+   "minima": {},
+   "emploi": "MAGICIEN",
+   "annexe": 10,
+   "note": "PCS-ESE 354f par inference : la fiche Insee y range l'illusionniste. La 3090 ne nomme pas le magicien : sa grille a l'illusionniste (ILL010), et l'annexe 4 ne cite que les « spectacles de magie » (art. 2.3.9) ; aucun minimum de la convention ne lui est donc rattache."
+  },
   "CHE190": {
    "libelle": "Chef d'orchestre",
    "feminin": "Cheffe d'orchestre",
@@ -7129,8 +7168,8 @@
    ]
   },
   "DOU010": {
-   "libelle": "Doublure (cinéma)",
-   "feminin": "Doublure (cinéma)",
+   "libelle": "Doublure",
+   "feminin": "Doublure",
    "pcs_ese": "354c",
    "statut": "artiste",
    "famille": "Production cinématographique",
@@ -7142,8 +7181,10 @@
    "emploi": "DOUBLURE",
    "annexe": 10,
    "conventions": [
+    "3090",
     "3097"
-   ]
+   ],
+   "note": "La doublure du cinema (titre III de la 3097) et celle du spectacle vivant : les annexes 1 et 2 de la 3090 ont une ligne « Doublure » (KALIARTI000053721752, KALIARTI000053721753) ; un seul metier, le meme code."
   },
   "CHA210": {
    "libelle": "Chapelier/Modiste",
