@@ -113,7 +113,7 @@ pub(crate) fn dit(e: Option<&Eng>) -> R<DitParLEngagement> {
         Some(cat) => cat,
         None => panic!("la catégorie {:?} de l'oracle n'est pas un choix de la fiche : donnee invalide", c),
     });
-    Ok(DitParLEngagement { categorie_conventionnelle, statut: e.statut, metier, cadre: e.cadre, debut: e.debut })
+    Ok(DitParLEngagement { categorie_conventionnelle, statut: e.statut, metier, cadre: e.cadre, debut: e.debut, niveau: None })
 }
 
 /// Une categorie dans la convention des oracles, ou son vide (`""` : rien n'est dit).

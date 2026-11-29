@@ -623,7 +623,7 @@ impl Forme {
             | C::JoursContrat => Forme::Nombre,
             C::SalaireMensuel | C::IndemniteLicenciement => Forme::Montant,
             C::FauteGrave | C::EnDroitALaRetraite | C::PreavisNonEffectue | C::PrecariteDue | C::Importe => Forme::OuiNon,
-            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
+            C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
                 Forme::ChoixRendu
             }
             C::Numero

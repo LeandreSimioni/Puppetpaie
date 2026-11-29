@@ -645,6 +645,9 @@ pub struct DitParLEngagement {
     /// La cle gardee `cadre` d'une carte ecrite avant que le cadre ne se lise que du metier (`saisie::Carte.cadre`).
     pub cadre: Option<bool>,
     pub debut: Option<Jour>,
+    /// Le niveau de son metier dans la grille de fonctions, que sa carte dit quand le catalogue ne le sait pas
+    /// (`emplois::Metier::niveau_a_dire`, `saisie::Carte.niveau`).
+    pub niveau: Option<CleDeGrille>,
 }
 
 impl DitParLEngagement {
@@ -1183,6 +1186,10 @@ pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::CodeDeRubrique = crate::c
 /// salaires) ne se lisent que sous lui : la seule ecriture de ce code dans le calcul.
 pub const IDCC_CCNEAC: Idcc = Idcc::du_moteur("1285");
 
+/// La cle de la case de la carte d'un engagement qui dit le niveau de son metier (`engagement::saisie::Carte.niveau`),
+/// que nomme le refus d'un calcul qui en a besoin.
+pub const NIVEAU_DE_LA_CARTE: &str = "niveau";
+
 /// La prime d'anciennete de la convention `idcc`, si elle en porte une pour l'annexe `annexe`.
 fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>) -> Option<&'t PrimeAnciennete> {
     t.convention(idcc).and_then(|c| c.prime_anciennete.as_ref()).filter(|sec| annexe == Some(sec.annexe))
@@ -1191,11 +1198,11 @@ fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<Annex
 /// LE METIER EST-IL DU PERSONNEL QUE LA PRIME VISE ? Le titre III de l'annexe I vaut pour le « personnel technique (y
 /// compris régisseurs, habilleuses et couturières) » (art. 3.1,
 /// `atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt`) : ni les administratifs,
-/// ni les artistes. Son niveau de la grille de fonctions technique (`Metier::niveau_technique`) le dit ; un metier qui
-/// n'est pas artiste et qu'aucune grille de la 3090 ne classe (`classification_3090`) n'est pas ecarte : la prime ne sait
-/// pas son niveau, et le dit (`prime_anciennete`).
+/// ni les artistes, ni les emplois qu'un texte range hors du personnel technique (`Metier::du_personnel_technique`). Un
+/// metier qu'aucune grille ne classe n'est pas ecarte : son niveau se dit sur la carte de l'engagement, et la prime le
+/// demande quand il manque (`prime_anciennete`).
 fn vise_par_la_prime(m: &emplois::Metier) -> bool {
-    m.statut() != Statut::Artiste && (m.niveau_technique().is_some() || m.classification_3090().is_none())
+    m.du_personnel_technique()
 }
 
 /// La prime d'anciennete peut-elle viser un engagement de la compagnie (convention `idcc`, annexe `annexe`) dont la carte
@@ -1267,17 +1274,25 @@ pub fn prime_anciennete(
             premiere
         )))));
     };
-    // Le salaire conventionnel est celui du niveau du metier : sans niveau, la prime ne se calcule pas, et le dit.
-    let Some(niveau_du_metier) = m.niveau_technique() else {
-        return Ok(Some(prime(
-            None,
-            Some(format!(
-                "le métier {} n'a pas de niveau dans la grille de fonctions de la convention (aucun texte ne le classe), et le salaire conventionnel en dépend",
-                code
-            )),
+    // Le salaire conventionnel est celui du niveau du metier, que le catalogue sait ou que la carte dit
+    // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte.
+    let case_du_niveau = |phrase: String| socle::echec::cle(phrase, NIVEAU_DE_LA_CARTE).reclasser(socle::echec::Classe::CaseExigee);
+    let Some(niveau_du_metier) = m.niveau_paye(e.niveau.as_ref()) else {
+        return Err(case_du_niveau(format!(
+            "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le catalogue ne sait pas celui de {} ({}) dans la grille de fonctions de la convention : le dire sur la carte de l'engagement (« Niveau dans la grille »).",
+            m.libelle(),
+            code
         )));
     };
     let Some(niveau) = sec.niveaux.get(niveau_du_metier) else {
+        if m.niveau_a_dire() {
+            return Err(case_du_niveau(format!(
+                "La prime d'ancienneté ne connaît pas le niveau {} que la carte dit pour {} ({}) : en choisir un de la grille sur la carte de l'engagement (« Niveau dans la grille »).",
+                niveau_du_metier,
+                m.libelle(),
+                code
+            )));
+        }
         return Ok(Some(prime(None, Some(format!("le niveau 3090 du metier {} n'est pas connu", code)))));
     };
     let base = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {

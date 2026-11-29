@@ -1160,6 +1160,7 @@ impl Importe {
             periode: None,
             sans_remuneration: None,
             metier: None,
+            niveau: None,
             ecrit: crate::ContratEcrit::default(),
         };
         // Chaque ligne imprimee, avec sa ligne de remuneration quand elle est rattachee (`rattachee`).

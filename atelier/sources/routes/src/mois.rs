@@ -2038,7 +2038,9 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
         (!toutes.is_empty()).then(|| toutes.join(" "))
     };
     let titre = |cases: &[engagement::carte::CaseOuverte]| engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place)));
-    match carte_lue(ctx, e, n, contrat, rupture, temps) {
+    // Le metier de la carte, sinon celui que la paie applique : son niveau est peut-etre a dire.
+    let metier = e.metier.clone().or_else(|| prerempli.metier.clone());
+    match carte_lue(ctx, e, n, mois, metier.as_ref(), contrat, rupture, temps) {
         Ok((cases, choix)) => CarteRendue { avance: titre(&cases), cases, choix, prerempli, lignes, faute: dite(None) },
         Err(faute) => CarteRendue {
             avance: titre(&engagement::carte::CarteValide::cases_toujours_ouvertes(n)),
@@ -2057,11 +2059,15 @@ type ChoixDeLaCarte = BTreeMap<&'static str, Vec<crate::ouverture::Choix>>;
 /// Les cases ouvertes de la carte `e` de nature `n`, lues des faits que le moteur sait d'elle
 /// (`engagement::carte::FaitQuiOuvre`) : la configuration (ses etablissements), ce que son contrat ecrit appelle, sa fin
 /// ce mois (`rupture`), son motif et son preavis, sa duree du travail, son metier ecrit, son origine (une paie
-/// importee) ; et les choix qui dependent d'elle.
+/// importee), le niveau de son metier (`metier`, au mois `mois`) que le catalogue ne sait pas ; et les choix qui
+/// dependent d'elle.
+#[allow(clippy::too_many_arguments)]
 fn carte_lue(
     ctx: &Contexte,
     e: &SaisieCarte,
     n: droit::natures::NatureDeContrat,
+    mois: Mois,
+    metier: Option<&droit::emplois::CodeEmploi>,
     contrat: R<ContratAppelle>,
     rupture: &R<Option<Rupture>>,
     temps: R<Option<droit::natures::ModaliteDuTempsDeTravail>>,
@@ -2084,6 +2090,16 @@ fn carte_lue(
     let plein = temps.is_some_and(|m| m != TempsPartiel);
     let partiel = temps == Some(TempsPartiel);
     let par_semaine = plein && engagement::heures_en_plus::decomptees_par_semaine(ctx)?;
+    // Les niveaux que la carte peut dire, comme l'aide de ses lignes lit la convention : celle de son salarie et de son
+    // spectacle.
+    let niveaux = match metier {
+        Some(code) => {
+            let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
+            let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
+            engagement::minima::niveaux_a_dire(ctx, code, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
+        }
+        None => Vec::new(),
+    };
     let vrai = |f: F| -> R<bool> {
         Ok(match f {
             F::PlusieursEtablissements => plusieurs,
@@ -2098,6 +2114,7 @@ fn carte_lue(
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
+            F::NiveauADire => !niveaux.is_empty(),
         })
     };
     let cases = engagement::carte::CarteValide::cases_ouvertes(n, &vrai)?;
@@ -2110,6 +2127,9 @@ fn carte_lue(
     }
     if ouverte(engagement::saisie::Champ::ModeleContrat) {
         choix.insert(engagement::saisie::Champ::ModeleContrat.nom(), crate::modeles_contrat::au_choix(ctx, n)?.iter().map(|m| m.en_choix()).collect());
+    }
+    if ouverte(engagement::saisie::Champ::Niveau) {
+        choix.insert(engagement::saisie::Champ::Niveau.nom(), niveaux.iter().map(|(n, nom)| crate::ouverture::Choix::de(n.as_str(), nom)).collect());
     }
     Ok((cases, choix))
 }

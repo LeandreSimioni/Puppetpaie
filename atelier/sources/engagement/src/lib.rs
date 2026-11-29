@@ -137,6 +137,9 @@ pub struct Engagement {
     /// l'engagement est relu d'une paie ecrite ou importe. Les minima le lisent : un metier que la compagnie a cree n'a
     /// pas de minimum releve (`minima`, Leandre, 21/11/2026 : « vide, c'est pas le metier original »).
     pub metier: Option<emplois::CodeEmploi>,
+    /// Le niveau de son metier que la carte du mois dit (`saisie::Carte.niveau`) ; `None` comme `metier`. Le minimum de
+    /// l'aide et de l'avertissement le lit (`minima`, `emplois::Metier::niveau_de_l_aide`).
+    pub niveau: Option<droit::minima::CleDeGrille>,
     /// Ce que la saisie dit du contrat ECRIT et que rien d'autre ne porte (`ContratEcrit`) : la periode
     /// d'essai (L1242-12, 6° ; R1221-34, 7°), la personne remplacee (L1242-12, 1°), la repartition des horaires d'un
     /// temps partiel (L3123-6, 1°), les clauses particulieres de ce contrat. Vide : rien n'est dit.
@@ -535,6 +538,7 @@ impl Engagement {
             periode: None,
             sans_remuneration: None,
             metier: None,
+            niveau: None,
             ecrit: ContratEcrit {
                 periode_essai_jours: v.periode_essai_jours.filter(|j| !j.nulle()),
                 personne_remplacee: v.personne_remplacee.clone().filter(|t| !t.is_empty()),
@@ -869,6 +873,7 @@ impl Engagement {
             periode: None,
             sans_remuneration: None,
             metier: None,
+            niveau: None,
             // `canon` ne l'ecrit que dit : absent, rien n'etait dit.
             ecrit: match &f.contrat_ecrit {
                 Some(c) => c.clone(),
@@ -1254,6 +1259,7 @@ pub(crate) fn engagements(
         let mut eng = Engagement::nouveau(&ctx.racine, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
         eng.metier = carte.metier.clone();
+        eng.niveau = carte.niveau.clone();
         // Ce que l'ancien logiciel a verse est un fait : seul ce que la compagnie va verser se juge.
         if carte.importe.is_none() {
             if let Some(phrase) = versement_refuse(ctx, &eng, &qui)? {

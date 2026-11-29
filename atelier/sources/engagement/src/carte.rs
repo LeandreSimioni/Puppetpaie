@@ -171,6 +171,10 @@ pub enum FaitQuiOuvre {
     /// Un contrat paye au mois a temps partiel (modalite 20 de S21.G00.40.014) : ses heures complementaires (L. 3123-20) et
     /// la repartition de ses horaires (L. 3123-6, 1°).
     TempsPartiel,
+    /// La convention du contrat range ses techniciens par niveau (`droit::minima::Convention::niveaux_de_la_grille`), et le
+    /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`) : la
+    /// prime d'anciennete et le minimum de l'aide le lisent sur la carte.
+    NiveauADire,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -309,6 +313,7 @@ nature! {
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si Ouverture::Si(F::Importee) => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::ContratEcrit) => Avance,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
@@ -340,6 +345,7 @@ nature! {
             numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
             etablissement: droit::fiche::Nic = Etablissement si TOUJOURS => Avance,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Avance,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Avance,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
@@ -391,6 +397,7 @@ nature! {
             numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
             etablissement: droit::fiche::Nic = Etablissement si TOUJOURS => Avance,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Avance,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Avance,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
@@ -798,6 +805,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::Fin
             | Champ::Etablissement
             | Champ::Metier
+            | Champ::Niveau
             | Champ::Lieu
             | Champ::MotifRecours
             | Champ::QuotiteContrat
@@ -1230,6 +1238,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Numero => "Numéro du contrat",
         Champ::Etablissement => "Établissement",
         Champ::Metier => "Métier",
+        Champ::Niveau => "Niveau dans la grille",
         Champ::Lieu => "Lieu",
         Champ::MotifRecours => "Motif du CDD",
         Champ::QuotiteContrat => "Heures par mois",

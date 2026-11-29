@@ -160,6 +160,13 @@ carte! {
         pub etablissement: Option<droit::fiche::Nic>,
         #[champ(Terme, Metier)]
         pub metier: Option<droit::emplois::CodeEmploi>,
+        #[champ(Terme, Niveau)]
+        /// LE NIVEAU DE SON METIER dans la grille de fonctions de la convention, que la carte dit quand le catalogue ne
+        /// le sait pas (`droit::emplois::Metier::niveau_a_dire`) : la base de la prime d'anciennete et le minimum de
+        /// l'aide et de l'avertissement le lisent. Une carte ecrite avant ne le dit pas : vide ; vide, il ne s'ecrit pas, et
+        /// une carte ecrite avant se relit de meme empreinte (`stock::empreinte_de_saisie`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub niveau: Option<droit::minima::CleDeGrille>,
         #[garde]
         /// UNE CLE GARDEE, QUI N'EST PAS UNE CASE : cadre ou non, ce que la carte disait de son metier quand une case le
         /// disait. Le cadre d'un engagement se lit de son metier (Leandre, 20/11/2026 : « J'enlève la case cadre. Si
@@ -354,7 +361,7 @@ impl Simple for droit::natures::NatureDeContrat {
 macro_rules! choix_simple {
     ($($t:ty),*) => { $( impl Simple for $t { fn simple(&self) -> Option<Valeur> { Some(Valeur::Texte(self.as_str().to_string())) } } )* };
 }
-choix_simple!(droit::fiche::Statut, droit::fiche::StatutConventionnel, droit::fiche::StatutCategorielRc, crate::numeros::NumeroContrat, droit::emplois::CodeEmploi);
+choix_simple!(droit::fiche::Statut, droit::fiche::StatutConventionnel, droit::fiche::StatutCategorielRc, crate::numeros::NumeroContrat, droit::emplois::CodeEmploi, droit::minima::CleDeGrille);
 
 impl Simple for droit::fiche::CodePcsEse {
     fn simple(&self) -> Option<Valeur> {

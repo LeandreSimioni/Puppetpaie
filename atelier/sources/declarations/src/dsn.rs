@@ -1847,7 +1847,7 @@ metiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN)
         Some(sc) => Some(sc),
         None => match (m.as_ref(), rc) {
             (Some(_), Rc::Cadre) => Some(Sc::Cadre04),
-            (Some(m), Rc::NonCadre) => m.statut_non_cadre()?,
+            (Some(m), Rc::NonCadre) => m.statut_non_cadre(idcc)?,
             _ => None,
         },
     };

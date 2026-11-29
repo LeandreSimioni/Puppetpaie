@@ -172,12 +172,14 @@ function bullesDeLaCarte(div) {
   const salarie = salarieDuBloc(div);
   // Le spectacle de la carte : une émission de télévision change la convention du contrat.
   const spectacle = div._carte.spectacle || undefined;
+  // Le niveau du métier, que la carte dit quand le catalogue ne le sait pas : le minimum en dépend.
+  const niveau = div._carte.niveau || undefined;
   // Les modifications en cours, comme l'aperçu les calcule : les représentations du mois se comptent de même.
   const modifications = modificationsAuMoteur();
-  const cle = `${mois} ${metier} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(modifications)}`;
+  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(modifications)}`;
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, metier, salarie, spectacle, modifications }).then((r) => {
+  api("convention-du-metier", { mois, metier, niveau, salarie, spectacle, modifications }).then((r) => {
     CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique,
       { ...x, tete: r.phrase, manque: r.manque, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);

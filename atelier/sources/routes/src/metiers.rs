@@ -548,8 +548,9 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<EmploisRendus> {
     if let Some(v) = c.pcs_ese {
         m.fiche.pcs_ese = v;
     }
-    if let Some(v) = c.statut_conventionnel {
-        m.fiche.statut_conventionnel = v;
+    // Le classement que la case montre, renvoye tel quel, ne change rien (ni celui d'une convention qui le dit autrement).
+    if let Some(v) = c.statut_conventionnel.filter(|v| *v != m.fiche.statut_conventionnel) {
+        m.classer(v);
     }
     if let Some(v) = c.cadre {
         m.tenir_pour_cadre(v);

@@ -53,6 +53,7 @@ charge! {
     struct ChargeDuMetier {
         mois: Mois = legendes::MOIS,
         metier: TexteDit = dit("Métier", "le code du métier (MAR010…)"),
+        niveau: Option<droit::minima::CleDeGrille> = dit("Niveau dans la grille", "le niveau du métier que la carte dit (sa case « Niveau dans la grille »), quand le catalogue ne le sait pas"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations du mois font le palier"),
         spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; une émission de télévision change la convention du contrat"),
         modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
@@ -236,7 +237,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
         let spectacle = c.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
         let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
-        ce_que_fixe_la_convention(ctx, &code, c.mois, contrat)
+        ce_que_fixe_la_convention(ctx, &code, c.niveau.as_ref(), c.mois, contrat)
     })();
     let f = match lu {
         Ok(Some(f)) => f,

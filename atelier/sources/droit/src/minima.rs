@@ -310,6 +310,16 @@ impl Convention {
         Some(MetierDansLaConvention { metiers: vec![code.clone()], annexes, note: (!notes.is_empty()).then(|| notes.join(" ")) })
     }
 
+    /// LES NIVEAUX DE SA GRILLE DE FONCTIONS TECHNIQUE, ceux de sa grille par niveau (`clauses_communes`), chacun avec le
+    /// nom que le texte lui donne (« Agents de maîtrise »), du plus haut au plus bas : ce qu'un engagement peut dire du
+    /// niveau de son metier (`emplois::Metier::niveau_a_dire`). Aucun : elle ne range pas ses techniciens par niveau.
+    pub fn niveaux_de_la_grille(&self) -> Vec<(CleDeGrille, &str)> {
+        match &self.clauses_communes {
+            Some(c) => c.techniciens.par_niveau().map(|(n, g)| (n, g.nom.as_str())).collect(),
+            None => Vec::new(),
+        }
+    }
+
     /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien ; le palier de la grille de cachets qu'il reprend,
     /// qui finit ou il finit, ou la part de ce palier qu'il dit ; ou celui de la repetition de l'annexe qu'il reprend,
     /// moins son abattement ; une part ou un abattement, au centime vers zero comme tout minimum ramene a une unite
@@ -531,6 +541,13 @@ impl<T> ParNiveau<T> {
             &self.employe,
         ];
         NIVEAUX.iter().zip(valeurs).find(|(n, _)| *n == niveau).and_then(|(_, v)| v.as_ref())
+    }
+
+    /// Les niveaux que la grille porte, chacun avec sa valeur, dans l'ordre de la grille (du plus haut au plus bas).
+    pub fn par_niveau(&self) -> impl Iterator<Item = (CleDeGrille, &T)> {
+        ["cadre_groupe_1", "cadre_groupe_2", "cadre_groupe_3", "agent_de_maitrise", "employe_qualifie_1", "employe_qualifie_2", "employe"]
+            .into_iter()
+            .filter_map(move |n| self.du_niveau(&CleDeGrille::du_moteur(n)).map(|v| (CleDeGrille::du_moteur(n), v)))
     }
 
     /// Les valeurs de la grille, niveau par niveau.

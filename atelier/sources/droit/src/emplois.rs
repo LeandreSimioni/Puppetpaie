@@ -277,6 +277,15 @@ pub struct FicheDuCatalogue {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cadre_selon_la_convention: Option<BTreeMap<Idcc, bool>>,
     pub statut_conventionnel: StatutConventionnel,
+    /// Le statut conventionnel non cadre (S21.G00.40.002) d'une convention dont la regle le dit autrement
+    /// (`statut_conventionnel` dans la `note` de `emplois-base.json` : celui de sa grille), comme `cadre_selon_la_convention`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub statut_selon_la_convention: Option<BTreeMap<Idcc, StatutConventionnel>>,
+    /// `false` : un texte range ce metier hors du personnel technique (un emploi artistique de l'annexe 8 ; la `note` du
+    /// metier dit lequel) ; ce que seul le personnel technique recoit ne le vise pas (`clauses::prime_anciennete`).
+    /// Absent : le catalogue ne le dit pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub personnel_technique: Option<bool>,
     pub minima: Minima,
     pub emploi: String,
     #[serde(with = "annexe_en_nombre")]
@@ -350,6 +359,11 @@ pub struct Classification1285 {
 pub struct Classification3090 {
     pub grille: CleDeGrille,
     pub niveau: CleDeGrille,
+    /// Les niveaux entre lesquels la grille hesite pour ce metier, quand son intitule couvre plusieurs de ses fonctions
+    /// (la `note` du metier dit lesquelles) ; `niveau` est le plus bas d'entre eux, pour l'aide seulement : seul
+    /// l'engagement dit le sien (`Metier::niveau_sur`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parmi: Option<Vec<CleDeGrille>>,
 }
 
 /// La fonction du metier dans la grille de la 2642.
@@ -522,6 +536,48 @@ impl Metier {
         self.classification_3090().filter(|c| c.grille == crate::minima::TECHNIQUE).map(|c| &c.niveau)
     }
 
+    /// Son niveau dans la grille de fonctions technique quand le catalogue le sait sans hesiter : `niveau_technique`, sauf
+    /// un niveau choisi au plus bas parmi plusieurs (`Classification3090::parmi`), qui ne vaut que pour l'aide.
+    pub fn niveau_sur(&self) -> Option<&crate::minima::CleDeGrille> {
+        self.classification_3090().filter(|c| c.grille == crate::minima::TECHNIQUE && c.parmi.is_none()).map(|c| &c.niveau)
+    }
+
+    /// EST-IL DU PERSONNEL TECHNIQUE ? Ni artiste, ni range hors du personnel technique par un texte
+    /// (`FicheDuCatalogue::personnel_technique`), ni d'une autre grille de fonctions que la technique ; un metier
+    /// qu'aucune grille ne classe en est (rien ne l'ecarte).
+    pub fn du_personnel_technique(&self) -> bool {
+        self.statut() != Statut::Artiste
+            && self.au_catalogue().is_none_or(|f| f.personnel_technique != Some(false))
+            && self.classification_3090().is_none_or(|c| c.grille == crate::minima::TECHNIQUE)
+    }
+
+    /// SON NIVEAU EST-IL A DIRE PAR L'ENGAGEMENT ? Un metier du personnel technique dont le catalogue ne sait pas le niveau
+    /// sans hesiter (`niveau_sur`) : aucun texte ne le range, il est hors catalogue, ou la grille hesite. Seule la
+    /// compagnie le sait : la carte le dit (`engagement::saisie::Carte::niveau`).
+    pub fn niveau_a_dire(&self) -> bool {
+        self.du_personnel_technique() && self.niveau_sur().is_none()
+    }
+
+    /// LE NIVEAU SUR LEQUEL SE PAIE UN MONTANT (la base de la prime d'anciennete) : celui que l'engagement dit (`dit`)
+    /// quand il est a dire, sinon celui que le catalogue sait sans hesiter. Un niveau choisi au plus bas pour l'aide n'en
+    /// est jamais un. `None` : personne ne le dit.
+    pub fn niveau_paye<'a>(&'a self, dit: Option<&'a crate::minima::CleDeGrille>) -> Option<&'a crate::minima::CleDeGrille> {
+        if self.niveau_a_dire() {
+            dit
+        } else {
+            self.niveau_sur()
+        }
+    }
+
+    /// LE NIVEAU QUE LIT LE MINIMUM DE L'AIDE ET DE L'AVERTISSEMENT : celui que l'engagement dit quand il est a dire, sinon
+    /// celui du catalogue, le plus bas quand la grille hesite (`niveau_technique`).
+    pub fn niveau_de_l_aide<'a>(&'a self, dit: Option<&'a crate::minima::CleDeGrille>) -> Option<&'a crate::minima::CleDeGrille> {
+        match dit {
+            Some(n) if self.niveau_a_dire() => Some(n),
+            _ => self.niveau_technique(),
+        }
+    }
+
     /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier ? Ce n'est pas le deroulant : un metier
     /// porte dans `conventions` les conventions dont le deroulant le montre, dont celles qui le portent sans que leur liste
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).
@@ -552,9 +608,14 @@ impl Metier {
     /// cadre de la 1285, art. XI.2.1 ; 05 par l'exemple de la fiche net-entreprises 3344, l. 364-366).
     /// Un niveau 3090 de categorie cadre ou agent de maitrise (la categorie de chaque niveau :
     /// `categories.par_niveau_3090` de la 3090 dans `clauses-conventionnelles-base.json`) se declare agent de maitrise ;
-    /// un niveau que cette table ne range pas se refuse.
-    pub fn statut_non_cadre(&self) -> R<Option<StatutConventionnel>> {
-        if let Some(st) = self.au_catalogue().map(|f| f.statut_conventionnel).filter(|s| *s != StatutConventionnel::Cadre04) {
+    /// un niveau que cette table ne range pas se refuse. Le statut du catalogue est celui de la convention `idcc` quand
+    /// elle le dit autrement (`statut_selon_la_convention`), sinon `statut_conventionnel`.
+    pub fn statut_non_cadre(&self, idcc: Option<&Idcc>) -> R<Option<StatutConventionnel>> {
+        let du_catalogue = self.au_catalogue().map(|f| match f.statut_selon_la_convention.as_ref().zip(idcc).and_then(|(s, i)| s.get(i)) {
+            Some(st) => *st,
+            None => f.statut_conventionnel,
+        });
+        if let Some(st) = du_catalogue.filter(|s| *s != StatutConventionnel::Cadre04) {
             return Ok(Some(st));
         }
         if self.statut() == Statut::Artiste {
@@ -627,7 +688,7 @@ pub fn resoudre(m: &Metier, cadre: Option<bool>, feminin: bool, idcc: Option<&Id
         pcs_ese: m.pcs_ese().cloned(),
         code_emploi_ft: Some(m.code_emploi_ft()),
         statut: m.statut(),
-        statut_conventionnel: if est_cadre { Some(StatutConventionnel::Cadre04) } else { m.statut_non_cadre()? },
+        statut_conventionnel: if est_cadre { Some(StatutConventionnel::Cadre04) } else { m.statut_non_cadre(idcc)? },
         statut_categoriel_rc: if est_cadre { StatutCategorielRc::Cadre } else { StatutCategorielRc::NonCadre },
     })
 }
@@ -876,7 +937,14 @@ impl MetierCree {
     /// metier cadre, un classement 03 -- la DSN le refuserait ou le declarerait cadre dirigeant non cadre : il se refuse
     /// ici, en disant quoi choisir.
     pub fn classement_qui_se_declare(&self) -> R<()> {
-        if self.fiche.cadre_par_defaut || self.metier().statut_non_cadre()?.is_some_and(|s| !s.cadre()) {
+        let m = self.metier();
+        // Le classement de chaque convention qui le dit autrement, et celui de toutes les autres.
+        let conventions = std::iter::once(None).chain(self.fiche.statut_selon_la_convention.iter().flatten().map(|(i, _)| Some(i)));
+        let mut non_cadres = true;
+        for idcc in conventions {
+            non_cadres &= m.statut_non_cadre(idcc)?.is_some_and(|s| !s.cadre());
+        }
+        if self.fiche.cadre_par_defaut || non_cadres {
             return Ok(());
         }
         let choix: Vec<&str> = StatutConventionnel::NON_CADRES.iter().map(|s| s.as_str()).collect();
@@ -901,6 +969,12 @@ impl MetierCree {
         fiche.cadre_par_defaut = cadre;
         fiche.cadre_selon_la_convention = None;
         Ok(MetierCree { code, copie_de: de.code.clone(), code_declare: de.code_declare.clone(), fiche })
+    }
+
+    /// Son classement conventionnel non cadre (S21.G00.40.002), celui que la compagnie dit : dans toute convention.
+    pub fn classer(&mut self, statut: StatutConventionnel) {
+        self.fiche.statut_conventionnel = statut;
+        self.fiche.statut_selon_la_convention = None;
     }
 
     /// Cadre ou non, dans toute convention.

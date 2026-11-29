@@ -903,7 +903,8 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     }
     let Some(code) = paie.salarie.code_emploi_ft.dite() else { return Ok(None) };
     let Some(m) = emplois::metier(code)? else { return Ok(None) };
-    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_technique()));
+    // Le niveau du metier : celui que la carte dit quand il est a dire, sinon celui du catalogue, comme l'aide le lit.
+    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref())));
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
@@ -1292,8 +1293,16 @@ pub fn convention_du_contrat(ctx: &Contexte, mois: socle::mois::Mois, spectacle:
 /// pour un technicien les grilles par niveau : `droit::minima::Convention::releve_du_metier`), et
 /// l'annexe de la fiche Entreprise : la convention du contrat de son salarie et de son spectacle (`contrat`,
 /// `convention_du_contrat`), comme l'avertissement la lit (`avec_cx`) ; une carte sans salarie, la convention de la
-/// compagnie. Une lecture : un metier que rien ne releve, ou une compagnie sans convention, rien.
-pub fn ce_que_fixe_la_convention(ctx: &Contexte, code: &emplois::CodeEmploi, mois: socle::mois::Mois, contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>) -> R<Option<CeQueFixeAuMetier>> {
+/// compagnie. Le niveau du metier est celui que la carte dit (`niveau`) quand il est a dire, sinon celui du catalogue
+/// (`emplois::Metier::niveau_de_l_aide`). Une lecture : un metier que rien ne releve, ou une compagnie sans convention,
+/// rien.
+pub fn ce_que_fixe_la_convention(
+    ctx: &Contexte,
+    code: &emplois::CodeEmploi,
+    niveau: Option<&droit::minima::CleDeGrille>,
+    mois: socle::mois::Mois,
+    contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>,
+) -> R<Option<CeQueFixeAuMetier>> {
     let lue = match contrat {
         Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie)?,
         None => {
@@ -1308,9 +1317,30 @@ pub fn ce_que_fixe_la_convention(ctx: &Contexte, code: &emplois::CodeEmploi, moi
         Some(_) => None,
         None => Some(code.metier(&ctx.racine)?),
     };
-    let niveau = metier.as_ref().and_then(|m| m.niveau_technique());
+    let niveau = metier.as_ref().and_then(|m| m.niveau_de_l_aide(niveau));
     let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau)) else { return Ok(None) };
     Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
+}
+
+/// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `code` (la case `niveau`,
+/// `carte::FaitQuiOuvre::NiveauADire`) : ceux de la grille par niveau de la convention du contrat, comme l'aide la lit
+/// (`ce_que_fixe_la_convention`), chacun avec le nom que le texte lui donne, quand le catalogue ne sait pas celui du
+/// metier (`emplois::Metier::niveau_a_dire`). Rien : la convention ne range pas ses techniciens par niveau, ou le
+/// catalogue sait le niveau (ou le metier n'en a pas a dire).
+pub fn niveaux_a_dire(ctx: &Contexte, code: &emplois::CodeEmploi, mois: socle::mois::Mois, contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>) -> R<Vec<(CleDeGrille, String)>> {
+    if !code.metier(&ctx.racine)?.niveau_a_dire() {
+        return Ok(Vec::new());
+    }
+    let idcc = match contrat {
+        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie)?.map(|(_, i)| i),
+        None => ctx.entreprise_au(&mois.premier_jour()).idcc.dite().cloned(),
+    };
+    let Some(idcc) = idcc else { return Ok(Vec::new()) };
+    let tab = table()?;
+    Ok(match tab.convention(&idcc) {
+        Some(c) => c.niveaux_de_la_grille().into_iter().map(|(n, nom)| (n, nom.to_string())).collect(),
+        None => Vec::new(),
+    })
 }
 
 /// CE QUE LE TARIF D'UNE RUBRIQUE PAIE, dit par l'aide et l'avertissement (`minimum_de_la_rubrique`).
@@ -1335,7 +1365,7 @@ pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima:
 /// elle ne la dit pas, dans toutes celles qui le nomment (`MetierDansLaConvention::rubriques_de`) : celles qu'une carte
 /// propose en tete (`proposees`). Aucune pour un metier que rien ne releve.
 pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour) -> R<Vec<CodeDeRubrique>> {
-    Ok(match ce_que_fixe_la_convention(ctx, code, jour.mois_civil(), None)? {
+    Ok(match ce_que_fixe_la_convention(ctx, code, None, jour.mois_civil(), None)? {
         Some(f) => f.releve.rubriques_de(f.annexe),
         None => Vec::new(),
     })

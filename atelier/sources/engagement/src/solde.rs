@@ -93,14 +93,14 @@ fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
 }
 
 /// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`) : son statut, son
-/// metier (lu, `CodeEmploi::metier`), la cle gardee cadre d'une carte ecrite avant, son debut. Une case vide ne
+/// metier (lu, `CodeEmploi::metier`) et son niveau, la cle gardee cadre d'une carte ecrite avant, son debut. Une case vide ne
 /// dit rien ; la carte n'a pas de case pour la categorie dans la convention, que seule la fiche dit.
 pub(crate) fn dit_par_l_engagement(ctx: &Contexte, e: &Carte) -> R<clauses::DitParLEngagement> {
     let metier = match &e.metier {
         Some(code) => Some(code.metier(&ctx.racine)?),
         None => None,
     };
-    Ok(clauses::DitParLEngagement { categorie_conventionnelle: None, statut: e.emploi.as_ref().and_then(|x| x.statut), metier, cadre: e.cadre, debut: e.debut })
+    Ok(clauses::DitParLEngagement { categorie_conventionnelle: None, statut: e.emploi.as_ref().and_then(|x| x.statut), metier, cadre: e.cadre, debut: e.debut, niveau: e.niveau.clone() })
 }
 
 /// L'age du salarie de `e` au dernier jour ecrit du contrat (ou aujourd'hui), en annees revolues ; `None` quand sa

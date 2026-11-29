@@ -143,6 +143,8 @@ formes! {
         droit::natures::NatureDeContrat,
         droit::fiche::StatutConventionnel,
         declarations::obligations::LieuHorsDsn,
+        // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
+        droit::minima::CleDeGrille,
     ],
     Forme::Objet => [engagement::carte::Changements, compagnie::problemes::CaptureDeLaPage, socle::forme::Liste, droit::organismes::Saisies],
 }
