@@ -1476,6 +1476,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
 | origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
 | rubrique qui ne change pas le contrat : ses lignes sont un effet de la convention ou de la loi, que la paie de la période porte, et non une clause signée ; rangée dans `hors_du_contrat` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`droit::catalogue::ne_change_pas_le_contrat`, `LignePaie::change_le_contrat`) ; ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, `carte_du_contrat` : aucun avenant) ni dans ce que le contrat écrit imprime (`documents::avenant::au_contrat`), et la paie et les déclarations les lisent | `HorsDuContrat` | `droit/src/catalogue.rs` |
+| rubrique dont les heures sont déjà comptées par la ligne de travail qui les paie (les heures de nuit, les heures majorées) : rangée dans `heures_deja_comptees` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`Rubrique::heures_par_unite`, zéro heure par unité) ; ses lignes n'entrent dans aucun compte d'heures (déclarées, des annexes 8 et 10, du mois, du bulletin, la durée quotidienne) | `HeuresDejaComptees` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
 | famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
 | regroupement de la comparaison (aussi ce que la table de lecture des bulletins dit qu'une ligne de cotisation imprimée est, lu à sa porte : `cotisations` de `bulletins-lecture-base.json`) | `RegroupementDeComparaison`, `TotalDuBulletin` | `engagement/src/ecarts.rs` |
@@ -2564,6 +2565,11 @@ Ce que ça impose au moteur :
   (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_du_changement` prennent) et ne les imprime pas
   (`documents::avenant::au_contrat`, les jours du contrat compris) ; la paie, le bulletin (rectificatif s'il est parti)
   et la DSN les lisent comme les autres. La forme écrite d'une compagnie ne change pas : la clé est dans la donnée livrée.
+- **Des heures déjà comptées** : une rubrique livrée rangée dans `heures_deja_comptees` de `rubriques-base.json`, avec le
+  texte qui dit que ses heures sont des heures déjà travaillées (`droit::catalogue::HeuresDejaComptees`). Le seul chemin
+  qui le lise est celui où les heures d'une ligne se comptent (`Rubrique::heures_par_unite` : zéro heure par unité) :
+  ses lignes n'entrent ni dans les heures déclarées, ni dans celles des annexes 8 et 10, ni dans celles du mois, ni dans
+  les heures de travail du bulletin, ni dans la durée quotidienne (`engagement::duree`).
 - **Une quantité par jour** (Léandre, 25/11/2026) : une ligne qui se compte jour par jour (des heures, des cachets, des
   journées, des services, un forfait) a une quantité par jour du mois. La porte des lignes (`LignePaie::jours_tenus`,
   `ligne::ranger`) ne compare la ligne reçue à rien d'autre qu'elle-même : quand aucun jour ne dit sa quantité (des

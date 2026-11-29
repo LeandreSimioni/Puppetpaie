@@ -342,6 +342,9 @@ pub struct Rubrique {
     /// permanent (la caisse des Conges Spectacles paie ceux d'un intermittent, C. trav. D. 7121-38), les indemnites
     /// journalieres que la compagnie subrogee reverse (la subrogation est une case des permanents).
     pub piece: Option<Piece>,
+    /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
+    /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
+    pub heures_deja_comptees: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -459,7 +462,14 @@ impl Rubrique {
     ///
     /// Le `heures` d'une ligne de paie, comme `heures_forfait`, compte les heures PAR UNITE : 14 services de 4 h. Un mois
     /// de permanent : la quotite du contrat par mois entier (`conges::lignes_du_mois`).
+    ///
+    /// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees`) : zero heure par unite, le seul chemin qui
+    /// le lise ; tout compte d'heures d'une ligne passe par ici (`engagement::LignePaie::heures_comptees`, les heures des
+    /// annexes de la paie, la duree quotidienne), et aucune de ses heures n'y entre.
     pub fn heures_par_unite(&self, saisies: Option<socle::grandeurs::HeuresParUnite>) -> Option<socle::grandeurs::HeuresParUnite> {
+        if self.heures_deja_comptees {
+            return Some(socle::grandeurs::HeuresParUnite::ZERO);
+        }
         self.heures_forfait.or(saisies)
     }
 }
@@ -493,6 +503,22 @@ struct Base {
     /// dependrait du jour). Lues par un seul chemin, `ne_change_pas_le_contrat`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     hors_du_contrat: Vec<(CodeDeRubrique, HorsDuContrat)>,
+    /// LES RUBRIQUES DONT LES HEURES SONT DEJA COMPTEES par une ligne de travail (`HeuresDejaComptees`), chacune avec le
+    /// texte qui le fonde : leur place le dit, aucune case (la compagnie ne la poserait pas, datee). Lues par un seul
+    /// chemin, `Rubrique::heures_par_unite`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
+}
+
+/// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
+/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja. Elles
+/// n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
+/// de travail du bulletin, la duree quotidienne) : `Rubrique::heures_par_unite` leur donne zero heure par unite.
+/// `source` : le texte qui dit que ces heures sont des heures de travail deja faites.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeuresDejaComptees {
+    pub source: crate::source::Fondement,
 }
 
 /// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
@@ -507,11 +533,29 @@ pub struct HorsDuContrat {
 }
 
 impl Base {
-    /// Chaque rubrique livree avec sa piece : la sienne pour celles qui sont rangees dans `au_mois`.
-    fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Option<Piece>)> {
-        let communes = self.rubriques.into_iter().map(|(c, v)| (c, v, None));
-        communes.chain(self.au_mois.into_iter().map(|(c, v)| (c, v, Some(Piece::Permanent)))).collect()
+    /// Chaque rubrique livree avec ce que sa place dit d'elle : sa piece (la sienne pour celles qui sont rangees dans
+    /// `au_mois`), et si ses heures sont deja comptees (`heures_deja_comptees`).
+    fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
+        let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
+        let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place { piece, heures_deja_comptees: comptees.contains(c) };
+        let communes = self.rubriques.into_iter().map(|(c, v)| {
+            let p = place(&c, None);
+            (c, v, p)
+        });
+        let au_mois = self.au_mois.into_iter().map(|(c, v)| {
+            let p = place(&c, Some(Piece::Permanent));
+            (c, v, p)
+        });
+        communes.chain(au_mois).collect()
     }
+}
+
+/// CE QUE LA PLACE D'UNE RUBRIQUE LIVREE DIT D'ELLE dans `rubriques-base.json` : sa piece (`au_mois`), et si ses heures
+/// sont deja comptees (`heures_deja_comptees`). Une rubrique de la compagnie n'a ni l'une ni l'autre.
+#[derive(Debug, Clone, Copy, Default)]
+struct Place {
+    piece: Option<Piece>,
+    heures_deja_comptees: bool,
 }
 
 /// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
@@ -552,9 +596,11 @@ fn verifiee(b: Base) -> R<Base> {
             socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
         )
     };
-    for (code, _) in &b.hors_du_contrat {
-        if !b.rubriques.iter().any(|(c, _)| c == code) {
-            return Err(faute("hors_du_contrat", format!("{} n'est pas une rubrique de `rubriques`", code)));
+    for (cle, codes) in [("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()), ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect())] {
+        for code in codes {
+            if !b.rubriques.iter().any(|(c, _)| c == code) {
+                return Err(faute(cle, format!("{} n'est pas une rubrique de `rubriques`", code)));
+            }
         }
     }
     // La piece d'un salarie au mois est celle que le calcul compose (`RubriqueDuMois`) : ni plus, ni moins.
@@ -631,7 +677,7 @@ pub fn rubrique_a_saisir(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R
 /// LES RUBRIQUES LIVREES, construites, sans celles d'aucune compagnie : ce que le logiciel sait d'une rubrique avant
 /// toute configuration (la table de lecture des bulletins s'y rapporte).
 pub fn livrees() -> R<Vec<Rubrique>> {
-    base()?.rangees().into_iter().map(|(c, v, piece)| construire(c, v, OrigineDeRubrique::Base, piece)).collect()
+    base()?.rangees().into_iter().map(|(c, v, place)| construire(c, v, OrigineDeRubrique::Base, place)).collect()
 }
 
 /// Le seuil et la fenetre des annexes VIII et X.
@@ -658,7 +704,7 @@ fn de_la_compagnie(racine: &Path) -> R<RubriquesDeLaCompagnie> {
 
 /// LA RUBRIQUE DU CALCUL, construite de ses cases (`ChampsRubrique`), sa seule construction : une case que la rubrique
 /// doit dire, ou qui ne dit pas ce que sa forme attend, se refuse en la nommant.
-fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubrique, piece: Option<Piece>) -> R<Rubrique> {
+fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubrique, place: Place) -> R<Rubrique> {
     let faute = |cle: &str, quoi: &str| mal_decrite(&code, format!("Rubrique {} : `{}` {}.", repr(code.as_str()), cle, quoi));
     fn dite<T>(c: Option<T>, cle: &str, faute: &dyn Fn(&str, &str) -> socle::echec::Echec) -> R<T> {
         c.ok_or_else(|| faute(cle, "manque"))
@@ -690,7 +736,8 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         arret_de_travail: dite(f.arret_de_travail, "arret_de_travail", &faute)?,
         conges_pris: dite(f.conges_pris, "conges_pris", &faute)?,
         dsn_bloc52: f.dsn_bloc52,
-        piece,
+        piece: place.piece,
+        heures_deja_comptees: place.heures_deja_comptees,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),
@@ -721,9 +768,9 @@ fn rubriques_datees(racine: &Path) -> R<bool> {
 /// siennes (`config/rubriques-compagnie.json`, datees comme toute la configuration : une rubrique changee a une date ne
 /// change pas les paies d'avant ; une rubrique qui ne dit encore rien a `jour` n'existe pas).
 fn construire_catalogue(racine: &Path, jour: &Jour) -> R<Vec<Rubrique>> {
-    // code -> (cases, piece, propre a la compagnie) ; une rubrique de la compagnie n'est dans aucune piece, et celle
-    // qu'elle ajuste garde la sienne.
-    let mut brut: Vec<(CodeDeRubrique, ChampsRubrique, Option<Piece>, bool)> = base()?.rangees().into_iter().map(|(c, v, p)| (c, v, p, false)).collect();
+    // code -> (cases, place, propre a la compagnie) ; une rubrique de la compagnie n'a pas de place (ni piece, ni heures
+    // deja comptees), et celle qu'elle ajuste garde la sienne.
+    let mut brut: Vec<(CodeDeRubrique, ChampsRubrique, Place, bool)> = base()?.rangees().into_iter().map(|(c, v, p)| (c, v, p, false)).collect();
     if socle::fichiers::est_dossier(racine) {
         for (c, datee) in de_la_compagnie(racine)?.rubriques {
             let v = datee.au(jour);
@@ -732,13 +779,13 @@ fn construire_catalogue(racine: &Path, jour: &Jour) -> R<Vec<Rubrique>> {
             }
             match brut.iter_mut().find(|e| e.0 == c) {
                 Some(e) => e.1.par_dessus(&v),
-                None => brut.push((c, v, None, true)),
+                None => brut.push((c, v, Place::default(), true)),
             }
         }
     }
     let mut out = Vec::new();
-    for (code, d, piece, propre) in brut {
-        out.push(construire(code, d, if propre { OrigineDeRubrique::Compagnie } else { OrigineDeRubrique::Base }, piece)?);
+    for (code, d, place, propre) in brut {
+        out.push(construire(code, d, if propre { OrigineDeRubrique::Compagnie } else { OrigineDeRubrique::Base }, place)?);
     }
     out.sort_by_key(|r| r.libelle.to_lowercase());
     Ok(out)

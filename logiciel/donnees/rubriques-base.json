@@ -935,6 +935,7 @@
     }
   },
   "hors_du_contrat": {},
+  "heures_deja_comptees": {},
   "annexes": {
     "seuil_heures": 507,
     "plafond_formation_heures": 338,
