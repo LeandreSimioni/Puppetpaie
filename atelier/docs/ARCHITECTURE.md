@@ -2533,7 +2533,10 @@ Ce que ça impose au moteur :
   chercher les jours d'un engagement : dans ses lignes de travail (une ligne de frais n'en fait
   aucun, `LignePaie::frais`), et nulle part
   ailleurs. Une ligne de frais n'a donc pas de lieu (rien ne le lirait) ; un repas ou une nuitée hors de la
-  métropole dit son territoire, qui change sa limite (`ligne::Frais::territoire`, sous « Avancé » : `ligne::Cle::place`). La lecture d'un engagement (`Engagement::nouveau`) passe par lui, et le décompte des droits (`cumul.rs`)
+  métropole dit son territoire, qui change sa limite (`ligne::Frais::territoire`, sous « Avancé » : `ligne::Cle::place`).
+  Un repas et une restauration sur le lieu de travail d'un même jour ne se cumulent pas (arrêté du 4 septembre 2025,
+  art. 3 ; BOSS § 170) : seule la ligne à la plus haute limite s'exonère, l'autre passe entière au-delà
+  (`engagement::frais_au_dela`). La lecture d'un engagement (`Engagement::nouveau`) passe par lui, et le décompte des droits (`cumul.rs`)
   lit ce qu'elle a lu.
 - **Une seule écriture.** `Engagement` exige
   `lignes` ; `cachets` et `heures` en sont **dérivés** (l'AEM, le bloc 53 de
