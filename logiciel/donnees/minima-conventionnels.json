@@ -465,6 +465,17 @@
        "regles": [
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité vestimentaire",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": 9.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
+        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": 12.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
+       ],
+       "regles": [
+        {"dit": "Due quand l'artiste, à la demande de l'employeur, fournit son costume : pour chaque représentation et pour chaque costume fourni. Sinon, l'employeur fournit tous les costumes de scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."}},
+        {"dit": "Elle n'est due que jusqu'à une rémunération journalière de 268,35 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Plafond de rémunération journalière jusqu'auquel cette indemnité est due : 268,35 €."}},
+        {"dit": "L'avenant de salaires la fixe pour les artistes dramatiques ; l'annexe la prévoit pour les spectacles de variétés (animations, spectacles de magie…).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Indemnité vestimentaire pour les artistes dramatiques"}}
        ]}
      ]}
     ]
@@ -1789,6 +1800,17 @@
        "regles": [
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]},
+      {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité vestimentaire",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": 9.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
+        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": 12.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
+       ],
+       "regles": [
+        {"dit": "Due quand l'artiste, à la demande de l'employeur, fournit son costume : pour chaque représentation et pour chaque costume fourni. Sinon, l'employeur fournit tous les costumes de scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."}},
+        {"dit": "Elle n'est due que jusqu'à une rémunération journalière de 268,35 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Plafond de rémunération journalière jusqu'auquel cette indemnité est due : 268,35 €."}},
+        {"dit": "L'avenant de salaires la fixe pour les artistes dramatiques ; l'annexe la prévoit pour les spectacles de variétés (animations, spectacles de magie…).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Indemnité vestimentaire pour les artistes dramatiques"}}
        ]}
      ]}
     ]
@@ -1959,6 +1981,17 @@
        "minima": [],
        "regles": [
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}}
+       ]},
+      {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité vestimentaire",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "costume de ville, par représentation et par costume fourni", "montant": 9.11, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Costume de ville : 9,11 €."}},
+        {"quoi": "tenue de soirée, par représentation et par costume fourni", "montant": 12.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Tenue de soirée : 12,61 €."}}
+       ],
+       "regles": [
+        {"dit": "Due quand l'artiste, à la demande de l'employeur, fournit son costume : pour chaque représentation et pour chaque costume fourni. Sinon, l'employeur fournit tous les costumes de scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Pour les spectacles de variétés (animations, spectacles de magie…), au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."}},
+        {"dit": "Elle n'est due que jusqu'à une rémunération journalière de 268,35 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Plafond de rémunération journalière jusqu'auquel cette indemnité est due : 268,35 €."}},
+        {"dit": "L'avenant de salaires la fixe pour les artistes dramatiques ; l'annexe la prévoit pour les spectacles de variétés (animations, spectacles de magie…).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Indemnité vestimentaire pour les artistes dramatiques"}}
        ]}
      ]}
     ]

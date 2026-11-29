@@ -237,6 +237,26 @@
       "conges_spectacles": false,
       "source": "Frais professionnels rembourses au forfait : hors assiette dans les limites du bareme (BOSS, Frais professionnels). S21.G00.54.001 = 07."
     },
+    "indemnite_vestimentaire": {
+      "libelle": "Indemnité vestimentaire",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "07",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit). Un frais professionnel rembourse au forfait, sans limite fixee par l'arrete du 4 septembre 2025 : hors assiette s'il est utilise conformement a son objet, sinon complement de remuneration reintegre pour la totalite (BOSS, Frais professionnels, § 100, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 156-172). S21.G00.54.001 = 07, frais professionnels rembourses au forfait (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+    },
     "repas": {
       "libelle": "Repas",
       "unite": "forfait",
