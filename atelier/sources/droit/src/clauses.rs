@@ -710,9 +710,10 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMoi
         (None, None) => return Ok(profil(None, "ni l'engagement ni la fiche (statut catégoriel) ne disent si le salarié est cadre".into())),
     };
     // Le niveau de son metier : celui que l'engagement dit quand il est a dire, comme la prime le lit
-    // (`Metier::niveau_paye`) ; sinon celui du catalogue, dans sa grille.
+    // (`Metier::niveau_paye`), et, l'engagement ne le disant pas, celui du catalogue, le plus bas quand la grille hesite
+    // (`Metier::niveau_de_l_aide`) ; sinon celui du catalogue, dans sa grille.
     let niveau = match &m {
-        Some(m) if m.niveau_a_dire() => m.niveau_paye(e.niveau.as_ref()).cloned(),
+        Some(m) if m.niveau_a_dire() => m.niveau_de_l_aide(e.niveau.as_ref()).cloned(),
         _ => c3090.map(|c| c.niveau.clone()),
     };
     let selon_niveau = sec.and_then(|s| s.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(m, n)| m.get(n)));

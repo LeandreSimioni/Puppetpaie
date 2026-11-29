@@ -1132,12 +1132,13 @@ impl Changements {
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
     /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
-    /// (`niveau_parmi_les_choix`) : quand il se dit, et quand le metier d'une carte qui en dit un change.
+    /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
+    /// un (le metier, le salarie, le spectacle, la nature).
     pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
         let mut essai = b.clone();
-        let metier_avant = b.en_carte().metier;
+        let avant = b.en_carte();
         let nature_avant = b.nature();
-        let niveau_dit = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
+        let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
@@ -1153,9 +1154,14 @@ impl Changements {
             essai.changer(ch, &q)?;
         }
         let mut carte = essai.en_carte();
-        if niveau_dit || (carte.niveau.is_some() && (carte.metier != metier_avant || essai.nature() != nature_avant)) {
-            // Un niveau que le metier ou la nature, changes, n'ouvrent plus n'a plus de case : il s'efface, comme les
-            // faits que le motif n'appelle pas ; un niveau dit a l'instant se refuse.
+        // Un niveau dit a l'instant : envoye, et autre que celui de la carte avant (renvoyer le meme ne dit rien).
+        let niveau_dit = niveau_envoye && carte.niveau != avant.niveau;
+        // Ce dont ses choix dependent : le metier de la carte, sinon celui de la fiche de son salarie, la convention du
+        // contrat (son spectacle), la nature.
+        let choix_changes = carte.metier != avant.metier || carte.salarie != avant.salarie || carte.spectacle != avant.spectacle || essai.nature() != nature_avant;
+        if niveau_dit || (carte.niveau.is_some() && choix_changes) {
+            // Un niveau que la carte, changee, n'ouvre plus n'a plus de case : il s'efface, comme les faits que le motif
+            // n'appelle pas ; un niveau dit a l'instant se refuse.
             if !niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, &qui(&essai), niveau_dit)? {
                 carte.niveau = None;
                 essai = Brouillon::de_la_carte(&carte, &qui(&essai))?;

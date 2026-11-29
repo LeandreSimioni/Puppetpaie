@@ -2622,14 +2622,18 @@ datée, vérifiable**.
   `carte::FaitQuiOuvre::NiveauADire`, à côté du métier) : la prime d'ancienneté de l'annexe de la compagnie
   (`clauses::prime_anciennete_possible`), sur un contrat payé au mois seulement (elle ne se calcule pas sur un CDDU), ou
   le statut DSN quand ces niveaux n'ont pas tous la même catégorie (`emplois::categories_des_niveaux`) ; elle se
-  revérifie quand le métier de la carte change. Ce qu'elle dit est une seule vérité (`Metier::niveau_paye`) : la base
+  revérifie quand ce dont ses choix dépendent change (le métier, le salarié, le spectacle, la nature) : un niveau que la
+  carte n'ouvre plus s'efface, un niveau dit à l'instant hors des choix se refuse, renvoyer le même ne dit rien. Ce qu'elle dit est une seule vérité (`Metier::niveau_paye`) : la base
   de la prime d'ancienneté (qui refuse en la nommant quand elle manque, `Classe::CaseExigee`), la catégorie du solde de
   tout compte et du bulletin (`clauses::profil`), et le cadre, le statut conventionnel et la PCS-ESE que la DSN
   déclare (`Metier::cadre_par_defaut`, `Metier::statut_non_cadre`, `BaseEmplois::pcs_par_categorie`, par
   `emplois::resoudre` dans la convention du contrat : un niveau que la convention range « Cadres » se déclare cadre,
-  04, 01 et 353c ; « Agents de maîtrise », 05, 04 et 465b) ; une carte qui dit un niveau sans métier le dit du métier
-  de la fiche de son salarié, résolu de même. Le minimum de l'aide et de l'avertissement la lit aussi
-  (`Metier::niveau_de_l_aide`, le plus bas sans elle, `Engagement::niveau`). **Vide, la DSN garde le classement du
+  04, 01 et 353c ; « Agents de maîtrise », 05, 04 et 465b ; un employé d'un métier en 353c, 465b ; la PCS ne change que
+  pour un métier du catalogue dont la PCS est une de celles que l'entrée de la table remplace, `PcsDUneCategorie`) ; une carte qui dit un niveau sans métier le dit du métier
+  de la fiche de son salarié, résolu de même, dont il ne prend que la PCS-ESE et les statuts (l'emploi et son libellé
+  restent ceux de la fiche). Le minimum de l'aide et de l'avertissement la lit aussi, et la catégorie de `profil` quand
+  elle est vide (`Metier::niveau_de_l_aide`, le plus bas sans elle, `Engagement::niveau`) ; la prime, jamais sur le plus
+  bas. Le solde de tout compte lit la fiche telle que l'engagement la voit (`engagement::emploi_de_la_carte`). **Vide, la DSN garde le classement du
   catalogue** : c'est une donnée sourcée du métier, pas une absence qui devient une valeur ; elle ne refuse ni ne
   demande rien (la case est là pour qui veut préciser), seule la prime d'ancienneté la demande. La prime ne vise que le personnel
   technique (`Metier::du_personnel_technique` : ni artiste, ni ce qu'un texte range hors de lui,

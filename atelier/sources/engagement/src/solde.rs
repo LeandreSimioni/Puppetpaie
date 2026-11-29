@@ -87,8 +87,12 @@ fn idcc(ctx: &Contexte) -> Option<&droit::fiche::Idcc> {
 
 // ------------------------------------------------------------ le profil
 
+/// Le profil du salarie de `e` sur sa fiche telle que l'engagement la voit : son emploi l'emporte (`emploi_de_la_carte`,
+/// `emplois::emploi_de`), comme pour sa paie et sa DSN (`calcul::fiche_de_l_engagement`).
 fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
-    let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?.champs;
+    let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
+    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
+    let fiche = droit::emplois::emploi_de(&fiche, &emploi)?.champs;
     clauses::profil(idcc(ctx), &fiche, e.nature_lue()?.au_mois().as_ref(), &dit_par_l_engagement(ctx, e)?)
 }
 

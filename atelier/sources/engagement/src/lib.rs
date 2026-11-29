@@ -1101,6 +1101,62 @@ impl Termes {
 pub type LignesPermanent<'a> =
     &'a dyn Fn(&Contexte, &saisie::Carte, Mois) -> R<(Vec<LignePaie>, Vec<Avis>, Option<Jours>, Option<droit::plafond::JoursSansRemuneration>)>;
 
+/// L'EMPLOI QUE LA CARTE `carte` FAIT DECLARER (`EmploiEngagement`), tel que l'engagement le porte et que sa fiche le lit
+/// (`emplois::emploi_de`) : ce que la carte ecrit a la main, puis le metier de la carte resolu (`emplois::resoudre` : six
+/// champs declares et son libelle lisible). Le cadre est celui du metier, au niveau que la carte dit, dans la convention
+/// du contrat (celle que la DSN declare, `minima::idcc_du_contrat`) ; seule la cle gardee d'une carte ecrite avant le dit
+/// autrement (`saisie::Carte.cadre`). Une carte qui dit un niveau sans metier le dit du metier de la fiche de son salarie
+/// (celui que la paie applique), quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`) : il se resout de
+/// meme, et n'en prend que ce que le niveau decide, la PCS-ESE et les statuts conventionnel et categoriel ; l'emploi et son
+/// libelle restent ceux de la fiche. L'engagement (`engagements`) et le solde de tout compte (`solde`) le lisent ici.
+pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
+    let nomme = |m: socle::echec::Echec| m.reformuler(|p| format!("{} : {}", qui, p));
+    let resolu = |code: &emplois::CodeEmploi, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
+        let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
+        let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
+        let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs)).transpose()?;
+        code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref())).map_err(nomme)
+    };
+    // `du_metier` : le metier de la carte, dont tout se prend ; `du_niveau` : ce que le niveau dit decide, de l'un ou de
+    // celui de la fiche.
+    let (du_metier, du_niveau) = match (&carte.metier, &carte.niveau, &carte.salarie) {
+        (Some(code), _, _) => {
+            let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
+            let r = resolu(code, &salarie)?;
+            (Some(r.clone()), Some(r))
+        }
+        (None, Some(_), Some(cle)) => {
+            let salarie = fiche_du_salarie(ctx, cle)?;
+            let de_la_fiche = match droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft) {
+                Some(c) => emplois::CodeEmploi::du_code_declare(c)?,
+                None => None,
+            };
+            match de_la_fiche {
+                Some(code) if code.metier(&ctx.racine).map_err(nomme)?.niveau_a_dire() => (None, Some(resolu(&code, &salarie)?)),
+                _ => (None, None),
+            }
+        }
+        (None, _, _) => (None, None),
+    };
+    // Ce que la carte ecrit de l'emploi passe avant ce que le catalogue dit de son metier.
+    let (m, n) = (du_metier.as_ref(), du_niveau.as_ref());
+    let a_la_main = carte.emploi.as_ref();
+    let emploi_ecrit = a_la_main.and_then(|e| e.emploi.clone()).filter(|s| !s.is_empty());
+    Ok(droit::emplois::EmploiEngagement {
+        // Le libelle que `resoudre` a donne a CE metier, feminin compris, quand la carte n'ecrit pas d'emploi (un `emploi`
+        // ecrit a la main dirait un autre metier que lui).
+        emploi_affichage: if emploi_ecrit.is_none() { m.map(|d| d.emploi_affichage.clone()) } else { None },
+        ecrit: droit::emplois::EmploiEcrit {
+            pcs_ese: a_la_main.and_then(|e| e.pcs_ese.clone()).or_else(|| n.and_then(|d| d.pcs_ese.clone())),
+            code_emploi_ft: a_la_main.and_then(|e| e.code_emploi_ft.clone()).or_else(|| m.and_then(|d| d.code_emploi_ft.clone())),
+            statut: a_la_main.and_then(|e| e.statut).or_else(|| m.map(|d| d.statut)),
+            statut_conventionnel: a_la_main.and_then(|e| e.statut_conventionnel).or_else(|| n.and_then(|d| d.statut_conventionnel)),
+            statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| n.map(|d| d.statut_categoriel_rc)),
+            emploi: emploi_ecrit.or_else(|| m.map(|d| d.emploi.clone())),
+        },
+    })
+}
+
 /// Les engagements d'un fichier de mois,
 /// construits avant tout calcul. `lignes_permanent` fournit les lignes d'un
 /// engagement paye au mois ; les avertissements rendus vont avec, un jeu par
@@ -1159,36 +1215,6 @@ pub(crate) fn engagements(
             frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?;
         }
         lignes_dites(ctx, carte.lignes(), &qui)?;
-        // Le metier de ce contrat : six champs declares, que l'engagement
-        // ecrit par-dessus, et son libelle lisible (`emploi_affichage`). Le cadre est celui du metier, au niveau que la
-        // carte dit, dans la convention du contrat (celle que la DSN declare, `minima::idcc_du_contrat`) ; seule la cle
-        // gardee d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`). Une carte qui dit un niveau sans
-        // metier le dit du metier de la fiche de son salarie (celui que la paie applique) : il se resout de meme, a ce
-        // niveau, quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`).
-        let resolu = |code: &emplois::CodeEmploi, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
-            let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
-            let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
-            let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs)).transpose()?;
-            code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref())).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))
-        };
-        let declare = match (&carte.metier, &carte.niveau, &carte.salarie) {
-            (Some(code), _, _) => {
-                let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
-                Some(resolu(code, &salarie)?)
-            }
-            (None, Some(_), Some(cle)) => {
-                let salarie = fiche_du_salarie(ctx, cle)?;
-                let de_la_fiche = match droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft) {
-                    Some(c) => emplois::CodeEmploi::du_code_declare(c)?,
-                    None => None,
-                };
-                match de_la_fiche {
-                    Some(code) if code.metier(&ctx.racine)?.niveau_a_dire() => Some(resolu(&code, &salarie)?),
-                    _ => None,
-                }
-            }
-            (None, _, _) => None,
-        };
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
@@ -1216,10 +1242,6 @@ pub(crate) fn engagements(
             }
             _ => None,
         };
-        // Ce que la carte ecrit de l'emploi passe avant ce que le catalogue dit de son metier.
-        let d = declare.as_ref();
-        let a_la_main = carte.emploi.as_ref();
-        let emploi_ecrit = a_la_main.and_then(|e| e.emploi.clone()).filter(|s| !s.is_empty());
         let assemble = Assemble {
             salarie: carte.salarie.clone(),
             spectacle: termes.spectacle,
@@ -1235,19 +1257,7 @@ pub(crate) fn engagements(
             lignes,
             date_paiement: carte.date_paiement,
             lieu: carte.lieu.clone(),
-            emploi: droit::emplois::EmploiEngagement {
-                // Le libelle que `resoudre` a donne a CE metier, feminin compris, quand la carte n'ecrit pas d'emploi (un
-                // `emploi` ecrit a la main dirait un autre metier que lui).
-                emploi_affichage: if emploi_ecrit.is_none() { d.map(|d| d.emploi_affichage.clone()) } else { None },
-                ecrit: droit::emplois::EmploiEcrit {
-                    pcs_ese: a_la_main.and_then(|e| e.pcs_ese.clone()).or_else(|| d.and_then(|d| d.pcs_ese.clone())),
-                    code_emploi_ft: a_la_main.and_then(|e| e.code_emploi_ft.clone()).or_else(|| d.and_then(|d| d.code_emploi_ft.clone())),
-                    statut: a_la_main.and_then(|e| e.statut).or_else(|| d.map(|d| d.statut)),
-                    statut_conventionnel: a_la_main.and_then(|e| e.statut_conventionnel).or_else(|| d.and_then(|d| d.statut_conventionnel)),
-                    statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| d.map(|d| d.statut_categoriel_rc)),
-                    emploi: emploi_ecrit.or_else(|| d.map(|d| d.emploi.clone())),
-                },
-            },
+            emploi: emploi_de_la_carte(ctx, carte, &qui)?,
             nature: Some(valide.nature()),
             quotite_contrat: termes.quotite_contrat,
             quotite_reference_saisie: termes.quotite_reference,
