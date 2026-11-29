@@ -2659,8 +2659,9 @@ datée, vérifiable**.
   relevé, l'avertissement de minimum ne lit que ce relevé, le même minimum que l'aide
   (`engagement::minima::minimum_de_la_rubrique`), dans l'annexe de la compagnie ou, sans elle, le plus bas des
   annexes qui le nomment ; une rubrique que la convention ne prévoit pas pour lui ne s'avertit pas (le SMIC reste). Dans
-  la 3090, `metiers` est le seul chemin du minimum d'un artiste : un artiste que rien n'y relève n'a que le SMIC
-  (`engagement::minima::sous_le_smic`) ; les techniciens et les administratifs lisent leurs grilles par niveau. Une
+  la 3090, `metiers` est le seul chemin du minimum d'un artiste : un artiste que rien n'y relève n'est comparé à aucun
+  minimum de la convention ; seul le SMIC l'est, et à ses seules heures réellement faites
+  (`engagement::minima::sous_le_smic` saute une ligne dont les heures sont au forfait, un cachet) ; les techniciens et les administratifs lisent leurs grilles par niveau. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
   `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,

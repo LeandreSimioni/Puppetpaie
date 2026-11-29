@@ -427,8 +427,11 @@ pub struct Palier {
 }
 
 forme_notee! {
-    /// La repetition d'une annexe de la 3090, pour tous ses artistes : le cachet de repetition, le taux horaire, le
-    /// service isole, que les minimums releves pour ses metiers reprennent (`RepetitionReprise`).
+    /// La repetition qu'une annexe de la 3090 fixe a ses artistes : le cachet de repetition, le taux horaire, le service
+    /// isole, ecrits une fois, que les minimums releves pour ses metiers reprennent (`RepetitionReprise`). Seul un metier
+    /// releve s'y compare : un artiste que la table ne releve pas n'a ni l'aide ni l'avertissement d'une repetition, et
+    /// le SMIC ne se compare qu'aux heures reellement faites (`engagement::minima::sous_le_smic` saute un cachet, dont
+    /// les heures sont au forfait).
     pub struct RepetitionDeLAnnexe {
         pub cachet: Option<MontantUnitaire>,
         pub heure: Option<MontantUnitaire>,
