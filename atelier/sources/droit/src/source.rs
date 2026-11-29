@@ -127,6 +127,8 @@ pub enum Emetteur {
     CascSvp,
     /// Le GIP-MDS : la norme DSN et son cahier technique.
     GipMds,
+    /// L'Insee : la nomenclature des professions (PCS-ESE).
+    Insee,
     NetEntreprises,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
     Puppetpaie,

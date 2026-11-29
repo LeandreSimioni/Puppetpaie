@@ -709,7 +709,12 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMoi
         (None, Some(rc)) => (*rc == crate::fiche::StatutCategorielRc::Cadre, "le statut catégoriel de la fiche"),
         (None, None) => return Ok(profil(None, "ni l'engagement ni la fiche (statut catégoriel) ne disent si le salarié est cadre".into())),
     };
-    let niveau = c3090.map(|c| c.niveau.clone());
+    // Le niveau de son metier : celui que l'engagement dit quand il est a dire, comme la prime le lit
+    // (`Metier::niveau_paye`) ; sinon celui du catalogue, dans sa grille.
+    let niveau = match &m {
+        Some(m) if m.niveau_a_dire() => m.niveau_paye(e.niveau.as_ref()).cloned(),
+        _ => c3090.map(|c| c.niveau.clone()),
+    };
     let selon_niveau = sec.and_then(|s| s.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(m, n)| m.get(n)));
     if est_cadre {
         return Ok(profil(Some(CategorieConventionnelle::Cadre), format!("cadre selon {}", dit_par)));
@@ -1274,6 +1279,14 @@ pub fn prime_anciennete(
     // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte, qu'elle nomme.
     let case_du_niveau = |phrase: String| socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee);
     let Some(niveau_du_metier) = m.niveau_paye(e.niveau.as_ref()) else {
+        if let Some(dit) = &e.niveau {
+            return Err(case_du_niveau(format!(
+                "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le niveau {} que la carte dit n'est pas un des niveaux de {} ({}) : en choisir un sur la carte de l'engagement (« Niveau dans la grille »).",
+                dit,
+                m.libelle(),
+                code
+            )));
+        }
         return Err(case_du_niveau(format!(
             "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le catalogue ne sait pas celui de {} ({}) dans la grille de fonctions de la convention : le dire sur la carte de l'engagement (« Niveau dans la grille »).",
             m.libelle(),

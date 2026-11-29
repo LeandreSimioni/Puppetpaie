@@ -1494,7 +1494,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème absent | `droit::contexte::BaremeAbsent` | `droit/src/contexte.rs` |
 | ce que le logiciel ne livre pas pour calculer une paie (le barème de l'année, ou la couche de la convention de la compagnie, absente ou relevée sans être confirmée ; `Contexte::de_quoi_calculer` le rend à part, un refus partout ailleurs) | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
-| emploi (un métier par son code ; sa fiche vient du catalogue ou de la nomenclature, `FicheDuMetier`, dont `FicheDuCatalogue` et `EmploiFt` sont les formes des fichiers ; les sept champs qu'il fait déclarer, `ChampsDuMetier` ; un métier d'un déroulant, `MetierDuDeroulant`, une réponse) | `Metier` | `droit/src/emplois.rs` |
+| emploi (un métier par son code ; sa fiche vient du catalogue ou de la nomenclature, `FicheDuMetier`, dont `FicheDuCatalogue` et `EmploiFt` sont les formes des fichiers ; les sept champs qu'il fait déclarer, `ChampsDuMetier` ; la PCS-ESE que la catégorie d'un niveau dit lui donne, `PcsDUneCategorie` ; un métier d'un déroulant, `MetierDuDeroulant`, une réponse) | `Metier` | `droit/src/emplois.rs` |
 | emploi d'un engagement (ce qu'un engagement dit de l'emploi qu'il fait déclarer, chaque champ seulement quand il est dit : le métier de sa carte résolu sous ce que la carte écrit à la main, ou ce qu'un bulletin importé imprime, `PaieVersee.emploi_imprime` ; et le libellé lisible de son métier, que l'engagement résout ; le reste vient de la fiche, `emploi_de` ; écrit à plat, ses sept champs) | `EmploiEngagement` | `droit/src/emplois.rs` |
 | emploi écrit (les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case": "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit`) | `EmploiEcrit` | `droit/src/emplois.rs` |
 | code d'un métier | `CodeEmploi` | `droit/src/emplois.rs` |
@@ -2620,13 +2620,18 @@ datée, vérifiable**.
   `Convention::niveaux_de_la_grille` et `Metier::niveaux_possibles` ; un autre se refuse à l'enregistrement) ne
   s'ouvre que là, et seulement quand un calcul payé ou une déclaration la lit (`engagement::minima::niveaux_a_dire`,
   `carte::FaitQuiOuvre::NiveauADire`, à côté du métier) : la prime d'ancienneté de l'annexe de la compagnie
-  (`clauses::prime_anciennete_possible`), ou le statut DSN quand ces niveaux n'ont pas tous la même catégorie
-  (`emplois::categories_des_niveaux`). Ce qu'elle dit est une seule vérité (`Metier::niveau_paye`) : la base de la
-  prime d'ancienneté (qui refuse en la nommant quand elle manque, `Classe::CaseExigee`), et le cadre et le statut
-  conventionnel que la DSN déclare (`Metier::cadre_par_defaut`, `Metier::statut_non_cadre`, par `emplois::resoudre`
-  dans la convention du contrat : un niveau que la convention range « Cadres » se déclare cadre, 04 et 01) ; le
-  minimum de l'aide et de l'avertissement la lit aussi (`Metier::niveau_de_l_aide`, le plus bas sans elle,
-  `Engagement::niveau`). La prime ne vise que le personnel
+  (`clauses::prime_anciennete_possible`), sur un contrat payé au mois seulement (elle ne se calcule pas sur un CDDU), ou
+  le statut DSN quand ces niveaux n'ont pas tous la même catégorie (`emplois::categories_des_niveaux`) ; elle se
+  revérifie quand le métier de la carte change. Ce qu'elle dit est une seule vérité (`Metier::niveau_paye`) : la base
+  de la prime d'ancienneté (qui refuse en la nommant quand elle manque, `Classe::CaseExigee`), la catégorie du solde de
+  tout compte et du bulletin (`clauses::profil`), et le cadre, le statut conventionnel et la PCS-ESE que la DSN
+  déclare (`Metier::cadre_par_defaut`, `Metier::statut_non_cadre`, `BaseEmplois::pcs_par_categorie`, par
+  `emplois::resoudre` dans la convention du contrat : un niveau que la convention range « Cadres » se déclare cadre,
+  04, 01 et 353c ; « Agents de maîtrise », 05, 04 et 465b) ; une carte qui dit un niveau sans métier le dit du métier
+  de la fiche de son salarié, résolu de même. Le minimum de l'aide et de l'avertissement la lit aussi
+  (`Metier::niveau_de_l_aide`, le plus bas sans elle, `Engagement::niveau`). **Vide, la DSN garde le classement du
+  catalogue** : c'est une donnée sourcée du métier, pas une absence qui devient une valeur ; elle ne refuse ni ne
+  demande rien (la case est là pour qui veut préciser), seule la prime d'ancienneté la demande. La prime ne vise que le personnel
   technique (`Metier::du_personnel_technique` : ni artiste, ni ce qu'un texte range hors de lui,
   `FicheDuCatalogue::personnel_technique`).
 - `logiciel/donnees/minima-conventionnels.json` — les grilles de la **3090** (annexes

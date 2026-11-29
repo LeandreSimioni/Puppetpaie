@@ -41,7 +41,7 @@ const AIDES: &[(&str, &str)] = &[
     ("cout", "Le brut et les cotisations patronales : ce que l'employeur sort."),
     ("viser", "Écrire dans une case : les taux se recalculent pour y tomber."),
     ("metier", "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
-    ("niveau", "Le niveau de ce métier dans la grille de fonctions de la convention, que le catalogue ne sait pas : le minimum et la prime d'ancienneté en dépendent."),
+    ("niveau", "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
     ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
     ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
     ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),

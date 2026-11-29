@@ -262,9 +262,11 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// du code du travail, `atelier/reference/sources/code-du-travail/articles-20261028.md`). La categorie de la convention
 /// (`droit::clauses::profil` : la fiche, sinon le metier, jamais devinee) dite par le libelle de la convention, puis le
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
-/// lisent.
-fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &ChampsSalarie, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
-    let profil = droit::clauses::profil(idcc, sal, au_mois, &Default::default())?;
+/// lisent. Le niveau du metier est celui que l'engagement `e` dit (`Engagement::niveau`) ; sa fiche porte deja le reste
+/// de ce qu'il dit (`emplois::emploi_de`).
+fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &ChampsSalarie, e: &engagement::Engagement, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
+    let dit = droit::clauses::DitParLEngagement { niveau: e.niveau.clone(), ..Default::default() };
+    let profil = droit::clauses::profil(idcc, sal, au_mois, &dit)?;
     // La categorie dite par la convention ; celle que la convention ne nomme pas s'imprime telle que la fiche la dit.
     let categorie = match profil.categorie {
         Some(c) => Some(match droit::clauses::categorie_imprimee(idcc, &c)? {
@@ -1059,7 +1061,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         k("Emploi :"),
         mt(format!(" {}\n", emploi_imprime(e, sal)?)),
     ];
-    if let Some(c) = classification(Some(&conv.0), sal, e.nat()?.au_mois().as_ref())? {
+    if let Some(c) = classification(Some(&conv.0), sal, e, e.nat()?.au_mois().as_ref())? {
         salarie.push(k("Classification :"));
         salarie.push(mt(format!(" {}\n", c)));
     }

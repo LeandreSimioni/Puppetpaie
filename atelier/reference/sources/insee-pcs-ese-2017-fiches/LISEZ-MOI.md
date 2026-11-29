@@ -18,6 +18,12 @@ Les fiches de huit rubriques de la PCS-ESE 2017 de l'Insee, le texte de leur pag
   métiers ne suivent pas : 354b compte un « Accordeur » (l. 54) ; 354f un « Mannequin », un « Présentateur », un
   « Animateur (radio, télévision » (l. 47, 56, 59) ; 465b des « tâches technico-administratives » (l. 35). Le statut
   ainsi posé se corrige sur la fiche du salarié.
+- `droit::emplois::resoudre` : la PCS-ESE (S21.G00.40.004) d'un métier dont l'engagement dit le niveau suit la catégorie
+  de ce niveau (`pcs_par_categorie` de `logiciel/donnees/emplois-base.json`) : un cadre 353c (catégorie agrégée 3,
+  « Cadres », l. 32 ; 637c renvoie le chef costumier « cadre » en 353c, l. 70), un agent de maîtrise 465b (catégorie
+  agrégée 4, « Professions intermédiaires », l. 32, qui « comprend également les personnels techniques exerçant des
+  fonctions d'encadrement », l. 35 ; la norme DSN range l'agent de maîtrise en profession intermédiaire, 40.002 = 05).
+  Un employé n'a pas de rubrique unique (637c ou 465b selon le métier) : il garde celle du catalogue.
 - L'import le lit pour une fiche neuve dont la DSN ne nomme aucun métier (`routes::import`, `fiche_salarie`) : hors de
   ces six codes, le statut reste vide et le calcul le demande.
 

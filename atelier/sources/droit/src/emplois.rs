@@ -37,6 +37,19 @@ pub struct BaseEmplois {
     pub conventions: BTreeMap<Idcc, String>,
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     pub emplois: Vec<(CodeEmploi, FicheDuCatalogue)>,
+    /// La PCS-ESE (S21.G00.40.004) d'un metier dont l'engagement dit le niveau, par la categorie que la convention du
+    /// contrat donne a ce niveau (`Metier::categorie_du_niveau_dit`) : celle que les fiches Insee donnent a cette
+    /// categorie du personnel technique des spectacles (`resoudre`). Une categorie absente garde la PCS du catalogue.
+    pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
+}
+
+/// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), et ce
+/// qui la fonde.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PcsDUneCategorie {
+    pub pcs_ese: CodePcsEse,
+    pub source: crate::source::Fondement,
 }
 
 /// L'ANNEXE DU REGLEMENT D'ASSURANCE CHOMAGE dont releve un intermittent : la VIII (les ouvriers et techniciens), la X
@@ -748,7 +761,7 @@ impl ChampsDuMetier {
 
 /// Les sept champs declares pour le metier `m` (`emploi_affichage` compris), lu par `CodeEmploi::metier` (un metier cree
 /// comme un autre), dans la convention du contrat `idcc`, au niveau que l'engagement dit (`niveau`, la case de sa carte).
-/// `cadre` a `None` prend celui du metier (`Metier::cadre_par_defaut`, que le niveau dit decide) ; seule la cle gardee
+/// `cadre` a `None` prend celui du metier (`Metier::cadre_par_defaut`, que le niveau dit decide, comme la PCS-ESE) ; seule la cle gardee
 /// d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`).
 pub fn resoudre(m: &Metier, cadre: Option<bool>, feminin: bool, idcc: Option<&Idcc>, niveau: Option<&CleDeGrille>) -> R<ChampsDuMetier> {
     let par_defaut = match cadre {
@@ -759,10 +772,16 @@ pub fn resoudre(m: &Metier, cadre: Option<bool>, feminin: bool, idcc: Option<&Id
         return Err(socle::refus!("Le métier {} est hors catalogue : la fiche doit dire s'il est cadre.", repr(m.code.as_str())));
     };
     let libelle = if feminin { m.feminin() } else { m.libelle() };
+    // La PCS-ESE suit la categorie du niveau dit (`BaseEmplois::pcs_par_categorie`), comme le cadre et le statut ; une
+    // carte qui garde sa cle `cadre` decide seule du cadre, et garde la PCS du catalogue.
+    let du_niveau = match (cadre, m.categorie_du_niveau_dit(idcc, niveau)?) {
+        (None, Some(c)) => base()?.pcs_par_categorie.get(&c).map(|p| p.pcs_ese.clone()),
+        _ => None,
+    };
     Ok(ChampsDuMetier {
         emploi: m.emploi().to_string(),
         emploi_affichage: libelle,
-        pcs_ese: m.pcs_ese().cloned(),
+        pcs_ese: du_niveau.or_else(|| m.pcs_ese().cloned()),
         code_emploi_ft: Some(m.code_emploi_ft()),
         statut: m.statut(),
         statut_conventionnel: if est_cadre { Some(StatutConventionnel::Cadre04) } else { m.statut_non_cadre(idcc, niveau)? },
