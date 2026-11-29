@@ -121,7 +121,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
     if let Some(h) = remuneration_hors_brut(&remuneration) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
-    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
+    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(crate::avenant::brut_au_contrat(paie)?));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). INFERENCE : par virement, comme le contrat
     // d'engagement le dit.

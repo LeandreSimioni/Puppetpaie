@@ -138,6 +138,21 @@ pub(crate) fn au_contrat(remuneration: &[LigneBrut]) -> R<Vec<&LigneBrut>> {
     Ok(out)
 }
 
+/// LE BRUT QUE LE CONTRAT IMPRIME (`Marqueur::RemunerationBrut`) : celui de la paie (`paie.brut`), moins le montant des
+/// lignes qui font le brut (`fait_le_brut`) et ne changent pas le contrat (`au_contrat` : une majoration des heures de
+/// nuit, que la paie de la periode porte sans avenant). Une soustraction de montants deja calcules, aucun recalcul ; sans
+/// une telle ligne, le brut de la paie. Le net, lui, ne se dit pas sans recalculer les cotisations : le contrat imprime
+/// celui de la paie (`RemunerationNetEstime`, un net estime).
+pub(crate) fn brut_au_contrat(paie: &engagement::calcul::Paie) -> R<Montant> {
+    let mut brut = paie.brut;
+    for l in &paie.remuneration {
+        if fait_le_brut(l) && droit::catalogue::ne_change_pas_le_contrat(&l.code)? {
+            brut = brut - l.montant;
+        }
+    }
+    Ok(brut)
+}
+
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
 /// 200,00 € et 6 h de masterclass à 40,00 € ». Le modele la dit « brut » : elle ne cite que les
 /// lignes qui font le brut ; les autres (les defraiements...) sont dans `remuneration_hors_brut`.
@@ -293,7 +308,7 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
         // Le montant d'un cachet.
         poser(Marqueur::RemunerationTauxCachet, chiffres_en_euros(t));
     }
-    poser(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
+    poser(Marqueur::RemunerationBrut, chiffres_en_euros(brut_au_contrat(paie)?));
     poser(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     poser(Marqueur::SpectacleTitre, case(&sp.titre, "titre")?);
     // LE NUMERO D'OBJET se reporte sur le contrat « a chaque fois que cela est possible » (annexes VIII et X, art. 47 § 3 :
