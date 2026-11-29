@@ -73,14 +73,23 @@ pub struct FichesDuCalcul {
 impl FichesDuCalcul {
     /// Celles que le calcul de `p` a lues.
     pub fn de(p: &Paie) -> FichesDuCalcul {
-        // Le metier de la carte ne s'ecrit pas avec la fiche (`SalarieDuContrat::metier_de_la_carte`) : la fiche
-        // calculee se compare a l'ecrite sans lui.
         let sans = |s: &droit::fiche::SalarieDuContrat| {
-            let mut s = s.clone().avec_le_metier_de_la_carte(None);
+            let mut s = s.clone();
             s.fiche.champs = droit::pas::sans_taux_recus(&s.fiche.champs);
             s
         };
         FichesDuCalcul { paie: sans(&p.salarie), periodes: p.periodes.iter().map(|q| sans(&q.salarie)).collect() }
+    }
+
+    /// Disent-elles la meme chose que `autre` ? Le metier de la carte ne se compare que si les deux l'ecrivent : une fiche
+    /// ecrite avant qu'il s'ecrive ne le porte pas (`SalarieDuContrat::metier_de_la_carte`), et ce qu'il change dans la
+    /// paie se compare dans ses chiffres.
+    pub fn memes_que(&self, autre: &FichesDuCalcul) -> bool {
+        let memes = |a: &droit::fiche::SalarieDuContrat, b: &droit::fiche::SalarieDuContrat| match (a.metier_de_la_carte(), b.metier_de_la_carte()) {
+            (Some(_), Some(_)) | (None, None) => a == b,
+            _ => a.clone().avec_le_metier_de_la_carte(None) == b.clone().avec_le_metier_de_la_carte(None),
+        };
+        self.periodes.len() == autre.periodes.len() && memes(&self.paie, &autre.paie) && self.periodes.iter().zip(&autre.periodes).all(|(a, b)| memes(a, b))
     }
 }
 
@@ -92,7 +101,9 @@ pub fn paie_sur_ses_fiches(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis
 
 fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
     let sal = match fiche {
-        // La fiche ecrite ne porte pas le metier de la carte : l'engagement le porte (`calcul::metier_de_la_carte`).
+        // La fiche ecrite porte le metier de la carte tel que le calcul l'a lu ; ecrite avant qu'il s'ecrive, elle ne le
+        // porte pas, et il se relit de la carte de l'engagement (`calcul::metier_de_la_carte`).
+        Some(f) if f.metier_de_la_carte().is_some() => f.clone(),
         Some(f) => f.clone().avec_le_metier_de_la_carte(crate::calcul::metier_de_la_carte(ctx, &eng)?),
         None => fiche_de_l_engagement(ctx, &eng)?,
     };

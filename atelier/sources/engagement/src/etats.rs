@@ -1540,17 +1540,18 @@ fn saisie_de(o: &Objet) -> stock::Saisie {
     o.brut.saisie.clone()
 }
 
-/// Ce qu'une paie ecrite a lu hors de la saisie de son engagement : la fiche du salarie (`fiches`) et la saisie du mois
-/// (`MOIS_LU`). Ce qui a ete declare se relit dessus (`paie_declaree`) : qu'il change, et la version change.
-fn lu(p: &PaieEcrite) -> (&relire::FichesDuCalcul, &crate::saisie::CeQueLeMoisDit) {
-    (&p.fiches, &p.saisie_du_mois)
+/// Deux paies ecrites ont-elles lu la meme chose hors de la saisie de leur engagement : la fiche du salarie (`fiches`,
+/// `FichesDuCalcul::memes_que`) et la saisie du mois (`MOIS_LU`) ? Ce qui a ete declare se relit dessus
+/// (`paie_declaree`) : qu'il change, et la version change.
+fn meme_lu(p: &PaieEcrite, q: &PaieEcrite) -> bool {
+    p.fiches.memes_que(&q.fiches) && p.saisie_du_mois == q.saisie_du_mois
 }
 
 /// Les paies `b` (`{<mois>: <paie ecrite>}`) disent-elles, pour chaque mois de `a`, les memes chiffres, lus sur les memes
 /// fiches et la meme saisie du mois ? Un mois que `b` ajoute (un contrat sans terme qui entre dans un mois de plus) ne
 /// change rien de ce que disait `a`.
 fn memes_chiffres(a: &BTreeMap<Mois, PaieEcrite>, b: &BTreeMap<Mois, PaieEcrite>) -> bool {
-    a.iter().all(|(m, p)| b.get(m).is_some_and(|q| chiffres_egaux(p, q) && lu(p) == lu(q)))
+    a.iter().all(|(m, p)| b.get(m).is_some_and(|q| chiffres_egaux(p, q) && meme_lu(p, q)))
 }
 
 /// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` : si un envoi est parti
@@ -2046,7 +2047,7 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passage: bool) -> R
         }
         // Un chiffre, ou ce que la paie a lu (la fiche, la saisie du mois), qui change sur une paie qu'un envoi a emportee
         // (la DSN du mois, ses documents) : la version sur laquelle il est parti se garde, datee, avec ce qu'il a emporte.
-        if raison.is_some() || ancienne.as_ref().map(lu) != Some(lu(&nouvelle)) {
+        if raison.is_some() || !ancienne.as_ref().is_some_and(|a| meme_lu(a, &nouvelle)) {
             let emportee: Vec<Depart> = ses_departs(&o, departs)
                 .iter()
                 .filter(|d| matches!(d.envoi, Envoi::Documents | Envoi::Dsn) && d.mois == Some(mois))

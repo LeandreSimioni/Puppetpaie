@@ -549,6 +549,45 @@ pub enum FicheDuMetier {
     Nomenclature(EmploiFt),
 }
 
+/// La forme ecrite d'un `Metier`, tel que le calcul d'une paie l'a lu : son code, le code qu'il fait declarer, et sa
+/// fiche, du catalogue ou de la nomenclature. La fiche ecrite d'une paie le garde (`fiche::SalarieDuContrat`) : la
+/// relecture d'une paie ecrite ne relit rien d'aujourd'hui (ni le catalogue livre, ni `config/metiers-crees.json`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct MetierFige {
+    code: CodeEmploi,
+    code_declare: CodeEmploi,
+    fiche: FicheFigee,
+}
+
+/// La fiche d'un `MetierFige`, qui dit d'ou elle vient (`FicheDuMetier`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum FicheFigee {
+    Catalogue(FicheDuCatalogue),
+    Nomenclature(EmploiFt),
+}
+
+impl From<MetierFige> for Metier {
+    fn from(m: MetierFige) -> Metier {
+        let fiche = match m.fiche {
+            FicheFigee::Catalogue(f) => FicheDuMetier::Catalogue(f),
+            FicheFigee::Nomenclature(n) => FicheDuMetier::Nomenclature(n),
+        };
+        Metier { code: m.code, code_declare: m.code_declare, fiche }
+    }
+}
+
+impl From<Metier> for MetierFige {
+    fn from(m: Metier) -> MetierFige {
+        let fiche = match m.fiche {
+            FicheDuMetier::Catalogue(f) => FicheFigee::Catalogue(f),
+            FicheDuMetier::Nomenclature(n) => FicheFigee::Nomenclature(n),
+        };
+        MetierFige { code: m.code, code_declare: m.code_declare, fiche }
+    }
+}
+
 impl Metier {
     /// Le metier du catalogue de code `code` et de fiche `f` : il declare le code voisin de sa fiche, s'il en a un, sinon
     /// le sien.

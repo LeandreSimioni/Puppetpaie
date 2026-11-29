@@ -2603,7 +2603,9 @@ datée, vérifiable**.
   PCS-ESE, le code France Travail, les statuts et le cadre se lisent de son métier, jamais de sa carte. **Le métier
   d'une paie se lit par un seul chemin** (`droit::emplois::metier_paye`, `SalarieDuContrat::metier_de_la_paie`) : celui
   que la carte choisit (la fiche du contrat le porte, `SalarieDuContrat::metier_de_la_carte`, que
-  `engagement::calcul::fiche_de_l_engagement` pose et la relecture repose), sinon celui que nomme le code déclaré de la
+  `engagement::calcul::fiche_de_l_engagement` pose ; il s'écrit avec la fiche de la paie, tel que le calcul l'a lu, et la
+  relecture d'une paie écrite le prend de là, sans rien relire d'aujourd'hui ; une fiche écrite avant ne le porte pas, et
+  la relecture le relit de la carte), sinon celui que nomme le code déclaré de la
   fiche (une reprise, une paie importée). Le minimum, les rubriques prévues, les cases du métier, la liste de l'annexe 8
   (`caisse_conges`), la prime d'ancienneté, les statuts de la DSN et l'annexe d'un conseil le lisent là ; le code
   déclaré ne se lit que pour ce qui se déclare (40.005, l'AEM, la DPAE, l'import), car celui d'un métier `CAT-` est son

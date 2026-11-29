@@ -3814,8 +3814,8 @@ pub struct SalarieDuContrat {
     pub sante_suspendue: Option<String>,
     /// Le metier que la carte de l'engagement choisit, lu (`emplois::CodeEmploi::metier`) ; `None` : elle n'en choisit
     /// pas, ou le contrat n'a pas de carte. Prive : chaque construction le dit (`de_la_carte`, `sans_carte`,
-    /// `avec_le_metier_de_la_carte`). Il ne s'ecrit pas avec la fiche : l'engagement, ecrit a cote de la paie, le porte,
-    /// et la relecture le repose (`engagement::relire`).
+    /// `avec_le_metier_de_la_carte`). Il s'ecrit avec la fiche, tel que le calcul l'a lu (`Figee`) ; une fiche ecrite
+    /// avant qu'il s'ecrive ne le porte pas, et la relecture le repose de la carte (`engagement::relire`).
     metier_de_la_carte: Option<crate::emplois::Metier>,
 }
 
@@ -3831,17 +3831,32 @@ struct Figee {
     etablissement: Option<Nic>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sante_suspendue: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    metier_de_la_carte: Option<crate::emplois::MetierFige>,
 }
 
 impl From<Figee> for SalarieDuContrat {
     fn from(f: Figee) -> SalarieDuContrat {
-        SalarieDuContrat { fiche: FicheSalarie { id: f.cle, champs: f.champs }, idcc_de_l_employeur: f.idcc_de_l_employeur, etablissement: f.etablissement, sante_suspendue: f.sante_suspendue, metier_de_la_carte: None }
+        SalarieDuContrat {
+            fiche: FicheSalarie { id: f.cle, champs: f.champs },
+            idcc_de_l_employeur: f.idcc_de_l_employeur,
+            etablissement: f.etablissement,
+            sante_suspendue: f.sante_suspendue,
+            metier_de_la_carte: f.metier_de_la_carte.map(crate::emplois::Metier::from),
+        }
     }
 }
 
 impl From<SalarieDuContrat> for Figee {
     fn from(s: SalarieDuContrat) -> Figee {
-        Figee { cle: s.fiche.id, champs: s.fiche.champs, idcc_de_l_employeur: s.idcc_de_l_employeur, etablissement: s.etablissement, sante_suspendue: s.sante_suspendue }
+        Figee {
+            cle: s.fiche.id,
+            champs: s.fiche.champs,
+            idcc_de_l_employeur: s.idcc_de_l_employeur,
+            etablissement: s.etablissement,
+            sante_suspendue: s.sante_suspendue,
+            metier_de_la_carte: s.metier_de_la_carte.map(crate::emplois::MetierFige::from),
+        }
     }
 }
 
