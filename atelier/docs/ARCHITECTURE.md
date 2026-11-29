@@ -2581,7 +2581,9 @@ datée, vérifiable**.
   (S21.G00.40.006), `pcs_ese` (40.004, depuis les fiches Insee), `statut`
   (déduit de l'annexe, jamais saisi), `cadre_par_defaut`,
   `statut_conventionnel` (40.002 : cadre → 04, artiste et agent de maîtrise
-  → 05, administratif non cadre → 06, employé technique → 07),
+  → 05, administratif non cadre → 06, employé technique → 07 ; une convention dont la règle le dit autrement le dit
+  pour elle, `statut_selon_la_convention`, comme `cadre_selon_la_convention`, lus par `Metier::statut_non_cadre` et
+  `Metier::cadre_par_defaut` avec la convention de la compagnie),
   `classification_3090` et `minima`. `droit::emplois::resoudre`
   rend sept champs : les six déclarés et le libellé lisible
   (`emploi_affichage`, au féminin si la fiche dit sexe 2). La lecture de l'engagement les
@@ -2610,6 +2612,16 @@ datée, vérifiable**.
   aucun texte déposé n'interdit d'employer sur un métier hors des listes des
   annexes 8 et 10 (elles disent qui relève de l'assurance chômage des intermittents, `caisse_conges::hors_de_l_annexe8`),
   et rien ne se refuse de plus.
+  **Le niveau d'un technicien vient de son métier, et se dit sur la carte quand le catalogue ne le sait pas** (Léandre,
+  29/11/2026) : aucun texte ne range le métier, il est hors catalogue, ou la grille hésite entre plusieurs de ses
+  fonctions (`Classification3090::parmi`, le plus bas pour l'aide seulement : `Metier::niveau_sur`,
+  `Metier::niveau_a_dire`). La case « Niveau dans la grille » de la carte (`saisie::Carte.niveau`, un terme, choisie
+  parmi les niveaux de la grille par niveau de la convention du contrat, `Convention::niveaux_de_la_grille`) ne
+  s'ouvre que là (`carte::FaitQuiOuvre::NiveauADire`, à côté du métier) ; la base de la prime d'ancienneté la lit
+  (`Metier::niveau_paye`, qui refuse en la nommant quand elle manque, `Classe::CaseExigee`), et le minimum de l'aide et
+  de l'avertissement aussi (`Metier::niveau_de_l_aide`, `Engagement::niveau`). La prime ne vise que le personnel
+  technique (`Metier::du_personnel_technique` : ni artiste, ni ce qu'un texte range hors de lui,
+  `FicheDuCatalogue::personnel_technique`).
 - `logiciel/donnees/minima-conventionnels.json` — les grilles de la **3090** (annexes
   1 à 6 et clauses communes ; un technicien se lit, annexe par annexe, dans ce que la convention lui fixe
   (`droit::minima::Convention::releve_du_metier`) : la grille de l'annexe là où elle nomme sa fonction (les annexes 1
