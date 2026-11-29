@@ -1205,20 +1205,28 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
             // passage.
             let de_la_convention = avec_cx(ctx, paie, |cx| {
                 let Some(releve) = &cx.releve else { return Ok(None) };
+                let passages = |g: &droit::minima::RegleDeLAnnexe| -> String {
+                    let dits: Vec<String> = g
+                        .source
+                        .sources()
+                        .iter()
+                        .map(|s| match &s.article {
+                            Some(article) => format!("« {} » ({})", s.citation, article),
+                            None => format!("« {} »", s.citation),
+                        })
+                        .collect();
+                    dits.join(" ; ")
+                };
                 let mut dits = Vec::new();
+                // Ce que les clauses generales fixent a tout le personnel du metier, une fois ; puis chaque annexe, ce
+                // qu'elle fixe au metier et a tout son personnel.
+                for g in releve.generale(&l.code).into_iter().flat_map(|r| &r.regles).filter(|g| g.chome_de_droit) {
+                    dits.push(format!("Convention, pour tout le personnel : {} {}", g.dit, passages(g)));
+                }
                 for a in releve.annexes_de(cx.annexe) {
                     for r in a.rubriques.iter().filter(|r| r.rubrique == l.code) {
-                        for g in r.regles.iter().filter(|g| g.chome_de_droit) {
-                            let passages: Vec<String> = g
-                                .source
-                                .sources()
-                                .iter()
-                                .map(|s| match &s.article {
-                                    Some(article) => format!("« {} » ({})", s.citation, article),
-                                    None => format!("« {} »", s.citation),
-                                })
-                                .collect();
-                            dits.push(format!("Convention, annexe {} ({}) : {} {}", a.annexe, a.nom, g.dit, passages.join(" ; ")));
+                        for g in r.toutes_les_regles().filter(|g| g.chome_de_droit) {
+                            dits.push(format!("Convention, annexe {} ({}) : {} {}", a.annexe, a.nom, g.dit, passages(g)));
                         }
                     }
                 }
@@ -1374,6 +1382,9 @@ pub struct CeQueFixeAuMetier {
     pub table: std::sync::Arc<Table>,
     pub releve: droit::minima::MetierDansLaConvention,
     pub annexe: Option<AnnexeConvention>,
+    /// Le personnel dont est le metier (`emplois::Metier::personnel`) : celui a qui le texte fixe ce que le releve
+    /// porte au-dela du metier (`droit::minima::RubriqueDUnPersonnel`), que l'aide nomme.
+    pub personnel: Option<droit::minima::Personnel>,
 }
 
 impl CeQueFixeAuMetier {
@@ -1384,13 +1395,14 @@ impl CeQueFixeAuMetier {
 
     /// LES POURCENTAGES QU'UNE LIGNE NEUVE PREND, rubrique par rubrique : celui que chaque annexe de l'aide
     /// (`MetierDansLaConvention::annexes_de` l'annexe de la compagnie, toutes quand elle ne la dit pas) fixe seul a la
-    /// rubrique (`droit::minima::RubriqueDeLAnnexe::pourcentage`), quand toutes disent le meme. Une annexe de l'aide qui
-    /// n'en fixe pas, ou qui ne prevoit pas la rubrique, n'en dit aucun : rien ne se propose alors, et l'aide dit chaque
-    /// annexe (route `convention-du-metier`).
+    /// rubrique, avec ce que les clauses generales fixent a tout le personnel du metier
+    /// (`MetierDansLaConvention::pourcentage_dans`), quand toutes disent le meme. Une annexe de l'aide qui n'en fixe pas,
+    /// ou qui ne regle pas la rubrique, n'en dit aucun : rien ne se propose alors, et l'aide dit chaque annexe (route
+    /// `convention-du-metier`).
     pub fn pourcentages_proposes(&self) -> BTreeMap<CodeDeRubrique, socle::grandeurs::Taux> {
         let mut out = BTreeMap::new();
         for code in self.releve.rubriques_de(self.annexe) {
-            let dits: Vec<Option<socle::grandeurs::Taux>> = self.releve.annexes_de(self.annexe).map(|a| a.rubrique(&code).and_then(|r| r.pourcentage.as_ref()).map(|p| p.taux)).collect();
+            let dits: Vec<Option<socle::grandeurs::Taux>> = self.releve.annexes_de(self.annexe).map(|a| self.releve.pourcentage_dans(a, &code)).collect();
             if let Some(Some(premier)) = dits.first().copied() {
                 if dits.iter().all(|t| *t == Some(premier)) {
                     out.insert(code, premier);
@@ -1442,8 +1454,9 @@ pub fn ce_que_fixe_la_convention(
     let Some((ent, idcc)) = lue else { return Ok(None) };
     let tab = table()?;
     let niveau = metier.niveau_de_l_aide(niveau);
-    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau, metier.personnel())) else { return Ok(None) };
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
+    let personnel = metier.personnel();
+    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau, personnel)) else { return Ok(None) };
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied(), personnel }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `code` (la case `niveau`,

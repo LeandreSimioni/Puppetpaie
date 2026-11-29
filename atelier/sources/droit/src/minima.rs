@@ -80,8 +80,8 @@ forme_notee! {
         /// (`engagement::minima::ce_que_fixe_la_convention`), et l'avertissement de minimum d'un metier releve le lit, lui
         /// seul (`engagement::minima::avertissements`). Un metier absent n'a rien de releve.
         pub metiers: Option<Vec<MetierDansLaConvention>>,
-        /// CE QUE SES CLAUSES GENERALES FIXENT A TOUT UN PERSONNEL (`RubriqueDUnPersonnel`) : chaque annexe du releve
-        /// d'un metier de ce personnel le porte (`releve_du_metier`).
+        /// CE QUE SES CLAUSES GENERALES FIXENT A TOUT UN PERSONNEL (`RubriqueDUnPersonnel`) : le releve d'un metier de ce
+        /// personnel le porte une fois, au-dessus de ses annexes (`releve_du_metier`, `MetierDansLaConvention::generales`).
         pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
     }
 }
@@ -96,11 +96,24 @@ socle::noms_fermes! {
     }
 }
 
+impl Personnel {
+    /// Lui en entier, tel que l'aide dit a qui un texte le fixe (« Pour tous ses artistes »).
+    pub fn en_entier(self) -> &'static str {
+        match self {
+            Personnel::Artistes => "tous ses artistes",
+            Personnel::PersonnelTechnique => "tout son personnel technique",
+            Personnel::Administratifs => "tout son personnel administratif",
+        }
+    }
+}
+
 /// CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL, sans nommer ses metiers (`a_tout_un_personnel` d'une convention, ses clauses
 /// generales, et d'une annexe) : les personnels qu'il vise (`pour`), la rubrique du catalogue qui le paie ou le dit, le nom
 /// que l'aide lui donne, ses regles, chacune avec son passage, et le pourcentage qu'il fixe quand il en fixe un seul
-/// (`pourcentage`). Le releve d'un metier de ce personnel le porte dans chacune de ses annexes, comme une rubrique que
-/// l'annexe prevoit pour lui (`Convention::releve_du_metier`).
+/// (`pourcentage`). La seule place d'une regle qui vaut au-dela d'un metier : ecrite une fois, au niveau ou le texte la
+/// pose. Le releve d'un metier de ce personnel porte celle d'une annexe dans cette annexe, a part de ce que l'annexe
+/// fixe au metier (`RubriqueDeLAnnexe::du_personnel`), et celle de la convention une fois, au-dessus de ses annexes
+/// (`MetierDansLaConvention::generales` ; `Convention::releve_du_metier`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RubriqueDUnPersonnel {
@@ -122,16 +135,28 @@ pub struct PourcentageReleve {
 }
 
 impl RubriqueDUnPersonnel {
-    /// Elle, comme une rubrique que l'annexe prevoit pour un metier (`RubriqueDeLAnnexe`) : sans minimum.
+    /// Elle, comme une rubrique que l'annexe prevoit pour un metier (`RubriqueDeLAnnexe`) : sans minimum, ni regle du
+    /// metier ; ses regles sont celles de tout le personnel (`du_personnel`).
     fn dans_l_annexe(&self) -> RubriqueDeLAnnexe {
         RubriqueDeLAnnexe {
             rubrique: self.rubrique.clone(),
             nom: self.nom.clone(),
             texte: String::new(),
             minima: Vec::new(),
-            regles: self.regles.clone(),
+            regles: Vec::new(),
             pourcentage: self.pourcentage.clone(),
+            du_personnel: self.regles.clone(),
         }
+    }
+}
+
+/// LE POURCENTAGE QUE DEUX TEXTES FIXENT ENSEMBLE a une rubrique : celui de l'un, quand l'autre n'en fixe pas ; deux qui
+/// en fixent chacun un different n'en fixent plus un seul.
+fn un_seul_pourcentage(p: Option<PourcentageReleve>, q: Option<PourcentageReleve>) -> Option<PourcentageReleve> {
+    match (p, q) {
+        (Some(p), Some(q)) if p.taux != q.taux => None,
+        (Some(p), _) => Some(p),
+        (None, q) => q,
     }
 }
 
@@ -144,6 +169,11 @@ pub struct MetierDansLaConvention {
     pub metiers: Vec<crate::emplois::CodeEmploi>,
     pub annexes: Vec<MetierDansLAnnexe>,
     pub note: Option<String>,
+    /// Ce que la convention (ses clauses generales) fixe a tout le personnel du metier, que son releve porte une fois,
+    /// au-dessus de ses annexes (`Convention::releve_du_metier`). Il ne s'ecrit pas dans un releve : sa place est
+    /// `Convention::a_tout_un_personnel`.
+    #[serde(skip)]
+    pub generales: Vec<RubriqueDUnPersonnel>,
 }
 
 /// CE QU'UNE ANNEXE FIXE A UN METIER : le nom qu'elle lui donne, et chaque rubrique de paie qu'elle prevoit pour lui.
@@ -174,9 +204,15 @@ pub struct RubriqueDeLAnnexe {
     /// qu'une place, le bareme (`tarifs_conventionnels`), que l'aide, l'avertissement et le calcul lisent par
     /// `engagement::tarif_conventionnel` ; sa premiere regle porte le passage qui le fixe.
     pub minima: Vec<MinimumDeLAnnexe>,
+    /// Les regles que l'annexe fixe a ce metier.
     pub regles: Vec<RegleDeLAnnexe>,
     /// Le pourcentage que le texte fixe, seul, a cette rubrique (`PourcentageReleve`) ; absent : il n'en fixe pas un seul.
     pub pourcentage: Option<PourcentageReleve>,
+    /// Les regles que l'annexe fixe a tout le personnel du metier pour cette rubrique, que son releve y porte a part des
+    /// siennes (`Convention::releve_du_metier`) : l'aide les dit une fois, au niveau de l'annexe. Elles ne s'ecrivent pas
+    /// dans un releve : leur place est `Annexe::a_tout_un_personnel`.
+    #[serde(skip)]
+    pub du_personnel: Vec<RegleDeLAnnexe>,
 }
 
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
@@ -350,28 +386,25 @@ impl Convention {
     /// les clauses communes ailleurs (« pour toute fonction non comprise dans celle-ci, se reporter à la grille de
     /// fonction des clauses générales », annexe 3, KALIARTI000053721754). Rien : rien n'est releve pour lui.
     ///
-    /// Un metier du personnel `personnel` porte en plus, dans chacune de ces annexes, ce que la convention (ses clauses
-    /// generales) et cette annexe fixent a tout ce personnel (`a_tout_un_personnel`), apres ce qui le nomme.
+    /// Un metier du personnel `personnel` porte en plus ce que la convention fixe a tout ce personnel
+    /// (`a_tout_un_personnel`), chaque regle au niveau ou le texte la pose : celles d'une annexe dans cette annexe, a part
+    /// des siennes (`RubriqueDeLAnnexe::du_personnel`, apres ce qui le nomme) ; celles de ses clauses generales une fois,
+    /// au-dessus de ses annexes (`MetierDansLaConvention::generales`).
     pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
         let mut releve = self.releve_nomme(code, niveau)?;
-        let du_personnel = |liste: &Option<Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDeLAnnexe> {
-            liste.iter().flatten().filter(|r| personnel.is_some_and(|p| r.pour.contains(&p))).map(RubriqueDUnPersonnel::dans_l_annexe).collect()
+        let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
+            liste.into_iter().flatten().filter(|r| personnel.is_some_and(|p| r.pour.contains(&p))).cloned().collect()
         };
-        let generales = du_personnel(&self.a_tout_un_personnel);
+        releve.generales = du_personnel(self.a_tout_un_personnel.as_ref());
         for a in releve.annexes.iter_mut() {
-            let de_l_annexe = du_personnel(&self.annexes.as_ref().and_then(|x| x.get(&a.annexe)).and_then(|x| x.a_tout_un_personnel.clone()));
-            // Une rubrique deja la (que l'annexe ou les clauses generales fixent aussi) prend ses regles en plus : une
-            // rubrique, une aide.
-            for r in de_l_annexe.into_iter().chain(generales.iter().cloned()) {
+            let de_l_annexe = du_personnel(self.annexes.as_ref().and_then(|x| x.get(&a.annexe)).and_then(|x| x.a_tout_un_personnel.as_ref()));
+            // Une rubrique deja la (que l'annexe fixe aussi au metier) prend ces regles a part des siennes : une rubrique,
+            // une aide.
+            for r in de_l_annexe.iter().map(RubriqueDUnPersonnel::dans_l_annexe) {
                 match a.rubriques.iter_mut().find(|x| x.rubrique == r.rubrique) {
                     Some(x) => {
-                        x.regles.extend(r.regles);
-                        // Deux textes qui fixent chacun un pourcentage different n'en fixent plus un seul.
-                        x.pourcentage = match (x.pourcentage.take(), r.pourcentage) {
-                            (Some(p), Some(q)) if p.taux != q.taux => None,
-                            (Some(p), _) => Some(p),
-                            (None, q) => q,
-                        };
+                        x.du_personnel.extend(r.du_personnel);
+                        x.pourcentage = un_seul_pourcentage(x.pourcentage.take(), r.pourcentage);
                     }
                     None => a.rubriques.push(r),
                 }
@@ -416,7 +449,7 @@ impl Convention {
             return None;
         }
         let notes: Vec<&str> = releves.iter().filter_map(|m| m.note.as_deref()).collect();
-        Some(MetierDansLaConvention { metiers: vec![code.clone()], annexes, note: (!notes.is_empty()).then(|| notes.join(" ")) })
+        Some(MetierDansLaConvention { metiers: vec![code.clone()], annexes, note: (!notes.is_empty()).then(|| notes.join(" ")), generales: Vec::new() })
     }
 
     /// LES NIVEAUX DE SA GRILLE DE FONCTIONS TECHNIQUE, ceux de sa grille par niveau (`clauses_communes`), chacun avec le
@@ -475,16 +508,30 @@ impl MetierDansLaConvention {
         self.annexes.iter().filter(move |a| annexe.is_none_or(|x| x == a.annexe))
     }
 
-    /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), une fois chacune, dans
-    /// l'ordre du releve.
+    /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), puis celles que ses clauses
+    /// generales fixent a tout son personnel (`generales`), une fois chacune, dans l'ordre du releve.
     pub fn rubriques_de(&self, annexe: Option<crate::fiche::AnnexeConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
         let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
-        for r in self.annexes_de(annexe).flat_map(|a| &a.rubriques) {
-            if !codes.contains(&r.rubrique) {
-                codes.push(r.rubrique.clone());
+        for code in self.annexes_de(annexe).flat_map(|a| &a.rubriques).map(|r| &r.rubrique).chain(self.generales.iter().map(|r| &r.rubrique)) {
+            if !codes.contains(code) {
+                codes.push(code.clone());
             }
         }
         codes
+    }
+
+    /// Ce que ses clauses generales fixent a tout le personnel du metier pour la rubrique `code` (`generales`), ou rien.
+    pub fn generale(&self, code: &crate::catalogue::CodeDeRubrique) -> Option<&RubriqueDUnPersonnel> {
+        self.generales.iter().find(|r| r.rubrique == *code)
+    }
+
+    /// LE POURCENTAGE QUE L'ANNEXE `a` du releve fixe seul a la rubrique `code`, avec ce que les clauses generales fixent
+    /// a tout le personnel du metier (`generale`) : deux textes qui en fixent chacun un different n'en fixent plus un
+    /// seul. Rien : ni l'annexe ni les clauses generales ne reglent la rubrique, ou aucun texte n'en fixe un seul.
+    pub fn pourcentage_dans(&self, a: &MetierDansLAnnexe, code: &crate::catalogue::CodeDeRubrique) -> Option<socle::grandeurs::Taux> {
+        let de_l_annexe = a.rubrique(code).and_then(|r| r.pourcentage.clone());
+        let general = self.generale(code).and_then(|r| r.pourcentage.clone());
+        un_seul_pourcentage(de_l_annexe, general).map(|p| p.taux)
     }
 }
 
@@ -509,6 +556,17 @@ impl MinimumDeLAnnexe {
 }
 
 impl RubriqueDeLAnnexe {
+    /// Ses regles, celles que l'annexe fixe au metier puis celles qu'elle fixe a tout son personnel (`du_personnel`).
+    pub fn toutes_les_regles(&self) -> impl Iterator<Item = &RegleDeLAnnexe> {
+        self.regles.iter().chain(&self.du_personnel)
+    }
+
+    /// SES MINIMUMS DEPENDENT-ILS DES REPRESENTATIONS DU SALARIE DANS LE MOIS ? L'un d'eux a un palier qui les compte
+    /// (`CeQueComptentLesPaliers::RepresentationsDuMois`).
+    pub fn compte_les_representations(&self) -> bool {
+        self.minima.iter().any(|m| m.palier.is_some_and(|p| p.comptent == CeQueComptentLesPaliers::RepresentationsDuMois))
+    }
+
     /// Les minimums de l'annexe qui peuvent valoir pour ce que le salarie compte dans le mois
     /// (`MinimumDeLAnnexe::peut_valoir`).
     pub fn minima_qui_peuvent_valoir(&self, compte: Option<&CompteDuMois>) -> impl Iterator<Item = &MinimumDeLAnnexe> {

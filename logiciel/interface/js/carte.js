@@ -161,9 +161,8 @@ function joursOuverts(div) {
   return div._parJour || (div._parJour = new Set());
 }
 
-/** L'AIDE DE CHAQUE LIGNE DE LA CARTE, sous le code de sa rubrique (`rubriques` de la route), chacune avec la tête de
- *  sa bulle (la `phrase` de la route : la convention et ce que le salarié compte dans le mois ; `manque` : ce qui
- *  empêche de le compter) et le nom du « i »
+/** L'AIDE DE CHAQUE LIGNE DE LA CARTE, sous le code de sa rubrique (`rubriques` de la route : sa tête et ce qui manque,
+ *  quand la route les dit, ce que la convention fixe à tout le personnel, ses annexes), chacune avec le nom du « i »
  *  (`etiquette`), tels que la route les rend. Avant sa réponse, rien : elle redessine la carte quand elle arrive avec
  *  quelque chose à dire (pas sous les doigts). */
 function bullesDeLaCarte(div) {
@@ -181,8 +180,7 @@ function bullesDeLaCarte(div) {
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
   api("convention-du-metier", { mois, metier, niveau, salarie, spectacle, modifications }).then((r) => {
-    CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique,
-      { ...x, tete: r.phrase, manque: r.manque, etiquette: r.etiquette }])));
+    CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
   }, (e) => {
     CONVENTION_DU_METIER.set(cle, {});

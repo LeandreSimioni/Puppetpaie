@@ -733,7 +733,7 @@ function lignesDePaie(lignes, choixDe, o) {
     ].filter(Boolean);
     const bulle = bulleDe(l, i);
     const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
-    const titre = bulle ? (bulle.convention ? bulle.convention.tete : bulle.aide) : "";
+    const titre = bulle ? (bulle.convention && bulle.convention.tete) || bulle.aide || "" : "";
     const porte = !avecBulles ? "" : bulle
       ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
@@ -781,25 +781,34 @@ function montantDeLAide(m, gras = false) {
     : ` ${echapper(m.convention)}`;
 }
 
+/** UNE LIGNE DE L'AIDE QUI CITE LA CONVENTION : ce qu'elle dit (`dit`), son `minimum` quand elle en a un, et son lien
+ *  vers la convention (`lire` : son libellé et son adresse, ouverte à côté). */
+function ligneDeLAide(d) {
+  return `${echapper(d.dit)}${montantDeLAide(d.minimum)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a>`;
+}
+
 /** L'AIDE D'UNE ANNEXE, telle que la route la rend : ses deux lignes (`tete` et son `minimum`, `dit`), et, quand elle
- *  en a, « voir plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail` et son `minimum`, chacune avec son
- *  lien vers la convention (`lire` : son libellé et son adresse, ouverte à côté). */
+ *  en a, « voir plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail` (ce que l'annexe fixe au métier),
+ *  puis ce qu'elle fixe à tout son personnel (`personnel` : son `libelle`, ses `lignes`). */
 function aideDeLAnnexe(a) {
-  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)}${montantDeLAide(d.minimum)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
+  const detail = (a.detail || []).map((d) => `<li>${ligneDeLAide(d)}</li>`).join("");
+  const personnel = a.personnel ? `<li class="bulle-niveau">${echapper(a.personnel.libelle)}</li>${a.personnel.lignes.map((d) => `<li>${ligneDeLAide(d)}</li>`).join("")}` : "";
   return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}${montantDeLAide(a.minimum, true)}</div>${a.voir_plus
-    ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}</ul></details>`
+    ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}${personnel}</ul></details>`
     : `<div>${echapper(a.dit)}</div>`}</div>`;
 }
 
 /** LA BULLE D'UNE LIGNE : ce que la ligne dit d'elle-même (`aide`), puis ce que la route dit de sa rubrique
- *  (`convention` : `tete`, ses `annexes`, et les `autres`, à déplier sous leur `libelle`), tels que les routes les
+ *  (`convention` : sa `tete` et ce qui `manque`, quand la route les dit ; ce que la convention fixe à tout le personnel,
+ *  `convention`, une fois ; ses `annexes`, et les `autres`, à déplier sous leur `libelle`), tels que les routes les
  *  rendent. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
 function bulleDeLaLigne(b, ouverte) {
   const c = b.convention;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     ${b.aide ? `<div>${echapper(b.aide)}</div>` : ""}
-    ${c ? `<div><b>${echapper(c.tete)}</b></div>
+    ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
+    ${(c.convention || []).map((d) => `<div>${ligneDeLAide(d)}</div>`).join("")}
     ${c.annexes.map(aideDeLAnnexe).join("")}
     ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
   </div>`;
