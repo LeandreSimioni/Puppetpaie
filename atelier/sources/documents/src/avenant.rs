@@ -103,9 +103,7 @@ pub(crate) fn et(morceaux: &[String]) -> String {
     }
 }
 
-/// « 2 cachets à 130,00 € » : une ligne de remuneration telle que le contrat la cite ; avec les heures que chaque unite
-/// couvre quand la ligne les ecrit au contrat (`LigneBrut::heures_au_contrat`) : « 3 cachets de répétition de 4 h à
-/// 130,00 € ».
+/// « 2 cachets à 130,00 € » : une ligne de remuneration telle que le contrat la cite.
 pub(crate) fn ligne_citee(l: &LigneBrut) -> String {
     let designation = l.designation();
     // La designation ouvre une phrase : « 2 Cachets » y devient « 2 cachets ». On ne touche
@@ -119,9 +117,6 @@ pub(crate) fn ligne_citee(l: &LigneBrut) -> String {
         } else {
             texte.push(c);
         }
-    }
-    if let Some(h) = l.heures_au_contrat {
-        texte = format!("{} de {}", texte, h.dites());
     }
     format!("{} à {}", texte, l.paiement.taux().dit())
 }
@@ -177,10 +172,11 @@ fn periode_remuneration(e: &Engagement) -> R<Option<String>> {
     Ok(Some(format!("le mois {}{} {}", de, nom, mois.annee())))
 }
 
-/// CE QUE LES LIGNES DE L'ENGAGEMENT `e` COMPTENT CHAQUE JOUR, dans l'ordre des lignes (« 4 heures », « 1 cachet ») : la
+/// CE QUE LES LIGNES DE L'ENGAGEMENT `e` DISENT DE CHAQUE JOUR, dans l'ordre des lignes (« 4 heures », « 1 cachet ») : la
 /// quantite de chacun de leurs jours (`engagement::LignePaie::quantites_des_jours`), dans l'unite de sa rubrique, lue
-/// au jour ou la carte l'ecrit (son premier jour, sinon le dernier jour du mois). Un jour qu'aucune ligne ne compte (vide,
-/// ou nul) n'y est pas.
+/// au jour ou la carte l'ecrit (son premier jour, sinon le dernier jour du mois), puis le detail que le jour inscrit au
+/// contrat (`engagement::ligne::DateDeLigne::detail` : « 1 cachet, 2 services de répétition de 3 heures »). Un jour
+/// qu'aucune ligne ne compte (vide, ou nul) et dont aucune ne dit de detail n'y est pas.
 fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<String>>> {
     let mut out: BTreeMap<Jour, Vec<String>> = BTreeMap::new();
     for l in &e.lignes {
@@ -194,19 +190,24 @@ fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<Str
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire {
             continue;
         }
-        let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
+        let quantites = l.quantites_des_jours(r.unite).unwrap_or_else(|| vec![None; l.dates().len()]);
         for (d, q) in l.dates().iter().zip(quantites) {
-            if let Some(q) = q.filter(|q| !q.est_nul()) {
-                out.entry(d.jour()).or_default().push(format!("{} {}", q.dit(), q.unite_dite()));
-            }
+            let compte = q.filter(|q| !q.est_nul()).map(|q| format!("{} {}", q.dit(), q.unite_dite()));
+            let dit = match (compte, d.detail()) {
+                (Some(c), Some(detail)) => format!("{}, {}", c, detail.trim()),
+                (Some(c), None) => c,
+                (None, Some(detail)) => detail.trim().to_string(),
+                (None, None) => continue,
+            };
+            out.entry(d.jour()).or_default().push(dit);
         }
     }
     Ok(out)
 }
 
-/// Les jours joues, chacun avec ce que les lignes y comptent (« 26/11/2026 (1 cachet et 4 heures) »,
-/// `quantites_par_jour`), et OU chacun se joue quand ils different (Leandre, 25/11/2026 : « Le contrat j'aimerais que ça
-/// apparaisse »).
+/// Les jours joues, chacun avec ce que les lignes en disent (« 26/11/2026 (1 cachet et 4 heures) », « 18/11/2026
+/// (1 cachet, 2 services de répétition de 3 heures) », `quantites_par_jour`), et OU chacun se joue quand ils different
+/// (Leandre, 25/11/2026 : « Le contrat j'aimerais que ça apparaisse »).
 fn dates_travail(racine: &Path, e: &Engagement) -> R<String> {
     let par_jour = quantites_par_jour(racine, e)?;
     let dite = |j: &Jour| match par_jour.get(j) {

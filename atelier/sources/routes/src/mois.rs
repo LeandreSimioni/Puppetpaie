@@ -616,7 +616,6 @@ fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec
         out.push(match src.clone() {
             LignePaie::Unites(x) => LignePaie::Unites(engagement::ligne::Unites { quantite, taux, ..x }),
             LignePaie::UnitesEtHeures(x) => LignePaie::UnitesEtHeures(engagement::ligne::UnitesEtHeures { quantite, taux, ..x }),
-            LignePaie::UnitesEtHeuresAuContrat(x) => LignePaie::UnitesEtHeuresAuContrat(engagement::ligne::UnitesEtHeuresAuContrat { quantite, taux, ..x }),
             LignePaie::Frais(x) => LignePaie::Frais(engagement::ligne::Frais { quantite, taux, ..x }),
             autre => autre,
         });

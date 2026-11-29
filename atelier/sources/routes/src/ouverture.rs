@@ -1383,29 +1383,16 @@ pub(crate) struct RubriqueDeLaPage {
     quantite: Option<&'static str>,
 }
 
-/// Une cle d'une ligne de paie telle que la page la saisit : son nom, son aide quand elle en a une
-/// (`aide_de_la_cle`), sa forme (`Forme::de_la_cle`), sa place (`engagement::ligne::Cle::place` : le territoire d'un
-/// repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne parmi celles des lignes
-/// (`engagement::ligne::Cle::colonne`).
+/// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
+/// (`engagement::ligne::Cle::place` : le territoire d'un repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne
+/// parmi celles des lignes (`engagement::ligne::Cle::colonne`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CleDeLaLigne {
     cle: &'static str,
     libelle: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    aide: Option<&'static str>,
     forme: Forme,
     place: engagement::carte::PlaceDeLaCase,
     colonne: usize,
-}
-
-/// CE QUE L'ECRAN DIT D'UNE CLE D'UNE LIGNE DE PAIE au survol de sa case, quand son libelle ne suffit pas : les heures
-/// ecrites au contrat, que ni la paie ni les declarations ne lisent.
-pub(crate) fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<&'static str> {
-    use engagement::ligne::Cle as C;
-    match c {
-        C::HeuresAuContrat => Some("Les heures que chacun couvre, écrites au contrat ; la paie et les déclarations ne les comptent pas."),
-        C::Rubrique | C::Quantite | C::Taux | C::Heures | C::Base | C::TauxMajoration | C::Montant | C::Genre | C::Territoire | C::Cases | C::Lieu | C::Dates | C::Planning => None,
-    }
 }
 
 /// Ce que l'ecran ecrit au-dessus de la case d'une cle d'une ligne de paie.
@@ -1416,7 +1403,6 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Quantite => "Quantité",
         C::Taux => "Taux",
         C::Heures => "Heures",
-        C::HeuresAuContrat => "Heures au contrat",
         C::Base => "Base",
         C::TauxMajoration => "Pourcentage",
         C::Montant => "Montant",
@@ -1434,7 +1420,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         Some(f) => f.cles(),
         None => return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle)),
     };
-    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), aide: aide_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne() }).collect();
+    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne() }).collect();
     let non_appliques: Vec<&'static str> = [
         ("annexe", r.annexe.is_some()),
         ("plafond", r.plafond.is_some()),

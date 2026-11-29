@@ -290,6 +290,17 @@ fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
                     if lx != ly {
                         out.push(format!("Lieu : {} → {}", lx, ly));
                     }
+                    // Le detail que chaque jour inscrit au contrat (`ligne::DateDeLigne::detail`), jour par jour.
+                    let details = |l: &LignePaie| -> std::collections::BTreeMap<socle::date::Jour, String> { l.dates().iter().filter_map(|d| d.detail().map(|t| (d.jour(), t))).collect() };
+                    let (dx, dy) = (details(x), details(y));
+                    let jours: std::collections::BTreeSet<&socle::date::Jour> = dx.keys().chain(dy.keys()).collect();
+                    for j in jours {
+                        let dit = |t: Option<&String>| en_mots(t.map(|t| Valeur::Texte(t.clone())).as_ref(), false);
+                        let (a, b) = (dit(dx.get(j)), dit(dy.get(j)));
+                        if a != b {
+                            out.push(format!("Détail du {} : {} → {}", j.jj_mm_aaaa(), a, b));
+                        }
+                    }
                 }
                 (None, None) => {}
             }

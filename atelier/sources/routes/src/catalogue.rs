@@ -653,7 +653,7 @@ impl Forme {
         match c {
             C::Dates | C::Planning => Forme::Jours,
             C::Quantite => Forme::Quantite,
-            C::Heures | C::HeuresAuContrat | C::TauxMajoration => Forme::Nombre,
+            C::Heures | C::TauxMajoration => Forme::Nombre,
             C::Taux | C::Base | C::Montant => Forme::Montant,
             C::Cases => Forme::Liste,
             C::Rubrique | C::Genre | C::Territoire => Forme::ChoixRendu,

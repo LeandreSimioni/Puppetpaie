@@ -190,16 +190,15 @@ impl ComptePour {
 impl crate::fiche::FormeDeCase for ComptePour {}
 
 /// UNE CASE QU'UNE RUBRIQUE FAIT SAISIR sur sa ligne (`saisie` de `rubriques-base.json`) : la quantite, le taux, les
-/// heures, les heures que chaque unite couvre au contrat (que seul le contrat ecrit lit), les jours (les dates de la
-/// ligne), la base, le taux de majoration, le montant, le genre d'un avantage en nature. Une liste du logiciel, relevee
-/// dans `rubriques-base.json` ; une autre case se refuse a la lecture de la rubrique. Leur ordre est celui de la ligne.
+/// heures, les jours (les dates de la ligne), la base, le taux de majoration, le montant, le genre d'un avantage en
+/// nature. Une liste du logiciel, relevee dans `rubriques-base.json` ; une autre case se refuse a la lecture de la
+/// rubrique. Leur ordre est celui de la ligne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaseSaisie {
     Quantite,
     Taux,
     Heures,
-    HeuresAuContrat,
     Jours,
     Base,
     TauxMajoration,
@@ -214,7 +213,6 @@ impl CaseSaisie {
             CaseSaisie::Quantite => "quantite",
             CaseSaisie::Taux => "taux",
             CaseSaisie::Heures => "heures",
-            CaseSaisie::HeuresAuContrat => "heures_au_contrat",
             CaseSaisie::Jours => "jours",
             CaseSaisie::Base => "base",
             CaseSaisie::TauxMajoration => "taux_majoration",
