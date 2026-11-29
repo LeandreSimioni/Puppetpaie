@@ -545,8 +545,8 @@ pub struct HeuresDejaComptees {
 
 /// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
 /// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
-/// signe. Ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, l'avenant) ni dans ce que le
-/// contrat ecrit imprime (`documents::avenant::au_contrat`) ; la paie et les declarations les lisent comme les autres.
+/// signe. Ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats` : aucun avenant) ; un contrat
+/// fabrique apres elles les imprime avec le reste de la paie ; la paie et les declarations les lisent comme les autres.
 /// `source` : le texte qui fait de ce droit un effet de la convention (ou de la loi), et non une clause.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]

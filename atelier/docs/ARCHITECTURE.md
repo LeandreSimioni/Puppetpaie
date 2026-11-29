@@ -1475,7 +1475,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets (`Rubrique::declaree_en`, de sa nature et de son unité), pour dire quel plancher la compare (le SMIC ou le plus bas cachet de la convention) ; ce n'est pas `droit::natures::Mesure`, ce que compte une unité d'activité de la DSN (une journée y est des jours, ici des heures, que le SMIC compare) | `DeclareeEn` | `droit/src/catalogue.rs` |
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
 | origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
-| rubrique qui ne change pas le contrat : ses lignes sont un effet de la convention ou de la loi, que la paie de la période porte, et non une clause signée ; rangée dans `hors_du_contrat` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`droit::catalogue::ne_change_pas_le_contrat`, `LignePaie::change_le_contrat`) ; ses lignes n'entrent ni dans ce que le contrat compare (`engagement::etats`, `carte_du_contrat` : aucun avenant) ni dans ce que le contrat écrit imprime (`documents::avenant::au_contrat`), et la paie et les déclarations les lisent | `HorsDuContrat` | `droit/src/catalogue.rs` |
+| rubrique qui ne change pas le contrat : ses lignes sont un effet de la convention ou de la loi, que la paie de la période porte, et non une clause signée ; rangée dans `hors_du_contrat` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`droit::catalogue::ne_change_pas_le_contrat`, `LignePaie::change_le_contrat`) ; ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats`, `carte_du_contrat` : aucun avenant) ; un contrat fabriqué après elles les imprime avec le reste de la paie, et la paie et les déclarations les lisent | `HorsDuContrat` | `droit/src/catalogue.rs` |
 | ligne qui dit un nombre et ne paie rien (les heures de nuit que le bulletin dit) : sa quantité dans l'unité de sa rubrique (nature `mention`) et ses jours du mois, ni taux ni montant ; l'engagement la range à part de ses lignes payées (`Engagement::mentions`), la paie écrite la garde, le bulletin la dit en nombre du mois | `Mention` | `engagement/src/ligne.rs` |
 | ligne d'heures majorées (la majoration des heures de nuit) : ses heures, son pourcentage, ses jours du mois, et le taux horaire qu'elle majore quand les lignes d'heures de la carte en ont plusieurs (`majore`, choisi parmi les leurs, `taux_des_heures` : une ligne se désigne par son taux, jamais par son rang) ; son taux horaire n'est pas une case, il se lit de ces lignes ; l'engagement la compose en ligne payée (`MajorationDHeures::payee`) | `MajorationDHeures` | `engagement/src/ligne.rs` |
 | ligne d'heures d'une carte, qu'une majoration d'heures peut majorer : une ligne de travail payée à l'heure (nature `salaire`, en heures, heures non déjà comptées), son libellé, son taux horaire (`lignes_d_heures`, `ligne_majoree`) | `LigneDHeures` | `engagement/src/ligne.rs` |
@@ -2571,9 +2571,11 @@ Ce que ça impose au moteur :
   pas besoin de refaire un contrat ») : une rubrique livrée rangée dans `hors_du_contrat` de `rubriques-base.json`, avec
   le texte qui fait de son droit un effet de la convention ou de la loi (`droit::catalogue::HorsDuContrat`). Ses lignes
   s'ajoutent, changent ou se retirent sur un engagement validé sans avenant : le contrat ne les compare pas
-  (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_du_changement` prennent) et ne les imprime pas
-  (`documents::avenant::au_contrat`, les jours du contrat compris) ; la paie, le bulletin (rectificatif s'il est parti)
-  et la DSN les lisent comme les autres. La forme écrite d'une compagnie ne change pas : la clé est dans la donnée livrée.
+  (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_du_changement` prennent). Un contrat fabriqué après
+  elles (rare : on ne refait pas un contrat après le bulletin) les imprime avec le reste de la paie, son brut et son net
+  compris (Léandre, 29/11/2026 : « au pire oui y aura un nouveau montant ») ; seuls les jours du contrat, qui disent le
+  travail convenu, ne les comptent pas. La paie, le bulletin (rectificatif s'il est parti) et la DSN les lisent comme
+  les autres. La forme écrite d'une compagnie ne change pas : la clé est dans la donnée livrée.
 - **Des heures déjà comptées** : une rubrique livrée rangée dans `heures_deja_comptees` de `rubriques-base.json`, avec le
   texte qui dit que ses heures sont des heures déjà travaillées (`droit::catalogue::HeuresDejaComptees`). Le seul chemin
   qui le lise est celui où les heures d'une ligne se comptent (`Rubrique::heures_par_unite` : zéro heure par unité) :

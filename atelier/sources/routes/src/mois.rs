@@ -1906,7 +1906,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
         let (mut majoration, mut manque, mut montant_majore) = (None, None, None);
         if let LignePaie::MajorationDHeures(m) = l {
             let code = |t: MontantUnitaire| socle::grandeurs::ecrit::nombre::texte(t);
-            let case = engagement::ligne::taux_a_choisir(&heures, m.majore).then(|| CaseDuTauxMajore {
+            let case = engagement::ligne::taux_a_choisir(&heures).then(|| CaseDuTauxMajore {
                 cle: Cle::Majore.nom(),
                 libelle: crate::ouverture::libelle_de_la_cle(Cle::Majore),
                 forme: Forme::de_la_cle(Cle::Majore),
@@ -1942,7 +1942,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
         let quantites = l.quantites_des_jours(r.unite);
         let avec_lieu = cles.contains(&Cle::Lieu);
         // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : seule une ligne de travail a un detail.
-        // Une ligne que le contrat n'imprime pas (`LignePaie::change_le_contrat`) n'a rien d'inscrit au contrat.
+        // Une ligne qui ne change pas le contrat (`LignePaie::change_le_contrat`) n'a pas de jour au contrat : rien d'inscrit.
         let au_contrat = r.nature == droit::catalogue::NatureDeRubrique::Salaire;
         let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
             None

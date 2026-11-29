@@ -436,7 +436,9 @@ pub fn taux_des_heures(heures: &[LigneDHeures]) -> Vec<MontantUnitaire> {
 /// ligne, quand toutes ont le meme. `Err` : ce qui manque, la phrase qui le dit sur elle (le taux ecrit n'est plus celui
 /// d'aucune ligne d'heures ; aucune ligne d'heures ; une ligne d'heures sans taux ; plusieurs taux).
 pub fn ligne_majoree(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -> Result<(&LigneDHeures, MontantUnitaire), String> {
-    if let Some(t) = majore {
+    // Le taux ecrit ne designe que parmi plusieurs taux : quand les lignes d'heures n'en ont plus qu'un, il n'y a rien a
+    // choisir, et la majoration suit celui-la (`taux_a_choisir`).
+    if let Some(t) = majore.filter(|_| taux_des_heures(heures).len() > 1) {
         return heures
             .iter()
             .find(|h| h.taux == Some(t))
@@ -455,11 +457,10 @@ pub fn ligne_majoree(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -
     }
 }
 
-/// LA MAJORATION QUI ECRIT `majore` CHOISIT-ELLE SON TAUX parmi ceux des lignes d'heures `heures` ? Quand elles en ont
-/// plusieurs, ou quand le taux qu'elle ecrit n'est plus celui d'aucune d'elles ; et seulement alors.
-pub fn taux_a_choisir(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -> bool {
-    let taux = taux_des_heures(heures);
-    taux.len() > 1 || majore.is_some_and(|t| !taux.contains(&t))
+/// LA MAJORATION CHOISIT-ELLE SON TAUX parmi ceux des lignes d'heures `heures` ? Quand elles en ont plusieurs, et
+/// seulement alors : avec un seul taux, celui qu'elle aurait ecrit avant ne designe plus rien (`ligne_majoree`).
+pub fn taux_a_choisir(heures: &[LigneDHeures]) -> bool {
+    taux_des_heures(heures).len() > 1
 }
 
 impl MajorationDHeures {

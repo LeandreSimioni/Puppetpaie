@@ -126,32 +126,6 @@ pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
     l.soumis
 }
 
-/// LES LIGNES DE REMUNERATION QUE LE CONTRAT CITE : toutes, sauf celles d'une rubrique qui ne change pas le contrat
-/// (`droit::catalogue::ne_change_pas_le_contrat`), que la paie de la periode porte sans avenant.
-pub(crate) fn au_contrat(remuneration: &[LigneBrut]) -> R<Vec<&LigneBrut>> {
-    let mut out = Vec::with_capacity(remuneration.len());
-    for l in remuneration {
-        if !droit::catalogue::ne_change_pas_le_contrat(&l.code)? {
-            out.push(l);
-        }
-    }
-    Ok(out)
-}
-
-/// LE BRUT QUE LE CONTRAT IMPRIME (`Marqueur::RemunerationBrut`) : celui de la paie (`paie.brut`), moins le montant des
-/// lignes qui font le brut (`fait_le_brut`) et ne changent pas le contrat (`au_contrat` : une majoration d'heures, que la
-/// paie de la periode porte sans avenant). Une soustraction de montants deja calcules, aucun recalcul ; sans
-/// une telle ligne, le brut de la paie. Le net, lui, ne se dit pas sans recalculer les cotisations : le contrat imprime
-/// celui de la paie (`RemunerationNetEstime`, un net estime).
-pub(crate) fn brut_au_contrat(paie: &engagement::calcul::Paie) -> R<Montant> {
-    let mut brut = paie.brut;
-    for l in &paie.remuneration {
-        if fait_le_brut(l) && droit::catalogue::ne_change_pas_le_contrat(&l.code)? {
-            brut = brut - l.montant;
-        }
-    }
-    Ok(brut)
-}
 
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
 /// 200,00 € et 6 h de masterclass à 40,00 € ». Le modele la dit « brut » : elle ne cite que les
@@ -208,7 +182,8 @@ fn periode_remuneration(e: &Engagement) -> R<Option<String>> {
 fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<String>>> {
     let mut out: BTreeMap<Jour, Vec<String>> = BTreeMap::new();
     for l in &e.lignes {
-        // Une ligne qui ne change pas le contrat ne s'y imprime pas (`au_contrat`).
+        // Les jours du contrat disent le travail convenu : une ligne qui ne change pas le contrat (une majoration, une
+        // mention, que la paie de la periode porte sans avenant) n'y ajoute pas de jour ; sa remuneration, oui.
         if !l.change_le_contrat()? {
             continue;
         }
@@ -280,7 +255,7 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// porte vraiment.
 fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
-    let remuneration = au_contrat(&paie.remuneration)?;
+    let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
     let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
     let mut poser = |k: Marqueur, v: String| {
@@ -308,7 +283,7 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
         // Le montant d'un cachet.
         poser(Marqueur::RemunerationTauxCachet, chiffres_en_euros(t));
     }
-    poser(Marqueur::RemunerationBrut, chiffres_en_euros(brut_au_contrat(paie)?));
+    poser(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
     poser(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     poser(Marqueur::SpectacleTitre, case(&sp.titre, "titre")?);
     // LE NUMERO D'OBJET se reporte sur le contrat « a chaque fois que cela est possible » (annexes VIII et X, art. 47 § 3 :

@@ -19,7 +19,7 @@ use serde::Serialize;
 use crate::marqueurs::{ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
 
-use crate::avenant::{au_contrat, de_devant, et, fait_le_brut, ligne_citee, remuneration_hors_brut};
+use crate::avenant::{de_devant, et, fait_le_brut, ligne_citee, remuneration_hors_brut};
 use socle::texte::chiffres_en_euros;
 use droit::contexte::Contexte;
 use droit::natures::{self, Nature, NatureDeContrat};
@@ -98,8 +98,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
     // des jours : le contrat dit celui de la derniere, ses termes a partir de l'avenant.
     let mut morceaux = Vec::new();
     let mut base = None;
-    // Ce que le contrat cite (`avenant::au_contrat`) : sans les lignes qui ne le changent pas.
-    let remuneration = au_contrat(&paie.remuneration)?;
+    let remuneration: Vec<&engagement::calcul::LigneBrut> = paie.remuneration.iter().collect();
     for l in remuneration.iter().copied().filter(|l| fait_le_brut(l)) {
         if l.conges_pris {
             continue;
@@ -121,7 +120,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
     if let Some(h) = remuneration_hors_brut(&remuneration) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
-    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(crate::avenant::brut_au_contrat(paie)?));
+    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). INFERENCE : par virement, comme le contrat
     // d'engagement le dit.
