@@ -73,7 +73,7 @@ pub enum NatureDeRubrique {
     Absence,
     /// UNE MENTION : une quantite que le bulletin dit, et qui ne paie rien (`engagement::ligne::Mention`) : ni taux ni
     /// montant, hors du brut, de toute cotisation, de la DSN, des Conges Spectacles et des droits, par sa forme meme (elle
-    /// n'a pas de montant a exclure). Les heures de nuit que le bulletin doit faire apparaitre (CCN 3090, art. 8.12).
+    /// n'a pas de montant a exclure). Un nombre qu'un texte veut voir sur le bulletin (la `source` de sa rubrique).
     Mention,
 }
 

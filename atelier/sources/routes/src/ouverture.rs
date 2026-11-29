@@ -1432,7 +1432,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     // Les mots autour de ses nombres, selon sa forme : une mention n'a que sa quantite, et rien ne la suit.
     let mots = match forme {
         engagement::ligne::FormeSaisie::Mention => ["", "", ""],
-        // Ses heures, puis « à » le taux horaire que la route ecrit (`routes::mois::LigneRendue::taux_majore`), « × » son
+        // Ses heures, puis « à » le taux horaire que la route ecrit (`routes::mois::MajorationRendue`), « × » son
         // pourcentage, « % ».
         engagement::ligne::FormeSaisie::MajorationDHeures => ["", "×", "%"],
         engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],

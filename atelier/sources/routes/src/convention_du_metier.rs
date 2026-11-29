@@ -217,7 +217,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     let (tete, dit) = match (&minimum, illisible) {
         (Some((_, quoi)), _) => (format!("{} · à partir de", titre), format!("{}, {}", r.nom, quoi)),
         (None, Some(phrase)) => (titre, format!("{} : {}", r.nom, phrase)),
-        // Une rubrique que le texte regle sans minimum ni tarif (les heures de nuit, leur majoration) : ses regles, que
+        // Une rubrique que le texte regle sans minimum ni tarif (une mention, une majoration d'heures) : ses regles, que
         // « voir plus » cite chacune a son passage.
         (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) && !r.regles.is_empty() => {
             (titre, r.regles.iter().map(|g| g.dit.as_str()).collect::<Vec<_>>().join(" "))

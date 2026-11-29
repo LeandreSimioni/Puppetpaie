@@ -931,14 +931,14 @@ pub struct Jeu<'a> {
     /// Les garanties de prevoyance de la paie (`engagement::calcul::garanties_de_prevoyance`) : leurs lignes sont
     /// facultatives.
     pub prevoyance: Vec<IdDeCotisation>,
-    /// Ce que les mentions de l'engagement font dire au bulletin, en nombre du mois (`mentions`) : « Heures de nuit :
-    /// 3 h » (CCN 3090, art. 8.12 : « Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de
-    /// nuit », `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`, KALIARTI000028157396).
+    /// Ce que les mentions de l'engagement font dire au bulletin, en nombre du mois (`mentions`) : le libelle de sa
+    /// rubrique et sa quantite, quand le texte qui fonde la rubrique veut que le bulletin la dise (sa `source`).
     pub mentions: Vec<String>,
 }
 
-/// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique, au
-/// dernier jour de la periode de la paie : une par rubrique, ses quantites du mois ajoutees.
+/// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique lu
+/// au jour ou le calcul a lu celui des autres lignes (`ctx.lue_au`, `engagement::calcul::ligne_brut`) : une par rubrique,
+/// ses quantites du mois ajoutees.
 pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
     // Une mention d'une paie calculee dit toujours sa quantite (`engagement::lignes_dites`).
     let mut par_rubrique: Vec<(droit::catalogue::CodeDeRubrique, engagement::ligne::QuantiteDeLigne)> = Vec::new();

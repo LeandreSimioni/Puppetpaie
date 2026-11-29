@@ -192,7 +192,7 @@ pub struct FormeDEngagement {
     pub spectacle: Option<droit::contexte::IdSpectacle>,
     pub dates_travail: Vec<Jour>,
     pub lignes: Vec<LignePaie>,
-    /// Ses mentions (`Engagement::mentions`, les heures de nuit que le bulletin dit), ecrites seulement quand il y en a :
+    /// Ses mentions (`Engagement::mentions`, ce que le bulletin dit en nombre), ecrites seulement quand il y en a :
     /// une paie ecrite sans elles n'en avait pas.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mentions: Vec<crate::ligne::Mention>,

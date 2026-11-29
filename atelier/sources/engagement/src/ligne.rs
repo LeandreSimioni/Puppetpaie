@@ -354,8 +354,8 @@ pub struct Maintien {
 }
 
 /// UNE MENTION (une rubrique de nature `mention`, `saisie` : `quantite`, `jours`) : une quantite dans l'unite de sa
-/// rubrique, que le bulletin dit en nombre du mois (« Heures de nuit : 3 h », CCN 3090, art. 8.12 : « Les bulletins de
-/// salaire devront faire apparaître le nombre d'heures de travail de nuit »), et ses jours. Elle n'a ni taux ni montant :
+/// rubrique, que le bulletin dit en nombre du mois, sous le libelle de sa rubrique, parce qu'un texte le veut (la
+/// `source` de sa rubrique), et ses jours. Elle n'a ni taux ni montant :
 /// elle ne paie rien, et rien de ce qui se calcule d'un montant ne la voit. L'engagement la range a part de ses lignes
 /// payees (`Engagement::mentions`) : ni le brut, ni une cotisation, ni la DSN, ni les Conges Spectacles, ni les droits ne
 /// la lisent.
@@ -370,7 +370,7 @@ pub struct Mention {
 
 /// UNE MAJORATION D'HEURES (`saisie` : `quantite`, `taux_majoration`, `jours`, d'une rubrique en heures) : des heures deja
 /// travaillees, que la ligne d'heures de l'engagement paie deja, majorees d'un pourcentage du taux horaire de cette ligne
-/// (« les heures effectuées de nuit […] donnent lieu à une majoration de 15 % », CCN 3090, annexe 4, art. 3.2.10). Le
+/// (le texte qui fonde la majoration est la `source` de sa rubrique). Le
 /// taux horaire n'est pas une case (Leandre, 29/11/2026 : « c'est le 15 € qu'on peut pas toucher puisque ça parle des
 /// lignes déjà payées ») : il se lit des lignes d'heures de la carte (`LigneDHeures`), et les suit quand elles changent.
 /// Quand elles n'ont qu'un taux, `majore` est vide : elle majore celui-la. Quand elles en ont plusieurs, `majore` est le
@@ -485,7 +485,7 @@ impl Mention {
         Mention { quantite: self.quantite.map(QuantiteDeLigne::sans_zero), dates: jours, ..self.clone() }
     }
 
-    /// CE QUE LE BULLETIN DIT D'UNE MENTION de la rubrique `libelle`, sa quantite du mois `q` (« Heures de nuit : 3 h »).
+    /// CE QUE LE BULLETIN DIT D'UNE MENTION de la rubrique `libelle`, sa quantite du mois `q` : le libelle, puis la quantite et son unite (« … : 3 h »).
     pub fn dite(libelle: &str, q: QuantiteDeLigne) -> String {
         let q = q.au_centieme();
         let dite = match q {
@@ -1918,8 +1918,8 @@ impl FormeSaisie {
             FormeSaisie::Pourcentage => &[Base, Rubrique, TauxMajoration],
             FormeSaisie::Montant => &[Rubrique, Montant],
             FormeSaisie::AvantageEnNature => &[Rubrique, Montant, Genre],
-            // Ce qu'elle dit s'est fait dans le mois (Leandre, 29/11/2026 : la nuit se sait apres coup, au moment de la
-            // paie) : ses jours du mois, pas de planning.
+            // Ce qu'elle dit s'est fait dans le mois et se sait apres coup, au moment de la paie (Leandre, 29/11/2026) :
+            // ses jours du mois, pas de planning.
             FormeSaisie::Mention => &[Dates, Quantite, Rubrique],
             FormeSaisie::MajorationDHeures => &[Dates, Quantite, Rubrique, Majore, TauxMajoration],
         }

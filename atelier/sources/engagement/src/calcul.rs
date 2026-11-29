@@ -159,7 +159,7 @@ impl LigneBrut {
         // Une base (une ligne en pourcentage) n'est pas un nombre de choses, ni un montant seul : son seul libelle.
         let Some(q) = self.paiement.quantite().map(QuantiteDeLigne::au_centieme) else { return self.libelle.clone() };
         let nb = q.dit();
-        // DES HEURES MAJOREES : leur libelle, puis leur nombre (« Majoration heures de nuit, 1 h ») ; leur taux suit
+        // DES HEURES MAJOREES : leur libelle, puis leur nombre (« …, 1 h ») ; leur taux suit
         // (`ligne::TauxDeLigne::Majore` : C. trav. R. 3243-1, 5°, les heures majorees et le taux applique).
         if let PaiementDeLigne::HeuresMajorees(..) = self.paiement {
             return format!("{}, {} h", self.libelle, nb);

@@ -111,8 +111,8 @@ pub struct RubriqueDUnPersonnel {
     pub pourcentage: Option<PourcentageReleve>,
 }
 
-/// UN POURCENTAGE QU'UN TEXTE FIXE, seul, a une rubrique (la majoration des heures de nuit des techniciens, CCN 3090,
-/// annexes 2 et 4 : 15 %), et le passage qui le dit : une ligne neuve de cette rubrique le prend
+/// UN POURCENTAGE QU'UN TEXTE FIXE, seul, a une rubrique (une majoration d'heures que le texte fixe a tout un personnel),
+/// et le passage qui le dit : une ligne neuve de cette rubrique le prend
 /// (`routes::mois::LignePreremplie`), et il se change.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -74,7 +74,7 @@ pub struct Engagement {
     pub dates_travail: Vec<Jour>,
     /// Ses lignes payees : aucune mention n'y est (`mentions`).
     pub lignes: Vec<LignePaie>,
-    /// SES MENTIONS (`ligne::Mention`, les heures de nuit) : ce que le bulletin dit en nombre, a part des lignes payees,
+    /// SES MENTIONS (`ligne::Mention`) : ce que le bulletin dit en nombre, a part des lignes payees,
     /// que ni le brut, ni une cotisation, ni une declaration ne lisent : elles ne sont pas dans `lignes`.
     pub mentions: Vec<ligne::Mention>,
     /// Les dates du contrat : son debut, et sa fin quand elle est dite (seul un contrat permanent ouvert n'en a pas).

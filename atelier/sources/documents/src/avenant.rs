@@ -139,8 +139,8 @@ pub(crate) fn au_contrat(remuneration: &[LigneBrut]) -> R<Vec<&LigneBrut>> {
 }
 
 /// LE BRUT QUE LE CONTRAT IMPRIME (`Marqueur::RemunerationBrut`) : celui de la paie (`paie.brut`), moins le montant des
-/// lignes qui font le brut (`fait_le_brut`) et ne changent pas le contrat (`au_contrat` : une majoration des heures de
-/// nuit, que la paie de la periode porte sans avenant). Une soustraction de montants deja calcules, aucun recalcul ; sans
+/// lignes qui font le brut (`fait_le_brut`) et ne changent pas le contrat (`au_contrat` : une majoration d'heures, que la
+/// paie de la periode porte sans avenant). Une soustraction de montants deja calcules, aucun recalcul ; sans
 /// une telle ligne, le brut de la paie. Le net, lui, ne se dit pas sans recalculer les cotisations : le contrat imprime
 /// celui de la paie (`RemunerationNetEstime`, un net estime).
 pub(crate) fn brut_au_contrat(paie: &engagement::calcul::Paie) -> R<Montant> {

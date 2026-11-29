@@ -2353,7 +2353,7 @@ pub(crate) struct CaseDeFrais {
 /// majoration dit d'ou vient son taux horaire (la ligne d'heures qu'elle majore, deja payee) et ce que le bulletin en dit
 /// (C. trav. R. 3243-1, 5°), ou ce qui lui manque ; chacune, quand elle ne change pas le contrat
 /// (`LignePaie::change_le_contrat`), le dit.
-fn aides_des_lignes_de_nuit(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<AideDeLigne>> {
+fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<AideDeLigne>> {
     use engagement::ligne::RangDeLigne;
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
     let mut out = Vec::new();
@@ -2708,7 +2708,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
             .iter()
             .filter_map(|l| l.marques())
             .filter_map(|m| Some(AideDeLigne { ligne: m.rang?, aide: m.aide.clone()? }))
-            .chain(aides_des_lignes_de_nuit(ctx, brut, data.mois)?)
+            .chain(aides_des_mentions_et_des_majorations(ctx, brut, data.mois)?)
             .collect(),
         remuneration: p
             .remuneration
