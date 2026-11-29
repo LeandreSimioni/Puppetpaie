@@ -240,7 +240,8 @@ impl<'a> Cx<'a> {
         let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else { return Ok(None) };
         Ok(Some(Minimum {
             montant,
-            quoi: format!("CCN {}, annexe {}, {} : {} ; {}", self.idcc, annexe, rubrique.nom, quoi, rubrique.texte),
+            // Le minimum est celui que la convention fixe : la convention, son annexe et le texte qui le fixe d'abord.
+            quoi: format!("CCN {}, annexe {} ({}), {} : {}", self.idcc, annexe, rubrique.texte, rubrique.nom, quoi),
             par,
         }))
     }
