@@ -713,8 +713,10 @@ function lignesDePaie(lignes, choixDe, o) {
       const c = siennes[0];
       const marque = (h) => h.replace("data-case", `data-case data-cle="${c.cle}" data-cles="${siennes.map((x) => x.cle).join(" ")}"`);
       const v = c.forme === "jours" ? siennes.flatMap((x) => l[x.cle] || []) : l[c.cle];
-      // Les choix de la rubrique s'expliquent au survol, quand elle dit leur aide (`lieu_aide`).
-      const aide = r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : "";
+      // Une clé s'explique au survol quand la route dit son aide (`aide`) ; les choix de la rubrique, quand elle dit
+      // leur aide (`lieu_aide`).
+      const aide = c.aide ? ` title="${echapper(c.aide)}"`
+        : r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : "";
       const [avant, apres] = mots(c.cle);
       return `<label class="colonne"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
         unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}</label>`;

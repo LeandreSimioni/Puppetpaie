@@ -103,7 +103,9 @@ pub(crate) fn et(morceaux: &[String]) -> String {
     }
 }
 
-/// « 2 cachets à 130,00 € » : une ligne de remuneration telle que le contrat la cite.
+/// « 2 cachets à 130,00 € » : une ligne de remuneration telle que le contrat la cite ; avec les heures que chaque unite
+/// couvre quand la ligne les ecrit au contrat (`LigneBrut::heures_au_contrat`) : « 3 cachets de répétition de 4 h à
+/// 130,00 € ».
 pub(crate) fn ligne_citee(l: &LigneBrut) -> String {
     let designation = l.designation();
     // La designation ouvre une phrase : « 2 Cachets » y devient « 2 cachets ». On ne touche
@@ -117,6 +119,9 @@ pub(crate) fn ligne_citee(l: &LigneBrut) -> String {
         } else {
             texte.push(c);
         }
+    }
+    if let Some(h) = l.heures_au_contrat {
+        texte = format!("{} de {}", texte, h.dites());
     }
     format!("{} à {}", texte, l.paiement.taux().dit())
 }

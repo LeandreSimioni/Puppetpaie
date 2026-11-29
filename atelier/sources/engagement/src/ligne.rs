@@ -1,8 +1,8 @@
 //! LA LIGNE DE PAIE : une rubrique, et les valeurs que sa forme porte. Une variante par forme, declaree ici, l'etiquette
 //! `forme` ecrite par le moteur :
 //! - celles qu'une personne (ou un LLM) saisit, rangees a la porte (`LigneDonnee::ranger`) selon ce que le catalogue
-//!   demande de leur rubrique (`saisie`, et la nature `frais`) : `unites`, `unites_et_heures`, `frais`, `pourcentage`,
-//!   `montant`, `avantage_en_nature` ;
+//!   demande de leur rubrique (`saisie`, et la nature `frais`) : `unites`, `unites_et_heures`,
+//!   `unites_et_heures_au_contrat`, `frais`, `pourcentage`, `montant`, `avantage_en_nature` ;
 //! - celles que le moteur compose (`composee` : un contrat paye au mois, `conges::lignes_du_mois`, `heures_en_plus`, le
 //!   solde, la part des frais au-dela de leur limite), et celles d'un arret (`retenue_arret`, `imprevus`), de ses
 //!   indemnites journalieres et de son maintien (`indemnite_journaliere`, `maintien`, `maintien.rs`) ;
@@ -147,6 +147,38 @@ pub struct UnitesEtHeures {
     pub lieu: Option<String>,
     pub dates: Vec<DateDeLigne>,
     pub planning: Vec<DateDeLigne>,
+}
+
+/// UNE LIGNE EN UNITES DONT LE CONTRAT DIT LES HEURES que chaque unite couvre (`saisie` : `quantite`, `taux`,
+/// `heures_au_contrat`) : la compagnie les ecrit au contrat (« 3 cachets de répétition de 4 h »), et rien d'autre ne les
+/// lit (la paie et les declarations comptent les heures de la rubrique, `heures_forfait`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnitesEtHeuresAuContrat {
+    pub rubrique: CodeDeRubrique,
+    pub quantite: Option<QuantiteDeLigne>,
+    #[serde(with = "texte_option")]
+    pub taux: Option<MontantUnitaire>,
+    pub heures_au_contrat: Option<HeuresAuContrat>,
+    pub lieu: Option<String>,
+    pub dates: Vec<DateDeLigne>,
+    pub planning: Vec<DateDeLigne>,
+}
+
+/// LES HEURES QU'UNE UNITE COUVRE, ECRITES AU CONTRAT (la case `heures_au_contrat` d'une ligne) : des heures par unite
+/// que seul le contrat ecrit lit, par `dites`. Le nombre ne sort pas de ce type : aucun calcul ne peut les compter.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct HeuresAuContrat(
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
+    HeuresParUnite,
+);
+
+impl HeuresAuContrat {
+    /// Telles que le contrat les ecrit : « 4 h », « 3,5 h ».
+    pub fn dites(self) -> String {
+        format!("{} h", socle::texte::virgule(self.0))
+    }
 }
 
 /// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son lieu hors de la metropole
@@ -338,6 +370,7 @@ pub struct Maintien {
 pub enum LignePaie {
     Unites(Unites),
     UnitesEtHeures(UnitesEtHeures),
+    UnitesEtHeuresAuContrat(UnitesEtHeuresAuContrat),
     Frais(Frais),
     Pourcentage(EnPourcentage),
     Montant(AuMontant),
@@ -1036,6 +1069,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => &l.rubrique,
             LignePaie::UnitesEtHeures(l) => &l.rubrique,
+            LignePaie::UnitesEtHeuresAuContrat(l) => &l.rubrique,
             LignePaie::Frais(l) => &l.rubrique,
             LignePaie::Pourcentage(l) => &l.rubrique,
             LignePaie::Montant(l) => &l.rubrique,
@@ -1055,6 +1089,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => l.quantite,
             LignePaie::UnitesEtHeures(l) => l.quantite,
+            LignePaie::UnitesEtHeuresAuContrat(l) => l.quantite,
             LignePaie::Frais(l) => l.quantite,
             LignePaie::Pourcentage(_) => None,
             LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) => QuantiteDeLigne::une(unite),
@@ -1086,7 +1121,7 @@ impl LignePaie {
             LignePaie::Pourcentage(l) => l.base,
             LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => montant.filter(|_| unite == Unite::Pourcentage),
             LignePaie::Composee(Composee { paiement, .. }) | LignePaie::RetenueArret(RetenueArret { paiement, .. }) | LignePaie::Maintien(Maintien { paiement, .. }) => paiement.quantite_ou_base().err(),
-            LignePaie::Unites(_) | LignePaie::UnitesEtHeures(_) | LignePaie::Frais(_) | LignePaie::IndemniteJournaliere(_) => None,
+            LignePaie::Unites(_) | LignePaie::UnitesEtHeures(_) | LignePaie::UnitesEtHeuresAuContrat(_) | LignePaie::Frais(_) | LignePaie::IndemniteJournaliere(_) => None,
         }
     }
 
@@ -1097,6 +1132,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => l.taux.map(ParUnite),
             LignePaie::UnitesEtHeures(l) => l.taux.map(ParUnite),
+            LignePaie::UnitesEtHeuresAuContrat(l) => l.taux.map(ParUnite),
             LignePaie::Frais(l) => l.taux.map(ParUnite),
             LignePaie::Pourcentage(l) => l.taux_majoration.map(|t| PartDeLaBase(t.en_coefficient())),
             LignePaie::Montant(l) => l.montant.map(|m| ParUnite(m.pour_une_unite())),
@@ -1114,6 +1150,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => Some(l.taux),
             LignePaie::UnitesEtHeures(l) => Some(l.taux),
+            LignePaie::UnitesEtHeuresAuContrat(l) => Some(l.taux),
             LignePaie::Frais(l) => Some(l.taux),
             _ => None,
         }
@@ -1124,6 +1161,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => Some(&mut l.taux),
             LignePaie::UnitesEtHeures(l) => Some(&mut l.taux),
+            LignePaie::UnitesEtHeuresAuContrat(l) => Some(&mut l.taux),
             LignePaie::Frais(l) => Some(&mut l.taux),
             _ => None,
         }
@@ -1146,7 +1184,10 @@ impl LignePaie {
                 let taux = l.taux_majoration.ok_or_else(|| socle::fichiers::absent("taux"))?;
                 Ok(PaiementDeLigne::Base(base, taux.en_coefficient()))
             }
-            LignePaie::Unites(Unites { quantite, taux, .. }) | LignePaie::UnitesEtHeures(UnitesEtHeures { quantite, taux, .. }) | LignePaie::Frais(Frais { quantite, taux, .. }) => {
+            LignePaie::Unites(Unites { quantite, taux, .. })
+            | LignePaie::UnitesEtHeures(UnitesEtHeures { quantite, taux, .. })
+            | LignePaie::UnitesEtHeuresAuContrat(UnitesEtHeuresAuContrat { quantite, taux, .. })
+            | LignePaie::Frais(Frais { quantite, taux, .. }) => {
                 let quantite = quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
                 let taux = taux.ok_or_else(|| socle::fichiers::absent("taux"))?;
                 Ok(PaiementDeLigne::de(quantite, taux))
@@ -1155,13 +1196,29 @@ impl LignePaie {
     }
 
     /// SES HEURES PAR UNITE, quand elle en dit (`QuantiteDeLigne::heures`) ; aucune pour une indemnite journaliere et le
-    /// maintien, qui ne sont pas du travail.
+    /// maintien, qui ne sont pas du travail. Celles qu'une ligne ecrit au contrat n'en sont pas (`heures_au_contrat`) :
+    /// la paie compte celles de sa rubrique.
     pub fn heures(&self) -> Option<HeuresParUnite> {
         match self {
             LignePaie::UnitesEtHeures(l) => l.heures,
             LignePaie::Composee(l) => l.heures,
             LignePaie::IndemniteJournaliere(_) | LignePaie::Maintien(_) => Some(HeuresParUnite::ZERO),
-            LignePaie::Unites(_) | LignePaie::Frais(_) | LignePaie::Pourcentage(_) | LignePaie::Montant(_) | LignePaie::AvantageEnNature(_) | LignePaie::RetenueArret(_) => None,
+            LignePaie::Unites(_)
+            | LignePaie::UnitesEtHeuresAuContrat(_)
+            | LignePaie::Frais(_)
+            | LignePaie::Pourcentage(_)
+            | LignePaie::Montant(_)
+            | LignePaie::AvantageEnNature(_)
+            | LignePaie::RetenueArret(_) => None,
+        }
+    }
+
+    /// LES HEURES QU'ELLE ECRIT AU CONTRAT pour chacune de ses unites (`UnitesEtHeuresAuContrat`) ; `None` : elle n'en
+    /// dit pas, ou sa forme n'en a pas.
+    pub fn heures_au_contrat(&self) -> Option<HeuresAuContrat> {
+        match self {
+            LignePaie::UnitesEtHeuresAuContrat(l) => l.heures_au_contrat,
+            _ => None,
         }
     }
 
@@ -1170,6 +1227,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => &l.dates,
             LignePaie::UnitesEtHeures(l) => &l.dates,
+            LignePaie::UnitesEtHeuresAuContrat(l) => &l.dates,
             LignePaie::Frais(l) => &l.dates,
             LignePaie::Composee(l) => &l.dates,
             _ => &[],
@@ -1181,6 +1239,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => &l.planning,
             LignePaie::UnitesEtHeures(l) => &l.planning,
+            LignePaie::UnitesEtHeuresAuContrat(l) => &l.planning,
             LignePaie::Frais(l) => &l.planning,
             _ => &[],
         }
@@ -1193,6 +1252,7 @@ impl LignePaie {
         match &mut l {
             LignePaie::Unites(x) => (x.dates, x.planning) = (dates, planning),
             LignePaie::UnitesEtHeures(x) => (x.dates, x.planning) = (dates, planning),
+            LignePaie::UnitesEtHeuresAuContrat(x) => (x.dates, x.planning) = (dates, planning),
             LignePaie::Frais(x) => (x.dates, x.planning) = (dates, planning),
             _ => {}
         }
@@ -1316,6 +1376,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(x) => Some(x.quantite),
             LignePaie::UnitesEtHeures(x) => Some(x.quantite),
+            LignePaie::UnitesEtHeuresAuContrat(x) => Some(x.quantite),
             LignePaie::Frais(x) => Some(x.quantite),
             _ => None,
         }
@@ -1327,6 +1388,7 @@ impl LignePaie {
         match &mut l {
             LignePaie::Unites(x) => x.quantite = quantite,
             LignePaie::UnitesEtHeures(x) => x.quantite = quantite,
+            LignePaie::UnitesEtHeuresAuContrat(x) => x.quantite = quantite,
             LignePaie::Frais(x) => x.quantite = quantite,
             _ => {}
         }
@@ -1340,6 +1402,7 @@ impl LignePaie {
         match &mut l {
             LignePaie::Unites(x) => x.quantite = None,
             LignePaie::UnitesEtHeures(x) => x.quantite = None,
+            LignePaie::UnitesEtHeuresAuContrat(x) => x.quantite = None,
             LignePaie::Frais(x) => x.quantite = None,
             _ => {}
         }
@@ -1360,6 +1423,7 @@ impl LignePaie {
         match self {
             LignePaie::Unites(l) => l.lieu.as_deref(),
             LignePaie::UnitesEtHeures(l) => l.lieu.as_deref(),
+            LignePaie::UnitesEtHeuresAuContrat(l) => l.lieu.as_deref(),
             _ => None,
         }
     }
@@ -1476,6 +1540,13 @@ impl LignePaie {
             LignePaie::UnitesEtHeures(l) => {
                 LignePaie::UnitesEtHeures(UnitesEtHeures { quantite: qo(l.quantite), taux: o(l.taux), heures: o(l.heures), dates: jo(l.dates), ..l })
             }
+            LignePaie::UnitesEtHeuresAuContrat(l) => LignePaie::UnitesEtHeuresAuContrat(UnitesEtHeuresAuContrat {
+                quantite: qo(l.quantite),
+                taux: o(l.taux),
+                heures_au_contrat: l.heures_au_contrat.map(|HeuresAuContrat(h)| HeuresAuContrat(sans_zero(h))),
+                dates: jo(l.dates),
+                ..l
+            }),
             LignePaie::Frais(l) => LignePaie::Frais(Frais { quantite: qo(l.quantite), taux: o(l.taux), marques: Marques::default(), dates: jo(l.dates), ..l }),
             LignePaie::Pourcentage(l) => LignePaie::Pourcentage(EnPourcentage { base: o(l.base), taux_majoration: o(l.taux_majoration), ..l }),
             LignePaie::Montant(l) => LignePaie::Montant(AuMontant { montant: o(l.montant), ..l }),
@@ -1500,6 +1571,7 @@ pub enum Cle {
     Quantite,
     Taux,
     Heures,
+    HeuresAuContrat,
     Base,
     TauxMajoration,
     Montant,
@@ -1512,10 +1584,10 @@ pub enum Cle {
 }
 
 impl Cle {
-    /// Une cle que la ligne peut omettre : absente, elle est vide (le lieu, les jours, le planning, et pour un repas ou
-    /// une nuitee le territoire et les cases, pour une restauration les cases).
+    /// Une cle que la ligne peut omettre : absente, elle est vide (le lieu, les jours, le planning, les heures ecrites au
+    /// contrat, et pour un repas ou une nuitee le territoire et les cases, pour une restauration les cases).
     pub fn facultative(self) -> bool {
-        matches!(self, Cle::Territoire | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning)
+        matches!(self, Cle::Territoire | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning | Cle::HeuresAuContrat)
     }
 
     /// Sa cle, telle que la ligne l'ecrit.
@@ -1525,6 +1597,7 @@ impl Cle {
             Cle::Quantite => "quantite",
             Cle::Taux => "taux",
             Cle::Heures => "heures",
+            Cle::HeuresAuContrat => "heures_au_contrat",
             Cle::Base => "base",
             Cle::TauxMajoration => "taux_majoration",
             Cle::Montant => "montant",
@@ -1540,8 +1613,8 @@ impl Cle {
     /// LE RANG DE SA COLONNE parmi celles des lignes d'une carte, quelle que soit la forme de chacune (Leandre,
     /// 25/11/2026 : « Les dates, ça doit être le premier truc », « C'est rubrique et après c'est direct la quantité »,
     /// puis « d'abord la quantité, ensuite quoi, et ensuite le taux », « mettre le lieu à la fin de la ligne ») : les
-    /// jours, la quantite (ou la base), la rubrique, le taux (ou le pourcentage), les heures par unite, le lieu, puis ce
-    /// que dit une ligne de frais ou un avantage, et le montant au bout.
+    /// jours, la quantite (ou la base), la rubrique, le taux (ou le pourcentage), les heures par unite (ou celles du
+    /// contrat), le lieu, puis ce que dit une ligne de frais ou un avantage, et le montant au bout.
     pub fn colonne(self) -> usize {
         match self {
             Cle::Dates => 0,
@@ -1552,11 +1625,12 @@ impl Cle {
             Cle::Taux => 5,
             Cle::TauxMajoration => 6,
             Cle::Heures => 7,
-            Cle::Lieu => 8,
-            Cle::Territoire => 9,
-            Cle::Cases => 10,
-            Cle::Genre => 11,
-            Cle::Montant => 12,
+            Cle::HeuresAuContrat => 8,
+            Cle::Lieu => 9,
+            Cle::Territoire => 10,
+            Cle::Cases => 11,
+            Cle::Genre => 12,
+            Cle::Montant => 13,
         }
     }
 
@@ -1566,7 +1640,7 @@ impl Cle {
         use crate::carte::PlaceDeLaCase as P;
         match self {
             Cle::Territoire => P::Avance,
-            Cle::Rubrique | Cle::Quantite | Cle::Taux | Cle::Heures | Cle::Base | Cle::TauxMajoration | Cle::Montant | Cle::Genre | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning => P::Base,
+            Cle::Rubrique | Cle::Quantite | Cle::Taux | Cle::Heures | Cle::HeuresAuContrat | Cle::Base | Cle::TauxMajoration | Cle::Montant | Cle::Genre | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning => P::Base,
         }
     }
 }
@@ -1576,6 +1650,8 @@ impl Cle {
 pub enum FormeSaisie {
     Unites,
     UnitesEtHeures,
+    /// Des unites dont le contrat ecrit les heures que chacune couvre (`UnitesEtHeuresAuContrat`).
+    UnitesEtHeuresAuContrat,
     /// Un repas ou une nuitee en deplacement : sa limite d'exoneration se choisit par le lieu et les cases
     /// (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
@@ -1606,6 +1682,7 @@ impl FormeSaisie {
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.code) => FormeSaisie::FraisALimiteSeule,
             ([C::Quantite, C::Taux], true) if !pourcentage => FormeSaisie::FraisSansLieu,
             ([C::Quantite, C::Taux, C::Heures], false) if !pourcentage => FormeSaisie::UnitesEtHeures,
+            ([C::Quantite, C::Taux, C::HeuresAuContrat], false) if !pourcentage => FormeSaisie::UnitesEtHeuresAuContrat,
             ([C::Base, C::TauxMajoration], _) if pourcentage => FormeSaisie::Pourcentage,
             ([C::Montant], _) => FormeSaisie::Montant,
             ([C::Montant, C::Genre], _) => FormeSaisie::AvantageEnNature,
@@ -1627,6 +1704,7 @@ impl FormeSaisie {
         match self {
             FormeSaisie::Unites => &[Dates, Planning, Quantite, Rubrique, Taux, Lieu],
             FormeSaisie::UnitesEtHeures => &[Dates, Planning, Quantite, Rubrique, Taux, Heures, Lieu],
+            FormeSaisie::UnitesEtHeuresAuContrat => &[Dates, Planning, Quantite, Rubrique, Taux, HeuresAuContrat, Lieu],
             // Une ligne de frais n'a pas de case de lieu (`gardees`) : le lieu d'un repas ou d'une nuitee hors de la
             // metropole, qui change sa limite, est son territoire.
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Cases],
@@ -1644,7 +1722,7 @@ impl FormeSaisie {
     pub fn gardees(self) -> &'static [Cle] {
         match self {
             FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
-            FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature => &[],
+            FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::UnitesEtHeuresAuContrat | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature => &[],
         }
     }
 }
@@ -1659,6 +1737,7 @@ pub struct LigneDonnee {
     pub quantite: Option<Option<QuantiteDeLigne>>,
     pub taux: Option<Option<MontantUnitaire>>,
     pub heures: Option<Option<HeuresParUnite>>,
+    pub heures_au_contrat: Option<Option<HeuresAuContrat>>,
     pub base: Option<Option<Montant>>,
     pub taux_majoration: Option<Option<Taux>>,
     pub montant: Option<Option<Montant>>,
@@ -1701,6 +1780,7 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::Quantite => une(&mut l.quantite, m.next_value::<Option<QuantiteDeLigne>>()?, cle)?,
                         Cle::Taux => une(&mut l.taux, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::Heures => une(&mut l.heures, m.next_value::<Nombre<_>>()?.0, cle)?,
+                        Cle::HeuresAuContrat => une(&mut l.heures_au_contrat, m.next_value::<Nombre<_>>()?.0.map(HeuresAuContrat), cle)?,
                         Cle::Base => une(&mut l.base, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::TauxMajoration => une(&mut l.taux_majoration, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::Montant => une(&mut l.montant, m.next_value::<Nombre<_>>()?.0, cle)?,
@@ -1743,6 +1823,9 @@ impl Serialize for LigneDonnee {
         }
         if let Some(x) = &self.heures {
             m.serialize_entry(Cle::Heures.nom(), &Nombre(x))?;
+        }
+        if let Some(x) = &self.heures_au_contrat {
+            m.serialize_entry(Cle::HeuresAuContrat.nom(), &Nombre(&x.map(|HeuresAuContrat(h)| h)))?;
         }
         if let Some(x) = &self.base {
             m.serialize_entry(Cle::Base.nom(), &Nombre(x))?;
@@ -1802,6 +1885,16 @@ impl LignePaie {
                 planning: jours(&l.planning),
                 ..LigneDonnee::default()
             },
+            LignePaie::UnitesEtHeuresAuContrat(l) => LigneDonnee {
+                rubrique: Some(l.rubrique.clone()),
+                quantite: Some(l.quantite),
+                taux: Some(l.taux),
+                heures_au_contrat: l.heures_au_contrat.map(Some),
+                lieu: texte(&l.lieu),
+                dates: jours(&l.dates),
+                planning: jours(&l.planning),
+                ..LigneDonnee::default()
+            },
             LignePaie::Frais(l) => LigneDonnee {
                 rubrique: Some(l.rubrique.clone()),
                 quantite: Some(l.quantite),
@@ -1834,6 +1927,7 @@ impl LigneDonnee {
         si(self.quantite.is_some(), Cle::Quantite);
         si(self.taux.is_some(), Cle::Taux);
         si(self.heures.is_some(), Cle::Heures);
+        si(self.heures_au_contrat.is_some(), Cle::HeuresAuContrat);
         si(self.base.is_some(), Cle::Base);
         si(self.taux_majoration.is_some(), Cle::TauxMajoration);
         si(self.montant.is_some(), Cle::Montant);
@@ -1919,6 +2013,15 @@ impl LigneDonnee {
                 quantite: dit(self.quantite),
                 taux: dit(self.taux),
                 heures: dit(self.heures),
+                lieu: texte(self.lieu),
+                dates: jours(self.dates),
+                planning: jours(self.planning),
+            }),
+            FormeSaisie::UnitesEtHeuresAuContrat => LignePaie::UnitesEtHeuresAuContrat(UnitesEtHeuresAuContrat {
+                rubrique,
+                quantite: dit(self.quantite),
+                taux: dit(self.taux),
+                heures_au_contrat: dit(self.heures_au_contrat),
                 lieu: texte(self.lieu),
                 dates: jours(self.dates),
                 planning: jours(self.planning),

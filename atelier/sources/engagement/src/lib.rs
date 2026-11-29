@@ -988,6 +988,7 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
                 let heures = x.heures.filter(|h| par_date && !h.est_nul());
                 LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x })
             }
+            LignePaie::UnitesEtHeuresAuContrat(x) => LignePaie::UnitesEtHeuresAuContrat(ligne::UnitesEtHeuresAuContrat { quantite, ..x }),
             LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
         });
@@ -1972,6 +1973,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         let (quantite, taux, quoi, prix) = match l {
             LignePaie::Unites(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::UnitesEtHeures(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
+            LignePaie::UnitesEtHeuresAuContrat(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::Frais(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::Pourcentage(x) => (Some(x.base.map(|b| (b < Montant::ZERO, b.est_nul(), socle::texte::euros(b)))), x.taux_majoration.is_some(), "la base", "le pourcentage"),
             LignePaie::Montant(x) => (None, x.montant.is_some(), "", "le montant"),
@@ -2405,6 +2407,7 @@ fn quantite_datee(l: &LignePaie) -> Option<ligne::QuantiteDeLigne> {
     match l {
         LignePaie::Unites(x) => x.quantite,
         LignePaie::UnitesEtHeures(x) => x.quantite,
+        LignePaie::UnitesEtHeuresAuContrat(x) => x.quantite,
         LignePaie::Frais(x) => x.quantite,
         LignePaie::Composee(x) => x.paiement.quantite(),
         _ => None,

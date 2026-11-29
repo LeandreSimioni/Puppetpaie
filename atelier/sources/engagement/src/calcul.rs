@@ -62,6 +62,11 @@ pub struct LigneBrut<P = PaiementDeLigne> {
     /// saisit pas, ou une paie ecrite avant qu'elle les porte.
     #[serde(default, with = "socle::grandeurs::ecrit::nombre::option", skip_serializing_if = "Option::is_none")]
     pub heures_faites: Option<Heures>,
+    /// LES HEURES QUE CHAQUE UNITE COUVRE, que la ligne de paie ecrit au contrat (`LignePaie::heures_au_contrat`) : le
+    /// calcul les porte sans les lire, le contrat les cite (`documents::avenant::ligne_citee`). Vide : la ligne n'en dit
+    /// pas, ou une paie ecrite avant qu'elle les porte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heures_au_contrat: Option<crate::ligne::HeuresAuContrat>,
     pub soumis: bool,
     pub imposable: bool,
     pub conges_spectacles: bool,
@@ -180,7 +185,7 @@ pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte) -> R<LigneBrut> {
     let heures_annexes = heures_annexes(&r, &paiement, l.heures())?;
     let heures_faites = heures_faites(&r, &paiement, l.heures())?;
     let montant = r.sens.de(paiement.montant().au_centime());
-    ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())
+    Ok(LigneBrut { heures_au_contrat: l.heures_au_contrat(), ..ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())? })
 }
 
 /// LA LIGNE D'UN BULLETIN IMPORTE RATTACHEE A LA RUBRIQUE `code` (`importe::LigneImprimee::rattachee`) : son montant tel
@@ -210,6 +215,7 @@ fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heure
         montant,
         heures_annexes,
         heures_faites,
+        heures_au_contrat: None,
         soumis: r.soumis,
         imposable: r.imposable,
         conges_spectacles: r.conges_spectacles,
@@ -2747,7 +2753,7 @@ mod tests {
     fn ligne(code: &str, montant: &str, heures: &str, base: bool, retabli: bool, soumis: bool) -> LigneBrut {
         LigneBrut {
             code: droit::catalogue::CodeDeRubrique::lire(code).unwrap(), libelle: code.into(), unite: Unite::Mois, paiement: PaiementDeLigne::PartDuMois(socle::grandeurs::Coefficient::UN, lue(montant)),
-            montant: lue(montant), heures_annexes: lue(heures), heures_faites: None, soumis, imposable: soumis, conges_spectacles: false,
+            montant: lue(montant), heures_annexes: lue(heures), heures_faites: None, heures_au_contrat: None, soumis, imposable: soumis, conges_spectacles: false,
             salaire_de_base: base, retabli, conges_pris: false, dsn_bloc52: None, arret_de_travail: retabli, dsn_autres_bruts: None,
             precision: None,
         }
