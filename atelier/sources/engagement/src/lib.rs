@@ -1347,11 +1347,17 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
     tarif_lu(ctx, code, jour)?
 }
 
+/// LES RUBRIQUES DONT LA CONVENTION FIXE LE TARIF (`tarifs_conventionnels` du bareme) : le repas et la nuitee. Une
+/// autre rubrique qu'une convention prevoit sans minimum a le SMIC pour minimum (l'aide d'une ligne le dit).
+pub fn a_un_tarif_conventionnel(code: &CodeDeRubrique) -> bool {
+    *code == REPAS || *code == NUITEE
+}
+
 /// Le meme tarif, la seule lecture des tarifs d'une rubrique ; `Ok(Err)` : ce que la compagnie a pose empeche de les
 /// lire. Le calcul le refuse (`tarif_conventionnel`) ; une lecture qui peut s'en passer le dit et continue (l'aide d'une
 /// ligne, `engagement::minima::minimum_de_la_rubrique`).
 pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<MontantUnitaire>, Echec>> {
-    if *code != REPAS && *code != NUITEE {
+    if !a_un_tarif_conventionnel(code) {
         return Ok(Ok(None));
     }
     let tarifs = match ctx.tarifs_conventionnels(jour)? {

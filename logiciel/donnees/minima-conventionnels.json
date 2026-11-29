@@ -1893,6 +1893,24 @@
        ]}
      ]}
     ]
+   },
+   {
+    "metiers": ["MET040"],
+    "note": "Le metteur en scène de théâtre : l'annexe 1 lui donne son titre VI (du 10/11/2016 ; aucun avenant de salaires ne le nomme), hors comédies musicales, spectacles d'humour et revues. Son salaire se compte au SMIC horaire : la convention ne lui fixe aucun minimum de plus, le SMIC est son minimum (aucun montant ici). Les autres annexes ne le nomment pas.",
+    "annexes": [
+     {"annexe": "1", "nom": "Metteur en scène du théâtre", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire des répétitions, Smic horaire multiplié par le nombre d'heures",
+       "texte": "annexe 1, titre VI, art. 6.3",
+       "minima": [],
+       "regles": [
+        {"dit": "De la première répétition à la première représentation, chaque répétition se paie au SMIC horaire, pour ses heures ; une répétition compte au moins 2 heures.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000034467974", "citation": "Le metteur en scène percevra, à compter de la première répétition de l'œuvre, fixée par le producteur, quel qu'en soit le lieu, et jusqu'à la première représentation publique, une somme à titre de salaire dont le montant, pour chaque répétition, sera fixé sur la base du Smic horaire multiplié par le nombre d'heures, étant précisé que toute répétition sera considérée comme ayant duré au minimum deux heures."}},
+        {"dit": "Moins de 30 répétitions pour un montage : 120 heures au SMIC sont garanties (30 répétitions de 4 h), sauf spectacle de moins d'une heure, lecture ou reprise d'un spectacle déjà monté.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000034467974", "citation": "Si le nombre effectif des répétitions pour un montage est inférieur à 30, il sera garanti en tout état de cause au metteur en scène un salaire correspondant à trente répétitions de 4 heures, soit 120 heures rémunérées sur la base du Smic, sauf pour les spectacles de courte durée (moins d'une heure), les lectures ou bien en cas de reprise d'un spectacle déjà monté."}},
+        {"dit": "Une reprise de moins de 5 répétitions : 20 heures au SMIC garanties (5 services de 4 h).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000034467974", "citation": "si le nombre de répétitions est inférieur à 5, le metteur en scène aura la garantie de percevoir un salaire égal à 20 heures rémunérées sur la base du Smic, soit 5 services de 4 heures de répétition."}},
+        {"dit": "En plus du salaire, un droit d'auteur de la mise en scène, 2 % au moins de la part de recette qui sert de base aux droits d'auteur (code de la propriété intellectuelle).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000034467974", "citation": "Le metteur en scène bénéficiera d'un droit d'auteur de la mise en scène constitué par un pourcentage qui ne pourra pas être inférieur à 2 p. 100."}},
+        {"dit": "Ce titre ne vaut ni pour les comédies musicales, ni pour les spectacles d'humour, ni pour les revues.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000034467974", "citation": "Il est ici précisé que les comédies musicales, les spectacles d'humour et les revues ne sont donc pas concernés par le présent titre."}}
+       ]}
+     ]}
+    ]
    }
   ],
   "annexes": {

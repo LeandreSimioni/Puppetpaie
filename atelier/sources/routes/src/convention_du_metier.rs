@@ -184,6 +184,10 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     let (tete, dit) = match (&minimum, illisible, compte) {
         (Some((montant, quoi)), _, _) => (format!("{} · à partir de {}", titre, euros(*montant)), format!("{}, {}", r.nom, quoi)),
         (None, Some(phrase), _) => (titre, format!("{} : {}", r.nom, phrase)),
+        // Une rubrique sans minimum dont la convention ne fixe pas le tarif : le SMIC.
+        (None, None, _) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => {
+            (format!("{} · le SMIC", titre), format!("{} : la convention ne fixe pas de minimum, le SMIC vaut", r.nom))
+        }
         (None, None, _) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
         (None, None, Some(compte)) => (
             format!("{} · le SMIC", titre),

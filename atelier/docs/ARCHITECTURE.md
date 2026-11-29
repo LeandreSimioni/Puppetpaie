@@ -2630,7 +2630,9 @@ datée, vérifiable**.
   dans le mois, son montant) et ses règles sans montant. **Un montant n'a qu'une place** : le repas et la nuitée n'ont
   pas de minimum dans le relevé, leur tarif est celui du barème (`tarifs_conventionnels`), que l'aide, l'avertissement et
   le calcul lisent par `engagement::tarif_conventionnel` (`engagement::minima::minimum_de_la_rubrique`), au jour où le
-  calcul le pose (`engagement::jour_du_tarif`) ; la première règle de la rubrique porte le passage qui le fixe ; un
+  calcul le pose (`engagement::jour_du_tarif`) ; la première règle de la rubrique porte le passage qui le fixe ; une autre rubrique sans minimum (le salaire du metteur
+  en scène, « sur la base du Smic horaire », annexe 1, titre VI) a le SMIC pour minimum, que l'aide dit
+  (`engagement::a_un_tarif_conventionnel`) et que `sous_le_smic` compare ; un
   montant que l'annexe fixe à la répétition de tous ses artistes (`annexes.<a>.repetition`, que lisent les autres
   métiers), ou à une grille de cachets d'autres métiers (`annexes.<a>.cachets.<grille>`, le palier qui finit où finit
   le minimum), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`). **Chacun porte son passage** : l'article de l'entrepôt KALI et

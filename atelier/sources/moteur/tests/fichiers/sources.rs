@@ -267,7 +267,8 @@ fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitair
 /// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
 /// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
 /// nuitee) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chacune de ses valeurs, dans chaque
-/// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme. Chaque rubrique est une rubrique
+/// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme ; une autre rubrique sans minimums
+/// a le SMIC pour minimum, et porte la regle qui le dit (`engagement::a_un_tarif_conventionnel`). Chaque rubrique est une rubrique
 /// livree, chaque metier un metier du catalogue. Un avenant qui change un montant sans son passage ne passe pas.
 #[test]
 fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
@@ -358,8 +359,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             }
                         }
                     }
-                    if tarifs_vus == 0 {
-                        fautes.push(format!("{} : ni minimum, ni tarif de la convention dans un barème livré", ou));
+                    // Le tarif d'une rubrique qui en a un est au bareme ; une autre a le SMIC pour minimum, et une regle
+                    // porte le passage qui le dit.
+                    let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
+                    if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
+                        fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
+                    }
+                    if !engagement::a_un_tarif_conventionnel(&code) && r["regles"].as_array().is_none_or(|g| g.is_empty()) {
+                        fautes.push(format!("{} : ni minimum, ni règle qui dise que le SMIC vaut", ou));
                     }
                 }
             }
