@@ -372,11 +372,12 @@ pub struct Mention {
 /// travaillees, que la ligne d'heures de l'engagement paie deja, majorees d'un pourcentage du taux horaire de cette ligne
 /// (« les heures effectuées de nuit […] donnent lieu à une majoration de 15 % », CCN 3090, annexe 4, art. 3.2.10). Le
 /// taux horaire n'est pas une case (Leandre, 29/11/2026 : « c'est le 15 € qu'on peut pas toucher puisque ça parle des
-/// lignes déjà payées ») : il se lit de la ligne d'heures qu'elle majore (`LigneDHeures`), et la suit quand elle change ;
-/// quand la carte a des lignes d'heures a des taux differents, elle dit laquelle (`majore`, son rang sur la carte : c'est
-/// ainsi qu'une ligne se designe deja, `RangDeLigne`) ; sinon `majore` est vide. L'engagement la compose en ligne payee,
-/// heures x taux horaire x pourcentage (`PaiementDeLigne::HeuresMajorees`, `crate::Engagement::nouveau`). Comme une
-/// mention, elle dit ce qui s'est fait dans le mois : pas de planning.
+/// lignes déjà payées ») : il se lit des lignes d'heures de la carte (`LigneDHeures`), et les suit quand elles changent.
+/// Quand elles n'ont qu'un taux, `majore` est vide : elle majore celui-la. Quand elles en ont plusieurs, `majore` est le
+/// taux horaire qu'elle majore, choisi parmi les leurs (`taux_des_heures`) : une ligne se designe par son taux, jamais
+/// par son rang, qui change quand une ligne d'avant se retire. L'engagement la compose en ligne payee, heures x taux
+/// horaire x pourcentage (`PaiementDeLigne::HeuresMajorees`, `crate::Engagement::nouveau`). Comme une mention, elle dit
+/// ce qui s'est fait dans le mois : pas de planning.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MajorationDHeures {
@@ -384,35 +385,25 @@ pub struct MajorationDHeures {
     pub quantite: Option<QuantiteDeLigne>,
     #[serde(with = "texte_option")]
     pub taux_majoration: Option<Taux>,
-    pub majore: Option<RangDeLigne>,
+    #[serde(with = "texte_option")]
+    pub majore: Option<MontantUnitaire>,
     pub dates: Vec<DateDeLigne>,
     pub planning: Vec<DateDeLigne>,
 }
 
 /// UNE LIGNE D'HEURES D'UNE CARTE, celle qu'une majoration d'heures peut majorer (`lignes_d_heures`) : une ligne de travail
-/// payee a l'heure (une rubrique de nature `salaire`, en heures, dont les heures ne sont pas deja comptees), son rang sur
-/// la carte, le libelle de sa rubrique et son taux horaire quand sa case le dit.
+/// payee a l'heure (une rubrique de nature `salaire`, en heures, dont les heures ne sont pas deja comptees), le libelle de
+/// sa rubrique et son taux horaire quand sa case le dit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LigneDHeures {
-    pub rang: RangDeLigne,
     pub libelle: String,
     pub taux: Option<MontantUnitaire>,
-}
-
-impl LigneDHeures {
-    /// TELLE QU'UN CHOIX LA DIT (« Heure de travail · 15,00 € »).
-    pub fn dite(&self) -> String {
-        match self.taux {
-            Some(t) => format!("{} · {}", self.libelle, socle::texte::euros(t)),
-            None => self.libelle.clone(),
-        }
-    }
 }
 
 /// LES LIGNES D'HEURES DES LIGNES `lignes` D'UNE CARTE (`LigneDHeures`), leurs rubriques lues au jour `jour`.
 pub fn lignes_d_heures(racine: &std::path::Path, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
     let mut out = Vec::new();
-    for (rang, l) in RangDeLigne::de_chacun(lignes) {
+    for l in lignes {
         let r = droit::catalogue::rubrique(racine, l.rubrique(), jour)?;
         let d_heures = r.unite == Unite::Heure && r.nature == droit::catalogue::NatureDeRubrique::Salaire && !r.heures_deja_comptees;
         // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
@@ -422,45 +413,58 @@ pub fn lignes_d_heures(racine: &std::path::Path, lignes: &[LignePaie], jour: &Jo
             (None, _) => None,
         };
         if let (true, Some(taux)) = (d_heures, taux) {
-            out.push(LigneDHeures { rang, libelle: r.libelle.clone(), taux });
+            out.push(LigneDHeures { libelle: r.libelle.clone(), taux });
         }
     }
     Ok(out)
 }
 
-/// LA LIGNE D'HEURES QUE MAJORE UNE MAJORATION QUI DESIGNE `majore` (`MajorationDHeures::majore`), parmi `heures`
-/// (`lignes_d_heures`) : celle qu'elle designe ; sans designation, la seule, ou la premiere quand toutes ont le meme taux.
-/// `Err` : ce qui manque, la phrase qui le dit sur elle (aucune ligne d'heures ; plusieurs a des taux differents ; la
-/// ligne designee n'en est plus une ; le taux de la ligne majoree n'est pas dit).
-pub fn ligne_majoree(heures: &[LigneDHeures], majore: Option<RangDeLigne>) -> Result<&LigneDHeures, String> {
-    let l = match majore {
-        Some(rang) => heures.iter().find(|h| h.rang == rang).ok_or_else(|| "la ligne qu'elle majore n'est plus une ligne d'heures de la carte : choisissez la ligne d'heures qu'elle majore.".to_string())?,
-        None => {
-            let Some(premiere) = heures.first() else {
-                return Err("sans ligne d'heures sur la carte, la majoration ne se calcule pas : ajoutez la ligne d'heures qu'elle majore.".to_string());
-            };
-            if heures.iter().any(|h| h.taux != premiere.taux) {
-                return Err("la carte a des lignes d'heures à des taux différents : choisissez celle qu'elle majore.".to_string());
-            }
-            premiere
+/// LES TAUX HORAIRES DES LIGNES D'HEURES `heures`, chacun une fois, dans l'ordre des lignes : ce qu'une majoration peut
+/// majorer (`MajorationDHeures::majore`, la liste fermee de ses choix).
+pub fn taux_des_heures(heures: &[LigneDHeures]) -> Vec<MontantUnitaire> {
+    let mut out: Vec<MontantUnitaire> = Vec::new();
+    for t in heures.iter().filter_map(|h| h.taux) {
+        if !out.contains(&t) {
+            out.push(t);
         }
+    }
+    out
+}
+
+/// LA LIGNE D'HEURES QUE MAJORE UNE MAJORATION QUI ECRIT `majore` (`MajorationDHeures::majore`), parmi `heures`
+/// (`lignes_d_heures`), et le taux horaire qu'elle majore : la premiere ligne a ce taux ; sans taux ecrit, la premiere
+/// ligne, quand toutes ont le meme. `Err` : ce qui manque, la phrase qui le dit sur elle (le taux ecrit n'est plus celui
+/// d'aucune ligne d'heures ; aucune ligne d'heures ; une ligne d'heures sans taux ; plusieurs taux).
+pub fn ligne_majoree(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -> Result<(&LigneDHeures, MontantUnitaire), String> {
+    if let Some(t) = majore {
+        return heures
+            .iter()
+            .find(|h| h.taux == Some(t))
+            .map(|h| (h, t))
+            .ok_or_else(|| format!("la ligne d'heures à {} n'est plus sur la carte : choisissez le taux majoré.", socle::texte::euros(t)));
+    }
+    let Some(premiere) = heures.first() else {
+        return Err("sans ligne d'heures sur la carte, la majoration ne se calcule pas : ajoutez la ligne d'heures qu'elle majore.".to_string());
     };
-    match l.taux {
-        Some(_) => Ok(l),
-        None => Err(format!("saisissez le taux de la ligne « {} » qu'elle majore.", l.libelle)),
+    if let Some(sans) = heures.iter().find(|h| h.taux.is_none()) {
+        return Err(format!("saisissez le taux de la ligne « {} » qu'elle majore.", sans.libelle));
+    }
+    match taux_des_heures(heures).as_slice() {
+        [t] => Ok((premiere, *t)),
+        _ => Err("les lignes d'heures ont plusieurs taux : choisissez le taux majoré.".to_string()),
     }
 }
 
-/// DES LIGNES D'HEURES QUI ONT PLUSIEURS TAUX : une majoration dit laquelle elle majore (`MajorationDHeures::majore`), et
-/// seulement alors.
-pub fn plusieurs_taux(heures: &[LigneDHeures]) -> bool {
-    heures.first().is_some_and(|premiere| heures.iter().any(|h| h.taux != premiere.taux))
+/// LA MAJORATION QUI ECRIT `majore` CHOISIT-ELLE SON TAUX parmi ceux des lignes d'heures `heures` ? Quand elles en ont
+/// plusieurs, ou quand le taux qu'elle ecrit n'est plus celui d'aucune d'elles ; et seulement alors.
+pub fn taux_a_choisir(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -> bool {
+    let taux = taux_des_heures(heures);
+    taux.len() > 1 || majore.is_some_and(|t| !taux.contains(&t))
 }
 
 impl MajorationDHeures {
-    /// LA LIGNE PAYEE QU'ELLE DEVIENT, parmi les lignes d'heures `heures` de sa carte : ses heures au taux horaire de la
-    /// ligne qu'elle majore (`ligne_majoree`), a son pourcentage (`PaiementDeLigne::HeuresMajorees`). `Err` : ce qui
-    /// manque, sa phrase.
+    /// LA LIGNE PAYEE QU'ELLE DEVIENT, parmi les lignes d'heures `heures` de sa carte : ses heures au taux horaire qu'elle
+    /// majore (`ligne_majoree`), a son pourcentage (`PaiementDeLigne::HeuresMajorees`). `Err` : ce qui manque, sa phrase.
     pub fn payee(&self, heures: &[LigneDHeures]) -> Result<LignePaie, String> {
         let Some(QuantiteDeLigne::Heures(h)) = self.quantite else {
             return Err("saisissez ses heures.".to_string());
@@ -468,8 +472,7 @@ impl MajorationDHeures {
         let Some(pourcentage) = self.taux_majoration else {
             return Err("saisissez son pourcentage.".to_string());
         };
-        let l = ligne_majoree(heures, self.majore)?;
-        let taux = l.taux.ok_or_else(|| format!("saisissez le taux de la ligne « {} » qu'elle majore.", l.libelle))?;
+        let (_, taux) = ligne_majoree(heures, self.majore)?;
         let paiement = PaiementDeLigne::HeuresMajorees(h, taux, pourcentage.en_coefficient());
         Ok(LignePaie::Composee(Composee { rubrique: self.rubrique.clone(), paiement, heures: None, precision: None, dates: self.dates.clone() }))
     }
@@ -531,13 +534,6 @@ pub struct Marques {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct RangDeLigne(usize);
-
-/// Son nombre, tel que le code d'un choix l'ecrit (`RangDonne` le relit).
-impl std::fmt::Display for RangDeLigne {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
 
 impl RangDeLigne {
     /// Chaque ligne de la carte (ou ce qui se range comme elles), avec son rang.
@@ -1764,14 +1760,14 @@ pub enum Cle {
     Lieu,
     Dates,
     Planning,
-    /// La ligne d'heures qu'une majoration d'heures majore (`MajorationDHeures::majore`).
+    /// Le taux horaire qu'une majoration d'heures majore (`MajorationDHeures::majore`).
     Majore,
 }
 
 impl Cle {
     /// Une cle que la ligne peut omettre : absente, elle est vide (le lieu, les jours, le planning, et pour un repas ou
-    /// une nuitee le territoire et les cases, pour une restauration les cases ; la ligne majoree, qui ne se dit que quand
-    /// la carte a des lignes d'heures a des taux differents).
+    /// une nuitee le territoire et les cases, pour une restauration les cases ; le taux majore, qui ne se dit que quand
+    /// les lignes d'heures de la carte ont plusieurs taux).
     pub fn facultative(self) -> bool {
         matches!(self, Cle::Territoire | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning | Cle::Majore)
     }
@@ -1808,7 +1804,7 @@ impl Cle {
             Cle::Quantite => 2,
             Cle::Base => 3,
             Cle::Rubrique => 4,
-            // La ligne majoree se choisit la ou les autres lignes disent leur taux.
+            // Le taux majore se choisit la ou les autres lignes disent leur taux.
             Cle::Taux | Cle::Majore => 5,
             Cle::TauxMajoration => 6,
             Cle::Heures => 7,
@@ -1830,8 +1826,8 @@ impl Cle {
         match self {
             Cle::Territoire => P::Avance,
             Cle::Lieu => P::Rendue,
-            // La ligne majoree n'est une case que quand la carte a des lignes d'heures a des taux differents : la route la
-            // rend sur la ligne, avec ses choix (`routes::mois::LigneRendue`).
+            // Le taux majore n'est une case que quand il se choisit (`taux_a_choisir`) : la route la rend sur la ligne, avec
+            // ses choix (`routes::mois::LigneRendue`).
             Cle::Majore => P::Rendue,
             Cle::Rubrique | Cle::Quantite | Cle::Taux | Cle::Heures | Cle::Base | Cle::TauxMajoration | Cle::Montant | Cle::Genre | Cle::Cases | Cle::Dates | Cle::Planning => P::Base,
         }
@@ -1856,8 +1852,8 @@ pub enum FormeSaisie {
     AvantageEnNature,
     /// Une mention (`Mention`) : sa quantite et ses jours du mois, rien qui paie.
     Mention,
-    /// Une majoration d'heures (`MajorationDHeures`) : ses heures, son pourcentage, ses jours du mois, et la ligne d'heures
-    /// qu'elle majore quand il faut la dire.
+    /// Une majoration d'heures (`MajorationDHeures`) : ses heures, son pourcentage, ses jours du mois, et le taux horaire
+    /// qu'elle majore quand il faut le dire.
     MajorationDHeures,
 }
 
@@ -1953,7 +1949,7 @@ pub struct LigneDonnee {
     pub lieu: Option<Option<String>>,
     pub dates: Option<Vec<DateDeLigne>>,
     pub planning: Option<Vec<DateDeLigne>>,
-    pub majore: Option<Option<RangDeLigne>>,
+    pub majore: Option<Option<MontantUnitaire>>,
 }
 
 impl<'de> Deserialize<'de> for LigneDonnee {
@@ -1996,34 +1992,13 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::Lieu => une(&mut l.lieu, m.next_value::<Option<String>>()?, cle)?,
                         Cle::Dates => une(&mut l.dates, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
                         Cle::Planning => une(&mut l.planning, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
-                        Cle::Majore => une(&mut l.majore, m.next_value::<RangDonne>()?.0, cle)?,
+                        Cle::Majore => une(&mut l.majore, m.next_value::<Nombre<_>>()?.0, cle)?,
                     }
                 }
                 Ok(l)
             }
         }
         d.deserialize_map(Visiteur)
-    }
-}
-
-/// LE RANG D'UNE LIGNE QU'UNE CHARGE DONNE (la ligne qu'une majoration d'heures majore, `Cle::Majore`) : un nombre, ou
-/// le code du choix que la route rend (`routes::mois::LigneRendue`), son nombre en texte ; `null` : rien n'est dit.
-struct RangDonne(Option<RangDeLigne>);
-
-impl<'de> Deserialize<'de> for RangDonne {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<RangDonne, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Ecrit {
-            Nombre(usize),
-            Texte(String),
-        }
-        Ok(RangDonne(match Option::<Ecrit>::deserialize(d)? {
-            None => None,
-            Some(Ecrit::Nombre(n)) => Some(RangDeLigne(n)),
-            Some(Ecrit::Texte(t)) if t.is_empty() => None,
-            Some(Ecrit::Texte(t)) => Some(RangDeLigne(t.parse().map_err(|_| serde::de::Error::custom(format!("{} n'est pas le rang d'une ligne", socle::ecriture::json_en_ligne(&t))))?)),
-        }))
     }
 }
 
@@ -2080,7 +2055,7 @@ impl Serialize for LigneDonnee {
             m.serialize_entry(Cle::Planning.nom(), x)?;
         }
         if let Some(x) = &self.majore {
-            m.serialize_entry(Cle::Majore.nom(), x)?;
+            m.serialize_entry(Cle::Majore.nom(), &Nombre(x))?;
         }
         m.end()
     }

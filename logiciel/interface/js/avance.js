@@ -695,14 +695,15 @@ function lignesDePaie(lignes, choixDe, o) {
           ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
           : `<span class="colonne montant-rendu">${montant}</span>`;
       }
-      // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`taux_majore`), sous la
-      // colonne du taux, et rend la case de la ligne qu'elle majore quand il faut la choisir (`majore` : sa clé, ses
-      // choix, sa valeur).
-      if (!siennes.length && col.cle === "taux" && rendue && (rendue.majore || rendue.taux_majore)) {
-        const m = rendue.majore;
+      // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`majoration.taux`), sous
+      // la colonne qu'elle dit (`majoration.colonne`), et rend la case qui le choisit quand il se choisit
+      // (`majoration.case` : sa clé, ses choix, sa valeur).
+      const maj = rendue && rendue.majoration;
+      if (!siennes.length && maj && col.colonne === maj.colonne) {
+        const m = maj.case;
         const choisir = m ? `<label class="colonne"><span class="colonne-libelle">${echapper(m.libelle)}</span>${caseDeForme(m.forme, m.valeur, { choix: m.choix })
           .replace("data-case", `data-case data-cle="${echapper(m.cle)}" data-cles="${echapper(m.cle)}"`)}</label>` : "";
-        return `<span class="colonne">${choisir}${rendue.taux_majore ? `<span class="mot">${echapper(rendue.taux_majore)}</span>` : ""}</span>`;
+        return `<span class="colonne">${choisir}${maj.taux ? `<span class="mot">${echapper(maj.taux)}</span>` : ""}</span>`;
       }
       if (!siennes.length) return `<span class="colonne vide"></span>`;
       const c = siennes[0];

@@ -1786,25 +1786,33 @@ pub(crate) struct LigneRendue {
     se_vise: Option<Cible>,
     #[serde(skip_serializing_if = "Option::is_none")]
     par_jour: Option<ParJour>,
-    /// UNE MAJORATION D'HEURES (`engagement::ligne::MajorationDHeures`) : le taux horaire de la ligne d'heures qu'elle
-    /// majore, ecrit, qui n'est pas une case (« à 15,00 € », sous la colonne du taux) ; `None` : il ne se lit pas encore
-    /// (`manque` le dit), ou ce n'est pas une majoration.
+    /// Ce qu'une majoration d'heures (`engagement::ligne::MajorationDHeures`) montre de son taux horaire ; `None` : ce
+    /// n'est pas une majoration.
     #[serde(skip_serializing_if = "Option::is_none")]
-    taux_majore: Option<String>,
-    /// La case de la ligne qu'elle majore (`Cle::Majore`), quand la carte a des lignes d'heures a des taux differents, et
-    /// seulement alors : ses choix sont ces lignes.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    majore: Option<LigneMajoree>,
+    majoration: Option<MajorationRendue>,
     /// Ce qui manque a la ligne pour se calculer, dit sur elle seule (une majoration sans ligne d'heures).
     #[serde(skip_serializing_if = "Option::is_none")]
     manque: Option<String>,
 }
 
-/// LA CASE DE LA LIGNE QU'UNE MAJORATION D'HEURES MAJORE (`LigneRendue::majore`) : sa cle, son libelle, sa forme (une
-/// liste fermee), sa valeur (le rang de la ligne, en texte : le code de son choix), et ses choix, chaque ligne d'heures de
-/// la carte (« Heure de travail · 15,00 € »).
+/// LE TAUX HORAIRE D'UNE MAJORATION D'HEURES, TEL QUE LA ROUTE LE REND (`LigneRendue::majoration`), sous la colonne
+/// `colonne` (le rang de colonne de `Cle::Majore`, celui que les cles des lignes disent) : le taux qu'elle majore, ecrit,
+/// qui n'est pas une case (`taux`, « à 15,00 € » ; `None` : il ne se lit pas, `manque` le dit), et la case qui le
+/// choisit quand il se choisit (`case`, `engagement::ligne::taux_a_choisir`).
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct LigneMajoree {
+pub(crate) struct MajorationRendue {
+    colonne: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    taux: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    case: Option<CaseDuTauxMajore>,
+}
+
+/// LA CASE DU TAUX QU'UNE MAJORATION D'HEURES MAJORE (`MajorationRendue::case`) : sa cle, son libelle, sa forme (une
+/// liste fermee), sa valeur (le taux qu'elle ecrit, en nombre : le code de son choix), et ses choix, chaque taux des
+/// lignes d'heures de la carte (« 15,00 € », `engagement::ligne::taux_des_heures`).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CaseDuTauxMajore {
     cle: &'static str,
     libelle: &'static str,
     forme: Forme,
@@ -1892,24 +1900,27 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
     for (rang, l) in RangDeLigne::de_chacun(e.lignes.iter().flatten()) {
         let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
-        // UNE MAJORATION D'HEURES : son taux horaire ecrit, celui de la ligne qu'elle majore ; son montant, heures x taux
-        // horaire x pourcentage, au centime comme le calcul le pose (`engagement::calcul::ligne_brut`) ; la case de la
-        // ligne qu'elle majore quand il faut la dire ; ce qui lui manque, sur elle.
-        let (mut taux_majore, mut majore, mut manque, mut montant_majore) = (None, None, None, None);
+        // UNE MAJORATION D'HEURES : le taux horaire qu'elle majore, ecrit ; la case qui le choisit quand il se choisit ;
+        // son montant, heures x taux horaire x pourcentage, au centime comme le calcul le pose
+        // (`engagement::calcul::ligne_brut`) ; ce qui lui manque, sur elle.
+        let (mut majoration, mut manque, mut montant_majore) = (None, None, None);
         if let LignePaie::MajorationDHeures(m) = l {
-            if engagement::ligne::plusieurs_taux(&heures) {
-                majore = Some(LigneMajoree {
-                    cle: Cle::Majore.nom(),
-                    libelle: crate::ouverture::libelle_de_la_cle(Cle::Majore),
-                    forme: Forme::de_la_cle(Cle::Majore),
-                    valeur: m.majore.map(|x| x.to_string()),
-                    choix: heures.iter().map(|h| crate::ouverture::Choix::de(h.rang, h.dite())).collect(),
-                });
-            }
-            match engagement::ligne::ligne_majoree(&heures, m.majore) {
-                Ok(h) => taux_majore = h.taux.map(|t| format!("à {}", socle::texte::euros(t))),
-                Err(phrase) => manque = Some(phrase),
-            }
+            let code = |t: MontantUnitaire| socle::grandeurs::ecrit::nombre::texte(t);
+            let case = engagement::ligne::taux_a_choisir(&heures, m.majore).then(|| CaseDuTauxMajore {
+                cle: Cle::Majore.nom(),
+                libelle: crate::ouverture::libelle_de_la_cle(Cle::Majore),
+                forme: Forme::de_la_cle(Cle::Majore),
+                valeur: m.majore.map(code),
+                choix: engagement::ligne::taux_des_heures(&heures).into_iter().map(|t| crate::ouverture::Choix::de(code(t), socle::texte::euros(t))).collect(),
+            });
+            let taux = match engagement::ligne::ligne_majoree(&heures, m.majore) {
+                Ok((_, t)) => Some(format!("à {}", socle::texte::euros(t))),
+                Err(phrase) => {
+                    manque = Some(phrase);
+                    None
+                }
+            };
+            majoration = Some(MajorationRendue { colonne: Cle::Majore.colonne(), taux, case });
             if let Ok(payee) = m.payee(&heures) {
                 montant_majore = Some(payee.paiement(r.unite)?.montant().au_centime());
             }
@@ -1982,7 +1993,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
             })
         };
         let se_vise = se_visent.contains(&rang).then_some(engagement::viser::D_UNE_LIGNE[0]);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, taux_majore, majore, manque });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque });
     }
     Ok(out)
 }
@@ -2368,8 +2379,7 @@ fn aides_des_lignes_de_nuit(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Ve
             LignePaie::MajorationDHeures(m) => {
                 let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
                 match (engagement::ligne::ligne_majoree(&heures, m.majore), m.quantite, m.taux_majoration) {
-                    (Ok(h), q, p) => {
-                        let Some(taux) = h.taux else { continue };
+                    (Ok((h, taux)), q, p) => {
                         let au_bulletin = match (q, p) {
                             (Some(q), Some(p)) => format!(
                                 " Le bulletin dit : {}, {} h à {} × {} %.",
