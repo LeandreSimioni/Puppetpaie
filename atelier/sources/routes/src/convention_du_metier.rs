@@ -33,7 +33,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier, rubrique par rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010"}"#,
-    rend: "phrase : la convention, et les représentations du salarié dans le mois ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : chaque minimum, son montant de même, et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
+    rend: "phrase : la convention, et les représentations du salarié dans le mois ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : chaque minimum, son montant de même, et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
@@ -92,8 +92,8 @@ struct AutresAnnexes {
 }
 
 /// L'AIDE D'UNE ANNEXE, en deux lignes : `tete` (l'annexe, et « à partir de » devant `minimum`, le plus bas pour les
-/// representations du mois), `dit` (ce a quoi il correspond ; quand le SMIC passe par-dessus un minimum de l'annexe, la
-/// phrase qui le dit, et `smic_du`, le jour de ce SMIC) ; puis `voir_plus`, qui deplie `detail` : tout ce que l'annexe
+/// representations du mois), `dit` (ce a quoi il correspond ; quand le SMIC passe par-dessus ce plus bas, la phrase qui
+/// le dit, et `smic_du`, le jour de ce SMIC) ; puis `voir_plus`, qui deplie `detail` : tout ce que l'annexe
 /// fixe pour ce metier et cette rubrique. Une annexe de la compagnie qui ne prevoit rien pour lui n'a que ses deux
 /// lignes.
 #[derive(Debug, Serialize)]
@@ -196,7 +196,7 @@ const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
 /// L'aide de la rubrique `r` dans l'annexe `a`, pour ce que le salarie compte dans le mois (`compte` ; sans compte, le
 /// plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
 /// `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que l'aide met par-dessus les minimums de la
-/// convention, `engagement::minima::smic_de_l_aide`).
+/// convention, `droit::contexte::Contexte::smic_livre`).
 fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour, smic: Option<MontantUnitaire>) -> R<AideDeLAnnexe> {
     let (idcc, convention) = (&f.idcc, f.convention()?);
     let titre = titre_de(a.annexe)?;
@@ -250,8 +250,10 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     for g in &r.regles {
         detail.push(LigneDuDetail { dit: g.dit.clone(), minimum: None, lire: lire(idcc, &g.source)? });
     }
-    // Un minimum de l'annexe sous le SMIC : la deuxieme ligne le dit, avec le jour de ce SMIC.
-    let sous_le_smic = le_plus_bas.iter().chain(detail.iter().filter_map(|l| l.minimum.as_ref())).any(|m| m.smic.is_some());
+    // Le minimum « à partir de » lui-meme sous le SMIC : la deuxieme ligne le dit, avec le jour de ce SMIC. Un minimum du
+    // detail seul sous le SMIC se lit barre dans « voir plus », et la deuxieme ligne reste ce a quoi le plus bas
+    // correspond.
+    let sous_le_smic = le_plus_bas.as_ref().is_some_and(|m| m.smic.is_some());
     let (dit, smic_du) = if sous_le_smic { (sous_le_smic_dit(jour), Some(*jour)) } else { (dit, None) };
     Ok(AideDeLAnnexe { tete, minimum: le_plus_bas, dit, smic_du, voir_plus: Some("voir plus"), detail })
 }
@@ -292,7 +294,9 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         None => (None, None),
     };
     let jour = engagement::jour_du_tarif(&[], c.mois);
-    let smic = engagement::minima::smic_de_l_aide(&jour)?;
+    // Le SMIC du calcul (`Contexte::smic_livre`) ; une annee dont le logiciel n'a pas le bareme ne ferme pas l'aide :
+    // elle ne compare alors rien.
+    let smic = ctx.smic_livre(&jour)?.ok().flatten();
     let mut rubriques = Vec::new();
     for code in f.releve.rubriques_de(None) {
         let mut annexes = Vec::new();

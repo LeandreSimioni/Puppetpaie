@@ -761,11 +761,13 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
 }
 
 /** UN MONTANT DE L'AIDE, tel que la route le rend : le minimum de la convention (`convention`), barré quand la route dit
- *  le SMIC qui passe par-dessus (`smic`), puis ce qui le suit (`apres`). */
-function montantDeLAide(m) {
+ *  le SMIC qui passe par-dessus (`smic`), puis ce qui le suit (`apres`). Le SMIC n'est en gras que sur la ligne « à
+ *  partir de » (`gras`), comme dans la maquette. */
+function montantDeLAide(m, gras = false) {
   if (!m) return "";
+  const smic = m.smic ? (gras ? `<b>${echapper(m.smic)}</b>` : echapper(m.smic)) : "";
   return m.smic
-    ? ` <s>${echapper(m.convention)}</s> <b>${echapper(m.smic)}</b>${m.apres ? ` ${echapper(m.apres)}` : ""}`
+    ? ` <s>${echapper(m.convention)}</s> ${smic}${m.apres ? ` ${echapper(m.apres)}` : ""}`
     : ` ${echapper(m.convention)}`;
 }
 
@@ -774,7 +776,7 @@ function montantDeLAide(m) {
  *  lien vers la convention (`lire` : son libellé et son adresse, ouverte à côté). */
 function aideDeLAnnexe(a) {
   const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)}${montantDeLAide(d.minimum)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
-  return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}${montantDeLAide(a.minimum)}</div>${a.voir_plus
+  return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}${montantDeLAide(a.minimum, true)}</div>${a.voir_plus
     ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}</ul></details>`
     : `<div>${echapper(a.dit)}</div>`}</div>`;
 }
