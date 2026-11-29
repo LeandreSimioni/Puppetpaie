@@ -1287,6 +1287,30 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis)
 }
 
+/// LE SMIC HORAIRE DU `jour` QUE L'AIDE D'UNE LIGNE MET PAR-DESSUS LES MINIMUMS DE LA CONVENTION (`smic_par_dessus`) :
+/// celui du socle livre de l'annee (`smic_horaire`, `droit::contexte::smic_en_vigueur`). Le SMIC est la loi, il ne
+/// depend ni de la convention ni de la compagnie : une aide le lit sans rien demander a la fiche Entreprise (une lecture
+/// ne refuse pas). Rien : le socle de l'annee n'est pas livre, ou ne dit pas de SMIC a ce jour ; l'aide ne compare
+/// alors rien.
+pub fn smic_de_l_aide(jour: &Jour) -> R<Option<MontantUnitaire>> {
+    let Some(livre) = droit::contexte::socle_livre_lu(jour.annee())? else { return Ok(None) };
+    Ok(droit::contexte::smic_en_vigueur(&livre.smic_horaire, jour)?.map(|(_, v)| socle::grandeurs::courte(v)))
+}
+
+/// LE SMIC HORAIRE `smic` QUAND IL PASSE PAR-DESSUS LE MINIMUM `montant` QUE LA CONVENTION FIXE A UNE UNITE DE LA
+/// RUBRIQUE `code` : le releve d'une convention ecrit ses minimums tels que le texte les dit, meme sous le SMIC, et
+/// l'aide met par-dessus le SMIC du jour de la paie (`smic_de_l_aide`), pour toute convention (le SMIC vaut pour tous,
+/// C. trav. L. 3231-2). Le SMIC horaire ne vise que des heures reellement faites, comme `sous_le_smic` : un minimum se
+/// compare a lui quand l'unite de sa rubrique est l'heure ; un cachet (ses heures sont un forfait) jamais, et une
+/// journee, une semaine ou un mois ne se ramene a l'heure qu'avec les heures de sa ligne, que l'aide d'une rubrique n'a
+/// pas. Rien : le minimum n'est pas sous le SMIC, ou ne se compare pas a lui.
+pub fn smic_par_dessus(ctx: &Contexte, code: &CodeDeRubrique, montant: MontantUnitaire, smic: MontantUnitaire) -> R<Option<MontantUnitaire>> {
+    if rubrique(&ctx.racine, code, &ctx.lue_au)?.unite != Unite::Heure {
+        return Ok(None);
+    }
+    Ok((montant < smic).then_some(smic))
+}
+
 /// LES CASES DE LA FICHE D'UN SALARIE QUE LE MINIMUM DE SON METIER LIT, pour un engagement de metier `m` (le metier de
 /// sa paie, `emplois::metier_paye`) a `jour` :
 /// les memes chemins que `Cx::plancher_de`, lus sans paie. L'echelon de la CCNEAC d'un emploi non artistique classe

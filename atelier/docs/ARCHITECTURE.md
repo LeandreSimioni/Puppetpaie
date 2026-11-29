@@ -2731,7 +2731,12 @@ datée, vérifiable**.
   l'avertissement (`engagement::minima::convention_du_contrat`). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
   l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce à quoi il correspond,
   puis « voir plus », qui déplie sur place chaque minimum et chaque règle, chacun avec l'adresse de la convention à son
-  passage ; l'annexe de la fiche Entreprise vient seule, les autres se déplient (sans annexe dite, toutes). La forme ne
+  passage ; l'annexe de la fiche Entreprise vient seule, les autres se déplient (sans annexe dite, toutes). Le relevé
+  écrit chaque minimum tel que son texte le dit, même sous le SMIC ; l'aide met par-dessus le SMIC horaire du jour de
+  l'aide, celui du socle livré (`engagement::minima::smic_de_l_aide`), pour toute convention : un minimum d'une
+  rubrique payée à l'heure qui est plus bas se rend barré, avec le SMIC qui s'applique, et la deuxième ligne le dit
+  (« Minimum de la convention sous le SMIC du … : le SMIC s'applique. », `engagement::minima::smic_par_dessus`) ; un
+  cachet ne se compare pas au SMIC horaire, comme pour `sous_le_smic`. La forme ne
   contraint pas : sous le minimum, l'avertissement le dit, rien ne se refuse. **Un seul chemin** : pour un métier
   relevé, l'avertissement de minimum ne lit que ce relevé, le même minimum que l'aide
   (`engagement::minima::minimum_de_la_rubrique`), dans l'annexe de la compagnie ou, sans elle, le plus bas des

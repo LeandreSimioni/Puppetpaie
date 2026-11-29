@@ -774,12 +774,21 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
   });
 }
 
-/** L'AIDE D'UNE ANNEXE, telle que la route la rend : ses deux lignes (`tete`, `dit`), et, quand elle en a, « voir
- *  plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail`, chacune avec son lien vers la convention
- *  (`lire` : son libellé et son adresse, ouverte à côté). */
+/** UN MONTANT DE L'AIDE, tel que la route le rend : le minimum de la convention (`convention`), barré quand la route dit
+ *  le SMIC qui passe par-dessus (`smic`), puis ce qui le suit (`apres`). */
+function montantDeLAide(m) {
+  if (!m) return "";
+  return m.smic
+    ? ` <s>${echapper(m.convention)}</s> <b>${echapper(m.smic)}</b>${m.apres ? ` ${echapper(m.apres)}` : ""}`
+    : ` ${echapper(m.convention)}`;
+}
+
+/** L'AIDE D'UNE ANNEXE, telle que la route la rend : ses deux lignes (`tete` et son `minimum`, `dit`), et, quand elle
+ *  en a, « voir plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail` et son `minimum`, chacune avec son
+ *  lien vers la convention (`lire` : son libellé et son adresse, ouverte à côté). */
 function aideDeLAnnexe(a) {
-  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
-  return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}</div>${a.voir_plus
+  const detail = (a.detail || []).map((d) => `<li>${echapper(d.dit)}${montantDeLAide(d.minimum)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a></li>`).join("");
+  return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}${montantDeLAide(a.minimum)}</div>${a.voir_plus
     ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}</ul></details>`
     : `<div>${echapper(a.dit)}</div>`}</div>`;
 }

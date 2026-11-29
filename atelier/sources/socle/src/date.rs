@@ -514,11 +514,11 @@ impl Periode {
 /// « le 3 octobre 2026 ».
 impl std::fmt::Display for Periode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let quantieme = |j: &Jour| if j.jour == 1 { "1er".to_string() } else { j.jour.to_string() };
+        let quantieme = Jour::quantieme_dit;
         let mois = |j: &Jour| j.mois_civil().nom(crate::mois::Graphie::Accentuee);
         let (d, a) = (&self.debut, &self.fin);
         if d == a {
-            write!(f, "le {} {} {}", quantieme(d), mois(d), d.an)
+            write!(f, "le {}", d.dit())
         } else if d.an != a.an {
             write!(f, "du {} {} {} au {} {} {}", quantieme(d), mois(d), d.an, quantieme(a), mois(a), a.an)
         } else if d.mois != a.mois {
@@ -1035,6 +1035,20 @@ impl Jour {
     /// mois sort d'un jour, a une ecriture.
     pub fn quantieme_ecrit(&self) -> String {
         self.jour.to_string()
+    }
+
+    /// Son quantieme dans une phrase : « 1er », « 15 ».
+    fn quantieme_dit(&self) -> String {
+        if self.jour == 1 {
+            "1er".to_string()
+        } else {
+            self.jour.to_string()
+        }
+    }
+
+    /// DIT DANS UNE PHRASE, « 1er décembre 2026 », « 15 octobre 2026 ».
+    pub fn dit(&self) -> String {
+        format!("{} {} {}", self.quantieme_dit(), self.mois_civil().nom(crate::mois::Graphie::Accentuee), self.an)
     }
 
     /// « mercredi 23 septembre 2026 ».
