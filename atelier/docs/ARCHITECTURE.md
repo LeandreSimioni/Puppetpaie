@@ -1502,6 +1502,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | code d'un métier | `CodeEmploi` | `droit/src/emplois.rs` |
 | code voisin d'un métier du catalogue que la nomenclature ne nomme pas (son code est propre au catalogue, `CAT-` et son nom ; il déclare ce code de la nomenclature, et la carte le dit en gris) | `CodeVoisin` | `droit/src/emplois.rs` |
 | métier créé (copié d'un métier par la compagnie, puis modifié ; son fichier, `MetiersCrees`, une forme ; le code de la nomenclature qu'il fait déclarer, `code_declare`) | `MetierCree` | `droit/src/emplois.rs` |
+| métier figé (un métier tel que le calcul d'une paie l'a lu, écrit dans la fiche figée de chaque paie, `paies/AAAA-MM.json` : son code, le code qu'il fait déclarer, sa fiche du catalogue entière ou de la nomenclature ; une forme écrite chez les compagnies) | `MetierFige` | `droit/src/emplois.rs` |
+| métier d'un contrat (celui que la carte choisit, ou celui que nomme le code déclaré de la fiche, lu au calcul et figé dans la paie écrite, ou absent d'une fiche écrite avant qu'il s'écrive ; écrit sous la clé `metier` de la fiche figée, `MetierEcrit`) | `MetierDuContrat` | `droit/src/fiche.rs` |
 | cadre ou non, tel que la création d'un métier le dit | `Encadrement` | `droit/src/emplois.rs` |
 | ce que la compagnie a dit de ses métiers, lu pour une lecture (cochés, décochés, créés ; un fichier qui ne se lit pas ne ferme rien, sa faute se dit) | `DitsDeLaCompagnie` | `routes/src/metiers.rs` |
 | famille d'un métier | `FamilleDeMetier` | `droit/src/emplois.rs` |

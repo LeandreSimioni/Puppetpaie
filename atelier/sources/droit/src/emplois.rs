@@ -309,7 +309,10 @@ socle::noms_fermes! {
 /// Un metier du catalogue : ce que les declarations demandent (le libelle et sa forme declaree S21.G00.40.006, la
 /// PCS-ESE 40.004, le statut artiste ou technicien, le statut conventionnel 40.002, cadre par defaut 40.003), sa famille,
 /// les conventions dont le deroulant le montre, et la ligne de minima et de classification de chaque convention qui
-/// le nomme (la `note` de `emplois-base.json`).
+/// le nomme (la `note` de `emplois-base.json`). Sa forme s'ecrit dans les fichiers des compagnies : celle d'un metier
+/// cree (`config/metiers-crees.json`, `MetierCree::fiche`) et, entiere, dans la fiche figee de chaque paie
+/// (`MetierFige`, `paies/AAAA-MM.json`) : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
+/// l'ancienne forme.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FicheDuCatalogue {
@@ -592,6 +595,25 @@ impl From<Metier> for MetierFige {
 }
 
 impl Metier {
+    /// CE QUE LES LECTEURS D'UNE PAIE LISENT DE CE METIER : lui, sans ce qui ne fait que l'expliquer (la `note` du
+    /// catalogue, la phrase du code voisin, `CodeVoisin::dit`, que la carte lit au catalogue du jour, et l'evolution 2016
+    /// de la nomenclature) : aucun lecteur ne les lit sur le metier d'une paie. Deux fiches de paie se comparent sur
+    /// lui (`fiche::SalarieDuContrat::lit_comme`) : une note corrigee par une mise a jour ne fait pas une version de
+    /// chaque paie.
+    pub(crate) fn tel_que_lu(&self) -> Metier {
+        let mut m = self.clone();
+        match &mut m.fiche {
+            FicheDuMetier::Catalogue(f) => {
+                f.note = None;
+                if let Some(v) = &mut f.code_declare {
+                    v.dit.clear();
+                }
+            }
+            FicheDuMetier::Nomenclature(n) => n.evolution_2016 = None,
+        }
+        m
+    }
+
     /// Le metier du catalogue de code `code` et de fiche `f` : il declare le code voisin de sa fiche, s'il en a un, sinon
     /// le sien.
     fn du_catalogue(code: &CodeEmploi, f: &FicheDuCatalogue) -> Metier {

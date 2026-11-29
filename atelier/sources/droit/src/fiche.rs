@@ -3977,13 +3977,14 @@ impl SalarieDuContrat {
     }
 
     /// DEUX FICHES DU CONTRAT ONT-ELLES FAIT LIRE LA MEME CHOSE A LEUR PAIE ? La fiche, ce que le contrat y ajoute, et, si
-    /// les deux le portent (`porte_son_metier`), le metier : d'ou il vient et ce qu'il est. Une fiche ecrite sans son
-    /// metier se compare sans lui : ce qu'il change dans la paie se compare dans ses chiffres.
+    /// les deux le portent (`porte_son_metier`), le metier : d'ou il vient et ce que ses lecteurs en lisent
+    /// (`emplois::Metier::tel_que_lu` : une note du catalogue corrigee ne change rien). Une fiche ecrite sans son metier
+    /// se compare sans lui : ce qu'il change dans la paie se compare dans ses chiffres.
     pub fn lit_comme(&self, autre: &SalarieDuContrat) -> bool {
         let sans_metier = |s: &SalarieDuContrat| SalarieDuContrat { metier: MetierDuContrat::NonEcrit, ..s.clone() };
         let lu = |m: &MetierDuContrat| match m {
-            MetierDuContrat::DeLaCarte(m) => (true, Some(m.clone())),
-            MetierDuContrat::DuCodeLu(m) => (false, Some(m.clone())),
+            MetierDuContrat::DeLaCarte(m) => (true, Some(m.tel_que_lu())),
+            MetierDuContrat::DuCodeLu(m) => (false, Some(m.tel_que_lu())),
             MetierDuContrat::DuCode | MetierDuContrat::NonEcrit => (false, None),
         };
         let metiers = !self.porte_son_metier() || !autre.porte_son_metier() || lu(&self.metier) == lu(&autre.metier);
