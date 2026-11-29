@@ -156,7 +156,8 @@ struct Cx<'a> {
     /// La cle des cases du metier de la fiche, que la grille trouvee donne.
     par_la_grille: droit::minima::ParLaGrille,
     m: &'a emplois::Metier,
-    /// Ce que la table releve de la convention pour ce metier (`metiers`), quand elle en releve : ses minimums se lisent
+    /// Ce que la convention fixe a ce metier (`droit::minima::Convention::releve_du_metier` : ses releves, et les grilles
+    /// par niveau d'un technicien), quand elle lui fixe quelque chose : ses minimums se lisent
     /// alors la seulement, dans l'annexe de la fiche Entreprise, ou dans toutes celles qui le nomment quand elle ne dit
     /// pas la sienne (`minimum_releve`), comme l'aide de la ligne les dit.
     releve: Option<droit::minima::MetierDansLaConvention>,
@@ -1242,7 +1243,8 @@ pub fn convention_du_contrat(ctx: &Contexte, mois: socle::mois::Mois, spectacle:
     Ok(Some((ent, idcc)))
 }
 
-/// CE QUE LA CONVENTION RELEVE POUR LE METIER `code`, pour une carte du mois `mois` (`metiers` de la table livree), et
+/// CE QUE LA CONVENTION RELEVE POUR LE METIER `code`, pour une carte du mois `mois` (`metiers` de la table livree, et
+/// pour un technicien les grilles par niveau : `droit::minima::Convention::releve_du_metier`), et
 /// l'annexe de la fiche Entreprise : la convention du contrat de son salarie et de son spectacle (`contrat`,
 /// `convention_du_contrat`), comme l'avertissement la lit (`avec_cx`) ; une carte sans salarie, la convention de la
 /// compagnie. Une lecture : un metier que rien ne releve, ou une compagnie sans convention, rien.
