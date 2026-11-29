@@ -2033,14 +2033,22 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
             Vec::new()
         }
     };
+    // Le metier de la carte, sinon celui que la paie applique : son niveau est peut-etre a dire. Des niveaux qui ne se
+    // lisent pas (le metier, le salarie, le spectacle) ne ferment pas la carte : la case ne s'ouvre pas, et elle le dit.
+    let metier = e.metier.clone().or_else(|| prerempli.metier.clone());
+    let niveaux = match niveaux_de_la_carte(ctx, e, mois, metier.as_ref()) {
+        Ok(n) => n,
+        Err(m) => {
+            ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Niveau), m.phrase));
+            Vec::new()
+        }
+    };
     let dite = |avant: Option<String>| -> Option<String> {
         let toutes: Vec<String> = avant.into_iter().chain(ne_se_preremplit.iter().cloned()).collect();
         (!toutes.is_empty()).then(|| toutes.join(" "))
     };
     let titre = |cases: &[engagement::carte::CaseOuverte]| engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place)));
-    // Le metier de la carte, sinon celui que la paie applique : son niveau est peut-etre a dire.
-    let metier = e.metier.clone().or_else(|| prerempli.metier.clone());
-    match carte_lue(ctx, e, n, mois, metier.as_ref(), contrat, rupture, temps) {
+    match carte_lue(ctx, e, n, niveaux, contrat, rupture, temps) {
         Ok((cases, choix)) => CarteRendue { avance: titre(&cases), cases, choix, prerempli, lignes, faute: dite(None) },
         Err(faute) => CarteRendue {
             avance: titre(&engagement::carte::CarteValide::cases_toujours_ouvertes(n)),
@@ -2056,18 +2064,25 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
 /// Les choix des cases d'une carte qui dependent d'elle, sous la cle de leur case.
 type ChoixDeLaCarte = BTreeMap<&'static str, Vec<crate::ouverture::Choix>>;
 
+/// Les niveaux que la carte `e` du mois `mois` peut dire pour son metier `metier`, comme l'aide de ses lignes lit la
+/// convention : celle de son salarie et de son spectacle (`engagement::minima::niveaux_a_dire`).
+fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
+    let Some(code) = metier else { return Ok(Vec::new()) };
+    let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
+    let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
+    engagement::minima::niveaux_a_dire(ctx, code, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
+}
+
 /// Les cases ouvertes de la carte `e` de nature `n`, lues des faits que le moteur sait d'elle
 /// (`engagement::carte::FaitQuiOuvre`) : la configuration (ses etablissements), ce que son contrat ecrit appelle, sa fin
 /// ce mois (`rupture`), son motif et son preavis, sa duree du travail, son metier ecrit, son origine (une paie
-/// importee), le niveau de son metier (`metier`, au mois `mois`) que le catalogue ne sait pas ; et les choix qui
-/// dependent d'elle.
-#[allow(clippy::too_many_arguments)]
+/// importee), les niveaux que son metier peut dire (`niveaux`, `niveaux_de_la_carte`) ; et les choix qui dependent
+/// d'elle.
 fn carte_lue(
     ctx: &Contexte,
     e: &SaisieCarte,
     n: droit::natures::NatureDeContrat,
-    mois: Mois,
-    metier: Option<&droit::emplois::CodeEmploi>,
+    niveaux: Vec<(droit::minima::CleDeGrille, String)>,
     contrat: R<ContratAppelle>,
     rupture: &R<Option<Rupture>>,
     temps: R<Option<droit::natures::ModaliteDuTempsDeTravail>>,
@@ -2090,16 +2105,6 @@ fn carte_lue(
     let plein = temps.is_some_and(|m| m != TempsPartiel);
     let partiel = temps == Some(TempsPartiel);
     let par_semaine = plein && engagement::heures_en_plus::decomptees_par_semaine(ctx)?;
-    // Les niveaux que la carte peut dire, comme l'aide de ses lignes lit la convention : celle de son salarie et de son
-    // spectacle.
-    let niveaux = match metier {
-        Some(code) => {
-            let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-            let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-            engagement::minima::niveaux_a_dire(ctx, code, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
-        }
-        None => Vec::new(),
-    };
     let vrai = |f: F| -> R<bool> {
         Ok(match f {
             F::PlusieursEtablissements => plusieurs,

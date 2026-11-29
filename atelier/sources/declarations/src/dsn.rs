@@ -1800,9 +1800,12 @@ p. 322). Corriger la date sur la fiche : le jour ou la personne est entree dans 
 ///
 /// La CCH-11 (p. 182, l. 156-160 : 40.003 = 01 => 40.002 dans 03, 04 ou 08) est un controle bloquant : verifiee ici,
 /// avant de produire.
+///
+/// `idcc` : la convention du contrat (S21.G00.40.017) ; le metier s'y lit au niveau que l'engagement dit (sa carte).
 pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(droit::fiche::StatutConventionnel, droit::fiche::StatutCategorielRc)> {
     use droit::fiche::{StatutCategorielRc as Rc, StatutConventionnel as Sc};
     let s = &p.salarie;
+    let niveau = p.engagement.niveau.as_ref();
     let code = s.code_emploi_ft.dite();
     let m = match code {
         Some(c) => droit::emplois::metier(c)?.filter(|m| m.au_catalogue().is_some()),
@@ -1815,7 +1818,7 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     };
     let rc = match (s.statut_categoriel_rc.dite().copied(), &m) {
         (Some(rc), _) => rc,
-        (None, Some(m)) if m.cadre_par_defaut(idcc) == Some(false) => Rc::NonCadre,
+        (None, Some(m)) if m.cadre_par_defaut(idcc, niveau)? == Some(false) => Rc::NonCadre,
         (None, Some(m)) => {
             return Err(refus!(
                 "{} : le metier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
@@ -1847,7 +1850,7 @@ metiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN)
         Some(sc) => Some(sc),
         None => match (m.as_ref(), rc) {
             (Some(_), Rc::Cadre) => Some(Sc::Cadre04),
-            (Some(m), Rc::NonCadre) => m.statut_non_cadre(idcc)?,
+            (Some(m), Rc::NonCadre) => m.statut_non_cadre(idcc, niveau)?,
             _ => None,
         },
     };
@@ -1916,7 +1919,8 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         }
     };
     // Les statuts se lisent, ou refusent (`statuts_du_contrat`), avant qu'une ligne du contrat soit ecrite.
-    let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, ent.idcc.dite())?;
+    let idcc_du_contrat = ent.idcc.dite().map(|i| engagement::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie)).transpose()?;
+    let (statut_conventionnel, statut_categoriel_rc) = statuts_du_contrat(p, idcc_du_contrat.as_ref())?;
     f.add(droit::rubrique!("S21.G00.40.001"), e.contrat().debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.40.002"), statut_conventionnel.as_str());
     f.add(droit::rubrique!("S21.G00.40.003"), statut_categoriel_rc.as_str());

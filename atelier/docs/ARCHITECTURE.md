@@ -1263,7 +1263,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | acte qu'une case exige | `declarations::champs::ActeExigeant` | `declarations/src/champs.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
-| fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
+| fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel, niveau du métier à dire) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle (notification, engagement du licenciement, signature de la convention, transaction, droit à la retraite, préavis non effectué, précarité due) | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
 | carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend (sa place, son montant, s'il se vise, ses jours un par un) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
@@ -2616,10 +2616,17 @@ datée, vérifiable**.
   29/11/2026) : aucun texte ne range le métier, il est hors catalogue, ou la grille hésite entre plusieurs de ses
   fonctions (`Classification3090::parmi`, le plus bas pour l'aide seulement : `Metier::niveau_sur`,
   `Metier::niveau_a_dire`). La case « Niveau dans la grille » de la carte (`saisie::Carte.niveau`, un terme, choisie
-  parmi les niveaux de la grille par niveau de la convention du contrat, `Convention::niveaux_de_la_grille`) ne
-  s'ouvre que là (`carte::FaitQuiOuvre::NiveauADire`, à côté du métier) ; la base de la prime d'ancienneté la lit
-  (`Metier::niveau_paye`, qui refuse en la nommant quand elle manque, `Classe::CaseExigee`), et le minimum de l'aide et
-  de l'avertissement aussi (`Metier::niveau_de_l_aide`, `Engagement::niveau`). La prime ne vise que le personnel
+  parmi les niveaux que le métier peut avoir dans la grille par niveau de la convention du contrat,
+  `Convention::niveaux_de_la_grille` et `Metier::niveaux_possibles` ; un autre se refuse à l'enregistrement) ne
+  s'ouvre que là, et seulement quand un calcul payé ou une déclaration la lit (`engagement::minima::niveaux_a_dire`,
+  `carte::FaitQuiOuvre::NiveauADire`, à côté du métier) : la prime d'ancienneté de l'annexe de la compagnie
+  (`clauses::prime_anciennete_possible`), ou le statut DSN quand ces niveaux n'ont pas tous la même catégorie
+  (`emplois::categories_des_niveaux`). Ce qu'elle dit est une seule vérité (`Metier::niveau_paye`) : la base de la
+  prime d'ancienneté (qui refuse en la nommant quand elle manque, `Classe::CaseExigee`), et le cadre et le statut
+  conventionnel que la DSN déclare (`Metier::cadre_par_defaut`, `Metier::statut_non_cadre`, par `emplois::resoudre`
+  dans la convention du contrat : un niveau que la convention range « Cadres » se déclare cadre, 04 et 01) ; le
+  minimum de l'aide et de l'avertissement la lit aussi (`Metier::niveau_de_l_aide`, le plus bas sans elle,
+  `Engagement::niveau`). La prime ne vise que le personnel
   technique (`Metier::du_personnel_technique` : ni artiste, ni ce qu'un texte range hors de lui,
   `FicheDuCatalogue::personnel_technique`).
 - `logiciel/donnees/minima-conventionnels.json` — les grilles de la **3090** (annexes

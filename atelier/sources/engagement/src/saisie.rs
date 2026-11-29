@@ -162,8 +162,9 @@ carte! {
         pub metier: Option<droit::emplois::CodeEmploi>,
         #[champ(Terme, Niveau)]
         /// LE NIVEAU DE SON METIER dans la grille de fonctions de la convention, que la carte dit quand le catalogue ne
-        /// le sait pas (`droit::emplois::Metier::niveau_a_dire`) : la base de la prime d'anciennete et le minimum de
-        /// l'aide et de l'avertissement le lisent. Une carte ecrite avant ne le dit pas : vide ; vide, il ne s'ecrit pas, et
+        /// le sait pas (`droit::emplois::Metier::niveau_a_dire`) : la base de la prime d'anciennete, le cadre et le statut
+        /// conventionnel que la DSN declare (`droit::emplois::resoudre`), et le minimum de l'aide et de l'avertissement
+        /// le lisent. Une carte ecrite avant ne le dit pas : vide ; vide, il ne s'ecrit pas, et
         /// une carte ecrite avant se relit de meme empreinte (`stock::empreinte_de_saisie`).
         #[serde(skip_serializing_if = "Option::is_none")]
         pub niveau: Option<droit::minima::CleDeGrille>,

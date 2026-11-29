@@ -172,8 +172,8 @@ pub enum FaitQuiOuvre {
     /// la repartition de ses horaires (L. 3123-6, 1°).
     TempsPartiel,
     /// La convention du contrat range ses techniciens par niveau (`droit::minima::Convention::niveaux_de_la_grille`), et le
-    /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`) : la
-    /// prime d'anciennete et le minimum de l'aide le lisent sur la carte.
+    /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`), et la
+    /// prime d'anciennete ou le statut DSN le lisent sur la carte (`crate::minima::niveaux_a_dire`).
     NiveauADire,
 }
 
@@ -1062,6 +1062,7 @@ changements! {
     Numero(crate::numeros::NumeroContrat) = "numero" => numero,
     Etablissement(droit::fiche::Nic) = "etablissement" => etablissement,
     Metier(droit::emplois::CodeEmploi) = "metier" => metier,
+    Niveau(droit::minima::CleDeGrille) = "niveau" => niveau,
     Lieu(String) = "lieu" => lieu,
     MotifRecours(MotifDeRecours) = "motif_recours" => motif_recours,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
@@ -1130,9 +1131,11 @@ impl Changements {
     /// de notification posee sous un 034, puis le motif devient 031 : elle s'en va).
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
-    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter.
+    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
+    /// (`niveau_parmi_les_choix`).
     pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
         let mut essai = b.clone();
+        let niveau_dit = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
@@ -1147,10 +1150,45 @@ impl Changements {
             let ch = ch.ranger(&|l| crate::ligne::ranger(&ctx.racine, mois, l, &q), &|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
+        if niveau_dit {
+            niveau_parmi_les_choix(ctx, mois, &essai.en_carte(), &qui(&essai))?;
+        }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
+/// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
+/// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme.
+fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, c: &Carte, qui: &str) -> R<()> {
+    let Some(niveau) = &c.niveau else { return Ok(()) };
+    let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
+    let metier = match (&c.metier, &salarie) {
+        (Some(m), _) => Some(m.clone()),
+        (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?,
+            None => None,
+        },
+        (None, None) => None,
+    };
+    let choix = match &metier {
+        Some(code) => {
+            let spectacle = c.spectacle.as_ref().map(|s| crate::fiche_du_spectacle(ctx, s)).transpose()?;
+            crate::minima::niveaux_a_dire(ctx, code, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
+        }
+        None => Vec::new(),
+    };
+    if choix.iter().any(|(n, _)| n == niveau) {
+        return Ok(());
+    }
+    let case = guillemets(&[libelle(Champ::Niveau)]);
+    if choix.is_empty() {
+        return Err(socle::refus!("{} : {} ne se dit pas pour le métier de cette carte ; videz-la. Rien n'est écrit.", qui, case));
+    }
+    let noms: Vec<&str> = choix.iter().map(|(_, nom)| nom.as_str()).collect();
+    Err(socle::refus!("{} : {} se choisit parmi {}. Rien n'est écrit.", qui, case, noms.join(", ")))
 }
 
 /// Le brouillon `b`, sans les faits de la fin que son motif n'appelle pas (`Changements::appliquer`). `qui` : le salarie

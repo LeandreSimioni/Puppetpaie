@@ -359,7 +359,7 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
         .map(|m| {
             let conv = de_la_convention(&m, idcc);
             let de = if conv { None } else { Some(conventions_dites(&m, &noms, false)?) };
-            let modifier = crees.iter().find(|c| c.code == m.code).map(|c| geste_qui_modifie(c, &classements));
+            let modifier = crees.iter().find(|c| c.code == m.code).map(|c| geste_qui_modifie(c, &classements, idcc));
             Ok(MetierDeLOnglet { retenu: retenus.visible(&m, idcc), de_la_convention: conv, de, modifier, metier: m })
         })
         .collect::<R<_>>()?;
@@ -377,8 +377,9 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
 }
 
 /// Le geste qui modifie le metier cree `m`, ses cases montrant ce qu'il dit, son classement parmi `classements`
-/// (`classements_offerts`).
-fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::Choix]) -> GesteDuMetier<MetierDesigne> {
+/// (`classements_offerts`) : celui que la DSN declare dans la convention `idcc` de la compagnie
+/// (`emplois::FicheDuCatalogue::classement_dans`).
+fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::Choix], idcc: Option<&droit::fiche::Idcc>) -> GesteDuMetier<MetierDesigne> {
     let f = &m.fiche;
     let valeurs = ValeursDuMetier {
         libelle: Some(f.libelle.clone()),
@@ -388,7 +389,7 @@ fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::C
         pcs_ese: Some(f.pcs_ese.clone()),
         code_declare: Some(m.code_declare.clone()),
         // Un classement de cadre (la copie d'un metier cadre) n'est pas de ceux qui s'offrent : la case se montre vide.
-        statut_conventionnel: Some(f.statut_conventionnel).filter(|s| !s.cadre()),
+        statut_conventionnel: Some(f.classement_dans(idcc)).filter(|s| !s.cadre()),
     };
     // Ses cases : tous les champs de sa charge, sauf le metier qu'elle designe.
     let cases = MetierAModifier::CHARGE.champs.iter().map(|c| c.champ.nom).filter(|n| *n != cle!(MetierAModifier, code)).collect();
@@ -548,8 +549,9 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<EmploisRendus> {
     if let Some(v) = c.pcs_ese {
         m.fiche.pcs_ese = v;
     }
-    // Le classement que la case montre, renvoye tel quel, ne change rien (ni celui d'une convention qui le dit autrement).
-    if let Some(v) = c.statut_conventionnel.filter(|v| *v != m.fiche.statut_conventionnel) {
+    // Le classement que la case montre (celui de la convention de la compagnie), renvoye tel quel, ne change rien.
+    let montre = m.fiche.classement_dans(ctx.entreprise.idcc.dite());
+    if let Some(v) = c.statut_conventionnel.filter(|v| *v != montre) {
         m.classer(v);
     }
     if let Some(v) = c.cadre {

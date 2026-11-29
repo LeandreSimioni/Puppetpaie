@@ -1160,13 +1160,16 @@ pub(crate) fn engagements(
         }
         lignes_dites(ctx, carte.lignes(), &qui)?;
         // Le metier de ce contrat : six champs declares, que l'engagement
-        // ecrit par-dessus, et son libelle lisible (`emploi_affichage`). Le cadre est celui du metier ; seule la cle
+        // ecrit par-dessus, et son libelle lisible (`emploi_affichage`). Le cadre est celui du metier, au niveau que la
+        // carte dit, dans la convention du contrat (celle que la DSN declare, `minima::idcc_du_contrat`) ; seule la cle
         // gardee d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`).
         let declare = match &carte.metier {
             Some(code) => {
                 let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
                 let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
-                Some(code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, ctx.entreprise.idcc.dite())).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?)
+                let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
+                let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs)).transpose()?;
+                Some(code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref())).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?)
             }
             None => None,
         };
@@ -2140,7 +2143,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
             (Some(metier), Some(false)) => Some((metier, metier.metier(&ctx.racine)?)),
             _ => None,
         };
-        if let Some((metier, m)) = m.filter(|(_, m)| m.cadre_par_defaut(ctx.entreprise.idcc.dite()) == Some(true)) {
+        let habituellement_cadre = match &m {
+            Some((_, m)) => {
+                let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie)).transpose()?;
+                m.cadre_par_defaut(idcc.as_ref(), e.niveau.as_ref())? == Some(true)
+            }
+            None => false,
+        };
+        if let Some((metier, m)) = m.filter(|_| habituellement_cadre) {
             fn texte<T: AsRef<str>>(c: &Option<T>) -> Option<String> {
                 c.remplie().map(str::to_string)
             }

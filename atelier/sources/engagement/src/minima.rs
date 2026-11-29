@@ -1340,24 +1340,41 @@ pub fn ce_que_fixe_la_convention(
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `code` (la case `niveau`,
-/// `carte::FaitQuiOuvre::NiveauADire`) : ceux de la grille par niveau de la convention du contrat, comme l'aide la lit
-/// (`ce_que_fixe_la_convention`), chacun avec le nom que le texte lui donne, quand le catalogue ne sait pas celui du
-/// metier (`emplois::Metier::niveau_a_dire`). Rien : la convention ne range pas ses techniciens par niveau, ou le
-/// catalogue sait le niveau (ou le metier n'en a pas a dire).
+/// `carte::FaitQuiOuvre::NiveauADire`, et ses choix) : ceux que ce metier peut avoir dans la grille par niveau de la
+/// convention du contrat, comme l'aide la lit (`ce_que_fixe_la_convention` ; `emplois::Metier::niveaux_possibles`),
+/// chacun avec le nom que le texte lui donne, quand le catalogue ne sait pas celui du metier
+/// (`emplois::Metier::niveau_a_dire`) et qu'un calcul paye ou une declaration le lit : la prime d'anciennete de
+/// l'annexe de la compagnie (`clauses::prime_anciennete_possible`), ou le statut DSN, quand ces niveaux n'ont pas tous
+/// la meme categorie dans la convention (`emplois::categories_des_niveaux` : cadre, agent de maitrise, employe). Rien :
+/// aucun ne le lit, la convention ne range pas ses techniciens par niveau, ou le catalogue sait le niveau.
 pub fn niveaux_a_dire(ctx: &Contexte, code: &emplois::CodeEmploi, mois: socle::mois::Mois, contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>) -> R<Vec<(CleDeGrille, String)>> {
-    if !code.metier(&ctx.racine)?.niveau_a_dire() {
+    let metier = code.metier(&ctx.racine)?;
+    if !metier.niveau_a_dire() {
         return Ok(Vec::new());
     }
-    let idcc = match contrat {
-        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie)?.map(|(_, i)| i),
-        None => ctx.entreprise_au(&mois.premier_jour()).idcc.dite().cloned(),
+    let lue = match contrat {
+        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie)?,
+        None => {
+            let ent = ctx.entreprise_au(&mois.premier_jour());
+            ent.idcc.dite().cloned().map(|idcc| (ent, idcc))
+        }
     };
-    let Some(idcc) = idcc else { return Ok(Vec::new()) };
+    let Some((ent, idcc)) = lue else { return Ok(Vec::new()) };
     let tab = table()?;
-    Ok(match tab.convention(&idcc) {
-        Some(c) => c.niveaux_de_la_grille().into_iter().map(|(n, nom)| (n, nom.to_string())).collect(),
-        None => Vec::new(),
-    })
+    let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
+    let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
+    let paye = droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(&metier.code_emploi_ft()), Some(metier.statut()))?;
+    let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
+        Some(categories) => {
+            let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();
+            des_niveaux.windows(2).any(|deux| deux[0] != deux[1])
+        }
+        None => false,
+    };
+    if !(paye || declare) {
+        return Ok(Vec::new());
+    }
+    Ok(niveaux.into_iter().map(|(n, nom)| (n, nom.to_string())).collect())
 }
 
 /// CE QUE LE TARIF D'UNE RUBRIQUE PAIE, dit par l'aide et l'avertissement (`minimum_de_la_rubrique`).

@@ -1186,10 +1186,6 @@ pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::CodeDeRubrique = crate::c
 /// salaires) ne se lisent que sous lui : la seule ecriture de ce code dans le calcul.
 pub const IDCC_CCNEAC: Idcc = Idcc::du_moteur("1285");
 
-/// La cle de la case de la carte d'un engagement qui dit le niveau de son metier (`engagement::saisie::Carte.niveau`),
-/// que nomme le refus d'un calcul qui en a besoin.
-pub const NIVEAU_DE_LA_CARTE: &str = "niveau";
-
 /// La prime d'anciennete de la convention `idcc`, si elle en porte une pour l'annexe `annexe`.
 fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>) -> Option<&'t PrimeAnciennete> {
     t.convention(idcc).and_then(|c| c.prime_anciennete.as_ref()).filter(|sec| annexe == Some(sec.annexe))
@@ -1275,8 +1271,8 @@ pub fn prime_anciennete(
         )))));
     };
     // Le salaire conventionnel est celui du niveau du metier, que le catalogue sait ou que la carte dit
-    // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte.
-    let case_du_niveau = |phrase: String| socle::echec::cle(phrase, NIVEAU_DE_LA_CARTE).reclasser(socle::echec::Classe::CaseExigee);
+    // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte, qu'elle nomme.
+    let case_du_niveau = |phrase: String| socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee);
     let Some(niveau_du_metier) = m.niveau_paye(e.niveau.as_ref()) else {
         return Err(case_du_niveau(format!(
             "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le catalogue ne sait pas celui de {} ({}) dans la grille de fonctions de la convention : le dire sur la carte de l'engagement (« Niveau dans la grille »).",
