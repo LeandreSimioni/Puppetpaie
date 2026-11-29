@@ -2348,6 +2348,54 @@ pub(crate) struct CaseDeFrais {
     aide: Option<String>,
 }
 
+/// CE QUE DISENT D'ELLES-MEMES LES MENTIONS ET LES MAJORATIONS D'HEURES DE LA CARTE `e` de `mois` (`AideDeLigne`), ce que
+/// la convention en dit etant l'aide de leur rubrique (route `convention-du-metier`) : une mention ne paie rien ; une
+/// majoration dit d'ou vient son taux horaire (la ligne d'heures qu'elle majore, deja payee) et ce que le bulletin en dit
+/// (C. trav. R. 3243-1, 5°), ou ce qui lui manque ; chacune, quand elle ne change pas le contrat
+/// (`LignePaie::change_le_contrat`), le dit.
+fn aides_des_lignes_de_nuit(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<AideDeLigne>> {
+    use engagement::ligne::RangDeLigne;
+    let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
+    let mut out = Vec::new();
+    if !toutes.iter().any(|l| matches!(l, LignePaie::Mention(_) | LignePaie::MajorationDHeures(_))) {
+        return Ok(out);
+    }
+    let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
+    for (rang, l) in RangDeLigne::de_chacun(&toutes) {
+        let contrat = if l.change_le_contrat()? { "" } else { " Elle ne change pas le contrat." };
+        let aide = match l {
+            LignePaie::Mention(_) => format!("Cette ligne ne paie rien : le bulletin en dit le nombre.{}", contrat),
+            LignePaie::MajorationDHeures(m) => {
+                let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
+                match (engagement::ligne::ligne_majoree(&heures, m.majore), m.quantite, m.taux_majoration) {
+                    (Ok(h), q, p) => {
+                        let Some(taux) = h.taux else { continue };
+                        let au_bulletin = match (q, p) {
+                            (Some(q), Some(p)) => format!(
+                                " Le bulletin dit : {}, {} h à {} × {} %.",
+                                r.libelle,
+                                q.au_centieme().dit(),
+                                socle::texte::euros(taux),
+                                socle::texte::virgule(socle::grandeurs::sans_zero(p))
+                            ),
+                            _ => String::new(),
+                        };
+                        format!("Les {} sont le taux de la ligne « {} », déjà payée.{}{}", socle::texte::euros(taux), h.libelle, au_bulletin, contrat)
+                    }
+                    (Err(phrase), _, _) => {
+                        let mut c = phrase.chars();
+                        let tete: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
+                        format!("{}{}{}", tete, c.as_str(), contrat)
+                    }
+                }
+            }
+            _ => continue,
+        };
+        out.push(AideDeLigne { ligne: rang, aide });
+    }
+    Ok(out)
+}
+
 /// L'AIDE D'UNE LIGNE DE LA CARTE (son rang) : ce qu'elle dit d'elle-meme pour la remplir, sous son « i ».
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AideDeLigne {
@@ -2661,6 +2709,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
             .iter()
             .filter_map(|l| l.marques())
             .filter_map(|m| Some(AideDeLigne { ligne: m.rang?, aide: m.aide.clone()? }))
+            .chain(aides_des_lignes_de_nuit(ctx, brut, data.mois)?)
             .collect(),
         remuneration: p
             .remuneration
