@@ -1530,7 +1530,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier et ses règles sans montant, chacun avec son passage ; un minimum s'écrit à plat, `MinimumEcrit`, et dit ce qu'il paie, sa part comprise, par `MinimumDeLAnnexe::dit`) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
 | ce qu'une grille par niveau fixe à un niveau de la grille de fonctions (`techniciens` des clauses communes et d'une annexe : le nom que le texte donne au niveau, et ses rubriques dans la forme d'un relevé) ; ce que la convention fixe à un métier en est fait, annexe par annexe, avec ce que ses relevés nomment (`Convention::releve_du_metier` : la grille de l'annexe là où elle nomme la fonction ou le niveau, les clauses communes ailleurs) | `NiveauDeLaGrille` | `droit/src/minima.rs` |
 | le palier d'un minimum relevé : ses bornes, et ce qu'elles comptent, que le relevé dit pour chaque minimum (`compte`) : les représentations du salarié dans le mois, ou ce que le logiciel ne compte pas (les journées de répétition du spectacle, les représentations prévues au contrat, une grille qui ne dit pas sur quelle période), et chacun de ces paliers peut alors valoir | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
-| le montant d'un minimum relevé : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base ») (leur seule place, lue par le relevé comme par les autres métiers) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris` | `droit/src/minima.rs` |
+| le montant d'un minimum relevé (aucun : le texte nomme le cas sans montant qui se lise, `MinimumDeLAnnexe::montant` vide) : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base ») (leur seule place, lue par le relevé comme par les autres métiers) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris` | `droit/src/minima.rs` |
 | ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, toutes ses cartes comprises | `CompteDuMois` | `droit/src/minima.rs` |
 | ce que la convention de la compagnie relève pour un métier à un jour, et l'annexe de sa fiche Entreprise (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
@@ -2626,7 +2626,10 @@ datée, vérifiable**.
   à 12, attribué par l'employeur, X.4.1) et l'ancienneté dans le poste
   (`poste_depuis`) partout où un minimum en dépend (la grille administrative
   de la 3090, les conditions `anciennete` des grilles) ; sans la case, le
-  calcul refuse en la nommant, jamais « aucune ancienneté ».
+  minimum refuse en la nommant, jamais « aucune ancienneté » : l'avertissement de la ligne le dit et la demande, le
+  reste du mois se calcule (une aide ne ferme jamais le mois : `engagement::minima::minimum_dans`, un refus
+  `Echec::manque_une_case` ; une panne remonte). Un salaire payé à une unité de temps (la journée, la semaine, le
+  mois : l'unité de sa rubrique) dont les heures se saisissent se compare, ramené à l'heure, au minimum horaire.
   **Ce que la convention fixe au métier** (l'aide d'une ligne de paie, un « i » au bout de la ligne ; Léandre,
   28/11/2026) : `metiers` d'une convention de cette table relève, pour un métier (ses codes du catalogue), **chaque
   annexe dont le texte le nomme**, sous le nom qu'elle lui donne, et dans chacune chaque rubrique qu'elle prévoit pour
@@ -2648,7 +2651,10 @@ datée, vérifiable**.
   si l'on est sûr ; un
   montant que l'annexe fixe à la répétition de tous ses artistes (`annexes.<a>.repetition`, que lisent les autres
   métiers), ou à une grille de cachets d'autres métiers (`annexes.<a>.cachets.<grille>`, le palier qui finit où finit
-  le minimum, ou la part de ce palier que le texte fixe, `part`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
+  le minimum, ou la part de ce palier que le texte fixe, `part`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
+  Un cas que le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abîmé) est un minimum sans
+  montant : il peut valoir comme un autre, le plus bas ne se sait donc plus, et ni l'aide ni l'avertissement n'en
+  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
   le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
