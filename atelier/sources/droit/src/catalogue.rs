@@ -86,14 +86,17 @@ impl NatureDeRubrique {
             NatureDeRubrique::Absence => "absence",
         }
     }
+}
 
-    /// UNE RUBRIQUE DE CETTE NATURE, A L'UNITE `unite`, PAIE-T-ELLE DU TRAVAIL : un salaire compte en temps ou en
-    /// prestations (une heure, une journee, une semaine, un mois, un cachet, un service), ce que le SMIC paie au moins
-    /// (C. trav. L. 3231-2) ; ni un frais, ni une indemnite, ni une prime, ni une majoration (un pourcentage) ou un
-    /// forfait. C'est d'elle seule que l'aide d'une ligne dit « le SMIC » quand la convention ne lui fixe pas de minimum.
-    pub fn paie_du_travail(self, unite: Unite) -> bool {
-        self == NatureDeRubrique::Salaire && matches!(unite, Unite::Heure | Unite::Jour | Unite::Semaine | Unite::Mois | Unite::Cachet | Unite::Service)
-    }
+/// CE EN QUOI SE DECLARE LE TRAVAIL QU'UNE LIGNE PAIE (`Rubrique::declaree_en`) : en heures, ou en cachets
+/// (« Lorsque l'activité des artistes est déclarée sous la forme de cachets », annexe X, art. 3,
+/// `plafond-intermittents/unedic-annexe10-convention-20241115.txt`). Sous un minimum que la convention ne fixe pas, des
+/// heures se comparent au SMIC (`engagement::minima::sous_le_smic`), un cachet au plancher des cachets de la convention
+/// (`engagement::minima::plancher_des_cachets`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeclareeEn {
+    Heures,
+    Cachets,
 }
 
 impl std::fmt::Display for NatureDeRubrique {
@@ -418,6 +421,21 @@ impl Rubrique {
     /// `plafond-intermittents/unedic-annexe10-convention-20241115.txt`, `…annexe8…`).
     pub fn reservee_au_statut(&self) -> Option<crate::fiche::Statut> {
         matches!(self.unite, Unite::Service | Unite::Cachet).then_some(crate::fiche::Statut::Artiste)
+    }
+
+    /// CE EN QUOI SE DECLARE LE TRAVAIL QU'UNE LIGNE DE CETTE RUBRIQUE PAIE : un salaire au cachet, en cachets ; un
+    /// salaire a l'heure, a la journee, a la semaine, au mois ou au service, en heures (annexes VIII et X, art. 3) ;
+    /// rien pour ce qui ne paie pas de travail, ni un frais, ni une indemnite, ni une prime, ni une majoration (un
+    /// pourcentage) ou un forfait. Une unite ou une nature neuve dit ici de quel cote elle est.
+    pub fn declaree_en(&self) -> Option<DeclareeEn> {
+        match self.nature {
+            NatureDeRubrique::Salaire => match self.unite {
+                Unite::Cachet => Some(DeclareeEn::Cachets),
+                Unite::Heure | Unite::Jour | Unite::Semaine | Unite::Mois | Unite::Service => Some(DeclareeEn::Heures),
+                Unite::Forfait | Unite::Pourcentage => None,
+            },
+            NatureDeRubrique::Frais | NatureDeRubrique::AvantageNature | NatureDeRubrique::Indemnite | NatureDeRubrique::Prime | NatureDeRubrique::Retenue | NatureDeRubrique::Absence => None,
+        }
     }
 
     /// Une ligne de cette rubrique doit dire ses heures : `heures` est dans

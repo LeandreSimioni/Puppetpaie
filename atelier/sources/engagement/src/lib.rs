@@ -880,7 +880,8 @@ impl Engagement {
 
 // ------------------------------------------------------- depuis un fichier
 
-/// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander. Il s'ecrit `{texte, info}` dans la paie
+/// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander, ou vient de la convention (un minimum
+/// conventionnel, `minima::avertissements`), en gris sur la carte ; sans lui, ce qui vient de la loi (le SMIC). Il s'ecrit `{texte, info}` dans la paie
 /// ecrite et son compteur de conges, et `convention` quand il renvoie a vérifier sur le texte d'une convention : son
 /// adresse, a part de la phrase, qui s'affiche (`routes::affiche::defaut`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -1348,8 +1349,9 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
 }
 
 /// LES RUBRIQUES DONT LA CONVENTION FIXE LE TARIF (`tarifs_conventionnels` du bareme) : le repas et la nuitee. Une
-/// autre rubrique qu'une convention prevoit sans minimum a le SMIC pour minimum si elle paie du travail
-/// (`droit::catalogue::NatureDeRubrique::paie_du_travail` ; l'aide d'une ligne le dit), et aucun sinon.
+/// autre rubrique qu'une convention prevoit sans minimum n'a pas de minimum de la convention (l'aide d'une ligne le
+/// dit) ; sous un plancher, son travail s'avertit : des heures sous le SMIC, un cachet sous le plancher des cachets de
+/// la convention (`droit::catalogue::Rubrique::declaree_en`, `minima::plancher_des_cachets`).
 pub fn a_un_tarif_conventionnel(code: &CodeDeRubrique) -> bool {
     *code == REPAS || *code == NUITEE
 }

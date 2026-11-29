@@ -368,7 +368,7 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         }
                     }
                     // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
-                    // (l'aide dit le SMIC si elle paie du travail, `NatureDeRubrique::paie_du_travail`, rien sinon) : une
+                    // (l'aide le dit ; son travail se compare a un plancher, `Rubrique::declaree_en`) : une
                     // regle porte le passage qui dit comment la convention la paie.
                     let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
                     if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {

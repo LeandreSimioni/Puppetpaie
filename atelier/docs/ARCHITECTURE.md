@@ -1471,6 +1471,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |
 | unité d'une rubrique | `Unite` | `droit/src/catalogue.rs` |
 | ce qu'une rubrique compte pour les droits | `ComptePour` | `droit/src/catalogue.rs` |
+| ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets (`Rubrique::declaree_en`, de sa nature et de son unité) | `DeclareeEn` | `droit/src/catalogue.rs` |
 | case qu'une rubrique fait saisir | `CaseSaisie` | `droit/src/catalogue.rs` |
 | origine d'une rubrique | `OrigineDeRubrique` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
@@ -1526,9 +1527,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |
 | période des paliers d'une grille de cachets (le mois, trois mois) | `PeriodeDesPaliers` | `droit/src/minima.rs` |
 | jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire (`autres_jauges`) | `JaugeDeLaGrille` | `droit/src/minima.rs` |
-| ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier de représentations dans le mois et ses règles sans montant, chacun avec son passage) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
+| ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier et ses règles sans montant, chacun avec son passage) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
+| le palier d'un minimum relevé : ses bornes, et ce qu'elles comptent, que le relevé dit pour chaque minimum (`compte`) : les représentations du salarié dans le mois, ou ce que le logiciel ne compte pas (les journées de répétition du spectacle, les représentations prévues au contrat, une grille qui ne dit pas sur quelle période), et chacun de ces paliers peut alors valoir | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
 | le montant d'un minimum relevé : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base ») (leur seule place, lue par le relevé comme par les autres métiers) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris` | `droit/src/minima.rs` |
-| ce que comptent les paliers d'un minimum relevé, pour un salarié dans le mois : ses représentations, toutes ses cartes comprises (les paliers d'un cachet de répétition comptent les journées du spectacle entier, que le mois ne compte pas) | `CompteDuMois` | `droit/src/minima.rs` |
+| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, toutes ses cartes comprises | `CompteDuMois` | `droit/src/minima.rs` |
 | ce que la convention de la compagnie relève pour un métier à un jour, et l'annexe de sa fiche Entreprise (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
@@ -2629,27 +2631,32 @@ datée, vérifiable**.
   payée par **la rubrique du catalogue qui a le même sens** (le « Cachet par représentation » est le `cachet`) : une
   rubrique neuve seulement quand aucune n'a ce sens, jamais une rubrique d'un autre sens ; l'aide dit le nom du texte.
   Chaque rubrique dit le texte de salaires qui fixe ses minimums (`texte` : le plus récent qui en dit quelque chose,
-  que l'avertissement cite), ses minimums (ce que chacun paie, son palier de représentations
-  dans le mois, son montant) et ses règles sans montant. **Un montant n'a qu'une place** : le repas et la nuitée n'ont
+  que l'avertissement cite), ses minimums (ce que chacun paie, son palier et ce que ses bornes
+  comptent, son montant) et ses règles sans montant. **Un montant n'a qu'une place** : le repas et la nuitée n'ont
   pas de minimum dans le relevé, leur tarif est celui du barème (`tarifs_conventionnels`), que l'aide, l'avertissement et
   le calcul lisent par `engagement::tarif_conventionnel` (`engagement::minima::minimum_de_la_rubrique`), au jour où le
   calcul le pose (`engagement::jour_du_tarif`) ; la première règle de la rubrique porte le passage qui le fixe ; une autre rubrique sans minimum (le salaire du metteur
-  en scène, « sur la base du Smic horaire », annexe 1, titre VI) a le SMIC pour minimum quand elle paie du travail
-  (`droit::catalogue::NatureDeRubrique::paie_du_travail` : un salaire à l'heure, à la journée, à la semaine, au mois, au
-  cachet ou au service), que l'aide dit et que `sous_le_smic` compare pour ses heures réellement faites ; un frais ou
-  une indemnité sans minimum n'en a aucun ; un
+  en scène, « sur la base du Smic horaire », annexe 1, titre VI), ou que l'annexe ne prévoit pas pour le métier, n'a
+  pas de minimum de la convention : l'aide dit « Il n'y a pas de minimum fixé par la convention pour ce métier. », et
+  rien d'autre ; l'avertissement sonne quand même sous un plancher, sans refuser, selon ce en quoi la ligne se déclare
+  (`droit::catalogue::Rubrique::declaree_en`) : des heures sous le SMIC (`sous_le_smic`, ses heures réellement faites),
+  un cachet sous le plus bas cachet minimum que la convention fixe dans son relevé, dans l'annexe de la compagnie ou,
+  sans elle, dans toutes (`engagement::minima::plancher_des_cachets`), en disant d'où vient le plancher et en demandant
+  si l'on est sûr ; un
   montant que l'annexe fixe à la répétition de tous ses artistes (`annexes.<a>.repetition`, que lisent les autres
   métiers), ou à une grille de cachets d'autres métiers (`annexes.<a>.cachets.<grille>`, le palier qui finit où finit
   le minimum, ou la part de ce palier que le texte fixe, `part`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`). **Chacun porte son passage** : l'article de l'entrepôt KALI et
   le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
-  lui donne pas. Les paliers comptent **les représentations du salarié dans le mois, toutes ses cartes comprises**
-  (`engagement::minima::compte_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET` ;
-  le cachet de répétition n'en est pas une) : `droit::minima::CompteDuMois`. Ceux d'un cachet de répétition (les
-  abattements des annexes 1, art. 2.13, et 2 ; une reprise porte son `abattement`) comptent les journées de répétition
-  du spectacle entier (la répétition est la « mise au point d'un spectacle », annexe 1, art. 2.13), que le mois ne voit
-  pas en entier : ils ne se comptent pas, tous peuvent valoir, et le plus bas se compare (`CompteDuMois::pour`). Sans
+  lui donne pas. **Chaque minimum à palier dit ce que ses bornes comptent** (`compte`,
+  `droit::minima::CeQueComptentLesPaliers`), tel que son texte le dit, et le code ne nomme aucune rubrique : **les
+  représentations du salarié dans le mois, toutes ses cartes comprises** (`representations_du_mois`, une grille « par
+  mois » ; `engagement::minima::compte_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET`, le cachet de
+  répétition n'en est pas une : `droit::minima::CompteDuMois`), ou ce que le logiciel ne compte pas (`non_compte` : les
+  journées de répétition du spectacle entier des abattements des annexes 1, art. 2.13, et 2, que le mois ne voit pas
+  en entier ; les représentations prévues au contrat, annexe 1, art. 1.6 ; une grille qui ne dit pas sur quelle
+  période) : tous ses paliers peuvent alors valoir, et le plus bas se compare (`MinimumDeLAnnexe::peut_valoir`). Sans
   compte (une carte sans salarié, un mois qui ne se lit pas), l'aide dit le plus bas de tous les paliers. La convention est celle du contrat, la même pour l'aide et
   l'avertissement (`engagement::minima::convention_du_contrat`). L'aide (route `convention-du-metier`) dit, par annexe, deux lignes :
   l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce à quoi il correspond,
@@ -2658,10 +2665,10 @@ datée, vérifiable**.
   contraint pas : sous le minimum, l'avertissement le dit, rien ne se refuse. **Un seul chemin** : pour un métier
   relevé, l'avertissement de minimum ne lit que ce relevé, le même minimum que l'aide
   (`engagement::minima::minimum_de_la_rubrique`), dans l'annexe de la compagnie ou, sans elle, le plus bas des
-  annexes qui le nomment ; une rubrique que la convention ne prévoit pas pour lui ne s'avertit pas (le SMIC reste). Dans
+  annexes qui le nomment ; une rubrique sans minimum pour lui n'a que les planchers dits plus haut. Dans
   la 3090, `metiers` est le seul chemin du minimum d'un artiste : un artiste que rien n'y relève n'est comparé à aucun
-  minimum de la convention ; seul le SMIC l'est, et à ses seules heures réellement faites
-  (`engagement::minima::sous_le_smic` saute une ligne dont les heures sont au forfait, un cachet) ; les techniciens et les administratifs lisent leurs grilles par niveau. Une
+  minimum fixé pour son métier ; ses cachets le sont au plancher des cachets de la convention, ses heures réellement
+  faites au SMIC (`engagement::minima::sous_le_smic` saute une ligne dont les heures sont au forfait, un cachet) ; les techniciens et les administratifs lisent leurs grilles par niveau. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
   `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,

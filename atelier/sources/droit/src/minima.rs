@@ -126,16 +126,62 @@ pub struct RubriqueDeLAnnexe {
 }
 
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
-/// il vaut (`de`, `jusqu_a` ; absents : sans borne ; ce qu'il compte : `CompteDuMois::pour`), et son montant
-/// (`Convention::montant_du`).
+/// il vaut (`palier` ; aucun : il vaut toujours), et son montant (`Convention::montant_du`). Il s'ecrit a plat
+/// (`MinimumEcrit`).
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "MinimumEcrit")]
 pub struct MinimumDeLAnnexe {
     pub quoi: String,
-    pub de: Option<Cachets>,
-    pub jusqu_a: Option<Cachets>,
+    pub palier: Option<PalierDuMinimum>,
     pub montant: MontantDuMinimum,
     pub source: crate::source::Fondement,
+}
+
+/// LE PALIER D'UN MINIMUM RELEVE : ses bornes (`de`, `jusqu_a`, comprises ; une absente : sans borne de ce cote), et ce
+/// qu'elles comptent (`comptent`), que le releve dit pour chaque minimum, tel que son texte le dit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PalierDuMinimum {
+    pub de: Option<Cachets>,
+    pub jusqu_a: Option<Cachets>,
+    pub comptent: CeQueComptentLesPaliers,
+}
+
+/// La forme ecrite d'un minimum releve : a plat, ses bornes (`de`, `jusqu_a`) et ce qu'elles comptent (`compte`)
+/// ensemble, ou rien de tout cela.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MinimumEcrit {
+    quoi: String,
+    compte: Option<CeQueComptentLesPaliers>,
+    de: Option<Cachets>,
+    jusqu_a: Option<Cachets>,
+    montant: MontantDuMinimum,
+    source: crate::source::Fondement,
+}
+
+impl TryFrom<MinimumEcrit> for MinimumDeLAnnexe {
+    type Error = &'static str;
+    fn try_from(e: MinimumEcrit) -> Result<Self, &'static str> {
+        let palier = match (e.compte, e.de.is_some() || e.jusqu_a.is_some()) {
+            (Some(comptent), true) => Some(PalierDuMinimum { de: e.de, jusqu_a: e.jusqu_a, comptent }),
+            (None, false) => None,
+            (None, true) => return Err("un minimum à palier (`de`, `jusqu_a`) dit ce que ses bornes comptent (`compte`)"),
+            (Some(_), false) => return Err("un minimum sans palier (`de`, `jusqu_a`) n'a rien à compter (`compte`)"),
+        };
+        Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, source: e.source })
+    }
+}
+
+socle::noms_fermes! {
+    /// CE QUE COMPTENT LES BORNES D'UN PALIER DE MINIMUM (`PalierDuMinimum::comptent`), tel que le texte du minimum le
+    /// dit : les representations du salarie dans le mois (« Nombre de représentations par mois »), que le logiciel
+    /// compte (`CompteDuMois`) ; ou ce qu'il ne compte pas (les journees de repetition d'un spectacle, les
+    /// representations sur trois mois ou prevues au contrat, une grille qui ne dit pas sur quelle periode) : chacun de
+    /// ces paliers peut alors valoir.
+    CeQueComptentLesPaliers, "Ce que comptent les paliers" {
+        RepresentationsDuMois = "representations_du_mois",
+        NonCompte = "non_compte",
+    }
 }
 
 /// LE MONTANT D'UN MINIMUM RELEVE POUR UN METIER : ecrit la, quand l'annexe le fixe a ce metier ; ou celui que l'annexe
@@ -150,7 +196,7 @@ pub enum MontantDuMinimum {
 }
 
 /// LE CACHET D'UNE GRILLE DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle de sa grille (`cachets`) ; le palier
-/// est celui de la grille qui finit ou finit le minimum (`Palier::jusqu_a` et `MinimumDeLAnnexe::jusqu_a`, egaux). La meme ligne de l'avenant paie deux metiers
+/// est celui de la grille qui finit ou finit le minimum (`Palier::jusqu_a` et `PalierDuMinimum::jusqu_a`, egaux). La meme ligne de l'avenant paie deux metiers
 /// (annexe 5, « Artistes interprètes du cirque et musiciens(nes) », KALIARTI000053721756). Un minimum qu'un texte fixe a
 /// une part de ce cachet la dit, en pourcent (`part` : « 2 cachets égaux chacun à 75 % du cachet de base », CCN 3090,
 /// annexe 6, art. 3.4.2, KALIARTI000028157911), que le passage du minimum cite ; ce dont la part depend (une autre
@@ -174,21 +220,22 @@ pub struct RepetitionReprise {
     pub abattement: Option<socle::grandeurs::Taux>,
 }
 
-/// CE QUE COMPTENT LES PALIERS D'UN MINIMUM RELEVE (`MinimumDeLAnnexe::de`, `jusqu_a`), pour un salarie dans le mois :
-/// ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet` (« Nombre de représentations
-/// par mois », CCN 3090, avenant du 21/07/2025 ; `engagement::minima::compte_du_salarie`).
+/// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
+/// (`CeQueComptentLesPaliers`) : ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet`
+/// (`engagement::minima::compte_du_salarie`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
 }
 
 impl CompteDuMois {
-    /// Ce que comptent les paliers d'un minimum de la rubrique `rubrique` dans le mois : les representations ; rien pour
-    /// un cachet de repetition, dont les paliers comptent les journees de repetition du spectacle entier (la repetition,
-    /// « la mise au point d'un spectacle », CCN 3090, annexe 1, art. 2.13, KALIARTI000028157555), que le mois ne voit
-    /// pas en entier : tous ses paliers peuvent valoir, et le plus bas se compare.
-    pub fn pour(&self, rubrique: &crate::catalogue::CodeDeRubrique) -> Option<Cachets> {
-        (*rubrique != crate::catalogue::CACHET_REPETITION).then_some(self.representations)
+    /// Ce que le salarie compte, dans le mois, de ce que comptent les paliers `comptent` : ses representations ; rien de
+    /// ce que le logiciel ne compte pas.
+    pub fn pour(&self, comptent: CeQueComptentLesPaliers) -> Option<Cachets> {
+        match comptent {
+            CeQueComptentLesPaliers::RepresentationsDuMois => Some(self.representations),
+            CeQueComptentLesPaliers::NonCompte => None,
+        }
     }
 }
 
@@ -226,8 +273,9 @@ impl Convention {
             MontantDuMinimum::Ecrit(montant) => return Ok(*montant),
             MontantDuMinimum::DeLaGrille(g) => {
                 let grille = self.annexes.as_ref().and_then(|a| a.get(&g.annexe)).and_then(|a| a.cachets.as_ref()).and_then(|c| c.get(&g.cachets));
-                let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == m.jusqu_a));
-                let montant = palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, m.jusqu_a)))?;
+                let jusqu_a = m.palier.and_then(|p| p.jusqu_a);
+                let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == jusqu_a));
+                let montant = palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, jusqu_a)))?;
                 return Ok(match g.part {
                     Some(part) => montant.fois_taux(part).au_centime_vers_zero(),
                     None => montant,
@@ -277,22 +325,33 @@ impl MetierDansLAnnexe {
 }
 
 impl MinimumDeLAnnexe {
-    /// Le minimum vaut-il pour `n` representations du salarie dans le mois (`CompteDuMois::pour`) ?
-    pub fn vaut_pour(&self, n: Cachets) -> bool {
-        self.de.is_none_or(|d| n >= d) && self.jusqu_a.is_none_or(|j| n <= j)
+    /// LE MINIMUM PEUT-IL VALOIR pour ce que le salarie compte dans le mois (`compte`) ? Sans palier, toujours ; son
+    /// palier, quand le salarie compte ce que ses bornes comptent (`CompteDuMois::pour`) ; sinon (sans compte : une carte
+    /// sans salarie, un mois qui ne se lit pas ; ou des bornes qui comptent ce que le logiciel ne compte pas), toujours.
+    pub fn peut_valoir(&self, compte: Option<&CompteDuMois>) -> bool {
+        let Some(p) = self.palier else { return true };
+        match compte.and_then(|x| x.pour(p.comptent)) {
+            Some(n) => p.de.is_none_or(|d| n >= d) && p.jusqu_a.is_none_or(|j| n <= j),
+            None => true,
+        }
     }
 }
 
 impl RubriqueDeLAnnexe {
-    /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte`, ce que comptent les
-    /// paliers de cette rubrique : `CompteDuMois::pour`) (toute inconnue tire vers le bas : la salle, la formation, la
-    /// duree de l'engagement ; sans compte, une carte sans salarie, un mois qui ne se lit pas ou des paliers que le mois
-    /// ne compte pas, tous les paliers), et son montant dans la convention `c` (`Convention::montant_du`), ou rien quand
-    /// aucun ne vaut.
+    /// Les minimums de l'annexe qui peuvent valoir pour ce que le salarie compte dans le mois
+    /// (`MinimumDeLAnnexe::peut_valoir`).
+    pub fn minima_qui_peuvent_valoir(&self, compte: Option<&CompteDuMois>) -> impl Iterator<Item = &MinimumDeLAnnexe> {
+        let compte = compte.copied();
+        self.minima.iter().filter(move |m| m.peut_valoir(compte.as_ref()))
+    }
+
+    /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte` ;
+    /// `minima_qui_peuvent_valoir`) (toute inconnue tire vers le bas : la salle, la formation, la duree de l'engagement,
+    /// ce que les paliers comptent sans que le logiciel le compte), et son montant dans la convention `c`
+    /// (`Convention::montant_du`), ou rien quand aucun ne vaut.
     pub fn minimum_pour(&self, compte: Option<&CompteDuMois>, c: &Convention) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire)>> {
-        let n = compte.and_then(|x| x.pour(&self.rubrique));
         let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire)> = None;
-        for m in self.minima.iter().filter(|m| n.is_none_or(|n| m.vaut_pour(n))) {
+        for m in self.minima_qui_peuvent_valoir(compte) {
             let montant = c.montant_du(m)?;
             if le_plus_bas.is_none_or(|(_, x)| montant < x) {
                 le_plus_bas = Some((m, montant));
@@ -429,9 +488,10 @@ pub struct Palier {
 forme_notee! {
     /// La repetition qu'une annexe de la 3090 fixe a ses artistes : le cachet de repetition, le taux horaire, le service
     /// isole, ecrits une fois, que les minimums releves pour ses metiers reprennent (`RepetitionReprise`). Seul un metier
-    /// releve s'y compare : un artiste que la table ne releve pas n'a ni l'aide ni l'avertissement d'une repetition, et
-    /// le SMIC ne se compare qu'aux heures reellement faites (`engagement::minima::sous_le_smic` saute un cachet, dont
-    /// les heures sont au forfait).
+    /// releve s'y compare : un metier que la table ne releve pas n'a ni l'aide ni le minimum d'une repetition ; un cachet
+    /// qu'elle ne lui fixe pas se compare au plancher des cachets de la convention
+    /// (`engagement::minima::plancher_des_cachets`), et le SMIC ne se compare qu'aux heures reellement faites
+    /// (`engagement::minima::sous_le_smic` saute un cachet, dont les heures sont au forfait).
     pub struct RepetitionDeLAnnexe {
         pub cachet: Option<MontantUnitaire>,
         pub heure: Option<MontantUnitaire>,

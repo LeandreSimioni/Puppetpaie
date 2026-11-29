@@ -56,9 +56,9 @@ fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -
 }
 
 /// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` (`droit::minima::CompteDuMois`) : ses representations, sur
-/// toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025). Les journees de
-/// repetition ne se comptent pas : les paliers d'un cachet de repetition comptent celles du spectacle entier
-/// (`CompteDuMois::pour`). L'aide d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
+/// toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025). Un palier dont
+/// les bornes comptent autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne
+/// et l'avertissement de minimum comptent l'un comme l'autre.
 pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> droit::minima::CompteDuMois {
     let cartes = || vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
     droit::minima::CompteDuMois { representations: representations(cartes().flat_map(|c| c.lignes())) }
@@ -871,11 +871,12 @@ fn ligne_de_l_unite(unite: Unite) -> Option<CodeDeRubrique> {
 // ------------------------------------------------------------------ les deux lectures
 
 /// Une lecture, pas un verdict : la phrase renvoie au texte qu'elle nomme pour qu'on verifie. Elle s'affiche : elle le
-/// nomme en mots ; l'adresse de la convention (`lien` de la table) va a part (`Avis::convention`). Une ligne payee sous
-/// le minimum est peut-etre une erreur : un avertissement, pas une information.
+/// nomme en mots ; l'adresse de la convention (`lien` de la table) va a part (`Avis::convention`). Ce qui vient de la
+/// convention se dit au niveau d'une information (`Avis::info`, en gris sur la carte : la route le rend dans
+/// `informations`) ; seul ce qui vient de la loi, sous le SMIC (`sous_le_smic`), est un avertissement.
 fn a_verifier(t: &Table, idcc: &Idcc, phrase: String) -> Avis {
     Avis {
-        info: false,
+        info: true,
         texte: format!("{} Nous avons pu passer à côté d'un cas qui change ce minimum : vérifiez-le sur le texte de la convention.", phrase),
         convention: t.convention(idcc).and_then(|c| c.lien.clone()),
     }
@@ -1001,8 +1002,69 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
     })
 }
 
+/// LE PLANCHER DES CACHETS DE LA CONVENTION, pour un cachet qu'elle ne fixe pas au metier de la ligne : le plus bas des
+/// minimums qu'elle fixe a une rubrique declaree en cachets (`droit::catalogue::Rubrique::declaree_en`), pour un
+/// metier qu'elle releve (`metiers` de la table), dans l'annexe de la compagnie, ou dans toutes quand elle ne la dit
+/// pas ; chacun de leurs paliers peut valoir (le plus bas). Son montant, le nom que l'annexe donne a ce metier, et
+/// l'annexe. Rien : la convention ne releve aucun cachet.
+fn plancher_des_cachets(cx: &Cx) -> R<Option<(MontantUnitaire, String, AnnexeConvention)>> {
+    let Some(c) = cx.t.convention(cx.idcc) else { return Ok(None) };
+    let mut en_cachets: std::collections::BTreeMap<CodeDeRubrique, bool> = std::collections::BTreeMap::new();
+    let mut le_plus_bas: Option<(MontantUnitaire, String, AnnexeConvention)> = None;
+    for a in c.metiers.iter().flatten().flat_map(|m| m.annexes_de(cx.annexe)) {
+        for r in &a.rubriques {
+            let declaree = match en_cachets.get(&r.rubrique) {
+                Some(d) => *d,
+                None => {
+                    let d = rubrique(&cx.ctx.racine, &r.rubrique, &cx.ctx.lue_au)?.declaree_en() == Some(droit::catalogue::DeclareeEn::Cachets);
+                    en_cachets.insert(r.rubrique.clone(), d);
+                    d
+                }
+            };
+            if !declaree {
+                continue;
+            }
+            let Some((_, montant)) = r.minimum_pour(None, c)? else { continue };
+            if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
+                le_plus_bas = Some((montant, a.nom.clone(), a.annexe));
+            }
+        }
+    }
+    Ok(le_plus_bas)
+}
+
+/// L'AVERTISSEMENT D'UN CACHET SOUS LE PLANCHER DES CACHETS DE LA CONVENTION (`plancher_des_cachets`), pour une ligne
+/// declaree en cachets (`droit::catalogue::Rubrique::declaree_en`) a laquelle la convention ne fixe aucun minimum : il
+/// dit d'ou vient le plancher, et demande, sans refuser, au niveau de ce qui vient de la convention (`a_verifier`).
+/// Rien pour une autre ligne, ou au-dessus du plancher.
+fn sous_le_plancher_des_cachets(cx: &Cx, qui: &str, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Option<Avis>> {
+    if rubrique(&cx.ctx.racine, &l.code, &cx.ctx.lue_au)?.declaree_en() != Some(droit::catalogue::DeclareeEn::Cachets) {
+        return Ok(None);
+    }
+    let saisi = saisie.and_then(|s| s.marques()).and_then(|m| m.taux_saisi);
+    let Some(paye) = saisi.or(l.paiement.taux().par_unite()) else { return Ok(None) };
+    let Some((montant, metier, annexe)) = plancher_des_cachets(cx)? else { return Ok(None) };
+    if paye >= montant {
+        return Ok(None);
+    }
+    Ok(Some(Avis {
+        info: true,
+        texte: format!(
+            "{}, {} : {} le cachet. Dans la convention, le cachet minimum est fixé à {} (pour le métier {}, annexe {}). Êtes-vous sûr de vouloir payer un cachet inférieur au cachet minimal de cette convention ?",
+            qui,
+            l.designation(),
+            euros(paye),
+            euros(montant),
+            metier,
+            annexe
+        ),
+        convention: cx.t.convention(cx.idcc).and_then(|c| c.lien.clone()),
+    }))
+}
+
 /// Les lignes de cette paie payees sous un minimum conventionnel : une phrase
-/// par ligne fautive, qui dit le paye, le minimum, et la grille lue.
+/// par ligne fautive, qui dit le paye, le minimum, et la grille lue. Un cachet que la convention ne fixe pas au metier
+/// se compare au plancher des cachets de la convention (`sous_le_plancher_des_cachets`).
 pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     let avis = avec_cx(ctx, paie, |cx| {
         let t = cx.t;
@@ -1011,7 +1073,10 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         let texte_source = cx.texte_de_la_grille()?;
         let mut avis = Vec::new();
         for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
-            let Some(p) = minimum_dans(cx, l, saisie)? else { continue };
+            let Some(p) = minimum_dans(cx, l, saisie)? else {
+                avis.extend(sous_le_plancher_des_cachets(cx, &qui, l, saisie)?);
+                continue;
+            };
             // Ce que la ligne paie de ce que le minimum compare : a l'heure, ou le prix de son unite (un cachet, un
             // service, une journee se paient a l'unite). Un repas ou une nuitee dont la part au-dela de la limite s'est
             // detachee (`crate::frais_au_dela`) paie le taux saisi, pas sa part sous la limite.

@@ -158,13 +158,10 @@ fn lire(idcc: &Idcc, source: &Fondement) -> R<LireDansLaConvention> {
     Ok(LireDansLaConvention { libelle: "lire dans la convention", adresse: crate::convention::adresse(idcc, article.as_ref(), Some(&passage)) })
 }
 
-/// CE QUI VAUT SANS MINIMUM DE LA CONVENTION pour la rubrique `code` : « le SMIC », pour une rubrique qui paie du
-/// travail (`droit::catalogue::NatureDeRubrique::paie_du_travail`) ; rien pour une autre (un frais, une indemnite, une
-/// prime), que rien ne borne.
-fn le_smic(ctx: &Contexte, code: &CodeDeRubrique) -> R<Option<&'static str>> {
-    let r = droit::catalogue::rubrique(&ctx.racine, code, &ctx.lue_au)?;
-    Ok(r.nature.paie_du_travail(r.unite).then_some("le SMIC"))
-}
+/// CE QUE DIT L'AIDE D'UNE RUBRIQUE A LAQUELLE LA CONVENTION NE FIXE PAS DE MINIMUM POUR LE METIER : cela, et rien
+/// d'autre. Sous un plancher, l'avertissement de la ligne sonne quand meme (`engagement::minima::sous_le_smic`, le
+/// plancher des cachets de la convention : `engagement::minima::avertissements`).
+const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
 
 /// L'aide de la rubrique `r` dans l'annexe `a`, pour ce que le salarie compte dans le mois (`compte` ; sans compte, le
 /// plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
@@ -177,29 +174,21 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
-    // Sans minimum de la convention, le SMIC, pour une rubrique qui paie du travail seule (`le_smic`).
-    let smic = le_smic(ctx, &r.rubrique)?;
-    // Ce que les paliers de la rubrique comptent dans le mois (`CompteDuMois::pour`) ; rien : tous peuvent valoir.
-    let (tete, dit) = match (&minimum, illisible, compte.and_then(|x| x.pour(&r.rubrique))) {
-        (Some((montant, quoi)), _, _) => (format!("{} · à partir de {}", titre, euros(*montant)), format!("{}, {}", r.nom, quoi)),
-        (None, Some(phrase), _) => (titre, format!("{} : {}", r.nom, phrase)),
+    let (tete, dit) = match (&minimum, illisible) {
+        (Some((montant, quoi)), _) => (format!("{} · à partir de {}", titre, euros(*montant)), format!("{}, {}", r.nom, quoi)),
+        (None, Some(phrase)) => (titre, format!("{} : {}", r.nom, phrase)),
         // Une rubrique sans minimum dont la convention ne fixe pas le tarif.
-        (None, None, _) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => match smic {
-            Some(s) => (format!("{} · {}", titre, s), format!("{} : la convention ne fixe pas de minimum, {} vaut", r.nom, s)),
-            None => (titre, format!("{} : la convention ne fixe pas de minimum", r.nom)),
-        },
-        (None, None, _) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
-        (None, None, n) => {
-            // Sans compte, tous les paliers valent : une rubrique qui a des minimums en a un.
+        (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => (titre, SANS_MINIMUM.to_string()),
+        (None, None) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
+        // Des minimums, dont aucun ne vaut pour les representations du salarie dans le mois : sans compte, chacun
+        // peut valoir, et le plus bas est la.
+        (None, None) => {
+            let n = compte.map(|x| x.representations);
             let dit = match n {
                 Some(n) => format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, representations_dites(n)),
                 None => format!("{} : l'annexe ne fixe pas de minimum", r.nom),
             };
-            let tete = match smic {
-                Some(s) => format!("{} · {}", titre, s),
-                None => titre,
-            };
-            (tete, dit)
+            (titre, dit)
         }
     };
     let mut detail = Vec::new();
@@ -265,15 +254,12 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
                 autres.push(aide);
             }
         }
-        // L'annexe de la compagnie ne prevoit pas cette rubrique pour ce metier : sans minimum de la convention, le SMIC
-        // pour une rubrique qui paie du travail (`le_smic`).
+        // L'annexe de la compagnie ne prevoit pas cette rubrique pour ce metier : la convention ne lui fixe pas de
+        // minimum.
         if let (Some(x), true) = (f.annexe, annexes.is_empty()) {
             annexes.push(AideDeLAnnexe {
-                tete: match le_smic(ctx, &code)? {
-                    Some(s) => format!("{} · {}", titre_de(x)?, s),
-                    None => titre_de(x)?,
-                },
-                dit: "l'annexe de la compagnie ne la prévoit pas pour ce métier".to_string(),
+                tete: titre_de(x)?,
+                dit: SANS_MINIMUM.to_string(),
                 voir_plus: None,
                 detail: Vec::new(),
             });
