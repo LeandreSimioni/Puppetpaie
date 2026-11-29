@@ -445,10 +445,6 @@
    "famille": "Costume, coiffure, maquillage",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "employe_qualifie_1"
-   },
    "classification_1285": {
     "groupe": 8,
     "emploi_xi3": "ouvrier professionnel, bottier"
@@ -473,10 +469,6 @@
    "famille": "Costume, coiffure, maquillage",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "employe_qualifie_1"
-   },
    "classification_1285": {
     "groupe": 8,
     "emploi_xi3": "ouvrier professionnel, chapelier"
@@ -627,7 +619,7 @@
    "statut_conventionnel": "07",
    "classification_3090": {
     "grille": "technique",
-    "niveau": "employe_qualifie_2"
+    "niveau": "employe"
    },
    "classification_1285": {
     "groupe": 8,
@@ -931,10 +923,6 @@
    "famille": "Costume, coiffure, maquillage",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "employe_qualifie_1"
-   },
    "classification_1285": {
     "groupe": 8,
     "emploi_xi3": "ouvrier professionnel (habillement)"
@@ -1219,7 +1207,7 @@
    "statut_conventionnel": "07",
    "classification_3090": {
     "grille": "technique",
-    "niveau": "employe_qualifie_1"
+    "niveau": "employe_qualifie_2"
    },
    "classification_1285": {
     "groupe": 6,
@@ -1812,12 +1800,8 @@
    "famille": "Mise en scène et création",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "agent_de_maitrise"
-   },
    "minima": {},
-   "note": "Annexe 8 (liste 6/7) mais PCS 354c : l'Insee range le conseil dramaturgique avec les artistes dramatiques. Pas de niveau explicite dans la grille 3090 ; agent de maitrise par defaut, a verifier au contrat. Cadre dans la 1285 : groupe B de la filiere artistique, « Seuls les 2 premiers groupes de la filiere artiste relevent de la categorie \" cadre \" » (CCN 1285, art. XI.2.1 et XI.2.2, KALIARTI000026922481).",
+   "note": "Annexe 8 (liste 6/7) mais PCS 354c : l'Insee range le conseil dramaturgique avec les artistes dramatiques. Aucune grille de la 3090 ne le nomme (ni technique, ni administrative, ni artistes ; seule la liste des CDD d'usage, art. 7.3, KALIARTI000043691432) : pas de niveau 3090. Cadre dans la 1285 : groupe B de la filiere artistique, « Seuls les 2 premiers groupes de la filiere artiste relevent de la categorie \" cadre \" » (CCN 1285, art. XI.2.1 et XI.2.2, KALIARTI000026922481).",
    "cadre_selon_la_convention": {
     "1285": true
    },
@@ -2255,10 +2239,6 @@
    "famille": "Régie et plateau",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "employe_qualifie_1"
-   },
    "classification_1285": {
     "groupe": 8,
     "emploi_xi3": "ouvrier professionnel, armurier"
@@ -2738,7 +2718,7 @@
    "statut_conventionnel": "04",
    "classification_3090": {
     "grille": "technique",
-    "niveau": "cadre_groupe_2"
+    "niveau": "cadre_groupe_3"
    },
    "classification_1285": {
     "groupe": 4,
@@ -2918,10 +2898,6 @@
    "famille": "Régie et plateau",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "employe_qualifie_1"
-   },
    "classification_1285": {
     "groupe": 7,
     "emploi_xi3": "technicien de securite (cirques)"
@@ -3250,10 +3226,6 @@
    "famille": "Son",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_3090": {
-    "grille": "technique",
-    "niveau": "employe_qualifie_1"
-   },
    "classification_1285": {
     "groupe": 7,
     "emploi_xi3": "technicien son (autres techniciens)"
@@ -5060,6 +5032,10 @@
    "famille": "Décor et construction",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "classification_2642": {
     "fonction": "Constructeur de décor"
    },
@@ -7131,6 +7107,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "administratif",
+    "niveau": "employe_qualifie_1"
+   },
    "minima": {},
    "emploi": "COLLABORATEUR ARTISTIQ DIRECTEUR MUSICAL",
    "annexe": 8,
@@ -7148,6 +7128,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "cadre_groupe_2"
+   },
    "minima": {},
    "emploi": "CONCEPTEUR DES ECLAIRAGES",
    "annexe": 8,
@@ -7165,6 +7149,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "agent_de_maitrise"
+   },
    "minima": {},
    "emploi": "ENSEMBLIER",
    "annexe": 8,
@@ -7186,6 +7174,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe"
+   },
    "minima": {},
    "emploi": "REPASSEUSE",
    "annexe": 8,
@@ -7203,6 +7195,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe"
+   },
    "minima": {},
    "emploi": "RETOUCHEUSE",
    "annexe": 8,
@@ -7220,6 +7216,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "agent_de_maitrise"
+   },
    "minima": {},
    "emploi": "OPERATEUR (DU) SON",
    "annexe": 8,
@@ -7244,6 +7244,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "agent_de_maitrise"
+   },
    "minima": {},
    "emploi": "REALISATEUR PERRUQUES",
    "annexe": 8,
@@ -7278,6 +7282,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "minima": {},
    "emploi": "SCULPTEUR",
    "annexe": 8,
@@ -7299,6 +7307,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "minima": {},
    "emploi": "SERRURIER",
    "annexe": 8,
@@ -7320,6 +7332,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "minima": {},
    "emploi": "TAPISSIER",
    "annexe": 8,
@@ -7344,6 +7360,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "minima": {},
    "emploi": "MENUISIER",
    "annexe": 8,
@@ -7369,6 +7389,10 @@
    "famille": "Techniques du spectacle",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "agent_de_maitrise"
+   },
    "minima": {},
    "emploi": "REGISSEUR DE CHOEUR",
    "annexe": 8,
