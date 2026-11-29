@@ -1394,9 +1394,14 @@ pub fn ce_que_fixe_la_convention(
     mois: socle::mois::Mois,
     contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>,
 ) -> R<Option<CeQueFixeAuMetier>> {
-    let du_code = code.metier(&ctx.racine)?;
+    // Un metier que la compagnie a cree n'est pas au catalogue : aucun releve ne nomme son code, et il n'a pas de niveau
+    // (`releve_du_metier`) ; rien, sans le lire (retire de ses metiers, il ne se lit plus, et une lecture ne refuse pas).
+    if code.numero_cree().is_some() {
+        return Ok(None);
+    }
+    let metier = code.metier(&ctx.racine)?;
     let lue = match contrat {
-        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(&du_code))?,
+        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(&metier))?,
         None => {
             let ent = ctx.entreprise_au(&mois.premier_jour());
             ent.idcc.dite().cloned().map(|idcc| (ent, idcc))
@@ -1404,12 +1409,7 @@ pub fn ce_que_fixe_la_convention(
     };
     let Some((ent, idcc)) = lue else { return Ok(None) };
     let tab = table()?;
-    // Un metier que la compagnie a cree n'est pas au catalogue : il n'a pas de niveau.
-    let metier = match code.numero_cree() {
-        Some(_) => None,
-        None => Some(du_code),
-    };
-    let niveau = metier.as_ref().and_then(|m| m.niveau_de_l_aide(niveau));
+    let niveau = metier.niveau_de_l_aide(niveau);
     let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau)) else { return Ok(None) };
     Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
 }
