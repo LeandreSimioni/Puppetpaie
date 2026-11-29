@@ -2606,7 +2606,8 @@ datée, vérifiable**.
   annexes 8 et 10 (elles disent qui relève de l'assurance chômage des intermittents, `caisse_conges::hors_de_l_annexe8`),
   et rien ne se refuse de plus.
 - `logiciel/donnees/minima-conventionnels.json` — les grilles de la **3090** (annexes
-  1, 2, 4, 5 et clauses communes) et de la **1285** (cachet, répétition,
+  1, 2, 4, 5, 6 et clauses communes ; une annexe sans grille de techniciens, comme l'annexe 6 du bal, les renvoie aux
+  clauses communes, art. 1er) et de la **1285** (cachet, répétition,
   cirque, musiciens, lyrique, chœur ; les accords suivants sous `accords`, chacun avec sa grille entière et la date où il lie la compagnie, `droit::minima::lie_depuis`).
   `engagement::minima::avertissements` compare chaque ligne à son plancher et
   rend une phrase : un salaire sous son minimum ne se refuse pas. **Toute inconnue tire vers le bas** :

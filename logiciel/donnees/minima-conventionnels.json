@@ -58,7 +58,7 @@
    },
    {
     "metiers": ["MUS010", "ART170"],
-    "note": "Les six annexes nomment le musicien : l'annexe 1 (« Musicien(ne) », titre II « artistes musiciens »), l'annexe 2 et l'annexe 4 (« Artistes musiciens(nes) »), l'annexe 3 (« Musicien(ne) », cabaret), l'annexe 5 (« Artistes interprètes du cirque et musiciens(nes) ») et l'annexe 6 (« musicien(ne)s », bals). Les montants sont ceux de l'avenant de salaires du 21/07/2025, qui a un article par annexe (KALIARTI000053721752 à …757), sauf la répétition musicale de création de l'annexe 3, que l'avenant ne nomme pas : son montant est celui de l'annexe (art. 4.3.2). Les répétitions d'un musicien de l'annexe 1 se paient sur la base de l'annexe 2 (annexe 1, art. 2.13) : le « Service de répétition » de sa grille vaut « Sauf dispositions particulières prévues pour les artistes musiciens ». Un montant que l'annexe fixe à la répétition de tous ses artistes se reprend de `annexes.<a>.repetition` (`{\"annexe\", \"repetition\"}`), sa seule place. L'« Artiste soliste » de l'annexe 2 (création-production), que l'annexe ne définit pas, a ses minimums dans l'aide, repris des grilles `chanteur.petites_salles` et `chanteur.autres_salles`. Le supplément de prolongation d'un service (annexe 1, art. 2.14) n'a pas de rubrique, aucun texte déposé ne disant comment il se déclare : l'aide le dit, avec un exemple. Le repas et la nuitée n'ont pas de montant ici : ce sont les tarifs de la convention que le barème porte (`tarifs_conventionnels`), lus par `engagement::tarif_conventionnel`.",
+    "note": "Les six annexes nomment le musicien : l'annexe 1 (« Musicien(ne) », titre II « artistes musiciens »), l'annexe 2 et l'annexe 4 (« Artistes musiciens(nes) »), l'annexe 3 (« Musicien(ne) », cabaret), l'annexe 5 (« Artistes interprètes du cirque et musiciens(nes) ») et l'annexe 6 (« musicien(ne)s », bals : le cachet de base et le cachet de répétition communs à ses artistes, repris de `annexes.6`). Les montants sont ceux de l'avenant de salaires du 21/07/2025, qui a un article par annexe (KALIARTI000053721752 à …757), sauf la répétition musicale de création de l'annexe 3, que l'avenant ne nomme pas : son montant est celui de l'annexe (art. 4.3.2). Les répétitions d'un musicien de l'annexe 1 se paient sur la base de l'annexe 2 (annexe 1, art. 2.13) : le « Service de répétition » de sa grille vaut « Sauf dispositions particulières prévues pour les artistes musiciens ». Un montant que l'annexe fixe à la répétition de tous ses artistes se reprend de `annexes.<a>.repetition` (`{\"annexe\", \"repetition\"}`), sa seule place. L'« Artiste soliste » de l'annexe 2 (création-production), que l'annexe ne définit pas, a ses minimums dans l'aide, repris des grilles `chanteur.petites_salles` et `chanteur.autres_salles`. Le supplément de prolongation d'un service (annexe 1, art. 2.14) n'a pas de rubrique, aucun texte déposé ne disant comment il se déclare : l'aide le dit, avec un exemple. Le repas et la nuitée n'ont pas de montant ici : ce sont les tarifs de la convention que le barème porte (`tarifs_conventionnels`), lus par `engagement::tarif_conventionnel`.",
     "annexes": [
      {"annexe": "1", "nom": "Musicien(ne)", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet",
@@ -288,18 +288,23 @@
       {"rubrique": "cachet", "nom": "Cachet de base",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 4 h indivisible", "montant": 160.96, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
        ],
        "regles": [
-        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}}
+        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
+        {"dit": "Une matinée et la soirée dansante sur la même scène se paient pour 5 heures, au prorata du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Le couple matinée-soirée est rémunéré pour 5 heures sur la base du cachet de base"}},
+        {"dit": "Une autre prestation le même jour (messe en musique, apéritif-concert, aubade) : la journée se paie 2 cachets, chacun de 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"}},
+        {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}},
+        {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus, versé à la première représentation qui suit la création.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet minimum de répétitions",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "pour un service de 3 h", "montant": 107.30, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+        {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
        ],
        "regles": [
-        {"dit": "Toute heure au-delà du service de 3 h se paie au prorata.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157913", "citation": "Toute heure au-delà du service de 3 heures est rémunérée pro rata temporis."}}
+        {"dit": "Toute heure au-delà du service de 3 h se paie au prorata.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157913", "citation": "Toute heure au-delà du service de 3 heures est rémunérée pro rata temporis."}},
+        {"dit": "Des répétitions que l'employeur n'organise pas ouvrent un droit à un cachet de répétition toutes les 10 soirées dansantes ou bals, que le fonds mutualisé paie par Audiens, avec un forfait réglé au GUSO.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157915", "citation": "Ce droit se traduit par le paiement d'un cachet minimal de répétition, dû au salarié toutes les 10 soirées dansantes ou bals. Ce droit est opposable dès lors que les répétitions ne sont pas directement organisées par l'employeur des artistes-interprètes. […] Audiens établit les bulletins de salaire et effectue les paiements au nom des divers employeurs-organisateurs des prestations donnant droit aux cachets de répétition."}}
        ]}
      ]}
     ]
@@ -462,7 +467,7 @@
    },
    {
     "metiers": ["ART040", "DAN010"],
-    "note": "L'artiste chorégraphique est le danseur : « Artiste chorégraphique (danseur/danseuse) » (grille de fonctions, art. 6.3, KALIARTI000028157356). Toutes les lignes qui nomment un danseur ou un artiste chorégraphique, soliste ou non : le rôle ne se lit pas, le plus bas vaut. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "note": "L'artiste chorégraphique est le danseur : « Artiste chorégraphique (danseur/danseuse) » (grille de fonctions, art. 6.3, KALIARTI000028157356). Toutes les lignes qui nomment un danseur ou un artiste chorégraphique, soliste ou non : le rôle ne se lit pas, le plus bas vaut. À l'annexe 6, le « danseur(se) » du bal (art. 1er, KALIARTI000028157902) prend le cachet de base et le cachet de répétition communs, repris de `annexes.6`. Les montants sont ceux de l'avenant du 21/07/2025.",
     "annexes": [
      {"annexe": "1", "nom": "Artiste chorégraphique", "rubriques": [
       {"rubrique": "cachet", "nom": "Rémunération au cachet",
@@ -679,6 +684,30 @@
        "regles": [
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
+     ]},
+     {"annexe": "6", "nom": "Danseur(se)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet de base",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+       ],
+       "regles": [
+        {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le danseur en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
+        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
+        {"dit": "Une matinée et la soirée dansante sur la même scène se paient pour 5 heures, au prorata du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Le couple matinée-soirée est rémunéré pour 5 heures sur la base du cachet de base"}},
+        {"dit": "Une autre prestation le même jour (messe en musique, apéritif-concert, aubade) : la journée se paie 2 cachets, chacun de 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"}},
+        {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}},
+        {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus, versé à la première représentation qui suit la création.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet minimum de répétitions",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ],
+       "regles": [
+        {"dit": "Toute heure au-delà du service de 3 h se paie au prorata.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157913", "citation": "Toute heure au-delà du service de 3 heures est rémunérée pro rata temporis."}},
+        {"dit": "Des répétitions que l'employeur n'organise pas ouvrent un droit à un cachet de répétition toutes les 10 soirées dansantes ou bals, que le fonds mutualisé paie par Audiens, avec un forfait réglé au GUSO.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157915", "citation": "Ce droit se traduit par le paiement d'un cachet minimal de répétition, dû au salarié toutes les 10 soirées dansantes ou bals. Ce droit est opposable dès lors que les répétitions ne sont pas directement organisées par l'employeur des artistes-interprètes. […] Audiens établit les bulletins de salaire et effectue les paiements au nom des divers employeurs-organisateurs des prestations donnant droit aux cachets de répétition."}}
        ]}
      ]}
     ]
@@ -981,7 +1010,7 @@
    },
    {
     "metiers": ["CHO020"],
-    "note": "Le choriste, sous ce nom (« Choriste », « Choristes de plateau ») : les artistes des chœurs et les chœurs d'orchestre sont une autre fonction de la grille (« Artiste des chœurs », « Choriste », art. 6.3, KALIARTI000028157356), que le catalogue n'a pas. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "note": "Le choriste, sous ce nom (« Choriste », « Choristes de plateau ») : les artistes des chœurs et les chœurs d'orchestre sont une autre fonction de la grille (« Artiste des chœurs », « Choriste », art. 6.3, KALIARTI000028157356), que le catalogue n'a pas. À l'annexe 6, le « choriste » du bal (art. 1er, KALIARTI000028157902) prend le cachet de base et le cachet de répétition communs, repris de `annexes.6`. Les montants sont ceux de l'avenant du 21/07/2025.",
     "annexes": [
      {"annexe": "1", "nom": "Choristes de plateau", "rubriques": [
       {"rubrique": "cachet", "nom": "Rémunération au cachet",
@@ -1124,12 +1153,36 @@
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
        ]}
+     ]},
+     {"annexe": "6", "nom": "Choriste", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet de base",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+       ],
+       "regles": [
+        {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le choriste en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
+        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
+        {"dit": "Une matinée et la soirée dansante sur la même scène se paient pour 5 heures, au prorata du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Le couple matinée-soirée est rémunéré pour 5 heures sur la base du cachet de base"}},
+        {"dit": "Une autre prestation le même jour (messe en musique, apéritif-concert, aubade) : la journée se paie 2 cachets, chacun de 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"}},
+        {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}},
+        {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus, versé à la première représentation qui suit la création.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet minimum de répétitions",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ],
+       "regles": [
+        {"dit": "Toute heure au-delà du service de 3 h se paie au prorata.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157913", "citation": "Toute heure au-delà du service de 3 heures est rémunérée pro rata temporis."}},
+        {"dit": "Des répétitions que l'employeur n'organise pas ouvrent un droit à un cachet de répétition toutes les 10 soirées dansantes ou bals, que le fonds mutualisé paie par Audiens, avec un forfait réglé au GUSO.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157915", "citation": "Ce droit se traduit par le paiement d'un cachet minimal de répétition, dû au salarié toutes les 10 soirées dansantes ou bals. Ce droit est opposable dès lors que les répétitions ne sont pas directement organisées par l'employeur des artistes-interprètes. […] Audiens établit les bulletins de salaire et effectue les paiements au nom des divers employeurs-organisateurs des prestations donnant droit aux cachets de répétition."}}
+       ]}
      ]}
     ]
    },
    {
     "metiers": ["CHA020"],
-    "note": "Le chanteur, partout où une ligne le nomme (« chanteur(euse) soliste », « Chanteur(euse) », « 2d emploi/chanteur »). L'« Artiste soliste » des salles de l'annexe 2, en création, ne dit pas qu'il chante, et l'annexe ne le définit pas : ses minimums sont dans l'aide, repris des grilles `chanteur.petites_salles` et `chanteur.autres_salles`, et l'avertissement compare au plus bas de tous. Les montants sont ceux de l'avenant du 21/07/2025.",
+    "note": "Le chanteur, partout où une ligne le nomme (« chanteur(euse) soliste », « Chanteur(euse) », « 2d emploi/chanteur »). L'« Artiste soliste » des salles de l'annexe 2, en création, ne dit pas qu'il chante, et l'annexe ne le définit pas : ses minimums sont dans l'aide, repris des grilles `chanteur.petites_salles` et `chanteur.autres_salles`, et l'avertissement compare au plus bas de tous. À l'annexe 6, le « chanteur(se) » du bal (art. 1er, KALIARTI000028157902) prend le cachet de base et le cachet de répétition communs, repris de `annexes.6`. Les montants sont ceux de l'avenant du 21/07/2025.",
     "annexes": [
      {"annexe": "1", "nom": "1er(1re) chanteur(euse) soliste ; Artiste lyrique 2d emploi/chanteur", "rubriques": [
       {"rubrique": "cachet", "nom": "Rémunération au cachet",
@@ -1306,6 +1359,30 @@
        "regles": [
         {"dit": "Le défraiement d'un jour en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."}},
         {"dit": "Ces défraiements valent pour les artistes, techniciens et administratifs en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}}
+       ]}
+     ]},
+     {"annexe": "6", "nom": "Chanteur(se)", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet de base",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+       ],
+       "regles": [
+        {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le chanteur en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
+        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
+        {"dit": "Une matinée et la soirée dansante sur la même scène se paient pour 5 heures, au prorata du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Le couple matinée-soirée est rémunéré pour 5 heures sur la base du cachet de base"}},
+        {"dit": "Une autre prestation le même jour (messe en musique, apéritif-concert, aubade) : la journée se paie 2 cachets, chacun de 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"}},
+        {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}},
+        {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus, versé à la première représentation qui suit la création.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet minimum de répétitions",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ],
+       "regles": [
+        {"dit": "Toute heure au-delà du service de 3 h se paie au prorata.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157913", "citation": "Toute heure au-delà du service de 3 heures est rémunérée pro rata temporis."}},
+        {"dit": "Des répétitions que l'employeur n'organise pas ouvrent un droit à un cachet de répétition toutes les 10 soirées dansantes ou bals, que le fonds mutualisé paie par Audiens, avec un forfait réglé au GUSO.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157915", "citation": "Ce droit se traduit par le paiement d'un cachet minimal de répétition, dû au salarié toutes les 10 soirées dansantes ou bals. Ce droit est opposable dès lors que les répétitions ne sont pas directement organisées par l'employeur des artistes-interprètes. […] Audiens établit les bulletins de salaire et effectue les paiements au nom des divers employeurs-organisateurs des prestations donnant droit aux cachets de répétition."}}
        ]}
      ]}
     ]
@@ -1702,7 +1779,7 @@
    },
    {
     "metiers": ["CHE190"],
-    "note": "Seule l'annexe 1 nomme le chef d'orchestre dans une grille de salaires (« Chef d'orchestre », KALIARTI000053721752). Les montants sont ceux de l'avenant du 21/07/2025 : les cachets repris de la grille de l'annexe (`annexes.1.cachets.chef_orchestre`), le service de répétition écrit ici, sa seule place. Ce service est rangé sous le tableau « Artistes musiciens(ennes) et orchestre » de l'avenant, « sauf dispositions particulières prévues pour les artistes musiciens » : celles de l'art. 2.13 (titre II), qui ne nomment que l'artiste musicien ; l'art. 2.7 nomme le chef d'orchestre à part.",
+    "note": "L'annexe 1 nomme le chef d'orchestre dans sa grille de salaires (« Chef d'orchestre », KALIARTI000053721752) ; l'annexe 6 parmi les artistes du bal (art. 1er, KALIARTI000028157902), au cachet de base et au cachet de répétition communs à tous, repris de `annexes.6`, leur seule place : sa majoration de 100 % n'y est qu'une indication (art. 3.1). Les montants sont ceux de l'avenant du 21/07/2025 : les cachets repris de la grille de l'annexe (`annexes.1.cachets.chef_orchestre`), le service de répétition écrit ici, sa seule place. Ce service est rangé sous le tableau « Artistes musiciens(ennes) et orchestre » de l'avenant, « sauf dispositions particulières prévues pour les artistes musiciens » : celles de l'art. 2.13 (titre II), qui ne nomment que l'artiste musicien ; l'art. 2.7 nomme le chef d'orchestre à part.",
     "annexes": [
      {"annexe": "1", "nom": "Chef d'orchestre", "rubriques": [
       {"rubrique": "cachet", "nom": "Rémunération au cachet",
@@ -1723,6 +1800,31 @@
        ],
        "regles": [
         {"dit": "Le service de répétition de la grille des artistes musiciens et de l'orchestre vaut sauf pour les artistes musiciens, que l'annexe 1 paie sur la base de l'annexe 2 (art. 2.13), qui ne nomme pas le chef d'orchestre.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Service de répétition [1] 47,52 [1] Sauf dispositions particulières prévues pour les artistes musiciens précisées dans l'annexe 1."}}
+       ]}
+     ]},
+     {"annexe": "6", "nom": "Chef d'orchestre", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet de base",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 4 h indivisible", "montant": {"annexe": "6", "cachets": "musique_et_danse"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Artistes interprètes de la musique Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}}
+       ],
+       "regles": [
+        {"dit": "Le cachet de base vaut pour tous les artistes interprètes de la musique et de la danse du bal : le chef d'orchestre en est.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Ce sont les chefs d'orchestre, musicien(ne)s, chanteur(se)s, danseur(se)s, choristes."}},
+        {"dit": "Le cachet du chef d'orchestre majoré de 100 % est une indication, que le mandat précise : son minimum reste le cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157908", "citation": "Le cachet du chef d'orchestre est, dans la plupart des conventions collectives, majoré de 100 % – c'est une indication importante -, ce cachet devant être précisé en tant que de besoin dans le mandat."}},
+        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 % (annexe 6, art. 3.3 ; l'avenant n'en dit rien).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
+        {"dit": "Une matinée et la soirée dansante sur la même scène se paient pour 5 heures, au prorata du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Le couple matinée-soirée est rémunéré pour 5 heures sur la base du cachet de base"}},
+        {"dit": "Une autre prestation le même jour (messe en musique, apéritif-concert, aubade) : la journée se paie 2 cachets, chacun de 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"}},
+        {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}},
+        {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus, versé à la première représentation qui suit la création.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
+       ]},
+      {"rubrique": "cachet_repetition", "nom": "Cachet minimum de répétitions",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ],
+       "regles": [
+        {"dit": "Toute heure au-delà du service de 3 h se paie au prorata.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157913", "citation": "Toute heure au-delà du service de 3 heures est rémunérée pro rata temporis."}},
+        {"dit": "Des répétitions que l'employeur n'organise pas ouvrent un droit à un cachet de répétition toutes les 10 soirées dansantes ou bals, que le fonds mutualisé paie par Audiens, avec un forfait réglé au GUSO.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157915", "citation": "Ce droit se traduit par le paiement d'un cachet minimal de répétition, dû au salarié toutes les 10 soirées dansantes ou bals. Ce droit est opposable dès lors que les répétitions ne sont pas directement organisées par l'employeur des artistes-interprètes. […] Audiens établit les bulletins de salaire et effectue les paiements au nom des divers employeurs-organisateurs des prestations donnant droit aux cachets de répétition."}}
        ]}
      ]}
     ]
@@ -2357,6 +2459,26 @@
      "employe_qualifie_1": 12.57,
      "employe_qualifie_2": 12.01,
      "employe": 11.88
+    }
+   },
+   "6": {
+    "libelle": "Producteurs, diffuseurs, organisateurs occasionnels (y compris les particuliers) de spectacles de bals avec ou sans orchestre",
+    "note": "Le cachet de base et le cachet de répétition valent pour tous les artistes interprètes de la musique et de la danse (chef d'orchestre, musicien, chanteur, choriste, danseur) : leur seule place, que leurs relevés reprennent. L'annexe n'a pas de grille de techniciens : ils « relèvent des dispositions de la présente convention qui leur sont applicables » (art. 1er, KALIARTI000028157902), les clauses communes.",
+    "cachets": {
+     "musique_et_danse": {
+      "libelle": "Artistes interprètes de la musique et de la danse, cachet de base pour un service de 4 h indivisible",
+      "paliers": [
+       {
+        "jusqu_a": null,
+        "montant": 160.96
+       }
+      ],
+      "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet de base (pour un service de 4 h 00 indivisible) est de 160,96 €."}
+     }
+    },
+    "repetition": {
+     "cachet": 107.3,
+     "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}
     }
    }
   },

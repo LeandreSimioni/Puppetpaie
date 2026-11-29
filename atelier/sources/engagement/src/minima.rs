@@ -208,11 +208,6 @@ impl<'a> Cx<'a> {
         self.t.convention(&IDCC_3090).ok_or_else(|| manque("3090"))
     }
 
-    /// L'annexe `a` de la 3090, que la table doit porter.
-    fn annexe_3090(&self, a: &AnnexeConvention) -> R<&'a droit::minima::Annexe> {
-        self.c3090()?.annexes.as_ref().and_then(|m| m.get(a)).ok_or_else(|| manque(&format!("3090.annexes.{}", a)))
-    }
-
     /// LE MINIMUM QUE LA CONVENTION RELEVE POUR LA LIGNE `l` d'un metier qu'elle releve (`releve`), le meme que l'aide de
     /// la ligne dit (`droit::minima::RubriqueDeLAnnexe::minimum_pour`) : dans l'annexe de la compagnie, ou le plus bas des
     /// annexes qui nomment le metier quand elle ne dit pas la sienne, pour les representations du salarie dans le mois.
@@ -790,8 +785,12 @@ impl<'a> Cx<'a> {
         }
         let communes = &communes_cl.techniciens;
         let (mut grille, mut ou) = (communes, "clauses communes".to_string());
-        if let Some(a) = self.annexe.filter(|a| t3090.annexes.as_ref().is_some_and(|m| m.contains_key(a))) {
-            grille = self.annexe_3090(&a)?.techniciens.as_ref().ok_or_else(|| manque(&format!("3090.annexes.{}.techniciens", a)))?;
+        // Une annexe sans grille de techniciens les renvoie a la convention : ceux du bal « relèvent des dispositions de
+        // la présente convention qui leur sont applicables » (annexe 6, art. 1er, KALIARTI000028157902), les clauses
+        // communes.
+        let propre = self.annexe.and_then(|a| t3090.annexes.as_ref().and_then(|m| m.get(&a)).and_then(|x| x.techniciens.as_ref()).map(|g| (a, g)));
+        if let Some((a, propre)) = propre {
+            grille = propre;
             ou = format!("annexe {}", a);
             // Un salaire mensuel : le plus bas de la grille des clauses communes et de celle de l'annexe.
             if mensuel {
