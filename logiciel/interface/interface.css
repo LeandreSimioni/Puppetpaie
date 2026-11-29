@@ -401,6 +401,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
 .ligne-paie .colonne-libelle { display: none; }
 .ligne-paie .mot { flex: none; font-size: 12px; }
+.ligne-paie .taux-rendu { flex: none; color: var(--texte); }
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: 18px; justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }

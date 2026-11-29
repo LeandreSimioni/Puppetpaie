@@ -605,21 +605,29 @@ function clesDeLaLigne(r, communs) {
  *  (`place`) ne font pas de colonne : elles se posent sous leur ligne ; une clé que la route rend ailleurs (`rendue` : le
  *  lieu, dans le détail inscrit au contrat de ses jours) n'en fait pas non plus. Le montant que la route rend d'une ligne
  *  (`rendues`, `montant`) se montre sous la colonne `montant`, qu'une ligne au montant saisit ; il se clique quand la
- *  route le dit (`se_vise`). */
+ *  route le dit (`se_vise`). Des clés de même rang partagent une colonne ; l'en-tête écrit le titre que la route donne
+ *  (`titre` : le pourcentage n'en donne pas). */
 function colonnesDesLignes(lignes, communs, rendues) {
   const colonnes = [];
-  const jours = { cle: null, cles: [], forme: "jours", libelle: "", colonne: 0 };
+  const jours = { cle: null, cles: [], forme: "jours", libelle: "", titre: null, colonne: 0 };
   (lignes.length ? lignes : [{}]).forEach((l) => clesDeLaLigne(rubriqueDe(l.rubrique), communs).forEach((c) => {
     if (c.forme === "liste" || c.place === "avance" || c.place === "rendue") return;
     if (c.forme === "jours") {
-      if (!jours.cle) { jours.cle = c.cle; jours.libelle = c.libelle; jours.colonne = c.colonne; colonnes.push(jours); }
+      if (!jours.cle) { jours.cle = c.cle; jours.libelle = c.libelle; jours.titre = c.titre; jours.colonne = c.colonne; colonnes.push(jours); }
       if (!jours.cles.includes(c.cle)) jours.cles.push(c.cle);
       return;
     }
-    if (!colonnes.some((x) => x.cle === c.cle)) colonnes.push({ cle: c.cle, cles: [c.cle], forme: c.forme, libelle: c.libelle, colonne: c.colonne });
+    // Les clés qui ont le même rang partagent une colonne (le taux et le pourcentage), sous le titre que l'une donne.
+    const meme = colonnes.find((x) => x !== jours && x.colonne === c.colonne);
+    if (meme) {
+      if (!meme.cles.includes(c.cle)) meme.cles.push(c.cle);
+      if (!meme.titre && c.titre) meme.titre = c.titre;
+      return;
+    }
+    colonnes.push({ cle: c.cle, cles: [c.cle], forme: c.forme, libelle: c.libelle, titre: c.titre, colonne: c.colonne });
   }));
   if (rendues.some((x) => x.montant != null) && !colonnes.some((x) => x.cle === "montant")) {
-    colonnes.push({ cle: "montant", cles: [], forme: "montant", libelle: ETAT.aides.ligne_montant, colonne: Infinity });
+    colonnes.push({ cle: "montant", cles: [], forme: "montant", libelle: ETAT.aides.ligne_montant, titre: ETAT.aides.ligne_montant, colonne: Infinity });
   }
   return colonnes.sort((a, b) => a.colonne - b.colonne);
 }
@@ -669,7 +677,7 @@ function lignesDePaie(lignes, choixDe, o) {
   const bulleDe = (l, i) => (conventionDe(l) || aideDe(i) ? { convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
   const gabarit = colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)").concat("2rem", avecBulles ? ["1.5rem"] : []).join(" ");
-  const tete = `<div class="ligne-paie tete">${colonnes.map((c) => `<span>${echapper(c.libelle)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
+  const tete = `<div class="ligne-paie tete">${colonnes.map((c) => `<span>${echapper(c.titre || "")}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
     const cles = clesDeLaLigne(r, o.choix);
@@ -685,6 +693,17 @@ function lignesDePaie(lignes, choixDe, o) {
       if (nombres.length === 1) return ["", mot(r.mots[2])];
       return k === 0 ? ["", mot(r.mots[0])] : [mot(r.mots[1]), mot(r.mots[2])];
     };
+    // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`majoration.taux`, après
+    // son mot, `majoration.mot`), sous la colonne qu'elle dit (`majoration.colonne`), et rend la case qui le choisit
+    // quand il se choisit (`majoration.case` : sa clé, ses choix, sa valeur).
+    const maj = rendue && rendue.majoration;
+    const majoration = (col) => {
+      if (!maj || col.colonne !== maj.colonne) return "";
+      const m = maj.case;
+      const choisir = m ? `<label class="colonne"><span class="colonne-libelle">${echapper(m.libelle)}</span>${caseDeForme(m.forme, m.valeur, { choix: m.choix })
+        .replace("data-case", `data-case data-cle="${echapper(m.cle)}" data-cles="${echapper(m.cle)}"`)}</label>` : "";
+      return `${choisir}${maj.mot ? mot(maj.mot) : ""}${maj.taux ? `<span class="taux-rendu">${echapper(maj.taux)}</span>` : ""}`;
+    };
     const cellule = (col) => {
       const siennes = cles.filter((c) => col.cles.includes(c.cle));
       if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
@@ -695,16 +714,10 @@ function lignesDePaie(lignes, choixDe, o) {
           ? `<span class="colonne montant-rendu"><button type="button" class="lien montant-vise" data-viser-ligne="${i}" data-viser-cible="${echapper(rendue.se_vise)}">${montant}</button></span>`
           : `<span class="colonne montant-rendu">${montant}</span>`;
       }
-      // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`majoration.taux`), sous
-      // la colonne qu'elle dit (`majoration.colonne`), et rend la case qui le choisit quand il se choisit
-      // (`majoration.case` : sa clé, ses choix, sa valeur).
-      const maj = rendue && rendue.majoration;
-      if (!siennes.length && maj && col.colonne === maj.colonne) {
-        const m = maj.case;
-        const choisir = m ? `<label class="colonne"><span class="colonne-libelle">${echapper(m.libelle)}</span>${caseDeForme(m.forme, m.valeur, { choix: m.choix })
-          .replace("data-case", `data-case data-cle="${echapper(m.cle)}" data-cles="${echapper(m.cle)}"`)}</label>` : "";
-        return `<span class="colonne">${choisir}${maj.taux ? `<span class="mot">${echapper(maj.taux)}</span>` : ""}</span>`;
-      }
+      // Sous la colonne de la majoration, ce que la route en écrit, puis la case de la ligne qui la partage (le pourcentage
+      // n'a pas de colonne à lui : « × [15] % » se lit après le taux).
+      const ecrit = majoration(col);
+      if (!siennes.length && ecrit) return `<span class="colonne">${ecrit}</span>`;
       if (!siennes.length) return `<span class="colonne vide"></span>`;
       const c = siennes[0];
       const marque = (h) => h.replace("data-case", `data-case data-cle="${c.cle}" data-cles="${siennes.map((x) => x.cle).join(" ")}"`);
@@ -714,8 +727,9 @@ function lignesDePaie(lignes, choixDe, o) {
       // Les choix de la rubrique s'expliquent au survol, quand elle dit leur aide (`lieu_aide`).
       const aide = r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : "";
       const [avant, apres] = mots(c.cle);
-      return `<label class="colonne"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
+      const saisie = `<label class="colonne"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
         unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}</label>`;
+      return ecrit ? `<span class="colonne">${ecrit}${saisie}</span>` : saisie;
     };
     const coches = cles.filter((c) => c.forme === "liste" && c.place !== "avance" && choix[c.cle] && choix[c.cle].length);
     // Les clés que la route place sous « Avancé » (le territoire d'un repas ou d'une nuitée) : repliées sous la ligne,

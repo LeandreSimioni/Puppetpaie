@@ -1393,7 +1393,8 @@ pub(crate) struct RubriqueDeLaPage {
 
 /// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
 /// (`engagement::ligne::Cle::place` : le territoire d'un repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne
-/// parmi celles des lignes (`engagement::ligne::Cle::colonne`).
+/// parmi celles des lignes (`engagement::ligne::Cle::colonne`), et le titre qu'elle donne a sa colonne, en tete des
+/// lignes (`titre_de_la_colonne` ; `None` : elle n'en donne pas, la colonne prend celui d'une autre cle).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CleDeLaLigne {
     cle: &'static str,
@@ -1401,6 +1402,16 @@ pub(crate) struct CleDeLaLigne {
     forme: Forme,
     place: engagement::carte::PlaceDeLaCase,
     colonne: usize,
+    titre: Option<&'static str>,
+}
+
+/// LE TITRE QU'UNE CLE DONNE A SA COLONNE, en tete des lignes : son libelle ; le pourcentage n'en donne pas, il n'a pas de
+/// colonne a lui (Leandre, 29/11/2026 : « × [15] % » se lit seul ; `engagement::ligne::Cle::colonne`).
+fn titre_de_la_colonne(c: engagement::ligne::Cle) -> Option<&'static str> {
+    match c {
+        engagement::ligne::Cle::TauxMajoration => None,
+        autre => Some(libelle_de_la_cle(autre)),
+    }
 }
 
 /// Ce que l'ecran ecrit au-dessus de la case d'une cle d'une ligne de paie.
@@ -1438,7 +1449,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
         _ => ["", "à", "€"],
     };
-    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne() }).collect();
+    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne(), titre: titre_de_la_colonne(*c) }).collect();
     let non_appliques: Vec<&'static str> = [
         ("annexe", r.annexe.is_some()),
         ("plafond", r.plafond.is_some()),

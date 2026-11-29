@@ -1797,11 +1797,14 @@ pub(crate) struct LigneRendue {
 
 /// LE TAUX HORAIRE D'UNE MAJORATION D'HEURES, TEL QUE LA ROUTE LE REND (`LigneRendue::majoration`), sous la colonne
 /// `colonne` (le rang de colonne de `Cle::Majore`, celui que les cles des lignes disent) : le taux qu'elle majore, ecrit,
-/// qui n'est pas une case (`taux`, « à 15,00 € » ; `None` : il ne se lit pas, `manque` le dit), et la case qui le
-/// choisit quand il se choisit (`case`, `engagement::ligne::taux_a_choisir`).
+/// qui n'est pas une case (`taux`, « 15,00 € », apres son mot, `mot` : « à » ; `None` : il ne se lit pas, `manque` le
+/// dit), et la case qui le choisit quand il se choisit (`case`, `engagement::ligne::taux_a_choisir`). Le mot se lit comme
+/// les mots d'une ligne, le taux comme une valeur.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MajorationRendue {
     colonne: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mot: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     taux: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1914,13 +1917,13 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
                 choix: engagement::ligne::taux_des_heures(&heures).into_iter().map(|t| crate::ouverture::Choix::de(code(t), socle::texte::euros(t))).collect(),
             });
             let taux = match engagement::ligne::ligne_majoree(&heures, m.majore) {
-                Ok((_, t)) => Some(format!("à {}", socle::texte::euros(t))),
+                Ok((_, t)) => Some(socle::texte::euros(t)),
                 Err(phrase) => {
                     manque = Some(phrase);
                     None
                 }
             };
-            majoration = Some(MajorationRendue { colonne: Cle::Majore.colonne(), taux, case });
+            majoration = Some(MajorationRendue { colonne: Cle::Majore.colonne(), mot: taux.as_ref().map(|_| "à"), taux, case });
             if let Ok(payee) = m.payee(&heures) {
                 montant_majore = Some(payee.paiement(r.unite)?.montant().au_centime());
             }

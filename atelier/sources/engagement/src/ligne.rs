@@ -1803,7 +1803,9 @@ impl Cle {
     /// 25/11/2026 : « Les dates, ça doit être le premier truc », « C'est rubrique et après c'est direct la quantité »,
     /// puis « d'abord la quantité, ensuite quoi, et ensuite le taux », « mettre le lieu à la fin de la ligne ») : les
     /// jours, la quantite (ou la base), la rubrique, le taux (ou le pourcentage), les heures par unite, le lieu, puis ce
-    /// que dit une ligne de frais ou un avantage, et le montant au bout.
+    /// que dit une ligne de frais ou un avantage, et le montant au bout. Le pourcentage n'a pas de colonne a lui
+    /// (Leandre, 29/11/2026 : « × [15] % » se lit seul) : il se dit dans celle du taux, apres le taux majore d'une
+    /// majoration d'heures.
     pub fn colonne(self) -> usize {
         match self {
             Cle::Dates => 0,
@@ -1812,8 +1814,7 @@ impl Cle {
             Cle::Base => 3,
             Cle::Rubrique => 4,
             // Le taux majore se choisit la ou les autres lignes disent leur taux.
-            Cle::Taux | Cle::Majore => 5,
-            Cle::TauxMajoration => 6,
+            Cle::Taux | Cle::Majore | Cle::TauxMajoration => 5,
             Cle::Heures => 7,
             Cle::Lieu => 8,
             Cle::Territoire => 9,
