@@ -117,7 +117,6 @@ const AIDES: &[(&str, &str)] = &[
     ("qui_d_abord", "Choisir d'abord qui est payé."),
     ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
     ("ligne_montant", "Montant"),
-    ("ligne_par_jour", "par jour"),
     ("a_completer", "Un engagement au moins reste à compléter avant de le valider : sa carte dit ce qui manque."),
     ("piece_absente", "N'est plus dans le dossier du mois."),
     ("dpae_cochees", "Cochées d'avance : les embauches sans DPAE, ou dont la DPAE a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
@@ -1308,8 +1307,7 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
         // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
         .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
         .collect();
-    // Les metiers, deja dans l'ordre de leurs familles (`metiers::metiers`), chacun sous la sienne.
-    let metiers = super::metiers::metiers(ctx)?.iter().map(|m| Choix::de(&m.code, &m.libelle).sous(Some(m.famille.to_string()))).collect();
+    let metiers = choix_des_metiers(ctx, false)?;
     let etablissements = choix_d_etablissement(ctx)?
         .into_iter()
         .flatten()
@@ -1324,6 +1322,16 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
         (Champ::Metier.nom(), metiers),
         (Champ::Etablissement.nom(), etablissements),
     ]))
+}
+
+/// LES METIERS QUE LA CASE « Métier » D'UNE CARTE OFFRE, deja dans l'ordre de leurs familles (`metiers::metiers`), chacun
+/// sous la sienne : leur libelle, ou leur libelle au feminin (`feminin` : pour une salariee, comme le libelle que la paie
+/// imprime, `droit::emplois::resoudre`).
+pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> {
+    Ok(super::metiers::metiers(ctx)?
+        .iter()
+        .map(|m| Choix::de(&m.code, if feminin { &m.feminin } else { &m.libelle }).sous(Some(m.famille.to_string())))
+        .collect())
 }
 
 /// LES PARTIES DES CASES D'UNE CARTE FAITES DE PARTIES, sous la cle de leur case, tirees de leur forme

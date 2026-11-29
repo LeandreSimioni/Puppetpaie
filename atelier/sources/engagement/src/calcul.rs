@@ -92,6 +92,34 @@ impl EcritSansZero for PaiementDeLigne {
 /// le bulletin l'imprime, et ce qu'elle paie quand il l'imprime (`None` : un forfait imprime a son seul montant).
 pub type LigneRattachee = LigneBrut<Option<PaiementDeLigne>>;
 
+/// LE LIBELLE `libelle` D'UNE RUBRIQUE D'UNITE `unite`, ACCORDE A LA QUANTITE `q`, quand son premier mot nomme ce qui
+/// se compte (un cachet, une heure, une journee, un service, une semaine) : le pluriel porte sur ce premier mot
+/// (« Cachets de répétition » ; au singulier jusqu'a deux exclus, « 1,5 journée »). `None` : son premier mot ne nomme
+/// pas l'unite (« Masterclass / action culturelle »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
+/// pourcentage) ; la quantite se dit alors dans son unite (`QuantiteDeLigne::unite_dite`).
+pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Option<String> {
+    let (tete, reste) = match libelle.split_once(' ') {
+        Some((t, r)) => (t, Some(r)),
+        None => (libelle, None),
+    };
+    let compte = match unite {
+        Unite::Heure => ["heure"].as_slice(),
+        Unite::Jour => ["jour", "journée"].as_slice(),
+        Unite::Cachet => ["cachet"].as_slice(),
+        Unite::Service => ["service"].as_slice(),
+        Unite::Semaine => ["semaine"].as_slice(),
+        Unite::Mois | Unite::Forfait | Unite::Pourcentage => [].as_slice(),
+    };
+    if !compte.contains(&tete.to_lowercase().as_str()) {
+        return None;
+    }
+    let tete = if q.au_pluriel() && !tete.ends_with('s') { format!("{}s", tete) } else { tete.to_string() };
+    Some(match reste {
+        Some(r) => format!("{} {}", tete, r),
+        None => tete,
+    })
+}
+
 impl LigneBrut {
     /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h de
     /// masterclass / action culturelle », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
@@ -118,42 +146,23 @@ impl LigneBrut {
         // Une base (une ligne en pourcentage) n'est pas un nombre de choses, ni un montant seul : son seul libelle.
         let Some(q) = self.paiement.quantite().map(QuantiteDeLigne::au_centieme) else { return self.libelle.clone() };
         let nb = q.dit();
-        let (tete, reste) = match self.libelle.split_once(' ') {
-            Some((t, r)) => (t, Some(r)),
-            None => (self.libelle.as_str(), None),
-        };
-        let compte = match self.unite {
-            Unite::Heure => ["heure"].as_slice(),
-            Unite::Jour => ["jour", "journée"].as_slice(),
-            Unite::Cachet => ["cachet"].as_slice(),
-            Unite::Service => ["service"].as_slice(),
-            Unite::Semaine => ["semaine"].as_slice(),
-            Unite::Mois | Unite::Forfait | Unite::Pourcentage => [].as_slice(),
-        };
         // Des heures qui se nomment au pluriel (« Heures supplémentaires ») : leur nombre, et ce qui les distingue
         // (leur majoration), entre parentheses.
-        if self.unite == Unite::Heure && tete.to_lowercase() == "heures" {
+        if self.unite == Unite::Heure && self.libelle.split(' ').next().is_some_and(|t| t.to_lowercase() == "heures") {
             return match &self.precision {
                 Some(p) => format!("{} ({} h, {})", self.libelle, nb, p),
                 None => format!("{} ({} h)", self.libelle, nb),
             };
         }
-        // Au singulier jusqu'a deux exclus (« 1,5 journée »).
-        let pluriel = q.au_pluriel();
-        if !compte.contains(&tete.to_lowercase().as_str()) {
+        let Some(accorde) = libelle_accorde(&self.libelle, self.unite, q) else {
             if self.unite == Unite::Heure {
                 let mut l = self.libelle.chars();
                 let minuscule: String = l.next().into_iter().flat_map(|c| c.to_lowercase()).chain(l).collect();
                 return format!("{} h {}", nb, socle::texte::de(&minuscule));
             }
             return format!("{} ({} {})", self.libelle, nb, q.unite_dite());
-        }
-        // Le pluriel porte sur le premier mot : il nomme ce qui se compte.
-        let tete = if pluriel && !tete.ends_with('s') { format!("{}s", tete) } else { tete.to_string() };
-        let dite = match reste {
-            Some(r) => format!("{} {} {}", nb, tete, r),
-            None => format!("{} {}", nb, tete),
         };
+        let dite = format!("{} {}", nb, accorde);
         // LES HEURES DE TRAVAIL AUXQUELLES LE SALAIRE SE RAPPORTE (C. trav. R. 3243-1, 5°,
         // `atelier/reference/sources/code-du-travail/articles-20261028.md`, l. 442) : celles qu'une ligne comptee en
         // services, en journees ou en semaines a saisies, toutes ensemble (« 2 services de répétition (8 h) ») : jamais

@@ -38,6 +38,7 @@
   --logo: #2350c4;               /* le bleu du feutre : la marotte, la maison */
   --blanc: #fff;                 /* le texte sur un fond de couleur */
   --surligne: #FFF4BF;           /* le passage d'une convention que la route surligne */
+  --detail-fond: #FCFBF8;        /* le détail inscrit au contrat d'une ligne, ouvert */
 }
 
 * { box-sizing: border-box; }
@@ -381,7 +382,13 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
    viennent de la forme de chaque colonne (`--colonnes`). */
 .lignes-paie { display: grid; gap: 6px; margin: 4px 0; }
 .ligne-paie { display: grid; grid-template-columns: var(--colonnes); gap: 6px; align-items: center; }
-.ligne-paie.tete { font-size: 11px; color: var(--discret); }
+/* Les titres des colonnes, une fois, à gauche, à 4 px du bord de leur case (« Montant » aussi : ses montants restent à
+   droite), collés à la première ligne. */
+.ligne-paie.tete { font-size: 11px; line-height: 1.2; color: var(--discret); margin-bottom: -4px; }
+.ligne-paie.tete > span { padding-left: 4px; white-space: nowrap; }
+/* La case des jours, aussi large que sa colonne. */
+.lignes-paie .jours-case { display: block; width: 100%; }
+.lignes-paie .jours-coches { display: block; width: 100%; text-align: left; }
 /* Un filet entre deux lignes de paie. */
 .ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); padding-top: 6px; }
 /* Les cases à cocher d'une ligne, montées dans ses colonnes vides. */
@@ -415,17 +422,25 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle .bulle-autres[open] { color: var(--texte); }
 /* Le montant d'une ligne, rendu par la route, au bout de sa ligne. */
 .ligne-paie .montant-rendu { justify-content: flex-end; color: var(--texte); font-variant-numeric: tabular-nums; }
-/* « ▸ par jour » sous une ligne : repliée, son résumé ; ouverte, une rangée par jour dans les colonnes de la ligne
-   (`--colonnes`), puis son total. */
-.ligne-par-jour { grid-column: 1 / -1; font-size: 12px; }
-.ligne-par-jour > summary { cursor: pointer; color: var(--action); }
-.ligne-par-jour .rangee-du-jour { display: grid; grid-template-columns: var(--colonnes); gap: 6px; align-items: center;
-  margin-top: 4px; }
-.ligne-par-jour .rangee-du-jour .colonne { color: var(--discret); }
-.ligne-par-jour .rangee-du-jour.total { border-top: 1px solid var(--bord); padding-top: 4px; font-weight: bold; }
-.ligne-par-jour .rangee-du-jour.total .colonne { color: var(--texte); }
-.ligne-par-jour .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
+/* LE DÉTAIL INSCRIT AU CONTRAT sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en
+   trop ; ouvert, un encadré sur un fond à lui, les titres « Détails » et « Lieu » une fois, puis une rangée par jour :
+   sa date, sa quantité, le mot de sa rubrique, son détail, son lieu, sa croix. */
+.detail-contrat { grid-column: 1 / -1; font-size: 12.5px; margin: -4px 0 -2px; padding: 0 0 0 2px; }
+.detail-contrat > summary { cursor: pointer; color: var(--action); padding: 2px 0; }
+.detail-contrat > summary .facultatif { color: var(--discret); }
+.detail-contrat[open] { margin: 2px 0 6px; padding: 4px 14px 8px; background: var(--detail-fond);
+  border: 1px solid var(--bord); border-left: 3px solid var(--action); border-radius: 6px; }
+.detail-contrat .detail-jour { display: grid; grid-template-columns: 6.5rem 2.8rem 8.5rem minmax(10rem, 1fr) minmax(8rem, 12rem) 1.2rem;
+  gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
+.detail-contrat .detail-jour.tete { font-size: 12px; color: var(--discret); padding: 0; }
+.detail-contrat .detail-tete { padding-left: 4px; }
+.detail-contrat .detail-date { color: var(--discret); }
+.detail-contrat .detail-quantite input { text-align: center; }
+.detail-contrat .detail-jour input[type="text"] { width: 100%; min-width: 0; }
+.detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
   cursor: pointer; justify-self: center; }
+/* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
+.engagement .case > .case-libelle { padding-left: 4px; }
 /* Au téléphone, la ligne se replie sans rien couper : chaque case porte son libellé, la croix reste au bout. */
 @media (max-width: 620px) {
   .ligne-paie { display: flex; flex-wrap: wrap; align-items: end; border-bottom: 1px solid var(--bord); padding-bottom: 6px; }
@@ -998,7 +1013,9 @@ pre.reponse {
    la saisie est encore le geste principal. */
 
 .engagement .etats { margin-top: 8px; }
-.etats-qui { font-size: 12px; font-weight: bold; }
+/* Le lien d'un carré vers ses pièces parties (« DPAE partie », « Contrat signé »), sur la carte ouverte. */
+.etat-acte .v-pieces { font-size: inherit; padding: 0; }
+.etat-acte .reste.cliquable { cursor: pointer; text-decoration: underline dotted; }
 .etats-absent {
   font-size: 12px; color: var(--alerte); margin: 4px 0 0;
   padding-left: 9px; border-left: 3px solid var(--alerte);
@@ -1088,8 +1105,6 @@ pre.reponse {
    que la case entière. */
 .carte-nom { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; min-width: 0; }
 .carte-nom b { max-width: 100%; }
-/* UN ENGAGEMENT VALIDÉ DONT LA PAIE S'EST RECALCULÉE D'ELLE-MÊME : la carte dit quand et pourquoi. */
-.engagement:not(.validee) .etats-qui { display: none; }
 
 /* L'ENGAGEMENT VALIDÉ, EN UNE LIGNE D'AGENDA -- voir peindreCarte().
    Quand | qui et pour quoi | ce qui reste à faire | le net | Modifier.

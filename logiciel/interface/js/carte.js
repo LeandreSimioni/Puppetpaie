@@ -120,7 +120,8 @@ function ligneNeuve(div, code) {
 function caseDeLaCarte(div, d, choix) {
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
-    return `<div class="case case-lignes" data-cle="${d.cle}"><span class="case-libelle">${echapper(d.libelle)}</span>
+    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre.
+    return `<div class="case case-lignes" data-cle="${d.cle}">
       ${lignesDePaie(v || [], lignesChoixDe(div), { choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
@@ -668,11 +669,11 @@ function peindreLesEtats(div) {
       bouton(g.valider, "v-valider")].join("")
     : div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${echapper(ETATS_REFUS)}</span>` : "";
   const valide = !!(ligne && ligne.valide);
-  const pieces = valide ? ligne.carres.filter((c) => c.lien).map((c) =>
-    `<button class="lien v-pieces" data-acte="${echapper(c.cle)}">${echapper(c.lien)}</button>`).join(" · ") : "";
-  const fait = valide ? [`<b>Engagement validé</b> ${ligne.valide_dit ? echapper(ligne.valide_dit) : ""}`, pieces, versionsDe(ligne)]
+  // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
+  // ni le nom et le spectacle, que les cases de la carte disent.
+  const fait = valide ? [`<b>Engagement validé</b> ${ligne.valide_dit ? echapper(ligne.valide_dit) : ""}`, versionsDe(ligne)]
     .filter(Boolean).join(" · ") : "";
-  cible.innerHTML = `${ligne ? quiEtPourQuoi(ligne) + bandeauEtats(ligne) : ""}
+  cible.innerHTML = `${ligne ? bandeauEtats(ligne, true, valide) : ""}
     <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
@@ -860,12 +861,6 @@ function pourQuoi(ligne) {
   return ligne.spectacle || ligne.nature;
 }
 
-/** Qui et pour quoi, sur le bandeau des états d'une carte. */
-function quiEtPourQuoi(ligne) {
-  const quoi = pourQuoi(ligne);
-  return `<span class="etats-qui">${echapper(texteDeLaCase(ligne.nom))}${
-    quoi ? ` <span class="discret">— ${echapper(quoi)}</span>` : ""}</span>`;
-}
 
 /* ------------------------------------------------ les cartes du mois */
 
