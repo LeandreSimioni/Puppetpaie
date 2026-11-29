@@ -193,7 +193,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     };
     let mut detail = Vec::new();
     for m in &r.minima {
-        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.quoi, euros(convention.montant_du(m)?)), lire: lire(idcc, &m.source)? });
+        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), euros(convention.montant_du(m)?)), lire: lire(idcc, &m.source)? });
     }
     // Le tarif d'une rubrique sans minimums : au passage de sa premiere regle, celui qui le fixe.
     if let (true, Some((montant, quoi)), Some(g)) = (r.minima.is_empty(), &minimum, r.regles.first()) {

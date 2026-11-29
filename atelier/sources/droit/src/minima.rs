@@ -137,6 +137,17 @@ pub struct MinimumDeLAnnexe {
     pub source: crate::source::Fondement,
 }
 
+impl MinimumDeLAnnexe {
+    /// Ce qu'il paie, tel que l'aide et l'avertissement le disent : son `quoi`, et la part du cachet qu'il reprend s'il
+    /// n'en reprend qu'une part (`CachetRepris::part`), lue de sa seule place.
+    pub fn dit(&self) -> String {
+        match &self.montant {
+            MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(p), .. }) => format!("{}, {} du cachet", self.quoi, socle::texte::pourcent(*p)),
+            _ => self.quoi.clone(),
+        }
+    }
+}
+
 /// LE PALIER D'UN MINIMUM RELEVE : ses bornes (`de`, `jusqu_a`, comprises ; une absente : sans borne de ce cote), et ce
 /// qu'elles comptent (`comptent`), que le releve dit pour chaque minimum, tel que son texte le dit.
 #[derive(Debug, Clone, Copy, PartialEq)]

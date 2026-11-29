@@ -1295,7 +1295,7 @@ pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima:
         let Some(jour) = jour else { return Ok(Ok(None)) };
         return Ok(crate::tarif_lu(ctx, &r.rubrique, jour)?.map(|t| t.map(|t| (t, LE_TARIF.to_string()))));
     }
-    Ok(Ok(r.minimum_pour(compte, c)?.map(|(m, montant)| (montant, m.quoi.clone()))))
+    Ok(Ok(r.minimum_pour(compte, c)?.map(|(m, montant)| (montant, m.dit()))))
 }
 
 /// LES RUBRIQUES QUE LA CONVENTION DE LA COMPAGNIE PREVOIT POUR LE METIER `code` au `jour`, dans son annexe ou, quand
