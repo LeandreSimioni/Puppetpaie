@@ -2611,8 +2611,8 @@ datée, vérifiable**.
   `engagement::calcul::fiche_de_l_engagement` pose), sinon celui que nomme le code déclaré de la
   fiche (une reprise, une paie importée). **Toute paie calculée écrit son métier** avec sa fiche, tel que le calcul l'a
   lu, celui de la carte ou celui du code déclaré (`SalarieDuContrat::fige`, la clé `metier` de la fiche écrite, un
-  `MetierFige`) ; la relecture d'une paie écrite le prend de là, sans rien relire d'aujourd'hui. Une fiche écrite sans
-  cette clé l'a été avant qu'elle s'écrive (ou sa paie n'avait pas de métier) : la relecture le relit de la carte, et la
+  `MetierFige`), ou qu'il n'en avait aucun (`aucun`) ; la relecture d'une paie écrite le prend de là, sans rien relire
+  d'aujourd'hui. Une fiche écrite sans cette clé l'a été avant qu'elle s'écrive : la relecture le relit de la carte, et la
   comparaison de deux fiches (`SalarieDuContrat::lit_comme`) ne le compare pas. Le minimum, les rubriques prévues, les cases du métier, la liste de l'annexe 8
   (`caisse_conges`), la prime d'ancienneté, les statuts de la DSN et l'annexe d'un conseil le lisent là ; le code
   déclaré ne se lit que pour ce qui se déclare (40.005, l'AEM, la DPAE, l'import), car celui d'un métier `CAT-` est son

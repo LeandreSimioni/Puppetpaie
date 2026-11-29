@@ -3830,17 +3830,21 @@ enum MetierDuContrat {
     /// Celui que nommait le code declare de la fiche au calcul de la paie, la carte n'en choisissant pas (`fige`, et la
     /// relecture d'une fiche ecrite).
     DuCodeLu(crate::emplois::Metier),
-    /// Une fiche ecrite qui ne dit pas son metier : ecrite avant qu'il s'ecrive, ou sans metier (ni la carte ni le code
-    /// declare n'en nommaient). La relecture d'une paie le repose de la carte (`engagement::relire`).
+    /// Au calcul de la paie, ni la carte ni le code declare de la fiche ne nommaient de metier (`fige`, et la relecture
+    /// d'une fiche ecrite) : la relecture n'en cherche pas aujourd'hui.
+    Aucun,
+    /// Une fiche ecrite avant que son metier s'ecrive. La relecture d'une paie le repose de la carte
+    /// (`engagement::relire`).
     NonEcrit,
 }
 
-/// Le metier ecrit d'une fiche figee : celui que la carte choisit, ou celui que nommait le code declare.
+/// Le metier ecrit d'une fiche figee : celui que la carte choisit, celui que nommait le code declare, ou aucun.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 enum MetierEcrit {
     DeLaCarte(crate::emplois::MetierFige),
     DuCodeDeclare(crate::emplois::MetierFige),
+    Aucun,
 }
 
 /// La forme ecrite de `SalarieDuContrat` : la cle du salarie, ses champs, et ce que le contrat y ajoute.
@@ -3855,8 +3859,8 @@ struct Figee {
     etablissement: Option<Nic>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sante_suspendue: Option<String>,
-    /// Le metier de la paie, tel que son calcul l'a lu ; absent : la fiche est ecrite avant qu'il s'ecrive, ou la paie
-    /// n'a pas de metier (`MetierDuContrat::NonEcrit`).
+    /// Le metier de la paie, tel que son calcul l'a lu (`aucun` : elle n'en avait pas) ; absent : la fiche est ecrite
+    /// avant qu'il s'ecrive (`MetierDuContrat::NonEcrit`).
     #[serde(skip_serializing_if = "Option::is_none")]
     metier: Option<MetierEcrit>,
 }
@@ -3866,6 +3870,7 @@ impl From<Figee> for SalarieDuContrat {
         let metier = match f.metier {
             Some(MetierEcrit::DeLaCarte(m)) => MetierDuContrat::DeLaCarte(m.into()),
             Some(MetierEcrit::DuCodeDeclare(m)) => MetierDuContrat::DuCodeLu(m.into()),
+            Some(MetierEcrit::Aucun) => MetierDuContrat::Aucun,
             None => MetierDuContrat::NonEcrit,
         };
         SalarieDuContrat {
@@ -3884,7 +3889,11 @@ impl Figee {
         let metier = match &s.metier {
             MetierDuContrat::DeLaCarte(m) => Some(MetierEcrit::DeLaCarte(m.clone().into())),
             MetierDuContrat::DuCodeLu(m) => Some(MetierEcrit::DuCodeDeclare(m.clone().into())),
-            MetierDuContrat::DuCode => s.metier_de_la_paie()?.map(|m| MetierEcrit::DuCodeDeclare(m.into())),
+            MetierDuContrat::DuCode => Some(match s.metier_de_la_paie()? {
+                Some(m) => MetierEcrit::DuCodeDeclare(m.into()),
+                None => MetierEcrit::Aucun,
+            }),
+            MetierDuContrat::Aucun => Some(MetierEcrit::Aucun),
             // Une fiche ecrite sans son metier se reecrit telle qu'elle a ete lue.
             MetierDuContrat::NonEcrit => None,
         };
@@ -3959,6 +3968,7 @@ impl SalarieDuContrat {
     pub fn metier_de_la_paie(&self) -> R<Option<crate::emplois::Metier>> {
         match &self.metier {
             MetierDuContrat::DeLaCarte(m) | MetierDuContrat::DuCodeLu(m) => Ok(Some(m.clone())),
+            MetierDuContrat::Aucun => Ok(None),
             MetierDuContrat::DuCode | MetierDuContrat::NonEcrit => crate::emplois::metier_paye(None, self.code_emploi_ft.dite()),
         }
     }
@@ -3969,7 +3979,7 @@ impl SalarieDuContrat {
         let metier = match self.metier {
             MetierDuContrat::DuCode => match self.metier_de_la_paie()? {
                 Some(m) => MetierDuContrat::DuCodeLu(m),
-                None => MetierDuContrat::DuCode,
+                None => MetierDuContrat::Aucun,
             },
             autre => autre,
         };
@@ -3985,7 +3995,7 @@ impl SalarieDuContrat {
         let lu = |m: &MetierDuContrat| match m {
             MetierDuContrat::DeLaCarte(m) => (true, Some(m.tel_que_lu())),
             MetierDuContrat::DuCodeLu(m) => (false, Some(m.tel_que_lu())),
-            MetierDuContrat::DuCode | MetierDuContrat::NonEcrit => (false, None),
+            MetierDuContrat::DuCode | MetierDuContrat::Aucun | MetierDuContrat::NonEcrit => (false, None),
         };
         let metiers = !self.porte_son_metier() || !autre.porte_son_metier() || lu(&self.metier) == lu(&autre.metier);
         metiers && sans_metier(self) == sans_metier(autre)
