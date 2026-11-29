@@ -380,6 +380,14 @@ impl Convention {
         Some(releve)
     }
 
+    /// LA CONVENTION REGLE-T-ELLE LA RUBRIQUE `code` dans ce qu'elle fixe a tout un personnel (`a_tout_un_personnel`, ses
+    /// clauses generales ou une de ses annexes) ? Une rubrique qui n'a de sens que la ou une convention la fonde
+    /// (`catalogue::Rubrique::d_une_convention`) ne se propose qu'a une compagnie dont la convention la regle.
+    pub fn regle_la_rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> bool {
+        let nomme = |liste: &Option<Vec<RubriqueDUnPersonnel>>| liste.iter().flatten().any(|r| r.rubrique == *code);
+        nomme(&self.a_tout_un_personnel) || self.annexes.iter().flat_map(|a| a.values()).any(|a| nomme(&a.a_tout_un_personnel))
+    }
+
     /// Ce que la convention releve en nommant le metier `code` ou son niveau `niveau` (`releve_du_metier`).
     fn releve_nomme(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>) -> Option<MetierDansLaConvention> {
         let releves: Vec<&MetierDansLaConvention> = self.metiers.iter().flatten().filter(|m| m.metiers.contains(code)).collect();
