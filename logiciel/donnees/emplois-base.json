@@ -606,7 +606,11 @@
    "annexe": 8,
    "conventions": [
     "2642",
+    "3090",
     "3241"
+   ],
+   "conventions_hors_liste": [
+    "3090"
    ]
   },
   "HAB010": {
@@ -1021,6 +1025,7 @@
    "conventions": [
     "2121",
     "2412",
+    "3090",
     "3241"
    ],
    "classement": {
@@ -1190,8 +1195,12 @@
    "emploi": "PEINTRE",
    "annexe": 8,
    "conventions": [
+    "3090",
     "3241",
     "3252"
+   ],
+   "conventions_hors_liste": [
+    "3090"
    ],
    "classement": {
     "3252": "Peintre [Décoration et accessoires]"
@@ -2327,6 +2336,7 @@
    "conventions": [
     "2121",
     "2642",
+    "3090",
     "3241"
    ],
    "classement": {
@@ -2884,7 +2894,11 @@
    "emploi": "TECHNICIEN DE STRUCTURE",
    "annexe": 8,
    "conventions": [
+    "3090",
     "3252"
+   ],
+   "conventions_hors_liste": [
+    "3090"
    ],
    "classement": {
     "3252": "Technicien de structure [Structure, accroche, levage et échafaudage]"
@@ -3814,10 +3828,18 @@
     "fonction": "Chauffeur"
    },
    "minima": {},
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_2"
+   },
    "emploi": "CHAUFFEUR",
    "annexe": 8,
    "conventions": [
-    "2642"
+    "2642",
+    "3090"
+   ],
+   "conventions_hors_liste": [
+    "3090"
    ]
   },
   "CHA150": {
@@ -3876,11 +3898,16 @@
     "fonction": "Chef costumier"
    },
    "minima": {},
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "cadre_groupe_2"
+   },
    "emploi": "CHEF COSTUMIER",
    "annexe": 8,
    "conventions": [
     "2121",
     "2642",
+    "3090",
     "3241",
     "3252"
    ],
@@ -3926,11 +3953,16 @@
     "fonction": "Chef électricien"
    },
    "minima": {},
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "agent_de_maitrise"
+   },
    "emploi": "CHEF ELECTRICIEN",
    "annexe": 8,
    "conventions": [
     "2121",
     "2642",
+    "3090",
     "3241",
     "3252"
    ],
@@ -4716,11 +4748,16 @@
     "fonction": "Régisseur adjoint"
    },
    "minima": {},
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "emploi": "REGISSEUR ADJOINT",
    "annexe": 8,
    "conventions": [
     "2121",
     "2642",
+    "3090",
     "3241"
    ],
    "classement": {
@@ -9149,10 +9186,18 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
    "minima": {},
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe"
+   },
    "emploi": "ROAD",
    "annexe": 8,
    "conventions": [
+    "3090",
     "3252"
+   ],
+   "conventions_hors_liste": [
+    "3090"
    ]
   },
   "AID030": {
@@ -9455,10 +9500,18 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {},
+   "classification_3090": {
+    "grille": "technique",
+    "niveau": "employe_qualifie_1"
+   },
    "emploi": "TECHNICIEN SCAFFOLDER",
    "annexe": 8,
    "conventions": [
+    "3090",
     "3252"
+   ],
+   "conventions_hors_liste": [
+    "3090"
    ]
   },
   "TEC520": {
