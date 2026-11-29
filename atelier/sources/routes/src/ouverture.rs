@@ -1420,7 +1420,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Lieu => "Lieu",
         C::Dates => "Jours",
         C::Planning => "Mois suivants",
-        C::Majore => "Ligne majorée",
+        C::Majore => "Taux majoré",
     }
 }
 
