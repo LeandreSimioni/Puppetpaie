@@ -284,10 +284,10 @@ socle::noms_fermes! {
     /// 85 % au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction d'un forfait
     /// (l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du
     /// soixantième mois ») : seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 120,
-    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la case « justificatif conservé »). Ce que choisit le choix « Même lieu depuis plus de 3 mois » d'une ligne de frais (absent : le moteur
+    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la case « justificatif conservé »). Ce que choisit le choix « Durée sur ce lieu » d'une ligne de frais (absent : le moteur
     /// le compte), dans cet ordre (`TOUTES`), chacun son code et son libelle (`socle::liste::ListeFermee`).
-    PalierDAffectation, "Même lieu depuis plus de 3 mois" {
-        TroisPremiersMois = "trois_premiers_mois" : "Non, 3 premiers mois",
+    PalierDAffectation, "Durée sur ce lieu" {
+        TroisPremiersMois = "trois_premiers_mois" : "Moins de 3 mois",
         JusquAuVingtQuatriemeMois = "du_4e_au_24e_mois" : "Du 4e au 24e mois (limite à 85 %)",
         JusquAuSoixantiemeMois = "du_25e_au_60e_mois" : "Du 25e au 60e mois (limite à 70 %)",
         AuDelaDuSoixantiemeMois = "au_dela_du_60e_mois" : "Au-delà du 60e mois",

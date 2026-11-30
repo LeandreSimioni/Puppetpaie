@@ -92,7 +92,11 @@ fn lieux_ecrits(racine: &std::path::Path) -> R<Vec<String>> {
             }
         }
     }
-    Ok(par_cle.into_values().filter_map(|ecritures| ecritures.into_iter().max_by_key(|(_, vu)| *vu).map(|(e, _)| e)).collect())
+    // Chaque cle a au moins une ecriture : celle qui l'a creee.
+    par_cle
+        .into_values()
+        .map(|ecritures| ecritures.into_iter().max_by_key(|(_, vu)| *vu).map(|(e, _)| e).ok_or_else(|| refus("un lieu sans écriture : le signaler au développeur")))
+        .collect()
 }
 
 /// UN LIEU DEJA ECRIT QUI RESSEMBLE A CE QU'ON TAPE (`lieux_qui_ressemblent`) : le lieu tel que la compagnie l'a ecrit
@@ -111,22 +115,29 @@ pub struct LieuQuiRessemble {
 /// 21000 Dijon »). Ce qu'on tape sans lettre ni chiffre ne ressemble a rien : aucun.
 pub fn lieux_qui_ressemblent(racine: &std::path::Path, tape: &str) -> R<Vec<LieuQuiRessemble>> {
     let Some(cherche) = cle_du_lieu(tape) else { return Ok(Vec::new()) };
-    Ok(lieux_ecrits(racine)?.into_iter().filter_map(|lieu| coupe_autour(&lieu, &cherche)).collect())
+    let mut ressemblent = Vec::new();
+    for lieu in lieux_ecrits(racine)? {
+        if let Some(l) = coupe_autour(&lieu, &cherche)? {
+            ressemblent.push(l);
+        }
+    }
+    Ok(ressemblent)
 }
 
 /// LE LIEU `lieu` COUPE AUTOUR DE LA PREMIERE PARTIE DONT LA CLE EST `cherche` ; `None` : sa cle ne la contient pas. La
 /// partie se retrouve dans le lieu ecrit par la cle de ses debuts (`cle_du_lieu` de chaque debut du lieu, la meme regle,
 /// sans la recopier) : elle commence au caractere qui fait passer la cle au-dela du debut de `cherche` dans la cle du
 /// lieu, et finit a celui qui l'atteint, accents qui le suivent compris.
-fn coupe_autour(lieu: &str, cherche: &str) -> Option<LieuQuiRessemble> {
-    let cle = cle_du_lieu(lieu)?;
-    let debut = cle.find(cherche)?;
+fn coupe_autour(lieu: &str, cherche: &str) -> R<Option<LieuQuiRessemble>> {
+    let Some(debut) = cle_du_lieu(lieu).and_then(|cle| cle.find(cherche)) else { return Ok(None) };
     let fin = debut + cherche.len();
     let longueur = |jusqu_a: usize| cle_du_lieu(&lieu[..jusqu_a]).map(|c| c.len());
     let bornes: Vec<usize> = lieu.char_indices().map(|(i, c)| i + c.len_utf8()).collect();
-    let premier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n > debut))?;
+    // La cle d'un debut du lieu est un debut de sa cle : la partie s'y retrouve toujours.
+    let introuvable = || refus("la partie d'un lieu qui ressemble à ce qui est tapé ne se retrouve pas : le signaler au développeur");
+    let premier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n > debut)).ok_or_else(introuvable)?;
     let de = if premier == 0 { 0 } else { bornes[premier - 1] };
-    let dernier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n >= fin))?;
+    let dernier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n >= fin)).ok_or_else(introuvable)?;
     let mut a = bornes[dernier];
     for c in lieu[a..].chars() {
         if !('\u{300}'..='\u{36f}').contains(&c) {
@@ -134,7 +145,7 @@ fn coupe_autour(lieu: &str, cherche: &str) -> Option<LieuQuiRessemble> {
         }
         a += c.len_utf8();
     }
-    Some(LieuQuiRessemble { ecrit: lieu.to_string(), avant: lieu[..de].to_string(), tape: lieu[de..a].to_string(), apres: lieu[a..].to_string() })
+    Ok(Some(LieuQuiRessemble { ecrit: lieu.to_string(), avant: lieu[..de].to_string(), tape: lieu[de..a].to_string(), apres: lieu[a..].to_string() }))
 }
 
 /// Les lieux que les lignes de travail d'une carte ecrivent, jour par jour (le lieu du jour, sinon celui de sa ligne :
@@ -270,7 +281,7 @@ impl Compte {
 /// CE QUE LE MOTEUR RETIENT POUR UN JOUR D'UNE LIGNE DE GRAND DEPLACEMENT, et pourquoi (l'aide de la ligne le dit).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PalierDuJour {
-    /// La ligne le choisit (« Même lieu depuis plus de 3 mois ») ; le compte se dit a cote, pour que rien ne se cache.
+    /// La ligne le choisit (« Durée sur ce lieu ») ; le compte se dit a cote, pour que rien ne se cache.
     Choisi(PalierDAffectation, Compte),
     /// Le moteur le compte.
     Compte(Compte),
@@ -286,7 +297,7 @@ impl PalierDuJour {
 
     /// Ce que l'aide de la ligne en dit, avec la limite du I `base` quand la ligne en a une.
     fn dit(&self, base: Option<MontantUnitaire>) -> String {
-        let a_choisir = "le logiciel ne peut pas compter les mois sur un même lieu, et garde la limite des 3 premiers mois tant que ce n'est pas écrit ou choisi sous « Même lieu depuis plus de 3 mois »";
+        let a_choisir = "le logiciel ne peut pas compter les mois sur un même lieu, et garde la limite des 3 premiers mois tant que le lieu n'est pas écrit ou que la durée n'est pas choisie sous « Durée sur ce lieu »";
         match self {
             PalierDuJour::Choisi(p, compte) => {
                 let donnerait = match compte {
@@ -294,7 +305,7 @@ impl PalierDuJour {
                     Compte::SansLieu => "aucun lieu n'est écrit au contrat pour ce jour : le logiciel ne pourrait pas compter".to_string(),
                     Compte::SansJour => "la ligne ne dit pas ses jours : le logiciel ne pourrait pas compter".to_string(),
                 };
-                format!("Choisi sous « Même lieu depuis plus de 3 mois » : {} ; {}.", limite_dite(*p, base), donnerait)
+                format!("Choisi sous « Durée sur ce lieu » : {} ; {}.", limite_dite(*p, base), donnerait)
             }
             PalierDuJour::Compte(Compte::Au { palier, mois, lieu, depuis }) => format!(
                 "{} mois à « {} », en additionnant les jours passés à ce lieu depuis le {}, premier jour de cette affectation, ses engagements validés en déplacement compris : {}.",
@@ -373,7 +384,7 @@ pub(crate) fn aide(paliers: &[PalierDeLaLigne], base: Option<MontantUnitaire>) -
 /// change rien.
 pub(crate) fn aide_hors_grand_deplacement(choisi: PalierDAffectation) -> R<String> {
     Ok(format!(
-        "« Même lieu depuis plus de 3 mois » ({}) ne change rien à ce repas : il ne vaut que pour la limite d'un grand déplacement (une nuitée, une double résidence, un repas le jour d'une nuitée ou le lendemain).",
+        "« Durée sur ce lieu » ({}) ne change rien à ce repas : il ne vaut que pour la limite d'un grand déplacement (une nuitée, une double résidence, un repas le jour d'une nuitée ou le lendemain).",
         choisi.libelle()?
     ))
 }

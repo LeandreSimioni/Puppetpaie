@@ -288,13 +288,11 @@ window.addEventListener("input", async (ev) => {
   const x = ev.target;
   if (!x.dataset || x.dataset.propose == null) return;
   const frappe = ++FRAPPE_PROPOSEE;
-  const t = x.value.trim();
-  if (!t) { fermerLesPropositions(); return; }
-  let r;
-  try { r = await api("propositions", { cle: x.dataset.propose, tape: t }); } catch (e) { dire(e.message, "erreur"); return; }
   // Seule la réponse à la dernière frappe se montre, et seulement si la case a encore le curseur.
-  if (frappe !== FRAPPE_PROPOSEE || document.activeElement !== x) return;
-  montrerLesPropositions(x, r);
+  const derniere = () => frappe === FRAPPE_PROPOSEE && document.activeElement === x;
+  let r;
+  try { r = await api("propositions", { cle: x.dataset.propose, tape: x.value || null }); } catch (e) { if (derniere()) dire(e.message, "erreur"); return; }
+  if (derniere()) montrerLesPropositions(x, r);
 }, true);
 window.addEventListener("keydown", (ev) => {
   const l = PROPOSITIONS_OUVERTES;

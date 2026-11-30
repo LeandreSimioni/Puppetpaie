@@ -350,6 +350,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .boutons-choix { display: flex; flex-direction: column; gap: 2px; }
 .ligne-avance summary { cursor: pointer; color: var(--discret); }
 .ligne-avance .colonne { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; }
+/* Sous « Avancé » d'une ligne, une liste prend la largeur de son choix : on ne coupe jamais un texte. */
+.ligne-paie .ligne-avance .colonne > .liste-tape { flex: none; field-sizing: content; }
 /* « Avancé », replié : ce que la route ne met pas à la base de la carte. */
 .e-avance { margin-top: 10px; font-size: 13px; }
 .e-avance > summary { cursor: pointer; color: var(--discret); }

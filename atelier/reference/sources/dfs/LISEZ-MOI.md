@@ -77,7 +77,7 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   aucune déduction au-delà → `engagement::ligne::PalierDAffectation` (la limite à chaque palier, calculée depuis celle
   du I, `socle::grandeurs::MontantUnitaire::a_la_dizaine_de_centimes`), appliqué aux nuitées, doubles résidences et repas
   en grand déplacement, en métropole, outre-mer et à l'étranger (`engagement::frais_au_dela`, `frais_a_l_etranger`) ; le
-  palier se choisit sur la ligne (« Même lieu depuis plus de 3 mois », sous « Avancé »), sinon le moteur le compte depuis
+  palier se choisit sur la ligne (« Durée sur ce lieu », sous « Avancé »), sinon le moteur le compte depuis
   le lieu écrit au contrat (`engagement::affectation` : les seuls engagements qui portent un frais de déplacement, le
   lieu habituel d'un permanent n'étant pas un déplacement ; tous les jours de la période de chacun, suspensions
   comprises, BOSS § 1300 ; deux passages séparés de plus de trois mois font deux affectations, le compte repart à zéro,

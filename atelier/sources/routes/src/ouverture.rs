@@ -1429,7 +1429,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Montant => "Montant",
         C::Genre => "Genre",
         C::Territoire => "Hors métropole",
-        C::Affectation => "Même lieu depuis plus de 3 mois",
+        C::Affectation => "Durée sur ce lieu",
         C::Cases => "Cases",
         C::Lieu => "Lieu",
         C::Dates => "Jours",
@@ -1497,7 +1497,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     // sous « Avancé » : d'abord ce que le moteur compte depuis le lieu ecrit au contrat (rien a choisir), puis chaque
     // palier, tel que sa liste le dit (`socle::liste::ListeFermee`).
     if saisie.contains(&engagement::ligne::Cle::Affectation) {
-        let mut paliers = vec![choix("", "Le lieu écrit au contrat le dit")];
+        let mut paliers = vec![choix("", "Comptée par le logiciel (depuis le lieu écrit au contrat)")];
         for p in engagement::PalierDAffectation::TOUTES {
             paliers.push(choix(p.nom(), socle::liste::ListeFermee::libelle(p)?));
         }
