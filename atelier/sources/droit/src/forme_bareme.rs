@@ -227,6 +227,7 @@ forme! {
         pub logement_grand_deplacement: Option<FraisParZone>,
         pub repas_deplacement: Option<FraisDeRepas>,
         pub restauration_sur_le_lieu_de_travail: Option<FraisDeRestauration>,
+        pub hebergement_provisoire: Option<HebergementProvisoire>,
         pub frais_hors_metropole: Option<FraisHorsMetropole>,
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
         pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
@@ -402,6 +403,15 @@ forme! {
     /// 2°).
     pub struct FraisDeRestauration {
         pub par_repas: MontantUnitaire,
+    }
+}
+
+forme! {
+    /// La limite d'exoneration, par jour, de l'hebergement provisoire et de la nourriture d'un salarie en mobilite
+    /// professionnelle, dans l'attente d'un logement definitif (arrete du 4 septembre 2025, art. 8 ; BOSS, Frais
+    /// professionnels, § 1580).
+    pub struct HebergementProvisoire {
+        pub par_jour: MontantUnitaire,
     }
 }
 

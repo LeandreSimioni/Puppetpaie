@@ -79,7 +79,20 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   les mêmes que ceux du 07/09/2025 ;
 - au-delà de la limite, la fraction excédentaire entre dans l'assiette, sauf si l'employeur prouve qu'elle a été utilisée
   conformément à son objet (BOSS § 270, § 1280) → les rubriques `repas_au_dela` et `nuitee_au_dela`, et la case
-  « justificatif conservé ».
+  « justificatif conservé » ;
+- l'indemnité de double résidence d'une convention (`indemnite_double_residence`) : un grand déplacement, dont l'employeur
+  justifie que le salarié « engage des frais de double résidence » (BOSS § 1270) ; l'arrêté fixe une limite à chaque
+  objet, et la double résidence est un logement → la limite du logement et du petit déjeuner (art. 5, I, 1°), comme la
+  nuitée, sa part au-delà en `indemnite_double_residence_au_dela`.
+
+**Arrêté du 4 septembre 2025, art. 8** — **non déposé** (il n'est pas dans `arrete-2025-frais-professionnels/`) : la
+mobilité professionnelle, ce que le BOSS en dit (`../boss/boss-frais-professionnels-20261013.txt`, § 1530-1600, qui le
+cite) et l'Urssaf (`../urssaf-frais-professionnels/`, « Mobilité - Hébergement provisoire - Montants pour 2026 » : 85,10 €)
+→ le barème `hebergement_provisoire` de 2026 (BOSS § 1580 : « dans la limite de 85,10 euros (valeur au 1er janvier 2026)
+par jour, pour une durée maximale de 9 mois »), la limite de l'indemnité d'installation d'une convention
+(`indemnite_installation`, `engagement::frais_au_dela`) : son salarié n'a pas de double résidence, ce n'est pas un grand
+déplacement (§ 1270) mais une mobilité (§ 1550) ; sa part au-delà en `indemnite_installation_au_dela`. Le barème de 2025
+ne la porte pas : la valeur que l'arrêté écrit n'est pas déposée.
 
 **Annexe 1** (« Principales professions concernées par la DFS ») : « Musiciens, choristes, chefs d'orchestre, régisseurs
 de théâtre 20 % » ; « Personnel de création de l'industrie cinématographique 20 % » ; « Artistes dramatiques, lyriques,

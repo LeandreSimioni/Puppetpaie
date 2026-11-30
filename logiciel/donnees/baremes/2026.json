@@ -111,6 +111,16 @@
     },
     "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail (revalorisation des 7,40 € de l'arrêté du 4 septembre 2025, art. 3, 2°)."
   },
+  "hebergement_provisoire": {
+    "par_jour": 85.10,
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 1580",
+      "citation": "sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026)"
+    },
+    "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour 9 mois au plus (arrêté du 4 septembre 2025, art. 8, revalorisé au 1er janvier, art. 10)."
+  },
   "frais_hors_metropole": {
     "dom": {
       "logement": 120,

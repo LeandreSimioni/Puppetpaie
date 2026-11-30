@@ -455,7 +455,7 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "L'indemnite d'un salarie installe temporairement dans un lieu fixe, les premiers jours d'un long contrat, a la place de l'indemnite de grand deplacement : une part de l'indemnite de deplacement d'une convention, que son texte dit telle (CCNEAC, XIII.2.8, kali-entrepot, KALIARTI000026922477, et XIV.3.3, KALIARTI000026922465 : « les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle »). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait, comme la nuitee et le repas dont elle est une part : hors assiette dans les limites de l'arrete du 4 septembre 2025, art. 5, I (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), que le logiciel ne lui compare pas (`engagement::frais_au_dela` ne lit que la nuitee et le repas). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "L'indemnite d'un salarie installe temporairement dans un lieu fixe, les premiers jours d'un long contrat, a la place de l'indemnite de grand deplacement : une part de l'indemnite de deplacement d'une convention, que son texte dit telle (CCNEAC, XIII.2.8, kali-entrepot, KALIARTI000026922477, et XIV.3.3, KALIARTI000026922465 : « les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle »). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Le salarie qui la recoit n'a pas de double residence (« Si le salarié ne peut justifier d'une double résidence » ; « considéré comme élisant domicile au lieu où s'exerce son activité professionnelle ») : ce n'est pas un grand deplacement, dont l'employeur justifie que le salarie « engage des frais de double résidence » (BOSS, Frais professionnels, § 1270, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516), mais une mobilite professionnelle, le changement de residence qu'une embauche en CDD entraine (§ 1550, l. 1808-1819). Des frais professionnels rembourses au forfait, l'hebergement et la nourriture des premiers jours : hors assiette dans la limite par jour de l'hebergement provisoire dans l'attente d'un logement definitif, 9 mois au plus (arrete du 4 septembre 2025, art. 8 ; BOSS § 1580, l. 1843-1845 ; bareme, `hebergement_provisoire`), la part au-dela en `indemnite_installation_au_dela`, sauf justificatif conserve (engagement::frais_au_dela) ; non la limite de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service, en etat et de son amenagement). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
     },
     "indemnite_double_residence": {
       "libelle": "Indemnité de double résidence",
@@ -480,7 +480,7 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "L'indemnite d'un salarie a l'essai tenu a une double residence : une part de l'indemnite de deplacement d'une convention, qu'elle ne double pas (CCNEAC, VII.5, kali-entrepot, KALIARTI000005808061 : « une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle »), comme l'installation et le decoucher, que la convention dit « un fractionnement de l'indemnité de déplacement » (XIII.2.8, KALIARTI000026922477). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie au moins de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait, comme la nuitee et le repas : hors assiette dans les limites de l'arrete du 4 septembre 2025, art. 5, I (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), que le logiciel ne lui compare pas (`engagement::frais_au_dela` ne lit que la nuitee et le repas). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "L'indemnite d'un salarie a l'essai tenu a une double residence : une part de l'indemnite de deplacement d'une convention, qu'elle ne double pas (CCNEAC, VII.5, kali-entrepot, KALIARTI000005808061 : « une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle »), comme l'installation et le decoucher, que la convention dit « un fractionnement de l'indemnité de déplacement » (XIII.2.8, KALIARTI000026922477). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie au moins de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait : l'employeur justifie que le salarie ne peut regagner chaque jour sa residence et « engage des frais de double résidence » (BOSS, Frais professionnels, § 1270, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516). L'arrete fixe sa limite a chaque objet, et la double residence est un logement : hors assiette dans la limite par jour du logement et du petit dejeuner (arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; bareme, `logement_grand_deplacement`), comme la nuitee, a Paris et en petite couronne ou ailleurs, et hors de la metropole celle du logement ; la part au-dela en `indemnite_double_residence_au_dela`, sauf justificatif conserve (engagement::frais_au_dela). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
     },
     "nuitee_au_dela": {
       "libelle": "Nuitée au-delà de la limite",
@@ -513,6 +513,38 @@
       "imposable": true,
       "conges_spectacles": true,
       "source": "La part d'un repas au-dela de sa limite d'exoneration, en deplacement (`repas`) ou sur le lieu de travail (`restauration`) (bareme, `repas_deplacement` et `restauration_sur_le_lieu_de_travail` : arrete du 4 septembre 2025, art. 3, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180 et 240-260, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260 et 305-330), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+    },
+    "indemnite_double_residence_au_dela": {
+      "libelle": "Double résidence au-delà de la limite",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La part d'une indemnite de double residence (`indemnite_double_residence`) au-dela de la limite d'exoneration du jour, celle du logement et du petit dejeuner d'un grand deplacement (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1270 et 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516 et 1535-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+    },
+    "indemnite_installation_au_dela": {
+      "libelle": "Installation au-delà de la limite",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La part d'une indemnite d'installation (`indemnite_installation`) au-dela de la limite d'exoneration du jour, celle de l'hebergement provisoire et de la nourriture d'un salarie en mobilite professionnelle (bareme, `hebergement_provisoire` : arrete du 4 septembre 2025, art. 8 ; BOSS, Frais professionnels, § 1550 et 1580, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1808-1819 et 1843-1845), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
     },
     "defraiement_reel": {
       "libelle": "Défraiement au réel",

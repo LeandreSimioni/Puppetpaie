@@ -467,8 +467,9 @@ un libellé, chacun sa forme.
   paie à l'unité (`TauxDeLigne::ParUnite`), le plafond de la sécurité sociale horaire, le SMIC horaire, un minimum
   conventionnel et chaque valeur des grilles des minima (`droit::minima::Minimum`, par heure, par cachet, par service,
   par journée, par semaine, par mois), la limite d'exonération d'une nuitée ou d'un repas au barème
-  (`forme_bareme::FraisParZone`, `FraisDeRepas`, `LogementEtRepas`, et celle d'une restauration sur le lieu de travail,
-  `FraisDeRestauration`) ; quantité × montant unitaire = montant. Les frais
+  (`forme_bareme::FraisParZone`, `FraisDeRepas`, `LogementEtRepas`, celle d'une restauration sur le lieu de travail,
+  `FraisDeRestauration`, et celle de l'hébergement provisoire d'une mobilité, par jour, `HebergementProvisoire`) ;
+  quantité × montant unitaire = montant. Les frais
   à l'étranger se comptent jour par jour en grandeurs : les unités d'un jour (`Unites::reparties_sur`), ce que la ligne
   paie un jour (unités × montant unitaire), l'écart au-dessus de la limite (un montant) et son prix par unité
   (`Montant::par_unite` : montant / unités = montant unitaire).
