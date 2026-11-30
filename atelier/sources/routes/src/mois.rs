@@ -2365,7 +2365,7 @@ fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: 
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
     for (rang, l) in RangDeLigne::de_chacun(&toutes) {
         let aide = match l {
-            LignePaie::Mention(_) => "Ces heures sont déjà payées par la ligne d'heures ; le bulletin en indique le nombre.".to_string(),
+            LignePaie::Mention(_) => "Ces heures sont déjà payées par la ligne d'heures.".to_string(),
             LignePaie::MajorationDHeures(m) => {
                 let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
                 match (engagement::ligne::ligne_majoree(&heures, m.majore), m.quantite, m.taux_majoration) {

@@ -2340,7 +2340,7 @@
     "rubrique": "heures_nuit",
     "nom": "Heures de nuit",
     "regles": [
-     {"dit": "Clauses générales, art. 8.12 : la nuit va de minuit à 7 h, et le bulletin en dit le nombre d'heures.", "source": {"sources": [
+     {"dit": "La nuit va de minuit à 7 h, et le bulletin en dit le nombre d'heures.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "la période de travail de nuit est fixée entre 24 heures et 7 heures"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}
      ]}}
@@ -2653,7 +2653,7 @@
       "rubrique": "repas",
       "nom": "Repas principal",
       "regles": [
-       {"dit": "Le défraiement d'un jour en tournée, pour les artistes, techniciens et personnels administratifs en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"sources": [
+       {"dit": "En tournée, chaque repas principal est défrayé.", "source": {"sources": [
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}]}}
       ]
@@ -2663,7 +2663,7 @@
       "rubrique": "nuitee",
       "nom": "Chambre et petit déjeuner",
       "regles": [
-       {"dit": "Le défraiement d'un jour en tournée, pour les artistes, techniciens et personnels administratifs en tournée : la chambre et le petit déjeuner, chaque repas principal.", "source": {"sources": [
+       {"dit": "En tournée, la chambre et le petit déjeuner sont défrayés.", "source": {"sources": [
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}]}}
       ]
