@@ -5534,29 +5534,74 @@
               "accord": "kali-1285-accord-salaires-20260701"
             }
           ],
+          "petit_dejeuner": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 7.30
+            },
+            {
+              "depuis": "2026-09-01",
+              "valeur": 7.50,
+              "accord": "kali-1285-accord-salaires-20260701"
+            }
+          ],
+          "restauration": 10.76,
+          "indemnite_equipement": 1.59,
+          "indemnite_vestimentaire": 13.30,
+          "feu_participation_jeu": 17.51,
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-transcription-20261102.md",
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
                 "emetteur": "convention",
-                "article": "accord du 01/07/2026, art. 2",
-                "citation": "| chaque repas principal | 20,70 € | 21,40 € |"
+                "article": "KALIARTI000054981901",
+                "citation": "20,70 € chaque repas principal 21,40 € chaque repas principal"
               },
               {
-                "fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-transcription-20261102.md",
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
                 "emetteur": "convention",
-                "article": "accord du 01/07/2026, art. 2",
-                "citation": "| chambre et petit déjeuner | 74,30 € | 76,60 € |"
+                "article": "KALIARTI000054981901",
+                "citation": "74,30 € chambre et petit déjeuner 76,60 € chambre et petit déjeuner"
               },
               {
-                "fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-transcription-20261102.md",
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
                 "emetteur": "convention",
-                "article": "accord du 01/07/2026, art. 5",
+                "article": "KALIARTI000054981901",
+                "citation": "7,30 € le petit déjeuner seul 7,50 € le petit déjeuner seul"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000054981902",
+                "citation": "Indemnité de panier (art. VII-1) 10,76 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000054981902",
+                "citation": "Indemnité d'équipement (art. VII-3-3) 1,59 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000054981902",
+                "citation": "Prime de feu habillé (art. VII-4) 13,30 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000054981902",
+                "citation": "Prime de participation au jeu (art. VII-4) 17,51 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000054981906",
                 "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes"
               }
             ]
           },
-          "note": "Indemnité de déplacement de l'article VIII de la CCNEAC : 20,70 / 74,30 € jusqu'au 31/08/2026 (accord du 2 mai 2024), 21,40 / 76,60 € à compter du 01/09/2026 (accord du 1er juillet 2026, étendu)."
+          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul : accord du 2 mai 2024, art. 2, jusqu'au jour où l'accord du 1er juillet 2026 lie la compagnie, art. 2 et 5), et les primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4), que l'accord de 2026 garde."
         },
         "contributions_conventionnelles": [
           {

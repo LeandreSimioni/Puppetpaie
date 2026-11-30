@@ -1616,10 +1616,18 @@ pub enum TauxParPopulation {
 }
 
 forme! {
-    /// Les tarifs des indemnites de deplacement que la convention fixe, a la date (nuls : aucun).
+    /// Les tarifs que la convention fixe a une rubrique, a la date (nuls : aucun) : ceux des indemnites de deplacement
+    /// (le repas, la nuitee, le petit dejeuner seul) et de ses primes et indemnites d'un montant fixe (le panier,
+    /// l'equipement, la tenue, la participation au jeu), chacun sous le code de sa rubrique ; leur seule place, que
+    /// l'aide, l'avertissement et le calcul lisent (`engagement::tarif_lu`).
     pub struct Tarifs {
         pub repas: Option<TarifDate>,
         pub nuitee: Option<TarifDate>,
+        pub petit_dejeuner: Option<TarifDate>,
+        pub restauration: Option<TarifDate>,
+        pub indemnite_equipement: Option<TarifDate>,
+        pub indemnite_vestimentaire: Option<TarifDate>,
+        pub feu_participation_jeu: Option<TarifDate>,
     }
 }
 

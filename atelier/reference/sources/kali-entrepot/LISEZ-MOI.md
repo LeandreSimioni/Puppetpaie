@@ -57,9 +57,13 @@ par ligne), ni l'ordre des articles ni le plan. Le fichier qu'une compagnie gard
 KALIARTI) : ce que `minima-conventionnels.json` relève pour un métier de la 3090 et de la 1285 (`metiers` : chaque minimum
 et chaque règle avec son passage, celui que la route `convention` surligne ; pour la 1285, chaque minimum cite le
 passage de chaque accord de salaires qui le date), ce que leurs clauses générales fixent à tout un personnel
-(`a_tout_un_personnel`), et quelques valeurs des grilles ; et, dans `rubriques-base.json`, le passage qui fonde chaque
+(`a_tout_un_personnel`), l'abattement que l'art. 1.1.1 des accords de salaires de la 1285 fixe à l'artiste stagiaire
+(`abattements` de sa partie), et quelques valeurs des grilles ; dans les barèmes (`baremes/<an>.json`), les tarifs de la
+1285 (`tarifs_conventionnels` de sa couche : le repas, la nuitée, le petit déjeuner seul, le panier, l'équipement, le
+feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires), dont l'aide d'une ligne cite le passage ;
+et, dans `rubriques-base.json`, le passage qui fonde chaque
 rubrique d'une convention (`d_une_convention` : la majoration des heures de nuit de la 3090 ; les activités connexes, la
-représentation supplémentaire, le petit déjeuner, les indemnités de chausson, d'équipement, de conduite, le feu de participation au jeu et
+représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et
 l'indemnité spéciale CDII de la 1285). Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
 au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent que la 1285 et la 3090 (ticket #437
 du privé).

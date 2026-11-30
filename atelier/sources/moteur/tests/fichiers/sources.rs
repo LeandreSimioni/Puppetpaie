@@ -356,10 +356,9 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte {} ({:?})", ou, ecrit, g["texte"]));
                             }
                         }
-                        // L'abattement qu'il applique au montant repris : dans un passage, avec son article, tel que le
-                        // texte le dit (« abattement de 5 % », « – 30 % »).
+                        // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
                         if let Some(a) = x["montant"].get("abattement") {
-                            let dit = format!("{} %", a);
+                            let dit = format!("abattement de {} %", a);
                             if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
                             }
@@ -411,6 +410,21 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     }
                     if !engagement::a_un_tarif_conventionnel(&code) && r["regles"].as_array().is_none_or(|g| g.is_empty()) {
                         fautes.push(format!("{} : ni minimum, ni tarif, ni règle dont le passage dise comment la convention la paie", ou));
+                    }
+                }
+            }
+        }
+        // L'abattement qu'une partie fixe a une categorie de salaries (`droit::minima::AbattementDUneCategorie`), dans la
+        // convention et dans chacun de ses accords : son passage, avec son article, le porte tel que le texte l'ecrit
+        // (« – 30 % »).
+        for g in std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()) {
+            for (partie, a) in g["annexes"].as_object().into_iter().flatten() {
+                for x in a["abattements"].as_array().into_iter().flatten() {
+                    vus += 1;
+                    let dit = format!("– {} %", x["taux"]);
+                    let porte = socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)));
+                    if !porte {
+                        fautes.push(format!("conventions.{}, partie {}, abattement {:?} : aucun passage, avec son article, ne porte « {} »", idcc, partie, x["quoi"], dit));
                     }
                 }
             }

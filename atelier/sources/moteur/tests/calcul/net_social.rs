@@ -20,6 +20,8 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         // Les indemnites journalieres que la compagnie subrogee reverse : dans le montant net social « pour leur montant net
         // des prelevements sociaux » (BOSS, montant net social, Q 13 bis).
         ("ijss_nettes", HorsAssiette::Revenu),
+        ("indemnite_double_residence", HorsAssiette::Frais),
+        ("indemnite_installation", HorsAssiette::Frais),
         ("indemnite_kilometrique", HorsAssiette::Frais),
         ("indemnite_licenciement", HorsAssiette::Revenu),
         ("indemnite_licenciement_conventionnelle", HorsAssiette::Revenu),

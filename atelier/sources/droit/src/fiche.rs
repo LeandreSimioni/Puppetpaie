@@ -2803,6 +2803,10 @@ choix! {
     }
 }
 
+choix! {
+    pub enum StagiaireCcneac { Premiere = "1", Deuxieme = "2" }
+}
+
 /// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION : celle que nomment les clauses d'une convention
 /// (`clauses-conventionnelles-base.json` : `categories.valeurs`, le preavis par categorie, la categorie d'un niveau 3090),
 /// le profil d'un salarie (`clauses::Profil`) et la case « Catégorie dans la convention » de la fiche. Une liste du
@@ -3424,11 +3428,12 @@ fiche! {
             CongesReprise(CongesReprise) = "conges_reprise" => conges_reprise,
         }
         /// LES CASES DU METIER : ce que seule une grille des minima qui vise le metier d'un engagement lit (l'echelon de
-        /// la CCNEAC, le poste depuis lequel une anciennete se compte, l'experience de la 3241).
+        /// la CCNEAC, le poste depuis lequel une anciennete se compte, l'artiste stagiaire, l'experience de la 3241).
         /// Seule une grille trouvee les ouvre (`minima::ParLaGrille`).
         metier: Metier, CasesDuMetier, crate::minima::ParLaGrille {
             EchelonCcneac(EchelonCcneac) = "echelon_ccneac" => echelon_ccneac,
             PosteDepuis(Jour) = "poste_depuis" => poste_depuis,
+            StagiaireCcneac(StagiaireCcneac) = "stagiaire_ccneac" => stagiaire_ccneac,
             Experimente3241(bool) = "experimente_3241" => experimente_3241,
         }
         /// LA REPRISE DES CUMULS DE L'ANNEE : ce que seuls les cumuls de l'annee civile lisent, quand une paie de
@@ -3443,11 +3448,6 @@ fiche! {
         /// tant qu'il est celui-ci, de tout temps ; une DSN reprise qui arrive le remplace par celui qu'elle declare,
         /// tant que rien d'ici ne l'a engage (`routes::importation::matricules`).
         matricule_d_office: Matricule = "matricule_d_office",
-    }
-    non_lues {
-        /// L'ARTISTE STAGIAIRE DE LA CCNEAC, une case retiree : la fiche l'ecrivait, vide le plus souvent ; l'abattement
-        /// du stagiaire (accord de salaires de la 1285, art. 1.1.1) est dit par l'aide de la ligne, que rien ne compare.
-        stagiaire_ccneac = "stagiaire_ccneac",
     }
 }
 

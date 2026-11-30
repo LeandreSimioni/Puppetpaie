@@ -1419,28 +1419,48 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
     tarif_lu(ctx, code, jour)?
 }
 
-/// LES RUBRIQUES DONT LA CONVENTION FIXE LE TARIF (`tarifs_conventionnels` du bareme) : le repas et la nuitee. Une
-/// autre rubrique qu'une convention prevoit sans minimum n'a pas de minimum de la convention (l'aide d'une ligne le
+/// LES RUBRIQUES DONT UNE CONVENTION PEUT FIXER LE TARIF, chacune avec son champ des tarifs du bareme
+/// (`droit::forme_bareme::Tarifs`) : le repas, la nuitee, le petit dejeuner seul, le panier, l'equipement, la tenue, la
+/// participation au jeu. La seule liste.
+type ChampDuTarif = fn(&droit::forme_bareme::Tarifs) -> Option<droit::forme_bareme::TarifDate>;
+static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 7] = [
+    (REPAS, |t| t.repas),
+    (NUITEE, |t| t.nuitee),
+    (CodeDeRubrique::du_moteur("petit_dejeuner"), |t| t.petit_dejeuner),
+    (RESTAURATION, |t| t.restauration),
+    (CodeDeRubrique::du_moteur("indemnite_equipement"), |t| t.indemnite_equipement),
+    (CodeDeRubrique::du_moteur("indemnite_vestimentaire"), |t| t.indemnite_vestimentaire),
+    (CodeDeRubrique::du_moteur("feu_participation_jeu"), |t| t.feu_participation_jeu),
+];
+
+/// LA RUBRIQUE `code` A-T-ELLE UN TARIF QU'UNE CONVENTION PEUT FIXER (`AU_TARIF`, `tarifs_conventionnels` du bareme) ?
+/// Une autre rubrique qu'une convention prevoit sans minimum n'a pas de minimum de la convention (l'aide d'une ligne le
 /// dit) ; sous un plancher, son travail s'avertit : des heures sous le SMIC, un cachet sous le plancher des cachets de
 /// la convention (`droit::catalogue::Rubrique::declaree_en`, `minima::plancher_des_cachets`).
 pub fn a_un_tarif_conventionnel(code: &CodeDeRubrique) -> bool {
-    *code == REPAS || *code == NUITEE
+    AU_TARIF.iter().any(|(c, _)| c == code)
 }
 
 /// Le meme tarif, la seule lecture des tarifs d'une rubrique ; `Ok(Err)` : ce que la compagnie a pose empeche de les
 /// lire. Le calcul le refuse (`tarif_conventionnel`) ; une lecture qui peut s'en passer le dit et continue (l'aide d'une
 /// ligne, `engagement::minima::minimum_de_la_rubrique`).
 pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<MontantUnitaire>, Echec>> {
-    if !a_un_tarif_conventionnel(code) {
-        return Ok(Ok(None));
-    }
+    Ok(tarif_et_passages(ctx, code, jour)?.map(|t| t.map(|(montant, _)| montant)))
+}
+
+/// LE TARIF DE LA CONVENTION d'une rubrique a ce jour (`tarif_lu`), et les passages de la source des tarifs qui
+/// portent ce montant (`droit::forme_bareme::Tarifs::source`), ceux que l'aide d'une ligne cite pour lui.
+pub fn tarif_et_passages(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
+    let Some((_, champ)) = AU_TARIF.iter().find(|(c, _)| c == code) else { return Ok(Ok(None)) };
     let tarifs = match ctx.tarifs_conventionnels(jour)? {
         Ok(Some(t)) => t,
         Ok(None) => return Ok(Ok(None)),
         Err(e) => return Ok(Err(e)),
     };
-    let tarif = if *code == REPAS { tarifs.repas } else { tarifs.nuitee };
-    Ok(Ok(tarif.and_then(|n| n.0)))
+    let Some(montant) = champ(&tarifs).and_then(|n| n.0) else { return Ok(Ok(None)) };
+    let ecrit = socle::texte::chiffres_en_euros(montant);
+    let passages = tarifs.source.iter().flat_map(|f| f.sources()).filter(|s| s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&ecrit)).cloned().collect();
+    Ok(Ok(Some((montant, passages))))
 }
 
 /// LE JOUR OU SE LIT LE TARIF D'UNE LIGNE DU MOIS `mois` (`tarif_conventionnel`) : le premier de ses jours `dates`, a

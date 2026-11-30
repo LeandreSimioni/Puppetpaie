@@ -3209,15 +3209,15 @@
   "metiers": [
    {
     "metiers": ["ART120", "COM010"],
-    "note": "L'artiste dramatique et le comédien sont un seul métier : la nomenclature des emplois artistiques nomme les artistes dramatiques (XI.2.2, KALIARTI000026922481), et le titre XIII, qui leur est propre, dit « le comédien » pour l'artiste dramatique (XIII.2.1, XIII.2.6, KALIARTI000026922477). Leur rémunération est à l'art. X.3.1 (KALIARTI000037820751), ses montants à l'art. 1.1.1 de chaque accord de salaires, qui les fixe aux artistes dramatiques et chorégraphiques ensemble : accord du 02/05/2024 (KALIARTI000049949394), puis accord du 01/07/2026 (KALIARTI000054981896), au 01/08/2026 pour une adhérente d'une organisation signataire, au 19/09/2026 pour toute compagnie (`accords`). Chaque montant se reprend de la partie `artistes_dramatiques`, sa seule place, dans la grille qui lie la compagnie au jour de la paie. L'artiste stagiaire (« stagiaires 1re année – 30 %/2e année – 15 % ») : chaque minimum moins 30 % ou 15 % ; le texte ne définit pas le stagiaire. Le dépassement des temps d'audition donne lieu à « un contrat spécifique » rémunéré (XIII.1.1), sans montant : aucune rubrique. Le texte renvoie, pour le temps de répétition d'un jour de représentation, à « l'art. II. 2.4 » : c'est XIII.2.4 (inférence : le titre II ne règle pas les représentations).",
+    "note": "L'artiste dramatique et le comédien sont un seul métier : la nomenclature des emplois artistiques nomme les artistes dramatiques (XI.2.2, KALIARTI000026922481), et le titre XIII, qui leur est propre, dit « le comédien » pour l'artiste dramatique (XIII.2.1, XIII.2.6, KALIARTI000026922477). Leur rémunération est à l'art. X.3.1 (KALIARTI000037820751), ses montants à l'art. 1.1.1 de chaque accord de salaires, qui les fixe aux artistes dramatiques et chorégraphiques ensemble : accord du 02/05/2024 (KALIARTI000049949394), puis accord du 01/07/2026 (KALIARTI000054981896), au 01/08/2026 pour une adhérente d'une organisation signataire, au 19/09/2026 pour toute compagnie (`accords`). Chaque montant se reprend de la partie `artistes_dramatiques_et_choregraphiques`, la grille de l'art. 1.1.1, sa seule place, dans la grille qui lie la compagnie au jour de la paie ; l'abattement de l'artiste stagiaire y est écrit une fois, pour toute la grille (`abattements`) ; le texte ne définit pas le stagiaire. Le dépassement des temps d'audition donne lieu à « un contrat spécifique » rémunéré (XIII.1.1), sans montant : aucune rubrique. Le texte renvoie, pour le temps de répétition d'un jour de représentation, à « l'art. II. 2.4 » : c'est XIII.2.4 (inférence : le titre II ne règle pas les représentations).",
     "annexes": [
      {"annexe": "artistes_dramatiques", "nom": "Artiste dramatique", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet forfaitaire jour (CDD de moins d'un mois)",
        "minima": [
-        {"quoi": "1 ou 2 cachets dans le mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+        {"quoi": "1 ou 2 cachets dans le mois", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Cachet forfaitaire jour (stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
-        {"quoi": "plus de 2 cachets dans le mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+        {"quoi": "plus de 2 cachets dans le mois", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56 si plus de 2 cachets dans le mois 138,85"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}}
        ],
@@ -3233,7 +3233,7 @@
        ]},
       {"rubrique": "repetition", "nom": "Service répétition (CDD de moins d'un mois)",
        "minima": [
-        {"quoi": "par service (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition"}, "source": {"sources": [
+        {"quoi": "par service", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "service_repetition"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}}
        ],
@@ -3249,13 +3249,13 @@
        ]},
       {"rubrique": "mois", "nom": "Minimum brut mensuel",
        "minima": [
-        {"quoi": "CDI ou CDD de plus de 4 mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois"}, "source": {"sources": [
+        {"quoi": "CDI ou CDD de plus de 4 mois", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56 (stagiaires 1re année – 30 %/2e année - 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
-        {"quoi": "CDD de moins de 4 mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois"}, "source": {"sources": [
+        {"quoi": "CDD de moins de 4 mois", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "mensuel_cdd_moins_de_4_mois"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37 (stagiaires 1re année – 30 %/2e année - 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
-        {"quoi": "CDD de moins de 4 mois, période de création fractionnée : la rémunération mensuelle majorée de référence (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement"}, "source": {"sources": [
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée : la rémunération mensuelle majorée de référence", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "mensuel_fractionnement"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Minimum brut mensuel en cas de fractionnement 2 469,98 (stagiaires 1re année – 30 %/2e année - 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}}
        ],
@@ -3285,32 +3285,33 @@
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Les activités connexes ne peuvent dépasser en moyenne 1/10 du temps de travail sur l'ensemble du contrat."},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Celles-ci ne doivent pas dépasser 1/5 de la totalité du temps de travail sur l'ensemble de la durée du contrat."},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsque l'artiste est engagé pour un contrat de cette nature, les activités de plateau doivent demeurer prépondérantes."}]}},
-        {"dit": "Un jour où le comédien accomplit une activité connexe, on ne lui demande pas plus d'un service de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsqu'un comédien accomplit une activité connexe il ne peut lui être demandé plus d'un service de répétition dans la même journée."}},
-        {"dit": "Dans un centre dramatique national, l'action culturelle confiée aux artistes interprètes en CDI ne dépasse pas le temps de leurs activités artistiques.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808419", "citation": "Le temps consacré à l'action culturelle qui pourrait leur être confiée ne pourra pas être supérieur à celui consacré aux activités artistiques."}}
+        {"dit": "Un jour où le comédien accomplit une activité connexe, on ne lui demande pas plus d'un service de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsqu'un comédien accomplit une activité connexe il ne peut lui être demandé plus d'un service de répétition dans la même journée."}}
        ]},
       {"rubrique": "repas", "nom": "Indemnité de déplacement, chaque repas principal", "minima": []},
-      {"rubrique": "nuitee", "nom": "Indemnité de déplacement, chambre et petit déjeuner", "minima": [],
+      {"rubrique": "nuitee", "nom": "Indemnité de déplacement, chambre et petit déjeuner", "minima": []},
+      {"rubrique": "indemnite_installation", "nom": "Indemnité d'installation", "minima": [],
        "regles": [
-        {"dit": "Installé dans un lieu fixe pour un contrat de moins de 3 mois, l'artiste reçoit l'indemnité de grand déplacement toute la période. De 3 à 9 mois : en double résidence justifiée, l'indemnité de déplacement les 3 premiers mois, puis le découcher seul (chambre et petit déjeuner) du 4e au 9e mois ; sans double résidence, une indemnité d'installation, la moitié de l'indemnité journalière, les 30 premiers jours. Plus de 9 mois : l'indemnité d'installation, les 30 premiers jours.", "source": {"sources": [
+        {"dit": "Installé dans un lieu fixe pour un contrat de moins de 3 mois, l'artiste reçoit l'indemnité de grand déplacement toute la période. De 3 à 9 mois : en double résidence justifiée, l'indemnité de déplacement les 3 premiers mois, puis le découcher seul (chambre et petit déjeuner) du 4e au 9e mois ; sans double résidence, une indemnité d'installation, la moitié de l'indemnité journalière de déplacement, les 30 premiers jours. Plus de 9 mois : l'indemnité d'installation, les 30 premiers jours. L'installation et le découcher sont un fractionnement de l'indemnité de déplacement : ils ne s'y ajoutent pas, seul le complément est dû.", "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsque l'engagement d'un artiste nécessite son installation temporaire dans un lieu fixe pour un contrat d'une durée de moins de 3 mois, il reçoit pendant toute la période l'indemnité de grand déplacement telle que définie dans le préambule"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Pour un contrat à durée déterminée d'une durée supérieure à 3 mois et de moins de 9 mois, les dispositions suivantes s'appliquent : l'indemnité de grand déplacement sera versée pendant les 3 premiers mois du contrat en cas de double résidence"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Du 4e au 9e mois, elle sera limitée au découcher (chambre et petit déjeuner). Si le salarié ne peut justifier d'une double résidence, il recevra seulement, et pendant les 30 premiers jours, une indemnité d'installation, égale à la moitié de l'indemnité journalière de déplacement."},
-         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Pour un contrat à durée déterminée de plus de 9 mois, quelle que soit la situation personnelle du salarié, il sera considéré comme élisant domicile au lieu où s'exerce son activité professionnelle et recevra seulement pendant les 30 premiers jours l'indemnité d'installation."}]}}
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Pour un contrat à durée déterminée de plus de 9 mois, quelle que soit la situation personnelle du salarié, il sera considéré comme élisant domicile au lieu où s'exerce son activité professionnelle et recevra seulement pendant les 30 premiers jours l'indemnité d'installation."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle, seul le complément est dû"}]}}
        ]}
      ]}
     ]
    },
    {
     "metiers": ["ART040", "DAN010", "DAN050", "CAT-REPETITEUR-CHOREGRAPHIQUE"],
-    "note": "L'artiste chorégraphique est le danseur : le titre XIV, qui leur est propre, dit « le danseur » pour l'artiste chorégraphique (XIV.2.1, KALIARTI000026922467) ; il nomme ensemble « les artistes chorégraphiques d'ensemble, les artistes chorégraphiques solistes et les artistes principal ou étoile » (XIV.1.1, KALIARTI000026922470), et la grille ne distingue pas le soliste : le danseur soliste a les mêmes minimums. Le répétiteur chorégraphique est un artiste chorégraphique (XI.2.2, KALIARTI000026922481 : « Répétiteur (trice) chorégraphique : artiste chorégraphique accompagnant les répétitions des danseurs et les auditions du recrutement ») : sa rémunération est celle de X.3.2. Leur rémunération est à l'art. X.3.2 (KALIARTI000037820751), ses montants à l'art. 1.1.1 de chaque accord de salaires, qui les fixe aux artistes dramatiques et chorégraphiques ensemble : leur seule place est la partie `artistes_dramatiques`, d'où ce relevé les reprend, dans la grille qui lie la compagnie au jour de la paie.",
+    "note": "L'artiste chorégraphique est le danseur : le titre XIV, qui leur est propre, dit « le danseur » pour l'artiste chorégraphique (XIV.2.1, KALIARTI000026922467) ; il nomme ensemble « les artistes chorégraphiques d'ensemble, les artistes chorégraphiques solistes et les artistes principal ou étoile » (XIV.1.1, KALIARTI000026922470), et la grille ne distingue pas le soliste : le danseur soliste a les mêmes minimums. Le répétiteur chorégraphique est un artiste chorégraphique (XI.2.2, KALIARTI000026922481 : « Répétiteur (trice) chorégraphique : artiste chorégraphique accompagnant les répétitions des danseurs et les auditions du recrutement ») : sa rémunération est celle de X.3.2. Leur rémunération est à l'art. X.3.2 (KALIARTI000037820751), ses montants à l'art. 1.1.1 de chaque accord de salaires, qui les fixe aux artistes dramatiques et chorégraphiques ensemble : leur seule place est la partie `artistes_dramatiques_et_choregraphiques`, d'où ce relevé les reprend, dans la grille qui lie la compagnie au jour de la paie, avec l'abattement de l'artiste stagiaire (`abattements`).",
     "annexes": [
      {"annexe": "artistes_choregraphiques", "nom": "Artiste chorégraphique", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet forfaitaire jour (CDD de moins d'un mois)",
        "minima": [
-        {"quoi": "1 ou 2 cachets dans le mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+        {"quoi": "1 ou 2 cachets dans le mois", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Cachet forfaitaire jour (stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
-        {"quoi": "plus de 2 cachets dans le mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+        {"quoi": "plus de 2 cachets dans le mois", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56 si plus de 2 cachets dans le mois 138,85"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}}
        ],
@@ -3323,7 +3324,7 @@
        ]},
       {"rubrique": "repetition", "nom": "Service répétition (CDD de moins d'un mois)",
        "minima": [
-        {"quoi": "par service (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition"}, "source": {"sources": [
+        {"quoi": "par service", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "service_repetition"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}}
        ],
@@ -3335,7 +3336,7 @@
        ]},
       {"rubrique": "activite_connexe", "nom": "Activités connexes (CDD de moins d'un mois : par services)",
        "minima": [
-        {"quoi": "par service, le montant du service de répétition (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition"}, "note": "X.3.2 C paie ensemble « des répétitions et des activités connexes » par services et renvoie au même montant de l'annexe Salaires, qui n'en nomme qu'un, le « Service répétition ».", "source": {"sources": [
+        {"quoi": "par service, le montant du service de répétition", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "service_repetition"}, "note": "X.3.2 C paie ensemble « des répétitions et des activités connexes » par services et renvoie au même montant de l'annexe Salaires, qui n'en nomme qu'un, le « Service répétition ».", "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "la rémunération des répétitions et des activités connexes est assurée par services. Le montant de cette rémunération figure dans l'annexe \" Salaires \" et il est revalorisé lors de la NAO."},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}}
@@ -3359,13 +3360,13 @@
        ]},
       {"rubrique": "mois", "nom": "Minimum brut mensuel",
        "minima": [
-        {"quoi": "CDI ou CDD de plus de 4 mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois"}, "source": {"sources": [
+        {"quoi": "CDI ou CDD de plus de 4 mois", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56 (stagiaires 1re année – 30 %/2e année - 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
-        {"quoi": "CDD de plus d'un mois et de moins de 4 mois (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois"}, "source": {"sources": [
+        {"quoi": "CDD de plus d'un mois et de moins de 4 mois", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "mensuel_cdd_moins_de_4_mois"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37 (stagiaires 1re année – 30 %/2e année - 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
-        {"quoi": "CDD de moins de 4 mois, période de création fractionnée : la rémunération mensuelle majorée de référence (artiste stagiaire : moins 30 % en 1re année, moins 15 % en 2e)", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement"}, "source": {"sources": [
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée : la rémunération mensuelle majorée de référence", "montant": {"annexe": "artistes_dramatiques_et_choregraphiques", "montants": "mensuel_fractionnement"}, "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Minimum brut mensuel en cas de fractionnement 2 469,98 (stagiaires 1re année – 30 %/2e année - 15 %)"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}}
        ],
@@ -3387,13 +3388,15 @@
         {"dit": "Quand des chaussons (pointes, demi-pointes…) servent aux répétitions et aux représentations, la direction les fournit, ou verse à chaque danseur une indemnité de chausson, au montant que fixe la négociation annuelle de branche ; aucun accord de salaires n'en fixe le montant.", "note": "Les accords de salaires de 2024 et de 2026 (art. 3) ne la chiffrent pas.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922461", "citation": "Pendant les répétitions et les représentations, si des chaussons (pointes, demi-pointes, etc.) sont utilisés, la direction soit fournira les chaussons, soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."}}
        ]},
       {"rubrique": "repas", "nom": "Indemnité de déplacement, chaque repas principal", "minima": []},
-      {"rubrique": "nuitee", "nom": "Indemnité de déplacement, chambre et petit déjeuner", "minima": [],
+      {"rubrique": "nuitee", "nom": "Indemnité de déplacement, chambre et petit déjeuner", "minima": []},
+      {"rubrique": "indemnite_installation", "nom": "Indemnité d'installation", "minima": [],
        "regles": [
-        {"dit": "Installé dans un lieu fixe pour un contrat de moins de 3 mois, l'artiste reçoit l'indemnité de grand déplacement toute la période. De 3 à 9 mois : en double résidence justifiée, l'indemnité de déplacement les 3 premiers mois, puis le découcher seul (chambre et petit déjeuner) du 4e au 9e mois ; sans double résidence, une indemnité d'installation, la moitié de l'indemnité journalière, les 30 premiers jours. Plus de 9 mois : l'indemnité d'installation, les 30 premiers jours.", "source": {"sources": [
+        {"dit": "Installé dans un lieu fixe pour un contrat de moins de 3 mois, l'artiste reçoit l'indemnité de grand déplacement toute la période. De 3 à 9 mois : en double résidence justifiée, l'indemnité de déplacement les 3 premiers mois, puis le découcher seul (chambre et petit déjeuner) du 4e au 9e mois ; sans double résidence, une indemnité d'installation, la moitié de l'indemnité journalière de déplacement, les 30 premiers jours. Plus de 9 mois : l'indemnité d'installation, les 30 premiers jours. L'installation et le découcher sont un fractionnement de l'indemnité de déplacement : ils ne s'y ajoutent pas, seul le complément est dû.", "source": {"sources": [
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Lorsque l'engagement d'un artiste nécessite son installation temporaire dans un lieu fixe pour un contrat d'une durée de moins de 3 mois, il reçoit pendant toute la période l'indemnité de grand déplacement telle que définie dans le préambule."},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Pour un contrat à durée déterminée d'une durée supérieure à 3 mois et de moins de 9 mois, les dispositions suivantes s'appliquent : l'indemnité de grand déplacement sera versée pendant les 3 premiers mois du contrat en cas de double résidence"},
          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Du 4e au 9e mois, elle sera limitée au découcher (chambre et petit déjeuner). Si le salarié ne peut justifier d'une double résidence, il recevra seulement et pendant les 30 premiers jours, une indemnité d'installation, égale à la moitié de l'indemnité journalière de déplacement."},
-         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Pour un contrat à durée déterminée de plus de 9 mois, quelle que soit la situation personnelle du salarié, il sera considéré comme élisant domicile au lieu où s'exerce son activité professionnelle et recevra seulement pendant les 30 premiers jours l'indemnité d'installation."}]}}
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Pour un contrat à durée déterminée de plus de 9 mois, quelle que soit la situation personnelle du salarié, il sera considéré comme élisant domicile au lieu où s'exerce son activité professionnelle et recevra seulement pendant les 30 premiers jours l'indemnité d'installation."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle, seul le complément est dû"}]}}
        ]}
      ]}
     ]
@@ -3409,10 +3412,9 @@
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810243", "citation": "Tout salarié doit disposer, entre 2 périodes de travail, de 1 heure de pause à l'heure du repas comprise :"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810243", "citation": "Lorsque, par suite de nécessité de service, l'employeur demande au salarié d'effectuer une tâche qui diminue le temps de pause précité, l'employeur sera dans l'obligation de fournir un repas. Si l'employeur est dans l'impossibilité de fournir ce repas, l'indemnité de panier sera payée au salarié. Elle est indexée et fiscalement assimilée à l'indemnité de déplacement."}]}},
      {"dit": "Elle est due aussi pour un travail après 1 heure du matin, avec une pause de 30 minutes, comptée comme travail effectif.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810243", "citation": "Cette indemnité est due en cas de travail après 1 heure du matin et elle est assortie d'une pause de 30 minutes. Cette pause est comptée comme du temps de travail effectif."}},
-     {"dit": "Son montant : 10,76 € (accord du 02/05/2024, art. 3), montant que l'accord du 01/07/2026 garde à compter du 01/09/2026.", "note": "Un montant de la convention qu'aucune ligne ne compare : il n'est écrit qu'ici, daté par son texte (accord du 01/07/2026, art. 5 : les indemnités et primes au 01/09/2026).", "source": {"sources": [
+     {"dit": "Son montant est le tarif de la convention, que le logiciel prend à la date de la ligne.", "note": "Le montant vit au barème (`tarifs_conventionnels.restauration` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Indemnité de panier (article VII-1) 10,76 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité de panier (art. VII-1) 10,76 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981906", "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes."}]}}
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité de panier (art. VII-1) 10,76 €"}]}}
     ]
    },
    {
@@ -3420,11 +3422,10 @@
     "rubrique": "indemnite_equipement",
     "nom": "Indemnité d'équipement",
     "regles": [
-     {"dit": "En CDD, quand la direction ne fournit pas les équipements de protection et de sécurité que la réglementation exige (gants, chaussures), elle verse une prime journalière d'équipement par jour travaillé, même en partie : 1,59 € (accord du 02/05/2024, art. 3), montant que l'accord du 01/07/2026 garde à compter du 01/09/2026.", "note": "Un montant de la convention qu'aucune ligne ne compare : il n'est écrit qu'ici, daté par son texte (accord du 01/07/2026, art. 5 : les indemnités et primes au 01/09/2026).", "source": {"sources": [
+     {"dit": "En CDD, quand la direction ne fournit pas les équipements de protection et de sécurité que la réglementation exige (gants, chaussures), elle verse une prime journalière d'équipement par jour travaillé, même en partie, au tarif de la convention, que le logiciel prend à la date de la ligne.", "note": "Le montant vit au barème (`tarifs_conventionnels.indemnite_equipement` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922487", "citation": "La direction n'est pas tenue de fournir ces équipements (gants et chaussures), mais doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Indemnité d'équipement (article VII-3-3) 1,59 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité d'équipement (art. VII-3-3) 1,59 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981906", "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes."}]}}
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité d'équipement (art. VII-3-3) 1,59 €"}]}}
     ]
    },
    {
@@ -3432,12 +3433,11 @@
     "rubrique": "feu_participation_jeu",
     "nom": "Feu de participation au jeu",
     "regles": [
-     {"dit": "Le salarié à qui l'on demande, dans ses fonctions sur le plateau à la vue du public, de participer au spectacle au-delà du simple exercice de sa fonction reçoit l'indemnité « feu de participation au jeu » : 17,51 € (accord du 02/05/2024, art. 3), montant que l'accord du 01/07/2026 garde à compter du 01/09/2026.", "note": "Les accords de salaires la nomment « Prime de participation au jeu ». Un montant de la convention qu'aucune ligne ne compare : il n'est écrit qu'ici, daté par son texte (accord du 01/07/2026, art. 5).", "source": {"sources": [
+     {"dit": "Le salarié à qui l'on demande, dans ses fonctions sur le plateau à la vue du public, de participer au spectacle au-delà du simple exercice de sa fonction reçoit l'indemnité « feu de participation au jeu », au tarif de la convention, que le logiciel prend à la date de la ligne.", "note": "Les accords de salaires la nomment « Prime de participation au jeu ». Le montant vit au barème (`tarifs_conventionnels.feu_participation_jeu` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Les salariés qui, dans le cadre de leurs fonctions, sont amenés à intervenir sur le plateau pour effectuer tout ou partie de leur travail à la vue du public, peuvent être appelés à revêtir une tenue particulière."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de participation au jeu (article VII-4) 17,51 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de participation au jeu (art. VII-4) 17,51 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981906", "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes."}]}}
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de participation au jeu (art. VII-4) 17,51 €"}]}}
     ]
    },
    {
@@ -3445,12 +3445,11 @@
     "rubrique": "indemnite_vestimentaire",
     "nom": "Feu habillé",
     "regles": [
-     {"dit": "Le salarié qui intervient sur le plateau à la vue du public dans une tenue particulière, qu'il fournit lui-même ou dont il assure l'entretien, reçoit l'indemnité « feu habillé » : 13,30 € (accord du 02/05/2024, art. 3), montant que l'accord du 01/07/2026 garde à compter du 01/09/2026. Fournie et entretenue par l'employeur, la tenue ne donne lieu à aucune indemnité.", "note": "Les accords de salaires la nomment « Prime de feu habillé » ; la rubrique a son sens : la tenue que le salarié fournit ou entretient. Un montant de la convention qu'aucune ligne ne compare : il n'est écrit qu'ici, daté par son texte (accord du 01/07/2026, art. 5).", "source": {"sources": [
+     {"dit": "Le salarié qui intervient sur le plateau à la vue du public dans une tenue particulière, qu'il fournit lui-même ou dont il assure l'entretien, reçoit l'indemnité « feu habillé », au tarif de la convention, que le logiciel prend à la date de la ligne. Fournie et entretenue par l'employeur, la tenue ne donne lieu à aucune indemnité.", "note": "Les accords de salaires la nomment « Prime de feu habillé » ; la rubrique a son sens : la tenue que le salarié fournit ou entretient. Le montant vit au barème (`tarifs_conventionnels.indemnite_vestimentaire` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si cette tenue est une tenue de travail fournie par l'employeur ou par le producteur du spectacle qui a lieu chez l'employeur du salarié, ce dernier ne reçoit aucune indemnité."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de feu habillé (article VII-4) 13,30 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de feu habillé (art. VII-4) 13,30 €"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981906", "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes."}]}}
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de feu habillé (art. VII-4) 13,30 €"}]}}
     ]
    },
    {
@@ -3464,10 +3463,8 @@
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810249", "citation": "la distance lieu de domicile du salarié vers le lieu de travail est supérieure ou égale au seuil conventionnel de distance (trajet aller) de 40 kilomètres"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810249", "citation": "les transports en commun ne permettent pas de parcourir cette distance dans un temps inférieur à 1 h 30 (trajet aller et retour)."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810249", "citation": "lorsque le salarié est empêché de regagner son domicile en fin de journée pour des circonstances de fait, il est considéré comme étant dans la situation de grand déplacement."}]}},
-     {"dit": "L'indemnité de grand déplacement se décompose en deux repas principaux, la nuit et le petit déjeuner : 115,70 € jusqu'au 31/08/2026, 119,40 € à compter du 01/09/2026 (accord du 01/07/2026, art. 2). L'employeur choisit, pour chacune de ses parts, de verser l'indemnité forfaitaire, de prendre en charge les frais réels, ou de les rembourser sur justificatifs dans une limite convenue avec le salarié.", "source": {"sources": [
+     {"dit": "L'indemnité de grand déplacement se décompose en deux repas principaux, la nuit et le petit déjeuner, chacun à son tarif de la convention. L'employeur choisit, pour chacune de ses parts, de verser l'indemnité forfaitaire, de prendre en charge les frais réels, ou de les rembourser sur justificatifs dans une limite convenue avec le salarié.", "note": "Le montant global de l'accord (115,70 €, puis 119,40 €) est la somme des tarifs de ses parts, au barème (`tarifs_conventionnels`) : il n'est écrit nulle part ailleurs.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "115,70 € ventilé comme suit"},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "119,40 € ventilé comme suit"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "versement au salarié de l'indemnité conventionnelle forfaitaire"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "remboursement des frais directement au salarié, sur présentation de justificatifs, dans une limite préalablement convenue entre employeur et salarié"}]}},
      {"dit": "Une entreprise itinérante (son lieu de diffusion et les lieux de vie de ses salariés se déplacent ensemble) règle les repas d'abord sur justificatifs dans une limite convenue, à défaut par un repas complet fourni, à défaut par l'indemnité forfaitaire.", "source": {"sources": [
@@ -3507,9 +3504,9 @@
      {"dit": "Le petit déjeuner est une part de l'indemnité de grand déplacement ; seul, il est dû quand le départ a lieu avant 9 h et le retour après 20 h 30, sur justificatif, dans la limite de l'indemnité forfaitaire.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "si le départ a lieu avant 9 heures et le retour après 20 h 30 l'indemnité est due pour le petit déjeuner, sur production d'un justificatif, dans la limite de l'indemnité forfaitaire, et pour les 2 repas"}]}},
-     {"dit": "Quand la convention oblige à verser au salarié en déplacement ou en tournée un petit déjeuner à part de la nuitée : 7,30 € jusqu'au 31/08/2026 (accord du 02/05/2024, art. 2), 7,50 € à compter du 01/09/2026 (accord du 01/07/2026, art. 2).", "note": "Un montant de la convention qu'aucune ligne ne compare (le barème, `tarifs_conventionnels`, n'a que le repas et la nuitée) : il n'est écrit qu'ici, daté par son texte.", "source": {"sources": [
+     {"dit": "Quand la convention oblige à verser au salarié en déplacement ou en tournée un petit déjeuner à part de la nuitée, il se paie au tarif de la convention, que le logiciel prend à la date de la ligne.", "note": "Le montant vit au barème (`tarifs_conventionnels.petit_dejeuner` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "7,30 € le petit déjeuner seul."},
-      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "Lorsqu'aux termes des stipulations de la convention collective nationale des entreprises artistiques et culturelles, l'employeur a l'obligation de verser au salarié en déplacement professionnel ou en tournée une indemnité de petit déjeuner déconnectée de la nuitée, ladite indemnité de petit déjeuner sera à compter du 1er septembre 2026 égale à 7,50 euros."}]}}
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "Lorsqu'aux termes des stipulations de la convention collective nationale des entreprises artistiques et culturelles, l'employeur a l'obligation de verser au salarié en déplacement professionnel ou en tournée une indemnité de petit déjeuner déconnectée de la nuitée"}]}}
     ]
    },
    {
@@ -3538,13 +3535,21 @@
    },
    {
     "pour": "tout_le_personnel",
-    "rubrique": "nuitee",
+    "rubrique": "indemnite_double_residence",
     "nom": "Indemnité de double résidence pendant l'essai",
     "regles": [
-     {"dit": "Engagé à l'essai et tenu à une double résidence (une clause du contrat la justifie), le salarié reçoit pendant l'essai une indemnité d'au moins la moitié de l'indemnité journalière de déplacement, qui ne s'y ajoute pas ; rien quand l'employeur lui fournit un logement (un F1 au moins, avec ses commodités).", "note": "Le texte ne dit pas si elle rembourse un logement (des frais) ou paie une sujétion (du salaire) : aucune rubrique ne la porte en propre, et l'aide la dit avec la nuitée, la part de l'indemnité de déplacement qu'elle remplace.", "source": {"sources": [
+     {"dit": "Engagé à l'essai et tenu à une double résidence (une clause du contrat la justifie), le salarié reçoit pendant l'essai une indemnité d'au moins la moitié de l'indemnité journalière de déplacement, qui ne s'y ajoute pas ; rien quand l'employeur lui fournit un logement (un F1 au moins, avec ses commodités).", "note": "Des frais : une part de l'indemnité de déplacement (« au moins la moitié de l'indemnité journalière de déplacement », « qui ne se cumulera pas avec elle »), comme l'installation et le découcher, que le texte dit « un fractionnement de l'indemnité de déplacement » (XIII.2.8, KALIARTI000026922477 ; XIV.3.3, KALIARTI000026922465).", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808061", "citation": "Le personnel engagé à l'essai et justifiant la nécessité d'une double résidence percevra au cours de cette période d'essai une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808061", "citation": "La justification de cette nécessité devra faire l'objet d'une clause spécifique au contrat de travail."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808061", "citation": "Elle ne sera pas due si l'employeur est dans la capacité de fournir au salarié un logement de minimum F 1, comportant toutes les commodités d'usages."}]}}
+    ]
+   },
+   {
+    "pour": ["artistes"],
+    "rubrique": "activite_connexe",
+    "nom": "Action culturelle dans un centre dramatique national",
+    "regles": [
+     {"dit": "Dans un centre dramatique national, l'action culturelle confiée aux artistes interprètes en CDI ne dépasse pas le temps de leurs activités artistiques.", "note": "Accord du 05/11/2003 relatif aux artistes interprètes dans les centres dramatiques nationaux, art. 6 : il vise les artistes interprètes, pas un genre ; sa place est le personnel des artistes.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808419", "citation": "Le temps consacré à l'action culturelle qui pourrait leur être confiée ne pourra pas être supérieur à celui consacré aux activités artistiques."}}
     ]
    },
    {
@@ -3618,7 +3623,17 @@
    "artistes_dramatiques": {
     "libelle": "Artistes dramatiques",
     "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "X. 3.1. Rémunération des artistes dramatiques"},
-    "note": "La partie des artistes dramatiques : leur rémunération (X.3.1) et leur titre XIII. Les montants de l'art. 1.1.1 de l'accord de salaires, qui valent pour les artistes dramatiques et chorégraphiques ensemble, ont ici leur seule place ; le relevé des artistes chorégraphiques les reprend d'ici. Accord du 02/05/2024 (KALIARTI000049949394).",
+    "note": "La partie des artistes dramatiques : leur rémunération (X.3.1) et leur titre XIII. Leurs montants sont ceux de l'art. 1.1.1, dans la partie `artistes_dramatiques_et_choregraphiques`."
+   },
+   "artistes_choregraphiques": {
+    "libelle": "Artistes chorégraphiques",
+    "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "X. 3.2. Rémunération des artistes chorégraphiques"},
+    "note": "La partie des artistes chorégraphiques : leur rémunération (X.3.2) et leur titre XIV. Leurs montants sont ceux de l'art. 1.1.1, dans la partie `artistes_dramatiques_et_choregraphiques`."
+   },
+   "artistes_dramatiques_et_choregraphiques": {
+    "libelle": "Artistes dramatiques et chorégraphiques",
+    "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Les salaires minima conventionnels des artistes dramatiques et chorégraphiques engagés par les entreprises artistiques et culturelles sont revalorisés à compter du 1er juin 2024 selon la grille des minima ci-après"},
+    "note": "La grille de l'art. 1.1.1 de l'accord de salaires, qui vaut pour les artistes dramatiques et chorégraphiques ensemble : ses montants ont ici leur seule place, et les relevés des deux parties les reprennent d'ici ; l'abattement de l'artiste stagiaire, que le texte fixe pour toute la grille, une fois (`abattements`). Accord du 02/05/2024 (KALIARTI000049949394).",
     "cachets": {
      "cachet_forfaitaire_jour": {"libelle": "Cachet forfaitaire jour, CDD de moins d'un mois", "periode": "mois", "paliers": [{"jusqu_a": 2, "montant": 159.56}, {"jusqu_a": null, "montant": 138.85}]}
     },
@@ -3627,12 +3642,11 @@
      "mensuel_cdd_moins_de_4_mois": {"libelle": "Minimum brut mensuel, CDD de moins de 4 mois", "montant": 2252.37},
      "mensuel_fractionnement": {"libelle": "Minimum brut mensuel en cas de fractionnement, CDD de moins de 4 mois", "montant": 2469.98},
      "service_repetition": {"libelle": "Service répétition, CDD de moins d'un mois", "montant": 61.05}
-    }
-   },
-   "artistes_choregraphiques": {
-    "libelle": "Artistes chorégraphiques",
-    "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "X. 3.2. Rémunération des artistes chorégraphiques"},
-    "note": "La partie des artistes chorégraphiques : leur rémunération (X.3.2) et leur titre XIV. Leurs montants sont ceux de l'art. 1.1.1, dans la partie des artistes dramatiques."
+    },
+    "abattements": [
+     {"quoi": "artiste stagiaire de 1re année", "si_salarie": {"stagiaire_ccneac": "1"}, "taux": 30, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %)"}},
+     {"quoi": "artiste stagiaire de 2e année", "si_salarie": {"stagiaire_ccneac": "2"}, "taux": 15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %)"}}
+    ]
    }
   },
   "cachets": {
@@ -3688,10 +3702,12 @@
    }
   },
   "repetition": {
-   "service": 61.05,
-   "service_libelle": "service de repetition, artistes dramatiques et choregraphiques, CDD < 1 mois",
-   "note": "Le service de repetition selon la grille de l'artiste (art. 1.1.2 a 1.1.4 de l'accord du 02/05/2024). Une journee de deux services se paie en deux cachets : le minimum d'un service est la moitie de la journee, arrondie au centime inferieur. Pour un musicien, l'ensemble ne se lit pas sur la paie : le plus bas des quatre, les musiques actuelles (116,45 la journee de 2 services, soit 58,22 le service) -- sous les 61,05 des dramatiques. Le cirque et les dramatiques gardent 61,05.",
+   "note": "Le service de repetition selon la grille de l'artiste (art. 1.1.2 a 1.1.4 de l'accord du 02/05/2024). Une journee de deux services se paie en deux cachets : le minimum d'un service est la moitie de la journee, arrondie au centime inferieur. Pour un musicien, l'ensemble ne se lit pas sur la paie : le plus bas des quatre, les musiques actuelles (116,45 la journee de 2 services, soit 58,22 le service). Le cirque : son service isole de repetition, 61,05 (art. 1.1.4, KALIARTI000049949397 : « Service isolé de répétition rémunéré sous forme de cachet 61,05 »). Le service des artistes dramatiques et choregraphiques est dans leur partie (`annexes.artistes_dramatiques_et_choregraphiques`). Une grille qui n'en fixe pas n'a pas de minimum de repetition.",
    "par_categorie": {
+    "cirque": {
+     "service": 61.05,
+     "libelle": "service isolé de répétition d'un artiste de cirque, rémunéré sous forme de cachet"
+    },
     "musicien_autres": {
      "service": 58.22,
      "libelle": "service de répétition d'un musicien, musiques actuelles, journée de 2 services (116,45) -- le plus bas des ensembles"
@@ -3857,9 +3873,9 @@
      "SCENE ENSEMBLE"
     ],
     "annexes": {
-     "artistes_dramatiques": {
-      "libelle": "Artistes dramatiques",
-      "note": "Les montants de l'art. 1.1.1 de l'accord (KALIARTI000054981896), au 01/08/2026, pour les artistes dramatiques et chorégraphiques ensemble.",
+     "artistes_dramatiques_et_choregraphiques": {
+      "libelle": "Artistes dramatiques et chorégraphiques",
+      "note": "Les montants de l'art. 1.1.1 de l'accord (KALIARTI000054981896), au 01/08/2026, pour les artistes dramatiques et chorégraphiques ensemble, et l'abattement de l'artiste stagiaire, que l'article fixe pour toute la grille.",
       "cachets": {
        "cachet_forfaitaire_jour": {"libelle": "Cachet forfaitaire jour, CDD de moins d'un mois", "periode": "mois", "paliers": [{"jusqu_a": 2, "montant": 162.75}, {"jusqu_a": null, "montant": 141.63}]}
       },
@@ -3868,7 +3884,11 @@
        "mensuel_cdd_moins_de_4_mois": {"libelle": "Minimum brut mensuel, CDD de moins de 4 mois", "montant": 2252.37},
        "mensuel_fractionnement": {"libelle": "Minimum brut mensuel en cas de fractionnement, CDD de moins de 4 mois", "montant": 2469.98},
        "service_repetition": {"libelle": "Service répétition, CDD de moins d'un mois", "montant": 61.05}
-      }
+      },
+      "abattements": [
+       {"quoi": "artiste stagiaire de 1re année", "si_salarie": {"stagiaire_ccneac": "1"}, "taux": 30, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %)"}},
+       {"quoi": "artiste stagiaire de 2e année", "si_salarie": {"stagiaire_ccneac": "2"}, "taux": 15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %)"}}
+      ]
      }
     },
     "cachets": {
@@ -3924,10 +3944,12 @@
      }
     },
     "repetition": {
-     "service": 61.05,
-     "service_libelle": "service de repetition, artistes dramatiques et choregraphiques, CDD < 1 mois",
-     "note": "Le service de repetition selon la grille de l'artiste (art. 1.1.2 a 1.1.4). Une journee de deux services se paie en deux cachets : le minimum d'un service est la moitie de la journee, arrondie au centime inferieur. Pour un musicien, le plus bas des ensembles : les musiques actuelles (118,20 la journee de 2 services, soit 59,10 le service). Le cirque (service isole de repetition) et les dramatiques gardent 61,05.",
+     "note": "Le service de repetition selon la grille de l'artiste (art. 1.1.2 a 1.1.4). Une journee de deux services se paie en deux cachets : le minimum d'un service est la moitie de la journee, arrondie au centime inferieur. Pour un musicien, le plus bas des ensembles : les musiques actuelles (118,20 la journee de 2 services, soit 59,10 le service). Le cirque : son service isole de repetition, 61,05 (art. 1.1.4, KALIARTI000054981899). Le service des artistes dramatiques et choregraphiques est dans leur partie (`annexes.artistes_dramatiques_et_choregraphiques`).",
      "par_categorie": {
+      "cirque": {
+       "service": 61.05,
+       "libelle": "service isolé de répétition d'un artiste de cirque, rémunéré sous forme de cachet"
+      },
       "musicien_autres": {
        "service": 59.1,
        "libelle": "service de répétition d'un musicien, musiques actuelles, journée de 2 services (118,20) -- le plus bas des ensembles"

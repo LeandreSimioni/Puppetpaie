@@ -345,7 +345,7 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556."
+      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit ; le feu habille de la CCNEAC, art. VII.4, au tarif du bareme, `tarifs_conventionnels.indemnite_vestimentaire`, que prend une ligne au taux vide). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556."
     },
     "repas": {
       "libelle": "Repas",
@@ -385,7 +385,7 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Une restauration que le salarie est contraint de prendre sur son lieu effectif de travail, en raison de conditions particulieres d'organisation ou d'horaires de travail, remboursee au forfait : la quantite est le nombre de repas, le taux celui que la compagnie paie (l'indemnite de restauration de la convention, dans l'aide de la ligne : CCN 3090, annexe 1, art. 3.2 a, 3.7, montant au titre VII, avenant du 21/07/2025, KALIARTI000053721752). Hors assiette dans la limite par repas de l'arrete du 4 septembre 2025, art. 3, 2° (bareme, `restauration_sur_le_lieu_de_travail` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260), la part au-dela en `repas_au_dela`, sauf justificatif conserve (BOSS § 120) (engagement::frais_au_dela) ; le non-cumul avec un repas au cours d'une meme periode de travail (arrete, art. 3, dernier alinea ; BOSS § 170), que le logiciel ne sait pas juger, se dit dans l'aide de la ligne. S21.G00.54.001 = 07, comme le repas (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "Une restauration que le salarie est contraint de prendre sur son lieu effectif de travail, en raison de conditions particulieres d'organisation ou d'horaires de travail, remboursee au forfait : la quantite est le nombre de repas, le taux celui que la compagnie paie (l'indemnite de restauration de la convention, dans l'aide de la ligne : CCN 3090, annexe 1, art. 3.2 a, 3.7, montant au titre VII, avenant du 21/07/2025, KALIARTI000053721752 ; l'indemnite de panier de la CCNEAC, art. VII.1, au tarif du bareme, `tarifs_conventionnels.restauration`, que prend une ligne au taux vide). Hors assiette dans la limite par repas de l'arrete du 4 septembre 2025, art. 3, 2° (bareme, `restauration_sur_le_lieu_de_travail` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260), la part au-dela en `repas_au_dela`, sauf justificatif conserve (BOSS § 120) (engagement::frais_au_dela) ; le non-cumul avec un repas au cours d'une meme periode de travail (arrete, art. 3, dernier alinea ; BOSS § 170), que le logiciel ne sait pas juger, se dit dans l'aide de la ligne. S21.G00.54.001 = 07, comme le repas (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
     },
     "nuitee": {
       "libelle": "Nuitée",
@@ -430,7 +430,57 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Le petit dejeuner d'un salarie en deplacement, rembourse au forfait a part de la nuitee : une part que l'indemnite de deplacement d'une convention nomme (CCNEAC, art. VIII.2.2, kali-entrepot, KALIARTI000020810253 : « pour chacun des 2 repas principaux, la nuit et le petit déjeuner »). La quantite est le nombre de petits dejeuners, le taux celui que la compagnie paie (celui de la convention, que l'aide de la ligne dit). Des frais professionnels rembourses au forfait : hors assiette dans la limite par jour que l'arrete du 4 septembre 2025, art. 5, I, 1°, fixe ensemble au logement et au petit dejeuner (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md : « les indemnités de missions destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas » ; bareme, `logement_grand_deplacement`). Le logiciel ne la compare pas a cette limite avec la nuitee du meme jour (`engagement::frais_au_dela` ne lit que la nuitee) : seul, un petit dejeuner au tarif d'une convention reste bien en deca. S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "Le petit dejeuner d'un salarie en deplacement, rembourse au forfait a part de la nuitee : une part que l'indemnite de deplacement d'une convention nomme (CCNEAC, art. VIII.2.2, kali-entrepot, KALIARTI000020810253 : « pour chacun des 2 repas principaux, la nuit et le petit déjeuner »). La quantite est le nombre de petits dejeuners, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Des frais professionnels rembourses au forfait : hors assiette dans la limite par jour que l'arrete du 4 septembre 2025, art. 5, I, 1°, fixe ensemble au logement et au petit dejeuner (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md : « les indemnités de missions destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas » ; bareme, `logement_grand_deplacement`). Le logiciel ne la compare pas a cette limite avec la nuitee du meme jour (`engagement::frais_au_dela` ne lit que la nuitee) : seul, un petit dejeuner au tarif d'une convention reste bien en deca. S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+    },
+    "indemnite_installation": {
+      "libelle": "Indemnité d'installation",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "07",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "L'indemnite d'un salarie installe temporairement dans un lieu fixe, les premiers jours d'un long contrat, a la place de l'indemnite de grand deplacement : une part de l'indemnite de deplacement d'une convention, que son texte dit telle (CCNEAC, XIII.2.8, kali-entrepot, KALIARTI000026922477, et XIV.3.3, KALIARTI000026922465 : « les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle »). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait, comme la nuitee et le repas dont elle est une part : hors assiette dans les limites de l'arrete du 4 septembre 2025, art. 5, I (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), que le logiciel ne lui compare pas (`engagement::frais_au_dela` ne lit que la nuitee et le repas). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+    },
+    "indemnite_double_residence": {
+      "libelle": "Indemnité de double résidence",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "07",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "L'indemnite d'un salarie a l'essai tenu a une double residence : une part de l'indemnite de deplacement d'une convention, qu'elle ne double pas (CCNEAC, VII.5, kali-entrepot, KALIARTI000005808061 : « une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle »), comme l'installation et le decoucher, que la convention dit « un fractionnement de l'indemnité de déplacement » (XIII.2.8, KALIARTI000026922477). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie au moins de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait, comme la nuitee et le repas : hors assiette dans les limites de l'arrete du 4 septembre 2025, art. 5, I (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), que le logiciel ne lui compare pas (`engagement::frais_au_dela` ne lit que la nuitee et le repas). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
     },
     "nuitee_au_dela": {
       "libelle": "Nuitée au-delà de la limite",
@@ -592,7 +642,7 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La contribution de l'employeur a l'achat et a l'entretien des equipements de protection et de securite (gants, chaussures) que le salarie fournit, par jour travaille : CCNEAC, art. VII.3.3 (kali-entrepot, KALIARTI000026922487 : « en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement »), que les accords de salaires nomment « Indemnité d'équipement ». La quantite est le nombre de jours, le taux celui que la compagnie paie (celui de la convention, que l'aide de la ligne dit). Une allocation au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour cet equipement. Du salaire, soumis et declare comme la rubrique `prime` (regime commun) ; la prise en charge des frais reels, sur justificatifs (art. 2, 1°), est un defraiement au reel (`defraiement_reel`)."
+      "source": "La contribution de l'employeur a l'achat et a l'entretien des equipements de protection et de securite (gants, chaussures) que le salarie fournit, par jour travaille : CCNEAC, art. VII.3.3 (kali-entrepot, KALIARTI000026922487 : « en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement »), que les accords de salaires nomment « Indemnité d'équipement ». La quantite est le nombre de jours, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Une allocation au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour cet equipement. Du salaire, soumis et declare comme la rubrique `prime` (regime commun) ; la prise en charge des frais reels, sur justificatifs (art. 2, 1°), est un defraiement au reel (`defraiement_reel`)."
     },
     "feu_participation_jeu": {
       "libelle": "Feu de participation au jeu",
@@ -616,7 +666,7 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit le salarie a qui l'on demande, sur le plateau a la vue du public, de participer au spectacle au-dela du simple exercice de sa fonction : CCNEAC, art. VII.4 (kali-entrepot, KALIARTI000020810247 : « Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite »), que les accords de salaires nomment « Prime de participation au jeu ». La quantite est le nombre de fois, le taux celui que la compagnie paie (celui de la convention, que l'aide de la ligne dit). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), declaree comme la rubrique `prime` (regime commun)."
+      "source": "Ce que recoit le salarie a qui l'on demande, sur le plateau a la vue du public, de participer au spectacle au-dela du simple exercice de sa fonction : CCNEAC, art. VII.4 (kali-entrepot, KALIARTI000020810247 : « Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite »), que les accords de salaires nomment « Prime de participation au jeu ». La quantite est le nombre de fois, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), declaree comme la rubrique `prime` (regime commun)."
     },
     "indemnite_conduite": {
       "libelle": "Indemnité de conduite",
@@ -1206,6 +1256,8 @@
     "activite_connexe": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "On entend par activités connexes les activités de sensibilisation, d'accompagnement des amateurs, d'animation d'ateliers, d'interventions en milieu scolaire."}},
     "representation_supplementaire": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "toute représentation supplémentaire doit être rémunérée en sus, au prorata."}},
     "petit_dejeuner": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"}},
+    "indemnite_installation": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle, seul le complément est dû"}},
+    "indemnite_double_residence": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808061", "citation": "Le personnel engagé à l'essai et justifiant la nécessité d'une double résidence percevra au cours de cette période d'essai une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle."}},
     "indemnite_chausson": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922461", "citation": "soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."}},
     "indemnite_equipement": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922487", "citation": "doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."}},
     "feu_participation_jeu": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite"}},

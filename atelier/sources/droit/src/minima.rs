@@ -470,12 +470,13 @@ pub struct RubriqueDeLAnnexe {
     pub nom: String,
     /// Le texte de salaires qui fixe ses minimums, le plus recent qui en dit quelque chose (« avenant du 21/07/2025 ») :
     /// ce que l'avertissement de minimum cite. Absent : ses minimums se datent, le texte cite est celui de la grille qui
-    /// lie la compagnie au jour de la paie (`grille_au`) ; une convention qui a des accords de salaires l'omet toujours
-    /// (`table`).
+    /// lie la compagnie au jour de la paie (`grille_au`) : une convention qui a des accords de salaires l'omet toujours,
+    /// une convention qui n'en a pas l'ecrit toujours (`table` refuse l'un et l'autre ecart).
     pub texte: Option<String>,
     /// Ses minimums. Aucun pour une rubrique dont la convention fixe le tarif (le repas, la nuitee) : son montant n'a
     /// qu'une place, le bareme (`tarifs_conventionnels`), que l'aide, l'avertissement et le calcul lisent par
-    /// `engagement::tarif_conventionnel` ; sa premiere regle porte le passage qui le fixe.
+    /// `engagement::tarif_conventionnel`, avec la source des tarifs, ou l'aide prend les passages qui le portent
+    /// (`engagement::tarif_et_passages`).
     pub minima: Vec<MinimumDeLAnnexe>,
     /// Les regles que l'annexe fixe a ce metier. Absentes : elle ne lui en fixe aucune ; une liste vide se refuse
     /// (`regles_ecrites`).
@@ -579,6 +580,18 @@ pub enum MontantDuMinimum {
     DeLaRepetition(RepetitionReprise),
     DeLaGrille(CachetRepris),
     DeLAnnexe(MontantRepris),
+}
+
+impl MontantDuMinimum {
+    /// La partie de la convention dont il reprend le montant ; rien pour un montant ecrit.
+    pub fn partie(&self) -> Option<&PartieDeLaConvention> {
+        match self {
+            MontantDuMinimum::Ecrit(_) => None,
+            MontantDuMinimum::DeLaRepetition(r) => Some(&r.annexe),
+            MontantDuMinimum::DeLaGrille(g) => Some(&g.annexe),
+            MontantDuMinimum::DeLAnnexe(r) => Some(&r.annexe),
+        }
+    }
 }
 
 /// LE MONTANT DE L'ANNEXE qu'un minimum reprend : la partie de la convention et la cle du montant (`montants` de la
@@ -714,7 +727,9 @@ impl Convention {
         let des_annexes = self.annexes.iter().flat_map(|a| a.values());
         let des_genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten()).map(|g| &g.a_tout_un_personnel);
         let mut listes = self.a_tout_un_personnel.iter().chain(des_annexes.clone().filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(des_genres);
-        listes.any(|l| l.iter().any(|r| r.rubrique == *code)) || des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).any(|r| r.rubrique == *code)
+        // Ce qu'un releve prevoit pour un metier la regle aussi (l'indemnite d'installation d'un titre de la 1285).
+        let mut des_releves = self.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques);
+        listes.any(|l| l.iter().any(|r| r.rubrique == *code)) || des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).any(|r| r.rubrique == *code) || des_releves.any(|r| r.rubrique == *code)
     }
 
     /// Les metiers que ses textes designent sans les nommer un par un (`MetiersDuTexte`) : chaque genre d'une annexe, et
@@ -802,6 +817,21 @@ impl Convention {
         });
         let montant = montant.ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.repetition.{}", r.annexe, r.repetition)))?;
         Ok(Some(abattu(montant, r.abattement)))
+    }
+
+    /// LES ABATTEMENTS QUE LA PARTIE DONT LE MINIMUM `m` REPREND LE MONTANT FIXE A UNE CATEGORIE DE SALARIES
+    /// (`Annexe::abattements`), dans cette grille ; aucun pour un montant ecrit.
+    pub fn abattements_du(&self, m: &MinimumDeLAnnexe) -> impl Iterator<Item = &AbattementDUneCategorie> {
+        let partie = m.montant.as_ref().and_then(MontantDuMinimum::partie);
+        let annexe = partie.and_then(|p| self.annexes.as_ref().and_then(|a| a.get(p)));
+        annexe.and_then(|a| a.abattements.as_ref()).into_iter().flatten()
+    }
+
+    /// L'ABATTEMENT QUI VAUT POUR LE SALARIE SUR LE MINIMUM `m` : le premier de ceux que sa partie fixe
+    /// (`abattements_du`) dont la fiche du salarie remplit la condition (`est` : `SiSalarie::remplie` sur ses cases).
+    /// Rien : aucun ne vaut pour lui (sa fiche ne dit pas la categorie, ou une autre), ou le minimum n'en a pas.
+    pub fn abattement_pour(&self, m: &MinimumDeLAnnexe, est: &dyn Fn(&SiSalarie) -> bool) -> Option<&AbattementDUneCategorie> {
+        self.abattements_du(m).find(|a| est(&a.si_salarie))
     }
 
     /// LA PARTIE DE LA CONVENTION QUE LA FICHE ENTREPRISE DIT (`annexe` : sa case « Annexe de la convention »), quand la
@@ -915,13 +945,20 @@ impl RubriqueDeLAnnexe {
     /// ce que les paliers comptent sans que le logiciel le compte), et son montant dans la convention `c`
     /// (`Convention::montant_du`), ou rien quand aucun ne vaut, ou quand l'un de ceux qui peuvent valoir n'a pas de
     /// montant dans le texte (`sans_montant_qui_peut_valoir`) : le plus bas ne se sait pas, et rien ne s'annonce ni ne
-    /// se compare plus haut que lui.
-    pub fn minimum_pour(&self, compte: Option<&CompteDuMois>, c: &Convention) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire)>> {
-        let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire)> = None;
+    /// se compare plus haut que lui. Pour un salarie dont la fiche se lit (`salarie` : `SiSalarie::remplie` sur ses
+    /// cases), chaque montant moins l'abattement que sa partie fixe a la categorie dont il est
+    /// (`Convention::abattement_pour`), rendu avec lui ; sans salarie (l'aide), le montant entier.
+    pub fn minimum_pour<'c>(&self, compte: Option<&CompteDuMois>, c: &'c Convention, salarie: Option<&dyn Fn(&SiSalarie) -> bool>) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)>> {
+        let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)> = None;
         for m in self.minima_qui_peuvent_valoir(compte) {
             let Some(montant) = c.montant_du(m)? else { return Ok(None) };
-            if le_plus_bas.is_none_or(|(_, x)| montant < x) {
-                le_plus_bas = Some((m, montant));
+            let abattement = salarie.and_then(|est| c.abattement_pour(m, est));
+            let montant = match abattement {
+                Some(a) => abattu(montant, Some(a.taux)),
+                None => montant,
+            };
+            if le_plus_bas.is_none_or(|(_, x, _)| montant < x) {
+                le_plus_bas = Some((m, montant, abattement));
             }
         }
         Ok(le_plus_bas)
@@ -980,17 +1017,22 @@ impl JaugeDeLaGrille {
 }
 
 forme_notee! {
-    /// UNE PARTIE D'UNE CONVENTION (`PartieDeLaConvention`) : une annexe de la 3090, un titre par personnel de la 1285 ;
-    /// son nom (`libelle`) et le passage qui la pose (`source`), ses cachets d'artistes, sa repetition, les montants
-    /// qu'elle fixe a plusieurs metiers sans palier, ce qu'elle fixe a tout un personnel, et la grille de ses techniciens
-    /// par niveau de la grille de fonctions, quand elle en a une qui va par niveau (`Convention::releve_du_metier`) ; une
-    /// grille qui va par fonction se releve metier par metier (`metiers`). Dans un accord de salaires, elle ne porte que
-    /// les montants qu'il fixe.
+    /// UNE PARTIE D'UNE CONVENTION (`PartieDeLaConvention`) : une annexe de la 3090, un titre ou une grille de salaires de
+    /// la 1285 ; son nom (`libelle`) et le passage qui la pose (`source`), ses cachets d'artistes, sa repetition, les
+    /// montants qu'elle fixe a plusieurs metiers sans palier, les abattements que son texte fixe a une categorie de
+    /// salaries sur toute sa grille, ce qu'elle fixe a tout un personnel, et la grille de ses techniciens par niveau de la
+    /// grille de fonctions, quand elle en a une qui va par niveau (`Convention::releve_du_metier`) ; une grille qui va par
+    /// fonction se releve metier par metier (`metiers`). Dans un accord de salaires, elle ne porte que les montants (et
+    /// les abattements) qu'il fixe.
     pub struct Annexe {
         pub libelle: String,
         pub cachets: Option<BTreeMap<CleDeGrille, GrilleDeCachets>>,
         pub repetition: Option<RepetitionDeLAnnexe>,
         pub montants: Option<BTreeMap<CleDeGrille, MontantDeLAnnexe>>,
+        /// Les abattements que son texte fixe a une categorie de salaries sur chaque montant de sa grille
+        /// (`AbattementDUneCategorie`), une fois. Absente : aucun ; une liste vide se refuse (`abattements_ecrits`).
+        #[serde(default, deserialize_with = "abattements_ecrits")]
+        pub abattements: Option<Vec<AbattementDUneCategorie>>,
         pub techniciens: Option<ParNiveau<NiveauDeLaGrille>>,
         /// Ce qu'elle fixe a tout un personnel (`RubriqueDUnPersonnel`), que le releve d'un metier de ce personnel porte
         /// dans cette annexe.
@@ -1026,6 +1068,29 @@ fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Ge
 /// au moins (une annexe qui n'en a aucune ne l'ecrit pas).
 fn a_des_genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<RubriqueDeGenres>>, D::Error> {
     une_au_moins(d, "`a_des_genres` nomme une rubrique au moins ; une annexe qui n'en a aucune ne l'écrit pas")
+}
+
+/// La lecture des abattements d'une partie (`Annexe::abattements`) : un au moins (une partie qui n'en fixe aucun ne les
+/// ecrit pas).
+fn abattements_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<AbattementDUneCategorie>>, D::Error> {
+    une_au_moins(d, "`abattements` nomme un abattement au moins ; une partie qui n'en fixe aucun ne l'écrit pas")
+}
+
+/// UN ABATTEMENT QU'UN TEXTE FIXE A UNE CATEGORIE DE SALARIES sur chaque montant de la grille d'une partie
+/// (`Annexe::abattements`), ecrit une fois, au niveau du texte qui le fixe : a qui, en peu de mots (`quoi`, « artiste
+/// stagiaire de 1re année »), ce que la fiche du salarie en dit (`si_salarie`, les cases qui disent la categorie), le
+/// taux de l'abattement (`taux`, en pourcent) et le passage qui le fixe (`source`). Un minimum qui reprend un montant de
+/// la partie (`MontantDuMinimum::partie`) en est abattu pour un salarie de la categorie, et pour lui seul
+/// (`Convention::abattement_pour`) : l'avertissement de minimum le lit ; l'aide d'une ligne le dit une fois, sous les
+/// minimums. (Les formes de la part d'un cachet, `CachetRepris::part`, et de l'abattement d'une repetition,
+/// `RepetitionReprise::abattement`, s'ecrivent sous chaque minimum et valent pour tous : aucune ne dit une categorie.)
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AbattementDUneCategorie {
+    pub quoi: String,
+    pub si_salarie: SiSalarie,
+    pub taux: socle::grandeurs::Taux,
+    pub source: crate::source::Fondement,
 }
 
 /// La lecture des regles qu'une annexe fixe a un metier (`RubriqueDeLAnnexe::regles`) : absentes ou `null`, aucune ;
@@ -1155,12 +1220,11 @@ forme_notee! {
 }
 
 forme_notee! {
-    /// Le service de repetition de la 1285, et celui de chaque grille d'artiste qui en a un propre.
+    /// Le service de repetition de chaque grille d'artiste de la 1285 qui en fixe un, par ligne de minima d'un metier
+    /// (`emplois-base.json`, `minima.1285`) ; un artiste dont la grille n'en fixe pas n'a pas de minimum de repetition
+    /// ici (le service des artistes dramatiques et choregraphiques est dans leur partie, `annexes`, que leur releve lit).
     pub struct RepetitionParService {
-        pub service: MontantUnitaire,
-        pub service_libelle: String,
-        /// Par ligne de minima d'un metier de la 1285 (`emplois-base.json`, `minima.1285`).
-        pub par_categorie: Option<BTreeMap<CleDeGrille, ServiceDeCategorie>>,
+        pub par_categorie: BTreeMap<CleDeGrille, ServiceDeCategorie>,
     }
 }
 
@@ -1407,11 +1471,13 @@ impl SiEntreprise {
     }
 }
 
-/// CE QU'UNE CONDITION DE GRILLE ATTEND DE LA FICHE DU SALARIE (`si_salarie`), dans sa forme : des cases du metier
+/// CE QU'UNE CONDITION DE GRILLE, OU UN ABATTEMENT (`AbattementDUneCategorie::si_salarie`), ATTEND DE LA FICHE DU
+/// SALARIE (`si_salarie`), dans sa forme : des cases du metier
 /// (`ChampsSalarie::metier`), et le forfait en jours, case d'un permanent (`ChampsSalarie::permanent`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiSalarie {
+    pub stagiaire_ccneac: Option<crate::fiche::StagiaireCcneac>,
     pub experimente_3241: Option<bool>,
     pub forfait_jours: Option<bool>,
 }
@@ -1420,7 +1486,8 @@ impl SiSalarie {
     /// Les cases du metier `metier` (que la grille trouvee ouvre) et celles d'un permanent `permanent` (`None` : le
     /// contrat n'est pas paye au mois, elles ne disent rien) remplissent-elles la condition ?
     pub fn remplie(&self, metier: &crate::fiche::CasesDuMetier, permanent: Option<&crate::fiche::CasesDuPermanent>) -> bool {
-        vaut(&self.experimente_3241, &metier.experimente_3241)
+        vaut(&self.stagiaire_ccneac, &metier.stagiaire_ccneac)
+            && vaut(&self.experimente_3241, &metier.experimente_3241)
             && match permanent {
                 Some(p) => vaut(&self.forfait_jours, &p.forfait_jours),
                 None => self.forfait_jours.is_none(),
@@ -1431,6 +1498,7 @@ impl SiSalarie {
     pub fn cases(&self) -> Vec<crate::fiche::CasePieceSalarie> {
         use crate::fiche::CasePieceSalarie;
         [
+            self.stagiaire_ccneac.is_some().then_some(CasePieceSalarie::StagiaireCcneac),
             self.experimente_3241.is_some().then_some(CasePieceSalarie::Experimente3241),
             self.forfait_jours.is_some().then_some(CasePieceSalarie::ForfaitJours),
         ]
@@ -1493,12 +1561,16 @@ pub fn table() -> R<Arc<Table>> {
             let par_niveau = c.clauses_communes.iter().map(|x| &x.techniciens).chain(c.annexes.iter().flat_map(|a| a.values()).filter_map(|a| a.techniciens.as_ref()));
             let niveaux = par_niveau.flat_map(|g| g.niveaux()).flat_map(|n| &n.rubriques);
             // Il l'est aussi dans chacun de ses accords, ou il se date (`grille_au`) : une convention qui a des accords ne
-            // releve que des montants repris, et ne cite pas de texte de salaires fixe (`RubriqueDeLAnnexe::texte`).
+            // releve que des montants repris, et ne cite pas de texte de salaires fixe (`RubriqueDeLAnnexe::texte`) ; une
+            // convention sans accords cite le sien, a chaque rubrique.
             let grilles: Vec<&Convention> = std::iter::once(c).chain(c.accords.iter().flatten()).collect();
             let datee = c.accords.is_some();
             for r in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).chain(niveaux) {
                 if datee && r.texte.is_some() {
                     return Err(socle::echec::livree_dite(&BASE, "texte", format!("conventions.{}, {} : une convention qui a des accords de salaires cite le texte de la grille qui lie la compagnie, pas un texte fixe", idcc, r.nom)));
+                }
+                if !datee && r.texte.is_none() {
+                    return Err(socle::echec::livree_dite(&BASE, "texte", format!("conventions.{}, {} : une convention sans accords de salaires cite, à chaque rubrique, le texte de salaires qui fixe ses minimums", idcc, r.nom)));
                 }
                 for m in &r.minima {
                     if datee && matches!(m.montant, Some(MontantDuMinimum::Ecrit(_))) {
@@ -1718,8 +1790,8 @@ pub fn signataire(accord: &Convention, organisation: Option<&OrganisationPatrona
 /// membres des organisations ou groupements signataires »), le jour de l'extension pour toute autre compagnie de la
 /// convention (`etendu_le` ; L2261-15), au plus tot `depuis` ; `None` tant que l'accord n'est pas etendu et ne la lie
 /// pas. Les deux articles : `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`. Les minima d'un accord
-/// (`grille_au`) et les valeurs datees du bareme qui en viennent (`accord` dans l'entree,
-/// `droit::contexte::dater_les_accords`) se lisent ici.
+/// (`grille_au`) et les valeurs datees du bareme qui en viennent (`accord` dans l'entree d'une liste datee,
+/// `forme_bareme::Entree`) se lisent ici.
 pub fn lie_depuis(accord: &Convention, organisation: Option<&OrganisationPatronale>, depuis: Jour) -> Option<Jour> {
     if signataire(accord, organisation) {
         return Some(depuis);
