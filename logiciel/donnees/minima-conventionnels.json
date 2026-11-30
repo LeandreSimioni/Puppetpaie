@@ -25,19 +25,14 @@
         {"quoi": "16 représentations et plus dans le mois", "compte": "representations_du_mois", "de": 16, "montant": 98.70, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Marionnettiste 135,54 120,67 109,92 98,70 2 094,16"}}
        ],
        "regles": [
-        {"dit": "Ou au mois : 2 094,16 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Marionnettiste 135,54 120,67 109,92 98,70 2 094,16"}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}},
-        {"dit": "Générales, couturières et répétitions en costumes sans entrée payante se paient comme des répétitions.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Les répétitions générales, couturières, répétitions en costumes sans entrée payante, sont rémunérées comme répétitions."}}
+        {"dit": "Ou au mois : 2 094,16 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Marionnettiste 135,54 120,67 109,92 98,70 2 094,16"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
-        {"dit": "Une journée de répétition : 2 fois 3 h au plus entre artistes, 2 fois 4 h avec les techniciens.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Une journée de répétition artistes et musiciens seuls ne peut dépasser 2 fois 3 heures par jour. Une journée de répétition artistes, musiciens, techniciens ne peut dépasser 2 fois 4 heures par jour"}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -348,8 +343,7 @@
         {"quoi": "comédie musicale ou variétés, 16 représentations et plus", "compte": "non_compte", "de": 16, "montant": 149.63, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Artiste dramatique, comédien/1er rôle 180,02 166,31 149,63 2 992,46"}}
        ],
        "regles": [
-        {"dit": "Ou au mois : 2 992,46 €, dès un contrat d'un mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}},
-        {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."}}
+        {"dit": "Ou au mois : 2 992,46 €, dès un contrat d'un mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachets de répétition",
        "texte": "annexe 2, art. 2 « Répétitions » ; avenant du 21/07/2025",
@@ -395,17 +389,14 @@
        ],
        "regles": [
         {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : de 2 056,25 € (rôle de 1 à 100 lignes) à 2 975,50 € (rôle principal).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "La ligne compte 32 lettres ; le rôle principal se décide de gré à gré et se dit au contrat.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[2] La ligne s'entend de 32 lettres. [3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés. [4] Le rôle principal est décidé de gré à gré. Le ou les rôles principaux doivent être mentionnés comme tels au contrat."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "La ligne compte 32 lettres ; le rôle principal se décide de gré à gré et se dit au contrat.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[2] La ligne s'entend de 32 lettres. [3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés. [4] Le rôle principal est décidé de gré à gré. Le ou les rôles principaux doivent être mentionnés comme tels au contrat."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -499,8 +490,7 @@
        ],
        "regles": [
         {"dit": "Création : ou au mois, 1 801,80 €, dès le 22e jour travaillé ou 24 représentations dans le mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique à compter du 22e jour travaillé ou de 24 représentations par mois, de date à date, répétitions non incluses"}},
-        {"dit": "Comédie musicale : ou au mois, dès un contrat d'un mois (2 302,17 € d'ensemble).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}},
-        {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."}}
+        {"dit": "Comédie musicale : ou au mois, dès un contrat d'un mois (2 302,17 € d'ensemble).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachets de répétition",
        "texte": "annexe 2, art. 2 « Répétitions » ; avenant du 21/07/2025",
@@ -611,17 +601,14 @@
        ],
        "regles": [
         {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 257,47 € (danseur du ballet), 2 975,50 € (soliste).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Cabaret, troupe : une soirée de deux représentations consécutives a son propre montant (152,98 € jusqu'à 7 cachets, danseur de revue).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) de revue 98,85 152,98 96,28 134,13 2 426,82 3 397,53"}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Cabaret, troupe : une soirée de deux représentations consécutives a son propre montant (152,98 € jusqu'à 7 cachets, danseur de revue).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) de revue 98,85 152,98 96,28 134,13 2 426,82 3 397,53"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -675,8 +662,7 @@
         {"quoi": "comédie musicale en tournée, danseur soliste/2d rôle, 16 et plus", "compte": "representations_du_mois", "de": 16, "montant": 154.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Danseur(euse) soliste/2d rôle 200,88 175,86 154,39 3 091,42"}}
        ],
        "regles": [
-        {"dit": "Ou au mois, dès un contrat d'un mois : 2 606,18 € (soliste, 2d rôle), 3 091,42 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}},
-        {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."}}
+        {"dit": "Ou au mois, dès un contrat d'un mois : 2 606,18 € (soliste, 2d rôle), 3 091,42 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachets de répétition",
        "texte": "annexe 2, art. 2 « Répétitions » ; avenant du 21/07/2025",
@@ -750,17 +736,14 @@
         {"quoi": "cabaret, hors troupe, 16 à 24", "compte": "non_compte", "de": 16, "jusqu_a": 24, "montant": 115.92, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) solistes 129,35 118,32 115,92"}}
        ],
        "regles": [
-        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 975,50 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 975,50 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -786,17 +769,14 @@
         {"quoi": "16 représentations et plus dans le mois", "compte": "representations_du_mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.figurant"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Figurant(e) 109,98 103,86 98,23 90,74 1 897,95"}}
        ],
        "regles": [
-        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 1 897,95 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 1 897,95 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -822,17 +802,14 @@
         {"quoi": "16 représentations et plus dans le mois", "compte": "representations_du_mois", "de": 16, "montant": {"annexe": "4", "cachets": "dramatique.diseur_conteur"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Diseur(euse), conteur(euse) 176,76 156,88 141,24 109,90 2 402,93"}}
        ],
        "regles": [
-        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 402,93 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 402,93 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -888,17 +865,14 @@
         {"quoi": "second rôle, 16 représentations et plus dans le mois", "compte": "representations_du_mois", "de": 16, "montant": {"annexe": "4", "cachets": "lyrique.second_role"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Second rôle 176,76 156,88 141,24 109,90 2 402,93"}}
        ],
        "regles": [
-        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 402,93 € (second rôle), 3 286,81 € (1er rôle).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 2 402,93 € (second rôle), 3 286,81 € (1er rôle).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -969,8 +943,7 @@
         {"quoi": "variétés en tournée, autres salles, 16 et plus", "compte": "representations_du_mois", "de": 16, "montant": 93.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75"}}
        ],
        "regles": [
-        {"dit": "Création : ou au mois, 1 801,80 €, dès le 22e jour travaillé ou 24 représentations dans le mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique à compter du 22e jour travaillé ou de 24 représentations par mois, de date à date, répétitions non incluses"}},
-        {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."}}
+        {"dit": "Création : ou au mois, 1 801,80 €, dès le 22e jour travaillé ou 24 représentations dans le mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique à compter du 22e jour travaillé ou de 24 représentations par mois, de date à date, répétitions non incluses"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachets de répétition",
        "texte": "annexe 2, art. 2 « Répétitions » ; avenant du 21/07/2025",
@@ -1018,17 +991,14 @@
         {"quoi": "variétés, autres salles, 16 et plus", "compte": "representations_du_mois", "de": 16, "montant": 93.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Choriste 124,06 110,37 101,25 93,39 1 930,75"}}
        ],
        "regles": [
-        {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 930,75 € à 2 420,32 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 930,75 € à 2 420,32 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1123,8 +1093,7 @@
        "regles": [
         {"dit": "En création-production, l'annexe 2 fixe un minimum à l'« artiste soliste », qu'elle ne définit pas : il vaut si le chanteur en est un.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Artistes-interprètes. Création-production"}},
         {"dit": "Comédie musicale : ou au mois, dès un contrat d'un mois (2 302,17 €, soliste 2d rôle).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Le salaire mensuel s'applique dès lors que le contrat de travail a une durée minimale d'un mois (art. 2 du II.5, annexe musique)."}},
-        {"dit": "Spectacle promotionnel en tournée : 120,44 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "[1] En cas de spectacle promotionnel tel que défini au II.3, art. 4.3 : 120,44 euros."}},
-        {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."}}
+        {"dit": "Spectacle promotionnel en tournée : 120,44 €.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "[1] En cas de spectacle promotionnel tel que défini au II.3, art. 4.3 : 120,44 euros."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachets de répétition",
        "texte": "annexe 2, art. 2 « Répétitions » ; avenant du 21/07/2025",
@@ -1203,17 +1172,14 @@
        ],
        "regles": [
         {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 977,21 € en petite salle, 2 962,17 € ailleurs).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Cabaret, troupe : une soirée de deux représentations consécutives a son propre montant (204,91 € jusqu'à 7 cachets).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) 132,19 204,91 128,75 180,25 3 261,67 4 566,31"}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Cabaret, troupe : une soirée de deux représentations consécutives a son propre montant (204,91 € jusqu'à 7 cachets).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Chanteur(euse) 132,19 204,91 128,75 180,25 3 261,67 4 566,31"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1323,17 +1289,14 @@
        ],
        "regles": [
         {"dit": "Engagé dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés ; ou au mois, 2 015,94 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés."}},
-        {"dit": "Numéro visuel, ou au mois : 3 293,31 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de music-hall, illusionniste, numéro visuel 219,99 202,26 183,33 154,19 3 293,31"}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Numéro visuel, ou au mois : 3 293,31 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de music-hall, illusionniste, numéro visuel 219,99 202,26 183,33 154,19 3 293,31"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1353,10 +1316,7 @@
         {"quoi": "en tournée hors chapiteau, 8 à 11 cachets dans le mois", "compte": "representations_du_mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}}
        ],
        "regles": [
-        {"dit": "Ou au mois : 1 938,27 € sous chapiteau, 2 015,94 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}},
-        {"dit": "Chaque jour de représentation est payé au moins le minimum, quel que soit l'emploi.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "L'artiste – quel que soit son emploi – devra recevoir pour chaque jour de représentation une rémunération qui ne saurait être inférieure au minimum porté à l'annexe ci-jointe."}},
-        {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}},
-        {"dit": "Un intéressement à la recette peut s'ajouter au cachet minimum ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+        {"dit": "Ou au mois : 1 938,27 € sous chapiteau, 2 015,94 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Répétitions. Création",
        "texte": "avenant du 21/07/2025",
@@ -1365,8 +1325,6 @@
         {"quoi": "service isolé", "montant": {"annexe": "5", "repetition": "service_isole"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de répétition en cas de service isolé pour les artistes de cirque 63,17"}}
        ],
        "regles": [
-        {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}},
-        {"dit": "Un troisième service de répétition : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}},
         {"dit": "Ou au mois en création : 1 801,80 € pour 151,67 h, un mois au moins, 5 jours par semaine.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "La rémunération mensuelle étant entendue pour 151,67 heures, pour un contrat d'une durée minimale d'un mois de date à date, sur une durée de 5 jours par semaine."}}
        ]}
      ]}
@@ -1386,17 +1344,14 @@
         {"quoi": "16 représentations et plus dans le mois", "compte": "representations_du_mois", "de": 16, "montant": {"annexe": "4", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de cirque 130,13 118,75 107,65 96,75 2 015,94"}}
        ],
        "regles": [
-        {"dit": "Engagé dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés ; ou au mois, 2 015,94 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Engagé dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés ; ou au mois, 2 015,94 € pour 24 représentations ou journées de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[3] Engagé(e) dans un spectacle d'art dramatique, lyrique, chorégraphique ou de variétés."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1416,10 +1371,7 @@
         {"quoi": "en tournée hors chapiteau, 8 à 11 cachets dans le mois", "compte": "representations_du_mois", "de": 8, "jusqu_a": 11, "montant": {"annexe": "5", "cachets": "cirque"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}}
        ],
        "regles": [
-        {"dit": "Ou au mois : 1 938,27 € sous chapiteau, 2 015,94 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}},
-        {"dit": "Chaque jour de représentation est payé au moins le minimum, quel que soit l'emploi.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "L'artiste – quel que soit son emploi – devra recevoir pour chaque jour de représentation une rémunération qui ne saurait être inférieure au minimum porté à l'annexe ci-jointe."}},
-        {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}},
-        {"dit": "Un intéressement à la recette peut s'ajouter au cachet minimum ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+        {"dit": "Ou au mois : 1 938,27 € sous chapiteau, 2 015,94 € en tournée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "En tournée (hors chapiteau) Rémunération 130,13 115,79 2 015,94"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Répétitions. Création",
        "texte": "avenant du 21/07/2025",
@@ -1428,8 +1380,6 @@
         {"quoi": "service isolé", "montant": {"annexe": "5", "repetition": "service_isole"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "Cachet de répétition en cas de service isolé pour les artistes de cirque 63,17"}}
        ],
        "regles": [
-        {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}},
-        {"dit": "Un troisième service de répétition : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}},
         {"dit": "Ou au mois en création : 1 801,80 € pour 151,67 h, un mois au moins, 5 jours par semaine.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721756", "citation": "La rémunération mensuelle étant entendue pour 151,67 heures, pour un contrat d'une durée minimale d'un mois de date à date, sur une durée de 5 jours par semaine."}}
        ]}
      ]}
@@ -1569,17 +1519,14 @@
        ],
        "regles": [
         {"dit": "Variétés : ou au mois, pour 24 représentations ou journées de répétition (1 930,75 € à 2 962,17 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Cabaret hors troupe : la durée est le temps de travail sur scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Temps de travail effectué sur scène."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Cabaret hors troupe : la durée est le temps de travail sur scène.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Temps de travail effectué sur scène."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1729,17 +1676,14 @@
         {"quoi": "comédie musicale, 16 et plus", "compte": "representations_du_mois", "de": 16, "montant": 173.47, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Artiste de music-hall, illusionniste 215,20 192,55 173,47 3 464,57"}}
        ],
        "regles": [
-        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 3 293,31 € ; 3 464,57 € en comédie musicale.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Ou au mois, pour 24 représentations ou journées de répétition : 3 293,31 € ; 3 464,57 € en comédie musicale.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "[1] Pour 24 représentations ou journées de répétition par mois (art. 2.3.1 de l'annexe 4)."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1862,17 +1806,14 @@
         {"quoi": "cabaret, troupe, deux représentations consécutives, plus de 7", "compte": "representations_du_mois", "de": 8, "montant": 130.54, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Autres artistes de revue 96,21 148,41 93,70 130,54 2 362,17 3 307,06"}}
        ],
        "regles": [
-        {"dit": "Ou au mois : 2 362,17 € pour 26 à 30 représentations non consécutives, 3 307,06 € pour 52 à 56 représentations consécutives.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Autres artistes de revue 96,21 148,41 93,70 130,54 2 362,17 3 307,06"}},
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
+        {"dit": "Ou au mois : 2 362,17 € pour 26 à 30 représentations non consécutives, 3 307,06 € pour 52 à 56 représentations consécutives.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Autres artistes de revue 96,21 148,41 93,70 130,54 2 362,17 3 307,06"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de 4 h", "montant": {"annexe": "4", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le cachet de répétition est fixé à 94,34 euros (pour un ou deux services de répétitions de quatre heures dans la même journée)."}}
        ],
-       "regles": [
-        {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
-       ]},
+       "regles": []},
       {"rubrique": "repas", "nom": "Repas principal",
        "texte": "avenant du 21/07/2025",
        "minima": [],
@@ -1912,9 +1853,7 @@
         {"quoi": "cabaret, hors troupe, 8 à 15", "compte": "non_compte", "de": 8, "jusqu_a": 15, "montant": 107.17, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) et autres artistes de cabaret 117,15 107,17 105,03"}},
         {"quoi": "cabaret, hors troupe, 16 à 24", "compte": "non_compte", "de": 16, "jusqu_a": 24, "montant": 105.03, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Danseurs(euses) et autres artistes de cabaret 117,15 107,17 105,03"}}
        ],
-       "regles": [
-        {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}}
-       ]},
+       "regles": []},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
        "texte": "avenant du 21/07/2025",
        "minima": [
@@ -2514,6 +2453,16 @@
      },
      {
       "pour": ["artistes"],
+      "rubrique": "cachet",
+      "nom": "Rémunération par représentation",
+      "regles": [
+       {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "un artiste-interprète ne pourra percevoir un salaire global minimum inférieur ou égal à la rémunération globale maximum prévue par la colonne qui précède"}]}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
       "rubrique": "cachet_repetition",
       "nom": "Cachets de répétition",
       "regles": [
@@ -2685,7 +2634,18 @@
       "regles": [
        {"dit": "L'artiste principal qui manque (art. 2.1.7) : quand le contrat dit déterminante pour le spectacle la présence d'un ou plusieurs artistes principaux, la maladie (attestée par un médecin), l'accident ou le décès de l'un d'eux permet à l'employeur de résilier ou de suspendre tout ou partie de l'engagement ; pour les spectacles dramatiques, lyriques et chorégraphiques, il verse alors à l'artiste une indemnité égale au tiers des cachets ou des fractions de salaire mensuel perdus, quelle que soit la durée de la tournée.", "source": {"sources": [{"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157826", "citation": "En pareille hypothèse, pour les spectacles dramatiques, lyriques et chorégraphiques, l'employeur versera à l'artiste une indemnité égale au tiers des cachets ou des fractions de salaire mensuel perdus par lui, et ce quelle que soit la durée de la tournée."}, {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157826", "citation": "Lorsque le contrat de l'artiste engagé stipule que la présence d'un ou plusieurs artistes principaux est déterminante pour le spectacle, l'employeur aura la faculté de résilier ou de suspendre tout ou partie de l'engagement en cas de maladie (attestée par un médecin), d'indisponibilité pour cause d'accident ou de décès de l'un ou des artistes principaux."}]}},
        {"dit": "La rupture avant le terme (art. 2.1.8, et la loi) : sauf accord des parties, un contrat à durée déterminée ne se rompt avant son terme qu'en cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail (code du travail, L. 1243-1), ou à l'initiative du salarié qui justifie d'une embauche pour une durée indéterminée : sauf accord des parties, il respecte alors un préavis d'un jour par semaine de la durée totale du contrat (de la durée effectuée si le contrat n'a pas de terme précis), deux semaines au plus (art. 2.1.8, second alinéa ; L. 1243-2). Rompu par l'employeur hors de ces cas, il ouvre droit à des dommages et intérêts au moins égaux aux rémunérations que le salarié aurait perçues jusqu'au terme ; rompu pour un sinistre de force majeure, à une indemnité compensatrice égale à ces rémunérations, à la charge de l'employeur (L. 1243-4).", "source": {"sources": [{"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157826", "citation": "Sauf accord des parties, le contrat à durée déterminée ne peut être rompu avant l'échéance du terme qu'en cas de faute grave ou de force majeure (art. L. 1243-1 du code du travail)."}, {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157826", "citation": "Il peut toutefois, par dérogation aux dispositions du précédent alinéa, être rompu à l'initiative du salarié lorsque celui-ci justifie d'une embauche pour une durée indéterminée."}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md", "emetteur": "loi", "article": "L1243-2", "citation": "Par dérogation aux dispositions de l'article L. 1243-1, le contrat de travail à durée déterminée peut être rompu avant l'échéance du terme à l'initiative du salarié, lorsque celui-ci justifie de la conclusion d'un contrat à durée indéterminée."}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md", "emetteur": "loi", "article": "L1243-2", "citation": "Le préavis ne peut excéder deux semaines."}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md", "emetteur": "loi", "article": "L1243-1", "citation": "Sauf accord des parties, le contrat de travail à durée déterminée ne peut être rompu avant l'échéance du terme qu'en cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail."}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md", "emetteur": "loi", "article": "L1243-4", "citation": "La rupture anticipée du contrat de travail à durée déterminée qui intervient à l'initiative de l'employeur, en dehors des cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail, ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261028.md", "emetteur": "loi", "article": "L1243-4", "citation": "lorsque le contrat de travail est rompu avant l'échéance du terme en raison d'un sinistre relevant d'un cas de force majeure, le salarié a également droit à une indemnité compensatrice dont le montant est égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat. Cette indemnité est à la charge de l'employeur."}], "raisonnement": "L'annexe reprend la loi (art. 2.1.8 : « art. L. 1243-1 du code du travail ») ; la loi en vigueur y ajoute l'inaptitude constatée par le médecin du travail, et dit ce que doit l'employeur qui rompt hors de ces cas, ou pour un sinistre de force majeure (L. 1243-4). Le second alinéa de l'art. 2.1.8 et L. 1243-2 permettent au salarié de partir pour un contrat à durée indéterminée, avec son préavis : l'annexe le compte sur la durée totale d'un contrat à terme précis, la loi aussi, et sur la durée effectuée d'un contrat sans terme précis ; deux semaines au plus, pour l'une comme pour l'autre."}},
-       {"dit": "En tournée, un repos compensateur qui ne peut être pris (le repos quotidien réduit à 9 h) donne une indemnité d'un demi-cachet, sur la base du cachet minimal le plus élevé de la catégorie de son emploi (la colonne 1 à 7 représentations).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 (repos ou contrepartie équivalente), l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet, calculé sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonnes 1 à 7 représentations de l'annexe « Salaires »)."}}
+       {"dit": "En tournée, un repos compensateur qui ne peut être pris (le repos quotidien réduit à 9 h) donne une indemnité d'un demi-cachet, sur la base du cachet minimal le plus élevé de la catégorie de son emploi (la colonne 1 à 7 représentations).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 (repos ou contrepartie équivalente), l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet, calculé sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonnes 1 à 7 représentations de l'annexe « Salaires »)."}},
+       {"dit": "Chaque représentation est payée au moins le minimum, au cachet comme au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Il devra recevoir, pour chaque représentation, une rémunération qui ne saurait être inférieure aux minimal applicables."}},
+       {"dit": "Générales, couturières et répétitions en costumes sans entrée payante se paient comme des répétitions.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Les répétitions générales, couturières, répétitions en costumes sans entrée payante, sont rémunérées comme répétitions."}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "cachet_repetition",
+      "nom": "Cachet de répétition",
+      "regles": [
+       {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
+       {"dit": "Une journée de répétition : 2 fois 3 h au plus entre artistes, 2 fois 4 h avec les techniciens.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Une journée de répétition artistes et musiciens seuls ne peut dépasser 2 fois 3 heures par jour. Une journée de répétition artistes, musiciens, techniciens ne peut dépasser 2 fois 4 heures par jour"}}
       ]
      },
      {
@@ -3037,6 +2997,27 @@
    },
    "5": {
     "libelle": "Producteurs ou diffuseurs de spectacles de cirque",
+    "a_tout_un_personnel": [
+     {
+      "pour": ["artistes"],
+      "rubrique": "cachet",
+      "nom": "Cachet",
+      "regles": [
+       {"dit": "Chaque jour de représentation est payé au moins le minimum, quel que soit l'emploi.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "L'artiste – quel que soit son emploi – devra recevoir pour chaque jour de représentation une rémunération qui ne saurait être inférieure au minimum porté à l'annexe ci-jointe."}},
+       {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}},
+       {"dit": "Un intéressement à la recette peut s'ajouter au cachet minimum ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "cachet_repetition",
+      "nom": "Cachet de répétition",
+      "regles": [
+       {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}},
+       {"dit": "Un troisième service de répétition : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}}
+      ]
+     }
+    ],
     "cachets": {
      "cirque": {
       "libelle": "Artiste de cirque en tournée (hors chapiteau)",
