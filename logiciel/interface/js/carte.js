@@ -687,7 +687,6 @@ function dessinerLaLigne(div) {
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
       <div class="carte-net" title="net payé">${p ? echapper(netPaye(p.net_paye)) : ""}</div>
-      ${versionsDe(ligne)}
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(ligne.copier.libelle)}" aria-label="${echapper(ligne.copier.libelle)}">&hellip;</button></span>
     </div>
     <div class="e-imprevus"></div>`;
@@ -696,8 +695,6 @@ function dessinerLaLigne(div) {
   rendreOuvrable(resume, () => ouvrirEnModification(div), "Voir l'engagement");
   const porte = div.querySelector(".carte-imprevu");
   porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, ligne.copier); };
-  const frise = div.querySelector(".carte-versions");
-  if (frise) frise.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); boiteFrise(ligne); };
   peindreImprevusDesCartes();
 }
 
