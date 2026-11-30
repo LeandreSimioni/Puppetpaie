@@ -1,10 +1,11 @@
 //! L'AIDE D'UNE LIGNE DE PAIE (`convention-du-metier`) : ce que la convention de la compagnie fixe au metier de la carte,
 //! rubrique par rubrique, telle que la bulle « i » au bout de la ligne le montre, chaque regle une fois, au niveau ou le
-//! texte la pose : d'abord ce que la convention fixe a tout le personnel du metier (`convention`) ; puis, annexe par
-//! annexe, deux lignes : l'annexe et le minimum le plus bas qu'elle fixe pour les representations du salarie dans le
-//! mois (`droit::minima::RubriqueDeLAnnexe::minimum_pour`, le meme que l'avertissement de minimum), puis ce a quoi il
-//! correspond ; « voir plus » deplie ce que l'annexe fixe au metier (`detail`), puis ce qu'elle fixe a tout son
-//! personnel (`personnel`), chaque ligne avec l'adresse de la convention ouverte a son article, le passage surligne
+//! texte la pose : d'abord ce que la convention fixe a chaque personnel dont est le metier, ou a l'ensemble de son
+//! personnel (`convention`, chacun sous son libelle) ; puis, annexe par annexe, deux lignes : l'annexe et le minimum le
+//! plus bas qu'elle fixe pour les representations du salarie dans le mois
+//! (`droit::minima::RubriqueDeLAnnexe::minimum_pour`, le meme que l'avertissement de minimum), puis ce a quoi il
+//! correspond ; « voir plus » deplie ce que l'annexe fixe au metier (`detail`), puis ce qu'elle fixe a chaque personnel
+//! dont il est (`personnel`, chacun sous son libelle), chaque ligne avec l'adresse de la convention ouverte a son article, le passage surligne
 //! (`convention::adresse`). L'annexe de la compagnie vient seule, les autres se deplient. Une lecture : elle repond
 //! toujours, et un metier dont rien n'est releve, ou un code qu'aucune liste n'a (une frappe en cours), ne rend aucune
 //! rubrique.
@@ -369,7 +370,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let convention = f.releve.generales_de(&code).map(|g| regles_pour(&f.idcc, g.libelle_dans_la_convention(), &g.regles)).collect::<R<Vec<_>>>()?;
         // Une rubrique qu'une annexe regle sans minimum ni tarif (une majoration) : une annexe qui nomme le metier sans
         // la prevoir ne la prevoit pas, et l'aide le dit, annexe par annexe ; aucun texte releve ne la fixe a ce metier
-        // la (`droit::minima::Convention::releve_du_metier` y porte aussi ce que l'annexe fixe a tout son personnel).
+        // la (`droit::minima::Convention::releve_du_metier` y porte aussi ce que l'annexe fixe a chaque personnel dont il est).
         let regle_ailleurs = f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique));
         let ne_prevoit_pas = |annexe: AnnexeConvention, nom: &str| -> R<AideDeLAnnexe> {
             Ok(AideDeLAnnexe {

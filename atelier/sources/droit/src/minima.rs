@@ -261,8 +261,9 @@ pub struct MetierDansLaConvention {
     pub metiers: Vec<crate::emplois::CodeEmploi>,
     pub annexes: Vec<MetierDansLAnnexe>,
     pub note: Option<String>,
-    /// Ce que la convention (ses clauses generales) fixe a tout le personnel du metier, que son releve porte une fois,
-    /// au-dessus de ses annexes (`Convention::releve_du_metier`). Il ne s'ecrit pas dans un releve : sa place est
+    /// Ce que la convention (ses clauses generales) fixe a chaque personnel dont est le metier, ou a l'ensemble de son
+    /// personnel (`RubriqueDUnPersonnel::pour`), que son releve porte une fois, au-dessus de ses annexes
+    /// (`Convention::releve_du_metier`). Il ne s'ecrit pas dans un releve : sa place est
     /// `Convention::a_tout_un_personnel`.
     #[serde(skip)]
     pub generales: Vec<RubriqueDUnPersonnel>,
@@ -603,7 +604,7 @@ impl MetierDansLaConvention {
     }
 
     /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), puis celles que ses clauses
-    /// generales fixent a tout son personnel (`generales`), une fois chacune, dans l'ordre du releve.
+    /// generales fixent a chaque personnel dont il est (`generales`), une fois chacune, dans l'ordre du releve.
     pub fn rubriques_de(&self, annexe: Option<crate::fiche::AnnexeConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
         let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
         for code in self.annexes_de(annexe).flat_map(|a| &a.rubriques).map(|r| &r.rubrique).chain(self.generales.iter().map(|r| &r.rubrique)) {
@@ -651,7 +652,8 @@ impl MinimumDeLAnnexe {
 }
 
 impl RubriqueDeLAnnexe {
-    /// Ses regles, celles que l'annexe fixe au metier puis celles qu'elle fixe a tout son personnel (`du_personnel`).
+    /// Ses regles, celles que l'annexe fixe au metier puis celles qu'elle fixe a chaque personnel dont il est
+    /// (`du_personnel`).
     pub fn toutes_les_regles(&self) -> impl Iterator<Item = &RegleDeLAnnexe> {
         self.regles.iter().chain(self.du_personnel.iter().flat_map(|p| &p.regles))
     }

@@ -1400,8 +1400,8 @@ impl CeQueFixeAuMetier {
 
     /// LES POURCENTAGES QU'UNE LIGNE NEUVE PREND, rubrique par rubrique : celui que chaque annexe de l'aide
     /// (`MetierDansLaConvention::annexes_de` l'annexe de la compagnie, toutes quand elle ne la dit pas) fixe seul a la
-    /// rubrique, avec ce que les clauses generales fixent a tout le personnel du metier
-    /// (`MetierDansLaConvention::pourcentage_dans`), quand toutes disent le meme. Une annexe de l'aide qui n'en fixe pas,
+    /// rubrique, au metier et a chaque personnel dont il est, avec ce que les clauses generales fixent a chaque personnel
+    /// dont il est (`MetierDansLaConvention::pourcentage_dans`), quand toutes disent le meme. Une annexe de l'aide qui n'en fixe pas,
     /// ou qui ne regle pas la rubrique, n'en dit aucun : rien ne se propose alors, et l'aide dit chaque annexe (route
     /// `convention-du-metier`).
     pub fn pourcentages_proposes(&self) -> BTreeMap<CodeDeRubrique, socle::grandeurs::Taux> {
