@@ -5,7 +5,7 @@
 
 use crate::fiche::Lue;
 use socle::date::{Jour, JourDeLaSemaine, Periode, Semaine};
-use socle::feries;
+use crate::feries;
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresParUnite, Jours, Montant};
 

@@ -220,7 +220,7 @@ fn fin_du_delai(ctx: &Contexte, delai: &Delai, depart: InstantOuJour) -> R<Insta
     match delai {
         Delai::JoursOuvres { jours, .. } => {
             let dits = ctx.entreprise.feries_chomes();
-            let jour = socle::feries::compte_du_calendrier(|a| socle::feries::chomes(a, dits), |f| jours.apres(depart.jour(), f))?;
+            let jour = socle::feries::compte_du_calendrier(|a| droit::feries::chomes(a, dits), |f| jours.apres(depart.jour(), f))?;
             Ok(InstantOuJour::Jour(jour))
         }
         Delai::Jours { jours, .. } => Ok(InstantOuJour::Jour(plus(depart.jour(), *jours)?)),
@@ -229,7 +229,7 @@ fn fin_du_delai(ctx: &Contexte, delai: &Delai, depart: InstantOuJour) -> R<Insta
                 Some(h) => h,
                 None => HEURE_DE_CONNAISSANCE_PRESUMEE,
             };
-            let (jour, heure) = socle::feries::compte_du_calendrier(socle::feries::feries, |f| heures.heures_apres(depart.jour(), a, f))?;
+            let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| heures.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
                 .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas une heure de Paris le {}.", heure, jour.jj_mm_aaaa())))
         }

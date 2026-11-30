@@ -28,7 +28,7 @@ use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Mois;
 use crate::ligne::PaiementDeLigne;
 use crate::{Avis, LignePaie};
-use socle::feries;
+use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero;
@@ -1523,7 +1523,7 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
         return Ok(vec![]);
     }
     let chomes = feries::chomes_entre(presence, dits)?;
-    let liste = |l: &feries::Jours| {
+    let liste = |l: &socle::feries::Jours| {
         let mut l = l.clone();
         l.sort();
         l.iter().map(|(j, nom)| (j.jj_mm_aaaa(), nom.clone())).collect::<Vec<_>>()
@@ -1538,7 +1538,7 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
             liste(&chomes).iter().map(|(j, n)| format!("{} le {}", n, j)).collect::<Vec<_>>().join(", ")
         )));
     }
-    let restants: feries::Jours = tous.iter().filter(|(j, _)| !chomes.iter().any(|(c, _)| c == j)).cloned().collect();
+    let restants: socle::feries::Jours =tous.iter().filter(|(j, _)| !chomes.iter().any(|(c, _)| c == j)).cloned().collect();
     if !restants.is_empty() && dits.is_none() {
         out.push(avertir(format!(
             "{} : {} est ferie, et il a ete compte comme un jour travaille : \

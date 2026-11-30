@@ -639,7 +639,7 @@ socle::noms_fermes! {
 
 /// UNE REGLE SANS MONTANT, ou avec des montants qu'aucune ligne ne compare (un salaire mensuel, une majoration), telle que
 /// l'annexe la dit, en peu de mots (`dit`), et le passage qui la dit. Une regle qui vaut pour une ligne dont une date est
-/// une fete que la loi rend chomee (`chome_de_droit`, `socle::feries::chome_de_droit` : le 1er mai) se dit aussi, en
+/// une fete que la loi rend chomee (`chome_de_droit`, `crate::feries::chome_de_droit` : le 1er mai) se dit aussi, en
 /// information, sur cette ligne de la carte (`engagement::minima::jours_chomes_de_droit_travailles`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

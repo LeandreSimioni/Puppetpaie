@@ -75,7 +75,7 @@ fn periode_lisible(p: &Periode) -> String {
 /// le lendemain de son dernier jour.
 fn dernier_ouvre_du_mois_suivant(fin: &Jour) -> R<Jour> {
     let lendemain = fin.mois_civil().suivant().dernier_jour().apres(socle::date::Duree::jours(1))?;
-    socle::date::JoursOuvres::de(1).avant(lendemain, socle::feries::feries)
+    socle::date::JoursOuvres::de(1).avant(lendemain, droit::feries::feries)
 }
 
 /// Le `jour` du mois qui suit le mois declare `mois`.

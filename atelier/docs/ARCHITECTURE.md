@@ -245,7 +245,8 @@ un libellé, chacun sa forme.
 | jour de la semaine | `JourDeLaSemaine` | `socle/src/date.rs` |
 | semaine d'un calendrier (du lundi au vendredi, du lundi au samedi) | `Semaine` | `socle/src/date.rs` |
 | jours ouvrés, jours ouvrables (un compte de jours que le calendrier change en jour : pas une `Duree`) | `JoursOuvres`, `JoursOuvrables` | `socle/src/date.rs` |
-| jour que la loi rend chômé (le 1er mai : le nom de sa fête, la source de ce que la loi dit de ce jour et du salarié qui y travaille, telles que `feries-base.json` les livre ; le socle ne prend pas la forme des sources et les garde en `socle::forme::Objet`, qui les montre les lit en `droit::source::Fondement`) | `JourChomeDeDroit` | `socle/src/feries.rs` |
+| jour que la loi rend chômé (le 1er mai : le nom de sa fête, la source de ce que la loi dit de ce jour et du salarié qui y travaille, telles que `feries-base.json` les livre, lues une fois, strictes, au chargement du fichier, en `droit::source::Fondement` : la seule lecture des fêtes est dans `droit`, qui voit la forme des sources) | `JourChomeDeDroit` | `droit/src/feries.rs` |
+| jour d'une fête dans l'année : fixe (un mois et son quantième) ou à tant de jours après le dimanche de Pâques ; le socle n'en garde que le comput (`socle::feries::paques`) et les comptes du calendrier qui reçoivent des fériés | `QuandDUneFete` | `socle/src/feries.rs` |
 | heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
 | délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
 | délai d'une obligation | `declarations::obligations::Delai` (il court d'un fait), `declarations::obligations::AvecLaMensuelle` (le signalement d'un employeur subrogé) | `declarations/src/obligations.rs` |
@@ -330,7 +331,8 @@ un libellé, chacun sa forme.
   pour les jours ouvrés (`JoursOuvres::apres`, `avant`, et le premier jour ouvré à partir d'un jour,
   `JoursOuvres::premier_a_partir_de`, le report de la DSN), du lundi au samedi pour les jours ouvrables
   (`JoursOuvrables::apres`, `avant` : « les quinze jours ouvrables précédant »), chacun moins les fériés qu'on lui donne,
-  une année à la fois (les onze fêtes légales, `feries::feries`, ou ceux que la compagnie chôme, `feries::chomes`). Un
+  une année à la fois (les onze fêtes légales, `droit::feries::feries`, ou ceux que la compagnie chôme,
+  `droit::feries::chomes`). Un
   texte le fixe (`JoursOuvres::de`) ; un fichier le dit en nombre, lu en lui à sa porte.
 - **heure du jour** : un point dans le jour, à la minute, heure de Paris, de 00:00 à 23:59 (midi, l'heure limite de la
   DSN ; 8 h, l'heure d'embauche que la DPAE porte ; minuit). « Jusqu'à minuit » est le début du jour suivant. Une heure
@@ -2783,7 +2785,7 @@ datée, vérifiable**.
   n'en donne pas le montant, une fois, et pourquoi (une case vide, un nombre abîmé) est sa note, pour le relevé
   (`MinimumDeLAnnexe::note`). Une ligne de salaire
   (en cachets, en heures, à la journée : `Rubrique::declaree_en`) dont une date est une fête que la loi rend chômée (le
-  1er mai, `socle::feries::chome_de_droit`, `JourChomeDeDroit`) porte une information, chiffrée pour elle, sans rien
+  1er mai, `droit::feries::chome_de_droit`, `JourChomeDeDroit`) porte une information, chiffrée pour elle, sans rien
   pré-remplir ni refuser (Léandre, 29/11/2026) : les règles du relevé qui le disent (`RegleDeLAnnexe::chome_de_droit`),
   puis le salaire d'une unité de la ligne (`engagement::minima::jours_chomes_de_droit_travailles`) ; chaque passage
   cité est un lien à part, comme dans l'aide, résolu quand l'avis se fabrique (`droit::source::lus`, `TexteALire`) : ce que
@@ -4186,7 +4188,7 @@ décident. Les articles sont relevés et datés dans
   dépendent de Pâques — le seul calcul du logiciel qui remplace un relevé,
   aucune table officielle ne publiant cette date. Mais **férié n'est pas
   chômé** : la loi n'impose que le 1er mai (L3133-4), les dix autres relèvent
-  de la convention ou de l'usage. `socle/src/feries.rs` ne retire donc du
+  de la convention ou de l'usage. `droit/src/feries.rs` ne retire donc du
   décompte des jours ouvrables que ce que `config/entreprise.json` déclare
   chômer (`jours_feries_chomes`), et **dit** ce qu'il a compté comme
   ouvrable. À noter : L3133-3 exclut nommément les **intermittents** du

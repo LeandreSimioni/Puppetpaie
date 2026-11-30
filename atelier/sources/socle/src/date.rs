@@ -240,7 +240,7 @@ impl<U: Unite> std::fmt::Display for Duree<U> {
 }
 
 // LES FERIES QU'UN CALENDRIER SAUTE se donnent une annee a la fois (`feries`) : les onze fetes legales
-// (`feries::feries`), ou ceux que la compagnie chome (`|a| feries::chomes(a, dits)`, sa fiche) ; chaque regle garde les
+// (`droit::feries::feries`), ou ceux que la compagnie chome (`|a| droit::feries::chomes(a, dits)`, sa fiche) ; chaque regle garde les
 // siens.
 
 /// UN JOUR DE LA SEMAINE (« Le glossaire »), du lundi au dimanche, dans cet ordre : celui d'un jour

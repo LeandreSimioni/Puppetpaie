@@ -3759,7 +3759,7 @@ impl ChampsEntreprise {
         std::iter::once(self.nic.exigee("nic")).chain(self.secondaires().iter().map(|e| e.nic.exigee("etablissements.nic"))).map(|n| n.cloned()).collect()
     }
 
-    /// Les feries qu'elle chome, tels que `socle::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
+    /// Les feries qu'elle chome, tels que `crate::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
     pub fn feries_chomes(&self) -> Option<&'static str> {
         self.jours_feries_chomes.dite().map(Choix::code)
     }

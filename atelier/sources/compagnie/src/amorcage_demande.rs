@@ -98,7 +98,7 @@ pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
         return Ok(None);
     }
     let jour = l.quand().jour();
-    let avant = socle::feries::compte_du_calendrier(socle::feries::feries, |f| DELAI_DE_LA_REPONSE.apres(jour, f))?;
+    let avant = socle::feries::compte_du_calendrier(droit::feries::feries, |f| DELAI_DE_LA_REPONSE.apres(jour, f))?;
     Ok((ctx.aujourdhui <= avant).then_some(EnCours { quand: jour, avant }))
 }
 

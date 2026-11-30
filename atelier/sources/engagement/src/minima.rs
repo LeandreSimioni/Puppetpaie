@@ -1183,7 +1183,7 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis.into_iter().flatten().collect())
 }
 
-/// UNE LIGNE DE SALAIRE DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`socle::feries::chome_de_droit` : le 1er
+/// UNE LIGNE DE SALAIRE DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`droit::feries::chome_de_droit` : le 1er
 /// mai) : une information sur la carte, chiffree pour cette ligne, rien de pre-rempli ni de refuse (Leandre, 29/11/2026 :
 /// « Oui gris quand 1er mai », « Avertissement sans pré-rempli »). La loi vise tout salarie occupe ce jour (L3133-6) :
 /// toute ligne payee au temps, en cachets, en heures, a la journee (`Rubrique::declaree_en`). Elle dit chaque regle que
@@ -1206,14 +1206,13 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
         jours.sort();
         jours.dedup();
         for jour in jours {
-            let Some(chome) = socle::feries::chome_de_droit(&jour)? else { continue };
+            let Some(chome) = droit::feries::chome_de_droit(&jour)? else { continue };
             let mut texte = format!("{}, {} : le {} ({}).", qui, l.designation(), jour.jj_mm_aaaa(), chome.nom);
             // Chaque passage cite est un lien a part de la phrase, comme dans l'aide d'une ligne : d'abord ce que la loi
-            // dit de ce jour et du salarie qui y travaille, dans la forme des sources (`droit::source::Fondement`).
+            // dit de ce jour et du salarie qui y travaille, lu au chargement des feries (`droit::source::Fondement`).
             let mut cites: Vec<(droit::source::Source, Option<Idcc>)> = Vec::new();
             for loi in std::iter::once(&chome.dit).chain(chome.si_travaille.as_ref()) {
-                let f: droit::source::Fondement = loi.lire(&[], "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.")?;
-                cites.extend(f.sources().into_iter().map(|s| (s.clone(), None)));
+                cites.extend(loi.sources().into_iter().map(|s| (s.clone(), None)));
             }
             // Ce que la convention du contrat releve pour ce metier et cette rubrique, ce jour-la : chaque regle dans la
             // phrase, chacun de ses passages en lien.
