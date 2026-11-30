@@ -49,8 +49,10 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// LE SPECTACLE `spectacle` A-T-IL ETE JOUE AVANT LE `jour` : un engagement de la compagnie, tel qu'il est engage
 /// (`saisie_engagee`), nomme ce spectacle, et une de ses lignes, de son premier mois ou d'un mois d'apres, paie un cachet
 /// de representation (`TravailDuSpectacle::Representation`) un jour d'avant, de ses jours ou de son planning. Une ligne qui
-/// ne dit aucun jour se date comme sa rubrique, au dernier jour de son mois (`LignePaie::jour_de_sa_rubrique`) : elle
-/// compte quand ce jour est avant le `jour`. Une paie importee d'un ancien logiciel n'a pas de ligne sur sa carte (son
+/// ne dit aucun jour ne dit que son mois : elle compte quand ce mois est avant celui du `jour`. Du meme mois, elle ne
+/// compte pas : rien ne dit si la representation qu'elle paie vient avant le `jour` ou apres, et rien ne se devine ; la
+/// premiere prevue reste alors a dire, ce qui ne prive le contrat d'aucune mention (le compter joue l'en priverait sur une
+/// supposition). Une paie importee d'un ancien logiciel n'a pas de ligne sur sa carte (son
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
 fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
@@ -68,7 +70,7 @@ fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
                 let mut jours = l.dates().iter().chain(l.planning()).map(DateDeLigne::jour).peekable();
                 let avant = match jours.peek() {
                     Some(_) => jours.any(|j| j < jour),
-                    None => l.jour_de_sa_rubrique(mois) < jour,
+                    None => mois < jour.mois_civil(),
                 };
                 if avant {
                     return Ok(true);
