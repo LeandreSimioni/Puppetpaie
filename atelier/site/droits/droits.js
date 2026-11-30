@@ -213,6 +213,7 @@ var dire = null;
     fichiers = fichiers.filter(function (f) { return f.nom !== nom; });
     enLecture = enLecture.filter(function (n) { return n !== nom; });
     delete luesSurImage[nom];
+    delete imagesDesPages[nom];
     delete reconnaissanceRatee[nom];
     aPoser = true;
     garderFichiers();
@@ -331,8 +332,10 @@ var dire = null;
   // première pièce en image ; rien ne se garde ailleurs que dans l'onglet (ni cache, ni IndexedDB).
 
   var OCR = new URL("ocr/", location.href).href;
-  // Les mots reconnus, par fichier déposé : { fichier, pages: [{ largeur, hauteur, mots }] }.
+  // Les mots reconnus, par fichier déposé : { fichier, pages: [{ largeur, hauteur, mots }] } ; et l'image de ses pages,
+  // réduite (`reconnaitre`).
   var luesSurImage = {};
+  var imagesDesPages = {};
   // Les fichiers en cours de reconnaissance, et ceux où elle a échoué (elle ne se relance pas d'elle-même).
   var enReconnaissance = {};
   var reconnaissanceRatee = {};
@@ -423,10 +426,17 @@ var dire = null;
     });
   }
 
-  // Les mots reconnus sur le fichier, page par page, tels que la route les lit.
+  // Les mots reconnus sur le fichier, page par page, tels que la route les lit. L'image de chaque page se garde, réduite
+  // de moitié (la mémoire d'une page entière est grande), pour en montrer les bouts que la route dit à vérifier.
   function reconnaitre(f) {
+    var images = [];
     return lecteurDeMots().then(function (w) {
       return chaquePage(f, function (c) {
+        var petite = document.createElement("canvas");
+        petite.width = Math.max(1, Math.round(c.width / 2));
+        petite.height = Math.max(1, Math.round(c.height / 2));
+        petite.getContext("2d").drawImage(c, 0, 0, petite.width, petite.height);
+        images.push({ image: petite, echelle: petite.width / c.width });
         return w.recognize(c).then(function (r) {
           return {
             largeur: c.width,
@@ -435,7 +445,25 @@ var dire = null;
           };
         });
       });
+    }).then(function (pages) {
+      imagesDesPages[f.nom] = images;
+      return pages;
     });
+  }
+
+  // LE BOUT D'UNE PAGE EN IMAGE que la route dit à vérifier (`a_verifier` d'une pièce : la page, la boîte en pixels de
+  // l'image reconnue) : découpé de l'image gardée, dans un canevas ; aucun quand la page n'est pas gardée.
+  function boutDImage(fichier, page, boite) {
+    var p = (imagesDesPages[fichier] || [])[page - 1];
+    if (!p || !boite) return null;
+    var e = p.echelle;
+    var x = Math.round(boite[0] * e), y = Math.round(boite[1] * e);
+    var l = Math.max(1, Math.round((boite[2] - boite[0]) * e)), h = Math.max(1, Math.round((boite[3] - boite[1]) * e));
+    var c = el("canvas");
+    c.width = l;
+    c.height = h;
+    c.getContext("2d").drawImage(p.image, x, y, l, h, 0, 0, l, h);
+    return c;
   }
 
   // Les pièces que la route dit en image et que la page n'a pas encore lues : leurs mots se reconnaissent, l'une après
@@ -935,7 +963,52 @@ var dire = null;
       r.append(fin);
       corps.append(r);
     };
+    // UNE PAIE LUE SUR UNE IMAGE (`corrige`) se vérifie dans sa rangée : fermée, ses cellules et le bouton qui l'ouvre
+    // (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque colonne
+    // qui en tient une partie, sa case, et la croix qui la referme.
+    var co = t.saisie.corrige, cc = b.corrections;
+    var cparties = {};
+    if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
+    var ligneCorrigee = function (g) {
+      var cr = saisie[co.case] || (saisie[co.case] = []);
+      var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
+      var r = el("tr", n >= 0 ? "corrigee" : null);
+      t.colonnes.forEach(function (col, i) {
+        var td = el("td", classe(col));
+        var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) { return cparties[k] && cparties[k].ouverte; });
+        if (!tenues.length) td.textContent = g.cellules[i] || "";
+        tenues.forEach(function (k) {
+          var p = cparties[k];
+          var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
+          (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
+          td.append(i2);
+          if (p.forme === "montant") td.append(el("span", "unite", "€"));
+        });
+        r.append(td);
+      });
+      var fin = el("td");
+      if (n >= 0) {
+        fin.append(boutonRetirer(co.case, co.retirer, n, "×"));
+      } else {
+        var ouvrir = el("button", "lien", co.ouvrir);
+        ouvrir.type = "button";
+        ouvrir.addEventListener("click", function () {
+          var o = {};
+          Object.keys(cparties).forEach(function (k) { o[k] = texteDe(g.corrige.valeur[k]); });
+          cr.push(o);
+          redessiner();
+          calculer();
+        });
+        fin.append(ouvrir);
+      }
+      r.append(fin);
+      corps.append(r);
+    };
     t.rangees.forEach(function (g) {
+      if (g.corrige && co && cc) {
+        ligneCorrigee(g);
+        return;
+      }
       var n = g.saisie === undefined ? undefined : envoi[g.saisie];
       if (n !== undefined && n >= 0 && rangs[n] && !placees[n]) {
         ligneSaisie(n, g.cellules);
@@ -1008,6 +1081,15 @@ var dire = null;
       var qui = (p.nature ? [p.nature] : []).concat(p.employeurs);
       if (qui.length) quoi.append(el("div", "aide", qui.join(" · ")));
       if (p.dit.length) quoi.append(liste(p.dit));
+      // CE QUI RESTE À VÉRIFIER (`a_verifier`) : le bout de l'image où la route dit que chaque valeur se lit, ce qui est
+      // lu, pourquoi, et la question.
+      (p.a_verifier || []).forEach(function (a) {
+        var d = el("div", "bout");
+        var image = boutDImage(p.fichier, a.page, a.boite);
+        if (image) d.append(image);
+        d.append(el("p", null, "Page " + a.page + " : « " + a.lu + " » (" + a.pourquoi + ")."), el("p", null, a.question));
+        quoi.append(d);
+      });
       var x = el("button", "lien", b.retirer);
       x.type = "button";
       x.setAttribute("aria-label", b.retirer + " " + p.fichier);
@@ -1054,6 +1136,7 @@ var dire = null;
       if (b.est === "visee") cases.push(b.case);
       if (b.est === "annee" && b.case) cases.push(b.case);
       if (b.est === "paies") cases.push(b.lignes);
+      if (b.est === "paies" && b.corrections) cases.push(b.corrections);
     });
     var avant = rendues;
     rendues = cases.map(function (c) { return c.cle; });

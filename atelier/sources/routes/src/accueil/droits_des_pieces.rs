@@ -952,14 +952,14 @@ fn ou_sur_l_image(p: &PageLueSurImage, ou: &import::bulletin_lu::OuElleSeLit, b:
             let debut = v.periode.valeur().map(|x| x.debut().jj_mm_aaaa())?;
             p.mots.iter().find(|m| m.texte.contains(&debut)).map(rang)
         }
-        OuElleSeLit::DatesTravaillees => b
-            .jours_travailles
-            .iter()
-            .filter_map(|j| {
-                let jj_mm: String = j.jj_mm_aaaa().chars().take(5).collect();
-                p.mots.iter().find(|m| m.texte.contains(&jj_mm)).map(|m| m.boite)
-            })
-            .reduce(union),
+        OuElleSeLit::DatesTravaillees => {
+            // Le rang qui porte le plus de jours travailles (« 13/05 », chacun une fois) : celui des dates travaillees,
+            // pas celui de la periode.
+            let jours: Vec<String> = b.jours_travailles.iter().map(|j| j.jj_mm_aaaa().chars().take(5).collect()).collect();
+            let porte = |m: &MotLuSurImage| jours.iter().any(|j| m.texte.contains(j.as_str()));
+            let sur_son_rang = |m: &MotLuSurImage| jours.iter().filter(|j| p.mots.iter().any(|x| meme_rang(m, x) && x.texte.contains(j.as_str()))).count();
+            p.mots.iter().filter(|m| porte(m)).max_by_key(|m| (sur_son_rang(m), std::cmp::Reverse(m.boite[1]))).map(rang)
+        }
         OuElleSeLit::Brut => {
             let montant = chiffres(&socle::texte::virgule(v.brut.valeur()?.au_centime()));
             let portent: Vec<&MotLuSurImage> = p.mots.iter().filter(|m| chiffres(&m.texte) == montant).collect();

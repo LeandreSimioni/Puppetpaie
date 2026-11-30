@@ -31,8 +31,13 @@ lui manque et jusqu'à quand. Elle ne garde rien ailleurs que dans cet onglet : 
   à l'appui sur « Calculer ». Un envoi au filet, s'il y en a, est celui de la démo (l'import `poster` du worker).
 - **Les pièces en image** (un PDF scanné, une photo JPEG ou PNG d'un bulletin) : la route les dit (`sur_image`, leur
   nombre de pages) ; la page en reconnaît les mots dans l'onglet, comme elle rendrait une image, et les envoie tels quels
-  à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit et n'en
-  prend que ce qui se vérifie sur le bulletin (`droits_des_pieces.rs`, `pris_sur_image`) ; la page n'en tire rien.
+  à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit et dit
+  chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `pris_sur_image`) ; la page n'en tire rien. Elle
+  garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
+  (`a_verifier` d'une pièce : la page et la boîte en pixels), elle en découpe le bout et le montre sous la pièce, avec ce
+  qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte « Vérifier » (`corrige` de sa
+  rangée) : la page pose sa rangée dans la case des corrections, remplie de ce que la route dit lu, et ses cases s'y
+  saisissent comme celles d'une ligne prévue ; la croix la referme.
   Pendant la reconnaissance (quelques secondes par page), la pièce est « en lecture » sous le dépôt. Les fichiers de la
   reconnaissance sont sous `ocr/`, servis par le site, et ne se chargent qu'à la première pièce en image ; rien ne
   s'en garde ailleurs que dans l'onglet (ni cache, ni IndexedDB : `cacheMethod: "none"`). Le logiciel

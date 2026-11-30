@@ -2573,7 +2573,13 @@ impl<'a> Lecteur<'a> {
                 if *cumul {
                     if let Some((nom, _)) = t.cumuls.iter().find(|(_, l)| l.contains(libelle)) {
                         if !cumuls.iter().any(|(x, _)| x == nom) {
-                            cumuls.push((*nom, Cumul::lu(*nom, col(Genre::Periode), col(Genre::Cumul))?));
+                            // Sur une image, un cumul qui ne se lit pas (une virgule reconnue dans des cachets) se tait et
+                            // le dit : ce que les droits en prennent se recoupe ailleurs, ou reste a verifier.
+                            match (Cumul::lu(*nom, col(Genre::Periode), col(Genre::Cumul)), self.support) {
+                                (Ok(c), _) => cumuls.push((*nom, c)),
+                                (Err(r), Support::Image) => self.avertissements.push(Avertissement::Lecture(r.raison())),
+                                (Err(r), Support::Pdf) => return Err(r),
+                            }
                         }
                     }
                     if net_imposable.is_none() && t.resumes.net_imposable.contains(libelle) {
