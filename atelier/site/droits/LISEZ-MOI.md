@@ -9,7 +9,7 @@ lui manque et jusqu'à quand. Elle ne garde rien ailleurs que dans cet onglet : 
   `droits.js` : la page. Elle ne
   décide rien : elle demande la route `droits-des-pieces` (`atelier/sources/routes/src/accueil/droits_des_pieces.rs`)
   et pose son écran bloc par bloc, dans l'ordre où la route le rend (`ecran`). Avec un calcul : la réponse (sa
-  couleur, celle que la route dit), l'allocation visée (« Je voudrais … € par jour », « Réinitialiser » vide la case),
+  couleur, celle que la route dit ; en petit, combien de pièces ne se lisent pas, quand la route le dit), l'allocation visée (« Je voudrais … € par jour », « Réinitialiser » vide la case),
   l'année de chômage (sans aucun travail, son chiffre, puis ses calculs repliés, et la case du taux de CSG, quand la route la rend ;
   ce que rapporte un jour de travail et ses exemples, chacun son calcul, son détail replié ; l'année comme la dernière, ses
   barres dessinées à l'échelle de la plus haute, son calcul et son bilan, puis, repliés, le tableau des mois et ses

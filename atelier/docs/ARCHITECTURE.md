@@ -1304,7 +1304,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | rangée d'un tableau qu'une route rend à l'écran (ce qu'elle est : une ligne, le sous-total d'un groupe, le total général ; ses cellules déjà dites, une par colonne ; dans un tableau qui se saisit, son rang dans la case) | `socle::ecran::RangeeRendue`, `socle::ecran::SorteDeRangee` | `socle/src/ecran.rs` |
 | rangées qui se saisissent dans un tableau rendu (la case de la charge dont elles sont les rangées, le bouton qui en ajoute une, celui qui en retire une ; chaque colonne dit les parties qu'elle tient, chaque rangée son rang : les lignes prévues dans le tableau des paies de `droits-des-pieces`) | `socle::ecran::SaisieDuTableau` | `socle/src/ecran.rs` |
 | ce que le lecteur des AEM déposées dit d'un fichier du dossier lu (son nom, la phrase : un enregistrement illisible, une case laissée vide) | `import::dsn_aem::NoteDUneAem` | `import/src/dsn_aem.rs` |
-| pièce déposée sur l'écran des droits d'un intermittent (le fichier posé dans `mes-pieces/`, sa nature, ses employeurs, ce que la route en lit ; ce que dit chaque fichier se range sous lui, `DitDesPieces`, `CeQuiSeDitDUnFichier`) | `PieceDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| pièce déposée sur l'écran des droits d'un intermittent (le fichier posé dans `mes-pieces/`, sa nature, ses employeurs, ce que la route en lit ; ce que dit chaque fichier se range sous lui, `DitDesPieces`, `CeQuiSeDitDUnFichier`, avec les pièces dont rien ne se lit, que la réponse compte) | `PieceDite` | `routes/src/accueil/droits_des_pieces.rs` |
 | bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne (une case de sa charge, la réponse, l'allocation visée, le tableau des paies et ses lignes prévues, le dépôt des pièces, les pièces déposées, le détail du calcul ; pas un rang d'un `EcranRendu`, qui n'a ni tableau ni dépôt) | `BlocDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
 | quand, sur une carte fermée (celle d'un engagement validé, celle d'une paie importée : ses jours du mois en clair et au plus court, un seul compositeur ; une période quand ils ne sont pas lus ; s'ils sont épars ; au survol, ce qu'ils sont ; le mois abrégé) | `socle::ecran::QuandDeLaCarte` | `socle/src/ecran.rs` |
 | carte fermée d'une paie importée (quand, et au survol ses dates ; si ses jours sont épars ; le mois abrégé ; qui, le mot « importé », ce qu'il est ; ses pastilles ; le montant qu'elle dit et ce qu'il est) | `ResumeDeLaCarte` | `import/src/mois.rs` |
@@ -3234,7 +3234,7 @@ leur mois. Les conseils (`routes/src/gestes/conseils.rs`) et la position des dro
 
 **Les droits d'un intermittent, sans compagnie** (`droits-des-pieces`, une route de l'installation,
 `routes/src/accueil/droits_des_pieces.rs`) : la personne pose les pièces de tous ses employeurs (bulletins, AEM en PDF
-ou déposées) dans `mes-pieces/` de l'installation ; les lecteurs de l'import les lisent, par NIR, et le registre de
+ou déposées, certificats Congés Spectacles) dans `mes-pieces/` de l'installation ; les lecteurs de l'import les lisent, par NIR, et le registre de
 l'import (`import::attestes::Registre::vide`, un par employeur : deux employeurs ne font jamais un contrat) ne garde
 chaque contrat qu'une fois ; la charge peut y ajouter des contrats prévus, qui se comptent pareil et ne s'écrivent pas
 (une ligne prévue ne dit que sa fin : une ligne déclarée, `droit::cumul::Declare`, se situe par sa fin ; sa nature,
@@ -3264,7 +3264,10 @@ se dit pas pourraient faire pencher, l'allocation ne s'estime pas et la réponse
 dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une
 allocation visée dit ce qu'il faudrait par cachet ou de l'heure, et le tableau des paies gagne une colonne, le brut visé
 de chacune (chaque paie de la fenêtre augmentée dans la même proportion) ; ce qui arrête la hausse va dans le détail. Une
-DSN, un certificat Congés Spectacles ne s'y comptent pas ; une paie toute d'enseignement sort du salaire de référence,
+DSN ne s'y compte pas ; un certificat Congés Spectacles compte ses cachets ou ses jours et son brut, sans heures, comme à
+l'import, et l'AEM ou le bulletin du même contrat le remplace. Une pièce qui ne se lit pas n'empêche pas le calcul
+(Léandre, 30/11/2026) : il se fait avec ce qui se lit, la liste des pièces dit laquelle et pourquoi, et la réponse
+les compte et dit de saisir dans le tableau des paies la paie qu'elles seules porteraient. Une paie toute d'enseignement sort du salaire de référence,
 et l'estimation se tait quand une paie mêle l'enseignement à d'autres heures. Sans pièce qui porte une personne, les
 lignes prévues se comptent seules.
 Quand l'allocation s'estime, la route dit aussi l'année de chômage qui vient (`droit::annee_de_chomage`, Léandre,

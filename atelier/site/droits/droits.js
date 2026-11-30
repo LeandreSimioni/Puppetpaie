@@ -570,7 +570,8 @@ var dire = null;
   }
 
   // LA RÉPONSE, en tête : son nom, quand la route le dit (les pièces portent plusieurs personnes), les heures (ou ce
-  // qui manque) et jusqu'à quand, l'allocation, et en petit la fenêtre ; sa couleur, celle que la route dit.
+  // qui manque) et jusqu'à quand, l'allocation, et en petit les pièces qui ne se lisent pas, puis la fenêtre ; sa
+  // couleur, celle que la route dit.
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
     if (p.nom) r.append(el("h2", null, p.nom));
@@ -578,6 +579,7 @@ var dire = null;
     if (p.jusqu_a) r.append(el("p", "jusqu", p.jusqu_a));
     if (p.allocation) r.append(el("p", "allocation", p.allocation));
     if (p.annee) r.append(el("p", "annee", p.annee));
+    if (p.non_lues) r.append(el("p", "sous", p.non_lues));
     r.append(el("p", "sous", p.sous));
     return r;
   }
