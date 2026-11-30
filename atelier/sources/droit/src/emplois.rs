@@ -719,7 +719,8 @@ impl Metier {
     /// LE PERSONNEL DONT IL EST, qu'un texte vise en entier (`minima::Personnel`, `minima::RubriqueDUnPersonnel`) : un
     /// artiste ; le personnel technique (`du_personnel_technique`) ; le personnel administratif, celui que la grille de
     /// fonctions administrative classe. `None` : un emploi qu'un texte range hors du personnel technique sans le classer
-    /// dans la grille administrative (le dramaturge) : aucun texte de tout un personnel ne le vise.
+    /// dans la grille administrative (le dramaturge) : seul un texte qui vise l'ensemble du personnel le vise
+    /// (`minima::APersonnel::vise`), pas un texte qui nomme des personnels, fussent-ils tous.
     pub fn personnel(&self) -> Option<crate::minima::Personnel> {
         if self.statut() == Statut::Artiste {
             return Some(crate::minima::Personnel::Artistes);

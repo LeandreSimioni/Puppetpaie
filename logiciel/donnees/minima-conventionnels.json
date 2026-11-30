@@ -2643,7 +2643,7 @@
       ]
      },
      {
-      "pour": "tout_le_personnel",
+      "pour": ["artistes", "personnel_technique", "administratifs"],
       "rubrique": "repas",
       "nom": "Repas principal",
       "regles": [
@@ -2653,7 +2653,7 @@
       ]
      },
      {
-      "pour": "tout_le_personnel",
+      "pour": ["artistes", "personnel_technique", "administratifs"],
       "rubrique": "nuitee",
       "nom": "Chambre et petit déjeuner",
       "regles": [

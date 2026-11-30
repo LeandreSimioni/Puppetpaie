@@ -108,53 +108,64 @@ impl Personnel {
     }
 }
 
-socle::noms_fermes! {
-    /// L'ENSEMBLE DU PERSONNEL, tel que la donnee l'ecrit (`APersonnel::ToutLePersonnel`).
-    ToutLePersonnel, "Tout le personnel" {
-        ToutLePersonnel = "tout_le_personnel",
-    }
-}
-
-/// A QUI UN TEXTE FIXE CE QU'IL FIXE A TOUT UN PERSONNEL (`RubriqueDUnPersonnel::pour`) : l'ensemble du personnel
-/// (« applicables à l'ensemble du personnel »), qui vaut pour tout metier, que son personnel se dise ou non
-/// (`emplois::Metier::personnel`) ; ou les personnels qu'il nomme, un au moins, chacun une fois, et pas tous (tous, c'est
-/// l'ensemble du personnel : une seule forme). Il s'ecrit `"tout_le_personnel"` ou la liste des personnels nommes
-/// (`PourEcrit`).
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(try_from = "PourEcrit")]
+/// A QUI UN TEXTE FIXE CE QU'IL FIXE A TOUT UN PERSONNEL (`RubriqueDUnPersonnel::pour`), tel que le texte le dit :
+/// l'ensemble du personnel (« applicables à l'ensemble du personnel »), qui vaut pour tout metier, que son personnel se
+/// dise ou non (`emplois::Metier::personnel`) ; ou les personnels qu'il nomme, un au moins, chacun une fois, tous s'il les
+/// nomme tous (« aux artistes, techniciens et personnels administratifs »), qui ne valent que pour un metier de l'un
+/// d'eux. Il s'ecrit `"tout_le_personnel"` ou la liste des personnels nommes ; ce qui n'est ni l'un ni l'autre se refuse
+/// en disant quoi ecrire.
+#[derive(Debug, Clone, PartialEq)]
 pub enum APersonnel {
     ToutLePersonnel,
     Nommes(PersonnelsNommes),
 }
 
-/// LES PERSONNELS QU'UN TEXTE NOMME (`APersonnel::Nommes`) : un au moins, chacun une fois, pas tous ; il ne se fait qu'a la
-/// lecture de la donnee (`APersonnel`).
+/// LES PERSONNELS QU'UN TEXTE NOMME (`APersonnel::Nommes`) : un au moins, chacun une fois ; il ne se fait qu'a la lecture
+/// de la donnee (`APersonnel`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PersonnelsNommes(Vec<Personnel>);
 
-/// La forme ecrite de `APersonnel`.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum PourEcrit {
-    Tout(ToutLePersonnel),
-    Nommes(Vec<Personnel>),
+/// Ce que la donnee ecrit pour l'ensemble du personnel (`APersonnel::ToutLePersonnel`), le seul endroit ou il s'ecrit.
+const TOUT_LE_PERSONNEL: &str = "tout_le_personnel";
+
+impl<'de> serde::Deserialize<'de> for APersonnel {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        d.deserialize_any(LecteurDAPersonnel)
+    }
 }
 
-impl TryFrom<PourEcrit> for APersonnel {
-    type Error = &'static str;
-    fn try_from(e: PourEcrit) -> Result<Self, &'static str> {
-        let nommes = match e {
-            PourEcrit::Tout(ToutLePersonnel::ToutLePersonnel) => return Ok(APersonnel::ToutLePersonnel),
-            PourEcrit::Nommes(n) => n,
-        };
+/// La lecture de `APersonnel` : un texte, l'ensemble du personnel ; une liste, les personnels nommes.
+struct LecteurDAPersonnel;
+
+impl<'de> serde::de::Visitor<'de> for LecteurDAPersonnel {
+    type Value = APersonnel;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "\"{}\", ou la liste des personnels que le texte nomme ({})", TOUT_LE_PERSONNEL, Personnel::TOUTES.iter().map(|p| p.nom()).collect::<Vec<_>>().join(", "))
+    }
+
+    fn visit_str<E: serde::de::Error>(self, texte: &str) -> Result<APersonnel, E> {
+        if texte == TOUT_LE_PERSONNEL {
+            return Ok(APersonnel::ToutLePersonnel);
+        }
+        Err(E::custom(format!(
+            "`pour` : la valeur {:?} n'est pas connue ici (attendues : \"{}\", ou la liste des personnels que le texte nomme : {})",
+            texte,
+            TOUT_LE_PERSONNEL,
+            Personnel::TOUTES.iter().map(|p| p.nom()).collect::<Vec<_>>().join(", ")
+        )))
+    }
+
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut liste: A) -> Result<APersonnel, A::Error> {
+        let mut nommes: Vec<Personnel> = Vec::new();
+        while let Some(p) = liste.next_element::<Personnel>()? {
+            if nommes.contains(&p) {
+                return Err(serde::de::Error::custom("`pour` nomme chaque personnel une fois"));
+            }
+            nommes.push(p);
+        }
         if nommes.is_empty() {
-            return Err("`pour` nomme un personnel au moins, ou s'écrit \"tout_le_personnel\"");
-        }
-        if nommes.iter().enumerate().any(|(i, p)| nommes[..i].contains(p)) {
-            return Err("`pour` nomme chaque personnel une fois");
-        }
-        if Personnel::TOUTES.iter().all(|p| nommes.contains(p)) {
-            return Err("`pour` qui nomme tous les personnels s'écrit \"tout_le_personnel\"");
+            return Err(serde::de::Error::custom(format!("`pour` nomme un personnel au moins, ou s'écrit \"{}\"", TOUT_LE_PERSONNEL)));
         }
         Ok(APersonnel::Nommes(PersonnelsNommes(nommes)))
     }
