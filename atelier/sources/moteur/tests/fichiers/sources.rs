@@ -328,31 +328,38 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             continue;
                         }
                         // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, le palier de la grille de
-                        // cachets qu'il reprend, qui finit ou il finit, ou le montant de l'annexe qu'il reprend.
-                        let valeur = match &x["montant"] {
-                            Value::Object(o) if o.contains_key("cachets") => {
-                                let paliers = &c["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
-                                paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
-                            }
-                            Value::Object(o) if o.contains_key("montants") => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
-                            Value::Object(o) => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
-                            ecrit => ecrit,
-                        };
-                        let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
-                            fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
-                            continue;
-                        };
-                        let ecrit = socle::texte::chiffres_en_euros(montant);
+                        // cachets qu'il reprend, qui finit ou il finit, ou le montant de l'annexe qu'il reprend : dans la
+                        // convention et dans chacun de ses accords de salaires, ou un montant repris se date
+                        // (`droit::minima::grille_au`).
                         let Ok(fondement) = socle::forme::lire::<Fondement>(&x["source"], "une source") else {
-                            fautes.push(format!("{} : {} n'a pas de source", ou, ecrit));
+                            fautes.push(format!("{} : le minimum {:?} n'a pas de source", ou, x["quoi"]));
                             continue;
                         };
-                        if !montant_cite(&fondement, montant) {
-                            fautes.push(format!("{} : aucun passage, avec son article, ne porte {}", ou, ecrit));
+                        let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
+                        let repris = x["montant"].is_object();
+                        for g in grilles.iter().take(if repris { grilles.len() } else { 1 }) {
+                            let valeur = match &x["montant"] {
+                                Value::Object(o) if o.contains_key("cachets") => {
+                                    let paliers = &g["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
+                                    paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
+                                }
+                                Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
+                                Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
+                                ecrit => ecrit,
+                            };
+                            let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
+                                fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
+                                continue;
+                            };
+                            let ecrit = socle::texte::chiffres_en_euros(montant);
+                            if !montant_cite(&fondement, montant) {
+                                fautes.push(format!("{} : aucun passage, avec son article, ne porte {} ({:?})", ou, ecrit, g["texte"]));
+                            }
                         }
-                        // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
+                        // L'abattement qu'il applique au montant repris : dans un passage, avec son article, tel que le
+                        // texte le dit (« abattement de 5 % », « – 30 % »).
                         if let Some(a) = x["montant"].get("abattement") {
-                            let dit = format!("abattement de {} %", a);
+                            let dit = format!("{} %", a);
                             if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
                             }

@@ -24,8 +24,8 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::catalogue::CodeDeRubrique;
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::emplois::CodeEmploi;
-use droit::fiche::{AnnexeConvention, CaseEntreprise, Idcc, NomDeFiche};
-use droit::minima::{CompteDuMois, MetierDansLAnnexe, RubriqueDeLAnnexe};
+use droit::fiche::{CaseEntreprise, Idcc, NomDeFiche};
+use droit::minima::{CompteDuMois, Convention, MetierDansLAnnexe, PartieDeLaConvention, RubriqueDeLAnnexe};
 use droit::source::{Fondement, TexteALire};
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier};
 use socle::date::Jour;
@@ -200,9 +200,11 @@ fn representations_dites(n: Cachets) -> String {
     }
 }
 
-/// Le titre d'une annexe, tel que la fiche Entreprise le dit (`champs-base.json`, les libelles de « Annexe de la
-/// convention ») : son numero et son nom court.
-fn titre_de(annexe: AnnexeConvention) -> R<String> {
+/// Le titre d'une partie de la convention `c` : celui d'une annexe de la fiche Entreprise, tel que la fiche le dit
+/// (`champs-base.json`, les libelles de « Annexe de la convention » : son numero et son nom court) ; celui d'une autre
+/// partie, son nom dans la table (`Convention::partie_dite`).
+fn titre_de(c: &Convention, partie: &PartieDeLaConvention) -> R<String> {
+    let Some(annexe) = partie.annexe() else { return c.partie_dite(partie) };
     let champ = declarations::champs::champ(NomDeFiche::Entreprise, CaseEntreprise::AnnexeConvention)?;
     champ.and_then(|c| c.libelles).and_then(|l| l.de(annexe.as_str()).map(str::to_string)).ok_or_else(|| socle::fichiers::absent(&format!("annexe_convention.libelles.{}", annexe)))
 }
@@ -230,8 +232,9 @@ const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
 /// `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que l'aide met par-dessus les minimums de la
 /// convention, `droit::contexte::Contexte::smic_livre`).
 fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour, smic: Option<MontantUnitaire>) -> R<AideDeLAnnexe> {
-    let (idcc, convention) = (&f.idcc, f.convention()?);
-    let titre = titre_de(a.annexe)?;
+    // Les montants se lisent dans la grille qui lie la compagnie au jour de l'aide, comme l'avertissement les lit.
+    let (idcc, convention) = (&f.idcc, f.grille_au(*jour)?);
+    let titre = titre_de(f.convention()?, &a.annexe)?;
     // Un minimum de la convention, et le SMIC par-dessus quand il est plus haut ; `apres`, ce qui suit le SMIC.
     let montant_dit = |montant: MontantUnitaire, apres: Option<&'static str>| -> R<MontantDeLAide> {
         let par_dessus = match smic {
@@ -378,9 +381,9 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         // Quand la convention la regle elle-meme pour ce metier (`convention`), aucune annexe ne s'en tait : l'aide ne le
         // dit pas.
         let regle_ailleurs = if convention.is_empty() { f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique)) } else { None };
-        let ne_prevoit_pas = |annexe: AnnexeConvention, nom: &str| -> R<AideDeLAnnexe> {
+        let ne_prevoit_pas = |annexe: &PartieDeLaConvention, nom: &str| -> R<AideDeLAnnexe> {
             Ok(AideDeLAnnexe {
-                tete: titre_de(annexe)?,
+                tete: titre_de(f.convention()?, annexe)?,
                 minimum: None,
                 dit: Some(format!("L'annexe ne prévoit pas de « {} » pour ce métier.", nom)),
                 smic_du: None,
@@ -394,11 +397,11 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         for a in &f.releve.annexes {
             let aide = match (a.rubrique(&code), regle_ailleurs) {
                 (Some(r), _) => aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour, smic)?,
-                (None, Some(r)) => ne_prevoit_pas(a.annexe, &r.nom)?,
+                (None, Some(r)) => ne_prevoit_pas(&a.annexe, &r.nom)?,
                 (None, None) => continue,
             };
             let compte_les_representations = a.rubrique(&code).is_some_and(RubriqueDeLAnnexe::compte_les_representations);
-            if f.annexe.is_none_or(|x| x == a.annexe) {
+            if f.annexe.as_ref().is_none_or(|x| *x == a.annexe) {
                 annexes.push(aide);
                 comptent_d_emblee |= compte_les_representations;
             } else {
@@ -412,11 +415,11 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         // L'annexe de la compagnie ne nomme pas ce metier : la convention ne lui fixe pas de minimum, ni la rubrique
         // qu'une autre annexe regle sans minimum. Une rubrique que seules les clauses generales reglent n'a rien a dire
         // par annexe : elles l'ont dit.
-        if let (Some(x), true) = (f.annexe, annexes.is_empty()) {
+        if let (Some(x), true) = (f.annexe.as_ref(), annexes.is_empty()) {
             match (regle_ailleurs, convention.is_empty()) {
                 (Some(r), _) => annexes.push(ne_prevoit_pas(x, &r.nom)?),
                 (None, false) => {}
-                (None, true) => annexes.push(AideDeLAnnexe { tete: titre_de(x)?, minimum: None, dit: Some(SANS_MINIMUM.to_string()), smic_du: None, voir_plus: None, detail: Vec::new(), personnel: Vec::new() }),
+                (None, true) => annexes.push(AideDeLAnnexe { tete: titre_de(f.convention()?, x)?, minimum: None, dit: Some(SANS_MINIMUM.to_string()), smic_du: None, voir_plus: None, detail: Vec::new(), personnel: Vec::new() }),
             }
         }
         let autres = (!autres.is_empty()).then(|| {
