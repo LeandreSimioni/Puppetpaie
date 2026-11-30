@@ -120,21 +120,6 @@ function valeurALEcran(div, d) {
   return d.deFiche ? valeurDUneFiche(div, d.deFiche) : div._carte[d.cle];
 }
 
-/** ÉCRIT DANS SA FICHE la case `x` d'une autre fiche, à la valeur `valeur`, par le geste que la route en dit ; une date
- *  d'effet que le moteur demande se demande comme dans la fiche. Rend la réponse, ou rien si l'on n'a pas daté. */
-async function ecrireDansLaFiche(x, valeur) {
-  const charge = { ...x.enregistrer.charge, ...casesDeLaCharge({ [x.case.cle]: valeur }) };
-  let r = await api(x.enregistrer.route, charge);
-  if (r.avertissement) {
-    const rendre = mettreDeCote();
-    const reponse = await demanderDateDEffet(r.avertissement);
-    if (rendre) rendre();
-    if (!reponse) return null;
-    r = await api(x.enregistrer.route, { ...charge, ...reponse, confirme: true });
-  }
-  return r;
-}
-
 /** UNE CASE D'UNE AUTRE FICHE A CHANGÉ : sur une carte en saisie, elle s'écrit dans sa fiche tout de suite, comme toute
  *  case de la carte ; sur un engagement validé ouvert, elle attend « Modifier l'engagement », avec ses autres changements
  *  (`modifierLaCarte`). L'aperçu se relit : chaque carte du même spectacle montre la valeur écrite. */
@@ -148,14 +133,15 @@ async function changerLaFiche(div, x, valeur) {
   noteSaisie("Enregistrement…");
   let r;
   try {
-    r = await aSonTour(() => ecrireDansLaFiche(x, valeur));
+    r = await aSonTour(() => ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }));
   } catch (e) {
     noteSaisie("Non enregistré — " + e.message);
     dire(e.message, "erreur");
     dessinerCarte(div);
     return;
   }
-  if (!r) { dessinerCarte(div); return; }
+  // Annulé : rien n'est écrit, la page l'a dit, et la case garde ce qu'on y a tapé.
+  if (!r) { noteSaisie(ETAT.aides.rien_enregistre); return; }
   noteSaisie(r.phrase);
   await apresUneEcriture(MOIS_AFFICHE);
 }
@@ -822,13 +808,13 @@ function ouvrirCarte(div) {
 
 /** « MODIFIER L'ENGAGEMENT » : ce qu'on a changé, case par case ; la route dit si rien n'a changé, écrit, ou rend son
  *  avertissement quand ce qui est parti le demande. Une case d'une autre fiche tapée sur la carte s'écrit d'abord dans
- *  sa fiche (`ecrireDansLaFiche`) : une fiche qui refuse arrête tout, rien de l'engagement ne s'écrit ; une fiche écrite
+ *  sa fiche (`ecrireDansUneFiche`) : une fiche qui refuse arrête tout, rien de l'engagement ne s'écrit ; une fiche écrite
  *  le reste, même si l'engagement refuse ensuite. */
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
     for (const { x, valeur } of div._modifFiches || []) {
-      if (!(await ecrireDansLaFiche(x, valeur))) return;
+      if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return;
       div._modifFiches = div._modifFiches.filter((y) => y.x !== x);
     }
     // Une carte qui n'a pas été ouverte pour être modifiée (`_modif`), ou rien de changé : le mois se relit.

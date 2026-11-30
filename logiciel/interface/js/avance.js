@@ -1270,6 +1270,36 @@ async function faireLeGeste(g, entete, apres, bouton) {
   }
 }
 
+/* ------------------------------------------------ écrire des cases dans une fiche */
+
+/** ÉCRIRE DES CASES DANS UNE FICHE, par le geste que la route en dit (`geste` : sa `route` et sa `charge`, comme
+ *  `EnregistrerLaCase` d'une case rendue hors de sa fiche) : les cases `donnees` partent dans ses changements
+ *  (`casesDeLaCharge`), avec `en_plus` (une date déjà choisie, `forcer`). Quand le moteur demande une date d'effet
+ *  (`avertissement`), la boîte la demande (`demanderDateDEffet`) et la même charge, datée et confirmée, repart. Annuler
+ *  n'écrit rien et le dit (`rien_enregistre`) : rend `null`. Sinon, la réponse. Un refus remonte, avec la date choisie
+ *  (`daté`) pour qui veut la redonner. Le seul code de page de ce geste : la fiche, « Pour démarrer » et la carte. */
+async function ecrireDansUneFiche(geste, donnees, en_plus = {}) {
+  const charge = { ...geste.charge, ...casesDeLaCharge(donnees), ...en_plus };
+  let r = await api(geste.route, charge);
+  if (r.avertissement) {
+    const rendre = mettreDeCote();
+    const reponse = await demanderDateDEffet(r.avertissement);
+    if (rendre) rendre();
+    if (!reponse) {
+      dire(ETAT.aides.rien_enregistre);
+      return null;
+    }
+    const daté = { ...reponse, confirme: true };
+    try {
+      r = await api(geste.route, { ...charge, ...daté });
+    } catch (e) {
+      e.daté = daté;
+      throw e;
+    }
+  }
+  return r;
+}
+
 /* ------------------------------------------------ quitter un écran posé */
 
 /** LES ÉCRANS QUI SE SAISISSENT, tels qu'ils sont posés (une fiche, « Pour démarrer », un écran rendu) : chacun le bloc

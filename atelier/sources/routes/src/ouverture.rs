@@ -108,7 +108,7 @@ const AIDES: &[(&str, &str)] = &[
     ("cout_attente", "Coût…"),
     ("dater", "Ce que vous changez vaut à partir d'une date : la voici proposée, changez-la si besoin, puis enregistrez."),
     ("dater_avant", "Avant cette date, la fiche garde ce qu'elle disait."),
-    ("rien_enregistre", "Rien n'est enregistré : vos saisies restent dans la fiche, à enregistrer quand vous voulez."),
+    ("rien_enregistre", "Rien n'est enregistré : ce que vous avez saisi reste à l'écran, à enregistrer quand vous voulez."),
     ("importes", "Engagements de l'ancien logiciel : rien ne se calcule ici."),
     ("apercu_vide", "Ajouter un engagement, une ligne de paie et ses jours joués."),
     ("apercu_vide_permanents", "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel."),

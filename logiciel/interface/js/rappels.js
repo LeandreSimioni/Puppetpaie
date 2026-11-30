@@ -172,7 +172,7 @@ function gestesDemarrage(liste) {
 
 /* CE QUE LA LISTE PORTE, ÉCRITURE PAR ÉCRITURE : les lignes que la même route enregistre avec la même charge (une
  * fiche : l'entreprise, un salarié, un spectacle) partent ensemble, chacune sa case dans les `changements` de la charge
- * (`casesDeLaCharge`, comme la fiche), telle qu'elle la dit ; la route garde ce qui ne change pas. Deux lignes des
+ * (`ecrireDansUneFiche`, comme la fiche), telle qu'elle la dit ; la route garde ce qui ne change pas. Deux lignes des
  * parties d'une même case (une structure) en font une : la seconde pose ses parties sur ce que la première a dit. */
 function changementsDemarrage(liste) {
   const parEcriture = new Map();
@@ -183,7 +183,7 @@ function changementsDemarrage(liste) {
     // l'a pas encore, « Enregistrer » le valide).
     if (m.propose == null && casesDuBloc(li) === DEPART_DES_LIGNES.get(li)) return;
     const cle = JSON.stringify(m.enregistrer);
-    const e = parEcriture.get(cle) || { route: m.enregistrer.route, charge: m.enregistrer.charge, donnees: {} };
+    const e = parEcriture.get(cle) || { geste: m.enregistrer, donnees: {} };
     lesCasesLues(li.querySelector(".demarrage-case")).forEach(([c, v]) => {
       const x = li.querySelector(`.demarrage-case .case[data-cle="${CSS.escape(c)}"] > [data-case]`);
       const deja = e.donnees[c];
@@ -191,7 +191,7 @@ function changementsDemarrage(liste) {
     });
     parEcriture.set(cle, e);
   });
-  return [...parEcriture.values()].map((e) => ({ route: e.route, charge: { ...e.charge, ...casesDeLaCharge(e.donnees) } }));
+  return [...parEcriture.values()];
 }
 /* ENREGISTRER « POUR DÉMARRER » : tout ce que la liste porte, une écriture
  * par fiche (`enregistrer-fiche`), puis chaque geste que le moteur dit de
@@ -207,15 +207,9 @@ async function enregistrerDemarrage(liste) {
   dit.hidden = true;
   let phrase = "";
   try {
-    for (const { route, charge } of fiches) {
-      let r = await api(route, charge);
-      if (r.avertissement) {
-        const rendre = mettreDeCote();
-        const reponse = await demanderDateDEffet(r.avertissement);
-        if (rendre) rendre();
-        if (!reponse) { if (bouton) bouton.disabled = false; return false; }
-        r = await api(route, { ...charge, ...reponse, confirme: true });
-      }
+    for (const { geste, donnees } of fiches) {
+      const r = await ecrireDansUneFiche(geste, donnees);
+      if (!r) { if (bouton) bouton.disabled = false; return false; }
       // La phrase dite à la fin : celle de la dernière réponse qui a écrit (une fiche dit ses cases écrites, `ecrits`).
       if (r.ecrits.length) phrase = r.phrase;
     }
