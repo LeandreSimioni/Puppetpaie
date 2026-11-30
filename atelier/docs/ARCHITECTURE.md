@@ -2763,7 +2763,9 @@ datée, vérifiable**.
   (`annexes.<a>.montants.<clé>`), se reprend de là (`droit::minima::MontantDuMinimum`, `Convention::montant_du`).
   Un cas que le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abîmé) est un minimum sans
   montant : il peut valoir comme un autre, le plus bas ne se sait donc plus, et ni l'aide ni l'avertissement n'en
-  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`). Une ligne de salaire
+  annoncent un plus haut (`RubriqueDeLAnnexe::minimum_pour`, `sans_montant_qui_peut_valoir`) ; l'aide dit que le texte
+  n'en donne pas le montant, une fois, et pourquoi (une case vide, un nombre abîmé) est sa note, pour le relevé
+  (`MinimumDeLAnnexe::note`). Une ligne de salaire
   (en cachets, en heures, à la journée : `Rubrique::declaree_en`) dont une date est une fête que la loi rend chômée (le
   1er mai, `socle::feries::chome_de_droit`, `JourChomeDeDroit`) porte une information, chiffrée pour elle, sans rien
   pré-remplir ni refuser (Léandre, 29/11/2026) : ce que la loi dit de ce jour et de ce jour travaillé (`chome_dit` et

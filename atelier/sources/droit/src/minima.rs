@@ -313,8 +313,8 @@ pub struct RubriqueDeLAnnexe {
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
 /// il vaut (`palier` ; aucun : il vaut toujours), et son montant (`Convention::montant_du`). Sans montant : le cas que
 /// le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abime), que le passage cite ; il peut
-/// valoir comme un autre, et le plus bas ne se sait plus (`RubriqueDeLAnnexe::minimum_pour`). Il s'ecrit a plat
-/// (`MinimumEcrit`).
+/// valoir comme un autre, et le plus bas ne se sait plus (`RubriqueDeLAnnexe::minimum_pour`) ; l'aide le dit (« le texte
+/// n'en donne pas le montant »), et sa note dit pourquoi, pour le releve. Il s'ecrit a plat (`MinimumEcrit`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "MinimumEcrit")]
 pub struct MinimumDeLAnnexe {
@@ -322,6 +322,9 @@ pub struct MinimumDeLAnnexe {
     pub palier: Option<PalierDuMinimum>,
     pub montant: Option<MontantDuMinimum>,
     pub source: crate::source::Fondement,
+    /// Ce que le releve note du minimum (pourquoi le texte n'en donne pas le montant : une case vide, un nombre abime),
+    /// que l'aide ne dit pas. Absente : rien a noter.
+    pub note: Option<String>,
 }
 
 impl MinimumDeLAnnexe {
@@ -355,6 +358,7 @@ struct MinimumEcrit {
     jusqu_a: Option<Cachets>,
     montant: Option<MontantDuMinimum>,
     source: crate::source::Fondement,
+    note: Option<String>,
 }
 
 impl TryFrom<MinimumEcrit> for MinimumDeLAnnexe {
@@ -366,7 +370,7 @@ impl TryFrom<MinimumEcrit> for MinimumDeLAnnexe {
             (None, true) => return Err("un minimum à palier (`de`, `jusqu_a`) dit ce que ses bornes comptent (`compte`)"),
             (Some(_), false) => return Err("un minimum sans palier (`de`, `jusqu_a`) n'a rien à compter (`compte`)"),
         };
-        Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, source: e.source })
+        Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, source: e.source, note: e.note })
     }
 }
 

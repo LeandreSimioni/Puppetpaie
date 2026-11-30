@@ -301,15 +301,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     for x in minima_releves {
                         vus += 1;
                         // Un minimum que le texte nomme sans montant qui se lise : son passage, avec son article, le
-                        // montre (`droit::minima::MinimumDeLAnnexe::montant`), et une regle de sa rubrique, qui nomme son
-                        // cas (son `quoi`), dit pourquoi le texte ne le chiffre pas (une case vide, un nombre abime).
+                        // montre (`droit::minima::MinimumDeLAnnexe::montant`), et sa note dit pourquoi le texte ne le
+                        // chiffre pas (une case vide, un nombre abime ; `MinimumDeLAnnexe::note`).
                         if x["montant"].is_null() {
                             if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article.is_some())) {
                                 fautes.push(format!("{} : un minimum sans montant n'a pas de passage avec son article", ou));
                             }
-                            let quoi = x["quoi"].as_str().unwrap_or("");
-                            if quoi.is_empty() || !r["regles"].as_array().into_iter().flatten().any(|g| g["dit"].as_str().is_some_and(|d| d.contains(quoi))) {
-                                fautes.push(format!("{} : le minimum sans montant {:?} n'a pas de regle qui dise pourquoi le texte ne le chiffre pas", ou, quoi));
+                            if !x["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
+                                fautes.push(format!("{} : le minimum sans montant {:?} n'a pas de note qui dise pourquoi le texte ne le chiffre pas", ou, x["quoi"]));
                             }
                             continue;
                         }
