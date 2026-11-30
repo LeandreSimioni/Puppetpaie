@@ -218,6 +218,22 @@ pub struct RubriqueDUnPersonnel {
     pub nom: String,
     pub regles: Vec<RegleDeLAnnexe>,
     pub pourcentage: Option<PourcentageReleve>,
+    /// Le genre de spectacle auquel l'annexe la fixe, quand elle la fixe a ce personnel dans un genre seulement
+    /// (`GenreDeLAnnexe`), que le releve d'un metier de ce genre porte avec elle, pour son libelle. Il ne s'ecrit pas :
+    /// sa place est `Annexe::genres`, qui porte ses regles.
+    #[serde(skip)]
+    pub genre: Option<MetiersDuTexte>,
+}
+
+/// UN GENRE DE SPECTACLE QU'UNE ANNEXE REGLE A PART : les metiers que son texte y range, et le passage qui le dit
+/// (`genre`), et ce qu'elle fixe a tout un personnel de ce genre (`a_tout_un_personnel`), ecrit une fois, a ce niveau :
+/// le releve d'un metier du genre le porte dans cette annexe, avec le genre (`Convention::releve_du_metier`), et l'aide
+/// dit le genre dans le libelle (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GenreDeLAnnexe {
+    pub genre: MetiersDuTexte,
+    pub a_tout_un_personnel: Vec<RubriqueDUnPersonnel>,
 }
 
 /// DES METIERS QU'UN TEXTE DESIGNE PAR CE QU'ILS FONT, sans les nommer un par un : ce que l'aide en dit,
@@ -270,10 +286,15 @@ impl RubriqueDUnPersonnel {
     }
 
     /// Le libelle de ses regles quand une annexe la fixe, tel que l'aide et l'information d'une ligne le disent : a qui
-    /// (`pour`), et qui le texte en ecarte (`sauf`) : « Pour tous ses artistes : », « Pour tout son personnel : »,
-    /// « Pour tous ses artistes, sauf … : ».
+    /// (`pour`), dans quel genre de spectacle (`genre`), et qui le texte en ecarte (`sauf`) : « Pour tous ses
+    /// artistes : », « Pour tout son personnel : », « Pour tous ses artistes, en … : », « Pour tous ses artistes, sauf
+    /// … : ».
     pub fn libelle_dans_l_annexe(&self) -> String {
-        format!("Pour {}{} :", self.pour.dit("tout son personnel", |p| p.en_entier().0), self.ecartes())
+        let genre = match &self.genre {
+            Some(g) => format!(", {}", g.nom),
+            None => String::new(),
+        };
+        format!("Pour {}{}{} :", self.pour.dit("tout son personnel", |p| p.en_entier().0), genre, self.ecartes())
     }
 
     /// Le libelle de ses regles quand les clauses generales de la convention la fixent, au-dessus des annexes : « Pour
@@ -537,9 +558,11 @@ impl Convention {
     /// fonction des clauses générales », annexe 3, KALIARTI000053721754). Rien : rien n'est releve pour lui.
     ///
     /// Un metier du personnel `personnel` porte en plus ce que la convention fixe a tout ce personnel
-    /// (`a_tout_un_personnel`), chaque regle au niveau ou le texte la pose : celles d'une annexe dans cette annexe, a part
-    /// des siennes (`RubriqueDeLAnnexe::du_personnel`, apres ce qui le nomme) ; celles de ses clauses generales une fois,
-    /// au-dessus de ses annexes (`MetierDansLaConvention::generales`).
+    /// (`a_tout_un_personnel`), sauf ce dont le texte l'ecarte (`RubriqueDUnPersonnel::vise`), chaque regle au niveau ou
+    /// le texte la pose : celles d'une annexe dans cette annexe, a part des siennes (`RubriqueDeLAnnexe::du_personnel`,
+    /// apres ce qui le nomme), puis celles qu'elle fixe a ce personnel dans un genre de spectacle dont il est
+    /// (`Annexe::genres`), avec ce genre ; celles de ses clauses generales une fois, au-dessus de ses annexes
+    /// (`MetierDansLaConvention::generales`).
     pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
         let mut releve = self.releve_nomme(code, niveau)?;
         let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
@@ -547,7 +570,11 @@ impl Convention {
         };
         releve.generales = du_personnel(self.a_tout_un_personnel.as_ref());
         for a in releve.annexes.iter_mut() {
-            let de_l_annexe = du_personnel(self.annexes.as_ref().and_then(|x| x.get(&a.annexe)).and_then(|x| x.a_tout_un_personnel.as_ref()));
+            let annexe = self.annexes.as_ref().and_then(|x| x.get(&a.annexe));
+            let mut de_l_annexe = du_personnel(annexe.and_then(|x| x.a_tout_un_personnel.as_ref()));
+            for g in annexe.and_then(|x| x.genres.as_ref()).into_iter().flatten().filter(|g| g.genre.compte(code)) {
+                de_l_annexe.extend(du_personnel(Some(&g.a_tout_un_personnel)).into_iter().map(|r| RubriqueDUnPersonnel { genre: Some(g.genre.clone()), ..r }));
+            }
             // Une rubrique deja la (que l'annexe fixe aussi au metier) prend ces regles a part des siennes : une rubrique,
             // une aide.
             for r in de_l_annexe.iter().map(RubriqueDUnPersonnel::dans_l_annexe) {
@@ -561,11 +588,14 @@ impl Convention {
     }
 
     /// LA CONVENTION REGLE-T-ELLE LA RUBRIQUE `code` dans ce qu'elle fixe a tout un personnel (`a_tout_un_personnel`, ses
-    /// clauses generales ou une de ses annexes) ? Une rubrique qui n'a de sens que la ou une convention la fonde
-    /// (`catalogue::Rubrique::d_une_convention`) ne se propose qu'a une compagnie dont la convention la regle.
+    /// clauses generales, une de ses annexes, ou un genre de spectacle d'une annexe) ? Une rubrique qui n'a de sens que la
+    /// ou une convention la fonde (`catalogue::Rubrique::d_une_convention`) ne se propose qu'a une compagnie dont la
+    /// convention la regle.
     pub fn regle_la_rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> bool {
-        let nomme = |liste: &Option<Vec<RubriqueDUnPersonnel>>| liste.iter().flatten().any(|r| r.rubrique == *code);
-        nomme(&self.a_tout_un_personnel) || self.annexes.iter().flat_map(|a| a.values()).any(|a| nomme(&a.a_tout_un_personnel))
+        let des_annexes = self.annexes.iter().flat_map(|a| a.values());
+        let des_genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten()).map(|g| &g.a_tout_un_personnel);
+        let mut listes = self.a_tout_un_personnel.iter().chain(des_annexes.filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(des_genres);
+        listes.any(|l| l.iter().any(|r| r.rubrique == *code))
     }
 
     /// Ce que la convention releve en nommant le metier `code` ou son niveau `niveau` (`releve_du_metier`).
@@ -805,6 +835,9 @@ forme_notee! {
         /// Ce qu'elle fixe a tout un personnel (`RubriqueDUnPersonnel`), que le releve d'un metier de ce personnel porte
         /// dans cette annexe.
         pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
+        /// Les genres de spectacle qu'elle regle a part (`GenreDeLAnnexe`), chacun avec ce qu'elle fixe a tout un
+        /// personnel de ce genre.
+        pub genres: Option<Vec<GenreDeLAnnexe>>,
     }
 }
 

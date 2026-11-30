@@ -284,6 +284,19 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
     let mut fautes = Vec::new();
     let mut vus = 0;
     for (idcc, c) in minima["conventions"].as_object().unwrap() {
+        // Les metiers qu'un texte designe sans les nommer un par un (`droit::minima::MetiersDuTexte`) : ceux d'un genre de
+        // spectacle d'une annexe, et ceux qu'un texte ecarte de ce qu'il fixe a tout un personnel.
+        let annexes: Vec<&Value> = c["annexes"].as_object().into_iter().flat_map(|a| a.values()).collect();
+        let genres: Vec<&Value> = annexes.iter().flat_map(|a| a["genres"].as_array().into_iter().flatten()).collect();
+        let listes = std::iter::once(&c["a_tout_un_personnel"]).chain(annexes.iter().map(|a| &a["a_tout_un_personnel"])).chain(genres.iter().map(|g| &g["a_tout_un_personnel"]));
+        let designes = genres.iter().map(|g| &g["genre"]).chain(listes.flat_map(|l| l.as_array().into_iter().flatten()).map(|r| &r["sauf"]).filter(|s| !s.is_null()));
+        for d in designes {
+            for code in d["metiers"].as_array().into_iter().flatten() {
+                if !emplois["emplois"][code.as_str().unwrap()].is_object() {
+                    fautes.push(format!("conventions.{}, {:?} : {} n'est pas un metier du catalogue", idcc, d["nom"], code));
+                }
+            }
+        }
         for m in c["metiers"].as_array().into_iter().flatten() {
             for code in m["metiers"].as_array().unwrap() {
                 if !emplois["emplois"][code.as_str().unwrap()].is_object() {
