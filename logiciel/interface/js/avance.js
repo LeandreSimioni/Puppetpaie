@@ -724,25 +724,25 @@ function lignesDePaie(lignes, choixDe, o) {
       // La quantité que la ligne ne dit pas (ses jours disent la leur) : celle que la route rend, leur somme.
       const v = c.forme === "jours" ? siennes.flatMap((x) => l[x.cle] || [])
         : c.forme === "quantite" && l[c.cle] == null && rendue ? rendue.quantite : l[c.cle];
-      // Les choix de la rubrique s'expliquent au survol, quand elle dit leur aide (`lieu_aide`).
-      const aide = r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : "";
+      // Les choix de la rubrique s'expliquent au survol, quand elle dit l'aide de la clé (`aides_des_choix`).
+      const aide = r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : "";
       const [avant, apres] = mots(c.cle);
       const saisie = `<label class="colonne"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
         unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}</label>`;
       return ecrit ? `<span class="colonne">${ecrit}${saisie}</span>` : saisie;
     };
     const coches = cles.filter((c) => c.forme === "liste" && c.place !== "avance" && choix[c.cle] && choix[c.cle].length);
-    // Les clés que la route place sous « Avancé » (le territoire d'un repas ou d'une nuitée) : repliées sous la ligne,
-    // ouvertes d'elles-mêmes quand l'une dit quelque chose.
+    // Les clés que la route place sous « Avancé » (le territoire d'un repas ou d'une nuitée, le palier de son affectation
+    // sur un même lieu) : chacune repliée sous la ligne, ouverte d'elle-même quand elle dit quelque chose.
     const avancees = cles.filter((c) => c.place === "avance");
     const dit = (x) => x != null && x !== "" && !(Array.isArray(x) && !x.length);
-    const avance = avancees.length ? `<details class="ligne-avance"${avancees.some((c) => dit(l[c.cle])) ? " open" : ""}><summary>${avancees.map((c) => echapper(c.libelle)).join(" · ")}</summary>${
-      avancees.map((c) => `<label class="colonne"${r && r.lieu_aide && r.choix[c.cle] ? ` title="${echapper(r.lieu_aide)}"` : ""}><span class="colonne-libelle">${
-        echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label>`).join("")}</details>` : "";
+    const avance = avancees.map((c) => `<details class="ligne-avance"${dit(l[c.cle]) ? " open" : ""}><summary>${echapper(c.libelle)}</summary><label class="colonne"${
+      r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : ""}><span class="colonne-libelle">${
+        echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label></details>`);
     const sous = [
       ...coches.map((c) => `<span class="colonne">${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] })
         .replace("data-case", `data-case data-cle="${c.cle}"`)}</span>`),
-      avance,
+      ...avance,
       r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
     ].filter(Boolean);
     const bulle = bulleDe(l, i);

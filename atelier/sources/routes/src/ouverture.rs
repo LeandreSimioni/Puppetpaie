@@ -1350,7 +1350,9 @@ fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcr
 /// tire sans rien decider (ses genres, ses lieux, ses formes, ce qu'elle promet sans que rien ne le tienne, ses mots).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
-    lieu_aide: Option<&'static str>,
+    /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
+    /// repas (`LIEU_AIDE`) ; une cle qui n'a pas d'aide n'y est pas.
+    aides_des_choix: BTreeMap<&'static str, &'static str>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
     unite: droit::catalogue::Unite,
@@ -1427,6 +1429,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Montant => "Montant",
         C::Genre => "Genre",
         C::Territoire => "Hors métropole",
+        C::Affectation => "Même lieu depuis plus de 3 mois",
         C::Cases => "Cases",
         C::Lieu => "Lieu",
         C::Dates => "Jours",
@@ -1482,17 +1485,25 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         vec![]
     };
     let mut offerts = BTreeMap::new();
+    let mut aides_des_choix = BTreeMap::new();
     if !genres.is_empty() {
         offerts.insert(engagement::ligne::Cle::Genre.nom(), genres);
     }
-    let lieu_aide = (!lieux.is_empty()).then_some(LIEU_AIDE);
     if !lieux.is_empty() {
         offerts.insert(engagement::ligne::Cle::Territoire.nom(), lieux);
+        aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE);
+    }
+    // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
+    // sous « Avancé » : d'abord ce que le moteur compte depuis le lieu ecrit au contrat (rien a choisir), puis chaque
+    // palier.
+    if saisie.contains(&engagement::ligne::Cle::Affectation) {
+        let paliers = std::iter::once(choix("", "Le lieu écrit au contrat le dit")).chain(engagement::PalierDAffectation::TOUS.into_iter().map(|p| choix(p.code(), p.dit()))).collect();
+        offerts.insert(engagement::ligne::Cle::Affectation.nom(), paliers);
     }
     Ok(RubriqueDeLaPage {
         quantite: engagement::ligne::QuantiteDeLigne::cle(r.unite).filter(|_| saisie.contains(&engagement::ligne::Cle::Quantite)),
         cles,
-        lieu_aide,
+        aides_des_choix,
         choix: offerts,
         code: r.code.clone(),
         libelle: r.libelle.clone(),

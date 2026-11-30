@@ -70,8 +70,17 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   de nuitée ; le grand déplacement se lit d'une nuitée de l'engagement, la nuit même ou la veille : le salarié n'a pas
   regagné son domicile ce soir-là, et « lorsque le travailleur salarié ou assimilé est empêché de regagner son domicile en
   fin de journée pour des circonstances de fait, il est considéré comme étant dans la situation de grand déplacement » ;
-  la présomption des 50 km et 1 h 30 n'a pas à être vérifiée en plus ; le II (au-delà de
-  trois mois dans un même lieu, 85 % puis 70 %) et les 2° à 4° (outre-mer, étranger) ne sont pas portés ;
+  la présomption des 50 km et 1 h 30 n'a pas à être vérifiée en plus ;
+- art. 5, II (le texte entier, `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`,
+  l. 163-177) : au-delà de trois mois « sur un même lieu de travail de façon continue ou discontinue », 85 % des
+  indemnités du I jusqu'au 24e mois, 70 % jusqu'au 60e, « arrondis à la dizaine de centimes d'euro la plus proche », plus
+  aucune déduction au-delà → `engagement::ligne::PalierDAffectation` (la limite à chaque palier, calculée depuis celle
+  du I, `socle::grandeurs::MontantUnitaire::a_la_dizaine_de_centimes`), appliqué aux nuitées, doubles résidences et repas
+  en grand déplacement, en métropole, outre-mer et à l'étranger (`engagement::frais_au_dela`, `frais_a_l_etranger`) ; le
+  palier se choisit sur la ligne (« Même lieu depuis plus de 3 mois », sous « Avancé »), sinon le moteur le compte depuis
+  le lieu écrit au contrat (`engagement::affectation` ; la façon de compter les périodes discontinues, mises bout à bout
+  de date à date, est une **inférence** sur le BOSS, § 1300) ; sans lieu écrit, la limite reste celle des trois premiers
+  mois et l'aide de la ligne le dit (Léandre, 30/11/2026) ;
 - art. 10 : ces montants se revalorisent chaque 1er janvier ; les valeurs de 2026 (21,40, 10,40, 76,60, 56,80 €) sont
   celles de l'Urssaf (`../urssaf-frais-professionnels/`, mise à jour du 30/10/2026) et
   du BOSS (`../boss/boss-frais-professionnels-20261013.txt`, § 210, 240, 1290) ; du 1er janvier au 6 septembre 2025,

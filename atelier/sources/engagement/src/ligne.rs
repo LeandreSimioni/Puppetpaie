@@ -180,6 +180,11 @@ pub struct Frais {
     #[serde(with = "texte_option")]
     pub taux: Option<MontantUnitaire>,
     pub territoire: Option<LieuDeFrais>,
+    /// Le palier de l'affectation sur un meme lieu que la compagnie choisit (`PalierDAffectation`, le choix « Même lieu
+    /// depuis plus de 3 mois », sous « Avancé ») ; absent : le moteur le compte depuis le lieu ecrit au contrat
+    /// (`affectation::palier_du_jour`). Il ne s'ecrit que choisi.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affectation: Option<PalierDAffectation>,
     pub cases: Vec<CaseDeFrais>,
     /// UNE CLE GARDEE, QUI N'EST PAS UNE CASE (`FormeSaisie::gardees`) : le lieu qu'une ligne de frais disait. Rien ne le
     /// lit (un frais ne fait aucun jour du contrat ; le lieu qui change la limite d'un repas ou d'une nuitee est son
@@ -267,6 +272,82 @@ impl TerritoireHorsMetropole {
             TerritoireHorsMetropole::Pacifique => "Outre-mer : Nouvelle-Calédonie, Wallis-et-Futuna, Polynésie française",
             TerritoireHorsMetropole::Taaf => "Outre-mer : Terres australes et antarctiques françaises",
             TerritoireHorsMetropole::Monaco => "Monaco",
+        }
+    }
+}
+
+/// LE PALIER D'UNE AFFECTATION SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II,
+/// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
+/// l. 163-177) : la limite d'une indemnite de grand deplacement (repas et logement, en metropole, outre-mer et a
+/// l'etranger, art. 5, I) est entiere les trois premiers mois sur un meme lieu, « de façon continue ou discontinue » ; 85 %
+/// au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction. Ce que choisit le
+/// choix « Même lieu depuis plus de 3 mois » d'une ligne de frais (absent : le moteur le compte), dans cet ordre (`TOUS`),
+/// chacun dit par `dit`, ecrit par son code.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum PalierDAffectation {
+    #[serde(rename = "trois_premiers_mois")]
+    TroisPremiersMois,
+    #[serde(rename = "du_4e_au_24e_mois")]
+    JusquAuVingtQuatriemeMois,
+    #[serde(rename = "du_25e_au_60e_mois")]
+    JusquAuSoixantiemeMois,
+    #[serde(rename = "au_dela_du_60e_mois")]
+    AuDelaDuSoixantiemeMois,
+}
+
+impl PalierDAffectation {
+    pub const TOUS: [PalierDAffectation; 4] = [
+        PalierDAffectation::TroisPremiersMois,
+        PalierDAffectation::JusquAuVingtQuatriemeMois,
+        PalierDAffectation::JusquAuSoixantiemeMois,
+        PalierDAffectation::AuDelaDuSoixantiemeMois,
+    ];
+
+    /// Son code, tel que la ligne l'ecrit.
+    pub fn code(self) -> &'static str {
+        match self {
+            PalierDAffectation::TroisPremiersMois => "trois_premiers_mois",
+            PalierDAffectation::JusquAuVingtQuatriemeMois => "du_4e_au_24e_mois",
+            PalierDAffectation::JusquAuSoixantiemeMois => "du_25e_au_60e_mois",
+            PalierDAffectation::AuDelaDuSoixantiemeMois => "au_dela_du_60e_mois",
+        }
+    }
+
+    /// Ce que le choix « Même lieu depuis plus de 3 mois » en dit.
+    pub fn dit(self) -> &'static str {
+        match self {
+            PalierDAffectation::TroisPremiersMois => "Non, 3 premiers mois",
+            PalierDAffectation::JusquAuVingtQuatriemeMois => "Du 4e au 24e mois (limite à 85 %)",
+            PalierDAffectation::JusquAuSoixantiemeMois => "Du 25e au 60e mois (limite à 70 %)",
+            PalierDAffectation::AuDelaDuSoixantiemeMois => "Au-delà du 60e mois (aucune limite)",
+        }
+    }
+
+    /// La part de la limite qu'il garde (art. 5, II : « 85 % du montant des indemnités prévues au I », « 70 % ») ; `None`
+    /// pour les trois premiers mois (la limite entiere, sans arrondi) ; au-dela du 60e mois, rien.
+    pub fn part(self) -> Option<socle::grandeurs::Coefficient> {
+        match self {
+            PalierDAffectation::TroisPremiersMois => None,
+            PalierDAffectation::JusquAuVingtQuatriemeMois => Some(socle::grandeurs::Coefficient::centiemes(85)),
+            PalierDAffectation::JusquAuSoixantiemeMois => Some(socle::grandeurs::Coefficient::centiemes(70)),
+            PalierDAffectation::AuDelaDuSoixantiemeMois => Some(socle::grandeurs::Coefficient::ZERO),
+        }
+    }
+
+    /// LA LIMITE `limite` (celle du I) A CE PALIER : entiere les trois premiers mois ; sinon sa part, « arrondi[e] à la
+    /// dizaine de centimes d'euro la plus proche » (l. 175).
+    pub fn limite(self, limite: MontantUnitaire) -> MontantUnitaire {
+        match self.part() {
+            None => limite,
+            Some(p) => (limite * p).a_la_dizaine_de_centimes(),
+        }
+    }
+
+    /// La meme, pour une limite d'un jour en euros (l'indemnite de mission a l'etranger).
+    pub fn limite_du_jour(self, limite: Montant) -> Montant {
+        match self.part() {
+            None => limite,
+            Some(p) => (limite * p).a_la_dizaine_de_centimes(),
         }
     }
 }
@@ -1763,6 +1844,8 @@ pub enum Cle {
     Montant,
     Genre,
     Territoire,
+    /// Le palier de l'affectation sur un meme lieu qu'une ligne de frais choisit (`Frais::affectation`).
+    Affectation,
     Cases,
     Lieu,
     Dates,
@@ -1773,10 +1856,10 @@ pub enum Cle {
 
 impl Cle {
     /// Une cle que la ligne peut omettre : absente, elle est vide (le lieu, les jours, le planning, et pour un repas ou
-    /// une nuitee le territoire et les cases, pour une restauration les cases ; le taux majore, qui ne se dit que quand
-    /// les lignes d'heures de la carte ont plusieurs taux).
+    /// une nuitee le territoire, le palier de l'affectation et les cases, pour une restauration les cases ; le taux
+    /// majore, qui ne se dit que quand les lignes d'heures de la carte ont plusieurs taux).
     pub fn facultative(self) -> bool {
-        matches!(self, Cle::Territoire | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning | Cle::Majore)
+        matches!(self, Cle::Territoire | Cle::Affectation | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning | Cle::Majore)
     }
 
     /// Sa cle, telle que la ligne l'ecrit.
@@ -1791,6 +1874,7 @@ impl Cle {
             Cle::Montant => "montant",
             Cle::Genre => "genre",
             Cle::Territoire => "territoire",
+            Cle::Affectation => "affectation",
             Cle::Cases => "cases",
             Cle::Lieu => "lieu",
             Cle::Dates => "dates",
@@ -1817,7 +1901,7 @@ impl Cle {
             Cle::Taux | Cle::Majore | Cle::TauxMajoration => 5,
             Cle::Heures => 7,
             Cle::Lieu => 8,
-            Cle::Territoire => 9,
+            Cle::Territoire | Cle::Affectation => 9,
             Cle::Cases => 10,
             Cle::Genre => 11,
             Cle::Montant => 12,
@@ -1825,14 +1909,15 @@ impl Cle {
     }
 
     /// SA PLACE SUR LA LIGNE : le territoire d'un repas ou d'une nuitee (hors de la metropole, une cle que seule une
-    /// ligne de frais a limite porte, `FormeSaisie::Frais`) est sous « Avancé » ; le lieu n'a pas de colonne : il se dit
+    /// ligne de frais a limite porte, `FormeSaisie::Frais`) et le palier de son affectation sur un meme lieu (Leandre,
+    /// 30/11/2026 : « elle doit absolument être dans avancé ») sont sous « Avancé » ; le lieu n'a pas de colonne : il se dit
     /// jour par jour, dans le detail inscrit au contrat que la route rend sous la ligne (Leandre, 29/11/2026 : « elle
     /// pourrait arriver aussi dans les détails inscrits au contrat » ; `routes::mois::JourRendu`) ; les autres cles de sa
     /// forme sont de base.
     pub fn place(self) -> crate::carte::PlaceDeLaCase {
         use crate::carte::PlaceDeLaCase as P;
         match self {
-            Cle::Territoire => P::Avance,
+            Cle::Territoire | Cle::Affectation => P::Avance,
             Cle::Lieu => P::Rendue,
             // Le taux majore n'est une case que quand il se choisit (`taux_a_choisir`) : la route la rend sur la ligne, avec
             // ses choix (`routes::mois::LigneRendue`).
@@ -1913,8 +1998,9 @@ impl FormeSaisie {
             FormeSaisie::Unites => &[Dates, Planning, Quantite, Rubrique, Taux, Lieu],
             FormeSaisie::UnitesEtHeures => &[Dates, Planning, Quantite, Rubrique, Taux, Heures, Lieu],
             // Une ligne de frais n'a pas de case de lieu (`gardees`) : le lieu d'un repas ou d'une nuitee hors de la
-            // metropole, qui change sa limite, est son territoire.
-            FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Cases],
+            // metropole, qui change sa limite, est son territoire ; sa limite de grand deplacement suit le palier de
+            // l'affectation sur un meme lieu (`Frais::affectation`).
+            FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
             FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
             FormeSaisie::Pourcentage => &[Base, Rubrique, TauxMajoration],
@@ -1953,6 +2039,7 @@ pub struct LigneDonnee {
     pub montant: Option<Option<Montant>>,
     pub genre: Option<Option<AutreElementDeRevenuBrut>>,
     pub territoire: Option<Option<LieuDeFrais>>,
+    pub affectation: Option<Option<PalierDAffectation>>,
     pub cases: Option<Vec<CaseDeFrais>>,
     pub lieu: Option<Option<String>>,
     pub dates: Option<Vec<DateDeLigne>>,
@@ -1996,6 +2083,7 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::Montant => une(&mut l.montant, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::Genre => une(&mut l.genre, m.next_value::<Option<AutreElementDeRevenuBrut>>()?, cle)?,
                         Cle::Territoire => une(&mut l.territoire, m.next_value::<Option<LieuDeFrais>>()?, cle)?,
+                        Cle::Affectation => une(&mut l.affectation, m.next_value::<Option<PalierDAffectation>>()?, cle)?,
                         Cle::Cases => une(&mut l.cases, m.next_value::<Vec<CaseDeFrais>>()?, cle)?,
                         Cle::Lieu => une(&mut l.lieu, m.next_value::<Option<String>>()?, cle)?,
                         Cle::Dates => une(&mut l.dates, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
@@ -2049,6 +2137,9 @@ impl Serialize for LigneDonnee {
         }
         if let Some(x) = &self.territoire {
             m.serialize_entry(Cle::Territoire.nom(), x)?;
+        }
+        if let Some(x) = &self.affectation {
+            m.serialize_entry(Cle::Affectation.nom(), x)?;
         }
         if let Some(x) = &self.cases {
             m.serialize_entry(Cle::Cases.nom(), x)?;
@@ -2117,6 +2208,7 @@ impl LignePaie {
                 quantite: Some(l.quantite),
                 taux: Some(l.taux),
                 territoire: l.territoire.clone().map(Some),
+                affectation: l.affectation.map(Some),
                 cases: (!l.cases.is_empty()).then(|| l.cases.clone()),
                 lieu: texte(&l.lieu),
                 dates: jours(&l.dates),
@@ -2149,6 +2241,7 @@ impl LigneDonnee {
         si(self.montant.is_some(), Cle::Montant);
         si(self.genre.is_some(), Cle::Genre);
         si(self.territoire.is_some(), Cle::Territoire);
+        si(self.affectation.is_some(), Cle::Affectation);
         si(self.cases.is_some(), Cle::Cases);
         si(self.lieu.is_some(), Cle::Lieu);
         si(self.dates.is_some(), Cle::Dates);
@@ -2243,6 +2336,7 @@ impl LigneDonnee {
                     quantite: dit(self.quantite),
                     taux: dit(self.taux),
                     territoire: self.territoire.flatten(),
+                    affectation: self.affectation.flatten(),
                     cases,
                     lieu: texte(self.lieu),
                     dates: jours(self.dates),
@@ -2255,6 +2349,7 @@ impl LigneDonnee {
                 quantite: dit(self.quantite),
                 taux: dit(self.taux),
                 territoire: None,
+                affectation: None,
                 cases: Vec::new(),
                 lieu: texte(self.lieu),
                 dates: jours(self.dates),

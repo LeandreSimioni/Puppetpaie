@@ -12,6 +12,7 @@
 //! ne lit que les paies ecrites d'un engagement valide.
 #![forbid(unsafe_code)]
 
+mod affectation;
 pub mod calcul;
 pub mod carte;
 pub mod conges;
@@ -1263,7 +1264,7 @@ pub(crate) fn engagements(
         } else {
             dits.push(Vec::new());
             match &carte.lignes {
-                Some(l) => Some(frais_au_dela(ctx, carte.salarie.as_ref(), l.clone(), mois_dit, &qui)?),
+                Some(l) => Some(frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?),
                 None => None,
             }
         };
@@ -1530,7 +1531,7 @@ const INSTALLATION_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnit
 use ligne::CaseDeFrais::{Justificatif as JUSTIFICATIF, Loge as LOGE, Paris as PARIS, Restaurant as RESTAURANT};
 pub use ligne::CaseDeFrais;
 
-pub use ligne::{LieuDeFrais, TerritoireHorsMetropole};
+pub use ligne::{LieuDeFrais, PalierDAffectation, TerritoireHorsMetropole};
 
 /// La limite d'exoneration d'une rubrique de frais au barème (`cle`), et la rubrique de sa part au-dela.
 struct Limites {
@@ -1704,12 +1705,18 @@ fn aide_de_case(case: CaseDeFrais, limites: Option<(MontantUnitaire, MontantUnit
 ///   profession (I, 2° et 5°, `atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`
 ///   l. 8 et 11 ; bareme, `frais_hors_assiette`) le sont entiers : « en cas de déduction forfaitaire spécifique » (l. 5).
 ///   Tout autre salarie suit les limites.
-pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<Vec<LignePaie>> {
+/// - AU-DELA DE TROIS MOIS SUR UN MEME LIEU (art. 5, II), la limite d'un grand deplacement, en metropole, outre-mer et a
+///   l'etranger, suit le palier de l'affectation (`ligne::PalierDAffectation`) : celui que la ligne choisit, sinon celui
+///   que le moteur compte depuis le lieu ecrit au contrat (`affectation`).
+pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<Vec<LignePaie>> {
     let limites_de = |l: &ligne::Frais| FRAIS_LIMITES.iter().find(|x| l.rubrique == x.rubrique);
     if !lignes.iter().any(|l| l.frais().and_then(limites_de).is_some()) {
         return Ok(lignes);
     }
-    let sal = fiche_du_salarie(ctx, salarie.ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
+    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let sal = fiche_du_salarie(ctx, salarie)?;
+    // Les jours d'affectation du salarie sur chaque lieu, lus a la premiere ligne de grand deplacement qui les demande.
+    let mut affectations: Option<affectation::Affectations> = None;
     let cochee = |l: &ligne::Frais, k: CaseDeFrais| l.cochee(k);
     let territoire = |l: &ligne::Frais| l.territoire.clone();
     // Les nuits dont une ligne paie le logement (la nuitee, la double residence) : le salarie y est en grand deplacement.
@@ -1719,7 +1726,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
     }
     let (mut out, mut au_dela) = (Vec::new(), Vec::new());
     // Les lignes a l'etranger se comptent ensemble, jour par jour, apres les autres : leur rang dans `out`.
-    let mut etrangeres: Vec<(usize, droit::missions::LieuDeMission, &'static Limites)> = Vec::new();
+    let mut etrangeres: Vec<(usize, droit::missions::LieuDeMission, &'static Limites, BTreeMap<Jour, PalierDAffectation>)> = Vec::new();
     for (rang, l) in ligne::RangDeLigne::de_chacun(lignes) {
         let (mut l, lim) = match l {
             LignePaie::Frais(f) => match limites_de(&f) {
@@ -1777,24 +1784,43 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 cle,
             )
         };
+        // Un repas d'un jour dont la nuit, ou celle de la veille, est payee en nuitee : le grand deplacement (art. 5, I,
+        // 1°), a la limite haute sans case.
+        let en_grand_deplacement = lim.rubrique == REPAS
+            && !dates.is_empty()
+            && dates.iter().try_fold(true, |tout, x| -> R<bool> {
+                let j = x.jour();
+                Ok(tout && (nuits.contains(&j) || nuits.contains(&j.avant(socle::date::Duree::jours(1))?)))
+            })?;
+        // LA LIMITE D'UN GRAND DEPLACEMENT SUIT L'AFFECTATION SUR UN MEME LIEU (art. 5, II : « des indemnités prévues au
+        // I ») : la nuitee et la double residence, et le repas en grand deplacement, en metropole (I, 1°), outre-mer (2°,
+        // 3°) et a l'etranger (4°). Le palier de chacun de ses jours, groupes par palier.
+        let grand_deplacement = !de_l_annexe
+            && taux.is_some()
+            && matches!(lim.sorte, SorteDeLimite::Deplacement { .. })
+            && (lim.rubrique != REPAS || ou.is_some() || en_grand_deplacement);
+        let paliers = if grand_deplacement {
+            let a = match affectations.take() {
+                Some(a) => a,
+                None => affectation::affectations(ctx, salarie, carte, mois)?,
+            };
+            let p = a.paliers_de_la_ligne(l.affectation, &dates)?;
+            affectations = Some(a);
+            p
+        } else {
+            Vec::new()
+        };
         let limite = match (&lim.sorte, &ou, taux) {
             _ if de_l_annexe => None,
             (_, Some(LieuDeFrais::Etranger(lieu)), _) => {
-                etrangeres.push((out.len(), lieu.clone(), lim));
+                let par_jour = paliers.iter().flat_map(|(p, jours, _)| jours.iter().map(|d| (d.jour(), *p))).collect();
+                etrangeres.push((out.len(), lieu.clone(), lim, par_jour));
                 None
             }
             (_, _, None) => None,
             (SorteDeLimite::Seule(seule), _, Some(taux)) => Some(seule(&bar).ok_or_else(|| erreur_bareme(lim.cle, taux))?),
             (SorteDeLimite::Deplacement { case, .. }, None, Some(taux)) => {
                 let (haute, basse) = metropole.ok_or_else(|| erreur_bareme(lim.cle, taux))?;
-                // Un repas d'un jour dont la nuit, ou celle de la veille, est payee en nuitee : le grand deplacement
-                // (art. 5, I, 1°), a la limite haute sans case.
-                let en_grand_deplacement = lim.rubrique == REPAS
-                    && !dates.is_empty()
-                    && dates.iter().try_fold(true, |tout, x| -> R<bool> {
-                        let j = x.jour();
-                        Ok(tout && (nuits.contains(&j) || nuits.contains(&j.avant(socle::date::Duree::jours(1))?)))
-                    })?;
                 if taux > basse && !en_grand_deplacement {
                     cases.push(*case);
                 }
@@ -1812,6 +1838,60 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 })
             }
         };
+        // La limite du I, et celle de la ligne a son palier quand ses jours n'en ont qu'un ; des jours a plusieurs paliers
+        // (le 4e mois commence au milieu de la ligne) ont chacun la limite du leur (`par_palier`).
+        let limite_du_i = limite;
+        let par_palier: Vec<(MontantUnitaire, Vec<DateDeLigne>)> = match limite_du_i {
+            Some(base) if paliers.len() > 1 => paliers.iter().map(|(p, jours, _)| (p.limite(base), jours.clone())).collect(),
+            _ => Vec::new(),
+        };
+        let limite = match (limite_du_i, paliers.as_slice()) {
+            (Some(base), [(p, _, _)]) => Some(p.limite(base)),
+            (Some(_), [_, _, ..]) => None,
+            (l, _) => l,
+        };
+        if let (Some(taux), false) = (taux, par_palier.is_empty()) {
+            if par_palier.iter().any(|(plafond, _)| taux > *plafond) {
+                cases.push(JUSTIFICATIF);
+                if !cochee(&l, JUSTIFICATIF) {
+                    // La quantite d'une ligne de frais se compte au forfait (`rubriques-base.json`), une part egale chaque
+                    // jour, comme a l'etranger (`frais_a_l_etranger`).
+                    let unites = match l.quantite {
+                        Some(ligne::QuantiteDeLigne::Unites(u)) => u.reparties_sur(dates.len()),
+                        Some(_) => return Err(refus("une ligne de frais de grand déplacement qui ne se compte pas au forfait : le signaler au développeur")),
+                        None => return Err(socle::fichiers::absent("quantite")),
+                    };
+                    let mut soumis = Montant::ZERO;
+                    for (plafond, jours) in par_palier.iter().filter(|(plafond, _)| taux > *plafond) {
+                        let q = unites.fois(jours.len());
+                        soumis = soumis + q * (taux - *plafond);
+                        au_dela.push(LignePaie::Composee(ligne::Composee {
+                            rubrique: lim.au_dela.clone(),
+                            paiement: ligne::PaiementDeLigne::Unites(socle::grandeurs::sans_zero(q), socle::grandeurs::sans_zero(taux - *plafond)),
+                            heures: None,
+                            precision: None,
+                            dates: jours.clone(),
+                        }));
+                    }
+                    let par_unite = soumis
+                        .par_unite(unites.fois(dates.len()))
+                        .ok_or_else(|| refus("une ligne de frais de grand déplacement sans quantité : le signaler au développeur"))?;
+                    aides.push(format!(
+                        "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. Cocher « justificatif conservé » si la compagnie garde la facture.",
+                        quoi,
+                        socle::texte::euros(taux),
+                        socle::texte::euros(soumis)
+                    ));
+                    l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
+                    l.taux = Some(socle::grandeurs::sans_zero(taux - par_unite));
+                }
+            }
+        }
+        // LE PALIER SE DIT, dans l'aide de la ligne : la regle chiffree sur sa limite, et ce que le moteur retient pour ses
+        // jours, et pourquoi.
+        if !paliers.is_empty() {
+            aides.push(affectation::aide(&paliers, limite_du_i));
+        }
         // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne dit que la compagnie garde le
         // justificatif : la fraction excedentaire d'une allocation forfaitaire s'exonere si l'employeur justifie son
         // utilisation (BOSS, Frais professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 : « Pour
@@ -1849,9 +1929,9 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             let haute = metropole.map(|m| m.0);
             let a_cocher = match case_de_la_ligne {
                 None => "",
-                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute => "",
+                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || limite_du_i == haute => "",
                 Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu, ou ",
-                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute => "",
+                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || limite_du_i == haute => "",
                 Some(_) => "« au restaurant » s'il y est contraint, ou ",
             };
             aides.push(format!(
@@ -1902,8 +1982,11 @@ const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans 
 /// dont un repas dit que la compagnie a paye l'hotel (`LOGE`). Ce qui depasse s'impute sur le logement du jour, puis sur
 /// les repas, hors des lignes au justificatif conserve : une part soumise par ecart d'un jour, dans la rubrique au-dela
 /// de la ligne (`Limites::au_dela`), et la ligne garde ce qui reste exonere sur toute sa quantite. Rend les parts
-/// soumises ; chaque ligne coupee le dit dans son aide.
-fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::missions::LieuDeMission, &'static Limites)], nuits: &[Jour], qui: &str) -> R<Vec<LignePaie>> {
+/// soumises ; chaque ligne coupee le dit dans son aide. Au-dela de trois mois sur un meme lieu, l'indemnite du jour suit le
+/// palier de l'affectation de la ligne qui la donne (arrete du 4 septembre 2025, art. 5, II, « des indemnités prévues au
+/// I », dont le 4° ; `PalierDAffectation::limite_du_jour`), avant la reduction de l'hotel paye (INFERENCE : aucun texte
+/// depose ne dit l'ordre des deux).
+fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::missions::LieuDeMission, &'static Limites, BTreeMap<Jour, PalierDAffectation>)], nuits: &[Jour], qui: &str) -> R<Vec<LignePaie>> {
     let cochee = |l: &LignePaie, k: CaseDeFrais| l.cochee(k);
     // Une ligne a l'etranger est une ligne de frais (`frais_au_dela`).
     fn frais(l: &mut LignePaie) -> R<&mut ligne::Frais> {
@@ -1923,9 +2006,11 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         /// Elle paie le logement du jour (`Limites::logement`).
         nuitee: bool,
         au_dela: &'static CodeDeRubrique,
+        /// Le palier de l'affectation de chacun de ses jours, dans l'ordre de `jours`.
+        paliers: Vec<PalierDAffectation>,
     }
     let mut es: Vec<Etrangere> = Vec::new();
-    for (i, lieu, lim) in etrangeres {
+    for (i, lieu, lim, par_jour) in etrangeres {
         let i = *i;
         let f = lignes[i].frais().ok_or_else(|| refus("une ligne à l'étranger qui n'est pas une ligne de frais : le signaler au développeur"))?;
         let Some(taux) = f.taux else { continue };
@@ -1944,7 +2029,12 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
             jours.push((x.jour(), x.clone()));
         }
         let unites = unites.reparties_sur(jours.len());
-        es.push(Etrangere { rang: i, lieu: lieu.clone(), jours, par_jour: unites * taux, unites, taux, nuitee: lim.logement, au_dela: &lim.au_dela });
+        // Une ligne a l'etranger qui a un taux est de grand deplacement : chacun de ses jours a son palier (`frais_au_dela`).
+        let paliers = jours
+            .iter()
+            .map(|(j, _)| par_jour.get(j).copied().ok_or_else(|| refus("un jour à l'étranger sans palier d'affectation : le signaler au développeur")))
+            .collect::<R<Vec<_>>>()?;
+        es.push(Etrangere { rang: i, lieu: lieu.clone(), jours, par_jour: unites * taux, unites, taux, nuitee: lim.logement, au_dela: &lim.au_dela, paliers });
     }
     // Les cases d'une ligne a l'etranger : le justificatif quand elle depasse, l'hotel paye d'un repas un jour sans nuitee.
     let mut tous_les_jours: Vec<Jour> = es.iter().flat_map(|e| e.jours.iter().map(|(j, _)| *j)).collect();
@@ -1957,12 +2047,13 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         let du_jour: Vec<(usize, usize)> = es.iter().enumerate().filter_map(|(k, e)| e.jours.iter().position(|(x, _)| x == j).map(|p| (k, p))).collect();
         let nuitee = du_jour.iter().find(|(k, _)| es[*k].nuitee);
         // Une ligne a l'etranger dit son lieu (`LieuDeFrais::Etranger`) ; un jour de `tous_les_jours` a au moins une ligne.
-        let (k, _) = nuitee.or(du_jour.first()).ok_or_else(|| refus("un jour à l'étranger sans ligne : le signaler au développeur"))?;
+        let (k, p) = nuitee.or(du_jour.first()).ok_or_else(|| refus("un jour à l'étranger sans ligne : le signaler au développeur"))?;
         let lieu = &es[*k].lieu;
         let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         socle::fichiers::noter_lecture(&droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mission { lieu: lieu.clone(), jour: *j }), indemnite.empreinte());
         let loge = nuitee.is_none() && !nuits.contains(j) && du_jour.iter().any(|(k, _)| cochee(&lignes[es[*k].rang], LOGE));
-        let limite = if loge { (indemnite.euros * (socle::grandeurs::Coefficient::UN - REDUCTION_LOGE)).au_centime() } else { indemnite.euros };
+        let du_palier = es[*k].paliers[*p].limite_du_jour(indemnite.euros);
+        let limite = if loge { (du_palier * (socle::grandeurs::Coefficient::UN - REDUCTION_LOGE)).au_centime() } else { du_palier };
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
         let mut reste = (total - limite).max(Montant::ZERO);
         let mut ordre = du_jour.clone();
