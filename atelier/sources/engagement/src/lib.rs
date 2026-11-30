@@ -1355,16 +1355,23 @@ fn versement_refuse(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<Option<Str
     let fin_mois = eng.fin_mois();
     let fin_cirque = match eng.contrat().fin().filter(|f| *f <= fin_mois) {
         Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => {
-            let ent = ctx.entreprise_au(&fin_mois);
-            let fiche = crate::calcul::fiche_de_l_engagement(ctx, eng)?;
-            let metier = fiche.metier_de_la_paie()?;
-            let t = droit::minima::table()?;
-            let cirque = metier.as_ref().is_some_and(|m| t.convention(&droit::clauses::IDCC_CCNEAC).is_some_and(|c| c.nomme_dans(&m.code, &droit::minima::ARTISTES_DE_CIRQUE)));
-            (ent.idcc.dite() == Some(&droit::clauses::IDCC_CCNEAC) && cirque).then_some(f)
+            artiste_de_cirque_1285(ctx, eng, &fin_mois)?.then_some(f)
         }
         _ => None,
     };
     droit::versement::refus(qui, &verse, eng.mois, fin_cirque.as_ref())
+}
+
+/// `eng` engage-t-il, dans une compagnie de la 1285 au jour `fin_mois`, un metier que la 1285 releve dans la partie des
+/// artistes de cirque ? Une 1285 absente de la table livree est une erreur de la donnee, qui remonte.
+fn artiste_de_cirque_1285(ctx: &Contexte, eng: &Engagement, fin_mois: &Jour) -> R<bool> {
+    if ctx.entreprise_au(fin_mois).idcc.dite() != Some(&droit::clauses::IDCC_CCNEAC) {
+        return Ok(false);
+    }
+    let Some(m) = crate::calcul::fiche_de_l_engagement(ctx, eng)?.metier_de_la_paie()? else { return Ok(false) };
+    let t = droit::minima::table()?;
+    let ccneac = t.convention(&droit::clauses::IDCC_CCNEAC).ok_or_else(|| socle::echec::livree(&droit::minima::BASE, "1285"))?;
+    Ok(ccneac.nomme_dans(&m.code, &droit::minima::ARTISTES_DE_CIRQUE))
 }
 
 /// La rupture se notifie pendant le contrat : « La date de notification de la rupture de contrat doit être supérieure
