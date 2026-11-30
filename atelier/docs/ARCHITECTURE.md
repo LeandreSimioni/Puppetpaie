@@ -598,7 +598,7 @@ un libellé, chacun sa forme.
 | nom de fichier | `NomDeFichier` | `socle/src/fichiers.rs` |
 | chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
 | nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
-| chemin d'un texte déposé | `droit::source::CheminDepose` | `droit/src/source.rs` |
+| chemin d'un texte déposé : tel qu'écrit, et son fichier lu une fois en `CheminRelatif` à sa porte, que rien ne relit | `droit::source::CheminDepose` | `droit/src/source.rs` |
 | article qu'une source nomme dans son texte déposé (`Source::article`), lu à la porte de la source, une fois : dans l'entrepôt des conventions, l'identifiant de l'article à la DILA (`DeKali`, qui ouvre la convention à cet article : `droit::source::lus`, qui ne relit rien et ne refuse pas) ; ailleurs, tel qu'écrit (`Ecrit`, un `TexteDit` : une source qui ne nomme pas d'article n'en écrit pas) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::ArticleCite` | `droit/src/source.rs` |
 | dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
 | identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |

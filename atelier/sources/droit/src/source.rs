@@ -11,10 +11,20 @@ use serde::Deserialize;
 /// Le chemin d'un texte depose, depuis la racine du depot : sous `atelier/reference/`, ou le mode d'emploi du logiciel
 /// (`atelier/README.md`, ce que le logiciel fait). Un article d'un entrepot de la DILA (`articles.jsonl.gz`) se nomme
 /// `<entrepot>#<code>` (`legi-entrepot/articles.jsonl.gz#travail`, `kali-entrepot/articles.jsonl.gz#3090`), et
-/// l'article de la source est sa cle dans l'entrepot (`D7121-41`, `KALIARTI000027609780`).
+/// l'article de la source est sa cle dans l'entrepot (`D7121-41`, `KALIARTI000027609780`). Il garde le chemin tel
+/// qu'ecrit (`ecrit`) et son fichier, lu une fois en chemin relatif a sa porte (`lu`) : rien ne le relit.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, serde::Serialize)]
-#[serde(try_from = "String")]
-pub struct CheminDepose(String);
+#[serde(try_from = "String", into = "String")]
+pub struct CheminDepose {
+    ecrit: String,
+    lu: socle::fichiers::CheminRelatif,
+}
+
+impl From<CheminDepose> for String {
+    fn from(c: CheminDepose) -> String {
+        c.ecrit
+    }
+}
 
 /// Le mode d'emploi, la seule source hors de `atelier/reference/`.
 pub const MODE_D_EMPLOI: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/README.md");
@@ -89,26 +99,26 @@ impl TryFrom<String> for CheminDepose {
         if s.contains('#') != fichier.ends_with(".jsonl.gz") {
             return Err(FauteDeSource::CodeDEntrepot);
         }
-        Ok(CheminDepose(s))
+        Ok(CheminDepose { ecrit: s, lu })
     }
 }
 
 impl CheminDepose {
     /// Le chemin tel qu'ecrit.
     pub fn texte(&self) -> &str {
-        &self.0
+        &self.ecrit
     }
     /// Le fichier depose, sans le code d'entrepot.
     pub fn fichier(&self) -> &str {
-        sans_code(&self.0)
+        sans_code(&self.ecrit)
     }
     /// Le code d'un entrepot de la DILA (`travail`, `3090`), si c'en est un.
     pub fn code(&self) -> Option<&str> {
-        self.0.split_once('#').map(|(_, c)| c)
+        self.ecrit.split_once('#').map(|(_, c)| c)
     }
     /// Est-ce l'entrepot des conventions (`ENTREPOT_KALI`) ?
     fn de_kali(&self) -> bool {
-        socle::fichiers::CheminRelatif::lire(self.fichier()).is_ok_and(|c| c == ENTREPOT_KALI)
+        self.lu == ENTREPOT_KALI
     }
 }
 
