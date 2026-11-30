@@ -774,11 +774,16 @@ fn refaire<'a>(
     // LE SPECTACLE DE LA PAIE, par la seule regle (`importe::spectacle_de_la_paie`) ; quand aucune fiche ne le porte
     // encore, la paie se compare de nouveau quand elle existe (`introuvable`). Une paie dont les pieces ne designent aucun
     // spectacle se refait sans lui (`carte::CarteLue::CdduSansSpectacle`) : le calcul n'en lit alors que la convention
-    // de la compagnie, comme d'un spectacle qui n'est pas une emission de television (`minima::idcc_du_contrat`).
+    // de la compagnie (`minima::idcc_du_contrat`). Sauf dans une compagnie de la 2642 ou de la 3241, ou le spectacle dit
+    // si l'artiste passe a la 1734 (une emission de television) : sans lui, la paie ne se refait pas.
     let spectacle = match mensuelle {
         true => None,
         false => imp.spectacle_de(&ctx, p).map_err(|m| non_reconnu(c, m))?,
     };
+    let idcc = ctx.entreprise.idcc.dite();
+    if !mensuelle && spectacle.is_none() && (idcc == Some(&droit::fiche::IDCC_2642) || idcc == Some(&droit::fiche::IDCC_3241)) {
+        return Err(a_refaire(c, refus("les pièces ne disent pas le spectacle de ce contrat, et dans cette convention il dit si l'artiste relève de la convention des émissions de télévision : sa paie ne se refait pas")));
+    }
     // LE CONTRAT : celui d'un contrat d'usage, la periode de la paie ; celui d'un contrat paye au mois, ses dates
     // (`Importe::contrat_de_la_paie` : sa fin, dite ou declaree, n'est jamais celle du mois que paie un bulletin), son
     // salaire et ses heures (`contrat_au_mois`).
