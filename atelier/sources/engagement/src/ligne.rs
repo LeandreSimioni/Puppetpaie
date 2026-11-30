@@ -2197,6 +2197,36 @@ impl LignePaie {
 
 impl LigneDonnee {
     /// Les cles qu'elle dit, dans l'ordre de `Cle`.
+    /// UNE LIGNE NEUVE DE LA RUBRIQUE `r` : chaque cle que sa forme demande (`FormeSaisie::cles`), vide (`null`, ou
+    /// aucun jour), comme la page donne une ligne qu'on vient d'ajouter. Une rubrique que le moteur pose lui-meme ne se
+    /// saisit pas : le refus de `ranger` le dit.
+    pub fn neuve(r: &droit::catalogue::Rubrique) -> R<LigneDonnee> {
+        let Some(forme) = FormeSaisie::de(r)? else {
+            return Err(socle::refus!("« {} » ne se saisit pas : le moteur la pose lui-même.", r.libelle));
+        };
+        let mut l = LigneDonnee { rubrique: Some(r.code.clone()), ..LigneDonnee::default() };
+        for c in forme.cles() {
+            match c {
+                Cle::Rubrique => {}
+                Cle::Quantite => l.quantite = Some(None),
+                Cle::Taux => l.taux = Some(None),
+                Cle::Heures => l.heures = Some(None),
+                Cle::Base => l.base = Some(None),
+                Cle::TauxMajoration => l.taux_majoration = Some(None),
+                Cle::Montant => l.montant = Some(None),
+                Cle::Genre => l.genre = Some(None),
+                Cle::Territoire => l.territoire = Some(None),
+                Cle::Affectation => l.affectation = Some(None),
+                Cle::Cases => l.cases = Some(Vec::new()),
+                Cle::Lieu => l.lieu = Some(None),
+                Cle::Dates => l.dates = Some(Vec::new()),
+                Cle::Planning => l.planning = Some(Vec::new()),
+                Cle::Majore => l.majore = Some(None),
+            }
+        }
+        Ok(l)
+    }
+
     fn dites(&self) -> Vec<Cle> {
         let mut out = Vec::new();
         let mut si = |dite: bool, c: Cle| {

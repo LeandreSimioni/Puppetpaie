@@ -1120,8 +1120,8 @@ impl Changements {
     /// LA LIGNE D'UNE CARTE NEUVE : une ligne de la rubrique `rubrique`, ses autres cles vides (Leandre, 30/11/2026 :
     /// « on n'ouvre jamais une carte si c'est pas pour ouvrir une ligne »). La carte neuve s'ouvre avec elle, comme si
     /// l'on avait demande « + une ligne ».
-    pub fn d_une_ligne(rubrique: droit::catalogue::CodeDeRubrique) -> Changements {
-        Changements(vec![Changement::Lignes(Some(vec![LigneDonnee { rubrique: Some(rubrique), ..LigneDonnee::default() }]))])
+    pub fn d_une_ligne(rubrique: &droit::catalogue::Rubrique) -> R<Changements> {
+        Ok(Changements(vec![Changement::Lignes(Some(vec![LigneDonnee::neuve(rubrique)?]))]))
     }
 
     /// Un de ses changements nomme-t-il le salarie de la carte ?

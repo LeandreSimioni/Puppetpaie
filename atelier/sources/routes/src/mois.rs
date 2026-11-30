@@ -1229,8 +1229,12 @@ fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, 
 /// sa nature (`proposees`), posee sur une carte neuve par le seul chemin d'une carte (`Changements::appliquer`), comme
 /// une carte copiee (`copier_engagement`). Sans rubrique par defaut, la carte neuve seule.
 fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option<&engagement::proposees::Proposees>) -> R<(Brouillon, crate::etapes::Action)> {
-    let changements = match proposees.and_then(|p| p.par_defaut.clone()) {
-        Some(r) => engagement::carte::Changements::d_une_ligne(r),
+    let changements = match proposees.and_then(|p| p.par_defaut.as_ref()) {
+        Some(code) => {
+            let catalogue = droit::catalogue::catalogue(&ctx.racine, &mois.premier_jour())?;
+            let r = catalogue.iter().find(|r| &r.code == code).ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte neuve propose n'est pas au catalogue : le signaler au développeur", code)))?;
+            engagement::carte::Changements::d_une_ligne(r)?
+        }
         None => engagement::carte::Changements::aucun(),
     };
     let mut brouillon = Brouillon::neuf(n);
