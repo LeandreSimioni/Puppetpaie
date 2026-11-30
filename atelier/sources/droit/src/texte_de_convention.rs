@@ -17,11 +17,36 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::fichiers::{CheminRelatif, NomDeFichier};
 
-use crate::dila::{EtatDuTexteDila, IdDila};
+use crate::dila::{EtatDuTexteDila, IdDila, Kaliarti};
 use crate::fiche::Idcc;
 
 /// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
 pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
+
+/// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
+/// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge
+/// de la route `convention` (`CLES_DE_L_ADRESSE`), que la fenetre lit comme toute charge.
+pub const CHEMIN: &str = "/convention";
+
+/// LES CLES DE L'ADRESSE DE LA PAGE : la convention, l'article a ouvrir, le passage a surligner. Ce sont celles de la
+/// charge de la route `convention`, que `routes::convention` tient egales a ses champs au compilateur.
+pub const CLES_DE_L_ADRESSE: [&str; 3] = ["idcc", "article", "passage"];
+
+/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article et le
+/// passage, chacun sous sa cle (`CLES_DE_L_ADRESSE`). La meme dans la fenetre du poste et dans un navigateur ; un avis de
+/// la paie la garde telle qu'elle se fabrique (`crate::source::TexteALire`).
+pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::forme::TexteDit>) -> String {
+    let [cle_idcc, cle_article, cle_passage] = CLES_DE_L_ADRESSE;
+    let parametre = |cle: &str, valeur: String| format!("{}={}", cle, socle::html::pourcent(&valeur, ""));
+    let mut a = format!("{}?{}", CHEMIN, parametre(cle_idcc, idcc.to_string()));
+    if let Some(x) = article {
+        a += &format!("&{}", parametre(cle_article, x.to_string()));
+    }
+    if let Some(p) = passage {
+        a += &format!("&{}", parametre(cle_passage, p.to_string()));
+    }
+    a
+}
 
 /// Le fichier du texte de la convention `idcc` dans la compagnie de racine `racine`.
 pub fn fichier_de(racine: &std::path::Path, idcc: &Idcc) -> socle::echec::R<std::path::PathBuf> {
@@ -100,7 +125,7 @@ pub struct SectionDuPlan {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDeLaConvention {
-    pub id: IdDila,
+    pub id: Kaliarti,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub num: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

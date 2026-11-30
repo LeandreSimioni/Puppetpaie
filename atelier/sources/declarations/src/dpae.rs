@@ -1150,7 +1150,7 @@ mod tests {
 
     fn embauche_de(fiche: &str, nature: N, fin: Option<Jour>) -> Embauche {
         Embauche {
-            salarie: droit::fiche::SalarieDuContrat::de(droit::fiche::FicheSalarie {
+            salarie: droit::fiche::SalarieDuContrat::sans_carte(droit::fiche::FicheSalarie {
                 id: droit::contexte::IdSalarie::lire("DUPONT").unwrap(),
                 champs: socle::forme::lire_texte(fiche, "la fiche du test").unwrap(),
             }),

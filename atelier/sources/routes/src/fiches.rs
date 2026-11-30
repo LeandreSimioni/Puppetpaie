@@ -559,8 +559,9 @@ fn pieces_de_l_effectif(ctx: &Contexte, entreprise: &ChampsEntreprise) -> R<(boo
 fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, de_la_fiche: Option<CodeEmploiFt>) -> R<std::collections::BTreeSet<CaseDeFiche>> {
     let mut cases = std::collections::BTreeSet::new();
     // Le code emploi de la fiche en cours de saisie, type a sa porte ; hors de sa forme, sa faute le dit.
-    // (metier, statut dit par la carte, jour, salarie, metier cree par la compagnie)
-    let mut metiers: std::collections::BTreeSet<(CodeEmploiFt, Option<droit::fiche::Statut>, Jour, IdSalarie, bool)> = std::collections::BTreeSet::new();
+    // (code du metier de la paie, statut dit par la carte, jour, salarie) : ce metier, lu.
+    type Cle = (droit::emplois::CodeEmploi, Option<droit::fiche::Statut>, Jour, IdSalarie);
+    let mut metiers: std::collections::BTreeMap<Cle, droit::emplois::Metier> = std::collections::BTreeMap::new();
     for f in engagement::stock::fichiers(&ctx.racine)? {
         let Some(lu) = engagement::stock::lire_fichier(&ctx.racine, f)? else { continue };
         for e in lu.engagements.iter().filter(|e| e.non_actif.is_none()) {
@@ -579,7 +580,7 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
                 // la fiche : sa faute reste sur elle, que son calcul dit ; la fiche se lit (« le logiciel est doux »).
                 let du_metier = match &t.metier {
                     Some(m) => match m.metier(&ctx.racine) {
-                        Ok(lu) => Some(lu.code_emploi_ft()),
+                        Ok(lu) => Some(lu),
                         // Un metier cree absent (`Manque`), ou le fichier des metiers crees illisible (`Illisible`) ; une
                         // autre panne (le disque, une donnee livree) remonte.
                         Err(e) if matches!(e.classe, Some(socle::echec::Classe::Manque | socle::echec::Classe::Illisible)) => continue,
@@ -587,21 +588,23 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
                     },
                     None => None,
                 };
-                let cree = t.metier.as_ref().is_some_and(|m| m.numero_cree().is_some());
-                if let Some(code) = emploi.and_then(|e| e.code_emploi_ft.clone()).or(du_metier).or_else(|| du_salarie.clone()) {
-                    metiers.insert((code, emploi.and_then(|e| e.statut), jour.clone(), salarie.clone(), cree));
+                // Le metier de la paie : celui de la carte, sinon celui du code declare, l'emploi ecrit sur la carte puis
+                // la fiche (`droit::emplois::metier_paye`).
+                let declare = emploi.and_then(|e| e.code_emploi_ft.clone()).or_else(|| du_salarie.clone());
+                if let Some(m) = droit::emplois::metier_paye(du_metier.as_ref(), declare.as_ref())? {
+                    metiers.insert((m.code.clone(), emploi.and_then(|e| e.statut), jour.clone(), salarie.clone()), m);
                 }
             }
         }
     }
-    for (code, statut, jour, salarie, cree) in &metiers {
+    for ((code, statut, jour, salarie), m) in &metiers {
         if nom == NomDeFiche::Salarie {
             // Un metier cree n'a pas de minimum releve (`engagement::minima`) : aucune grille ne lit les cases de son
             // metier.
-            if *cree {
+            if code.numero_cree().is_some() {
                 continue;
             }
-            cases.extend(engagement::minima::cases_du_metier(ctx, code, jour)?.into_iter().map(CaseDeFiche::from));
+            cases.extend(engagement::minima::cases_du_metier(ctx, m, jour)?.into_iter().map(CaseDeFiche::from));
             continue;
         }
         let ent = &ctx.entreprise;
@@ -609,7 +612,7 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
             Some(s) => Some(*s),
             None => ctx.fiche_de(salarie)?.statut.dite().copied(),
         };
-        if droit::clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), Some(code), statut)? {
+        if droit::clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), Some(m), statut)? {
             cases.insert(droit::fiche::CasePieceEntreprise::JaugeAnnexe1.into());
         }
     }

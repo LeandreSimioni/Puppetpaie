@@ -503,18 +503,11 @@ function casesDeLaCharge(donnees) {
 
 async function ecrireFiche(fiche, donnees, daté, forcer = false) {
   try {
-    const r = await api("enregistrer-fiche",
-      { nom: FICHE_ACTIVE, cle: fiche.cle, ...casesDeLaCharge(donnees), ...daté, ...(forcer ? { forcer: true } : {}) });
-    // Ce qui change demande sa date d'effet : le moteur l'a dit, rien n'est écrit ; la même demande, datée et confirmée.
-    if (r.avertissement) {
-      const réponse = await demanderDateDEffet(r.avertissement);
-      // Annulé, ou la boîte fermée d'un clic à côté : la fiche garde ce qu'on y a tapé, et la page le dit.
-      if (!réponse) {
-        dire(ETAT.aides.rien_enregistre);
-        return false;
-      }
-      return ecrireFiche(fiche, donnees, { ...réponse, confirme: true }, forcer);
-    }
+    // Ce qui change demande sa date d'effet : le geste d'écrire dans une fiche la demande (`ecrireDansUneFiche`) ; annulé,
+    // la fiche garde ce qu'on y a tapé, et la page le dit.
+    const r = await ecrireDansUneFiche({ route: "enregistrer-fiche", charge: { nom: FICHE_ACTIVE, cle: fiche.cle } }, donnees,
+      { ...daté, ...(forcer ? { forcer: true } : {}) });
+    if (!r) return false;
     await relireEtat();
     // Une fiche neuve : le moteur a fabriqué sa clé, c'est elle qu'on ouvre.
     if (!fiche.cle && r.cle) { CLE_ACTIVE = r.cle; FICHE_NEUVE = false; }
@@ -565,7 +558,7 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // La date d'effet deja saisie voyage avec : passer outre une erreur
       // ne doit pas faire perdre au passage ce qu'on venait de dater.
       const forcer = document.getElementById("b-forcer");
-      if (forcer) forcer.onclick = () => { fermerBoite(); ecrireFiche(fiche, donnees, daté, true); };
+      if (forcer) forcer.onclick = () => { fermerBoite(); ecrireFiche(fiche, donnees, e.daté || daté, true); };
     } else { dire(e.message, "erreur"); }
     return false;
   }

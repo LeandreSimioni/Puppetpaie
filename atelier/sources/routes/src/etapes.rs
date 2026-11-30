@@ -1050,7 +1050,8 @@ pub(crate) fn nic_de_l_engagement(ctx: &Contexte, e: &engagement::etats::Etat) -
 /// `nic_de_l_engagement`, sur l'engagement tel qu'il est ecrit.
 pub(crate) fn nic_de_l_engagement_ecrit(ctx: &Contexte, brut: &engagement::stock::Ecrit) -> R<Option<Nic>> {
     let Some(cle) = brut.saisie.carte.salarie.as_ref() else { return Ok(None) };
-    let mut fiche = droit::fiche::SalarieDuContrat::de(ctx.fiche_de(cle)?);
+    // L'etablissement seul se lit ici : le metier n'y compte pas.
+    let mut fiche = droit::fiche::SalarieDuContrat::sans_carte(ctx.fiche_de(cle)?);
     if let Some(n) = &brut.saisie.carte.etablissement {
         fiche.etablissement = Some(n.clone());
     }
@@ -2960,11 +2961,12 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => None,
         },
     ];
-    // LE LIEN DU DETAIL vers ce qui est parti : seulement quand une piece est passee par le logiciel, ou vers le contrat
-    // signe hors du logiciel, que son dossier garde.
+    // LE LIEN DU DETAIL vers les pieces : la DPAE partie, le contrat parti, ou le contrat signe (recu, ou signe hors du
+    // logiciel : ses pieces disent ce que son dossier garde, ou qu'il a ete note signe sans fichier). Sur la carte ouverte, c'est le carre lui-meme qui le dit, a la place
+    // de son nom (Leandre, 29/11/2026 : « Il ne faut pas qu'il y ait de répétition ») : « DPAE partie », « Contrat signé ».
     let liens = [
-        d.fait.is_some().then_some("La DPAE partie"),
-        if ailleurs { Some("Le contrat signé") } else { s.parti().then_some("Le contrat parti") },
+        d.fait.is_some().then_some("DPAE partie"),
+        if ailleurs || s.recu.is_some() { Some("Contrat signé") } else { s.parti().then_some("Contrat parti") },
         None,
     ];
     let mut tous = vec![dpae, contrat, documents];

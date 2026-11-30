@@ -67,7 +67,7 @@ pub struct Echeance {
 /// `nominale`, reportee au premier jour ouvre qui la suit si elle n'en est pas un (R. 133-14, I ; inferences 1 et 2) :
 /// le calendrier du point de depot, les onze fetes legales.
 pub fn reporter(nominale: Jour) -> R<Echeance> {
-    let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, socle::feries::feries)?;
+    let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, droit::feries::feries)?;
     Ok(Echeance { nominale, jour, sautes })
 }
 

@@ -171,6 +171,10 @@ pub enum FaitQuiOuvre {
     /// Un contrat paye au mois a temps partiel (modalite 20 de S21.G00.40.014) : ses heures complementaires (L. 3123-20) et
     /// la repartition de ses horaires (L. 3123-6, 1°).
     TempsPartiel,
+    /// La convention du contrat range ses techniciens par niveau (`droit::minima::Convention::niveaux_de_la_grille`), et le
+    /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`), et la
+    /// prime d'anciennete ou le statut DSN le lisent sur la carte (`crate::minima::niveaux_a_dire`).
+    NiveauADire,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -188,7 +192,9 @@ use droit::permanents::FaitDeRupture as D;
 use FaitQuiOuvre as F;
 
 /// LA PLACE D'UNE CASE OUVERTE SUR LA CARTE : de base (sur la carte), sous « Avancé », derriere la porte « Imprévu… »
-/// (la fin du contrat), ou rendue (le moteur la tire d'autre chose et la montre, elle ne se saisit pas).
+/// (la fin du contrat), ou rendue (le moteur la tire d'autre chose et la montre, elle ne se saisit pas ; une cle d'une
+/// ligne de paie rendue, le lieu, n'a pas de colonne : la route la rend avec chaque jour de la ligne, ou elle se saisit,
+/// `engagement::ligne::Cle::place`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlaceDeLaCase {
@@ -309,6 +315,7 @@ nature! {
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si Ouverture::Si(F::Importee) => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::ContratEcrit) => Avance,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
@@ -340,6 +347,7 @@ nature! {
             numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
             etablissement: droit::fiche::Nic = Etablissement si TOUJOURS => Avance,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Avance,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Avance,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
@@ -391,6 +399,7 @@ nature! {
             numero: crate::numeros::NumeroContrat = Numero si TOUJOURS => Avance,
             etablissement: droit::fiche::Nic = Etablissement si TOUJOURS => Avance,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Avance,
+            niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Avance,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
@@ -798,6 +807,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::Fin
             | Champ::Etablissement
             | Champ::Metier
+            | Champ::Niveau
             | Champ::Lieu
             | Champ::MotifRecours
             | Champ::QuotiteContrat
@@ -1054,6 +1064,7 @@ changements! {
     Numero(crate::numeros::NumeroContrat) = "numero" => numero,
     Etablissement(droit::fiche::Nic) = "etablissement" => etablissement,
     Metier(droit::emplois::CodeEmploi) = "metier" => metier,
+    Niveau(droit::minima::CleDeGrille) = "niveau" => niveau,
     Lieu(String) = "lieu" => lieu,
     MotifRecours(MotifDeRecours) = "motif_recours" => motif_recours,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
@@ -1122,9 +1133,14 @@ impl Changements {
     /// de notification posee sous un 034, puis le motif devient 031 : elle s'en va).
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
-    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter.
+    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
+    /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
+    /// un (le metier, le salarie, le spectacle, la nature).
     pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
         let mut essai = b.clone();
+        let avant = b.en_carte();
+        let nature_avant = b.nature();
+        let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
@@ -1139,10 +1155,60 @@ impl Changements {
             let ch = ch.ranger(&|l| crate::ligne::ranger(&ctx.racine, mois, l, &q), &|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
+        let mut carte = essai.en_carte();
+        // Un niveau dit a l'instant : envoye, et autre que celui de la carte avant (renvoyer le meme ne dit rien).
+        let niveau_dit = niveau_envoye && carte.niveau != avant.niveau;
+        // Ce dont ses choix dependent : le metier de la carte, sinon celui de la fiche de son salarie, la convention du
+        // contrat (son spectacle), la nature.
+        let choix_changes = carte.metier != avant.metier || carte.salarie != avant.salarie || carte.spectacle != avant.spectacle || essai.nature() != nature_avant;
+        if niveau_dit || (carte.niveau.is_some() && choix_changes) {
+            // Un niveau que la carte, changee, n'ouvre plus n'a plus de case : il s'efface, comme les faits que le motif
+            // n'appelle pas ; un niveau dit a l'instant se refuse.
+            if !niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, &qui(&essai), niveau_dit)? {
+                carte.niveau = None;
+                essai = Brouillon::de_la_carte(&carte, &qui(&essai))?;
+            }
+        }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
+/// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
+/// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme, `nature` : celle de la carte.
+/// `false` : la carte n'ouvre plus la case (aucun choix) et le niveau n'est pas `dit` a l'instant ; il est a effacer.
+fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
+    let Some(niveau) = &c.niveau else { return Ok(true) };
+    let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
+    let metier = match (&c.metier, &salarie) {
+        (Some(m), _) => Some(m.clone()),
+        (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?,
+            None => None,
+        },
+        (None, None) => None,
+    };
+    let choix = match &metier {
+        Some(code) => {
+            let spectacle = c.spectacle.as_ref().map(|s| crate::fiche_du_spectacle(ctx, s)).transpose()?;
+            crate::minima::niveaux_a_dire(ctx, code, nature, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
+        }
+        None => Vec::new(),
+    };
+    if choix.iter().any(|(n, _)| n == niveau) {
+        return Ok(true);
+    }
+    if choix.is_empty() && !dit {
+        return Ok(false);
+    }
+    let case = guillemets(&[libelle(Champ::Niveau)]);
+    if choix.is_empty() {
+        return Err(socle::refus!("{} : {} ne se dit pas pour le métier de cette carte ; videz-la. Rien n'est écrit.", qui, case));
+    }
+    let noms: Vec<&str> = choix.iter().map(|(_, nom)| nom.as_str()).collect();
+    Err(socle::refus!("{} : {} se choisit parmi {}. Rien n'est écrit.", qui, case, noms.join(", ")))
 }
 
 /// Le brouillon `b`, sans les faits de la fin que son motif n'appelle pas (`Changements::appliquer`). `qui` : le salarie
@@ -1230,6 +1296,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::Numero => "Numéro du contrat",
         Champ::Etablissement => "Établissement",
         Champ::Metier => "Métier",
+        Champ::Niveau => "Niveau dans la grille",
         Champ::Lieu => "Lieu",
         Champ::MotifRecours => "Motif du CDD",
         Champ::QuotiteContrat => "Heures par mois",

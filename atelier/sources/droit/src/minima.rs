@@ -80,7 +80,350 @@ forme_notee! {
         /// (`engagement::minima::ce_que_fixe_la_convention`), et l'avertissement de minimum d'un metier releve le lit, lui
         /// seul (`engagement::minima::avertissements`). Un metier absent n'a rien de releve.
         pub metiers: Option<Vec<MetierDansLaConvention>>,
+        /// CE QUE SES CLAUSES GENERALES FIXENT A TOUT UN PERSONNEL (`RubriqueDUnPersonnel`) : le releve d'un metier de ce
+        /// personnel le porte une fois, au-dessus de ses annexes (`releve_du_metier`, `MetierDansLaConvention::generales`).
+        pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
     }
+}
+
+socle::noms_fermes! {
+    /// UN PERSONNEL QU'UN TEXTE VISE en entier (`RubriqueDUnPersonnel::pour`) : les artistes, le personnel technique, le
+    /// personnel administratif (ce qui n'est ni l'un ni l'autre). Un metier est de l'un d'eux (`emplois::Metier::personnel`).
+    Personnel, "Personnel" {
+        Artistes = "artistes",
+        PersonnelTechnique = "personnel_technique",
+        Administratifs = "administratifs",
+    }
+}
+
+impl Personnel {
+    /// Lui en entier, tel que l'aide dit a qui une annexe le fixe (« tous ses artistes »), puis a qui la convention le
+    /// fixe (« tous les artistes »).
+    fn en_entier(self) -> (&'static str, &'static str) {
+        match self {
+            Personnel::Artistes => ("tous ses artistes", "tous les artistes"),
+            Personnel::PersonnelTechnique => ("tout son personnel technique", "tout le personnel technique"),
+            Personnel::Administratifs => ("tout son personnel administratif", "tout le personnel administratif"),
+        }
+    }
+}
+
+/// A QUI UN TEXTE FIXE CE QU'IL FIXE A TOUT UN PERSONNEL (`RubriqueDUnPersonnel::pour`), tel que le texte le dit :
+/// l'ensemble du personnel (« applicables à l'ensemble du personnel »), qui vaut pour tout metier, que son personnel se
+/// dise ou non (`emplois::Metier::personnel`) ; ou les personnels qu'il nomme, un au moins, chacun une fois, tous s'il les
+/// nomme tous (« aux artistes, techniciens et personnels administratifs »), qui ne valent que pour un metier de l'un
+/// d'eux. Il s'ecrit `"tout_le_personnel"` ou la liste des personnels nommes ; ce qui n'est ni l'un ni l'autre se refuse
+/// en disant quoi ecrire.
+#[derive(Debug, Clone, PartialEq)]
+pub enum APersonnel {
+    ToutLePersonnel,
+    Nommes(PersonnelsNommes),
+}
+
+/// LES PERSONNELS QU'UN TEXTE NOMME (`APersonnel::Nommes`) : un au moins, chacun une fois ; il ne se fait qu'a la lecture
+/// de la donnee (`APersonnel`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PersonnelsNommes(Vec<Personnel>);
+
+/// Ce que la donnee ecrit pour l'ensemble du personnel (`APersonnel::ToutLePersonnel`), le seul endroit ou il s'ecrit.
+const TOUT_LE_PERSONNEL: &str = "tout_le_personnel";
+
+impl<'de> serde::Deserialize<'de> for APersonnel {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        d.deserialize_any(LecteurDAPersonnel)
+    }
+}
+
+/// La lecture de `APersonnel` : un texte, l'ensemble du personnel ; une liste, les personnels nommes.
+struct LecteurDAPersonnel;
+
+impl<'de> serde::de::Visitor<'de> for LecteurDAPersonnel {
+    type Value = APersonnel;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "\"{}\", ou la liste des personnels que le texte nomme ({})", TOUT_LE_PERSONNEL, Personnel::TOUTES.iter().map(|p| p.nom()).collect::<Vec<_>>().join(", "))
+    }
+
+    fn visit_str<E: serde::de::Error>(self, texte: &str) -> Result<APersonnel, E> {
+        if texte == TOUT_LE_PERSONNEL {
+            return Ok(APersonnel::ToutLePersonnel);
+        }
+        Err(E::custom(format!(
+            "`pour` : la valeur {:?} n'est pas connue ici (attendues : \"{}\", ou la liste des personnels que le texte nomme : {})",
+            texte,
+            TOUT_LE_PERSONNEL,
+            Personnel::TOUTES.iter().map(|p| p.nom()).collect::<Vec<_>>().join(", ")
+        )))
+    }
+
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut liste: A) -> Result<APersonnel, A::Error> {
+        let mut nommes: Vec<Personnel> = Vec::new();
+        while let Some(p) = liste.next_element::<Personnel>()? {
+            if nommes.contains(&p) {
+                return Err(serde::de::Error::custom("`pour` nomme chaque personnel une fois"));
+            }
+            nommes.push(p);
+        }
+        if nommes.is_empty() {
+            return Err(serde::de::Error::custom(format!("`pour` nomme un personnel au moins, ou s'écrit \"{}\"", TOUT_LE_PERSONNEL)));
+        }
+        Ok(APersonnel::Nommes(PersonnelsNommes(nommes)))
+    }
+}
+
+impl APersonnel {
+    /// Vaut-il pour un metier du personnel `personnel` ? L'ensemble du personnel, pour tout metier ; des personnels
+    /// nommes, pour un metier de l'un d'eux.
+    pub fn vise(&self, personnel: Option<Personnel>) -> bool {
+        match self {
+            APersonnel::ToutLePersonnel => true,
+            APersonnel::Nommes(PersonnelsNommes(n)) => personnel.is_some_and(|p| n.contains(&p)),
+        }
+    }
+
+    /// Ce qu'il dit, `tous` pour l'ensemble du personnel, chacun des personnels nommes par `chacun` sinon (« tous ses
+    /// artistes et tout son personnel technique »).
+    fn dit(&self, tous: &str, chacun: impl Fn(Personnel) -> &'static str) -> String {
+        let n = match self {
+            APersonnel::ToutLePersonnel => return tous.to_string(),
+            APersonnel::Nommes(PersonnelsNommes(n)) => n,
+        };
+        let mut dit = String::new();
+        for (i, p) in n.iter().enumerate() {
+            if i > 0 {
+                dit.push_str(if i + 1 == n.len() { " et " } else { ", " });
+            }
+            dit.push_str(chacun(*p));
+        }
+        dit
+    }
+}
+
+/// CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL, sans nommer ses metiers (`a_tout_un_personnel` d'une convention, ses clauses
+/// generales, et d'une annexe) : les personnels qu'il vise (`pour`), la rubrique du catalogue qui le paie ou le dit, le nom
+/// que l'aide lui donne, ses regles, chacune avec son passage, et le pourcentage qu'il fixe quand il en fixe un seul
+/// (`pourcentage`). La seule place d'une regle qui vaut au-dela d'un metier : ecrite une fois, au niveau ou le texte la
+/// pose. Le releve d'un metier de ce personnel porte celle d'une annexe dans cette annexe, a part de ce que l'annexe
+/// fixe au metier (`RubriqueDeLAnnexe::du_personnel`), et celle de la convention une fois, au-dessus de ses annexes
+/// (`MetierDansLaConvention::generales` ; `Convention::releve_du_metier`).
+///
+/// Ce que le texte ecarte de ce personnel (`sauf` : des metiers qu'il regle autrement, par le passage qui les en
+/// ecarte) ne vaut pas pour eux : le releve d'un metier ecarte ne la porte pas (`vise`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriqueDUnPersonnel {
+    pub pour: APersonnel,
+    pub sauf: Option<MetiersDuTexte>,
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub nom: String,
+    pub regles: Vec<RegleDeLAnnexe>,
+    pub pourcentage: Option<PourcentageReleve>,
+    /// Les genres de spectacle auxquels l'annexe la fixe, quand elle la fixe a ce personnel dans des genres seulement
+    /// (`GenreDeLAnnexe`, `RubriqueDeGenres`), que le releve d'un metier de ces genres porte avec elle, pour son
+    /// libelle : ceux dont il est. Ils ne s'ecrivent pas : leur place est `Annexe::genres` et `Annexe::a_des_genres`.
+    #[serde(skip)]
+    pub genres: Vec<MetiersDuTexte>,
+}
+
+/// UN GENRE DE SPECTACLE QU'UNE ANNEXE REGLE A PART : sa cle (`cle`, que cite une regle de plusieurs genres), les metiers
+/// que son texte y range, et le passage qui le dit (`genre`), et ce qu'elle fixe a tout un personnel de ce genre seul
+/// (`a_tout_un_personnel`), ecrit une fois, a ce niveau : le releve d'un metier du genre le porte dans cette annexe, avec
+/// le genre (`Convention::releve_du_metier`), et l'aide dit le genre dans le libelle
+/// (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GenreDeLAnnexe {
+    pub cle: CleDeGenre,
+    pub genre: MetiersDuTexte,
+    pub a_tout_un_personnel: Vec<RubriqueDUnPersonnel>,
+}
+
+/// LA CLE D'UN GENRE DE SPECTACLE d'une annexe (`GenreDeLAnnexe::cle`) : ce par quoi chaque citation d'une regle de
+/// plusieurs genres dit le sien (`CitationDUnGenre`). Une par genre de l'annexe (`table`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
+pub struct CleDeGenre(String);
+
+/// CE QU'UNE ANNEXE FIXE A TOUT UN PERSONNEL DANS PLUSIEURS GENRES DE SPECTACLE PAR LA MEME PHRASE (`Annexe::a_des_genres`) :
+/// comme `RubriqueDUnPersonnel`, mais chaque regle s'ecrit une fois, avec la citation de chaque genre, qui dit son genre
+/// (`RegleDeGenres`). Le releve d'un metier ne garde, de chaque regle, que les citations de ses genres, et nomme ces
+/// genres seuls (`pour_les_genres`) ; un metier d'aucun de ces genres ne la porte pas.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriqueDeGenres {
+    pub pour: APersonnel,
+    pub sauf: Option<MetiersDuTexte>,
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub nom: String,
+    pub regles: Vec<RegleDeGenres>,
+}
+
+/// UNE REGLE QUE PLUSIEURS GENRES DE SPECTACLE D'UNE ANNEXE DISENT PAR LA MEME PHRASE (`RubriqueDeGenres`) : ce qu'elle
+/// dit, une fois, et la citation de chaque genre (`citations`, deux genres au moins, chacun une fois : `table`), comme
+/// une `RegleDeLAnnexe` sinon.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegleDeGenres {
+    pub dit: String,
+    pub citations: Vec<CitationDUnGenre>,
+    pub note: Option<String>,
+    #[serde(default)]
+    pub chome_de_droit: bool,
+}
+
+/// LA CITATION D'UN GENRE DE SPECTACLE dans une regle de plusieurs genres (`RegleDeGenres`) : le genre (sa cle) et le
+/// passage qui la pose pour lui.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CitationDUnGenre {
+    pub genre: CleDeGenre,
+    pub source: crate::source::Fondement,
+}
+
+impl RubriqueDeGenres {
+    /// Vaut-elle pour le metier `code`, du personnel `personnel` (comme `RubriqueDUnPersonnel::vise`) ?
+    fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>) -> bool {
+        self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code))
+    }
+
+    /// ELLE, POUR UN METIER DES GENRES `genres` (ceux de l'annexe dont il est) : chaque regle avec les seules citations de
+    /// ces genres, une regle qui n'en a aucune omise, et les genres dont une citation reste, dans l'ordre de l'annexe.
+    /// `None` : aucune regle ne reste.
+    fn pour_les_genres(&self, genres: &[&GenreDeLAnnexe]) -> Option<RubriqueDUnPersonnel> {
+        let mut cites: Vec<&CleDeGenre> = Vec::new();
+        let mut regles = Vec::new();
+        for g in &self.regles {
+            let gardees: Vec<&CitationDUnGenre> = g.citations.iter().filter(|c| genres.iter().any(|x| x.cle == c.genre)).collect();
+            if gardees.is_empty() {
+                continue;
+            }
+            cites.extend(gardees.iter().map(|c| &c.genre));
+            let sources = gardees.iter().flat_map(|c| c.source.sources()).cloned().collect();
+            regles.push(RegleDeLAnnexe { dit: g.dit.clone(), source: crate::source::Fondement::Texte(sources), note: g.note.clone(), chome_de_droit: g.chome_de_droit });
+        }
+        if regles.is_empty() {
+            return None;
+        }
+        Some(RubriqueDUnPersonnel {
+            pour: self.pour.clone(),
+            sauf: self.sauf.clone(),
+            rubrique: self.rubrique.clone(),
+            nom: self.nom.clone(),
+            regles,
+            pourcentage: None,
+            genres: genres.iter().filter(|x| cites.contains(&&x.cle)).map(|x| x.genre.clone()).collect(),
+        })
+    }
+}
+
+/// DES METIERS QU'UN TEXTE DESIGNE PAR CE QU'ILS FONT, sans les nommer un par un : ce que l'aide en dit,
+/// apres le personnel (`nom`), les metiers du catalogue que le releve y range (`metiers` : un au moins, chacun une fois,
+/// chacun un metier du catalogue, que la lecture de la table verifie, `table`), et le passage qui les designe
+/// (`source`). Il s'ecrit comme il se lit (`MetiersDuTexteEcrit`) ; une liste vide ou un metier nomme deux fois se
+/// refusent en disant quoi ecrire. Ses metiers et son nom sont prives : il ne se fait que par cette lecture, et hors
+/// d'elle sa liste reste ce qu'elle a verifie.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "MetiersDuTexteEcrit")]
+pub struct MetiersDuTexte {
+    nom: String,
+    metiers: Vec<crate::emplois::CodeEmploi>,
+    pub source: crate::source::Fondement,
+}
+
+/// La forme ecrite de `MetiersDuTexte`, avant que sa liste se verifie.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MetiersDuTexteEcrit {
+    nom: String,
+    metiers: Vec<crate::emplois::CodeEmploi>,
+    source: crate::source::Fondement,
+}
+
+impl TryFrom<MetiersDuTexteEcrit> for MetiersDuTexte {
+    type Error = String;
+    fn try_from(e: MetiersDuTexteEcrit) -> Result<Self, String> {
+        if e.metiers.is_empty() {
+            return Err(format!("{:?} : `metiers` nomme un métier au moins ; un texte qui ne désigne aucun métier ne s'écrit pas (un `sauf` sans métier s'omet)", e.nom));
+        }
+        for (i, code) in e.metiers.iter().enumerate() {
+            if e.metiers[..i].contains(code) {
+                return Err(format!("{:?} : `metiers` nomme {} deux fois ; chaque métier s'y écrit une fois", e.nom, code));
+            }
+        }
+        Ok(MetiersDuTexte { nom: e.nom, metiers: e.metiers, source: e.source })
+    }
+}
+
+impl MetiersDuTexte {
+    /// Le metier `code` en est-il ?
+    pub fn compte(&self, code: &crate::emplois::CodeEmploi) -> bool {
+        self.metiers.contains(code)
+    }
+}
+
+/// UN POURCENTAGE QU'UN TEXTE FIXE, seul, a une rubrique (une majoration d'heures que le texte fixe a tout un personnel),
+/// et le passage qui le dit : une ligne neuve de cette rubrique le prend
+/// (`routes::mois::LignePreremplie`), et il se change.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PourcentageReleve {
+    pub taux: socle::grandeurs::Taux,
+    pub source: crate::source::Fondement,
+}
+
+impl RubriqueDUnPersonnel {
+    /// Elle, comme une rubrique que l'annexe prevoit pour un metier (`RubriqueDeLAnnexe`) : sans minimum, ni regle du
+    /// metier ; elle est ce que l'annexe fixe a tout un personnel (`du_personnel`).
+    fn dans_l_annexe(&self) -> RubriqueDeLAnnexe {
+        RubriqueDeLAnnexe {
+            rubrique: self.rubrique.clone(),
+            nom: self.nom.clone(),
+            texte: String::new(),
+            minima: Vec::new(),
+            regles: Vec::new(),
+            pourcentage: None,
+            du_personnel: vec![self.clone()],
+        }
+    }
+
+    /// Vaut-elle pour le metier `code`, du personnel `personnel` ? Il est d'un personnel qu'elle vise (`pour`), et le
+    /// texte ne l'en ecarte pas (`sauf`).
+    pub fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>) -> bool {
+        self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code))
+    }
+
+    /// Le libelle de ses regles quand une annexe la fixe, tel que l'aide et l'information d'une ligne le disent : a qui
+    /// (`pour`), dans quels genres de spectacle (`genres`), et qui le texte en ecarte (`sauf`) : « Pour tous ses
+    /// artistes : », « Pour tout son personnel : », « Pour tous ses artistes, en … : », « Pour tous ses artistes, sauf
+    /// … : ».
+    pub fn libelle_dans_l_annexe(&self) -> String {
+        let noms: Vec<&str> = self.genres.iter().map(|g| g.nom.as_str()).collect();
+        let genre = if noms.is_empty() { String::new() } else { format!(", {}", noms.join(" et ")) };
+        format!("Pour {}{}{} :", self.pour.dit("tout son personnel", |p| p.en_entier().0), genre, self.ecartes())
+    }
+
+    /// Le libelle de ses regles quand les clauses generales de la convention la fixent, au-dessus des annexes : « Pour
+    /// tout le personnel de la convention : », « Pour tous les artistes de la convention : ».
+    pub fn libelle_dans_la_convention(&self) -> String {
+        format!("Pour {} de la convention{} :", self.pour.dit("tout le personnel", |p| p.en_entier().1), self.ecartes())
+    }
+
+    /// Ce que le libelle dit de qui le texte ecarte, ou rien.
+    fn ecartes(&self) -> String {
+        match &self.sauf {
+            Some(s) => format!(", sauf {}", s.nom),
+            None => String::new(),
+        }
+    }
+}
+
+/// LE POURCENTAGE QUE DES TEXTES FIXENT ENSEMBLE a une rubrique (`fixes` : ce que fixe chacun de ceux qui en fixent un) :
+/// le leur quand tous disent le meme ; aucun quand aucun n'en fixe, ou que deux en fixent chacun un different, quel que
+/// soit leur nombre et leur ordre.
+fn un_seul_pourcentage<'a>(fixes: impl IntoIterator<Item = &'a PourcentageReleve>) -> Option<socle::grandeurs::Taux> {
+    let mut taux = fixes.into_iter().map(|p| p.taux);
+    let premier = taux.next()?;
+    taux.all(|t| t == premier).then_some(premier)
 }
 
 /// UN METIER TEL QUE LA CONVENTION LE NOMME (`metiers` d'une convention) : les codes du catalogue qui le designent (le
@@ -92,6 +435,12 @@ pub struct MetierDansLaConvention {
     pub metiers: Vec<crate::emplois::CodeEmploi>,
     pub annexes: Vec<MetierDansLAnnexe>,
     pub note: Option<String>,
+    /// Ce que la convention (ses clauses generales) fixe a chaque personnel dont est le metier, ou a l'ensemble de son
+    /// personnel (`RubriqueDUnPersonnel::pour`), que son releve porte une fois, au-dessus de ses annexes
+    /// (`Convention::releve_du_metier`). Il ne s'ecrit pas dans un releve : sa place est
+    /// `Convention::a_tout_un_personnel`.
+    #[serde(skip)]
+    pub generales: Vec<RubriqueDUnPersonnel>,
 }
 
 /// CE QU'UNE ANNEXE FIXE A UN METIER : le nom qu'elle lui donne, et chaque rubrique de paie qu'elle prevoit pour lui.
@@ -122,41 +471,130 @@ pub struct RubriqueDeLAnnexe {
     /// qu'une place, le bareme (`tarifs_conventionnels`), que l'aide, l'avertissement et le calcul lisent par
     /// `engagement::tarif_conventionnel` ; sa premiere regle porte le passage qui le fixe.
     pub minima: Vec<MinimumDeLAnnexe>,
+    /// Les regles que l'annexe fixe a ce metier. Absentes : elle ne lui en fixe aucune ; une liste vide se refuse
+    /// (`regles_ecrites`).
+    #[serde(default, deserialize_with = "regles_ecrites")]
     pub regles: Vec<RegleDeLAnnexe>,
+    /// Le pourcentage que le texte fixe, seul, a cette rubrique pour ce metier (`PourcentageReleve`) ; absent : il n'en
+    /// fixe pas un seul. Celui que l'annexe fixe a tout un personnel reste avec lui (`du_personnel`).
+    pub pourcentage: Option<PourcentageReleve>,
+    /// Ce que l'annexe fixe a tout un personnel dont est le metier pour cette rubrique, chacun avec les personnels qu'il
+    /// vise et ses regles, que son releve y porte a part des siennes (`Convention::releve_du_metier`) : l'aide les dit
+    /// une fois, au niveau de l'annexe, en nommant a qui. Il ne s'ecrit pas dans un releve : sa place est
+    /// `Annexe::a_tout_un_personnel`.
+    #[serde(skip)]
+    pub du_personnel: Vec<RubriqueDUnPersonnel>,
 }
 
-/// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier des
-/// representations du salarie dans le mois ou il vaut (`de`, `jusqu_a` ; absents : sans borne), et son montant
-/// (`Convention::montant_du`).
+/// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
+/// il vaut (`palier` ; aucun : il vaut toujours), et son montant (`Convention::montant_du`). Sans montant : le cas que
+/// le texte nomme sans montant qui se lise (une case vide de sa grille, un nombre abime), que le passage cite ; il peut
+/// valoir comme un autre, et le plus bas ne se sait plus (`RubriqueDeLAnnexe::minimum_pour`) ; l'aide le dit (« le texte
+/// n'en donne pas le montant »), et sa note dit pourquoi, pour le releve. Il s'ecrit a plat (`MinimumEcrit`).
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "MinimumEcrit")]
 pub struct MinimumDeLAnnexe {
     pub quoi: String,
+    pub palier: Option<PalierDuMinimum>,
+    pub montant: Option<MontantDuMinimum>,
+    pub source: crate::source::Fondement,
+    /// Ce que le releve note du minimum (pourquoi le texte n'en donne pas le montant : une case vide, un nombre abime),
+    /// que l'aide ne dit pas. Absente : rien a noter.
+    pub note: Option<String>,
+}
+
+impl MinimumDeLAnnexe {
+    /// Ce qu'il paie, tel que l'aide et l'avertissement le disent : son `quoi`, et la part du cachet qu'il reprend s'il
+    /// n'en reprend qu'une part (`CachetRepris::part`), lue de sa seule place.
+    pub fn dit(&self) -> String {
+        match &self.montant {
+            Some(MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(p), .. })) => format!("{}, {} du cachet", self.quoi, socle::texte::pourcent(*p)),
+            _ => self.quoi.clone(),
+        }
+    }
+}
+
+/// LE PALIER D'UN MINIMUM RELEVE : ses bornes (`de`, `jusqu_a`, comprises ; une absente : sans borne de ce cote), et ce
+/// qu'elles comptent (`comptent`), que le releve dit pour chaque minimum, tel que son texte le dit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PalierDuMinimum {
     pub de: Option<Cachets>,
     pub jusqu_a: Option<Cachets>,
-    pub montant: MontantDuMinimum,
-    pub source: crate::source::Fondement,
+    pub comptent: CeQueComptentLesPaliers,
+}
+
+/// La forme ecrite d'un minimum releve : a plat, ses bornes (`de`, `jusqu_a`) et ce qu'elles comptent (`compte`)
+/// ensemble, ou rien de tout cela.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MinimumEcrit {
+    quoi: String,
+    compte: Option<CeQueComptentLesPaliers>,
+    de: Option<Cachets>,
+    jusqu_a: Option<Cachets>,
+    montant: Option<MontantDuMinimum>,
+    source: crate::source::Fondement,
+    note: Option<String>,
+}
+
+impl TryFrom<MinimumEcrit> for MinimumDeLAnnexe {
+    type Error = &'static str;
+    fn try_from(e: MinimumEcrit) -> Result<Self, &'static str> {
+        let palier = match (e.compte, e.de.is_some() || e.jusqu_a.is_some()) {
+            (Some(comptent), true) => Some(PalierDuMinimum { de: e.de, jusqu_a: e.jusqu_a, comptent }),
+            (None, false) => None,
+            (None, true) => return Err("un minimum à palier (`de`, `jusqu_a`) dit ce que ses bornes comptent (`compte`)"),
+            (Some(_), false) => return Err("un minimum sans palier (`de`, `jusqu_a`) n'a rien à compter (`compte`)"),
+        };
+        Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, source: e.source, note: e.note })
+    }
+}
+
+socle::noms_fermes! {
+    /// CE QUE COMPTENT LES BORNES D'UN PALIER DE MINIMUM (`PalierDuMinimum::comptent`), tel que le texte du minimum le
+    /// dit : les representations du salarie dans le mois (« Nombre de représentations par mois »), que le logiciel
+    /// compte (`CompteDuMois`) ; ou ce qu'il ne compte pas (les journees de repetition d'un spectacle, les
+    /// representations sur trois mois ou prevues au contrat, une grille qui ne dit pas sur quelle periode) : chacun de
+    /// ces paliers peut alors valoir.
+    CeQueComptentLesPaliers, "Ce que comptent les paliers" {
+        RepresentationsDuMois = "representations_du_mois",
+        NonCompte = "non_compte",
+    }
 }
 
 /// LE MONTANT D'UN MINIMUM RELEVE POUR UN METIER : ecrit la, quand l'annexe le fixe a ce metier ; ou celui que l'annexe
-/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), ou a une grille de cachets d'autres metiers
-/// (`GrilleDeCachets`), qu'il reprend : un montant n'a qu'une place, que lisent le releve et les autres metiers.
+/// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), a une grille de cachets d'autres metiers
+/// (`GrilleDeCachets`), ou a plusieurs metiers sans palier (`MontantDeLAnnexe`), qu'il reprend : un montant n'a qu'une
+/// place, que lisent le releve et les autres metiers.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum MontantDuMinimum {
     Ecrit(MontantUnitaire),
     DeLaRepetition(RepetitionReprise),
     DeLaGrille(CachetRepris),
+    DeLAnnexe(MontantRepris),
+}
+
+/// LE MONTANT DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle du montant (`montants` de l'annexe).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MontantRepris {
+    pub annexe: crate::fiche::AnnexeConvention,
+    pub montants: CleDeGrille,
 }
 
 /// LE CACHET D'UNE GRILLE DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle de sa grille (`cachets`) ; le palier
-/// est celui de la grille qui finit ou finit le minimum (`Palier::jusqu_a` et `MinimumDeLAnnexe::jusqu_a`, egaux). La meme ligne de l'avenant paie deux metiers
-/// (annexe 5, « Artistes interprètes du cirque et musiciens(nes) », KALIARTI000053721756).
+/// est celui de la grille qui finit ou finit le minimum (`Palier::jusqu_a` et `PalierDuMinimum::jusqu_a`, egaux). La meme ligne de l'avenant paie deux metiers
+/// (annexe 5, « Artistes interprètes du cirque et musiciens(nes) », KALIARTI000053721756). Un minimum qu'un texte fixe a
+/// une part de ce cachet la dit, en pourcent (`part` : « 2 cachets égaux chacun à 75 % du cachet de base », CCN 3090,
+/// annexe 6, art. 3.4.2, KALIARTI000028157911), que le passage du minimum cite ; ce dont la part depend (une autre
+/// prestation le meme jour, le deuxieme jour au meme lieu) est dans son `quoi` et ses regles.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CachetRepris {
     pub annexe: crate::fiche::AnnexeConvention,
     pub cachets: CleDeGrille,
+    pub part: Option<socle::grandeurs::Taux>,
 }
 
 /// LE MONTANT DE LA REPETITION D'UNE ANNEXE qu'un minimum reprend : l'annexe, lequel de ses montants, et l'abattement
@@ -170,25 +608,21 @@ pub struct RepetitionReprise {
     pub abattement: Option<socle::grandeurs::Taux>,
 }
 
-/// CE QUE COMPTENT LES PALIERS D'UN MINIMUM RELEVE (`MinimumDeLAnnexe::de`, `jusqu_a`), pour un salarie dans le mois :
-/// ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet` (« Nombre de représentations
-/// par mois », avenant du 21/07/2025), et ses journees de repetition, celles des cartes du meme spectacle, les cachets
-/// de sa rubrique `cachet_repetition` (« un cachet journalier indivisible », annexe 4, art. 2.2.1), que comptent les
-/// abattements des annexes 1 (art. 2.13) et 2 (`engagement::minima::compte_du_salarie`).
+/// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
+/// (`CeQueComptentLesPaliers`) : ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet`
+/// (`engagement::minima::compte_du_salarie`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
-    pub repetitions: Cachets,
 }
 
 impl CompteDuMois {
-    /// Ce que comptent les paliers d'un minimum de la rubrique `rubrique` : les journees de repetition pour un cachet de
-    /// repetition, les representations pour toute autre.
-    pub fn pour(&self, rubrique: &crate::catalogue::CodeDeRubrique) -> Cachets {
-        if *rubrique == crate::catalogue::CACHET_REPETITION {
-            self.repetitions
-        } else {
-            self.representations
+    /// Ce que le salarie compte, dans le mois, de ce que comptent les paliers `comptent` : ses representations ; rien de
+    /// ce que le logiciel ne compte pas.
+    pub fn pour(&self, comptent: CeQueComptentLesPaliers) -> Option<Cachets> {
+        match comptent {
+            CeQueComptentLesPaliers::RepresentationsDuMois => Some(self.representations),
+            CeQueComptentLesPaliers::NonCompte => None,
         }
     }
 }
@@ -199,48 +633,170 @@ socle::noms_fermes! {
     MontantDeLaRepetition, "Montant de la répétition" {
         Cachet = "cachet",
         ServiceIsole = "service_isole",
+        Heure = "heure",
     }
 }
 
 /// UNE REGLE SANS MONTANT, ou avec des montants qu'aucune ligne ne compare (un salaire mensuel, une majoration), telle que
-/// l'annexe la dit, en peu de mots (`dit`), et le passage qui la dit.
+/// l'annexe la dit, en peu de mots (`dit`), et le passage qui la dit. Une regle qui vaut pour une ligne dont une date est
+/// une fete que la loi rend chomee (`chome_de_droit`, `crate::feries::chome_de_droit` : le 1er mai) se dit aussi, en
+/// information, sur cette ligne de la carte (`engagement::minima::jours_chomes_de_droit_travailles`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegleDeLAnnexe {
     pub dit: String,
     pub source: crate::source::Fondement,
+    /// Ce que le releve note de la regle (une inference, ce que le texte tait), que l'aide ne dit pas : elle dit le
+    /// texte, a qui fait la paie. Absente : rien a noter.
+    pub note: Option<String>,
+    /// Absente : la regle ne parle pas d'une fete chomee de droit.
+    #[serde(default)]
+    pub chome_de_droit: bool,
 }
 
 impl Convention {
-    /// Ce que la convention releve pour le metier `code` (`metiers`), ou rien.
-    pub fn metier_releve(&self, code: &crate::emplois::CodeEmploi) -> Option<&MetierDansLaConvention> {
-        self.metiers.iter().flatten().find(|m| m.metiers.contains(code))
+    /// CE QUE LA CONVENTION FIXE AU METIER `code`, annexe par annexe, dans la forme d'un releve
+    /// (`MetierDansLaConvention`) : chaque annexe que ses releves (`metiers`) nomment pour lui, et, pour un metier de
+    /// niveau `niveau` dans la grille de fonctions (`NiveauDeLaGrille`), chaque autre annexe a ce niveau, dans la grille
+    /// de l'annexe quand elle le nomme, dans celle des clauses communes sinon : la grille de l'annexe vaut la ou elle
+    /// nomme la fonction ou le niveau (« Le technicien devra percevoir un salaire qui ne saurait être inférieur aux
+    /// minimal prévus au titre V de la présente annexe », CCN 3090, annexe 2, III.4, art. 1er, KALIARTI000028157700),
+    /// les clauses communes ailleurs (« pour toute fonction non comprise dans celle-ci, se reporter à la grille de
+    /// fonction des clauses générales », annexe 3, KALIARTI000053721754). Rien : rien n'est releve pour lui.
+    ///
+    /// Un metier du personnel `personnel` porte en plus ce que la convention fixe a tout ce personnel
+    /// (`a_tout_un_personnel`), sauf ce dont le texte l'ecarte (`RubriqueDUnPersonnel::vise`), chaque regle au niveau ou
+    /// le texte la pose : celles d'une annexe dans cette annexe, a part des siennes (`RubriqueDeLAnnexe::du_personnel`,
+    /// apres ce qui le nomme), puis celles qu'elle fixe a ce personnel dans un genre de spectacle dont il est
+    /// (`Annexe::genres`), avec ce genre ; celles de ses clauses generales une fois, au-dessus de ses annexes
+    /// (`MetierDansLaConvention::generales`).
+    pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
+        let mut releve = self.releve_nomme(code, niveau)?;
+        let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
+            liste.into_iter().flatten().filter(|r| r.vise(code, personnel)).cloned().collect()
+        };
+        releve.generales = du_personnel(self.a_tout_un_personnel.as_ref());
+        for a in releve.annexes.iter_mut() {
+            let annexe = self.annexes.as_ref().and_then(|x| x.get(&a.annexe));
+            let mut de_l_annexe = du_personnel(annexe.and_then(|x| x.a_tout_un_personnel.as_ref()));
+            let siens: Vec<&GenreDeLAnnexe> = annexe.and_then(|x| x.genres.as_ref()).into_iter().flatten().filter(|g| g.genre.compte(code)).collect();
+            for g in &siens {
+                de_l_annexe.extend(du_personnel(Some(&g.a_tout_un_personnel)).into_iter().map(|r| RubriqueDUnPersonnel { genres: vec![g.genre.clone()], ..r }));
+            }
+            // Ce que plusieurs genres disent par la meme phrase, avec les seules citations des siens.
+            for r in annexe.and_then(|x| x.a_des_genres.as_ref()).into_iter().flatten().filter(|r| r.vise(code, personnel)) {
+                de_l_annexe.extend(r.pour_les_genres(&siens));
+            }
+            // Une rubrique deja la (que l'annexe fixe aussi au metier) prend ces regles a part des siennes : une rubrique,
+            // une aide.
+            for r in de_l_annexe.iter().map(RubriqueDUnPersonnel::dans_l_annexe) {
+                match a.rubriques.iter_mut().find(|x| x.rubrique == r.rubrique) {
+                    Some(x) => x.du_personnel.extend(r.du_personnel),
+                    None => a.rubriques.push(r),
+                }
+            }
+        }
+        Some(releve)
+    }
+
+    /// LA CONVENTION REGLE-T-ELLE LA RUBRIQUE `code` dans ce qu'elle fixe a tout un personnel (`a_tout_un_personnel`, ses
+    /// clauses generales, une de ses annexes, ou un genre de spectacle d'une annexe) ? Une rubrique qui n'a de sens que la
+    /// ou une convention la fonde (`catalogue::Rubrique::d_une_convention`) ne se propose qu'a une compagnie dont la
+    /// convention la regle.
+    pub fn regle_la_rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> bool {
+        let des_annexes = self.annexes.iter().flat_map(|a| a.values());
+        let des_genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten()).map(|g| &g.a_tout_un_personnel);
+        let mut listes = self.a_tout_un_personnel.iter().chain(des_annexes.clone().filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(des_genres);
+        listes.any(|l| l.iter().any(|r| r.rubrique == *code)) || des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).any(|r| r.rubrique == *code)
+    }
+
+    /// Les metiers que ses textes designent sans les nommer un par un (`MetiersDuTexte`) : chaque genre d'une annexe, et
+    /// ce que chaque texte fixe a tout un personnel ecarte (`sauf`), a chaque niveau.
+    fn designes(&self) -> impl Iterator<Item = &MetiersDuTexte> {
+        let des_annexes = self.annexes.iter().flat_map(|a| a.values());
+        let genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten());
+        let listes = self.a_tout_un_personnel.iter().chain(des_annexes.clone().filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(genres.clone().map(|g| &g.a_tout_un_personnel));
+        let de_genres = des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).filter_map(|r| r.sauf.as_ref());
+        genres.map(|g| &g.genre).chain(listes.flatten().filter_map(|r| r.sauf.as_ref())).chain(de_genres)
+    }
+
+    /// Ce que la convention releve en nommant le metier `code` ou son niveau `niveau` (`releve_du_metier`).
+    fn releve_nomme(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>) -> Option<MetierDansLaConvention> {
+        let releves: Vec<&MetierDansLaConvention> = self.metiers.iter().flatten().filter(|m| m.metiers.contains(code)).collect();
+        let mut annexes: Vec<MetierDansLAnnexe> = releves.iter().flat_map(|m| m.annexes.iter().cloned()).collect();
+        if let (Some(n), Some(communes)) = (niveau, self.clauses_communes.as_ref()) {
+            for (a, annexe) in self.annexes.iter().flatten() {
+                if annexes.iter().any(|x| x.annexe == *a) {
+                    continue;
+                }
+                let (grille, ou) = match annexe.techniciens.as_ref().and_then(|g| g.du_niveau(n)) {
+                    Some(g) => (g, None),
+                    None => match communes.techniciens.du_niveau(n) {
+                        Some(g) => (g, Some("clauses communes")),
+                        None => continue,
+                    },
+                };
+                let nom = match ou {
+                    Some(ou) => format!("{} ({})", grille.nom, ou),
+                    None => grille.nom.clone(),
+                };
+                annexes.push(MetierDansLAnnexe { annexe: *a, nom, rubriques: grille.rubriques.clone() });
+            }
+            annexes.sort_by_key(|x| x.annexe);
+        }
+        if annexes.is_empty() {
+            return None;
+        }
+        let notes: Vec<&str> = releves.iter().filter_map(|m| m.note.as_deref()).collect();
+        Some(MetierDansLaConvention { metiers: vec![code.clone()], annexes, note: (!notes.is_empty()).then(|| notes.join(" ")), generales: Vec::new() })
+    }
+
+    /// LES NIVEAUX DE SA GRILLE DE FONCTIONS TECHNIQUE, ceux de sa grille par niveau (`clauses_communes`), chacun avec le
+    /// nom que le texte lui donne (« Agents de maîtrise »), du plus haut au plus bas : ce qu'un engagement peut dire du
+    /// niveau de son metier (`emplois::Metier::niveau_a_dire`). Aucun : elle ne range pas ses techniciens par niveau.
+    pub fn niveaux_de_la_grille(&self) -> Vec<(CleDeGrille, &str)> {
+        match &self.clauses_communes {
+            Some(c) => c.techniciens.par_niveau().map(|(n, g)| (n, g.nom.as_str())).collect(),
+            None => Vec::new(),
+        }
     }
 
     /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien ; le palier de la grille de cachets qu'il reprend,
-    /// qui finit ou il finit ; ou celui de la repetition de l'annexe qu'il reprend, moins son abattement, au centime vers
-    /// zero comme tout minimum ramene a une unite (aucun texte ne dit cet arrondi). Une reprise que la table ne porte pas
-    /// refuse la table a sa lecture (`table`).
-    pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<MontantUnitaire> {
+    /// qui finit ou il finit, ou la part de ce palier qu'il dit ; ou celui de la repetition de l'annexe qu'il reprend,
+    /// moins son abattement ; une part ou un abattement, au centime vers zero comme tout minimum ramene a une unite
+    /// (aucun texte ne dit cet arrondi). Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
+    /// Rien : le texte ne lui donne pas de montant qui se lise (`MinimumDeLAnnexe::montant`).
+    pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<Option<MontantUnitaire>> {
         let r = match &m.montant {
-            MontantDuMinimum::Ecrit(montant) => return Ok(*montant),
-            MontantDuMinimum::DeLaGrille(g) => {
+            None => return Ok(None),
+            Some(MontantDuMinimum::Ecrit(montant)) => return Ok(Some(*montant)),
+            Some(MontantDuMinimum::DeLaGrille(g)) => {
                 let grille = self.annexes.as_ref().and_then(|a| a.get(&g.annexe)).and_then(|a| a.cachets.as_ref()).and_then(|c| c.get(&g.cachets));
-                let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == m.jusqu_a));
-                return palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, m.jusqu_a)));
+                let jusqu_a = m.palier.and_then(|p| p.jusqu_a);
+                let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == jusqu_a));
+                let montant = palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, jusqu_a)))?;
+                return Ok(Some(match g.part {
+                    Some(part) => montant.fois_taux(part).au_centime_vers_zero(),
+                    None => montant,
+                }));
             }
-            MontantDuMinimum::DeLaRepetition(r) => r,
+            Some(MontantDuMinimum::DeLAnnexe(r)) => {
+                let montant = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.montants.as_ref()).and_then(|x| x.get(&r.montants));
+                return montant.map(|x| Some(x.montant)).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.montants.{}", r.annexe, r.montants)));
+            }
+            Some(MontantDuMinimum::DeLaRepetition(r)) => r,
         };
         let repetition = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.repetition.as_ref());
         let montant = repetition.and_then(|x| match r.repetition {
             MontantDeLaRepetition::Cachet => x.cachet,
             MontantDeLaRepetition::ServiceIsole => x.service_isole,
+            MontantDeLaRepetition::Heure => x.heure,
         });
         let montant = montant.ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.repetition.{}", r.annexe, r.repetition)))?;
-        Ok(match r.abattement {
+        Ok(Some(match r.abattement {
             Some(a) => montant.fois_taux(socle::grandeurs::Taux::CENT_POUR_CENT - a).au_centime_vers_zero(),
             None => montant,
-        })
+        }))
     }
 }
 
@@ -251,16 +807,31 @@ impl MetierDansLaConvention {
         self.annexes.iter().filter(move |a| annexe.is_none_or(|x| x == a.annexe))
     }
 
-    /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), une fois chacune, dans
-    /// l'ordre du releve.
+    /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), puis celles que ses clauses
+    /// generales fixent a chaque personnel dont il est (`generales`), une fois chacune, dans l'ordre du releve.
     pub fn rubriques_de(&self, annexe: Option<crate::fiche::AnnexeConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
         let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
-        for r in self.annexes_de(annexe).flat_map(|a| &a.rubriques) {
-            if !codes.contains(&r.rubrique) {
-                codes.push(r.rubrique.clone());
+        for code in self.annexes_de(annexe).flat_map(|a| &a.rubriques).map(|r| &r.rubrique).chain(self.generales.iter().map(|r| &r.rubrique)) {
+            if !codes.contains(code) {
+                codes.push(code.clone());
             }
         }
         codes
+    }
+
+    /// Ce que ses clauses generales fixent a tout un personnel dont est le metier pour la rubrique `code` (`generales`),
+    /// chacun avec les personnels qu'il vise.
+    pub fn generales_de<'a>(&'a self, code: &'a crate::catalogue::CodeDeRubrique) -> impl Iterator<Item = &'a RubriqueDUnPersonnel> {
+        self.generales.iter().filter(move |r| r.rubrique == *code)
+    }
+
+    /// LE POURCENTAGE QUE L'ANNEXE `a` du releve fixe a la rubrique `code`, au metier et a chaque personnel dont il est
+    /// (`RubriqueDeLAnnexe::du_personnel`), avec ce que les clauses generales fixent a chaque personnel dont il est
+    /// (`generales_de`) : celui que tous ces textes disent quand ils disent le meme (`un_seul_pourcentage`). Rien : aucun
+    /// ne regle la rubrique, ou aucun n'en fixe un seul.
+    pub fn pourcentage_dans(&self, a: &MetierDansLAnnexe, code: &crate::catalogue::CodeDeRubrique) -> Option<socle::grandeurs::Taux> {
+        let de_l_annexe = a.rubrique(code).into_iter().flat_map(|r| r.pourcentage.iter().chain(r.du_personnel.iter().filter_map(|p| p.pourcentage.as_ref())));
+        un_seul_pourcentage(de_l_annexe.chain(self.generales_de(code).filter_map(|r| r.pourcentage.as_ref())))
     }
 }
 
@@ -272,28 +843,59 @@ impl MetierDansLAnnexe {
 }
 
 impl MinimumDeLAnnexe {
-    /// Le minimum vaut-il pour `n` representations (ou journees de repetition, `CompteDuMois::pour`) du salarie dans le
-    /// mois ?
-    pub fn vaut_pour(&self, n: Cachets) -> bool {
-        self.de.is_none_or(|d| n >= d) && self.jusqu_a.is_none_or(|j| n <= j)
+    /// LE MINIMUM PEUT-IL VALOIR pour ce que le salarie compte dans le mois (`compte`) ? Sans palier, toujours ; son
+    /// palier, quand le salarie compte ce que ses bornes comptent (`CompteDuMois::pour`) ; sinon (sans compte : une carte
+    /// sans salarie, un mois qui ne se lit pas ; ou des bornes qui comptent ce que le logiciel ne compte pas), toujours.
+    pub fn peut_valoir(&self, compte: Option<&CompteDuMois>) -> bool {
+        let Some(p) = self.palier else { return true };
+        match compte.and_then(|x| x.pour(p.comptent)) {
+            Some(n) => p.de.is_none_or(|d| n >= d) && p.jusqu_a.is_none_or(|j| n <= j),
+            None => true,
+        }
     }
 }
 
 impl RubriqueDeLAnnexe {
-    /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte`, ce que comptent les
-    /// paliers de cette rubrique : `CompteDuMois::pour`) (toute inconnue tire vers le bas : la salle, la formation, la
-    /// duree de l'engagement ; sans compte, une carte sans salarie ou un mois qui ne se lit pas, tous les paliers), et son montant
-    /// dans la convention `c` (`Convention::montant_du`), ou rien quand aucun ne vaut.
+    /// Ses regles, celles que l'annexe fixe au metier puis celles qu'elle fixe a chaque personnel dont il est
+    /// (`du_personnel`).
+    pub fn toutes_les_regles(&self) -> impl Iterator<Item = &RegleDeLAnnexe> {
+        self.regles.iter().chain(self.du_personnel.iter().flat_map(|p| &p.regles))
+    }
+
+    /// SES MINIMUMS DEPENDENT-ILS DES REPRESENTATIONS DU SALARIE DANS LE MOIS ? L'un d'eux a un palier qui les compte
+    /// (`CeQueComptentLesPaliers::RepresentationsDuMois`).
+    pub fn compte_les_representations(&self) -> bool {
+        self.minima.iter().any(|m| m.palier.is_some_and(|p| p.comptent == CeQueComptentLesPaliers::RepresentationsDuMois))
+    }
+
+    /// Les minimums de l'annexe qui peuvent valoir pour ce que le salarie compte dans le mois
+    /// (`MinimumDeLAnnexe::peut_valoir`).
+    pub fn minima_qui_peuvent_valoir(&self, compte: Option<&CompteDuMois>) -> impl Iterator<Item = &MinimumDeLAnnexe> {
+        let compte = compte.copied();
+        self.minima.iter().filter(move |m| m.peut_valoir(compte.as_ref()))
+    }
+
+    /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte` ;
+    /// `minima_qui_peuvent_valoir`) (toute inconnue tire vers le bas : la salle, la formation, la duree de l'engagement,
+    /// ce que les paliers comptent sans que le logiciel le compte), et son montant dans la convention `c`
+    /// (`Convention::montant_du`), ou rien quand aucun ne vaut, ou quand l'un de ceux qui peuvent valoir n'a pas de
+    /// montant dans le texte (`sans_montant_qui_peut_valoir`) : le plus bas ne se sait pas, et rien ne s'annonce ni ne
+    /// se compare plus haut que lui.
     pub fn minimum_pour(&self, compte: Option<&CompteDuMois>, c: &Convention) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire)>> {
-        let n = compte.map(|x| x.pour(&self.rubrique));
         let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire)> = None;
-        for m in self.minima.iter().filter(|m| n.is_none_or(|n| m.vaut_pour(n))) {
-            let montant = c.montant_du(m)?;
+        for m in self.minima_qui_peuvent_valoir(compte) {
+            let Some(montant) = c.montant_du(m)? else { return Ok(None) };
             if le_plus_bas.is_none_or(|(_, x)| montant < x) {
                 le_plus_bas = Some((m, montant));
             }
         }
         Ok(le_plus_bas)
+    }
+
+    /// Le premier des minimums qui peuvent valoir pour ce que le salarie compte dans le mois (`compte`) et que le texte
+    /// nomme sans montant qui se lise (`MinimumDeLAnnexe::montant`), ou rien.
+    pub fn sans_montant_qui_peut_valoir(&self, compte: Option<&CompteDuMois>) -> Option<&MinimumDeLAnnexe> {
+        self.minima_qui_peuvent_valoir(compte).find(|m| m.montant.is_none())
     }
 }
 
@@ -343,21 +945,88 @@ impl JaugeDeLaGrille {
 }
 
 forme_notee! {
-    /// Une annexe de la 3090 : ses cachets d'artistes, sa repetition, le taux horaire de ses techniciens.
+    /// Une annexe de la 3090 : ses cachets d'artistes, sa repetition, les montants qu'elle fixe a plusieurs metiers sans
+    /// palier, et la grille de ses techniciens par niveau de la grille de fonctions, quand elle en a une qui va par niveau
+    /// (`Convention::releve_du_metier`) ; une grille qui va par fonction se releve metier par metier (`metiers`).
     pub struct Annexe {
         pub libelle: String,
         pub cachets: Option<BTreeMap<CleDeGrille, GrilleDeCachets>>,
         pub repetition: Option<RepetitionDeLAnnexe>,
-        pub techniciens: Option<ParNiveau<MontantUnitaire>>,
+        pub montants: Option<BTreeMap<CleDeGrille, MontantDeLAnnexe>>,
+        pub techniciens: Option<ParNiveau<NiveauDeLaGrille>>,
+        /// Ce qu'elle fixe a tout un personnel (`RubriqueDUnPersonnel`), que le releve d'un metier de ce personnel porte
+        /// dans cette annexe.
+        pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
+        /// Les genres de spectacle qu'elle regle a part (`GenreDeLAnnexe`), chacun avec ce qu'elle fixe a tout un
+        /// personnel de ce genre. Absente : elle n'en regle aucun ; une liste vide se refuse (`genres_ecrits`).
+        #[serde(default, deserialize_with = "genres_ecrits")]
+        pub genres: Option<Vec<GenreDeLAnnexe>>,
+        /// Ce qu'elle fixe a tout un personnel dans plusieurs de ses genres par la meme phrase (`RubriqueDeGenres`),
+        /// chaque regle une fois, avec la citation de chaque genre. Absente : rien de tel ; une liste vide se refuse
+        /// (`a_des_genres_ecrits`).
+        #[serde(default, deserialize_with = "a_des_genres_ecrits")]
+        pub a_des_genres: Option<Vec<RubriqueDeGenres>>,
     }
 }
 
+/// UNE LISTE D'UNE ANNEXE QUI NE S'ECRIT QUE PLEINE : absente ou `null`, aucune ; une liste, un element au moins (`faute`
+/// dit pourquoi une liste vide se refuse).
+fn une_au_moins<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D, faute: &str) -> Result<Option<Vec<T>>, D::Error> {
+    match Option::<Vec<T>>::deserialize(d)? {
+        Some(l) if l.is_empty() => Err(serde::de::Error::custom(faute)),
+        lus => Ok(lus),
+    }
+}
+
+/// La lecture des genres d'une annexe (`Annexe::genres`) : un genre au moins (une annexe qui n'en regle aucun ne les
+/// ecrit pas).
+fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<GenreDeLAnnexe>>, D::Error> {
+    une_au_moins(d, "`genres` nomme un genre au moins ; une annexe qui n'en règle aucun ne l'écrit pas")
+}
+
+/// La lecture de ce qu'une annexe fixe dans plusieurs genres par la meme phrase (`Annexe::a_des_genres`) : une rubrique
+/// au moins (une annexe qui n'en a aucune ne l'ecrit pas).
+fn a_des_genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<RubriqueDeGenres>>, D::Error> {
+    une_au_moins(d, "`a_des_genres` nomme une rubrique au moins ; une annexe qui n'en a aucune ne l'écrit pas")
+}
+
+/// La lecture des regles qu'une annexe fixe a un metier (`RubriqueDeLAnnexe::regles`) : absentes ou `null`, aucune ;
+/// une liste, une regle au moins (une rubrique sans regle ne les ecrit pas).
+fn regles_ecrites<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<RegleDeLAnnexe>, D::Error> {
+    match Option::<Vec<RegleDeLAnnexe>>::deserialize(d)? {
+        Some(r) if r.is_empty() => Err(serde::de::Error::custom("`regles` nomme une règle au moins ; une rubrique sans règle ne l'écrit pas")),
+        Some(r) => Ok(r),
+        None => Ok(Vec::new()),
+    }
+}
+
+/// UN MONTANT QUE L'ANNEXE FIXE A PLUSIEURS METIERS, sans palier (l'indemnite vestimentaire par representation et par
+/// costume fourni) : ce qu'il paie (`libelle`, avec son texte) et son montant ; ecrit une fois, les minimums de ces
+/// metiers le reprennent (`MontantRepris`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MontantDeLAnnexe {
+    pub libelle: String,
+    pub montant: MontantUnitaire,
+}
+
 forme_notee! {
-    /// Les clauses communes de la 3090 : le taux horaire des techniciens, la grille mensuelle des administratifs.
+    /// Les clauses communes de la 3090 : la grille des techniciens par niveau, la grille mensuelle des administratifs.
     pub struct ClausesCommunes {
-        pub techniciens: ParNiveau<MontantUnitaire>,
+        pub techniciens: ParNiveau<NiveauDeLaGrille>,
         pub administratifs_mensuel_echelons: ParNiveau<Vec<MontantUnitaire>>,
     }
+}
+
+/// CE QU'UNE GRILLE PAR NIVEAU FIXE A UN NIVEAU de la grille de fonctions (`techniciens` des clauses communes ou d'une
+/// annexe) : le nom que le texte donne au niveau (« Agents de maîtrise »), et chaque rubrique qu'il paie, dans la forme
+/// d'un releve (`RubriqueDeLAnnexe` : ses minimums, chacun ce qu'il paie et son passage) ; ce que la convention fixe a
+/// un metier de ce niveau en est fait (`Convention::releve_du_metier`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NiveauDeLaGrille {
+    pub nom: String,
+    pub rubriques: Vec<RubriqueDeLAnnexe>,
 }
 
 /// UNE VALEUR PAR NIVEAU DE LA 3090 (`classification_3090.niveau` d'un metier), et ses notes.
@@ -399,6 +1068,18 @@ impl<T> ParNiveau<T> {
         ];
         NIVEAUX.iter().zip(valeurs).find(|(n, _)| *n == niveau).and_then(|(_, v)| v.as_ref())
     }
+
+    /// Les niveaux que la grille porte, chacun avec sa valeur, dans l'ordre de la grille (du plus haut au plus bas).
+    pub fn par_niveau(&self) -> impl Iterator<Item = (CleDeGrille, &T)> {
+        ["cadre_groupe_1", "cadre_groupe_2", "cadre_groupe_3", "agent_de_maitrise", "employe_qualifie_1", "employe_qualifie_2", "employe"]
+            .into_iter()
+            .filter_map(move |n| self.du_niveau(&CleDeGrille::du_moteur(n)).map(|v| (CleDeGrille::du_moteur(n), v)))
+    }
+
+    /// Les valeurs de la grille, niveau par niveau.
+    pub fn niveaux(&self) -> impl Iterator<Item = &T> {
+        [&self.cadre_groupe_1, &self.cadre_groupe_2, &self.cadre_groupe_3, &self.agent_de_maitrise, &self.employe_qualifie_1, &self.employe_qualifie_2, &self.employe].into_iter().flatten()
+    }
 }
 
 forme_notee! {
@@ -422,13 +1103,15 @@ pub struct Palier {
 }
 
 forme_notee! {
-    /// La repetition d'une annexe de la 3090 : le cachet de repetition, le taux horaire, le service d'un musicien, le
-    /// service isole.
+    /// La repetition qu'une annexe de la 3090 fixe a ses artistes : le cachet de repetition, le taux horaire, le service
+    /// isole, ecrits une fois, que les minimums releves pour ses metiers reprennent (`RepetitionReprise`). Seul un metier
+    /// releve s'y compare : un metier que la table ne releve pas n'a ni l'aide ni le minimum d'une repetition ; un cachet
+    /// qu'elle ne lui fixe pas se compare au plancher des cachets de la convention
+    /// (`engagement::minima::plancher_des_cachets`), et le SMIC ne se compare qu'aux heures reellement faites
+    /// (`engagement::minima::sous_le_smic` saute un cachet, dont les heures sont au forfait).
     pub struct RepetitionDeLAnnexe {
         pub cachet: Option<MontantUnitaire>,
-        pub cachet_libelle: Option<String>,
         pub heure: Option<MontantUnitaire>,
-        pub service_musicien: Option<MontantUnitaire>,
         pub service_isole: Option<MontantUnitaire>,
     }
 }
@@ -770,9 +1453,50 @@ pub fn table() -> R<Arc<Table>> {
     forme_en_cache(&CACHE, &BASE, ILLISIBLE, |t: Table| {
         for (idcc, c) in &t.conventions {
             heures_dans_leur_unite(c, &format!("conventions.{}", idcc))?;
-            // Chaque montant qu'un minimum releve reprend est dans la table.
-            for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).flat_map(|r| &r.minima) {
+            // Chaque montant qu'un minimum releve, ou une grille par niveau, reprend est dans la table (un minimum sans
+            // montant n'en reprend aucun).
+            let par_niveau = c.clauses_communes.iter().map(|x| &x.techniciens).chain(c.annexes.iter().flat_map(|a| a.values()).filter_map(|a| a.techniciens.as_ref()));
+            let niveaux = par_niveau.flat_map(|g| g.niveaux()).flat_map(|n| &n.rubriques);
+            for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).chain(niveaux).flat_map(|r| &r.minima) {
                 c.montant_du(m)?;
+            }
+            // Les metiers qu'un texte designe (un genre, ce qu'un texte ecarte : `MetiersDuTexte`) sont des metiers du
+            // catalogue : un code qu'il n'a pas ne designerait personne.
+            let catalogue = crate::emplois::base()?;
+            for d in c.designes() {
+                if let Some(code) = d.metiers.iter().find(|code| !catalogue.emplois.iter().any(|(c, _)| c == *code)) {
+                    return Err(socle::echec::livree_dite(&BASE, "metiers", format!("conventions.{}, {:?} : {} n'est pas un métier du catalogue (emplois-base.json) ; `metiers` ne nomme que des codes du catalogue", idcc, d.nom, code)));
+                }
+            }
+            // Chaque genre d'une annexe a sa cle ; une regle de plusieurs genres cite chacun des siens une fois, deux au
+            // moins (d'un seul genre, sa place est ce genre), chacun un genre de son annexe.
+            for (a, annexe) in c.annexes.iter().flatten() {
+                let genres: Vec<&CleDeGenre> = annexe.genres.iter().flatten().map(|g| &g.cle).collect();
+                let faute = |dit: String| socle::echec::livree_dite(&BASE, "genres", format!("conventions.{}, annexe {} : {}", idcc, a, dit));
+                if let Some((i, g)) = genres.iter().enumerate().find(|(i, g)| genres[..*i].contains(g)) {
+                    return Err(faute(format!("deux genres ont la clé {:?} (le {}e) ; chaque genre a la sienne", g.0, i + 1)));
+                }
+                for g in annexe.a_des_genres.iter().flatten().flat_map(|r| &r.regles) {
+                    let cites: Vec<&CleDeGenre> = g.citations.iter().map(|x| &x.genre).collect();
+                    if let Some(x) = cites.iter().find(|x| !genres.contains(x)) {
+                        return Err(faute(format!("{:?} cite le genre {:?}, que l'annexe n'a pas", g.dit, x.0)));
+                    }
+                    if cites.len() < 2 || cites.iter().enumerate().any(|(i, x)| cites[..i].contains(x)) {
+                        return Err(faute(format!("{:?} cite chacun de ses genres une fois, deux au moins ; la règle d'un seul genre s'écrit dans ce genre", g.dit)));
+                    }
+                }
+            }
+            // Une annexe ne fixe a un metier qu'une seule chose : deux releves qui le nomment dans la meme annexe se
+            // contrediraient (`Convention::releve_du_metier`).
+            let mut nommes = std::collections::BTreeSet::new();
+            for m in c.metiers.iter().flatten() {
+                for code in &m.metiers {
+                    for a in &m.annexes {
+                        if !nommes.insert((code.clone(), a.annexe)) {
+                            return Err(socle::echec::livree_dite(&BASE, "metiers", format!("conventions.{}, le métier {} est relevé deux fois dans l'annexe {}", idcc, code, a.annexe)));
+                        }
+                    }
+                }
             }
         }
         Ok(t)
@@ -809,27 +1533,24 @@ pub struct SpectacleDuContrat<'a> {
 /// L'IDCC d'un contrat : celui de la compagnie (`idcc`), sauf l'artiste-interprète d'une émission de télévision
 /// (`emission_tv_1734` du spectacle) d'une compagnie de la 2642 ou de la 3241, qui relève de la 1734
 /// (`minima-conventionnels.json`, la note de la 1734). Le contrat le déclare (S21.G00.40.017), le bulletin l'imprime, le
-/// minimum lit sa grille. Artiste-interprète se lit au métier du catalogue (familles « Artistes », « Cirque et rue ») :
-/// un métier hors catalogue ne dit pas s'il l'est, l'IDCC se refuse (règle 1).
-pub fn idcc_du_contrat(idcc: &crate::fiche::Idcc, sp: &SpectacleDuContrat, sal: &crate::fiche::ChampsSalarie) -> R<crate::fiche::Idcc> {
+/// minimum lit sa grille. Artiste-interprète se lit au métier de la paie (`metier` : `emplois::metier_paye`), dans sa
+/// famille du catalogue (« Artistes », « Cirque et rue ») : un métier hors catalogue ne dit pas s'il l'est, l'IDCC se
+/// refuse (règle 1).
+pub fn idcc_du_contrat(idcc: &crate::fiche::Idcc, sp: &SpectacleDuContrat, sal: &crate::fiche::ChampsSalarie, metier: Option<&crate::emplois::Metier>) -> R<crate::fiche::Idcc> {
     let idcc = idcc.clone();
     if (idcc != crate::fiche::IDCC_2642 && idcc != crate::fiche::IDCC_3241) || !sp.emission_tv_1734 || sal.statut.dite().is_some_and(|s| *s != crate::fiche::Statut::Artiste) {
         return Ok(idcc);
     }
-    let code = sal.code_emploi_ft.dite();
-    let metier = match code {
-        Some(c) => crate::emplois::metier(c)?,
-        None => None,
-    };
-    match metier.as_ref().and_then(|m| m.famille()) {
+    match metier.and_then(|m| m.famille()) {
         None => Err(socle::refus!(
             "Spectacle {}, émission de télévision (convention 1734) : le métier {} de {} n'est pas au catalogue, et \
              le logiciel ne sait pas s'il est artiste-interprète (1734) ou musicien, metteur en scène, artiste de \
              complément (convention de l'entreprise). Choisir un métier du catalogue.",
             sp.cle,
-            match code {
-                Some(c) => c.as_ref(),
-                None => "(aucun)",
+            match (metier, sal.code_emploi_ft.dite()) {
+                (Some(m), _) => m.code.to_string(),
+                (None, Some(c)) => c.as_ref().to_string(),
+                (None, None) => "(aucun)".to_string(),
             },
             match sal.nom.remplie() {
                 Some(nom) => nom,
@@ -886,7 +1607,7 @@ pub fn accord<'a>(t: &'a Table, id: &AccordDeSalaires) -> Option<&'a Convention>
 
 crate::cle_opaque! {
     /// UNE CLE DES GRILLES DES MINIMA : ce qui nomme une ligne ou une colonne des grilles de `minima-conventionnels.json`
-    /// (une grille de cachets `theatre.role`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de
+    /// (une grille de cachets `music_hall`, une fonction de la 2642 ou de la 3097, un groupe de la 1285, un niveau de
     /// la 3090 `cadre_groupe_1`, une jauge, une periode, une categorie d'une grille), et ce qui la designe ailleurs : la
     /// ligne de minima d'un metier et sa classification 3090 (`emplois-base.json`), la grille et le niveau que la prime
     /// d'anciennete lit (`clauses-conventionnelles-base.json`). `decisions-t8.md` Q4 (b) : un type opaque, sans liste
@@ -974,12 +1695,11 @@ pub enum Par {
 }
 
 /// Le minimum conventionnel d'une ligne de paie, tel que les avertissements le lisent : le montant, la grille d'ou il
-/// vient, ce qu'il compare. `service_3090` : le service de repetition d'un artiste de la 3090 (sa phrase est a part).
+/// vient, ce qu'il compare.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minimum {
     /// Le prix d'une unite de ce qu'il compare (`par`).
     pub montant: MontantUnitaire,
     pub quoi: String,
     pub par: Par,
-    pub service_3090: bool,
 }

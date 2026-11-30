@@ -1281,11 +1281,11 @@
         }
       ]
     },
-    "gabarits/contrats/partis/4fd274f6ca0de4b1.avenant.modele": {
+    "gabarits/contrats/partis/f407c0d7a2884659.avenant.modele": {
       "empreinte": "de65f3fc29a84fbf657ff65990706d87e182a63e761565a0c011c7bb34b31e04"
     },
-    "gabarits/contrats/partis/4fd274f6ca0de4b1.modele": {
-      "empreinte": "62bbc54b6e2a42db815a69443790cb63ca8743a6613bcafa50f46c75e8079935"
+    "gabarits/contrats/partis/f407c0d7a2884659.modele": {
+      "empreinte": "8ecaeffb68ad917ff12ade3cec52a01867a852bd9d48cc48c98bde6b9202aa0b"
     },
     "gabarits/identite/identite.json": {
       "signature": {
@@ -1361,7 +1361,7 @@
               "empreinte": "6ac20b76c5d48cb5",
               "message": "<d852419153486c50@fictive.puppetpaie>",
               "ailleurs": false,
-              "modele": "4fd274f6ca0de4b1"
+              "modele": "f407c0d7a2884659"
             }
           ],
           "remise": "courriel",
@@ -2209,7 +2209,31 @@
                   "date_anciennete": "2026-11-02",
                   "actif": true
                 },
-                "idcc_de_l_employeur": "3090"
+                "idcc_de_l_employeur": "3090",
+                "metier": {
+                  "du_code_declare": {
+                    "code": "COM010",
+                    "code_declare": "COM010",
+                    "fiche": {
+                      "catalogue": {
+                        "libelle": "Comédien",
+                        "feminin": "Comédienne",
+                        "pcs_ese": "354c",
+                        "statut": "artiste",
+                        "famille": "Artistes",
+                        "cadre_par_defaut": false,
+                        "statut_conventionnel": "05",
+                        "minima": {
+                          "1285": "dramatique",
+                          "2642": "dramatique",
+                          "3097": "acteur"
+                        },
+                        "emploi": "COMEDIEN",
+                        "annexe": 10
+                      }
+                    }
+                  }
+                }
               },
               "periodes": []
             },
@@ -2225,12 +2249,13 @@
                 "existe racine:config/effectifs.json": "non",
                 "existe racine:config/rubriques-compagnie.json": "non",
                 "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
-                "fichier code:baremes/2026.json": "6a310b983848acc522a8d466743f4ffb0aaf729c65bbe0c04225c20421f5e881",
+                "fichier code:baremes/2026.json": "f826db92a680ca585f2c3767c7bc9bcd33f2bc99fb3967a5707bfb472f8384a1",
                 "fichier code:contrats-base.json": "48dab9343d5cb6bf745e841e11f0e127a80f9b87076128a58a09541f61a8f7c4",
-                "fichier code:emplois-base.json": "0843dec9c0d6258d0b84a14af67f025d44f3d639dae75908a2510adeb8e94e4a",
-                "fichier code:minima-conventionnels.json": "b33b7ac59d51714640973d69d1de75ed7260874e20634e0f55bec24e04d5c5ae",
+                "fichier code:emplois-base.json": "b40eddf6c64813d7ef827d2a52515882c2952c98ed2cb76303aa43994cfc4f7d",
+                "fichier code:feries-base.json": "455910306955a56cba75ec96bde2ac7a21daae9489386fe0bcbcbb5446d9d6f7",
+                "fichier code:minima-conventionnels.json": "9f5fbfe5a3fa038bce15265a179e618a2d9c9fd1983493ca128f5b6308dc2e6e",
                 "fichier code:nomenclature-emplois-ft.json": "967387102a06a48ee44c8d44bea16c8822748d5f9fec8f0f37667e8f178e001a",
-                "fichier code:rubriques-base.json": "8514431653a6606e3c0785a223dd62e89fcba6bedb53b83218bdbdf5fb79751f",
+                "fichier code:rubriques-base.json": "6ed9ded386145a8ffbcc98793f1abdbdc6824590d0a1b948d4c4aa3d6e40d517",
                 "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
                 "moteur": "<moteur>",
                 "pas FULLER 2026-11-30 2026-11": "[\"8.30\",\"01\",\"442936195\"]",

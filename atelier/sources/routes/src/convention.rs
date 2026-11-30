@@ -15,7 +15,7 @@ use crate::catalogue::{Acte, Ecran, Fiche, Route, FORME};
 use crate::declaration::{charge, cle, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
-use droit::dila::IdDila;
+use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
     fichier_de, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
@@ -37,31 +37,38 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     ecran: Ecran::Lecture,
 }];
 
-/// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
-/// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge
-/// de la route (`adresse`), que la fenetre lit comme toute charge.
-pub const CHEMIN: &str = "/convention";
+/// Le chemin de la page de la convention, et son adresse, sont du texte de la convention
+/// (`droit::texte_de_convention::adresse`) : un avis de la paie la garde telle qu'elle se fabrique.
+pub use droit::texte_de_convention::CHEMIN;
 
-/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article et le
-/// passage, chacun sous la cle de sa case dans la charge (`cle!`). La meme dans la fenetre du poste et dans un navigateur.
-pub fn adresse(idcc: &Idcc, article: Option<&IdDila>, passage: Option<&TexteDit>) -> String {
-    let parametre = |cle: &str, valeur: String| format!("{}={}", cle, socle::html::pourcent(&valeur, ""));
-    let mut a = format!("{}?{}", CHEMIN, parametre(cle!(ChargeDeLaConvention, idcc), idcc.to_string()));
-    if let Some(x) = article {
-        a += &format!("&{}", parametre(cle!(ChargeDeLaConvention, article), x.to_string()));
+/// LES CLES DE L'ADRESSE SONT CELLES DE LA CHARGE (`cle!`) : une charge qui change ses champs sans elles ne compile pas.
+const _: () = {
+    const fn egales(a: &str, b: &str) -> bool {
+        let (a, b) = (a.as_bytes(), b.as_bytes());
+        if a.len() != b.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < a.len() {
+            if a[i] != b[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
     }
-    if let Some(p) = passage {
-        a += &format!("&{}", parametre(cle!(ChargeDeLaConvention, passage), p.to_string()));
-    }
-    a
-}
+    let [idcc, article, passage] = droit::texte_de_convention::CLES_DE_L_ADRESSE;
+    assert!(egales(cle!(ChargeDeLaConvention, idcc), idcc));
+    assert!(egales(cle!(ChargeDeLaConvention, article), article));
+    assert!(egales(cle!(ChargeDeLaConvention, passage), passage));
+};
 
 charge! {
     /// La charge : la convention, et, s'il le faut, l'article a ouvrir et le passage a surligner.
     #[derive(Debug)]
     struct ChargeDeLaConvention {
         idcc: Idcc = dit("Convention (IDCC)", "l'IDCC de la convention, 3090 par exemple"),
-        article: Option<IdDila> = dit("Article", "l'identifiant KALIARTI de l'article à ouvrir ; sans lui, le premier du plan"),
+        article: Option<Kaliarti> = dit("Article", "l'identifiant KALIARTI de l'article à ouvrir ; sans lui, le premier du plan"),
         passage: Option<TexteDit> = dit("Passage", "un texte exact de l'article, à surligner"),
     }
 }
@@ -97,7 +104,7 @@ struct ConventionMontree {
 #[derive(Debug, Clone, Serialize)]
 struct VersLArticle {
     idcc: Idcc,
-    article: IdDila,
+    article: Kaliarti,
 }
 
 /// Un lien vers un article : ce qu'il montre, la charge qui l'ouvre, et l'adresse de la page qui le montre (`adresse`).
@@ -289,7 +296,7 @@ fn texte_dit(t: &TexteDuPlan) -> Option<String> {
 }
 
 /// L'element du plan porte-t-il l'article `id` ?
-fn porte(e: &ElementDuPlan, id: &IdDila) -> bool {
+fn porte(e: &ElementDuPlan, id: &Kaliarti) -> bool {
     match e {
         ElementDuPlan::Article(a) => &a.id == id,
         ElementDuPlan::Section(s) => s.contenu.iter().any(|x| porte(x, id)),
@@ -299,16 +306,16 @@ fn porte(e: &ElementDuPlan, id: &IdDila) -> bool {
 /// Le plan tel qu'on le montre : chaque article, son libelle et sa charge ; l'article ouvert et ce qui le porte, marques.
 struct Montrer<'t> {
     texte: &'t TexteDeLaConvention,
-    ouvert: &'t IdDila,
+    ouvert: &'t Kaliarti,
 }
 
 impl Montrer<'_> {
-    fn vers(&self, id: &IdDila) -> VersLArticle {
+    fn vers(&self, id: &Kaliarti) -> VersLArticle {
         VersLArticle { idcc: self.texte.idcc.clone(), article: id.clone() }
     }
 
-    fn adresse_de(&self, id: &IdDila) -> String {
-        adresse(&self.texte.idcc, Some(id), None)
+    fn adresse_de(&self, id: &Kaliarti) -> String {
+        droit::texte_de_convention::adresse(&self.texte.idcc, Some(id), None)
     }
 
     fn autour(&self, oui: bool) -> Option<Ouvert> {

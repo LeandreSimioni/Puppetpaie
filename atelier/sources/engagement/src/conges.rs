@@ -28,7 +28,7 @@ use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Mois;
 use crate::ligne::PaiementDeLigne;
 use crate::{Avis, LignePaie};
-use socle::feries;
+use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero;
@@ -145,7 +145,7 @@ pub(crate) fn heures_dites(ctx: &Contexte, e: &Carte, x: &Option<Heures>, nom: &
 // -------------------------------------------------- les jours ouvrables
 
 /// Les jours ouvrables d'un conge pris dans une entreprise qui chome `chomes` (`droit::conges::jours_ouvrables`).
-pub(crate) fn jours_ouvrables_de(c: &CongePris, chomes: Option<&str>) -> R<Jours> {
+pub(crate) fn jours_ouvrables_de(c: &CongePris, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Jours> {
     let p = c.jours()?;
     jours_ouvrables(&p, chomes)
 }
@@ -1518,12 +1518,12 @@ fn plafond_du_mois(
 fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>> {
     let dits = ctx.entreprise.feries_chomes();
     let qui = qui(ctx, e);
-    let tous = feries::chomes_entre(presence, Some(feries::TOUS))?;
+    let tous = feries::chomes_entre(presence, Some(droit::fiche::JoursFeriesChomes::Tous))?;
     if tous.is_empty() {
         return Ok(vec![]);
     }
     let chomes = feries::chomes_entre(presence, dits)?;
-    let liste = |l: &feries::Jours| {
+    let liste = |l: &socle::feries::Jours| {
         let mut l = l.clone();
         l.sort();
         l.iter().map(|(j, nom)| (j.jj_mm_aaaa(), nom.clone())).collect::<Vec<_>>()
@@ -1538,7 +1538,7 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
             liste(&chomes).iter().map(|(j, n)| format!("{} le {}", n, j)).collect::<Vec<_>>().join(", ")
         )));
     }
-    let restants: feries::Jours = tous.iter().filter(|(j, _)| !chomes.iter().any(|(c, _)| c == j)).cloned().collect();
+    let restants: socle::feries::Jours = tous.iter().filter(|(j, _)| !chomes.iter().any(|(c, _)| c == j)).cloned().collect();
     if !restants.is_empty() && dits.is_none() {
         out.push(avertir(format!(
             "{} : {} est ferie, et il a ete compte comme un jour travaille : \

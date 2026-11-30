@@ -496,7 +496,8 @@ fn style_de_la_compagnie(racine: &Path) -> R<String> {
 
 /// LA PAGE DE LA CONVENTION (`convention.html`), ouverte a cote du logiciel : la reponse de la route `convention`, posee
 /// dans la page, que `js/convention.js` dessine. La page n'appelle aucune route : elle n'a ni jeton ni porte vers le
-/// moteur, et chaque lien qu'elle montre est l'adresse d'une autre page de la convention (`routes::convention::adresse`).
+/// moteur, et chaque lien qu'elle montre est l'adresse d'une autre page de la convention
+/// (`droit::texte_de_convention::adresse`).
 fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
     let chemin = ressources().join("convention.html");
     let brut = std::fs::read_to_string(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
@@ -1248,7 +1249,7 @@ impl Fenetre {
         }
     }
 
-    /// La convention a lire, a son adresse (`routes::convention::adresse`) : la route `convention`, comme la page
+    /// La convention a lire, a son adresse (`droit::texte_de_convention::adresse`) : la route `convention`, comme la page
     /// l'appellerait, sur la charge que porte l'adresse ; sa reponse, refus compris, posee dans sa page.
     fn convention(&self, r: &Requete) -> Reponse {
         if !self.autorise(r) {

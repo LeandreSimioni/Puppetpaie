@@ -173,7 +173,7 @@ pub(crate) fn refus_de_la_demande(ctx: &Contexte) -> R<Option<socle::echec::Eche
 
 /// LA CHARGE D'`enregistrer-fiche` SANS SES `changements` (les cases saisies, `[{case, valeur}]`) : la fiche et sa cle.
 /// Ce qui redit une valeur illisible, ce qui enregistre une case de « Pour démarrer » (`rappels::ManqueVu`).
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ChargeDUneFiche {
     nom: NomDeFiche,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -189,6 +189,23 @@ impl ChargeDUneFiche {
             FicheNommee::Spectacle(k) => Some(k.to_string()),
         };
         ChargeDUneFiche { nom: f.nom(), cle }
+    }
+}
+
+/// CE QUI ENREGISTRE UNE CASE D'UNE FICHE RENDUE HORS DE SA FICHE (une ligne de « Pour démarrer » : `rappels::ManqueVu` ;
+/// une carte : `mois::CaseDUneFiche`) : sa route, `enregistrer-fiche`, et la part fixe de sa charge (la fiche et sa
+/// cle) ; la case part dans ses `changements` (`[{case, valeur}]`, sous la cle que la case rendue porte), une ecriture
+/// par fiche.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct EnregistrerLaCase {
+    route: crate::catalogue::Route,
+    charge: ChargeDUneFiche,
+}
+
+impl EnregistrerLaCase {
+    /// Ce qui enregistre une case de la fiche `f`.
+    pub(crate) fn de(f: &FicheNommee) -> EnregistrerLaCase {
+        EnregistrerLaCase { route: crate::catalogue::Route::EnregistrerFiche, charge: ChargeDUneFiche::de(f) }
     }
 }
 

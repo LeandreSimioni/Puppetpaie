@@ -66,6 +66,24 @@ impl PaieEcrite {
     pub fn conges_sans_avis(&self) -> Option<crate::conges::CompteurConges> {
         self.conges.clone().map(|c| crate::conges::CompteurConges { avertissements: Vec::new(), ..c })
     }
+
+    /// CE QUE LA DSN LIT DE CETTE PAIE : tout, hors des mentions de son engagement et de ses periodes. Une mention ne paie
+    /// rien et rien de la DSN ne la porte (`Engagement::mentions`, hors des lignes payees) : qu'elle change refait le
+    /// bulletin qui la dit, jamais la DSN.
+    pub fn ce_que_la_dsn_lit(&self) -> PaieEcrite {
+        PaieEcrite { paie: self.paie.sans_les_mentions(), ..self.clone() }
+    }
+}
+
+impl<A: Clone> FormeDePaie<A> {
+    /// Cette paie sans les mentions de son engagement, ni celles de ses periodes (`PaieEcrite::ce_que_la_dsn_lit`).
+    fn sans_les_mentions(&self) -> FormeDePaie<A> {
+        FormeDePaie {
+            engagement: FormeDEngagement { mentions: Vec::new(), ..self.engagement.clone() },
+            periodes: self.periodes.iter().map(FormeDePaie::sans_les_mentions).collect(),
+            ..self.clone()
+        }
+    }
 }
 
 /// UNE PAIE SOUS SA FORME ECRITE, champ par champ, dans l'ordre ou elle s'ecrit ; les montants en texte normalise
@@ -174,6 +192,10 @@ pub struct FormeDEngagement {
     pub spectacle: Option<droit::contexte::IdSpectacle>,
     pub dates_travail: Vec<Jour>,
     pub lignes: Vec<LignePaie>,
+    /// Ses mentions (`Engagement::mentions`, ce que le bulletin dit en nombre), ecrites seulement quand il y en a :
+    /// une paie ecrite sans elles n'en avait pas.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mentions: Vec<crate::ligne::Mention>,
     pub contrat: socle::date::PeriodeOuverte,
     pub numero: Option<crate::numeros::NumeroContrat>,
     pub mois: Mois,

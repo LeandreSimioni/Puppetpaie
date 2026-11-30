@@ -3571,6 +3571,7 @@ fiche! {
     pub struct ChampsSpectacle, datee FicheSpectacleDatee, changement ChangementSpectacle, cles CaseSpectacle {
         Titre(String) = "titre" => titre,
         NumeroObjet(NumeroObjetSpectacle) = "numero_objet" => numero_objet,
+        PremiereRepresentation(Jour) = "premiere_representation" => premiere_representation,
         CodeAnalytique(CodeAnalytique) = "code_analytique" => code_analytique,
         GenreAudiovisuel(GenreAudiovisuel) = "genre_audiovisuel" => genre_audiovisuel,
         EmissionTv1734(bool) = "emission_tv_1734" => emission_tv_1734,
@@ -3625,8 +3626,13 @@ fiche! {
         CongesPris(bool) = "conges_pris" => conges_pris,
         DsnBloc52(crate::type_de_prime::TypeDePrime) = "dsn_bloc52" => dsn_bloc52,
         Dit(String) = "dit" => dit,
+        HorsDesChoix(bool) = "hors_des_choix" => hors_des_choix,
     }
     pieces CasePieceRubrique {}
+    notes {
+        /// Ce que la rubrique est, et pourquoi elle est ainsi (une rubrique sortie des choix : pourquoi).
+        note,
+    }
 }
 
 /// Les trois fiches que la table des cases juge (`FicheSaisie`).
@@ -3753,9 +3759,9 @@ impl ChampsEntreprise {
         std::iter::once(self.nic.exigee("nic")).chain(self.secondaires().iter().map(|e| e.nic.exigee("etablissements.nic"))).map(|n| n.cloned()).collect()
     }
 
-    /// Les feries qu'elle chome, tels que `socle::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
-    pub fn feries_chomes(&self) -> Option<&'static str> {
-        self.jours_feries_chomes.dite().map(Choix::code)
+    /// Les feries qu'elle chome, tels que `crate::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
+    pub fn feries_chomes(&self) -> Option<JoursFeriesChomes> {
+        self.jours_feries_chomes.dite().copied()
     }
 
     /// La cle des cases d'une compagnie qui emploie des permanents : sa case « emploie des permanents » cochee.
@@ -3798,15 +3804,48 @@ impl std::ops::DerefMut for FicheSalarie {
 /// LA FICHE QUE LA PAIE D'UN CONTRAT LIT : celle du salarie a la date de la periode, telle que l'engagement la voit (son
 /// emploi l'emporte, `emplois::emploi_de`), avec ce que le contrat y ajoute : la convention de l'employeur
 /// (`caisse_conges::intermittent`), l'etablissement de rattachement (S21.G00.11.001), et la sante suspendue d'un mois
-/// sans indemnisation (`bareme::sans_sante`). Elle s'ecrit a cote de la paie (`engagement::relire::FichesDuCalcul`)
-/// par sa forme (`Figee`) et se relit telle quelle (`lire`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(try_from = "Figee", into = "Figee")]
+/// sans indemnisation (`bareme::sans_sante`), et son metier (`MetierDuContrat`). Elle s'ecrit a cote de la paie
+/// (`engagement::relire::FichesDuCalcul`) par sa forme (`Figee`) et se relit telle quelle (`lire`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(from = "Figee")]
 pub struct SalarieDuContrat {
     pub fiche: FicheSalarie,
     pub idcc_de_l_employeur: Option<Idcc>,
     pub etablissement: Option<Nic>,
     pub sante_suspendue: Option<String>,
+    /// Son metier. Prive : chaque construction le dit (`de_la_carte`, `sans_carte`, `avec_le_metier_de_la_carte`), et
+    /// ce que la paie en lit passe par `metier_de_la_carte` et `metier_de_la_paie`.
+    metier: MetierDuContrat,
+}
+
+/// LE METIER D'UN CONTRAT, et d'ou il vient : la paie lit celui que la carte choisit, sinon celui que nomme le code
+/// declare de la fiche (`emplois::metier_paye`). Une paie calculee l'ecrit tel qu'elle l'a lu (`Figee::metier`), et sa
+/// relecture le prend de la, sans rien relire d'aujourd'hui (ni le catalogue livre, ni `config/metiers-crees.json`).
+#[derive(Debug, Clone, PartialEq)]
+enum MetierDuContrat {
+    /// Celui que la carte de l'engagement choisit, lu (`emplois::CodeEmploi::metier`).
+    DeLaCarte(crate::emplois::Metier),
+    /// La carte n'en choisit pas, ou la fiche est faite sans elle : celui que nomme le code declare de la fiche, lu
+    /// quand on le demande (`metier_de_la_paie`) ; aucun, si le code n'en nomme pas.
+    DuCode,
+    /// Celui que nommait le code declare de la fiche au calcul de la paie, la carte n'en choisissant pas (`fige`, et la
+    /// relecture d'une fiche ecrite).
+    DuCodeLu(crate::emplois::Metier),
+    /// Au calcul de la paie, ni la carte ni le code declare de la fiche ne nommaient de metier (`fige`, et la relecture
+    /// d'une fiche ecrite) : la relecture n'en cherche pas aujourd'hui.
+    Aucun,
+    /// Une fiche ecrite avant que son metier s'ecrive. La relecture d'une paie le repose de la carte
+    /// (`engagement::relire`).
+    NonEcrit,
+}
+
+/// Le metier ecrit d'une fiche figee : celui que la carte choisit, celui que nommait le code declare, ou aucun.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+enum MetierEcrit {
+    DeLaCarte(crate::emplois::MetierFige),
+    DuCodeDeclare(crate::emplois::MetierFige),
+    Aucun,
 }
 
 /// La forme ecrite de `SalarieDuContrat` : la cle du salarie, ses champs, et ce que le contrat y ajoute.
@@ -3821,17 +3860,60 @@ struct Figee {
     etablissement: Option<Nic>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sante_suspendue: Option<String>,
+    /// Le metier de la paie, tel que son calcul l'a lu (`aucun` : elle n'en avait pas) ; absent : la fiche est ecrite
+    /// avant qu'il s'ecrive (`MetierDuContrat::NonEcrit`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    metier: Option<MetierEcrit>,
 }
 
 impl From<Figee> for SalarieDuContrat {
     fn from(f: Figee) -> SalarieDuContrat {
-        SalarieDuContrat { fiche: FicheSalarie { id: f.cle, champs: f.champs }, idcc_de_l_employeur: f.idcc_de_l_employeur, etablissement: f.etablissement, sante_suspendue: f.sante_suspendue }
+        let metier = match f.metier {
+            Some(MetierEcrit::DeLaCarte(m)) => MetierDuContrat::DeLaCarte(m.into()),
+            Some(MetierEcrit::DuCodeDeclare(m)) => MetierDuContrat::DuCodeLu(m.into()),
+            Some(MetierEcrit::Aucun) => MetierDuContrat::Aucun,
+            None => MetierDuContrat::NonEcrit,
+        };
+        SalarieDuContrat {
+            fiche: FicheSalarie { id: f.cle, champs: f.champs },
+            idcc_de_l_employeur: f.idcc_de_l_employeur,
+            etablissement: f.etablissement,
+            sante_suspendue: f.sante_suspendue,
+            metier,
+        }
     }
 }
 
-impl From<SalarieDuContrat> for Figee {
-    fn from(s: SalarieDuContrat) -> Figee {
-        Figee { cle: s.fiche.id, champs: s.fiche.champs, idcc_de_l_employeur: s.idcc_de_l_employeur, etablissement: s.etablissement, sante_suspendue: s.sante_suspendue }
+impl Figee {
+    /// La forme ecrite de `s` : son metier, celui que la paie lit (`metier_de_la_paie`).
+    fn de(s: &SalarieDuContrat) -> R<Figee> {
+        let metier = match &s.metier {
+            MetierDuContrat::DeLaCarte(m) => Some(MetierEcrit::DeLaCarte(m.clone().into())),
+            MetierDuContrat::DuCodeLu(m) => Some(MetierEcrit::DuCodeDeclare(m.clone().into())),
+            MetierDuContrat::DuCode => Some(match s.metier_de_la_paie()? {
+                Some(m) => MetierEcrit::DuCodeDeclare(m.into()),
+                None => MetierEcrit::Aucun,
+            }),
+            MetierDuContrat::Aucun => Some(MetierEcrit::Aucun),
+            // Une fiche ecrite sans son metier se reecrit telle qu'elle a ete lue.
+            MetierDuContrat::NonEcrit => None,
+        };
+        Ok(Figee {
+            cle: s.fiche.id.clone(),
+            champs: s.fiche.champs.clone(),
+            idcc_de_l_employeur: s.idcc_de_l_employeur.clone(),
+            etablissement: s.etablissement.clone(),
+            sante_suspendue: s.sante_suspendue.clone(),
+            metier,
+        })
+    }
+}
+
+/// Une fiche du contrat s'ecrit par sa forme (`Figee`) ; le metier qu'elle lit du code declare se lit en l'ecrivant, et
+/// ce qui ne se lit pas fait echouer l'ecriture.
+impl Serialize for SalarieDuContrat {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Figee::de(self).map_err(serde::ser::Error::custom)?.serialize(s)
     }
 }
 
@@ -3849,9 +3931,85 @@ impl std::ops::DerefMut for SalarieDuContrat {
 }
 
 impl SalarieDuContrat {
-    /// La fiche, sans rien que le contrat ajoute.
-    pub fn de(fiche: FicheSalarie) -> SalarieDuContrat {
-        SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None }
+    /// La fiche du contrat d'une carte, sans rien d'autre que le contrat ajoute : `metier`, le metier que la carte
+    /// choisit, lu ; `None` : elle n'en choisit pas.
+    pub fn de_la_carte(fiche: FicheSalarie, metier: Option<crate::emplois::Metier>) -> SalarieDuContrat {
+        SalarieDuContrat { fiche, idcc_de_l_employeur: None, etablissement: None, sante_suspendue: None, metier: MetierDuContrat::de_la_carte(metier) }
+    }
+
+    /// La fiche d'un contrat sans le metier d'une carte, et sans rien que le contrat ajoute : celle d'un contrat qu'aucune
+    /// carte ne porte (une paie importee, la DPAE d'une embauche), ou celle dont on ne lit que l'identite du salarie et
+    /// l'etablissement (un imprevu et ses signalements, l'etablissement d'un engagement), qu'une carte porte ou non. Son
+    /// metier, si quelque chose le lisait, serait celui que nomme son code declare (`metier_de_la_paie`).
+    pub fn sans_carte(fiche: FicheSalarie) -> SalarieDuContrat {
+        SalarieDuContrat::de_la_carte(fiche, None)
+    }
+
+    /// La meme fiche, sur le metier que la carte choisit (`metier`, `None` : elle n'en choisit pas) : la relecture d'une
+    /// fiche ecrite qui ne le porte pas le repose (`engagement::relire`).
+    pub fn avec_le_metier_de_la_carte(self, metier: Option<crate::emplois::Metier>) -> SalarieDuContrat {
+        SalarieDuContrat { metier: MetierDuContrat::de_la_carte(metier), ..self }
+    }
+
+    /// Porte-t-elle son metier ? Toute fiche, sauf une fiche ecrite qui ne le dit pas (`MetierDuContrat::NonEcrit`).
+    pub fn porte_son_metier(&self) -> bool {
+        self.metier != MetierDuContrat::NonEcrit
+    }
+
+    /// Le metier que la carte choisit, lu ; `None` : elle n'en choisit pas, ou la fiche est faite sans elle (`sans_carte`).
+    pub fn metier_de_la_carte(&self) -> Option<&crate::emplois::Metier> {
+        match &self.metier {
+            MetierDuContrat::DeLaCarte(m) => Some(m),
+            _ => None,
+        }
+    }
+
+    /// LE METIER DE LA PAIE : celui que la carte choisit (`metier_de_la_carte`), sinon celui que nomme le code emploi
+    /// declare de la fiche (`emplois::metier_paye`), tel qu'il etait lu au calcul quand la fiche l'a fige.
+    pub fn metier_de_la_paie(&self) -> R<Option<crate::emplois::Metier>> {
+        match &self.metier {
+            MetierDuContrat::DeLaCarte(m) | MetierDuContrat::DuCodeLu(m) => Ok(Some(m.clone())),
+            MetierDuContrat::Aucun => Ok(None),
+            MetierDuContrat::DuCode | MetierDuContrat::NonEcrit => crate::emplois::metier_paye(None, self.code_emploi_ft.dite()),
+        }
+    }
+
+    /// LA FICHE FIGEE, telle qu'une paie l'ecrit : le metier que nomme son code declare, lu maintenant, pour que la
+    /// comparaison de deux fiches (`lit_comme`) le voie comme la fiche ecrite le dira.
+    pub fn fige(self) -> R<SalarieDuContrat> {
+        let metier = match self.metier {
+            MetierDuContrat::DuCode => match self.metier_de_la_paie()? {
+                Some(m) => MetierDuContrat::DuCodeLu(m),
+                None => MetierDuContrat::Aucun,
+            },
+            autre => autre,
+        };
+        Ok(SalarieDuContrat { metier, ..self })
+    }
+
+    /// DEUX FICHES DU CONTRAT ONT-ELLES FAIT LIRE LA MEME CHOSE A LEUR PAIE ? La fiche, ce que le contrat y ajoute, et, si
+    /// les deux le portent (`porte_son_metier`), le metier : d'ou il vient et ce que ses lecteurs en lisent
+    /// (`emplois::Metier::tel_que_lu` : une note du catalogue corrigee ne change rien). Une fiche ecrite sans son metier
+    /// se compare sans lui : ce qu'il change dans la paie se compare dans ses chiffres.
+    pub fn lit_comme(&self, autre: &SalarieDuContrat) -> bool {
+        let sans_metier = |s: &SalarieDuContrat| SalarieDuContrat { metier: MetierDuContrat::NonEcrit, ..s.clone() };
+        let lu = |m: &MetierDuContrat| match m {
+            MetierDuContrat::DeLaCarte(m) => (true, Some(m.tel_que_lu())),
+            MetierDuContrat::DuCodeLu(m) => (false, Some(m.tel_que_lu())),
+            MetierDuContrat::DuCode | MetierDuContrat::Aucun | MetierDuContrat::NonEcrit => (false, None),
+        };
+        let metiers = !self.porte_son_metier() || !autre.porte_son_metier() || lu(&self.metier) == lu(&autre.metier);
+        metiers && sans_metier(self) == sans_metier(autre)
+    }
+}
+
+impl MetierDuContrat {
+    /// Celui que la carte choisit (`Some`), ou celui que nomme le code declare de la fiche.
+    fn de_la_carte(metier: Option<crate::emplois::Metier>) -> MetierDuContrat {
+        match metier {
+            Some(m) => MetierDuContrat::DeLaCarte(m),
+            None => MetierDuContrat::DuCode,
+        }
     }
 }
 

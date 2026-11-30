@@ -126,11 +126,12 @@ pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
     l.soumis
 }
 
+
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
 /// 200,00 € et 6 h de masterclass à 40,00 € ». Le modele la dit « brut » : elle ne cite que les
 /// lignes qui font le brut ; les autres (les defraiements...) sont dans `remuneration_hors_brut`.
-fn remuneration_detaillee(remuneration: &[LigneBrut], e: &Engagement) -> R<String> {
-    let morceaux: Vec<String> = remuneration.iter().filter(|l| fait_le_brut(l)).map(ligne_citee).collect();
+fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement) -> R<String> {
+    let morceaux: Vec<String> = remuneration.iter().filter(|l| fait_le_brut(l)).map(|l| ligne_citee(l)).collect();
     let mut phrase = et(&morceaux);
     // Le contrat se poursuit apres le mois.
     if let PlaceDuMois::Premier | PlaceDuMois::Milieu = e.place_du_mois()? {
@@ -155,9 +156,9 @@ fn remuneration_detaillee(remuneration: &[LigneBrut], e: &Engagement) -> R<Strin
 /// indemnites hors assiette), convenues comme le reste : « 3 défraiements au forfait à 20,20 € ». `None` sans elles :
 /// l'alinea du modele qui les dit ne s'ecrit pas (`[si remuneration.hors_brut]`). Une ligne qui retranche (un acompte)
 /// n'est pas une clause du contrat.
-pub(crate) fn remuneration_hors_brut(remuneration: &[LigneBrut]) -> Option<String> {
+pub(crate) fn remuneration_hors_brut(remuneration: &[&LigneBrut]) -> Option<String> {
     let morceaux: Vec<String> =
-        remuneration.iter().filter(|l| !fait_le_brut(l) && l.montant > Montant::ZERO).map(ligne_citee).collect();
+        remuneration.iter().filter(|l| !fait_le_brut(l) && l.montant > Montant::ZERO).map(|l| ligne_citee(l)).collect();
     (!morceaux.is_empty()).then(|| et(&morceaux))
 }
 
@@ -172,13 +173,20 @@ fn periode_remuneration(e: &Engagement) -> R<Option<String>> {
     Ok(Some(format!("le mois {}{} {}", de, nom, mois.annee())))
 }
 
-/// CE QUE LES LIGNES DE L'ENGAGEMENT `e` COMPTENT CHAQUE JOUR, dans l'ordre des lignes (« 4 heures », « 1 cachet ») : la
-/// quantite de chacun de leurs jours (`engagement::LignePaie::quantites_des_jours`), dans l'unite de sa rubrique, lue
-/// au jour ou la carte l'ecrit (son premier jour, sinon le dernier jour du mois). Un jour qu'aucune ligne ne compte (vide,
-/// ou nul) n'y est pas.
+/// CE QUE LES LIGNES DE L'ENGAGEMENT `e` DISENT DE CHAQUE JOUR, dans l'ordre des lignes (« 4 heures », « 1 cachet de répétition ») :
+/// la quantite de chacun de leurs jours (`engagement::LignePaie::quantites_des_jours`), dans le mot de sa rubrique
+/// (`engagement::calcul::mot_de_la_quantite`), lue
+/// au jour ou la carte l'ecrit (son premier jour, sinon le dernier jour du mois), puis le detail que le jour inscrit au
+/// contrat (`engagement::ligne::DateDeLigne::detail` : « 1 cachet de répétition, 2 services de répétition de 3 heures »). Un jour
+/// qu'aucune ligne ne compte (vide, ou nul) et dont aucune ne dit de detail n'y est pas.
 fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<String>>> {
     let mut out: BTreeMap<Jour, Vec<String>> = BTreeMap::new();
     for l in &e.lignes {
+        // Les jours du contrat disent le travail convenu : une ligne qui ne change pas le contrat (une majoration, une
+        // mention, que la paie de la periode porte sans avenant) n'y ajoute pas de jour ; sa remuneration, oui.
+        if !l.change_le_contrat()? {
+            continue;
+        }
         let jour = match l.premier_jour() {
             Some(j) => j,
             None => e.mois.dernier_jour(),
@@ -189,19 +197,26 @@ fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<Str
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire {
             continue;
         }
-        let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
-        for (d, q) in l.dates().iter().zip(quantites) {
-            if let Some(q) = q.filter(|q| !q.est_nul()) {
-                out.entry(d.jour()).or_default().push(format!("{} {}", q.dit(), q.unite_dite()));
-            }
+        let quantites = l.quantites_des_jours(r.unite);
+        for (i, d) in l.dates().iter().enumerate() {
+            // Une ligne qui ne se compte pas jour par jour (`None`) ne dit la quantite d'aucun jour : seul son detail.
+            let q = quantites.as_ref().and_then(|q| q.get(i).copied().flatten());
+            let compte = q.filter(|q| !q.est_nul()).map(|q| format!("{} {}", q.dit(), engagement::calcul::mot_de_la_quantite(&r.libelle, r.unite, q)));
+            let dit = match (compte, d.detail()) {
+                (Some(c), Some(detail)) => format!("{}, {}", c, detail.trim()),
+                (Some(c), None) => c,
+                (None, Some(detail)) => detail.trim().to_string(),
+                (None, None) => continue,
+            };
+            out.entry(d.jour()).or_default().push(dit);
         }
     }
     Ok(out)
 }
 
-/// Les jours joues, chacun avec ce que les lignes y comptent (« 26/11/2026 (1 cachet et 4 heures) »,
-/// `quantites_par_jour`), et OU chacun se joue quand ils different (Leandre, 25/11/2026 : « Le contrat j'aimerais que ça
-/// apparaisse »).
+/// Les jours joues, chacun avec ce que les lignes en disent (« 26/11/2026 (1 cachet et 4 heures) », « 18/11/2026
+/// (1 cachet de répétition, 2 services de répétition de 3 heures) », `quantites_par_jour`), et OU chacun se joue quand ils different
+/// (Leandre, 25/11/2026 : « Le contrat j'aimerais que ça apparaisse »).
 fn dates_travail(racine: &Path, e: &Engagement) -> R<String> {
     let par_jour = quantites_par_jour(racine, e)?;
     let dite = |j: &Jour| match par_jour.get(j) {
@@ -240,9 +255,9 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// porte vraiment.
 fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
-    let remuneration = &paie.remuneration;
+    let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
-    let mut m = parties(ent, fiche, Some(sp), e, numero)?;
+    let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
     let mut poser = |k: Marqueur, v: String| {
         m.insert(k, v);
     };
@@ -255,11 +270,11 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     // Le jour du versement que la paie dit (`engagement::Engagement::versement_dit`, que sa forme ecrite porte).
     let paiement = e.versement_dit()?.ok_or_else(|| socle::echec::cle("Un engagement ne se relit pas : le revalider.", "date_paiement"))?;
     poser(Marqueur::ContratDatePaiement, paiement.jj_mm_aaaa());
-    poser(Marqueur::RemunerationDetail, remuneration_detaillee(remuneration, e)?);
+    poser(Marqueur::RemunerationDetail, remuneration_detaillee(&remuneration, e)?);
     if let Some(p) = periode_remuneration(e)? {
         poser(Marqueur::RemunerationPeriode, p);
     }
-    if let Some(h) = remuneration_hors_brut(remuneration) {
+    if let Some(h) = remuneration_hors_brut(&remuneration) {
         poser(Marqueur::RemunerationHorsBrut, h);
     }
     poser(Marqueur::RemunerationCachets, socle::grandeurs::ecrit::sans_zero::dit(e.cachets));
@@ -278,6 +293,16 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     if let Some(n) = sp.numero_objet.dite() {
         poser(Marqueur::SpectacleNumeroObjet, n.to_string());
     }
+    // LA PREMIERE REPRESENTATION PREVUE se lit, comme le titre, dans la fiche du spectacle au jour ou le contrat se
+    // fabrique ; elle ne s'imprime que pour un engagement a qui elle se dit (`engagement::premiere::se_dit_pour`, ce qui
+    // montre sa case sur la carte). Le contrat parti et le contrat a jour la lisent de la meme fiche
+    // (`valeurs_de_la_paie`, appele avec le meme contexte des deux cotes) : une date changee dans la fiche ne les fait
+    // pas differer, et ne demande donc aucun avenant. Sans elle, pas de valeur : l'alinea qui la dit ne s'ecrit pas.
+    if let Some(j) = sp.premiere_representation.dite() {
+        if engagement::premiere::se_dit_pour(racine, &sp.cle, &e.lignes, e.contrat().debut())? {
+            poser(Marqueur::SpectaclePremiere, j.jj_mm_aaaa());
+        }
+    }
     Ok(m)
 }
 
@@ -285,9 +310,9 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
 /// numero et le premier jour du contrat. `sp` : le spectacle (`None` pour un contrat qui n'en a pas). La convention se
 /// nomme comme le bareme du mois de la paie qui ecrit le document la nomme (`bareme::libelle_convention`) : le premier
 /// mois d'un contrat pour le contrat, le mois de l'avenant pour un avenant -- un contrat commence avant le logiciel n'a
-/// pas de bareme de son annee.
-pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: Option<&droit::fiche::Spectacle>, e: &Engagement, numero: Option<&NumeroContrat>) -> R<Valeurs> {
-    let (idcc, convention) = convention_du_contrat(ent, sp, fiche, &e.mois.premier_jour())?;
+/// pas de bareme de son annee. `metier` : le metier de la paie (`SalarieDuContrat::metier_de_la_paie`).
+pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, metier: Option<&droit::emplois::Metier>, sp: Option<&droit::fiche::Spectacle>, e: &Engagement, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+    let (idcc, convention) = convention_du_contrat(ent, sp, fiche, metier, &e.mois.premier_jour())?;
     let sig = ent.signataire.exigee("signataire")?;
     let mut m = Valeurs::new();
     let mut poser = |k: Marqueur, v: String| {
@@ -431,7 +456,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
             marqueurs(&ctx.racine, ent, &lue, &sp, paie, numero)?
         }
         None => {
-            let mut m = parties(ent, &lue, None, eng, numero)?;
+            let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;
             crate::contrat_ecrit::marqueurs_au_mois(paie, &nat, &mut m)?;
             m
         }

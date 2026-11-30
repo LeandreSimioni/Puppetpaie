@@ -51,6 +51,8 @@ Période d'essai : {{contrat.periode_essai}}.
 
 Dates de travail : {{contrat.dates_travail}}.
 
+[si spectacle.premiere] Première représentation publique prévue le {{spectacle.premiere}}.
+
 ARTICLE: Lieu de travail
 Les prestations sont exécutées {{contrat.lieu}}, ainsi qu'en tout lieu nécessaire à la préparation et à la représentation du spectacle.
 
@@ -142,8 +144,12 @@ Fait en double exemplaire à {{employeur.commune}}, le {{contrat.debut}}.
 #       << 3 defraiements au forfait a 20,20 EUR >>, vide sans eux. Un
 #       modele qui l'omet est refuse s'il y en a.
 #   spectacle.titre               spectacle.numero_objet (vide sans numero)
+#   spectacle.premiere
+#     ^ la premiere representation publique prevue, que dit la fiche du
+#       spectacle, quand le contrat n'a que des repetitions et que le
+#       spectacle n'a encore ete joue dans aucun engagement ; vide sinon.
 #
-#     ^ periode, hors_brut, numero_objet et clauses_particulieres (celles
+#     ^ periode, hors_brut, numero_objet, premiere et clauses_particulieres (celles
 #       que l'engagement dit) peuvent etre vides : chacun ne s'ecrit que
 #       dans un alinea qui commence par [si ce.marqueur]. Un paragraphe dont
 #       aucun alinea ne s'ecrit ne s'imprime pas.

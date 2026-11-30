@@ -1013,7 +1013,7 @@
    "ecran": true
   },
   {
-   "note": "LES AUTRES ETABLISSEMENTS que le siege (celui du `nic` ci-dessus) : chacun son SIRET, son adresse, sa date d'ouverture, son code risque et son taux AT/MP (`taux_atmp`, D. 242-6-1 du code de la securite sociale : le taux est determine par etablissement). Chacun a sa DSN (S21.G00.11) ; un engagement dit le sien (`engagement::Engagement::etablissement`). La liste se date a chaque ouverture, modification et fermeture (`moteur::routes::etablissements`).",
+   "note": "LES AUTRES ETABLISSEMENTS que le siege (celui du `nic` ci-dessus) : chacun son SIRET, son adresse, sa date d'ouverture, son code risque et son taux AT/MP (`taux_atmp`, D. 242-6-1 du code de la securite sociale, en vigueur depuis le 15/10/2026, `atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md` : « Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé par établissement. Toutefois, l'entreprise qui relève d'une tarification individuelle ou mixte en application de l'article D. 242-6-2 bénéficie d'un taux unique pour l'établissement ou l'ensemble de ses établissements appartenant à la même catégorie de risque. » ; le logiciel lit le taux notifie a chaque etablissement). Chacun a sa DSN (S21.G00.11) ; un engagement dit le sien (`engagement::Engagement::etablissement`). La liste se date a chaque ouverture, modification et fermeture (`moteur::routes::etablissements`).",
    "cle": "etablissements", "bloc": "La compagnie", "largeur": "pleine",
    "avance": "cas_particulier",
    "ligne": "établissement",
@@ -2442,6 +2442,23 @@
    "declare": true,
    "derive_de": null,
    "rubrique": "S21.G00.40.050",
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
+   "note": "LA PREMIERE REPRESENTATION PUBLIQUE PREVUE : une date du spectacle, la meme pour tous ses contrats. Le contrat d'un engagement qui n'a que des repetitions l'imprime (`spectacle.premiere`), quand elle est dite et que le spectacle n'a encore ete joue dans aucun engagement de la compagnie (`engagement::premiere`) ; la carte de cet engagement la montre, et l'enregistre ici. CCN 3090, annexe I, art. 1.12 (atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090, KALIARTI000028157526) : « Le début de la période de répétition doit être indiqué dans le contrat d'engagement, avec un battement de 5 jours, ainsi que la date de la première représentation publique, avec un battement de 20 jours. » Elle n'entre pas dans ce que le contrat compare : une date changee ensuite ne demande aucun avenant.",
+   "cle": "premiere_representation", "bloc": "", "largeur": "demie",
+   "libelle": "Première représentation prévue",
+   "forme": "date",
+   "aide": "Le contrat d'un artiste engagé pour les répétitions indique « la date de la première représentation publique, avec un battement de 20 jours » (convention 3090, annexe 1, art. 1.12).",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
    "si": null,
    "si_etablissements": false,
    "si_entreprise": null,

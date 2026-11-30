@@ -1,6 +1,6 @@
 //! LE VERIFICATEUR DES SOURCES : toute valeur qu'un fichier livre fonde sur un texte le cite (`droit::source`), et la citation
 //! s'y lit (atelier/AGENTS.md, « Les sources »). Pour chaque `source` des baremes (`logiciel/donnees/baremes/`), des
-//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
+//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques qui ne changent pas le contrat (`rubriques-base.json`, `hors_du_contrat`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
 //! casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments ; l'article d'un entrepot de la
 //! DILA, toutes ses versions deposees) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
 //! moins deux. Un conseil nomme le titre lisible de chacun de ses documents.
@@ -53,7 +53,7 @@ fn normaliser(t: &str, xml: bool) -> String {
         let c = match c {
             '\u{2019}' => '\'',
             '«' | '»' | '“' | '”' => '"',
-            '\u{a0}' | '\u{202f}' | '|' | '•' | '\t' | '\r' | '\n' => ' ',
+            '\u{a0}' | '\u{202f}' | '\u{2000}'..='\u{200a}' | '|' | '•' | '\t' | '\r' | '\n' => ' ',
             '\u{ad}' | '\u{200b}' | '*' | '\\' => continue,
             autre => autre,
         };
@@ -150,7 +150,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     let sources: Vec<(&String, &Source)> = tous.iter().flat_map(|(ou, f)| f.sources().into_iter().map(move |s| (ou, s))).collect();
     for (_, s) in &sources {
         if let (Some(code), Some(article)) = (s.fichier.code(), &s.article) {
-            voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.clone()));
+            voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.texte().to_string()));
         }
     }
     let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
@@ -172,7 +172,10 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         }
         let texte = match s.fichier.code() {
             Some(code) => {
-                let article = s.article.clone().unwrap_or_default();
+                let Some(article) = s.article.as_ref().map(|a| a.texte().to_string()) else {
+                    fautes.push(format!("{} : un passage de l'entrepot {} se nomme par la cle de son article", ou, code));
+                    continue;
+                };
                 let lus = entrepots.entry(chemin.clone()).or_insert_with(|| articles(&chemin, &voulus[&chemin]));
                 match lus.get(&(code.to_string(), article.clone())) {
                     Some((texte, xml)) if !texte.is_empty() => normaliser(texte, *xml),
@@ -199,6 +202,18 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     .clone()
             }
         };
+        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre, dans le dossier ou
+        // le releve de son code se depose.
+        if let Some(l) = &s.legifrance {
+            let article = l.article.texte();
+            let titre = format!("{} (`{}`", article, l.id.texte());
+            if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre)) {
+                fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, s.fichier.fichier(), article, l.id.texte()));
+            }
+            if !s.fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
+                fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));
+            }
+        }
         let fr = fragments(&s.citation);
         if fr.is_empty() {
             fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
@@ -215,7 +230,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["baremes/2025.json", "baremes/2026.json", "permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json"] {
+    for nom in ["baremes/2025.json", "baremes/2026.json", "permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");
@@ -255,7 +270,7 @@ fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitair
             !colle && !millier && !apres.is_some_and(|c| c.is_ascii_digit())
         })
     };
-    fondement.sources().into_iter().filter(|s| s.article.is_some()).any(|s| {
+    fondement.sources().into_iter().filter(|s| s.article_dit().is_some()).any(|s| {
         let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
         porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
     })
@@ -265,9 +280,10 @@ fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitair
 /// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`) est dans le passage qu'elle surligne, avec
 /// son article (`montant_cite` ; le passage lui-meme se retrouve dans son article :
 /// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
-/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
+/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement ou la part qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
 /// nuitee) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chacune de ses valeurs, dans chaque
-/// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme. Chaque rubrique est une rubrique
+/// bareme livre et a chacune de ses dates, est dans la citation de la source du bareme ; une autre rubrique sans minimums
+/// (`engagement::a_un_tarif_conventionnel`) porte la regle qui dit comment la convention la paie. Chaque rubrique est une rubrique
 /// livree, chaque metier un metier du catalogue. Un avenant qui change un montant sans son passage ne passe pas.
 #[test]
 fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
@@ -299,13 +315,26 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     let minima_releves = r["minima"].as_array().unwrap();
                     for x in minima_releves {
                         vus += 1;
-                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, ou le palier de la grille de
-                        // cachets qu'il reprend, qui finit ou il finit.
+                        // Un minimum que le texte nomme sans montant qui se lise : son passage, avec son article, le
+                        // montre (`droit::minima::MinimumDeLAnnexe::montant`), et sa note dit pourquoi le texte ne le
+                        // chiffre pas (une case vide, un nombre abime ; `MinimumDeLAnnexe::note`).
+                        if x["montant"].is_null() {
+                            if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article_dit().is_some())) {
+                                fautes.push(format!("{} : un minimum sans montant n'a pas de passage avec son article", ou));
+                            }
+                            if !x["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
+                                fautes.push(format!("{} : le minimum sans montant {:?} n'a pas de note qui dise pourquoi le texte ne le chiffre pas", ou, x["quoi"]));
+                            }
+                            continue;
+                        }
+                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, le palier de la grille de
+                        // cachets qu'il reprend, qui finit ou il finit, ou le montant de l'annexe qu'il reprend.
                         let valeur = match &x["montant"] {
                             Value::Object(o) if o.contains_key("cachets") => {
                                 let paliers = &c["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
                                 paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
                             }
+                            Value::Object(o) if o.contains_key("montants") => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
                             Value::Object(o) => &c["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                             ecrit => ecrit,
                         };
@@ -324,7 +353,15 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
                         if let Some(a) = x["montant"].get("abattement") {
                             let dit = format!("abattement de {} %", a);
-                            if !fondement.sources().into_iter().any(|s| s.article.is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                            if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                                fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
+                            }
+                        }
+                        // La part du cachet repris qu'il dit (« 75 % du cachet de base ») : dans un passage, avec son
+                        // article.
+                        if let Some(p) = x["montant"].get("part") {
+                            let dit = format!("{} % du", p);
+                            if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
                             }
                         }
@@ -358,8 +395,15 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             }
                         }
                     }
-                    if tarifs_vus == 0 {
-                        fautes.push(format!("{} : ni minimum, ni tarif de la convention dans un barème livré", ou));
+                    // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
+                    // (l'aide le dit ; son travail se compare a un plancher, `Rubrique::declaree_en`) : une
+                    // regle porte le passage qui dit comment la convention la paie.
+                    let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
+                    if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
+                        fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
+                    }
+                    if !engagement::a_un_tarif_conventionnel(&code) && r["regles"].as_array().is_none_or(|g| g.is_empty()) {
+                        fautes.push(format!("{} : ni minimum, ni tarif, ni règle dont le passage dise comment la convention la paie", ou));
                     }
                 }
             }

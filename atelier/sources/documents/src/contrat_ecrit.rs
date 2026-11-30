@@ -98,7 +98,8 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
     // des jours : le contrat dit celui de la derniere, ses termes a partir de l'avenant.
     let mut morceaux = Vec::new();
     let mut base = None;
-    for l in paie.remuneration.iter().filter(|l| fait_le_brut(l)) {
+    let remuneration: Vec<&engagement::calcul::LigneBrut> = paie.remuneration.iter().collect();
+    for l in remuneration.iter().copied().filter(|l| fait_le_brut(l)) {
         if l.conges_pris {
             continue;
         }
@@ -116,7 +117,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
         return Err(socle::refus!("Le contrat de {} ne dit aucune rémunération : la paie de son premier mois n'a pas de salaire de base. Rien n'est écrit.", nom));
     }
     m.insert(Marqueur::RemunerationDetail, et(&morceaux));
-    if let Some(h) = remuneration_hors_brut(&paie.remuneration) {
+    if let Some(h) = remuneration_hors_brut(&remuneration) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
     m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
@@ -319,7 +320,7 @@ pub struct ModeleDuContrat {
 pub const EN_FRANCAIS: &str = "Le contrat de travail écrit est rédigé en français (code du travail, L. 1221-3) : une traduction peut s'ajouter au texte français, jamais le remplacer.";
 
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
-const PEUVENT_ETRE_VIDES: [Marqueur; 5] = [Marqueur::SpectacleNumeroObjet, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
+const PEUVENT_ETRE_VIDES: [Marqueur; 6] = [Marqueur::SpectacleNumeroObjet, Marqueur::SpectaclePremiere, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
 
 /// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
 /// marqueur, le texte qui l'exige, et si elle n'est due que dite.
@@ -493,6 +494,7 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::RemunerationTauxCachet, "le taux du cachet, quand le contrat paie des cachets", CDDU),
     (Marqueur::SpectacleTitre, "le titre du spectacle", CDDU),
     (Marqueur::SpectacleNumeroObjet, "son numéro d'objet France Travail ; vide sans numéro", CDDU),
+    (Marqueur::SpectaclePremiere, "la date de sa première représentation prévue, quand le contrat n'a que des répétitions et que le spectacle n'a pas encore été joué ; vide sinon", CDDU),
     (Marqueur::OrganismesRetraite, "le nom et l'adresse de la caisse de retraite complémentaire", TOUS),
     (Marqueur::OrganismesPrevoyance, "le nom et l'adresse de l'organisme de prévoyance, ou « aucun »", TOUS),
     (Marqueur::MentionsFormation, "le droit à la formation (un renvoi au code du travail)", TOUS),

@@ -101,6 +101,16 @@
     },
     "note": "Limite d'exonération par repas du salarié en déplacement : contraint (restaurant), non contraint (hors restaurant) ; en grand déplacement, le montant du restaurant."
   },
+  "restauration_sur_le_lieu_de_travail": {
+    "par_repas": 7.50,
+    "source": {
+      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+      "emetteur": "boss",
+      "article": "BOSS, Frais professionnels, § 180",
+      "citation": "utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
+    },
+    "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail (revalorisation des 7,40 € de l'arrêté du 4 septembre 2025, art. 3, 2°)."
+  },
   "frais_hors_metropole": {
     "dom": {
       "logement": 120,

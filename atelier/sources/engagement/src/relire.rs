@@ -71,14 +71,22 @@ pub struct FichesDuCalcul {
 }
 
 impl FichesDuCalcul {
-    /// Celles que le calcul de `p` a lues.
-    pub fn de(p: &Paie) -> FichesDuCalcul {
+    /// Celles que le calcul de `p` a lues, figees telles qu'elles s'ecrivent (`SalarieDuContrat::fige` : le metier de
+    /// la paie, celui de la carte ou celui que nomme le code declare).
+    pub fn de(p: &Paie) -> R<FichesDuCalcul> {
         let sans = |s: &droit::fiche::SalarieDuContrat| {
             let mut s = s.clone();
             s.fiche.champs = droit::pas::sans_taux_recus(&s.fiche.champs);
-            s
+            s.fige()
         };
-        FichesDuCalcul { paie: sans(&p.salarie), periodes: p.periodes.iter().map(|q| sans(&q.salarie)).collect() }
+        Ok(FichesDuCalcul { paie: sans(&p.salarie)?, periodes: p.periodes.iter().map(|q| sans(&q.salarie)).collect::<R<_>>()? })
+    }
+
+    /// Disent-elles la meme chose que `autre` (`SalarieDuContrat::lit_comme`) ? Une fiche ecrite avant que le metier
+    /// s'ecrive se compare sans lui.
+    pub fn memes_que(&self, autre: &FichesDuCalcul) -> bool {
+        let memes = |a: &droit::fiche::SalarieDuContrat, b: &droit::fiche::SalarieDuContrat| a.lit_comme(b);
+        self.periodes.len() == autre.periodes.len() && memes(&self.paie, &autre.paie) && self.periodes.iter().zip(&autre.periodes).all(|(a, b)| memes(a, b))
     }
 }
 
@@ -90,7 +98,10 @@ pub fn paie_sur_ses_fiches(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis
 
 fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
     let sal = match fiche {
-        Some(f) => f.clone(),
+        // La fiche ecrite porte le metier de la paie tel que le calcul l'a lu ; ecrite avant qu'il s'ecrive (ou sans
+        // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`calcul::metier_de_la_carte`).
+        Some(f) if f.porte_son_metier() => f.clone(),
+        Some(f) => f.clone().avec_le_metier_de_la_carte(crate::calcul::metier_de_la_carte(ctx, &eng)?),
         None => fiche_de_l_engagement(ctx, &eng)?,
     };
     let spectacle = if eng.nat()?.mensuelle() {

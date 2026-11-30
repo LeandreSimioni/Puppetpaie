@@ -174,6 +174,7 @@ fn pile_sans_taux(annee: socle::mois::Annee) ->droit::forme_bareme::Pile {
         heures_par_cachet: socle::grandeurs::HeuresParUnite::ZERO,
         logement_grand_deplacement: None,
         repas_deplacement: None,
+        restauration_sur_le_lieu_de_travail: None,
         frais_hors_metropole: None,
         taxe_sur_les_salaires: None,
         solde_taxe_apprentissage: None,

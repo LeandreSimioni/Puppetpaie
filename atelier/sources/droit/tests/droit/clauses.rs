@@ -29,6 +29,9 @@ pub(crate) struct Eng {
     pub cadre: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub debut: Option<Jour>,
+    /// Le niveau que la carte dit (`saisie::Carte.niveau`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub niveau: Option<String>,
 }
 
 /// Un profil de la grille (`{categorie, grille}`).
@@ -113,7 +116,8 @@ pub(crate) fn dit(e: Option<&Eng>) -> R<DitParLEngagement> {
         Some(cat) => cat,
         None => panic!("la catégorie {:?} de l'oracle n'est pas un choix de la fiche : donnee invalide", c),
     });
-    Ok(DitParLEngagement { categorie_conventionnelle, statut: e.statut, metier, cadre: e.cadre, debut: e.debut })
+    let niveau = dite(&e.niveau).map(|n| droit::minima::CleDeGrille::lire(&n)).transpose()?;
+    Ok(DitParLEngagement { categorie_conventionnelle, statut: e.statut, metier, cadre: e.cadre, debut: e.debut, niveau })
 }
 
 /// Une categorie dans la convention des oracles, ou son vide (`""` : rien n'est dit).

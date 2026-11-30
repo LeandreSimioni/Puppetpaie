@@ -762,7 +762,8 @@ fn taux_exact(montant: Montant, heures: Heures) -> Option<MontantUnitaire> {
 /// un signalement d'arret porte l'etablissement de la derniere DSN mensuelle du contrat (cahier technique DSN 2026.1,
 /// § 2.5.1, p. 67). Le contrat se lit dans la saisie du mois ou il commence ; introuvable, la fiche telle quelle.
 pub fn fiche_du_salarie<I: Suspend>(ctx: &Contexte, imp: &I) -> R<SalarieDuContrat> {
-    let fiche = SalarieDuContrat::de(ctx.fiche_de(imp.salarie())?);
+    // Un imprevu ne lit du contrat que l'identite du salarie et l'etablissement : le metier de la carte n'y compte pas.
+    let fiche = SalarieDuContrat::sans_carte(ctx.fiche_de(imp.salarie())?);
     let debut = imp.contrat_debut();
     let Some(data) = crate::stock::vue_du_mois(&ctx.racine, debut.mois_civil())? else { return Ok(fiche) };
     for e in &data.engagements {
@@ -995,6 +996,10 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &I
 fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDansLeMois, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<CachetPaye>> {
     let mut out = Vec::new();
     for (j, l) in crate::ligne::RangDeLigne::de_chacun(e.lignes()) {
+        // Une ligne qui ne paie rien n'est pas un jour paye (`LignePaie::paie`).
+        if !l.paie() {
+            continue;
+        }
         let dedans: Vec<Jour> = l.jours().into_iter().filter(|x| absence.contient(x)).collect();
         if dedans.is_empty() {
             continue;

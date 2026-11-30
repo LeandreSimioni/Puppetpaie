@@ -55,6 +55,10 @@ fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
         // Le montant d'une unite.
         engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_en_euros(u),
         engagement::ligne::TauxDeLigne::PartDeLaBase(c) => format!("{} %", socle::texte::virgule(c.en_taux())),
+        // Des heures majorees : le taux horaire de la ligne qu'elles majorent, et leur pourcentage (C. trav. R. 3243-1,
+        // 5° : « en mentionnant le ou les taux appliqués aux heures correspondantes »,
+        // `atelier/reference/sources/code-du-travail/articles-20260921.md`).
+        engagement::ligne::TauxDeLigne::Majore(u, c) => format!("{} × {} %", chiffres_en_euros(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
     }
 }
 
@@ -262,9 +266,11 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// du code du travail, `atelier/reference/sources/code-du-travail/articles-20261028.md`). La categorie de la convention
 /// (`droit::clauses::profil` : la fiche, sinon le metier, jamais devinee) dite par le libelle de la convention, puis le
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
-/// lisent.
-fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &ChampsSalarie, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
-    let profil = droit::clauses::profil(idcc, sal, au_mois, &Default::default())?;
+/// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
+/// dit (`Engagement::niveau`) ; sa fiche porte deja le reste de ce qu'il dit (`emplois::emploi_de`).
+fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement, au_mois: Option<&droit::natures::AuMois>) -> R<Option<String>> {
+    let dit = droit::clauses::DitParLEngagement { statut: e.emploi.ecrit.statut, niveau: e.niveau.clone(), metier: sal.metier_de_la_carte().cloned(), ..Default::default() };
+    let profil = droit::clauses::profil(idcc, sal, au_mois, &dit)?;
     // La categorie dite par la convention ; celle que la convention ne nomme pas s'imprime telle que la fiche la dit.
     let categorie = match profil.categorie {
         Some(c) => Some(match droit::clauses::categorie_imprimee(idcc, &c)? {
@@ -305,11 +311,11 @@ fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> 
     }
 }
 
-pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
+pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
     let Some(idcc_compagnie) = &ent.idcc else {
         return Err(socle::echec::cle("La fiche entreprise ne dit pas sa convention collective : la choisir dans Configuration › Entreprise.", "idcc"));
     };
-    let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal)?;
+    let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal, metier)?;
     let libelle = if idcc == droit::fiche::IDCC_1734 {
         "Artistes-interprètes engagés pour des émissions de télévision".to_string()
     } else {
@@ -925,13 +931,37 @@ pub struct Jeu<'a> {
     /// Les garanties de prevoyance de la paie (`engagement::calcul::garanties_de_prevoyance`) : leurs lignes sont
     /// facultatives.
     pub prevoyance: Vec<IdDeCotisation>,
+    /// Ce que les mentions de l'engagement font dire au bulletin, en nombre du mois (`mentions`) : le libelle de sa
+    /// rubrique et sa quantite, quand le texte qui fonde la rubrique veut que le bulletin la dise (sa `source`).
+    pub mentions: Vec<String>,
+}
+
+/// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique lu
+/// au jour ou le calcul a lu celui des autres lignes (`ctx.lue_au`, `engagement::calcul::ligne_brut`) : une par rubrique,
+/// ses quantites du mois ajoutees.
+pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
+    // Une mention d'une paie calculee dit toujours sa quantite (`engagement::lignes_dites`).
+    let mut par_rubrique: Vec<(droit::catalogue::CodeDeRubrique, engagement::ligne::QuantiteDeLigne)> = Vec::new();
+    for m in &p.engagement.mentions {
+        let q = m.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
+        match par_rubrique.iter_mut().find(|(c, _)| *c == m.rubrique) {
+            Some((_, total)) => *total = total.plus(q).ok_or_else(|| socle::refus!("la mention « {} » dit deux unités : le signaler au développeur.", m.rubrique))?,
+            None => par_rubrique.push((m.rubrique.clone(), q)),
+        }
+    }
+    let mut out = Vec::new();
+    for (code, q) in par_rubrique {
+        let r = droit::catalogue::rubrique(&ctx.racine, &code, &ctx.lue_au)?;
+        out.push(engagement::ligne::Mention::dite(&r.libelle, q));
+    }
+    Ok(out)
 }
 
 /// Les blocs d'UN bulletin.
 fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let p = j.paie;
     let (sal, e, sp) = (&p.salarie, &p.engagement, &p.spectacle);
-    let conv = convention_du_contrat(ent, sp.as_ref(), sal, &e.fin_mois())?;
+    let conv = convention_du_contrat(ent, sp.as_ref(), sal, sal.metier_de_la_paie()?.as_ref(), &e.fin_mois())?;
     let n = COLONNES;
     let nat = e.nat()?;
     let permanent = nat.mensuelle();
@@ -1059,7 +1089,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         k("Emploi :"),
         mt(format!(" {}\n", emploi_imprime(e, sal)?)),
     ];
-    if let Some(c) = classification(Some(&conv.0), sal, e.nat()?.au_mois().as_ref())? {
+    if let Some(c) = classification(Some(&conv.0), sal, e, e.nat()?.au_mois().as_ref())? {
         salarie.push(k("Classification :"));
         salarie.push(mt(format!(" {}\n", c)));
     }
@@ -1137,6 +1167,9 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         )),
     ];
     periode.extend(travail);
+    for m in &j.mentions {
+        periode.push(mt(format!(" {} {}", tiret, m)));
+    }
     blocs.push(para(periode, mesure!("7"), Some(GRIS), mesure!("5"), mesure!("5")));
 
     // Le tableau : le modele de l'arrete du 25/02/2016, art. 1, I (redaction du 25/06/2024, seul modele depuis le
@@ -1392,6 +1425,7 @@ pub fn jeux_et_description(
             remboursements: remboursements(ctx, p)?,
             en_nature: en_nature(ctx, p)?,
             prevoyance: engagement::calcul::garanties_de_prevoyance(ctx, p)?,
+            mentions: mentions(ctx, p)?,
         });
     }
     if jeux.is_empty() {

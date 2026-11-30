@@ -92,6 +92,47 @@ impl EcritSansZero for PaiementDeLigne {
 /// le bulletin l'imprime, et ce qu'elle paie quand il l'imprime (`None` : un forfait imprime a son seul montant).
 pub type LigneRattachee = LigneBrut<Option<PaiementDeLigne>>;
 
+/// LE LIBELLE `libelle` D'UNE RUBRIQUE D'UNITE `unite`, ACCORDE A LA QUANTITE `q`, quand son premier mot nomme ce qui
+/// se compte (un cachet, une heure, une journee, un service, une semaine) : le pluriel porte sur ce premier mot
+/// (« Cachets de répétition » ; au singulier jusqu'a deux exclus, « 1,5 journée »). `None` : son premier mot ne nomme
+/// pas l'unite (« Masterclass / action culturelle »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
+/// pourcentage) ; la quantite se dit alors dans son unite (`QuantiteDeLigne::unite_dite`).
+pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Option<String> {
+    let (tete, reste) = match libelle.split_once(' ') {
+        Some((t, r)) => (t, Some(r)),
+        None => (libelle, None),
+    };
+    let compte = match unite {
+        Unite::Heure => ["heure"].as_slice(),
+        Unite::Jour => ["jour", "journée"].as_slice(),
+        Unite::Cachet => ["cachet"].as_slice(),
+        Unite::Service => ["service"].as_slice(),
+        Unite::Semaine => ["semaine"].as_slice(),
+        Unite::Mois | Unite::Forfait | Unite::Pourcentage => [].as_slice(),
+    };
+    if !compte.contains(&tete.to_lowercase().as_str()) {
+        return None;
+    }
+    let tete = if q.au_pluriel() && !tete.ends_with('s') { format!("{}s", tete) } else { tete.to_string() };
+    Some(match reste {
+        Some(r) => format!("{} {}", tete, r),
+        None => tete,
+    })
+}
+
+/// LE MOT QUI SUIT LA QUANTITE `q` D'UNE RUBRIQUE (`libelle`, `unite`) dans une phrase : son libelle accorde
+/// (`libelle_accorde`), l'initiale en minuscule (« 1 cachet de répétition », « 2 cachets ») ; son unite quand le libelle
+/// ne la nomme pas (« 6 heures »). Le detail d'un jour au contrat et sur la carte le disent ainsi.
+pub fn mot_de_la_quantite(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> String {
+    match libelle_accorde(libelle, unite, q) {
+        Some(m) => {
+            let mut c = m.chars();
+            c.next().into_iter().flat_map(char::to_lowercase).chain(c).collect()
+        }
+        None => q.unite_dite(),
+    }
+}
+
 impl LigneBrut {
     /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h de
     /// masterclass / action culturelle », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
@@ -118,42 +159,28 @@ impl LigneBrut {
         // Une base (une ligne en pourcentage) n'est pas un nombre de choses, ni un montant seul : son seul libelle.
         let Some(q) = self.paiement.quantite().map(QuantiteDeLigne::au_centieme) else { return self.libelle.clone() };
         let nb = q.dit();
-        let (tete, reste) = match self.libelle.split_once(' ') {
-            Some((t, r)) => (t, Some(r)),
-            None => (self.libelle.as_str(), None),
-        };
-        let compte = match self.unite {
-            Unite::Heure => ["heure"].as_slice(),
-            Unite::Jour => ["jour", "journée"].as_slice(),
-            Unite::Cachet => ["cachet"].as_slice(),
-            Unite::Service => ["service"].as_slice(),
-            Unite::Semaine => ["semaine"].as_slice(),
-            Unite::Mois | Unite::Forfait | Unite::Pourcentage => [].as_slice(),
-        };
+        // DES HEURES MAJOREES : leur libelle, puis leur nombre (« …, 1 h ») ; leur taux suit
+        // (`ligne::TauxDeLigne::Majore` : C. trav. R. 3243-1, 5°, les heures majorees et le taux applique).
+        if let PaiementDeLigne::HeuresMajorees(..) = self.paiement {
+            return format!("{}, {} h", self.libelle, nb);
+        }
         // Des heures qui se nomment au pluriel (« Heures supplémentaires ») : leur nombre, et ce qui les distingue
         // (leur majoration), entre parentheses.
-        if self.unite == Unite::Heure && tete.to_lowercase() == "heures" {
+        if self.unite == Unite::Heure && self.libelle.split(' ').next().is_some_and(|t| t.to_lowercase() == "heures") {
             return match &self.precision {
                 Some(p) => format!("{} ({} h, {})", self.libelle, nb, p),
                 None => format!("{} ({} h)", self.libelle, nb),
             };
         }
-        // Au singulier jusqu'a deux exclus (« 1,5 journée »).
-        let pluriel = q.au_pluriel();
-        if !compte.contains(&tete.to_lowercase().as_str()) {
+        let Some(accorde) = libelle_accorde(&self.libelle, self.unite, q) else {
             if self.unite == Unite::Heure {
                 let mut l = self.libelle.chars();
                 let minuscule: String = l.next().into_iter().flat_map(|c| c.to_lowercase()).chain(l).collect();
                 return format!("{} h {}", nb, socle::texte::de(&minuscule));
             }
             return format!("{} ({} {})", self.libelle, nb, q.unite_dite());
-        }
-        // Le pluriel porte sur le premier mot : il nomme ce qui se compte.
-        let tete = if pluriel && !tete.ends_with('s') { format!("{}s", tete) } else { tete.to_string() };
-        let dite = match reste {
-            Some(r) => format!("{} {} {}", nb, tete, r),
-            None => format!("{} {}", nb, tete),
         };
+        let dite = format!("{} {}", nb, accorde);
         // LES HEURES DE TRAVAIL AUXQUELLES LE SALAIRE SE RAPPORTE (C. trav. R. 3243-1, 5°,
         // `atelier/reference/sources/code-du-travail/articles-20261028.md`, l. 442) : celles qu'une ligne comptee en
         // services, en journees ou en semaines a saisies, toutes ensemble (« 2 services de répétition (8 h) ») : jamais
@@ -564,7 +591,7 @@ pub struct Contenu {
     /// Le plafond d'un salarie a temps partiel (`plafond_temps_partiel`), tel que le calcul l'a applique : ce que la DSN
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
-    /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations et ses journees de repetition, que comptent les paliers
+    /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations, que comptent les paliers
     /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
     /// avant.
     pub compte_du_mois: Option<droit::minima::CompteDuMois>,
@@ -625,9 +652,10 @@ impl Paie {
         crate::minima::saisies_de(self)
     }
 
-    /// Le minimum conventionnel de la ligne `i` de la remuneration (`minima::minimum_de_la_ligne`).
+    /// Le minimum conventionnel de la ligne `i` de la remuneration (`minima::minimum_de_la_ligne`) ; `Ok(Err)` : ce qui
+    /// lui manque et que seule la compagnie dit.
     #[cfg(feature = "ecran")]
-    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, i: usize) -> R<Option<droit::minima::Minimum>> {
+    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
         crate::minima::minimum_de_la_ligne(ctx, self, i)
     }
 
@@ -1098,7 +1126,7 @@ pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Na
 /// certificat d'un mois importe (`routes::dossier_salarie`) le lisent ici.
 pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche::Spectacle>, sal: &SalarieDuContrat) -> R<Option<socle::grandeurs::MontantUnitaire>> {
     let idcc_du_contrat = match ctx.entreprise.idcc.dite() {
-        Some(i) => Some(crate::minima::idcc_du_contrat(i, spectacle, sal)?),
+        Some(i) => Some(crate::minima::idcc_du_contrat(i, spectacle, sal, sal.metier_de_la_paie()?.as_ref())?),
         None => None,
     };
     droit::clauses::plafond_conges_spectacles(idcc_du_contrat.as_ref(), ctx.entreprise.plafond_conges_spectacles, sal.code_emploi_ft.dite().filter(|c| !c.est_permanent()))
@@ -1135,6 +1163,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
     let emploi = &eng.emploi;
+    let metier = metier_de_la_carte(ctx, eng)?;
     let fiche = if let Some(au_mois) = nat.au_mois() {
         // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
         // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere. La dispense de
@@ -1142,9 +1171,9 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| refus("aucune periode de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
         let fiche = dispense_de_la_periode(emploi_de(&du_mois, emploi)?, &au_mois, &derniere)?;
-        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, fiche))?
+        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
     } else {
-        convention_de_l_employeur(ctx, emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?)
+        convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?, metier))
     };
     let mut fiche = etablissement_du_contrat(fiche, eng);
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
@@ -1156,12 +1185,19 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
     Ok(fiche)
 }
 
+/// LE METIER QUE LA CARTE DE L'ENGAGEMENT `eng` CHOISIT, lu (`Engagement::metier`, `CodeEmploi::metier` : un metier
+/// cree se lit dans les fichiers de la compagnie) : celui que la fiche de sa paie porte
+/// (`droit::fiche::SalarieDuContrat::metier_de_la_paie`). `None` : la carte n'en choisit pas.
+pub(crate) fn metier_de_la_carte(ctx: &Contexte, eng: &Engagement) -> R<Option<droit::emplois::Metier>> {
+    eng.metier.as_ref().map(|c| c.metier(&ctx.racine)).transpose()
+}
+
 /// LA CONVENTION DE L'EMPLOYEUR sur la fiche que la paie lit (`droit::caisse_conges::IDCC_DE_L_EMPLOYEUR`) : l'IDCC de
 /// l'entreprise, telle que `ctx` la lit. Le domaine d'activite de l'annexe 8 se lit a cette convention
 /// (`droit::caisse_conges::intermittent`).
-pub(crate) fn convention_de_l_employeur(ctx: &Contexte, fiche: FicheSalarie) -> SalarieDuContrat {
-    let idcc = ctx.entreprise.idcc.dite().filter(|i| !i.is_empty()).cloned();
-    SalarieDuContrat { idcc_de_l_employeur: idcc, ..SalarieDuContrat::de(fiche) }
+pub(crate) fn convention_de_l_employeur(ctx: &Contexte, mut fiche: SalarieDuContrat) -> SalarieDuContrat {
+    fiche.idcc_de_l_employeur = ctx.entreprise.idcc.dite().filter(|i| !i.is_empty()).cloned();
+    fiche
 }
 
 /// L'ETABLISSEMENT DE RATTACHEMENT du salarie pour ce contrat (S21.G00.11.001, « l'etablissement de rattachement
@@ -1454,13 +1490,16 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     }
     .ok_or_else(|| socle::fichiers::absent("debut"))?;
     let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-    let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &e.metier) {
+    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; la
+    // fiche porte le code qu'il declare, sauf celui que la carte ecrit a la main, comme l'engagement le resout.
+    let metier = e.metier.as_ref().map(|m| m.metier(&ctx.racine)).transpose()?;
+    let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &metier) {
         (Some(c), _) => Some(c),
-        (None, Some(m)) => Some(m.metier(&ctx.racine)?.code_emploi_ft()),
+        (None, Some(m)) => Some(m.code_emploi_ft()),
         (None, None) => None,
     };
     let emploi = EmploiEngagement { ecrit: EmploiEcrit { code_emploi_ft, ..Default::default() }, emploi_affichage: None };
-    let fiche = convention_de_l_employeur(ctx, emploi_de(&ctx.salarie_au(cle, fin)?, &emploi)?);
+    let fiche = convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, fin)?, &emploi)?, metier));
     droit::caisse_conges::affilie(&nat, &fiche, &contrat)
 }
 
@@ -2548,7 +2587,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     }
     Ok(Some(Avis {
         info: false,
-        convention: None,
+        liens: Vec::new(),
         texte: format!(
             "{} : le net à payer est négatif ({}). Du brut ({}) se retirent {}.",
             crate::qui_de(&p.salarie)?,

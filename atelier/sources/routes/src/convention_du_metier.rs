@@ -1,16 +1,20 @@
 //! L'AIDE D'UNE LIGNE DE PAIE (`convention-du-metier`) : ce que la convention de la compagnie fixe au metier de la carte,
-//! rubrique par rubrique et annexe par annexe, telle que la bulle « i » au bout de la ligne le montre. Pour chaque annexe,
-//! deux lignes : l'annexe et le minimum le plus bas qu'elle fixe pour les representations du salarie dans le mois
+//! rubrique par rubrique, telle que la bulle « i » au bout de la ligne le montre, chaque regle une fois, au niveau ou le
+//! texte la pose : d'abord ce que la convention fixe a chaque personnel dont est le metier, ou a l'ensemble de son
+//! personnel (`convention`, chacun sous son libelle) ; puis, annexe par annexe, deux lignes : l'annexe et le minimum le
+//! plus bas qu'elle fixe pour les representations du salarie dans le mois
 //! (`droit::minima::RubriqueDeLAnnexe::minimum_pour`, le meme que l'avertissement de minimum), puis ce a quoi il
-//! correspond ; « voir plus » deplie tout ce que l'annexe fixe, chaque ligne avec l'adresse de la convention ouverte a
-//! son article, le passage surligne (`convention::adresse`). L'annexe de la compagnie vient seule, les autres se deplient.
-//! Une lecture : elle repond toujours, et un metier dont rien n'est releve, ou un code qu'aucune liste n'a (une frappe en
-//! cours), ne rend aucune rubrique.
+//! correspond ; « voir plus » deplie ce que l'annexe fixe au metier (`detail`), puis ce qu'elle fixe a chaque personnel
+//! dont il est (`personnel`, chacun sous son libelle), chaque ligne avec chaque passage que sa source cite : un passage de
+//! la convention, l'adresse de la convention ouverte a son article, le passage surligne (`droit::source::lus`) ; un
+//! passage d'un autre texte, recopie avec son nom, et l'article ouvert sur Legifrance quand sa source le situe (`passages`). L'annexe de la compagnie vient seule, les autres se deplient. Une lecture : elle repond
+//! toujours, et un metier dont rien n'est releve, ou un code qu'aucune liste n'a (une frappe en cours), ne rend aucune
+//! rubrique.
 
 use serde::Serialize;
 use socle::echec::R;
 use socle::forme::TexteDit;
-use socle::grandeurs::Cachets;
+use socle::grandeurs::{Cachets, MontantUnitaire};
 use socle::mois::Mois;
 use socle::texte::{euros, virgule};
 
@@ -22,7 +26,7 @@ use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::emplois::CodeEmploi;
 use droit::fiche::{AnnexeConvention, CaseEntreprise, Idcc, NomDeFiche};
 use droit::minima::{CompteDuMois, MetierDansLAnnexe, RubriqueDeLAnnexe};
-use droit::source::Fondement;
+use droit::source::{Fondement, TexteALire};
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier};
 use socle::date::Jour;
 use socle::echec::Classe;
@@ -33,7 +37,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier, rubrique par rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010"}"#,
-    rend: "phrase : la convention, et les représentations du salarié dans le mois et ses journées de répétition du spectacle de la carte ; manque : ce qui empêche de les compter (le mois ne se lit pas), et l'aide dit alors le plus bas des minimums ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), ses annexes (tete : l'annexe et « à partir de », dit : ce que paie ce minimum, voir_plus, detail : chaque minimum et chaque règle, avec lire, l'adresse de la convention au passage), et autres : les autres annexes, à déplier",
+    rend: "phrase : la convention ; manque : ce qui empêche de lire la convention de la carte ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), tete : la convention et les représentations du salarié dans le mois, quand un minimum d'une annexe montrée d'emblée en dépend, et manque : ce qui empêche de les compter (le mois ne se lit pas), l'aide dit alors le plus bas des minimums ; convention : ce que la convention fixe à tout un personnel dont est le métier, une fois, chacun son libellé (à qui) et ses lignes, chaque règle avec lire : un lien par passage que la règle cite, le premier étant la règle elle-même (libelle ; adresse : la convention ouverte au passage ; pour le passage d'un autre texte, que son libellé recopie avec son nom, l'article sur Légifrance, ou rien) ; ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : ce que l'annexe fixe au métier, chaque minimum, son montant de même, et chaque règle, avec lire ; personnel : ce qu'elle fixe à tout un personnel dont est le métier, chacun son libellé et ses lignes ; une rubrique que l'annexe règle sans minimum ni tarif n'a ni dit ni voir_plus, detail et personnel se lisent d'emblée), et autres : les autres annexes, à déplier (libelle ; tete et manque, comme pour celles qui viennent d'emblée, quand un minimum de l'une d'elles dépend des représentations du mois ; annexes)",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
@@ -47,25 +51,27 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 
 charge! {
     /// La charge : le mois de la carte, le code de son metier, tel que la carte l'ecrit, son salarie, dont les
-    /// representations et les journees de repetition du mois font le palier, et son spectacle (une emission de
-    /// television change la convention du contrat : `engagement::minima::convention_du_contrat`).
+    /// representations du mois font le palier, et son spectacle (une emission de television change la convention du
+    /// contrat : `engagement::minima::convention_du_contrat`).
     #[derive(Debug)]
     struct ChargeDuMetier {
         mois: Mois = legendes::MOIS,
         metier: TexteDit = dit("Métier", "le code du métier (MAR010…)"),
-        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations et ses journées de répétition du mois font le palier"),
-        spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; ses journées de répétition du mois font le palier d'un cachet de répétition, et une émission de télévision change la convention du contrat"),
+        niveau: Option<droit::minima::CleDeGrille> = dit("Niveau dans la grille", "le niveau du métier que la carte dit (sa case « Niveau dans la grille »), quand le catalogue ne le sait pas"),
+        salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations du mois font le palier"),
+        spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; une émission de télévision change la convention du contrat"),
         modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
     }
 }
 
-/// Ce que la route rend : sa phrase (la convention et ce que le salarie compte dans le mois, ou qu'elle ne fixe rien),
-/// ce qui empeche de le compter, le nom du « i », et l'aide de chaque rubrique que la convention prevoit pour le metier.
+/// Ce que la route rend : sa phrase (la convention, ou qu'elle ne fixe rien),
+/// ce qui empeche de lire la convention de la carte, le nom du « i », et l'aide de chaque rubrique que la convention
+/// prevoit pour le metier.
 #[derive(Debug, Serialize)]
 struct ConventionDuMetier {
     phrase: Phrase,
-    /// Ce qui empeche de compter les representations du salarie : le refus du mois (`crate::mois::mois_designe`), tel
-    /// quel ; l'aide dit alors le plus bas des minimums. `None` : rien n'empeche.
+    /// Ce qui empeche de lire la convention de la carte (une fiche, le metier d'un contrat de television), tel quel ;
+    /// `None` : rien n'empeche.
     #[serde(skip_serializing_if = "Option::is_none")]
     manque: Option<String>,
     /// Le nom lisible du « i » qui ouvre la bulle ; `None` : rien ne se dit, il n'y a pas de « i ».
@@ -73,49 +79,100 @@ struct ConventionDuMetier {
     rubriques: Vec<AideDeLaRubrique>,
 }
 
-/// L'AIDE D'UNE RUBRIQUE : les annexes qui se montrent d'emblee (celle de la compagnie, ou toutes celles qui nomment le
-/// metier quand elle ne dit pas la sienne), et les autres, a deplier.
+/// L'AIDE D'UNE RUBRIQUE, chaque regle une fois, au niveau ou le texte la pose : sa tete (`tete`, la convention et les
+/// representations du salarie dans le mois, quand un minimum d'une annexe qui se montre d'emblee en depend :
+/// `droit::minima::RubriqueDeLAnnexe::compte_les_representations` ; et `manque`, ce qui empeche de les compter) ; ce que
+/// la convention fixe a tout un personnel dont est le metier (`convention`, chacun sous son libelle) ; les annexes qui
+/// se montrent d'emblee (celle de la compagnie, ou toutes celles qui nomment le metier quand elle ne dit pas la sienne),
+/// et les autres, a deplier.
 #[derive(Debug, Serialize)]
 struct AideDeLaRubrique {
     rubrique: CodeDeRubrique,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tete: Option<String>,
+    /// Ce qui empeche de compter les representations du salarie : le refus du mois (`crate::mois::mois_designe`), tel
+    /// quel ; l'aide dit alors le plus bas des minimums. Seulement avec `tete`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    manque: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    convention: Vec<ReglesDuPersonnel>,
     annexes: Vec<AideDeLAnnexe>,
     #[serde(skip_serializing_if = "Option::is_none")]
     autres: Option<AutresAnnexes>,
 }
 
-/// Les annexes qui ne viennent pas d'emblee, et ce qui les deplie.
+/// Les annexes qui ne viennent pas d'emblee, et ce qui les deplie (`libelle`) ; en tete, comme pour celles qui viennent
+/// d'emblee (`AideDeLaRubrique::tete`, `manque`), les representations du salarie dans le mois quand un minimum de
+/// l'une d'elles en depend, et ce qui empeche de les compter.
 #[derive(Debug, Serialize)]
 struct AutresAnnexes {
     libelle: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tete: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    manque: Option<String>,
     annexes: Vec<AideDeLAnnexe>,
 }
 
-/// L'AIDE D'UNE ANNEXE, en deux lignes : `tete` (l'annexe et le minimum le plus bas pour les representations du mois),
-/// `dit` (ce a quoi il correspond) ; puis `voir_plus`, qui deplie `detail` : tout ce que l'annexe fixe pour ce metier et
-/// cette rubrique. Une annexe de la compagnie qui ne prevoit rien pour lui n'a que ses deux lignes.
+/// L'AIDE D'UNE ANNEXE, en deux lignes : `tete` (l'annexe, et « à partir de » devant `minimum`, le plus bas pour les
+/// representations du mois), `dit` (ce a quoi il correspond ; quand le SMIC passe par-dessus ce plus bas, la phrase qui
+/// le dit, et `smic_du`, le jour de ce SMIC) ; puis `voir_plus`, qui deplie `detail` : ce que l'annexe fixe a ce
+/// metier pour cette rubrique, puis `personnel` : ce qu'elle fixe a tout un personnel dont il est. Une annexe de la
+/// compagnie qui ne prevoit rien pour lui n'a que ses deux lignes. Une rubrique que l'annexe regle sans minimum ni tarif
+/// n'a ni `dit` ni `voir_plus` : sous sa `tete`, `detail` et `personnel` se lisent d'emblee, chaque regle une fois.
 #[derive(Debug, Serialize)]
 struct AideDeLAnnexe {
     tete: String,
-    dit: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    minimum: Option<MontantDeLAide>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    smic_du: Option<Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
     voir_plus: Option<&'static str>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     detail: Vec<LigneDuDetail>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    personnel: Vec<ReglesDuPersonnel>,
 }
 
-/// UNE LIGNE DE « VOIR PLUS » : un minimum (ce qu'il paie, son montant) ou une regle, et le lien qui ouvre la convention
-/// a son article, le passage surligne.
+/// CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL DONT EST LE METIER, dans l'aide, une fois, au niveau ou le texte le pose (la
+/// convention, `AideDeLaRubrique::convention` ; une annexe, `AideDeLAnnexe::personnel`) : a qui (`libelle`, « Pour
+/// tous ses artistes : », « Pour tout le personnel de la convention : »), et chaque regle, avec ses passages
+/// (`droit::minima::RubriqueDUnPersonnel`).
+#[derive(Debug, Serialize)]
+struct ReglesDuPersonnel {
+    libelle: String,
+    lignes: Vec<LigneDuDetail>,
+}
+
+/// UNE LIGNE DE « VOIR PLUS » : un minimum (ce qu'il paie, `dit`, puis son montant, `minimum`) ou une regle (`dit`), et
+/// chaque passage que sa source cite, dans son ordre (`lire`, `passages`) : le premier est la regle elle-meme.
 #[derive(Debug, Serialize)]
 struct LigneDuDetail {
     dit: String,
-    lire: LireDansLaConvention,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    minimum: Option<MontantDeLAide>,
+    lire: Vec<TexteALire>,
 }
 
-/// Le lien vers la convention : son libelle, et l'adresse de la page de la convention (`convention::adresse`).
+/// UN MONTANT QUE L'AIDE DIT : le minimum que la convention fixe (`convention`), tel que son texte le dit, meme sous le
+/// SMIC ; et le SMIC horaire du jour de l'aide quand il passe par-dessus (`smic`, `engagement::minima::smic_par_dessus`) :
+/// le minimum de la convention est alors barre, le SMIC s'applique. `apres` : ce qui suit le SMIC, la ou la ligne le
+/// nomme (« (SMIC) »).
 #[derive(Debug, Serialize)]
-struct LireDansLaConvention {
-    libelle: &'static str,
-    adresse: String,
+struct MontantDeLAide {
+    convention: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    smic: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apres: Option<&'static str>,
+}
+
+/// La phrase de l'aide d'une annexe dont un minimum est sous le SMIC du jour `jour`.
+fn sous_le_smic_dit(jour: &Jour) -> String {
+    format!("Minimum de la convention sous le SMIC du {} : le SMIC s'applique.", jour.dit())
 }
 
 impl Dite for ConventionDuMetier {
@@ -132,26 +189,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// « 3 représentations », « 1 représentation », « aucune représentation » ; de meme pour les journees de repetition
-/// (`un`, `plusieurs` : le nom, `aucune` : le compte nul).
-fn compte_dit(n: Cachets, un: &str, plusieurs: &str, aucune: &str) -> String {
+/// « 3 représentations », « 1 représentation », « aucune représentation ».
+fn representations_dites(n: Cachets) -> String {
     if n.est_nul() {
-        aucune.to_string()
+        "aucune représentation".to_string()
     } else if n == Cachets::UN {
-        format!("1 {}", un)
+        "1 représentation".to_string()
     } else {
-        format!("{} {}", virgule(n), plusieurs)
-    }
-}
-
-/// Ce que le salarie compte dans le mois, que les paliers de la rubrique `rubrique` comptent
-/// (`droit::minima::CompteDuMois::pour`).
-fn ce_que_compte(compte: &CompteDuMois, rubrique: &CodeDeRubrique) -> String {
-    let n = compte.pour(rubrique);
-    if *rubrique == droit::catalogue::CACHET_REPETITION {
-        compte_dit(n, "journée de répétition du spectacle", "journées de répétition du spectacle", "aucune journée de répétition du spectacle")
-    } else {
-        compte_dit(n, "représentation", "représentations", "aucune représentation")
+        format!("{} représentations", virgule(n))
     }
 }
 
@@ -162,56 +207,132 @@ fn titre_de(annexe: AnnexeConvention) -> R<String> {
     champ.and_then(|c| c.libelles).and_then(|l| l.de(annexe.as_str()).map(str::to_string)).ok_or_else(|| socle::fichiers::absent(&format!("annexe_convention.libelles.{}", annexe)))
 }
 
-/// Le lien qui ouvre la convention `idcc` a l'article du passage qui fonde une valeur (`source`).
-fn lire(idcc: &Idcc, source: &Fondement) -> R<LireDansLaConvention> {
-    let s = source.sources().into_iter().next().ok_or_else(|| socle::fichiers::absent("source"))?;
-    let article = s.article.as_deref().map(droit::dila::IdDila::lire).transpose()?;
-    let passage = TexteDit::lire(&s.citation)?;
-    Ok(LireDansLaConvention { libelle: "lire dans la convention", adresse: crate::convention::adresse(idcc, article.as_ref(), Some(&passage)) })
+/// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre, lu dans la convention `idcc`
+/// (`droit::source::lus`, la seule redaction d'un passage cite).
+fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
+    let lus = droit::source::lus(source.sources().into_iter().map(|s| (s, Some(idcc))));
+    if lus.is_empty() {
+        return Err(socle::fichiers::absent("source"));
+    }
+    Ok(lus)
 }
+
+/// CE QUE DIT L'AIDE D'UNE RUBRIQUE A LAQUELLE LA CONVENTION NE FIXE PAS DE MINIMUM POUR LE METIER : cela, et rien
+/// d'autre. Sous un plancher, l'avertissement de la ligne sonne quand meme (`engagement::minima::sous_le_smic`, le
+/// plancher des cachets de la convention : `engagement::minima::avertissements`).
+const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
+
+/// CE QUE DIT L'AIDE D'UN MINIMUM QUE LE TEXTE NOMME SANS MONTANT QUI SE LISE (`droit::minima::MinimumDeLAnnexe::montant`).
+const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
 
 /// L'aide de la rubrique `r` dans l'annexe `a`, pour ce que le salarie compte dans le mois (`compte` ; sans compte, le
 /// plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
-/// `engagement::minima::minimum_de_la_rubrique`).
-fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour) -> R<AideDeLAnnexe> {
+/// `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que l'aide met par-dessus les minimums de la
+/// convention, `droit::contexte::Contexte::smic_livre`).
+fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour, smic: Option<MontantUnitaire>) -> R<AideDeLAnnexe> {
     let (idcc, convention) = (&f.idcc, f.convention()?);
     let titre = titre_de(a.annexe)?;
+    // Un minimum de la convention, et le SMIC par-dessus quand il est plus haut ; `apres`, ce qui suit le SMIC.
+    let montant_dit = |montant: MontantUnitaire, apres: Option<&'static str>| -> R<MontantDeLAide> {
+        let par_dessus = match smic {
+            Some(s) => engagement::minima::smic_par_dessus(ctx, &r.rubrique, montant, s)?,
+            None => None,
+        };
+        Ok(MontantDeLAide { convention: euros(montant), smic: par_dessus.map(euros), apres: par_dessus.and(apres) })
+    };
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
     let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, Some(jour))? {
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
-    let (tete, dit) = match (&minimum, illisible, compte) {
-        (Some((montant, quoi)), _, _) => (format!("{} · à partir de {}", titre, euros(*montant)), format!("{}, {}", r.nom, quoi)),
-        (None, Some(phrase), _) => (titre, format!("{} : {}", r.nom, phrase)),
-        (None, None, _) if r.minima.is_empty() => (titre, format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom)),
-        (None, None, Some(compte)) => (
-            format!("{} · le SMIC", titre),
-            format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, ce_que_compte(compte, &r.rubrique)),
-        ),
-        // Sans compte, tous les paliers valent : une rubrique qui a des minimums en a un.
-        (None, None, None) => (format!("{} · le SMIC", titre), format!("{} : l'annexe ne fixe pas de minimum", r.nom)),
+    let le_plus_bas = minimum.as_ref().map(|(montant, _)| montant_dit(*montant, None)).transpose()?;
+    // Une rubrique que le texte regle sans minimum ni tarif (une mention, une majoration d'heures) : l'aide n'a que ses
+    // regles, chacune une fois, a son niveau et a son passage, sans rien a deplier.
+    let que_des_regles = r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) && r.toutes_les_regles().next().is_some();
+    let (tete, dit) = match (&minimum, illisible) {
+        (Some((_, quoi)), _) => (format!("{} · à partir de", titre), Some(format!("{}, {}", r.nom, quoi))),
+        (None, Some(phrase)) => (titre, Some(format!("{} : {}", r.nom, phrase))),
+        (None, None) if que_des_regles => (titre, None),
+        // Une rubrique sans minimum dont la convention ne fixe pas le tarif.
+        (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => (titre, Some(SANS_MINIMUM.to_string())),
+        (None, None) if r.minima.is_empty() => (titre, Some(format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom))),
+        // Des minimums, dont aucun ne vaut pour les representations du salarie dans le mois : sans compte, chacun
+        // peut valoir, et le plus bas est la. Ou l'un de ceux qui peuvent valoir n'a pas de montant dans le texte : le
+        // plus bas ne se sait pas, l'aide n'en annonce aucun (`RubriqueDeLAnnexe::minimum_pour`).
+        (None, None) => match r.sans_montant_qui_peut_valoir(compte) {
+            Some(m) => (titre, Some(format!("{} : {} : {}", r.nom, m.dit(), SANS_MONTANT))),
+            None => {
+                let n = compte.map(|x| x.representations);
+                let dit = match n {
+                    Some(n) => format!("{} : l'annexe ne fixe pas de minimum pour {} dans le mois", r.nom, representations_dites(n)),
+                    None => format!("{} : l'annexe ne fixe pas de minimum", r.nom),
+                };
+                (titre, Some(dit))
+            }
+        },
     };
     let mut detail = Vec::new();
     for m in &r.minima {
-        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.quoi, euros(convention.montant_du(m)?)), lire: lire(idcc, &m.source)? });
+        let ligne = match convention.montant_du(m)? {
+            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
+            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), SANS_MONTANT), minimum: None, lire: passages(idcc, &m.source)? },
+        };
+        detail.push(ligne);
     }
-    // Le tarif d'une rubrique sans minimums : au passage de sa premiere regle, celui qui le fixe.
-    if let (true, Some((montant, quoi)), Some(g)) = (r.minima.is_empty(), &minimum, r.regles.first()) {
-        detail.push(LigneDuDetail { dit: format!("{}, {} : {}", r.nom, quoi, euros(*montant)), lire: lire(idcc, &g.source)? });
+    // Le tarif d'une rubrique sans minimums : au premier passage de sa premiere regle, celui qui le fixe.
+    let premiere = r.toutes_les_regles().next().and_then(|g| g.source.sources().into_iter().next().cloned());
+    if let (true, Some((montant, quoi)), Some(s)) = (r.minima.is_empty(), &minimum, premiere) {
+        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, &Fondement::Texte(vec![s]))? });
     }
-    for g in &r.regles {
-        detail.push(LigneDuDetail { dit: g.dit.clone(), lire: lire(idcc, &g.source)? });
-    }
-    Ok(AideDeLAnnexe { tete, dit, voir_plus: Some("voir plus"), detail })
+    detail.extend(lignes_des_regles(idcc, &r.regles)?);
+    let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
+    // Le minimum « à partir de » lui-meme sous le SMIC : la deuxieme ligne le dit, avec le jour de ce SMIC. Un minimum du
+    // detail seul sous le SMIC se lit barre dans « voir plus », et la deuxieme ligne reste ce a quoi le plus bas
+    // correspond.
+    let sous_le_smic = le_plus_bas.as_ref().is_some_and(|m| m.smic.is_some());
+    let (dit, smic_du) = if sous_le_smic { (Some(sous_le_smic_dit(jour)), Some(*jour)) } else { (dit, None) };
+    let voir_plus = (!que_des_regles).then_some("voir plus");
+    Ok(AideDeLAnnexe { tete, minimum: le_plus_bas, dit, smic_du, voir_plus, detail, personnel })
+}
+
+/// Ce qu'un texte fixe a tout un personnel, dans l'aide : son libelle (`libelle`, a qui, « Pour tous ses artistes : »),
+/// et chaque regle de `regles`, avec ses passages (`passages`, la convention `idcc`).
+fn regles_pour(idcc: &Idcc, libelle: String, regles: &[droit::minima::RegleDeLAnnexe]) -> R<ReglesDuPersonnel> {
+    Ok(ReglesDuPersonnel { libelle, lignes: lignes_des_regles(idcc, regles)? })
+}
+
+/// Les lignes de « voir plus » des regles `regles` : chacune ce qu'elle dit, et chaque passage qu'elle cite (`passages`,
+/// la convention `idcc`).
+fn lignes_des_regles<'a>(idcc: &Idcc, regles: impl IntoIterator<Item = &'a droit::minima::RegleDeLAnnexe>) -> R<Vec<LigneDuDetail>> {
+    regles.into_iter().map(|g| Ok(LigneDuDetail { dit: g.dit.clone(), minimum: None, lire: passages(idcc, &g.source)? })).collect()
+}
+
+/// CE QUE FIXE LA CONVENTION DU CONTRAT D'UNE CARTE pour le metier `code` (de niveau `niveau`, au mois `mois`) : celle
+/// que lient son salarie `salarie` et son spectacle `spectacle` (`ce_que_fixe_la_convention`) ; sans salarie, celle de
+/// la compagnie. La seule lecture de l'aide de la convention (route `convention-du-metier`) et du pourcentage qu'une
+/// ligne neuve prend (`crate::mois::avec_les_pourcentages`).
+pub(crate) fn de_la_carte(
+    ctx: &Contexte,
+    code: &CodeEmploi,
+    niveau: Option<&droit::minima::CleDeGrille>,
+    mois: Mois,
+    salarie: Option<&droit::contexte::IdSalarie>,
+    spectacle: Option<&droit::contexte::IdSpectacle>,
+) -> R<Option<CeQueFixeAuMetier>> {
+    let salarie = salarie.map(|s| ctx.fiche_de(s)).transpose()?;
+    let spectacle = spectacle.map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
+    let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
+    ce_que_fixe_la_convention(ctx, code, niveau, mois, contrat)
 }
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
 /// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Entreprise et la convention que l'avertissement lit : celle
-/// du salarie et du spectacle de la carte), pour les representations et les journees de repetition du salarie dans ce
-/// mois, toutes ses cartes comprises, ses modifications en cours avec elles, comme l'apercu les compte
-/// (`crate::mois::mois_designe`, `engagement::minima::compte_du_salarie`). Le mois qui ne se lit pas ne ferme pas l'aide :
-/// elle dit ce qui manque (`manque`) et le plus bas des minimums, comme pour une carte sans salarie. Le tarif d'une
+/// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, toutes ses cartes
+/// comprises, ses modifications en cours avec elles, comme l'apercu les compte
+/// (`crate::mois::mois_designe`, `engagement::minima::compte_du_salarie`), dits dans l'aide de chaque rubrique dont un
+/// minimum en depend, en tete des annexes qui viennent d'emblee ou de celles a deplier, la ou il y en a un, et la
+/// seulement. Le mois qui ne se lit pas ne ferme
+/// pas l'aide : elle y dit ce qui manque (`manque`) et le plus bas des minimums, comme pour une carte sans salarie. Le tarif d'une
 /// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
 fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), manque: None, etiquette: None, rubriques: Vec::new() };
@@ -222,63 +343,93 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         None => Ok(e.phrase),
         Some(_) => Err(e),
     };
-    let lu = (|| {
-        let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-        let spectacle = c.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-        let contrat = salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs));
-        ce_que_fixe_la_convention(ctx, &code, c.mois, contrat)
-    })();
-    let f = match lu {
+    let f = match de_la_carte(ctx, &code, c.niveau.as_ref(), c.mois, c.salarie.as_ref(), c.spectacle.as_ref()) {
         Ok(Some(f)) => f,
         Ok(None) => return Ok(rien()),
         Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
     };
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
-            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s, c.spectacle.as_ref())), None),
+            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)?), None),
             Err(e) => (None, Some(dit_ce_qui_manque(e)?)),
         },
         // Une carte sans salarie : personne dont compter les representations.
         None => (None, None),
     };
     let jour = engagement::jour_du_tarif(&[], c.mois);
+    // Le SMIC du calcul (`Contexte::smic_livre`) ; une annee dont le logiciel n'a pas le bareme ne ferme pas l'aide :
+    // elle ne compare alors rien.
+    let smic = ctx.smic_livre(&jour)?.ok().flatten();
+    // La tete de l'aide d'une rubrique dont les minimums dependent des representations du salarie dans le mois.
+    let compte_dit = match (&compte, &manque) {
+        (Some(x), _) => format!("Convention {} : {} dans le mois.", f.idcc, representations_dites(x.representations)),
+        (None, Some(_)) => format!("Convention {} : le mois ne se compte pas, le plus bas des minimums.", f.idcc),
+        (None, None) => format!("Convention {} : sans salarié sur la carte, le plus bas des minimums.", f.idcc),
+    };
     let mut rubriques = Vec::new();
     for code in f.releve.rubriques_de(None) {
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
-        for a in &f.releve.annexes {
-            let Some(r) = a.rubrique(&code) else { continue };
-            let aide = aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour)?;
-            if f.annexe.is_none_or(|x| x == a.annexe) {
-                annexes.push(aide);
-            } else {
-                autres.push(aide);
-            }
-        }
-        // L'annexe de la compagnie ne prevoit pas cette rubrique pour ce metier : sans minimum de la convention, le SMIC.
-        if let (Some(x), true) = (f.annexe, annexes.is_empty()) {
-            annexes.push(AideDeLAnnexe {
-                tete: format!("{} · le SMIC", titre_de(x)?),
-                dit: "l'annexe de la compagnie ne la prévoit pas pour ce métier".to_string(),
+        // Ce que les clauses generales fixent a tout un personnel dont est le metier : une fois, au-dessus des annexes.
+        let convention = f.releve.generales_de(&code).map(|g| regles_pour(&f.idcc, g.libelle_dans_la_convention(), &g.regles)).collect::<R<Vec<_>>>()?;
+        // Une rubrique qu'une annexe regle sans minimum ni tarif (une majoration) : une annexe qui nomme le metier sans
+        // la prevoir ne la prevoit pas, et l'aide le dit, annexe par annexe ; aucun texte releve ne la fixe a ce metier
+        // la (`droit::minima::Convention::releve_du_metier` y porte aussi ce que l'annexe fixe a chaque personnel dont il est).
+        // Quand la convention la regle elle-meme pour ce metier (`convention`), aucune annexe ne s'en tait : l'aide ne le
+        // dit pas.
+        let regle_ailleurs = if convention.is_empty() { f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique)) } else { None };
+        let ne_prevoit_pas = |annexe: AnnexeConvention, nom: &str| -> R<AideDeLAnnexe> {
+            Ok(AideDeLAnnexe {
+                tete: titre_de(annexe)?,
+                minimum: None,
+                dit: Some(format!("L'annexe ne prévoit pas de « {} » pour ce métier.", nom)),
+                smic_du: None,
                 voir_plus: None,
                 detail: Vec::new(),
-            });
+                personnel: Vec::new(),
+            })
+        };
+        // Un minimum d'une annexe de chaque groupe (d'emblee, a deplier) depend-il des representations du mois ?
+        let (mut comptent_d_emblee, mut comptent_a_deplier) = (false, false);
+        for a in &f.releve.annexes {
+            let aide = match (a.rubrique(&code), regle_ailleurs) {
+                (Some(r), _) => aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour, smic)?,
+                (None, Some(r)) => ne_prevoit_pas(a.annexe, &r.nom)?,
+                (None, None) => continue,
+            };
+            let compte_les_representations = a.rubrique(&code).is_some_and(RubriqueDeLAnnexe::compte_les_representations);
+            if f.annexe.is_none_or(|x| x == a.annexe) {
+                annexes.push(aide);
+                comptent_d_emblee |= compte_les_representations;
+            } else {
+                autres.push(aide);
+                comptent_a_deplier |= compte_les_representations;
+            }
         }
-        let autres = (!autres.is_empty()).then(|| AutresAnnexes {
-            libelle: if autres.len() == 1 { "1 autre annexe nomme ce métier".to_string() } else { format!("{} autres annexes nomment ce métier", autres.len()) },
-            annexes: autres,
+        // Les representations du mois, et ce qui empeche de les compter, en tete d'un groupe d'annexes dont un minimum en
+        // depend, et la seulement : le meme pour les annexes d'emblee et pour celles a deplier.
+        let compte_du_groupe = |comptent: bool| if comptent { (Some(compte_dit.clone()), manque.clone()) } else { (None, None) };
+        // L'annexe de la compagnie ne nomme pas ce metier : la convention ne lui fixe pas de minimum, ni la rubrique
+        // qu'une autre annexe regle sans minimum. Une rubrique que seules les clauses generales reglent n'a rien a dire
+        // par annexe : elles l'ont dit.
+        if let (Some(x), true) = (f.annexe, annexes.is_empty()) {
+            match (regle_ailleurs, convention.is_empty()) {
+                (Some(r), _) => annexes.push(ne_prevoit_pas(x, &r.nom)?),
+                (None, false) => {}
+                (None, true) => annexes.push(AideDeLAnnexe { tete: titre_de(x)?, minimum: None, dit: Some(SANS_MINIMUM.to_string()), smic_du: None, voir_plus: None, detail: Vec::new(), personnel: Vec::new() }),
+            }
+        }
+        let autres = (!autres.is_empty()).then(|| {
+            let (tete, manque) = compte_du_groupe(comptent_a_deplier);
+            AutresAnnexes {
+                libelle: if autres.len() == 1 { "1 autre annexe nomme ce métier".to_string() } else { format!("{} autres annexes nomment ce métier", autres.len()) },
+                tete,
+                manque,
+                annexes: autres,
+            }
         });
-        rubriques.push(AideDeLaRubrique { rubrique: code, annexes, autres });
+        let (tete, manque_du_compte) = compte_du_groupe(comptent_d_emblee);
+        rubriques.push(AideDeLaRubrique { rubrique: code, tete, manque: manque_du_compte, convention, annexes, autres });
     }
-    let phrase = match (&compte, &manque) {
-        (Some(x), _) => socle::phrase!(
-            "Convention {} : {}, {} dans le mois.",
-            f.idcc,
-            ce_que_compte(x, &droit::catalogue::CACHET),
-            ce_que_compte(x, &droit::catalogue::CACHET_REPETITION)
-        ),
-        (None, Some(_)) => socle::phrase!("Convention {} : le mois ne se compte pas, le plus bas des minimums.", f.idcc),
-        (None, None) => socle::phrase!("Convention {} : sans salarié sur la carte, le plus bas des minimums.", f.idcc),
-    };
-    Ok(ConventionDuMetier { phrase, manque, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
+    Ok(ConventionDuMetier { phrase: socle::phrase!("Ce que la convention {} fixe au métier, rubrique par rubrique.", f.idcc), manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
 }

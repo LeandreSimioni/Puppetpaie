@@ -515,10 +515,9 @@ function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
 /* L'aide d'une case, telle que le moteur la dit (`aides` de la route `etat`), échappée pour un attribut. */
 const aideDe = (k) => echapper(ETAT.aides[k]);
 
-/* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lien` à part, son libellé et son adresse) : la phrase,
- * puis le lien, qui s'ouvre à côté. La page n'écrit ni le libellé ni l'adresse. */
-const avisAvecLien = (a) => `${echapper(a.texte)}${a.lien
-  ? ` <a class="lien" href="${echapper(a.lien.adresse)}" target="_blank" rel="noopener">${echapper(a.lien.libelle)}</a>` : ""}`;
+/* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
+ * (`textesALire`, `js/montrer.js`). */
+const avisAvecLien = (a) => `${echapper(a.texte)}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
 
 /* ------------------------------------------------------------ navigation */
 document.querySelectorAll(".onglets button").forEach((b) => {

@@ -38,6 +38,7 @@ pub mod paie_ecrite;
 pub mod paies;
 pub mod permanents;
 pub mod portabilite;
+pub mod premiere;
 pub mod proposees;
 pub mod stock;
 pub mod versions;
@@ -72,7 +73,11 @@ pub struct Engagement {
     /// La clé de la fiche du spectacle, telle que la carte l'écrit ; `None` : un contrat payé au mois n'en a pas.
     pub spectacle: Option<IdSpectacle>,
     pub dates_travail: Vec<Jour>,
+    /// Ses lignes payees : aucune mention n'y est (`mentions`).
     pub lignes: Vec<LignePaie>,
+    /// SES MENTIONS (`ligne::Mention`) : ce que le bulletin dit en nombre, a part des lignes payees,
+    /// que ni le brut, ni une cotisation, ni une declaration ne lisent : elles ne sont pas dans `lignes`.
+    pub mentions: Vec<ligne::Mention>,
     /// Les dates du contrat : son debut, et sa fin quand elle est dite (seul un contrat permanent ouvert n'en a pas).
     /// Elles se lisent par `contrat()`.
     contrat: PeriodeOuverte,
@@ -137,6 +142,9 @@ pub struct Engagement {
     /// l'engagement est relu d'une paie ecrite ou importe. Les minima le lisent : un metier que la compagnie a cree n'a
     /// pas de minimum releve (`minima`, Leandre, 21/11/2026 : « vide, c'est pas le metier original »).
     pub metier: Option<emplois::CodeEmploi>,
+    /// Le niveau de son metier que la carte du mois dit (`saisie::Carte.niveau`) ; `None` comme `metier`. Le minimum de
+    /// l'aide et de l'avertissement le lit (`minima`, `emplois::Metier::niveau_de_l_aide`).
+    pub niveau: Option<droit::minima::CleDeGrille>,
     /// Ce que la saisie dit du contrat ECRIT et que rien d'autre ne porte (`ContratEcrit`) : la periode
     /// d'essai (L1242-12, 6° ; R1221-34, 7°), la personne remplacee (L1242-12, 1°), la repartition des horaires d'un
     /// temps partiel (L3123-6, 1°), les clauses particulieres de ce contrat. Vide : rien n'est dit.
@@ -276,7 +284,28 @@ impl Engagement {
         for l in lignes_brutes {
             l.verifier_pourcentage()?;
         }
-        let lignes: Vec<LignePaie> = lignes_brutes.clone();
+        // Les rubriques se lisent a la fin du mois paye (le mois dit, sinon celui de la premiere date jouee).
+        let jour_lu = match (v.mois, jours_joues.first()) {
+            (Some(m), _) => m.dernier_jour(),
+            (None, Some(j)) => j.mois_civil().dernier_jour(),
+            (None, None) => droit::contexte::jour_reel(),
+        };
+        // Les mentions se rangent a part des lignes payees : rien de ce qui lit `lignes` ne les voit. Une majoration
+        // d'heures devient la ligne payee qu'elle est, au taux horaire de la ligne d'heures qu'elle majore : ce qui lui
+        // manque se refuse en la nommant, comme une case vide.
+        let heures = if lignes_brutes.iter().any(|l| matches!(l, LignePaie::MajorationDHeures(_))) { ligne::lignes_d_heures(racine, lignes_brutes, &jour_lu)? } else { Vec::new() };
+        let (mut mentions, mut lignes) = (Vec::new(), Vec::new());
+        for (i, l) in lignes_brutes.iter().cloned().enumerate() {
+            match l {
+                LignePaie::Mention(m) => mentions.push(m),
+                LignePaie::MajorationDHeures(m) => {
+                    let libelle = rubrique(racine, &m.rubrique, &jour_lu)?.libelle;
+                    let payee = m.payee(&heures).map_err(|phrase| a_finir(format!("{} : sa ligne {} (« {} ») : {}", qui, i + 1, libelle, phrase)))?;
+                    lignes.push(payee);
+                }
+                autre => lignes.push(autre),
+            }
+        }
 
         // Un refus nomme le salarie : c'est lui que la personne voit sur la carte.
         let qui = qui.to_string();
@@ -341,12 +370,6 @@ impl Engagement {
         // Ce que la declaration compte : cachets et heures, derives des lignes (`cachets_et_heures`).
         let mut comptes = Vec::new();
         let mut premier_cachet: Option<&LignePaie> = None;
-        // Les rubriques se lisent a la fin du mois paye (le mois dit, sinon celui de la premiere date jouee).
-        let jour_lu = match (mois_saisi, jours_joues.first()) {
-            (Some(m), _) => m.dernier_jour(),
-            (None, Some(j)) => j.mois_civil().dernier_jour(),
-            (None, None) => droit::contexte::jour_reel(),
-        };
         for l in &lignes {
             let r = rubrique(racine, l.rubrique(), &jour_lu)?;
             let quantite = l.quantite(r.unite);
@@ -502,6 +525,7 @@ impl Engagement {
             spectacle: v.spectacle.clone(),
             dates_travail: jours_joues,
             lignes,
+            mentions,
             contrat: PeriodeOuverte::du(debut, fin)?,
             numero: v.numero.clone(),
             mois,
@@ -535,6 +559,7 @@ impl Engagement {
             periode: None,
             sans_remuneration: None,
             metier: None,
+            niveau: None,
             ecrit: ContratEcrit {
                 periode_essai_jours: v.periode_essai_jours.filter(|j| !j.nulle()),
                 personne_remplacee: v.personne_remplacee.clone().filter(|t| !t.is_empty()),
@@ -784,6 +809,7 @@ impl Engagement {
             spectacle: self.spectacle.clone(),
             dates_travail: self.dates_travail.clone(),
             lignes: self.lignes.iter().map(LignePaie::canon).collect(),
+            mentions: self.mentions.iter().map(ligne::Mention::canon).collect(),
             contrat: self.contrat(),
             numero: self.numero.clone(),
             mois: self.mois,
@@ -837,6 +863,7 @@ impl Engagement {
             spectacle: f.spectacle.clone(),
             dates_travail: f.dates_travail.clone(),
             lignes: f.lignes.clone(),
+            mentions: f.mentions.clone(),
             contrat: f.contrat,
             numero: f.numero.clone(),
             mois: f.mois,
@@ -869,6 +896,7 @@ impl Engagement {
             periode: None,
             sans_remuneration: None,
             metier: None,
+            niveau: None,
             // `canon` ne l'ecrit que dit : absent, rien n'etait dit.
             ecrit: match &f.contrat_ecrit {
                 Some(c) => c.clone(),
@@ -880,51 +908,64 @@ impl Engagement {
 
 // ------------------------------------------------------- depuis un fichier
 
-/// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander. Il s'ecrit `{texte, info}` dans la paie
-/// ecrite et son compteur de conges, et `convention` quand il renvoie a vérifier sur le texte d'une convention : son
-/// adresse, a part de la phrase, qui s'affiche (`routes::affiche::defaut`).
+/// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander, ou vient de la convention (un minimum
+/// conventionnel, `minima::avertissements`), en gris sur la carte ; sans lui, ce qui vient de la loi (le SMIC). Il s'ecrit `{texte, info}` dans la paie
+/// ecrite et son compteur de conges, et `liens` quand il renvoie a des textes : chacun a part de la phrase, son libelle
+/// et son adresse resolus quand l'avis se fabrique (`droit::source::TexteALire`), qui s'affichent tels quels
+/// (`routes::mois::AvisVu`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(from = "AvisEcrit")]
+#[serde(try_from = "AvisEcrit")]
 pub struct Avis {
     pub texte: String,
     pub info: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub convention: Option<socle::garde_reseau::Url>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub liens: Vec<droit::source::TexteALire>,
 }
 
 impl Avis {
     /// Un avis sans texte a voir a part.
     pub fn de(texte: String, info: bool) -> Avis {
-        Avis { texte, info, convention: None }
+        Avis { texte, info, liens: Vec::new() }
     }
 }
 
-/// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur. L'avis du minimum conventionnel (`minima::a_verifier`) s'est
-/// ecrit d'abord avec l'adresse de sa convention collee au bout de sa phrase (« … vérifiez-le sur le texte de la
-/// convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en mots et l'adresse a part, sans
-/// rien reecrire dans le fichier.
+/// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur : `liens` ; ou, ecrit avant, `convention`, l'adresse de sa
+/// seule convention (un lien, `TexteALire::la_convention`), que le premier enregistrement reecrit en `liens`. L'avis du
+/// minimum conventionnel (`minima::a_verifier`) s'est ecrit d'abord avec cette adresse collee au bout de sa phrase
+/// (« … vérifiez-le sur le texte de la convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en
+/// mots et l'adresse a part. Les deux cles ensemble se refusent : aucune ecriture ne les a jamais portees ensemble.
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AvisEcrit {
     texte: String,
     info: bool,
     convention: Option<socle::garde_reseau::Url>,
+    liens: Option<Vec<droit::source::TexteALire>>,
 }
 
-impl From<AvisEcrit> for Avis {
-    fn from(a: AvisEcrit) -> Avis {
+impl TryFrom<AvisEcrit> for Avis {
+    type Error = String;
+    fn try_from(a: AvisEcrit) -> Result<Avis, String> {
         const AVANT: &str = " vérifiez-le sur le texte de la convention : ";
-        // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une adresse
-        // qui finit elle-meme par un point le garde. Une adresse qui ne se lit pas laisse l'avis tel qu'il s'ecrivait,
-        // la phrase entiere : le meme texte qu'avant, rien de perdu.
-        let ancienne = || {
-            let (phrase, adresse) = a.texte.rsplit_once(AVANT)?;
-            let adresse = socle::garde_reseau::Url::lire(adresse.strip_suffix('.')?).ok()?;
-            Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
-        };
-        match (a.convention.is_none().then(ancienne).flatten(), a.convention) {
-            (Some((texte, adresse)), _) => Avis { texte, info: a.info, convention: Some(adresse) },
-            (None, convention) => Avis { texte: a.texte, info: a.info, convention },
+        let (texte, info) = (a.texte, a.info);
+        match (a.convention, a.liens) {
+            (None, Some(liens)) => Ok(Avis { texte, info, liens }),
+            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![droit::source::TexteALire::la_convention(&adresse)] }),
+            (Some(_), Some(_)) => Err("un avis dit ses liens (`liens`) ou l'adresse de sa convention (`convention`), pas les deux".to_string()),
+            (None, None) => {
+                // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une
+                // adresse qui finit elle-meme par un point le garde. Une adresse qui ne se lit pas laisse l'avis tel qu'il
+                // s'ecrivait, la phrase entiere : le meme texte qu'avant, rien de perdu.
+                let ancienne = || {
+                    let (phrase, adresse) = texte.rsplit_once(AVANT)?;
+                    let adresse = socle::garde_reseau::Url::lire(adresse.strip_suffix('.')?).ok()?;
+                    Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
+                };
+                Ok(match ancienne() {
+                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![droit::source::TexteALire::la_convention(&adresse)] },
+                    None => Avis { texte, info, liens: Vec::new() },
+                })
+            }
         }
     }
 }
@@ -942,7 +983,7 @@ impl From<AvisEcrit> for Avis {
 /// chacun nu ou detaille `{jour, lieu}` quand une ligne dit ou elle se joue.
 pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<DateDeLigne> {
     let (mut out, mut vus) = (Vec::new(), BTreeSet::new());
-    for l in lignes.iter().filter(|l| l.frais().is_none()) {
+    for l in lignes.iter().filter(|l| l.fait_des_jours()) {
         for j in if planning { l.planning() } else { l.dates() } {
             if !vus.insert(j.jour()) {
                 continue;
@@ -1095,6 +1136,63 @@ impl Termes {
 pub type LignesPermanent<'a> =
     &'a dyn Fn(&Contexte, &saisie::Carte, Mois) -> R<(Vec<LignePaie>, Vec<Avis>, Option<Jours>, Option<droit::plafond::JoursSansRemuneration>)>;
 
+/// L'EMPLOI QUE LA CARTE `carte` FAIT DECLARER (`EmploiEngagement`), tel que l'engagement le porte et que sa fiche le lit
+/// (`emplois::emploi_de`) : ce que la carte ecrit a la main, puis le metier de la carte resolu (`emplois::resoudre` : six
+/// champs declares et son libelle lisible). Le cadre est celui du metier, au niveau que la carte dit, dans la convention
+/// du contrat (celle que la DSN declare, `minima::idcc_du_contrat`) ; seule la cle gardee d'une carte ecrite avant le dit
+/// autrement (`saisie::Carte.cadre`). Une carte qui dit un niveau sans metier le dit du metier de la fiche de son salarie
+/// (celui que la paie applique), quand ce metier a un niveau a dire (`emplois::Metier::niveau_a_dire`) : il se resout de
+/// meme, et n'en prend que ce que le niveau decide, la PCS-ESE et les statuts conventionnel et categoriel ; l'emploi et son
+/// libelle restent ceux de la fiche. L'engagement (`engagements`) et le solde de tout compte (`solde`) le lisent ici.
+pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
+    let nomme = |m: socle::echec::Echec| m.reformuler(|p| format!("{} : {}", qui, p));
+    let resolu = |code: &emplois::CodeEmploi, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
+        let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
+        let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
+        let m = code.metier(&ctx.racine).map_err(nomme)?;
+        let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs, Some(&m))).transpose()?;
+        emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref()).map_err(nomme)
+    };
+    // `du_metier` : le metier de la carte, dont tout se prend ; `du_niveau` : ce que le niveau dit decide, de l'un ou de
+    // celui de la fiche.
+    let (du_metier, du_niveau) = match (&carte.metier, &carte.niveau, &carte.salarie) {
+        (Some(code), _, _) => {
+            let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
+            let r = resolu(code, &salarie)?;
+            (Some(r.clone()), Some(r))
+        }
+        (None, Some(_), Some(cle)) => {
+            let salarie = fiche_du_salarie(ctx, cle)?;
+            let de_la_fiche = match droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft) {
+                Some(c) => emplois::CodeEmploi::du_code_declare(c)?,
+                None => None,
+            };
+            match de_la_fiche {
+                Some(code) if code.metier(&ctx.racine).map_err(nomme)?.niveau_a_dire() => (None, Some(resolu(&code, &salarie)?)),
+                _ => (None, None),
+            }
+        }
+        (None, _, _) => (None, None),
+    };
+    // Ce que la carte ecrit de l'emploi passe avant ce que le catalogue dit de son metier.
+    let (m, n) = (du_metier.as_ref(), du_niveau.as_ref());
+    let a_la_main = carte.emploi.as_ref();
+    let emploi_ecrit = a_la_main.and_then(|e| e.emploi.clone()).filter(|s| !s.is_empty());
+    Ok(droit::emplois::EmploiEngagement {
+        // Le libelle que `resoudre` a donne a CE metier, feminin compris, quand la carte n'ecrit pas d'emploi (un `emploi`
+        // ecrit a la main dirait un autre metier que lui).
+        emploi_affichage: if emploi_ecrit.is_none() { m.map(|d| d.emploi_affichage.clone()) } else { None },
+        ecrit: droit::emplois::EmploiEcrit {
+            pcs_ese: a_la_main.and_then(|e| e.pcs_ese.clone()).or_else(|| n.and_then(|d| d.pcs_ese.clone())),
+            code_emploi_ft: a_la_main.and_then(|e| e.code_emploi_ft.clone()).or_else(|| m.and_then(|d| d.code_emploi_ft.clone())),
+            statut: a_la_main.and_then(|e| e.statut).or_else(|| m.map(|d| d.statut)),
+            statut_conventionnel: a_la_main.and_then(|e| e.statut_conventionnel).or_else(|| n.and_then(|d| d.statut_conventionnel)),
+            statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| n.map(|d| d.statut_categoriel_rc)),
+            emploi: emploi_ecrit.or_else(|| m.map(|d| d.emploi.clone())),
+        },
+    })
+}
+
 /// Les engagements d'un fichier de mois,
 /// construits avant tout calcul. `lignes_permanent` fournit les lignes d'un
 /// engagement paye au mois ; les avertissements rendus vont avec, un jeu par
@@ -1153,17 +1251,6 @@ pub(crate) fn engagements(
             frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?;
         }
         lignes_dites(ctx, carte.lignes(), &qui)?;
-        // Le metier de ce contrat : six champs declares, que l'engagement
-        // ecrit par-dessus, et son libelle lisible (`emploi_affichage`). Le cadre est celui du metier ; seule la cle
-        // gardee d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`).
-        let declare = match &carte.metier {
-            Some(code) => {
-                let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
-                let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
-                Some(code.metier(&ctx.racine).and_then(|m| emplois::resoudre(&m, carte.cadre, feminin, ctx.entreprise.idcc.dite())).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?)
-            }
-            None => None,
-        };
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
@@ -1191,10 +1278,6 @@ pub(crate) fn engagements(
             }
             _ => None,
         };
-        // Ce que la carte ecrit de l'emploi passe avant ce que le catalogue dit de son metier.
-        let d = declare.as_ref();
-        let a_la_main = carte.emploi.as_ref();
-        let emploi_ecrit = a_la_main.and_then(|e| e.emploi.clone()).filter(|s| !s.is_empty());
         let assemble = Assemble {
             salarie: carte.salarie.clone(),
             spectacle: termes.spectacle,
@@ -1210,19 +1293,7 @@ pub(crate) fn engagements(
             lignes,
             date_paiement: carte.date_paiement,
             lieu: carte.lieu.clone(),
-            emploi: droit::emplois::EmploiEngagement {
-                // Le libelle que `resoudre` a donne a CE metier, feminin compris, quand la carte n'ecrit pas d'emploi (un
-                // `emploi` ecrit a la main dirait un autre metier que lui).
-                emploi_affichage: if emploi_ecrit.is_none() { d.map(|d| d.emploi_affichage.clone()) } else { None },
-                ecrit: droit::emplois::EmploiEcrit {
-                    pcs_ese: a_la_main.and_then(|e| e.pcs_ese.clone()).or_else(|| d.and_then(|d| d.pcs_ese.clone())),
-                    code_emploi_ft: a_la_main.and_then(|e| e.code_emploi_ft.clone()).or_else(|| d.and_then(|d| d.code_emploi_ft.clone())),
-                    statut: a_la_main.and_then(|e| e.statut).or_else(|| d.map(|d| d.statut)),
-                    statut_conventionnel: a_la_main.and_then(|e| e.statut_conventionnel).or_else(|| d.and_then(|d| d.statut_conventionnel)),
-                    statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| d.map(|d| d.statut_categoriel_rc)),
-                    emploi: emploi_ecrit.or_else(|| d.map(|d| d.emploi.clone())),
-                },
-            },
+            emploi: emploi_de_la_carte(ctx, carte, &qui)?,
             nature: Some(valide.nature()),
             quotite_contrat: termes.quotite_contrat,
             quotite_reference_saisie: termes.quotite_reference,
@@ -1253,6 +1324,7 @@ pub(crate) fn engagements(
         let mut eng = Engagement::nouveau(&ctx.racine, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
         eng.metier = carte.metier.clone();
+        eng.niveau = carte.niveau.clone();
         // Ce que l'ancien logiciel a verse est un fait : seul ce que la compagnie va verser se juge.
         if carte.importe.is_none() {
             if let Some(phrase) = versement_refuse(ctx, &eng, &qui)? {
@@ -1284,7 +1356,7 @@ fn versement_refuse(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<Option<Str
         Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => {
             let ent = ctx.entreprise_au(&fin_mois);
             let fiche = crate::calcul::fiche_de_l_engagement(ctx, eng)?;
-            let metier = fiche.code_emploi_ft.dite().map(emplois::metier).transpose()?.flatten();
+            let metier = fiche.metier_de_la_paie()?;
             let cirque = metier.as_ref().and_then(|m| m.au_catalogue()).and_then(|f| f.minima.ccn_1285.as_ref()) == Some(&droit::minima::CIRQUE);
             (ent.idcc.dite() == Some(&droit::clauses::IDCC_CCNEAC) && cirque).then_some(f)
         }
@@ -1347,11 +1419,19 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
     tarif_lu(ctx, code, jour)?
 }
 
+/// LES RUBRIQUES DONT LA CONVENTION FIXE LE TARIF (`tarifs_conventionnels` du bareme) : le repas et la nuitee. Une
+/// autre rubrique qu'une convention prevoit sans minimum n'a pas de minimum de la convention (l'aide d'une ligne le
+/// dit) ; sous un plancher, son travail s'avertit : des heures sous le SMIC, un cachet sous le plancher des cachets de
+/// la convention (`droit::catalogue::Rubrique::declaree_en`, `minima::plancher_des_cachets`).
+pub fn a_un_tarif_conventionnel(code: &CodeDeRubrique) -> bool {
+    *code == REPAS || *code == NUITEE
+}
+
 /// Le meme tarif, la seule lecture des tarifs d'une rubrique ; `Ok(Err)` : ce que la compagnie a pose empeche de les
 /// lire. Le calcul le refuse (`tarif_conventionnel`) ; une lecture qui peut s'en passer le dit et continue (l'aide d'une
 /// ligne, `engagement::minima::minimum_de_la_rubrique`).
 pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<MontantUnitaire>, Echec>> {
-    if *code != REPAS && *code != NUITEE {
+    if !a_un_tarif_conventionnel(code) {
         return Ok(Ok(None));
     }
     let tarifs = match ctx.tarifs_conventionnels(jour)? {
@@ -1419,42 +1499,89 @@ pub const NUITEE: CodeDeRubrique = CodeDeRubrique::du_moteur("nuitee");
 pub const NUITEE_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("nuitee_au_dela");
 pub const REPAS: CodeDeRubrique = CodeDeRubrique::du_moteur("repas");
 pub const REPAS_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("repas_au_dela");
+/// La restauration sur le lieu de travail ; sa part au-dela de la limite est celle d'un repas (`REPAS_AU_DELA`).
+pub const RESTAURATION: CodeDeRubrique = CodeDeRubrique::du_moteur("restauration");
 use ligne::CaseDeFrais::{Justificatif as JUSTIFICATIF, Loge as LOGE, Paris as PARIS, Restaurant as RESTAURANT};
 pub use ligne::CaseDeFrais;
 
 pub use ligne::{LieuDeFrais, TerritoireHorsMetropole};
 
-/// Les deux limites d'une rubrique de frais au barème, et la case de la ligne qui choisit la plus haute.
+/// La limite d'exoneration d'une rubrique de frais au barème (`cle`), et la rubrique de sa part au-dela.
 struct Limites {
     rubrique: CodeDeRubrique,
     au_dela: CodeDeRubrique,
     cle: &'static str,
-    case: CaseDeFrais,
-    /// Les limites de la metropole au bareme (la haute, la basse), par nuit ou par repas.
-    metropole: fn(&droit::forme_bareme::Pile) -> Option<(MontantUnitaire, MontantUnitaire)>,
-    /// Sa limite hors de la metropole (`frais_hors_metropole`), et son nom.
-    hors_metropole: fn(&droit::forme_bareme::LogementEtRepas) -> MontantUnitaire,
-    nom_hors_metropole: &'static str,
+    /// Ce que la ligne paie, et son unite, tels que l'aide d'une ligne coupee les dit.
+    quoi: &'static str,
+    unite: &'static str,
+    sorte: SorteDeLimite,
+    /// Une regle de son texte qui depend d'un fait que la ligne ne dit pas : le calcul ne la tranche pas a la place de
+    /// la compagnie, l'aide de la ligne l'explique (`frais_au_dela`).
+    regle_a_dire: Option<&'static str>,
 }
 
-static FRAIS_LIMITES: [Limites; 2] = [
+/// LE NON-CUMUL DES INDEMNITES DE NOURRITURE (arrete du 4 septembre 2025, art. 3, dernier alinea,
+/// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md` l. 146 ; BOSS, Frais
+/// professionnels, § 170, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 250-252) : le texte
+/// dit « une même période de travail », et le logiciel ne sait pas si deux indemnites d'un meme jour en sont une.
+const NON_CUMUL_DE_LA_NOURRITURE: &str = "Une seule indemnité de repas ou de restauration s'exonère pour une même période de travail : quand le salarié est « placé simultanément au cours d'une même période de travail » dans plusieurs de ces situations, « seule l'une des indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction » (arrêté du 4 septembre 2025, art. 3) ; « seule l'indemnité dont le montant est le plus élevé doit être prise en compte » (BOSS, frais professionnels, § 170). Si c'est le cas, à la compagnie de payer l'autre en salaire.";
+
+/// Les limites d'un frais de deplacement, qui dependent du lieu et d'une case de la ligne ; ou une limite seule.
+enum SorteDeLimite {
+    Deplacement {
+        /// La case de la ligne qui choisit la plus haute des limites de la metropole.
+        case: CaseDeFrais,
+        /// Les limites de la metropole au bareme (la haute, la basse), par nuit ou par repas.
+        metropole: fn(&droit::forme_bareme::Pile) -> Option<(MontantUnitaire, MontantUnitaire)>,
+        /// Sa limite hors de la metropole (`frais_hors_metropole`), et son nom.
+        hors_metropole: fn(&droit::forme_bareme::LogementEtRepas) -> MontantUnitaire,
+        nom_hors_metropole: &'static str,
+    },
+    /// Une seule limite au bareme, sans lieu ni case qui la choisisse : la restauration sur le lieu de travail (arrete
+    /// du 4 septembre 2025, art. 3, 2° ; BOSS, Frais professionnels, § 180). Sa ligne n'a que la case du justificatif.
+    Seule(fn(&droit::forme_bareme::Pile) -> Option<MontantUnitaire>),
+}
+
+static FRAIS_LIMITES: [Limites; 3] = [
     Limites {
-        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", case: PARIS,
-        metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
-        hors_metropole: |z| z.logement, nom_hors_metropole: "logement",
+        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Nuitée", unite: "nuit",
+        sorte: SorteDeLimite::Deplacement {
+            case: PARIS,
+            metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
+            hors_metropole: |z| z.logement,
+            nom_hors_metropole: "logement",
+        },
+        regle_a_dire: None,
     },
     Limites {
-        rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", case: RESTAURANT,
-        metropole: |b| b.repas_deplacement.as_ref().map(|f| (f.restaurant, f.hors_restaurant)),
-        hors_metropole: |z| z.repas, nom_hors_metropole: "repas",
+        rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", quoi: "Repas", unite: "repas",
+        sorte: SorteDeLimite::Deplacement {
+            case: RESTAURANT,
+            metropole: |b| b.repas_deplacement.as_ref().map(|f| (f.restaurant, f.hors_restaurant)),
+            hors_metropole: |z| z.repas,
+            nom_hors_metropole: "repas",
+        },
+        regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
+    },
+    Limites {
+        rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, cle: "restauration_sur_le_lieu_de_travail", quoi: "Restauration", unite: "repas",
+        sorte: SorteDeLimite::Seule(|b| b.restauration_sur_le_lieu_de_travail.as_ref().map(|f| f.par_repas)),
+        regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
     },
 ];
 
-/// Une limite d'exoneration (`FRAIS_LIMITES`) est-elle attachee a cette rubrique ? Seuls ses repas et ses nuitees disent
-/// un lieu et des cases, et se saisissent sur la carte d'un contrat paye au mois, aux memes limites que ceux de tout
-/// salarie (le reste de sa paie se compose de ses faits).
+/// Une limite d'exoneration (`FRAIS_LIMITES`) est-elle attachee a cette rubrique ? Ses lignes se saisissent sur la
+/// carte d'un contrat paye au mois, aux memes limites que celles de tout salarie (le reste de sa paie se compose de ses
+/// faits).
 pub fn a_une_limite(code: &CodeDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code)
+}
+
+/// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
+/// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`) ; une limite seule n'a que la case du
+/// justificatif (`ligne::FormeSaisie::FraisALimiteSeule`).
+pub fn a_un_lieu(code: &CodeDeRubrique) -> bool {
+    FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
 }
 
 /// La reduction de l'indemnite de mission a l'etranger quand le salarie est loge gratuitement (arrete du 3 juillet
@@ -1549,7 +1676,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         let ent = ctx.entreprise_au(&jour);
         let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|f| *f == lim.rubrique));
         let ou = territoire(&l);
-        let (quoi, unite) = if lim.rubrique == NUITEE { ("Nuitée", "nuit") } else { ("Repas", "repas") };
+        let (quoi, unite) = (lim.quoi, lim.unite);
         // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
         // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
         let mut aides: Vec<String> = Vec::new();
@@ -1559,8 +1686,12 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
             }
         }
-        // Les deux limites de la metropole, quand le bareme les porte : les cases et leurs aides les disent.
-        let metropole = (lim.metropole)(&bar);
+        // Les deux limites de la metropole d'un frais de deplacement, quand le bareme les porte : les cases et leurs aides
+        // les disent. Une limite seule n'a ni lieu ni case qui la choisisse.
+        let (metropole, case_de_la_ligne) = match &lim.sorte {
+            SorteDeLimite::Deplacement { case, metropole, .. } => (metropole(&bar), Some(*case)),
+            SorteDeLimite::Seule(_) => (None, None),
+        };
         let mut part = None;
         let erreur_bareme = |cle: &str, taux: MontantUnitaire| {
             socle::echec::cle(
@@ -1573,14 +1704,15 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 cle,
             )
         };
-        let limite = match (&ou, taux) {
+        let limite = match (&lim.sorte, &ou, taux) {
             _ if de_l_annexe => None,
-            (Some(LieuDeFrais::Etranger(lieu)), _) => {
+            (_, Some(LieuDeFrais::Etranger(lieu)), _) => {
                 etrangeres.push((out.len(), lieu.clone()));
                 None
             }
-            (_, None) => None,
-            (None, Some(taux)) => {
+            (_, _, None) => None,
+            (SorteDeLimite::Seule(seule), _, Some(taux)) => Some(seule(&bar).ok_or_else(|| erreur_bareme(lim.cle, taux))?),
+            (SorteDeLimite::Deplacement { case, .. }, None, Some(taux)) => {
                 let (haute, basse) = metropole.ok_or_else(|| erreur_bareme(lim.cle, taux))?;
                 // Un repas d'un jour dont la nuit, ou celle de la veille, est payee en nuitee : le grand deplacement
                 // (art. 5, I, 1°), a la limite haute sans case.
@@ -1591,14 +1723,14 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                         Ok(tout && (nuits.contains(&j) || nuits.contains(&j.avant(socle::date::Duree::jours(1))?)))
                     })?;
                 if taux > basse && !en_grand_deplacement {
-                    cases.push(lim.case);
+                    cases.push(*case);
                 }
-                Some(if en_grand_deplacement || cochee(&l, lim.case) { haute } else { basse })
+                Some(if en_grand_deplacement || cochee(&l, *case) { haute } else { basse })
             }
-            (Some(LieuDeFrais::HorsMetropole(t)), Some(taux)) => {
-                let cle = format!("frais_hors_metropole.{}.{}", t.texte(), lim.nom_hors_metropole);
+            (SorteDeLimite::Deplacement { hors_metropole, nom_hors_metropole, .. }, Some(LieuDeFrais::HorsMetropole(t)), Some(taux)) => {
+                let cle = format!("frais_hors_metropole.{}.{}", t.texte(), nom_hors_metropole);
                 let zones = bar.frais_hors_metropole.as_ref();
-                let par_zone = |zone: Option<&droit::forme_bareme::LogementEtRepas>| zone.map(lim.hors_metropole).ok_or_else(|| erreur_bareme(&cle, taux));
+                let par_zone = |zone: Option<&droit::forme_bareme::LogementEtRepas>| zone.map(*hors_metropole).ok_or_else(|| erreur_bareme(&cle, taux));
                 Some(match t {
                     TerritoireHorsMetropole::Taaf => MontantUnitaire::ZERO,
                     TerritoireHorsMetropole::Dom => par_zone(zones.map(|z| &z.dom))?,
@@ -1607,6 +1739,12 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 })
             }
         };
+        // Au-dela de la limite, la part entre dans le brut, sauf quand la ligne dit que la compagnie garde le
+        // justificatif : la fraction excedentaire d'une allocation forfaitaire s'exonere si l'employeur justifie son
+        // utilisation (BOSS, Frais professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 : « Pour
+        // les allocations forfaitaires dont le montant dépasse les limites […], l'employeur doit justifier leur
+        // utilisation conformément à leur objet pour obtenir l'exonération de la fraction excédentaire » ; § 270), une
+        // limite seule comme les autres.
         if let (Some(taux), Some(limite)) = (taux, limite) {
             if taux > limite {
                 cases.push(JUSTIFICATIF);
@@ -1615,8 +1753,9 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 }
             }
         }
-        for k in [lim.case, JUSTIFICATIF] {
-            if cochee(&l, k) && !cases.contains(&k) && (k == JUSTIFICATIF || ou.is_none()) {
+        let cochables = case_de_la_ligne.filter(|_| ou.is_none()).into_iter().chain([JUSTIFICATIF]);
+        for k in cochables {
+            if cochee(&l, k) && !cases.contains(&k) {
                 cases.push(k);
             }
         }
@@ -1635,12 +1774,12 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
             // C'est la facon de remplir la ligne, pas un fait qui serait une erreur : ni un avertissement, ni une
             // information sous la carte.
             let haute = metropole.map(|m| m.0);
-            let case = if lim.rubrique == NUITEE {
-                if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute { "" } else { "« Paris ou petite couronne » si c'est le lieu, ou " }
-            } else if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute {
-                ""
-            } else {
-                "« au restaurant » s'il y est contraint, ou "
+            let a_cocher = match case_de_la_ligne {
+                None => "",
+                Some(PARIS) if ou.is_some() || cochee(&l, PARIS) || Some(limite) == haute => "",
+                Some(PARIS) => "« Paris ou petite couronne » si c'est le lieu, ou ",
+                Some(_) if ou.is_some() || cochee(&l, RESTAURANT) || Some(limite) == haute => "",
+                Some(_) => "« au restaurant » s'il y est contraint, ou ",
             };
             aides.push(format!(
                 "{} de {} au-dessus de la limite de {} : {} par {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
@@ -1649,10 +1788,15 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
                 socle::texte::euros(limite),
                 socle::texte::euros(taux - limite),
                 unite,
-                case
+                a_cocher
             ));
             l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
             l.taux = Some(socle::grandeurs::sans_zero(limite));
+        }
+        // LA REGLE QUE LE CALCUL NE TRANCHE PAS SE DIT, dans l'aide de la ligne, la ou le texte qui la porte vaut : en
+        // metropole, hors de la deduction forfaitaire qui met la ligne hors assiette.
+        if let Some(regle) = lim.regle_a_dire.filter(|_| ou.is_none() && !de_l_annexe) {
+            aides.push(regle.to_string());
         }
         if !aides.is_empty() {
             l.marques.aide = Some(aides.join(" "));
@@ -1825,7 +1969,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
     Ok(parts)
 }
 
-/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses repas et ses nuitees (`FRAIS_LIMITES`). Le reste de sa paie se
+/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite, repas, nuitees, restauration (`FRAIS_LIMITES`). Le reste de sa paie se
 /// compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se refuse.
 fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
@@ -1835,7 +1979,7 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
         }
         let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
         return Err(socle::refus!(
-            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne qu'un repas ou une nuitée ; son \
+            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne qu'un repas, une nuitée ou une restauration ; son \
              salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
@@ -1861,6 +2005,11 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         // qu'elle compte : negatif, nul, et tel qu'une phrase le dit.
         let mesure = |q: Option<ligne::QuantiteDeLigne>| q.map(|q| (q.est_negative(), q.est_nul(), q.dit()));
         let (quantite, taux, quoi, prix) = match l {
+            // Une mention dit sa quantite, et rien qui paie.
+            LignePaie::Mention(x) => (Some(mesure(x.quantite)), true, "la quantité", ""),
+            // Une majoration d'heures dit ses heures et son pourcentage ; son taux horaire est celui de la ligne qu'elle
+            // majore (`ligne::MajorationDHeures::payee`).
+            LignePaie::MajorationDHeures(x) => (Some(mesure(x.quantite)), x.taux_majoration.is_some(), "la quantité", "le pourcentage"),
             LignePaie::Unites(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::UnitesEtHeures(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::Frais(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
@@ -2108,13 +2257,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
         p.engagement.suspensions = suspensions;
     }
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
-    // representations du salarie dans le mois, toutes ses cartes comprises, et ses journees de repetition du spectacle
-    // de la carte.
+    // representations du salarie dans le mois, toutes ses cartes comprises.
     for p in paies.iter_mut() {
-        let compte = crate::minima::compte_du_salarie(data, &p.salarie.id, p.engagement.spectacle.as_ref());
+        let compte = crate::minima::compte_du_salarie(data, &p.salarie.id)?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
+        avis.extend(crate::minima::jours_chomes_de_droit_travailles(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
         p.ecrire().avertissements.extend(avis);
     }
@@ -2126,7 +2275,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
             (Some(metier), Some(false)) => Some((metier, metier.metier(&ctx.racine)?)),
             _ => None,
         };
-        if let Some((metier, m)) = m.filter(|(_, m)| m.cadre_par_defaut(ctx.entreprise.idcc.dite()) == Some(true)) {
+        let habituellement_cadre = match &m {
+            Some((_, m)) => {
+                let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie, Some(m))).transpose()?;
+                m.cadre_par_defaut(idcc.as_ref(), e.niveau.as_ref())? == Some(true)
+            }
+            None => false,
+        };
+        if let Some((metier, m)) = m.filter(|_| habituellement_cadre) {
             fn texte<T: AsRef<str>>(c: &Option<T>) -> Option<String> {
                 c.remplie().map(str::to_string)
             }
@@ -2167,6 +2323,13 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
                 aer
             );
             p.ecrire().avertissements.push(Avis::de(texte, true));
+        }
+        // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code voisin que
+        // l'editeur a choisi : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`).
+        if let Some(code) = &e.metier {
+            if let Some(v) = code.metier(&ctx.racine)?.code_voisin() {
+                p.ecrire().avertissements.push(Avis::de(v.dit.clone(), true));
+            }
         }
         // Une journee au-dela de la duree quotidienne maximale : on le dit, l'employeur en repond.
         if let Some(texte) = duree::au_dela_du_maximum(ctx, e.lignes(), &qui_de(&p.salarie)?)? {

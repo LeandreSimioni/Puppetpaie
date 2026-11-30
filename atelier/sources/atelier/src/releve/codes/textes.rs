@@ -35,8 +35,9 @@ pub static TEXTES: &[Texte] = &[
     Texte {
         cle: "travail",
         legitext: IdDila::du_moteur("LEGITEXT000006072050"),
-        nom: "Code du travail",
-        dossier: "code-du-travail",
+        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
+        nom: droit::dila::CodeDeLoi::Travail.nom(),
+        dossier: droit::dila::CodeDeLoi::Travail.dossier(),
         titre: "Code du travail -- ce que la paie lit",
         domaines: &[
             Domaine { cle: "conges", titre: "Les conges payes", numeros: &["L3141-3", "L3141-4", "L3141-5", "L3141-5-1", "L3141-6", "L3141-9", "L3141-10", "R3141-4", "L3141-24", "L3141-28", "L3141-30"] },

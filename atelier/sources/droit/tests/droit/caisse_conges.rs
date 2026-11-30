@@ -45,7 +45,7 @@ fn qui_est_declare_a_la_caisse() {
 /// La fiche telle que la paie la lit : ses champs, et la convention de l'employeur.
 fn fiche(champs: &str, idcc: Option<&str>) -> SalarieDuContrat {
     let champs = lu(champs);
-    let mut s = SalarieDuContrat::de(FicheSalarie { id: IdSalarie::lire("X").unwrap(), champs });
+    let mut s = SalarieDuContrat::sans_carte(FicheSalarie { id: IdSalarie::lire("X").unwrap(), champs });
     s.idcc_de_l_employeur = idcc.map(|i| droit::fiche::Idcc::lire(i).unwrap());
     s
 }

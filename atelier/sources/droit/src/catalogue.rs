@@ -71,12 +71,17 @@ pub enum NatureDeRubrique {
     Prime,
     Retenue,
     Absence,
+    /// UNE MENTION : une quantite que le bulletin dit, et qui ne paie rien (`engagement::ligne::Mention`) : ni taux ni
+    /// montant, hors du brut, de toute cotisation, de la DSN, des Conges Spectacles et des droits, par sa forme meme (elle
+    /// n'a pas de montant a exclure). Un nombre qu'un texte veut voir sur le bulletin (la `source` de sa rubrique).
+    Mention,
 }
 
 impl NatureDeRubrique {
     /// Son nom ecrit.
     pub fn cle(self) -> &'static str {
         match self {
+            NatureDeRubrique::Mention => "mention",
             NatureDeRubrique::Salaire => "salaire",
             NatureDeRubrique::Frais => "frais",
             NatureDeRubrique::AvantageNature => "avantage_nature",
@@ -86,6 +91,28 @@ impl NatureDeRubrique {
             NatureDeRubrique::Absence => "absence",
         }
     }
+}
+
+/// CE EN QUOI SE DECLARE LE TRAVAIL QU'UNE LIGNE PAIE (`Rubrique::declaree_en`) : en heures, ou en cachets
+/// (« Lorsque l'activité des artistes est déclarée sous la forme de cachets », annexe X, art. 3,
+/// `plafond-intermittents/unedic-annexe10-convention-20241115.txt`). Sous un minimum que la convention ne fixe pas, des
+/// heures se comparent au SMIC (`engagement::minima::sous_le_smic`), un cachet au plancher des cachets de la convention
+/// (`engagement::minima::plancher_des_cachets`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeclareeEn {
+    Heures,
+    Cachets,
+}
+
+/// CE QUE LE TRAVAIL QU'UNE LIGNE PAIE FAIT DU SPECTACLE (`travail_du_spectacle`) : le repeter, ou le jouer (un cachet
+/// de representation). Le texte qui distingue la periode de repetition et la premiere representation publique est cite
+/// par la case qui la dit (`premiere_representation` de `champs-base.json`) ; une rubrique le dit par sa place dans
+/// `rubriques-base.json` (`repetitions`, `PaieUneRepetition` ; `representations`, `CachetDeRepresentation`, chacune avec
+/// son texte).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TravailDuSpectacle {
+    Repetition,
+    Representation,
 }
 
 impl std::fmt::Display for NatureDeRubrique {
@@ -282,13 +309,13 @@ impl From<CodeDeRubrique> for String {
     }
 }
 
-/// La rubrique du cachet : celle que les annexes VIII et X convertissent en heures (`cumul::Constantes`).
+/// La rubrique du cachet : celle que les annexes VIII et X convertissent en heures (`cumul::Constantes`), celle dont
+/// l'import lit le nombre et le taux. Qu'elle paie une representation, sa place le dit (`travail_du_spectacle`).
 pub const CACHET: CodeDeRubrique = CodeDeRubrique::du_moteur("cachet");
 
-/// Le cachet d'une journee ou d'un service de repetition, sous le nom que la CCN 3090 lui donne. Ce n'est pas une
-/// representation : les paliers des grilles (« Nombre de représentations par mois ») ne comptent que les cachets de la
-/// rubrique `CACHET` (« Les cachets de représentation partent de la première représentation », annexe 4, art. 2.3.3,
-/// KALIARTI000028157832).
+/// Le cachet d'une journee ou d'un service de repetition. Ce n'est pas une representation : sa place le dit
+/// (`repetitions` de `rubriques-base.json`, `travail_du_spectacle`), et les paliers des grilles ne comptent que les
+/// cachets de representation.
 pub const CACHET_REPETITION: CodeDeRubrique = CodeDeRubrique::du_moteur("cachet_repetition");
 
 /// La rubrique de l'heure de travail d'un intermittent.
@@ -331,9 +358,18 @@ pub struct Rubrique {
     /// permanent (la caisse des Conges Spectacles paie ceux d'un intermittent, C. trav. D. 7121-38), les indemnites
     /// journalieres que la compagnie subrogee reverse (la subrogation est une case des permanents).
     pub piece: Option<Piece>,
+    /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
+    /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
+    pub heures_deja_comptees: bool,
+    /// ELLE EST D'UNE CONVENTION : une rubrique livree rangee dans `d_une_convention` de `rubriques-base.json`
+    /// (`DUneConvention`). Elle ne se propose qu'a une compagnie dont la convention la regle (`engagement::proposees`).
+    pub d_une_convention: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
+    /// ELLE N'EST PLUS PROPOSEE a une ligne neuve (`engagement::proposees`) ; une ligne qui la porte deja se lit, se calcule
+    /// et se garde telle qu'elle s'ecrivait. La `note` de sa fiche dit pourquoi. Le fichier qui ne l'ecrit pas la propose.
+    pub hors_des_choix: bool,
 }
 
 impl Rubrique {
@@ -412,6 +448,21 @@ impl Rubrique {
         matches!(self.unite, Unite::Service | Unite::Cachet).then_some(crate::fiche::Statut::Artiste)
     }
 
+    /// CE EN QUOI SE DECLARE LE TRAVAIL QU'UNE LIGNE DE CETTE RUBRIQUE PAIE : un salaire au cachet, en cachets ; un
+    /// salaire a l'heure, a la journee, a la semaine, au mois ou au service, en heures (annexes VIII et X, art. 3) ;
+    /// rien pour ce qui ne paie pas de travail, ni un frais, ni une indemnite, ni une prime, ni une majoration (un
+    /// pourcentage) ou un forfait. Une unite ou une nature neuve dit ici de quel cote elle est.
+    pub fn declaree_en(&self) -> Option<DeclareeEn> {
+        match self.nature {
+            NatureDeRubrique::Salaire => match self.unite {
+                Unite::Cachet => Some(DeclareeEn::Cachets),
+                Unite::Heure | Unite::Jour | Unite::Semaine | Unite::Mois | Unite::Service => Some(DeclareeEn::Heures),
+                Unite::Forfait | Unite::Pourcentage => None,
+            },
+            NatureDeRubrique::Frais | NatureDeRubrique::AvantageNature | NatureDeRubrique::Indemnite | NatureDeRubrique::Prime | NatureDeRubrique::Retenue | NatureDeRubrique::Absence | NatureDeRubrique::Mention => None,
+        }
+    }
+
     /// Une ligne de cette rubrique doit dire ses heures : `heures` est dans
     /// sa `saisie` et aucun forfait n'en tient lieu (le service de repetition,
     /// la journee, la semaine, le mois, l'absence a la journee). Le catalogue
@@ -430,7 +481,14 @@ impl Rubrique {
     ///
     /// Le `heures` d'une ligne de paie, comme `heures_forfait`, compte les heures PAR UNITE : 14 services de 4 h. Un mois
     /// de permanent : la quotite du contrat par mois entier (`conges::lignes_du_mois`).
+    ///
+    /// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees`) : zero heure par unite, le seul chemin qui
+    /// le lise ; tout compte d'heures d'une ligne passe par ici (`engagement::LignePaie::heures_comptees`, les heures des
+    /// annexes de la paie, la duree quotidienne), et aucune de ses heures n'y entre.
     pub fn heures_par_unite(&self, saisies: Option<socle::grandeurs::HeuresParUnite>) -> Option<socle::grandeurs::HeuresParUnite> {
+        if self.heures_deja_comptees {
+            return Some(socle::grandeurs::HeuresParUnite::ZERO);
+        }
         self.heures_forfait.or(saisies)
     }
 }
@@ -459,14 +517,111 @@ struct Base {
     /// mois paie, rangees a part. Leur place dit leur piece ; aucune case ne la dit.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     au_mois: Vec<(CodeDeRubrique, ChampsRubrique)>,
+    /// LES RUBRIQUES QUI NE CHANGENT PAS LE CONTRAT (`HorsDuContrat`), chacune avec le texte qui le fonde : leur place le
+    /// dit, aucune case de la rubrique (une case, la compagnie pourrait la poser, et datee : ce que le contrat compare
+    /// dependrait du jour). Lues par un seul chemin, `ne_change_pas_le_contrat`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    hors_du_contrat: Vec<(CodeDeRubrique, HorsDuContrat)>,
+    /// LES RUBRIQUES DONT LES HEURES SONT DEJA COMPTEES par une ligne de travail (`HeuresDejaComptees`), chacune avec le
+    /// texte qui le fonde : leur place le dit, aucune case (la compagnie ne la poserait pas, datee). Lues par un seul
+    /// chemin, `Rubrique::heures_par_unite`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
+    /// LES RUBRIQUES D'UNE CONVENTION (`DUneConvention`), chacune avec le texte qui le fonde : leur place le dit. Lues par
+    /// un seul chemin, `Rubrique::d_une_convention`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    d_une_convention: Vec<(CodeDeRubrique, DUneConvention)>,
+    /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
+    /// dit. Lues par un seul chemin, `travail_du_spectacle`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    repetitions: Vec<(CodeDeRubrique, PaieUneRepetition)>,
+    /// LES RUBRIQUES DU CACHET DE REPRESENTATION (`CachetDeRepresentation`), chacune avec le texte qui le fonde : leur
+    /// place le dit. Lues par un seul chemin, `travail_du_spectacle`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    representations: Vec<(CodeDeRubrique, CachetDeRepresentation)>,
+}
+
+/// UNE RUBRIQUE DU CACHET DE REPRESENTATION (`representations` de `rubriques-base.json`) : une de ses lignes dit que le
+/// spectacle a ete joue (`TravailDuSpectacle::Representation`). `source` : le texte qui dit que ce qu'elle paie est une
+/// representation.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CachetDeRepresentation {
+    pub source: crate::source::Fondement,
+}
+
+/// UNE RUBRIQUE QUI PAIE UNE REPETITION (`repetitions` de `rubriques-base.json`) : le travail de ses lignes repete le
+/// spectacle, il ne le joue pas (`TravailDuSpectacle`). `source` : le texte qui dit que ce qu'elle paie est une repetition.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PaieUneRepetition {
+    pub source: crate::source::Fondement,
+}
+
+/// UNE RUBRIQUE D'UNE CONVENTION (`d_une_convention` de `rubriques-base.json`) : un droit que seule une convention fonde,
+/// et que le catalogue livre pour elle. Elle ne se propose qu'a une compagnie dont la convention la regle dans sa donnee
+/// (`minima::Convention::regle_la_rubrique`, `engagement::proposees`) ; une ligne qui la porte se lit et se calcule.
+/// `source` : le texte de convention qui fonde ce droit.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DUneConvention {
+    pub source: crate::source::Fondement,
+}
+
+/// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
+/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja. Elles
+/// n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
+/// de travail du bulletin, la duree quotidienne) : `Rubrique::heures_par_unite` leur donne zero heure par unite.
+/// `source` : le texte qui dit que ces heures sont des heures de travail deja faites.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeuresDejaComptees {
+    pub source: crate::source::Fondement,
+}
+
+/// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
+/// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
+/// signe. Ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats` : aucun avenant) ; un contrat
+/// fabrique apres elles les imprime avec le reste de la paie ; la paie et les declarations les lisent comme les autres.
+/// `source` : le texte qui fait de ce droit un effet de la convention (ou de la loi), et non une clause.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HorsDuContrat {
+    pub source: crate::source::Fondement,
 }
 
 impl Base {
-    /// Chaque rubrique livree avec sa piece : la sienne pour celles qui sont rangees dans `au_mois`.
-    fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Option<Piece>)> {
-        let communes = self.rubriques.into_iter().map(|(c, v)| (c, v, None));
-        communes.chain(self.au_mois.into_iter().map(|(c, v)| (c, v, Some(Piece::Permanent)))).collect()
+    /// Chaque rubrique livree avec ce que sa place dit d'elle : sa piece (la sienne pour celles qui sont rangees dans
+    /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et si elle est d'une convention
+    /// (`d_une_convention`).
+    fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
+        let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
+        let conventionnelles: Vec<CodeDeRubrique> = self.d_une_convention.into_iter().map(|(c, _)| c).collect();
+        let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place {
+            piece,
+            heures_deja_comptees: comptees.contains(c),
+            d_une_convention: conventionnelles.contains(c),
+        };
+        let communes = self.rubriques.into_iter().map(|(c, v)| {
+            let p = place(&c, None);
+            (c, v, p)
+        });
+        let au_mois = self.au_mois.into_iter().map(|(c, v)| {
+            let p = place(&c, Some(Piece::Permanent));
+            (c, v, p)
+        });
+        communes.chain(au_mois).collect()
     }
+}
+
+/// CE QUE LA PLACE D'UNE RUBRIQUE LIVREE DIT D'ELLE dans `rubriques-base.json` : sa piece (`au_mois`), et si ses heures
+/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`). Une rubrique de la
+/// compagnie n'a rien de cela.
+#[derive(Debug, Clone, Copy, Default)]
+struct Place {
+    piece: Option<Piece>,
+    heures_deja_comptees: bool,
+    d_une_convention: bool,
 }
 
 /// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
@@ -492,6 +647,38 @@ fn base() -> R<Base> {
         let ou = if chemin.is_empty() { String::new() } else { format!(", à « {} »", chemin) };
         format!("Les rubriques livrées avec le logiciel (rubriques-base.json){} ne se lisent pas : {}. Le signaler au développeur.", ou, detail)
     })?;
+    verifiee(b)
+}
+
+/// `rubriques-base.json`, livre : ses rubriques livrees.
+const RUBRIQUES_BASE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json");
+
+/// Ce que `rubriques-base.json` doit tenir, au-dela de sa forme : la piece d'un salarie au mois est celle que le calcul
+/// compose, et une rubrique qui ne change pas le contrat est une rubrique livree, hors de cette piece.
+fn verifiee(b: Base) -> R<Base> {
+    let faute = |cle: &str, detail: String| {
+        socle::echec::refus_avec(
+            "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.".to_string(),
+            socle::echec::Lieu { fichier: Some(RUBRIQUES_BASE), cle: Some(cle.into()), detail: Some(detail), ..Default::default() },
+        )
+    };
+    for (cle, codes) in [
+        ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
+        ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
+        ("d_une_convention", b.d_une_convention.iter().map(|(c, _)| c).collect()),
+        ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
+        ("representations", b.representations.iter().map(|(c, _)| c).collect()),
+    ] {
+        for code in codes {
+            if !b.rubriques.iter().any(|(c, _)| c == code) {
+                return Err(faute(cle, format!("{} n'est pas une rubrique de `rubriques`", code)));
+            }
+        }
+    }
+    // Une ligne repete le spectacle ou le joue, pas les deux.
+    if let Some((code, _)) = b.representations.iter().find(|(c, _)| b.repetitions.iter().any(|(r, _)| r == c)) {
+        return Err(faute("representations", format!("{} est aussi dans `repetitions`", code)));
+    }
     // La piece d'un salarie au mois est celle que le calcul compose (`RubriqueDuMois`) : ni plus, ni moins.
     let rangees: Vec<&str> = b.au_mois.iter().map(|(c, _)| c.as_str()).collect();
     let codes: Vec<CodeDeRubrique> = RubriqueDuMois::TOUTES.iter().map(|r| r.code()).collect();
@@ -500,7 +687,7 @@ fn base() -> R<Base> {
         return Err(socle::echec::refus_avec(
             "Les rubriques d'un salarié au mois ne sont pas celles que son calcul compose : le signaler au développeur.".to_string(),
             socle::echec::Lieu {
-                fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }),
+                fichier: Some(RUBRIQUES_BASE),
                 cle: Some("au_mois".into()),
                 detail: Some(format!("la section porte {:?}, le calcul compose {:?} (`RubriqueDuMois`)", rangees, du_calcul)),
                 ..Default::default()
@@ -508,6 +695,38 @@ fn base() -> R<Base> {
         ));
     }
     Ok(b)
+}
+
+/// UNE LIGNE DE LA RUBRIQUE `code` NE CHANGE-T-ELLE PAS LE CONTRAT ? Oui pour une rubrique livree rangee dans
+/// `hors_du_contrat` de `rubriques-base.json` (`HorsDuContrat`), le seul chemin qui le lise ; non pour toute autre, celles
+/// de la compagnie comprises. Ce que la livraison dit vaut a toute date : ce que le contrat compare ne depend pas du jour.
+pub fn ne_change_pas_le_contrat(code: &CodeDeRubrique) -> R<bool> {
+    static CACHE: OnceLock<socle::fichiers::FormeGardee<Vec<CodeDeRubrique>>> = OnceLock::new();
+    let hors = socle::fichiers::forme_en_cache(&CACHE, &RUBRIQUES_BASE, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+        Ok(verifiee(b)?.hors_du_contrat.into_iter().map(|(c, _)| c).collect())
+    })?;
+    Ok(hors.contains(code))
+}
+
+/// CE QU'UNE LIGNE DE LA RUBRIQUE `code` FAIT DU SPECTACLE, le seul chemin qui lise `repetitions` et `representations`
+/// de `rubriques-base.json` : le repeter, le jouer (un cachet de representation), ou rien de cela (`None` : tout autre
+/// travail, un frais, une prime, une rubrique de la compagnie, un code qu'aucune rubrique livree ne porte). Ce que la
+/// livraison dit vaut a toute date et ne depend d'aucune compagnie : la livraison se lit une fois (`forme_en_cache`).
+pub fn travail_du_spectacle(code: &CodeDeRubrique) -> R<Option<TravailDuSpectacle>> {
+    type Rangees = (Vec<CodeDeRubrique>, Vec<CodeDeRubrique>);
+    static CACHE: OnceLock<socle::fichiers::FormeGardee<Rangees>> = OnceLock::new();
+    let rangees = socle::fichiers::forme_en_cache(&CACHE, &RUBRIQUES_BASE, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+        let b = verifiee(b)?;
+        Ok((b.repetitions.into_iter().map(|(c, _)| c).collect(), b.representations.into_iter().map(|(c, _)| c).collect()))
+    })?;
+    let (repetitions, representations) = &*rangees;
+    Ok(if repetitions.contains(code) {
+        Some(TravailDuSpectacle::Repetition)
+    } else if representations.contains(code) {
+        Some(TravailDuSpectacle::Representation)
+    } else {
+        None
+    })
 }
 
 /// LES RUBRIQUES DE LA PIECE D'UN SALARIE AU MOIS (`au_mois` de `rubriques-base.json`) : seul le calcul d'un contrat
@@ -555,7 +774,7 @@ pub fn rubrique_a_saisir(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R
 /// LES RUBRIQUES LIVREES, construites, sans celles d'aucune compagnie : ce que le logiciel sait d'une rubrique avant
 /// toute configuration (la table de lecture des bulletins s'y rapporte).
 pub fn livrees() -> R<Vec<Rubrique>> {
-    base()?.rangees().into_iter().map(|(c, v, piece)| construire(c, v, OrigineDeRubrique::Base, piece)).collect()
+    base()?.rangees().into_iter().map(|(c, v, place)| construire(c, v, OrigineDeRubrique::Base, place)).collect()
 }
 
 /// Le seuil et la fenetre des annexes VIII et X.
@@ -582,7 +801,7 @@ fn de_la_compagnie(racine: &Path) -> R<RubriquesDeLaCompagnie> {
 
 /// LA RUBRIQUE DU CALCUL, construite de ses cases (`ChampsRubrique`), sa seule construction : une case que la rubrique
 /// doit dire, ou qui ne dit pas ce que sa forme attend, se refuse en la nommant.
-fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubrique, piece: Option<Piece>) -> R<Rubrique> {
+fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubrique, place: Place) -> R<Rubrique> {
     let faute = |cle: &str, quoi: &str| mal_decrite(&code, format!("Rubrique {} : `{}` {}.", repr(code.as_str()), cle, quoi));
     fn dite<T>(c: Option<T>, cle: &str, faute: &dyn Fn(&str, &str) -> socle::echec::Echec) -> R<T> {
         c.ok_or_else(|| faute(cle, "manque"))
@@ -614,9 +833,12 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         arret_de_travail: dite(f.arret_de_travail, "arret_de_travail", &faute)?,
         conges_pris: dite(f.conges_pris, "conges_pris", &faute)?,
         dsn_bloc52: f.dsn_bloc52,
-        piece,
+        piece: place.piece,
+        heures_deja_comptees: place.heures_deja_comptees,
+        d_une_convention: place.d_une_convention,
         origine,
         dit: f.dit,
+        hors_des_choix: f.hors_des_choix == Some(true),
     };
     r.verifier()?;
     Ok(r)
@@ -644,9 +866,9 @@ fn rubriques_datees(racine: &Path) -> R<bool> {
 /// siennes (`config/rubriques-compagnie.json`, datees comme toute la configuration : une rubrique changee a une date ne
 /// change pas les paies d'avant ; une rubrique qui ne dit encore rien a `jour` n'existe pas).
 fn construire_catalogue(racine: &Path, jour: &Jour) -> R<Vec<Rubrique>> {
-    // code -> (cases, piece, propre a la compagnie) ; une rubrique de la compagnie n'est dans aucune piece, et celle
-    // qu'elle ajuste garde la sienne.
-    let mut brut: Vec<(CodeDeRubrique, ChampsRubrique, Option<Piece>, bool)> = base()?.rangees().into_iter().map(|(c, v, p)| (c, v, p, false)).collect();
+    // code -> (cases, place, propre a la compagnie) ; une rubrique de la compagnie n'a pas de place (ni piece, ni heures
+    // deja comptees), et celle qu'elle ajuste garde la sienne.
+    let mut brut: Vec<(CodeDeRubrique, ChampsRubrique, Place, bool)> = base()?.rangees().into_iter().map(|(c, v, p)| (c, v, p, false)).collect();
     if socle::fichiers::est_dossier(racine) {
         for (c, datee) in de_la_compagnie(racine)?.rubriques {
             let v = datee.au(jour);
@@ -655,13 +877,13 @@ fn construire_catalogue(racine: &Path, jour: &Jour) -> R<Vec<Rubrique>> {
             }
             match brut.iter_mut().find(|e| e.0 == c) {
                 Some(e) => e.1.par_dessus(&v),
-                None => brut.push((c, v, None, true)),
+                None => brut.push((c, v, Place::default(), true)),
             }
         }
     }
     let mut out = Vec::new();
-    for (code, d, piece, propre) in brut {
-        out.push(construire(code, d, if propre { OrigineDeRubrique::Compagnie } else { OrigineDeRubrique::Base }, piece)?);
+    for (code, d, place, propre) in brut {
+        out.push(construire(code, d, if propre { OrigineDeRubrique::Compagnie } else { OrigineDeRubrique::Base }, place)?);
     }
     out.sort_by_key(|r| r.libelle.to_lowercase());
     Ok(out)

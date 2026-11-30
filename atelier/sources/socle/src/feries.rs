@@ -1,89 +1,48 @@
-//! Les jours feries et ceux qui sont chomes.
+//! Le calendrier des jours feries : le jour d'une fete dans une annee, et le dimanche de Paques.
 //!
-//! Un ferie n'est pas forcement chome : la loi ne rend chome d'office que
-//! le 1er mai. Le reste se lit dans la fiche entreprise
-//! (`jours_feries_chomes`). Les dates mobiles se comptent depuis Paques.
+//! Les fetes elles-memes, ce que la loi en dit et ce qu'une compagnie en chome se lisent au-dessus du socle
+//! (`droit::feries`, la seule lecture de `feries-base.json`) : la forme des sources qu'elles citent vit la. Le socle ne
+//! garde que le comput, et les comptes du calendrier qui recoivent des feries (`date`, `paris`).
 //!
 //! `Jours` : la date et le nom de chaque jour, dans l'ordre du fichier livre.
 
-use crate::date::{Jour, Periode};
-use crate::mois::Annee;
-use crate::fichiers::{forme_en_cache, FormeGardee};
+use crate::date::Jour;
 use crate::echec::{refus, R};
-use serde::Deserialize;
-use std::sync::{Arc, OnceLock};
+use crate::mois::{Annee, MoisDeLAnnee};
 
 /// La date et le nom de chaque jour, une date une fois, dans l'ordre ou elle vient.
 pub type Jours = Vec<(Jour, String)>;
 
-/// `feries-base.json` : les fetes legales de L3133-1, dans l'ordre de l'article.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BaseFeries {
-    #[serde(rename = "quoi")]
-    _quoi: String,
-    #[serde(rename = "source")]
-    _source: String,
-    #[serde(rename = "note")]
-    _note: String,
-    jours: Vec<FeteLue>,
-}
+/// LE JOUR D'UNE FETE dans l'annee : fixe (un mois de l'annee et son quantieme), ou a tant de jours apres le dimanche de
+/// Paques. Il se fabrique de ce que le fichier des feries dit (`fixe`, `apres_paques`) et donne son jour d'une annee
+/// (`jour_en`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuandDUneFete(Quand);
 
-/// Une fete du fichier : a date fixe (`mois`, `jour`), ou comptee depuis le dimanche de Paques (`paques`, en jours).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FeteLue {
-    nom: String,
-    #[serde(rename = "article")]
-    _article: String,
-    mois: Option<i64>,
-    jour: Option<i64>,
-    paques: Option<i64>,
-    /// Chome par la loi elle-meme (L3133-4 : le 1er mai).
-    chome_de_droit: bool,
-    #[serde(rename = "chome_article")]
-    _chome_article: Option<String>,
-}
-
-/// Le jour d'une fete : fixe dans l'annee, ou a tant de jours du dimanche de Paques.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Quand {
-    Fixe { mois: i64, jour: i64 },
-    Paques(i64),
+    Fixe { mois: MoisDeLAnnee, jour: u32 },
+    Paques(u32),
 }
 
-/// Une fete legale, telle que le fichier livre la dit.
-struct Fete {
-    nom: String,
-    quand: Quand,
-    chome_de_droit: bool,
-}
+impl QuandDUneFete {
+    /// Le quantieme `jour` du mois `mois`, chaque annee.
+    pub fn fixe(mois: MoisDeLAnnee, jour: u32) -> QuandDUneFete {
+        QuandDUneFete(Quand::Fixe { mois, jour })
+    }
 
-const ILLISIBLE: &str = "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
+    /// `jours` jours apres le dimanche de Paques (`paques`).
+    pub fn apres_paques(jours: u32) -> QuandDUneFete {
+        QuandDUneFete(Quand::Paques(jours))
+    }
 
-/// LA SEULE LECTURE de `feries-base.json`, une fois tant qu'il ne change pas. Une fete dit sa date fixe ou son ecart a
-/// Paques, l'un ou l'autre.
-fn fetes() -> R<Arc<Vec<Fete>>> {
-    static CACHE: OnceLock<FormeGardee<Vec<Fete>>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { crate::fichiers::CheminRelatif::du_moteur("feries-base.json") }, ILLISIBLE, |b: BaseFeries| {
-        b.jours
-            .into_iter()
-            .enumerate()
-            .map(|(i, f)| {
-                let quand = match (f.mois, f.jour, f.paques) {
-                    (Some(mois), Some(jour), None) => Quand::Fixe { mois, jour },
-                    (None, None, Some(p)) => Quand::Paques(p),
-                    _ => {
-                        return Err(crate::echec::a_la_cle(
-                            ILLISIBLE,
-                            &format!("jours[{}]", i),
-                            "une fête dit son mois et son jour, ou son écart à Pâques, l'un ou l'autre",
-                        ))
-                    }
-                };
-                Ok(Fete { nom: f.nom, quand, chome_de_droit: f.chome_de_droit })
-            })
-            .collect()
-    })
+    /// Son jour de l'annee `annee` ; un quantieme que le mois n'a pas se refuse.
+    pub fn jour_en(self, annee: Annee) -> R<Jour> {
+        match self.0 {
+            Quand::Paques(ecart) => paques(annee)?.plus_jours(i64::from(ecart)),
+            Quand::Fixe { mois, jour } => date_ou_refus(i64::from(annee.nombre()), i64::from(mois.numero()), i64::from(jour)),
+        }
+    }
 }
 
 /// Le jour `an`-`mois`-`jour`, ou le refus qui dit ce qui ne va pas (l'annee, le mois, le jour).
@@ -96,13 +55,6 @@ pub(crate) fn date_ou_refus(an: i64, mois: i64, jour: i64) -> R<Jour> {
     }
     Jour::nouveau(an as i32, mois as u32, jour.max(0) as u32)
         .ok_or_else(|| refus(crate::date::jour_impossible(an, mois, jour)))
-}
-
-fn inserer(out: &mut Jours, jour: Jour, nom: &str) {
-    match out.iter_mut().find(|(j, _)| *j == jour) {
-        Some(e) => e.1 = nom.to_string(),
-        None => out.push((jour, nom.to_string())),
-    }
 }
 
 /// Le dimanche de Paques (Meeus, comput gregorien).
@@ -121,39 +73,6 @@ pub fn paques(annee: Annee) -> R<Jour> {
     date_ou_refus(an, t.div_euclid(31), t.rem_euclid(31) + 1)
 }
 
-/// Les onze fetes legales de l'annee.
-pub fn feries(annee: Annee) -> R<Jours> {
-    let mut out = Jours::new();
-    let dimanche = paques(annee)?;
-    for f in fetes()?.iter() {
-        let jour = match f.quand {
-            Quand::Paques(ecart) => dimanche.plus_jours(ecart)?,
-            Quand::Fixe { mois, jour } => date_ou_refus(i64::from(annee.nombre()), mois, jour)?,
-        };
-        inserer(&mut out, jour, &f.nom);
-    }
-    Ok(out)
-}
-
-/// Ceux que la loi rend chomes : le 1er mai, et lui seul.
-pub fn chomes_de_droit(annee: Annee) -> R<Jours> {
-    let fetes = fetes()?;
-    let noms: Vec<&str> = fetes.iter().filter(|f| f.chome_de_droit).map(|f| f.nom.as_str()).collect();
-    Ok(feries(annee)?.into_iter().filter(|(_, n)| noms.contains(&n.as_str())).collect())
-}
-
-/// Ce que la fiche entreprise chome : `tous` les feries, sinon le 1er mai seulement.
-pub const TOUS: &str = "tous";
-
-/// Les feries chomes dans cette entreprise, cette annee. `dits` : ce que sa fiche en dit (`jours_feries_chomes` : `tous`,
-/// `1er mai seulement`) ; rien de dit, le plancher legal.
-pub fn chomes(annee: Annee, dits: Option<&str>) -> R<Jours> {
-    match dits {
-        Some(TOUS) => feries(annee),
-        _ => chomes_de_droit(annee),
-    }
-}
-
 /// UN COMPTE DU CALENDRIER SUR DES FERIES (des jours ouvres, un delai en heures) : `compte` les recoit de `feries` ; un
 /// fichier des feries qui ne se lit pas le rend `Illisible`, tout autre echec du compte sort du calendrier
 /// (`CalculImpossible`). Le seul endroit qui le dit.
@@ -166,37 +85,16 @@ pub fn compte_du_calendrier<T>(feries: impl Fn(Annee) -> R<Jours>, compte: impl 
     })
 }
 
-/// Les feries chomes d'une periode, annees a cheval comprises.
-pub fn chomes_entre(periode: &Periode, dits: Option<&str>) -> R<Jours> {
-    let mut out = Jours::new();
-    for annee in periode.debut().annee().jusqu_a(periode.fin().annee()) {
-        for (jour, nom) in chomes(annee, dits)? {
-            if periode.contient(&jour) {
-                inserer(&mut out, jour, &nom);
-            }
-        }
-    }
-    Ok(out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Les onze fetes legales de C. trav. L3133-1 (`atelier/reference/sources/code-du-travail/articles-20261021.md`,
-    /// l. 92-105), Paques au comput gregorien ; le 1er mai seul chome de droit (L3133-4).
+    /// Paques au comput gregorien (C. trav. L3133-1, `atelier/reference/sources/code-du-travail/articles-20261021.md`,
+    /// l. 92-105 : le lundi de Paques et ceux qui s'en comptent ; les fetes de l'annee : `droit::feries`).
     #[test]
-    fn les_feries_de_l_annee() {
+    fn le_dimanche_de_paques() {
         for (an, m, j) in [(2024, 3, 31), (2025, 4, 20), (2026, 4, 5), (2027, 3, 28)] {
             assert_eq!(paques(Annee::nouvelle(an.into()).unwrap()).unwrap(), Jour::nouveau(an, m, j).unwrap());
         }
-        let a2026 = Annee::nouvelle(2026).unwrap();
-        let jours: Vec<String> = feries(a2026).unwrap().into_iter().map(|(j, _)| j.iso()).collect();
-        assert_eq!(
-            jours,
-            ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25"]
-        );
-        let chomes: Vec<String> = chomes_de_droit(a2026).unwrap().into_iter().map(|(j, _)| j.iso()).collect();
-        assert_eq!(chomes, ["2026-05-01"]);
     }
 }

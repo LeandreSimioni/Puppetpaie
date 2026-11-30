@@ -1848,13 +1848,26 @@ PSS_H_METROP).",
     }
 
     /// Le SMIC horaire applicable a la date (le bareme liste les revalorisations ; la derniere dont `depuis <= date`
-    /// gagne).
+    /// gagne). Le SMIC est la loi : il ne depend ni de la convention ni de la compagnie, et seul le socle de l'annee le
+    /// porte ; il se lit dans le socle que le bareme de l'annee reprend (`socle_repris`), sans rien demander a la fiche
+    /// Entreprise. Un bareme que le logiciel n'a pas, ou un SMIC qu'il ne dit pas a ce jour, se refuse.
     pub fn smic(&self, jour: &Jour) -> R<MontantUnitaire> {
-        let lue = self.pile_lue(jour, &self.entreprise_au(jour))?;
-        match smic_en_vigueur(&lue.pile.smic_horaire, jour)? {
-            Some((_, v)) => Ok(socle::grandeurs::courte(v)),
-            None => Err(socle::refus!("Aucun SMIC applicable au {} dans le bareme.", jour.iso())),
+        match self.smic_livre(jour)? {
+            Ok(Some(v)) => Ok(v),
+            Ok(None) => Err(socle::refus!("Aucun SMIC applicable au {} dans le bareme.", jour.iso())),
+            Err(absent) => Err(absent.into()),
         }
+    }
+
+    /// `smic`, pour une lecture qui s'en passe (l'aide d'une ligne, qui met le SMIC par-dessus les minimums de la
+    /// convention) : `Ok(None)`, le socle ne dit pas de SMIC a ce jour ; `Err` (a part), le logiciel n'a pas le bareme de
+    /// l'annee.
+    pub fn smic_livre(&self, jour: &Jour) -> R<Result<Option<MontantUnitaire>, BaremeAbsent>> {
+        let pile = match self.socle_repris(jour.annee())? {
+            Ok(s) => s,
+            Err(absent) => return Ok(Err(absent)),
+        };
+        Ok(Ok(smic_en_vigueur(&pile.smic_horaire, jour)?.map(|(_, v)| socle::grandeurs::courte(v))))
     }
 
     /// Les autres etablissements que la fiche dit en dernier (ouverts ou fermes depuis), hors le siege : ce que l'ecran en

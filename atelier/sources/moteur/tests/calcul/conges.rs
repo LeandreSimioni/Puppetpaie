@@ -20,7 +20,7 @@ fn jours_ouvrables_selon_les_feries_chomes() {
     // La fiche dit un choix (`droit::fiche::JoursFeriesChomes`) : « tous », « 1er mai seulement », ou rien.
     cas.as_array_mut().unwrap().retain(|c| c[0].is_string());
     for c in cas.as_array_mut().unwrap() {
-        let dits = c[0].as_str().filter(|d| *d != "<absent>");
+        let dits = c[0].as_str().filter(|d| *d != "<absent>").map(|d| droit::fiche::JoursFeriesChomes::du_code(d).unwrap());
         // Le cas, lu par sa forme : (feries chomes, du, au).
         let (_, du, au): (Value, Jour, Jour) = serde_json::from_value(Value::Array(c.as_array().unwrap()[..3].to_vec())).unwrap();
         c[3] = socle::date::Periode::du_au(du, au).and_then(|p| jours_ouvrables(&p, dits)).map_or_else(err, |n| json!(EnNombre(n)));

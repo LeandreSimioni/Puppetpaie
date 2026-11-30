@@ -1378,7 +1378,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
                 let fin = p.engagement.periode_payee()?.fin();
                 let config = empreinte::configuration(ctx, &fin, salarie, spectacle.map(|s| s.as_str()))?;
                 let entree_fiches = empreinte::fiches(ctx, mois, salarie, spectacle)?;
-                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p), prelevement(ctx, p)?, conges, fin, config, entree_fiches))
+                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p)?, prelevement(ctx, p)?, conges, fin, config, entree_fiches))
             })
             .collect::<R<Vec<_>>>()
     })?;
@@ -1425,7 +1425,9 @@ fn chiffres_egaux(a: &PaieEcrite, b: &PaieEcrite) -> bool {
 /// la CSG a abattue (`calcul::Contenu::part_abattue_csg`) : elle n'est ni payee, ni cotisee, ni declaree, et une paie ecrite
 /// avant qu'elle s'ecrive ne la porte pas ; ce qu'elle change dans la paie (l'assiette de la CSG) se compare, lui. Les
 /// heures de travail d'une ligne (`LigneBrut::heures_faites`) non plus : le bulletin les dit, une paie ecrite avant
-/// qu'elles s'ecrivent ne les porte pas, et ses heures (`heures_annexes`) se comparent. Une paie
+/// qu'elles s'ecrivent ne les porte pas, et ses heures (`heures_annexes`) se comparent. Le detail que les jours des lignes
+/// inscrivent au contrat non plus (`LignePaie::sans_le_detail`) : seul le contrat le lit, et il se change par un avenant.
+/// Une paie
 /// dont aucun montant ne change ne se rectifie pas, et sa paie recalculee s'ecrit avec elle (`rafraichir`). Une ligne de
 /// cotisation dont la base et les deux montants sont nuls ne porte aucun chiffre : qu'une paie l'imprime et l'autre non
 /// (la tranche 2 ou la contribution d'equilibre technique qui ne sont pas dues, `calcul::calculer`) n'est pas un ecart.
@@ -1444,6 +1446,7 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
             avertissements: Vec::new(),
             part_abattue_csg: None,
             remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, ..l.clone() }).collect(),
+            engagement: crate::paie_ecrite::FormeDEngagement { lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(), ..p.engagement.clone() },
             lignes: p.lignes.iter().filter(|l| !(l.base.est_nulle() && l.montant_pat.est_nul() && l.montant_sal.est_nul())).cloned().collect(),
             bases: p.bases.iter().filter(|(a, _)| autre.bases.contains_key(*a)).map(|(a, b)| (*a, b.clone())).collect(),
             periodes: p.periodes.iter().zip(&autre.periodes).map(|(q, o)| sans_avis(q, o)).collect::<Option<_>>()?,
@@ -1540,17 +1543,18 @@ fn saisie_de(o: &Objet) -> stock::Saisie {
     o.brut.saisie.clone()
 }
 
-/// Ce qu'une paie ecrite a lu hors de la saisie de son engagement : la fiche du salarie (`fiches`) et la saisie du mois
-/// (`MOIS_LU`). Ce qui a ete declare se relit dessus (`paie_declaree`) : qu'il change, et la version change.
-fn lu(p: &PaieEcrite) -> (&relire::FichesDuCalcul, &crate::saisie::CeQueLeMoisDit) {
-    (&p.fiches, &p.saisie_du_mois)
+/// Deux paies ecrites ont-elles lu la meme chose hors de la saisie de leur engagement : la fiche du salarie (`fiches`,
+/// `FichesDuCalcul::memes_que`) et la saisie du mois (`MOIS_LU`) ? Ce qui a ete declare se relit dessus
+/// (`paie_declaree`) : qu'il change, et la version change.
+fn meme_lu(p: &PaieEcrite, q: &PaieEcrite) -> bool {
+    p.fiches.memes_que(&q.fiches) && p.saisie_du_mois == q.saisie_du_mois
 }
 
 /// Les paies `b` (`{<mois>: <paie ecrite>}`) disent-elles, pour chaque mois de `a`, les memes chiffres, lus sur les memes
 /// fiches et la meme saisie du mois ? Un mois que `b` ajoute (un contrat sans terme qui entre dans un mois de plus) ne
 /// change rien de ce que disait `a`.
 fn memes_chiffres(a: &BTreeMap<Mois, PaieEcrite>, b: &BTreeMap<Mois, PaieEcrite>) -> bool {
-    a.iter().all(|(m, p)| b.get(m).is_some_and(|q| chiffres_egaux(p, q) && lu(p) == lu(q)))
+    a.iter().all(|(m, p)| b.get(m).is_some_and(|q| chiffres_egaux(p, q) && meme_lu(p, q)))
 }
 
 /// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` : si un envoi est parti
@@ -1779,9 +1783,10 @@ pub fn mois_du_changement(v: &Valide, passee: stock::Version) -> R<Option<Mois>>
     let mut mois: Vec<Mois> = crate::paies::mois_ecrits(&v.objet)?.into_iter().chain(v.objet.mois_saisis()).chain(ancien.mois_saisis()).collect();
     mois.sort();
     mois.dedup();
-    let garder = |x: Option<Carte>| x.map(|c| clauses_de(&c, mensuel));
+    // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
+    let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&c).map(|c| clauses_de(&c, mensuel))).transpose() };
     for m in mois {
-        if garder(v.objet.vue(m)?) != garder(ancien.vue(m)?) {
+        if garder(v.objet.vue(m)?)? != garder(ancien.vue(m)?)? {
             return Ok(Some(m));
         }
     }
@@ -2046,7 +2051,7 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passage: bool) -> R
         }
         // Un chiffre, ou ce que la paie a lu (la fiche, la saisie du mois), qui change sur une paie qu'un envoi a emportee
         // (la DSN du mois, ses documents) : la version sur laquelle il est parti se garde, datee, avec ce qu'il a emporte.
-        if raison.is_some() || ancienne.as_ref().map(lu) != Some(lu(&nouvelle)) {
+        if raison.is_some() || !ancienne.as_ref().is_some_and(|a| meme_lu(a, &nouvelle)) {
             let emportee: Vec<Depart> = ses_departs(&o, departs)
                 .iter()
                 .filter(|d| matches!(d.envoi, Envoi::Documents | Envoi::Dsn) && d.mois == Some(mois))
@@ -2129,6 +2134,32 @@ pub(crate) const CLAUSES: [Champ; 16] = [
     Champ::Emploi, Champ::Metier, Champ::Statut,
 ];
 
+/// LA CARTE TELLE QUE LE CONTRAT LA VOIT : sans les lignes d'une rubrique qui ne change pas le contrat
+/// (`droit::catalogue::ne_change_pas_le_contrat`), que la paie de la periode porte sans avenant.
+fn carte_du_contrat(c: &Carte) -> R<Carte> {
+    let mut out = c.clone();
+    if let Some(lignes) = &c.lignes {
+        let mut gardees = Vec::with_capacity(lignes.len());
+        for l in lignes {
+            if l.change_le_contrat()? {
+                gardees.push(l.clone());
+            }
+        }
+        out.lignes = Some(gardees);
+    }
+    Ok(out)
+}
+
+/// LA SAISIE TELLE QUE LE CONTRAT LA VOIT (`carte_du_contrat`) : sa carte et les faits de chaque mois ; ses avenants ne
+/// datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait.
+fn saisie_du_contrat(s: &stock::Saisie) -> R<stock::Saisie> {
+    let mut faits = BTreeMap::new();
+    for (m, f) in &s.faits {
+        faits.insert(*m, carte_du_contrat(f)?);
+    }
+    Ok(stock::Saisie { carte: carte_du_contrat(&s.carte)?, avenants: s.avenants.clone(), faits })
+}
+
 /// Les clauses d'une carte (`CLAUSES`), sans les lignes d'un contrat paye au mois.
 fn clauses_de(c: &Carte, mensuel: bool) -> Carte {
     let mut out = Carte::default();
@@ -2184,6 +2215,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     let present = v.version();
     let actuelle = v.objet.brut.valide.as_ref();
     let presente = actuelle.and_then(|a| a.saisie.as_ref());
+    // Ce que le contrat voit de la saisie presente (`saisie_du_contrat`) : ce qu'il compare.
+    let presente_au_contrat = presente.map(saisie_du_contrat).transpose()?;
     let mut derniers: BTreeMap<(u8, Option<Mois>), &Depart> = BTreeMap::new();
     for d in siens.iter().filter(|d| sorte(d.envoi)) {
         let rang = match d.envoi {
@@ -2201,7 +2234,7 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     // date apres lui (`stock::DATES`) est un changement que le salarie n'a pas signe.
     let contrat_parti = derniers.keys().any(|(sorte, _)| *sorte == 0);
     if sorte(Envoi::Contrat) && !contrat_parti && signe_ailleurs(ctx, &v.objet)? {
-        if clauses(presente, mensuel).is_some_and(|c| !c.avenants.is_empty()) {
+        if clauses(presente_au_contrat.as_ref(), mensuel).is_some_and(|c| !c.avenants.is_empty()) {
             out.push(ARefaire::Avenant { depuis: None });
         }
     }
@@ -2215,7 +2248,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
         let debut = |s: Option<&stock::Saisie>| s.and_then(|s| s.carte.debut_lu());
         match d.envoi {
             Envoi::Contrat => {
-                let partie = passee.saisie();
+                let partie = passee.saisie().map(saisie_du_contrat).transpose()?;
+                let (partie, presente) = (partie.as_ref(), presente_au_contrat.as_ref());
                 if clauses(partie, mensuel) != clauses(presente, mensuel) && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
                 }
@@ -2234,8 +2268,13 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                     Some(a) => paie(stock::Version::Presente(a), m)?,
                     None => None,
                 };
+                // Le bulletin lit toute la paie ; la DSN, ce qu'elle en declare (`PaieEcrite::ce_que_la_dsn_lit`).
+                let egaux = |a: &PaieEcrite, b: &PaieEcrite| match d.envoi {
+                    Envoi::Dsn => chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit()),
+                    _ => chiffres_egaux(a, b),
+                };
                 let change = match (paie(passee, m)?, presente) {
-                    (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !chiffres_egaux(&a, &b),
+                    (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !egaux(&a, &b),
                     (a, b) => a.is_some() != b.is_some(),
                 };
                 if change {

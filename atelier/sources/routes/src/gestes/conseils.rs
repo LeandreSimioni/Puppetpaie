@@ -226,7 +226,7 @@ impl Banque {
         let titre = self.documents.get(&s.fichier).ok_or_else(|| {
             socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", s.fichier.texte())), detail: Some("le texte cité n'a pas de titre".to_string()), ..Default::default() })
         })?;
-        Ok(match (s.article.as_deref().filter(|a| !a.is_empty()), s.fichier.code()) {
+        Ok(match (s.article_dit(), s.fichier.code()) {
             (None, _) => socle::phrase!("{}", titre),
             (Some(a), Some(_)) => socle::phrase!("{}, art. {}", titre, a),
             (Some(a), None) => socle::phrase!("{}, {}", titre, a),
@@ -666,11 +666,10 @@ fn du_jour(ctx: &Contexte, decalage: Option<DecalageDansUneSuite>) -> R<Option<C
 
 // ------------------------------------------------------- les faits d'une paie
 
-/// L'annexe du salarie de cette paie, lue du metier de sa fiche : X pour un artiste, VIII pour un technicien ; rien
-/// sinon (rien ne se devine).
-fn annexe_de(sal: &droit::fiche::ChampsSalarie) -> R<Option<Annexe>> {
-    let Some(code) = sal.code_emploi_ft.dite() else { return Ok(None) };
-    let Some(m) = emplois::metier(code)? else { return Ok(None) };
+/// L'annexe d'un salarie, lue du metier `metier` (celui de sa paie, `emplois::metier_paye` ; sans paie, celui du code
+/// emploi de sa fiche) : X pour un artiste, VIII pour un technicien ; rien sinon (rien ne se devine).
+fn annexe_de(metier: Option<emplois::Metier>) -> R<Option<Annexe>> {
+    let Some(m) = metier else { return Ok(None) };
     Ok(Some(match m.statut() {
         droit::fiche::Statut::Artiste => Annexe::X,
         droit::fiche::Statut::Technicien => Annexe::Viii,
@@ -700,8 +699,9 @@ fn avec_jours(v: &mut Vec<(&str, Valeur)>, jours: Jours) {
 }
 
 /// Ce qu'une paie gagnerait en heures a suivre le conseil « cachet de repetition » : (heures avant, gain, jours,
-/// somme), ou rien. La convention 3090 fixe un « cachet de repetition pour 1 ou 2 services de repetition dans la meme
-/// journee » (`minima::cachet_de_repetition`) ; un cachet compte 12 heures (annexe X, art. 3). Seulement les lignes
+/// somme), ou rien. Le cachet de repetition est celui que la convention releve pour le metier (`minima::cachet_de_repetition`),
+/// que le conseil dit dans ses mots, annexe par annexe (la journee de 1 ou 2 services, le service isole, le service de
+/// 3 h) ; un cachet compte 12 heures (annexe X, art. 3). Seulement les lignes
 /// « Service de repetition » a dates connues, de 1 ou 2 services par jour, de moins de 12 heures par jour, dont la
 /// somme par jour couvre le cachet de repetition : sous le minimum, rien.
 struct GainRepetition {
@@ -772,7 +772,9 @@ fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>>
         if heures <= Heures::ZERO || montant <= Montant::ZERO {
             continue;
         }
-        let Some(m) = p.minimum_de_la_ligne(ctx, i)? else { continue };
+        // Un minimum auquel il manque ce que seule la compagnie dit ne propose rien : l'avertissement de la ligne le
+        // demande (`engagement::minima::avertissements`).
+        let Ok(Some(m)) = p.minimum_de_la_ligne(ctx, i)? else { continue };
         if m.par != Par::Heure || m.montant <= MontantUnitaire::ZERO {
             continue;
         }
@@ -859,7 +861,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
         if e.sans_paie() || e.nat()?.mensuelle() {
             continue;
         }
-        let Some(annexe) = annexe_de(&p.salarie)? else { continue };
+        let Some(annexe) = annexe_de(p.salarie.metier_de_la_paie()?)? else { continue };
         let a30 = art30(annexe)?;
         let cle = p.salarie.id.to_string();
         // Chaque paie comptee ici l'a ete au mois de son salarie, juste avant.
@@ -940,6 +942,9 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
                         ("nb_jours", val_grandeur(g.jours)),
                         ("montant_jour", val_unitaire(*par_jour)),
                         ("minimum", val_unitaire(g.minimum.montant.au_centime())),
+                        // Ce que la convention paie a ce minimum, dans ses mots (la journee de 1 ou 2 services, le
+                        // service isole, le service de 3 h) : la phrase ne le dit pas a sa place.
+                        ("cachet_prevu", val_texte(g.minimum.quoi.clone())),
                         ("gain", val_grandeur(g.gain)),
                     ];
                     avec_jours(&mut v, *jours);
@@ -1046,7 +1051,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     }
     let qui = prenom(fiche, cle);
     let fenetre = phrase_fenetre(&b, &pos, anniv);
-    let annexe = annexe_de(fiche)?;
+    let annexe = annexe_de(emplois::metier_paye(None, fiche.code_emploi_ft.dite())?)?;
     let a30 = match annexe {
         Some(a) => Some(art30(a)?),
         None => None,
@@ -1162,7 +1167,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let mut en_jeu: Vec<Annexe> = Vec::new();
     for (_, fiche, _) in &fiches {
         let annexe = match fiche {
-            Some(f) => annexe_de(f)?,
+            Some(f) => annexe_de(emplois::metier_paye(None, f.code_emploi_ft.dite())?)?,
             None => None,
         };
         for a in annexes_en_jeu(annexe) {

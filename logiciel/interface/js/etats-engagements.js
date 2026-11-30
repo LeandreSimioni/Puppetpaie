@@ -15,22 +15,30 @@ let ETATS_REFUS = null;            // la phrase de son refus, quand `etat-par-en
    dessine ; un carré qui a un geste est un bouton, sauf sur la carte d'un
    engagement validé, qui s'ouvre toute entière sur son détail. */
 
-/** Le bandeau d'une ligne : un carré par acte. */
-function bandeauEtats(ligne, gestes = true) {
+/** Le bandeau d'une ligne : un carré par acte. Sur la carte ouverte (`pieces`), un carré qui a des pièces parties le dit
+ *  par son lien (`lien` : « DPAE partie », « Contrat signé »), à la place de son nom, et ce lien ouvre ses pièces ; ce qui
+ *  lui reste (`reste`) ouvre alors son geste. */
+function bandeauEtats(ligne, gestes = true, pieces = false) {
   return `<div class="etats-actes">` + ligne.carres.map((c, i) => {
     const clic = gestes && !!c.action;
     const classe = c.coupee ? "en-attente" : c.couleur;
+    const titre = `title="${echapper(c.phrase + (clic ? " — " + c.action.libelle : ""))}"`;
+    const geste = `data-carre="${i}" tabindex="0" role="button"`;
+    if (pieces && c.lien) {
+      const reste = c.reste ? ` <span class="reste${clic ? " cliquable" : ""}"${clic ? ` ${geste}` : ""}>${echapper(c.reste)}</span>` : "";
+      return `<span class="etat-acte ${classe}" ${titre}><i class="carre"></i><button type="button" class="lien v-pieces" data-acte="${
+        echapper(c.cle)}">${echapper(c.lien)}</button>${reste}</span>`;
+    }
     return `<span class="etat-acte ${classe}${clic ? " cliquable" : ""}"
-        ${clic ? `data-carre="${i}" tabindex="0" role="button"` : ""}
-        title="${echapper(c.phrase + (clic ? " — " + c.action.libelle : ""))}">
+        ${clic ? geste : ""} ${titre}>
       <i class="carre"></i>${echapper(c.nom)}${c.reste ? ` <span class="reste">${echapper(c.reste)}</span>` : ""}</span>`;
   }).join("") + `</div>`;
 }
 
-/** Le clic sur un carré : le geste que le moteur lui donne. Le contrat ou l'avenant parti
- *  et pas revenu se note signé d'un clic, et le message permet de revenir. */
+/** Le clic sur un carré (ou sur ce qui lui reste, quand son lien ouvre ses pièces) : le geste que le moteur lui donne.
+ *  Le contrat ou l'avenant parti et pas revenu se note signé d'un clic, et le message permet de revenir. */
 function brancherRecu(div) {
-  div.querySelectorAll(".etat-acte.cliquable").forEach((s) => {
+  div.querySelectorAll(".cliquable[data-carre]").forEach((s) => {
     const agir = (ev) => {
       ev.preventDefault();
       ev.stopPropagation();

@@ -41,6 +41,7 @@ const AIDES: &[(&str, &str)] = &[
     ("cout", "Le brut et les cotisations patronales : ce que l'employeur sort."),
     ("viser", "Écrire dans une case : les taux se recalculent pour y tomber."),
     ("metier", "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
+    ("niveau", "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
     ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
     ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
     ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
@@ -107,7 +108,7 @@ const AIDES: &[(&str, &str)] = &[
     ("cout_attente", "Coût…"),
     ("dater", "Ce que vous changez vaut à partir d'une date : la voici proposée, changez-la si besoin, puis enregistrez."),
     ("dater_avant", "Avant cette date, la fiche garde ce qu'elle disait."),
-    ("rien_enregistre", "Rien n'est enregistré : vos saisies restent dans la fiche, à enregistrer quand vous voulez."),
+    ("rien_enregistre", "Rien n'est enregistré : ce que vous avez saisi reste à l'écran, à enregistrer quand vous voulez."),
     ("importes", "Engagements de l'ancien logiciel : rien ne se calcule ici."),
     ("apercu_vide", "Ajouter un engagement, une ligne de paie et ses jours joués."),
     ("apercu_vide_permanents", "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel."),
@@ -116,7 +117,6 @@ const AIDES: &[(&str, &str)] = &[
     ("qui_d_abord", "Choisir d'abord qui est payé."),
     ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
     ("ligne_montant", "Montant"),
-    ("ligne_par_jour", "par jour"),
     ("a_completer", "Un engagement au moins reste à compléter avant de le valider : sa carte dit ce qui manque."),
     ("piece_absente", "N'est plus dans le dossier du mois."),
     ("dpae_cochees", "Cochées d'avance : les embauches sans DPAE, ou dont la DPAE a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
@@ -1307,8 +1307,7 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
         // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
         .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
         .collect();
-    // Les metiers, deja dans l'ordre de leurs familles (`metiers::metiers`), chacun sous la sienne.
-    let metiers = super::metiers::metiers(ctx)?.iter().map(|m| Choix::de(&m.code, &m.libelle).sous(Some(m.famille.to_string()))).collect();
+    let metiers = choix_des_metiers(ctx, false)?;
     let etablissements = choix_d_etablissement(ctx)?
         .into_iter()
         .flatten()
@@ -1323,6 +1322,16 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
         (Champ::Metier.nom(), metiers),
         (Champ::Etablissement.nom(), etablissements),
     ]))
+}
+
+/// LES METIERS QUE LA CASE « Métier » D'UNE CARTE OFFRE, deja dans l'ordre de leurs familles (`metiers::metiers`), chacun
+/// sous la sienne : leur libelle, ou leur libelle au feminin (`feminin` : pour une salariee, comme le libelle que la paie
+/// imprime, `droit::emplois::resoudre`).
+pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> {
+    Ok(super::metiers::metiers(ctx)?
+        .iter()
+        .map(|m| Choix::de(&m.code, if feminin { &m.feminin } else { &m.libelle }).sous(Some(m.famille.to_string())))
+        .collect())
 }
 
 /// LES PARTIES DES CASES D'UNE CARTE FAITES DE PARTIES, sous la cle de leur case, tirees de leur forme
@@ -1384,7 +1393,8 @@ pub(crate) struct RubriqueDeLaPage {
 
 /// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
 /// (`engagement::ligne::Cle::place` : le territoire d'un repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne
-/// parmi celles des lignes (`engagement::ligne::Cle::colonne`).
+/// parmi celles des lignes (`engagement::ligne::Cle::colonne`), et le titre qu'elle donne a sa colonne, en tete des
+/// lignes (`titre_de_la_colonne` ; `None` : elle n'en donne pas, la colonne prend celui d'une autre cle).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CleDeLaLigne {
     cle: &'static str,
@@ -1392,6 +1402,16 @@ pub(crate) struct CleDeLaLigne {
     forme: Forme,
     place: engagement::carte::PlaceDeLaCase,
     colonne: usize,
+    titre: Option<&'static str>,
+}
+
+/// LE TITRE QU'UNE CLE DONNE A SA COLONNE, en tete des lignes : son libelle ; le pourcentage n'en donne pas, il n'a pas de
+/// colonne a lui (Leandre, 29/11/2026 : « × [15] % » se lit seul ; `engagement::ligne::Cle::colonne`).
+fn titre_de_la_colonne(c: engagement::ligne::Cle) -> Option<&'static str> {
+    match c {
+        engagement::ligne::Cle::TauxMajoration => None,
+        autre => Some(libelle_de_la_cle(autre)),
+    }
 }
 
 /// Ce que l'ecran ecrit au-dessus de la case d'une cle d'une ligne de paie.
@@ -1411,15 +1431,25 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Lieu => "Lieu",
         C::Dates => "Jours",
         C::Planning => "Mois suivants",
+        C::Majore => "Taux majoré",
     }
 }
 
 pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
-    let saisie = match engagement::ligne::FormeSaisie::de(r)? {
-        Some(f) => f.cles(),
-        None => return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle)),
+    let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
+        return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle));
     };
-    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne() }).collect();
+    let saisie = forme.cles();
+    // Les mots autour de ses nombres, selon sa forme : une mention n'a que sa quantite, et rien ne la suit.
+    let mots = match forme {
+        engagement::ligne::FormeSaisie::Mention => ["", "", ""],
+        // Ses heures, puis « à » le taux horaire que la route ecrit (`routes::mois::MajorationRendue`), « × » son
+        // pourcentage, « % ».
+        engagement::ligne::FormeSaisie::MajorationDHeures => ["", "×", "%"],
+        engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
+        _ => ["", "à", "€"],
+    };
+    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne(), titre: titre_de_la_colonne(*c) }).collect();
     let non_appliques: Vec<&'static str> = [
         ("annexe", r.annexe.is_some()),
         ("plafond", r.plafond.is_some()),
@@ -1486,7 +1516,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         non_appliques,
         source: r.source.clone(),
         dit: r.dit.clone(),
-        mots: if r.saisie.contains(&droit::catalogue::CaseSaisie::TauxMajoration) { ["€", "à", "%"] } else { ["", "à", "€"] },
+        mots,
     })
 }
 

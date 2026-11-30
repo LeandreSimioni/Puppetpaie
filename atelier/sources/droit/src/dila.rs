@@ -83,6 +83,151 @@ impl<'de> serde::Deserialize<'de> for IdDila {
     }
 }
 
+/// L'ARTICLE D'UN CODE SUR LEGIFRANCE, que la source d'une valeur cite (`crate::source::Source::legifrance`) : le code qui
+/// le porte (`code`), son numero (`article`) et son identifiant dans LEGI (`id`), tel que `moteur-atelier releve-codes` le
+/// releve dans le `releve.json` du code et que le texte depose l'ecrit. Il fait l'adresse de l'article sur Legifrance
+/// (`adresse`) et son nom (`nom`).
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArticleDeLegifrance {
+    pub code: CodeDeLoi,
+    pub article: ArticleDeCode,
+    pub id: Legiarti,
+}
+
+impl ArticleDeLegifrance {
+    /// L'adresse de l'article sur Legifrance.
+    pub fn adresse(&self) -> String {
+        format!("https://www.legifrance.gouv.fr/codes/article_lc/{}", self.id.0)
+    }
+
+    /// Son nom, tel qu'on le lit : « Code du travail, art. L. 1243-2 ».
+    pub fn nom(&self) -> String {
+        format!("{}, art. {}", self.code.nom(), self.article)
+    }
+}
+
+/// LE NUMERO D'UN ARTICLE DE CODE (« L1243-2 ») : la lettre de sa partie (L, R, D...) et son numero, des chiffres que
+/// des tirets separent, tel que le releve des codes l'ecrit ; un autre texte se refuse a sa lecture. Il se lit
+/// « L. 1243-2 » (`Display`) et s'ecrit comme le releve (`texte`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArticleDeCode {
+    partie: char,
+    numero: String,
+}
+
+impl ArticleDeCode {
+    /// Son texte, tel que le releve des codes l'ecrit (« L1243-2 »).
+    pub fn texte(&self) -> String {
+        format!("{}{}", self.partie, self.numero)
+    }
+}
+
+impl std::fmt::Display for ArticleDeCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}. {}", self.partie, self.numero)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for ArticleDeCode {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let t = String::deserialize(d)?;
+        let mut c = t.chars();
+        let partie = c.next().filter(char::is_ascii_uppercase);
+        let numero: String = c.collect();
+        let lu = numero.starts_with(|x: char| x.is_ascii_digit())
+            && !numero.ends_with('-')
+            && !numero.contains("--")
+            && numero.chars().all(|x| x.is_ascii_digit() || x == '-');
+        match partie {
+            Some(partie) if lu => Ok(ArticleDeCode { partie, numero }),
+            _ => Err(serde::de::Error::custom(format!("« {} » n'est pas un article de code : une lettre, puis des chiffres que des tirets séparent (L1243-2).", t))),
+        }
+    }
+}
+
+/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`) : son nom et le
+/// dossier des sources ou son releve se depose, que l'atelier reprend pour le relever.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeDeLoi {
+    Travail,
+}
+
+impl CodeDeLoi {
+    /// Son nom, tel qu'on le lit (« Code du travail »).
+    pub const fn nom(self) -> &'static str {
+        match self {
+            CodeDeLoi::Travail => "Code du travail",
+        }
+    }
+
+    /// Le dossier des sources ou son releve se depose (`atelier/reference/sources/<dossier>/`).
+    pub const fn dossier(self) -> &'static str {
+        match self {
+            CodeDeLoi::Travail => "code-du-travail",
+        }
+    }
+}
+
+/// L'IDENTIFIANT D'UN ARTICLE DE LEGI (« LEGIARTI000031087476 ») : un `IdDila` de la seule famille `LEGIARTI` ; un autre
+/// se refuse a sa lecture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Legiarti(IdDila);
+
+impl Legiarti {
+    /// Son texte.
+    pub fn texte(&self) -> &str {
+        self.0.texte()
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Legiarti {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let id = <IdDila as serde::Deserialize>::deserialize(d)?;
+        if id.texte().starts_with("LEGIARTI") {
+            Ok(Legiarti(id))
+        } else {
+            Err(serde::de::Error::custom(format!("« {} » n'est pas un article de LEGI : LEGIARTI et douze chiffres.", id)))
+        }
+    }
+}
+
+/// L'IDENTIFIANT D'UN ARTICLE DE KALI (« KALIARTI000027609780 ») : un `IdDila` de la seule famille `KALIARTI` ; un autre
+/// se refuse a sa lecture. Il s'ecrit comme son texte.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+#[serde(transparent)]
+pub struct Kaliarti(IdDila);
+
+impl std::fmt::Display for Kaliarti {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Kaliarti {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Kaliarti::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+    }
+}
+
+impl Kaliarti {
+    /// L'identifiant `texte`, ou la phrase qui le refuse.
+    pub fn lire(texte: &str) -> R<Kaliarti> {
+        let id = IdDila::lire(texte)?;
+        if id.texte().starts_with("KALIARTI") {
+            Ok(Kaliarti(id))
+        } else {
+            Err(refus(format!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
+        }
+    }
+
+    /// Son texte.
+    pub fn texte(&self) -> &str {
+        self.0.texte()
+    }
+}
+
 /// L'ETAT D'UN TEXTE DE LA DILA (l'element `ETAT` d'un article, d'un texte ou d'une convention des bases LEGI et KALI).
 /// La liste est celle que les bases portent, relevee le 13/11/2026 dans les entrepots et les pieces de
 /// `atelier/reference/sources/` (`legi-entrepot/`, `kali-entrepot/`, les `xml/` des codes) : elle s'ecrit par son nom ; un

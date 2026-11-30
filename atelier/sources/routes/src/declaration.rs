@@ -104,7 +104,7 @@ formes! {
         droit::fiche::CodePcsEse,
         droit::fiche::Courriel,
         droit::fiche::Idcc,
-        droit::dila::IdDila,
+        droit::dila::Kaliarti,
         // Le nom d'une case d'une fiche : ses libelles sont dans la table des fiches, et propres a chacune.
         droit::fiche::CaseDeFiche,
         droit::emplois::CodeEmploi,
@@ -143,6 +143,8 @@ formes! {
         droit::natures::NatureDeContrat,
         droit::fiche::StatutConventionnel,
         declarations::obligations::LieuHorsDsn,
+        // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.
+        droit::minima::CleDeGrille,
     ],
     Forme::Objet => [engagement::carte::Changements, compagnie::problemes::CaptureDeLaPage, socle::forme::Liste, droit::organismes::Saisies],
 }

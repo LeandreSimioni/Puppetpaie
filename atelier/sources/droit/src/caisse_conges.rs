@@ -84,12 +84,7 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(true);
     }
-    // Un emploi permanent (999SPT), ou sans code, n'a pas de metier du catalogue.
-    let code = sal.code_emploi_ft.dite().filter(|c| !c.est_permanent());
-    let metier = match code {
-        Some(code) => emplois::metier(code)?,
-        None => None,
-    };
+    let metier = metier_du_spectacle(sal)?;
     let range = |m: emplois::Metier| -> R<bool> {
         match m.annexe() {
             emplois::AnnexeChomage::X => Ok(true),
@@ -102,6 +97,16 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
         }
     };
     Ok(metier.map(range).transpose()?.is_some_and(|oui| oui))
+}
+
+/// LE METIER DU SPECTACLE D'UN CONTRAT : le metier de sa paie (`SalarieDuContrat::metier_de_la_paie`), sauf quand il se
+/// declare comme un emploi permanent (S21.G00.40.005 = « 999SPT », CCH-18 : « 999SPT » n'est que pour les emplois
+/// permanents), qui n'est pas de la nomenclature des emplois du spectacle.
+fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
+    if sal.code_emploi_ft.dite().is_some_and(|c| c.est_permanent()) {
+        return Ok(None);
+    }
+    sal.metier_de_la_paie()
 }
 
 /// LE PERSONNEL ARTISTIQUE ET TECHNIQUE DU SPECTACLE, celui que l'employeur declare a la caisse des Conges Spectacles
@@ -122,10 +127,7 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(true);
     }
-    let Some(code) = sal.code_emploi_ft.dite().filter(|c| !c.est_permanent()) else {
-        return Ok(false);
-    };
-    Ok(emplois::metier(code)?.is_some())
+    Ok(metier_du_spectacle(sal)?.is_some())
 }
 
 /// Le technicien que la liste de l'annexe 8 de la convention de l'employeur ne nomme pas, en CDD de droit commun ou en
@@ -136,10 +138,7 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<(Stri
     if nat.duree_indeterminee {
         return Ok(None);
     }
-    let Some(code) = sal.code_emploi_ft.dite().filter(|c| !c.est_permanent()) else {
-        return Ok(None);
-    };
-    let Some(m) = emplois::metier(code)?.filter(|m| m.annexe() == emplois::AnnexeChomage::Viii && m.au_catalogue().is_some()) else {
+    let Some(m) = metier_du_spectacle(sal)?.filter(|m| m.annexe() == emplois::AnnexeChomage::Viii && m.au_catalogue().is_some()) else {
         return Ok(None);
     };
     let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {

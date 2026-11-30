@@ -645,15 +645,16 @@ pub struct DitParLEngagement {
     /// La cle gardee `cadre` d'une carte ecrite avant que le cadre ne se lise que du metier (`saisie::Carte.cadre`).
     pub cadre: Option<bool>,
     pub debut: Option<Jour>,
+    /// Le niveau de son metier dans la grille de fonctions, que sa carte dit quand le catalogue ne le sait pas
+    /// (`emplois::Metier::niveau_a_dire`, `saisie::Carte.niveau`).
+    pub niveau: Option<CleDeGrille>,
 }
 
 impl DitParLEngagement {
-    /// Le metier que l'engagement choisit, sinon celui que nomme le code emploi de la fiche (`emplois::metier`).
+    /// Le metier de la paie (`emplois::metier_paye`) : celui que l'engagement choisit, sinon celui que nomme le code
+    /// emploi de la fiche.
     fn metier_lu(&self, fiche: &ChampsSalarie) -> R<Option<emplois::Metier>> {
-        match &self.metier {
-            Some(m) => Ok(Some(m.clone())),
-            None => Ok(fiche.code_emploi_ft.dite().map(emplois::metier).transpose()?.flatten()),
-        }
+        emplois::metier_paye(self.metier.as_ref(), fiche.code_emploi_ft.dite())
     }
 }
 
@@ -671,9 +672,13 @@ pub struct Profil {
 pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMois>, e: &DitParLEngagement) -> R<Profil> {
     let t = table()?;
     let sec = t.convention(idcc).and_then(|c| c.categories.as_ref());
-    // Le code que les phrases citent : celui de l'engagement, sinon celui de la fiche, metier ou non.
-    let code = e.metier.as_ref().map(emplois::Metier::code_emploi_ft).or_else(|| fiche.code_emploi_ft.dite().cloned());
     let m = e.metier_lu(fiche)?;
+    // Le code que les phrases citent, a cote du niveau de ce metier : celui du metier de la paie (son code propre, pas le
+    // voisin qu'il declare), sinon le code de la fiche qu'aucun metier ne lit.
+    let code = match &m {
+        Some(m) => Some(m.code.to_string()),
+        None => fiche.code_emploi_ft.dite().map(|c| c.as_ref().to_string()),
+    };
     let c3090 = m.as_ref().and_then(|m| m.classification_3090());
     let grille = c3090.map(|c| c.grille.clone());
     let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source };
@@ -706,7 +711,13 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMoi
         (None, Some(rc)) => (*rc == crate::fiche::StatutCategorielRc::Cadre, "le statut catégoriel de la fiche"),
         (None, None) => return Ok(profil(None, "ni l'engagement ni la fiche (statut catégoriel) ne disent si le salarié est cadre".into())),
     };
-    let niveau = c3090.map(|c| c.niveau.clone());
+    // Le niveau de son metier : celui que l'engagement dit quand il est a dire, comme la prime le lit
+    // (`Metier::niveau_paye`), et, l'engagement ne le disant pas, celui du catalogue, le plus bas quand la grille hesite
+    // (`Metier::niveau_de_l_aide`) ; sinon celui du catalogue, dans sa grille.
+    let niveau = match &m {
+        Some(m) if m.niveau_a_dire() => m.niveau_de_l_aide(e.niveau.as_ref()).cloned(),
+        _ => c3090.map(|c| c.niveau.clone()),
+    };
     let selon_niveau = sec.and_then(|s| s.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(m, n)| m.get(n)));
     if est_cadre {
         return Ok(profil(Some(CategorieConventionnelle::Cadre), format!("cadre selon {}", dit_par)));
@@ -725,7 +736,7 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMoi
         return Ok(profil(Some(*c), format!("le niveau 3090 du métier {} ({})", code, niveau)));
     }
     let code_dit = match &code {
-        Some(c) => c.as_ref(),
+        Some(c) => c.as_str(),
         None => "aucun code métier",
     };
     Ok(profil(None, format!("ni la fiche, ni le métier ({}) ne disent la catégorie", code_dit)))
@@ -1188,27 +1199,26 @@ fn prime_de_l_annexe<'t>(t: &'t Table, idcc: Option<&Idcc>, annexe: Option<Annex
     t.convention(idcc).and_then(|c| c.prime_anciennete.as_ref()).filter(|sec| annexe == Some(sec.annexe))
 }
 
-/// La classification 3090 d'un metier que la prime vise : sa grille technique. Le titre III de l'annexe I vaut pour le
-/// « personnel technique (y compris régisseurs, habilleuses et couturières) » (art. 3.1,
-/// `atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt`) : ni les
-/// administratifs, ni les artistes.
-fn grille_technique(m: &emplois::Metier) -> Option<&emplois::Classification3090> {
-    m.classification_3090().filter(|c| c.grille == crate::minima::TECHNIQUE)
+/// LE METIER EST-IL DU PERSONNEL QUE LA PRIME VISE ? Le titre III de l'annexe I vaut pour le « personnel technique (y
+/// compris régisseurs, habilleuses et couturières) » (art. 3.1,
+/// `atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt`) : ni les administratifs,
+/// ni les artistes, ni les emplois qu'un texte range hors du personnel technique (`Metier::du_personnel_technique`). Un
+/// metier qu'aucune grille ne classe n'est pas ecarte : son niveau se dit sur la carte de l'engagement, et la prime le
+/// demande quand il manque (`prime_anciennete`).
+fn vise_par_la_prime(m: &emplois::Metier) -> bool {
+    m.du_personnel_technique()
 }
 
 /// La prime d'anciennete peut-elle viser un engagement de la compagnie (convention `idcc`, annexe `annexe`) dont la carte
-/// dit ce `metier` et ce `statut` : les conditions de `prime_anciennete`, quelle que soit la nature du contrat (l'art.
-/// 3.1 de l'annexe I nomme le CDI et le CDD du personnel technique, l'art. 3.11 « chaque technicien »). Ce que la carte
-/// ne dit pas encore (son metier, son statut) ne l'ecarte pas.
-pub fn prime_anciennete_possible(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&CodeEmploiFt>, statut: Option<Statut>) -> R<bool> {
+/// dit ce `metier` (le metier de la paie, `emplois::metier_paye`) et ce `statut` : les conditions de `prime_anciennete`,
+/// quelle que soit la nature du contrat (l'art. 3.1 de l'annexe I nomme le CDI et le CDD du personnel technique, l'art.
+/// 3.11 « chaque technicien »). Ce que la carte ne dit pas encore (son metier, son statut) ne l'ecarte pas.
+pub fn prime_anciennete_possible(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&emplois::Metier>, statut: Option<Statut>) -> R<bool> {
     let t = table()?;
     if prime_de_l_annexe(&t, idcc, annexe).is_none() || statut == Some(Statut::Artiste) {
         return Ok(false);
     }
-    Ok(match metier.map(emplois::metier).transpose()?.flatten() {
-        Some(m) => grille_technique(&m).is_some(),
-        None => metier.is_none(),
-    })
+    Ok(metier.is_none_or(vise_par_la_prime))
 }
 
 /// La prime d'anciennete d'un technicien de l'annexe de la convention qui en porte une, pour le mois qui finit `jour`,
@@ -1227,7 +1237,9 @@ pub fn prime_anciennete(
     let m = e.metier_lu(fiche)?;
     let Some(m) = m.as_ref() else { return Ok(None) };
     let code = &m.code;
-    let Some(c3090) = grille_technique(m) else { return Ok(None) };
+    if !vise_par_la_prime(m) {
+        return Ok(None);
+    }
     // Artiste : l'engagement le dit, sinon la fiche, sinon son metier, qui est ici d'une grille technique (`m.statut()`).
     // Le metier n'est pas une valeur par defaut : c'est ce que l'engagement dit de plus precis quand ni lui ni la fiche
     // ne nomment le statut.
@@ -1263,7 +1275,33 @@ pub fn prime_anciennete(
             premiere
         )))));
     };
-    let Some(niveau) = sec.niveaux.get(&c3090.niveau) else {
+    // Le salaire conventionnel est celui du niveau du metier, que le catalogue sait ou que la carte dit
+    // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte, qu'elle nomme.
+    let case_du_niveau = |phrase: String| socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee);
+    let Some(niveau_du_metier) = m.niveau_paye(e.niveau.as_ref()) else {
+        if let Some(dit) = &e.niveau {
+            return Err(case_du_niveau(format!(
+                "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le niveau {} que la carte dit n'est pas un des niveaux de {} ({}) : en choisir un sur la carte de l'engagement (« Niveau dans la grille »).",
+                dit,
+                m.libelle(),
+                code
+            )));
+        }
+        return Err(case_du_niveau(format!(
+            "La prime d'ancienneté se calcule sur le salaire conventionnel du niveau du métier, et le catalogue ne sait pas celui de {} ({}) dans la grille de fonctions de la convention : le dire sur la carte de l'engagement (« Niveau dans la grille »).",
+            m.libelle(),
+            code
+        )));
+    };
+    let Some(niveau) = sec.niveaux.get(niveau_du_metier) else {
+        if m.niveau_a_dire() {
+            return Err(case_du_niveau(format!(
+                "La prime d'ancienneté ne connaît pas le niveau {} que la carte dit pour {} ({}) : en choisir un de la grille sur la carte de l'engagement (« Niveau dans la grille »).",
+                niveau_du_metier,
+                m.libelle(),
+                code
+            )));
+        }
         return Ok(Some(prime(None, Some(format!("le niveau 3090 du metier {} n'est pas connu", code)))));
     };
     let base = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {
