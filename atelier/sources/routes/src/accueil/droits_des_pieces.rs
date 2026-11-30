@@ -1236,7 +1236,8 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                         // Les dates du certificat sont celles du contrat (« DEBUT », « FIN » : `certificat_lu`).
                         plafond: SourceDuPlafond::DuContrat { contrat: Some(periode), paie: periode },
                         statut,
-                        salaire_d_enseignement: None, sur_image: None,
+                        salaire_d_enseignement: None,
+                        sur_image: None,
                     });
                     certificats_lus += 1;
                 }
@@ -1302,7 +1303,8 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             bloc: BlocDImport::AemPdf,
                             plafond: SourceDuPlafond::DuContrat { contrat: contrat_imprime, paie: periode },
                             statut: a.statut,
-                            salaire_d_enseignement: None, sur_image: None,
+                            salaire_d_enseignement: None,
+                            sur_image: None,
                         });
                         lues += 1;
                     }
@@ -1452,7 +1454,8 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 plafond: SourceDuPlafond::DuContrat { contrat: Some(c.periode), paie: c.periode },
                 // L'enregistrement d'une AEM deposee ne dit pas l'annexe que la route lirait.
                 statut: None,
-                salaire_d_enseignement: None, sur_image: None,
+                salaire_d_enseignement: None,
+                sur_image: None,
             });
         }
     }
@@ -1769,7 +1772,8 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
             formation,
             jours: None,
             brut: l.brut,
-            salaire_d_enseignement: None, sur_image: None,
+            salaire_d_enseignement: None,
+            sur_image: None,
             plafond: SourceDuPlafond::SansDebut,
             prevue: Some(rang),
             annexe,
