@@ -1267,13 +1267,26 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
         } else {
             infos.certificat = c.numero.clone();
         }
+        // Le nom de la copie de la piece ; un PDF trie a son empreinte, donc sa copie.
+        let copie = copie_lue(&tri.fichiers[cl.fichier])?;
+        // UN CERTIFICAT DEJA REPRIS SE RELIT : le contrat qu'il a fait entrer se reecrit comme le certificat se lit
+        // maintenant (`Registre::relire_le_certificat`).
+        if !est_aem {
+            let statut = statut_de(ctx, &par_nir, &ap.a_creer, nir, c, convention.as_ref())?;
+            // Sans statut, il ne se relit pas : la suite le dit (`contrat_du_certificat`).
+            if let Ok((frais, _)) = contrat_du_certificat(c, statut, cle_de(nir), &copie) {
+                if let Some(phrase) = registre.relire_le_certificat(nir, &frais, periode)? {
+                    infos.contrat = Some(EtatContrat::Nouveau);
+                    pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Repris, raison: format!("{} {} : {}", nom, du_au, phrase), infos });
+                    continue;
+                }
+            }
+        }
         let pareils = registre.pareils(nir, &periode, cl.objet(), Some(cl.nature()), cl.piece());
         // UN CERTIFICAT DONT D'AUTRES PIECES N'ATTESTENT QUE DES MOIS (un bulletin, une AEM, chacun le sien) atteste seul
         // ses autres mois (`attestes::reste_du_certificat`) ; un certificat deja repris ne se reprend pas deux fois.
         let mut reste: Option<(ContratLu, Periode)> = None;
         let mut sans_reste: Option<String> = None;
-        // Le nom de la copie de la piece ; un PDF trie a son empreinte, donc sa copie.
-        let copie = copie_lue(&tri.fichiers[cl.fichier])?;
         if !est_aem && !pareils.is_empty() && !pareils.iter().any(Atteste::de_certificat) {
             let statut = statut_de(ctx, &par_nir, &ap.a_creer, nir, c, convention.as_ref())?;
             match contrat_du_certificat(c, statut, cle_de(nir), &copie) {

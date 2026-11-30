@@ -794,7 +794,8 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
             neuves += 1;
         }
     }
-    if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || importes_avant.is_empty() {
+    // Un contrat de l'historique que le registre change (un certificat relu) s'ecrit aussi.
+    if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || !imp.contrats_changes.is_empty() || importes_avant.is_empty() {
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
         for p in engagement::importe::ecrire_tous(&ctx.racine, importes)? {

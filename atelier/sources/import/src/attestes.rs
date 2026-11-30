@@ -19,6 +19,9 @@
 //! le second ne se compare pas au premier, il s'ajoute. L'AEM qu'un bulletin confirme (le meme compte) est celle de
 //! son contrat (`Registre::confirmer`) : un bulletin d'un autre numero ne la remplace pas.
 //!
+//! Un certificat deja repris se relit : le contrat qu'il a fait entrer se reecrit comme il se lit maintenant, quand ce
+//! qu'il compte a change (`Registre::relire_le_certificat`).
+//!
 //! Un compteur qu'une piece ne dit pas reste vide : il n'est pas zero, et deux contrats ne comptent pareil que s'ils
 //! disent la meme chose.
 
@@ -350,6 +353,51 @@ impl Registre {
     /// certificats, ni vides) attestent : `reste_du_certificat`.
     pub fn reste_du_certificat(&self, nir: &Nir, ligne: &ContratLu, periode: Periode, pareils: &[Atteste]) -> R<Reste> {
         reste_du_certificat(&lu(nir, ligne, periode, Attestant::Piece(Source::Certificat)), &pareils.iter().collect::<Vec<_>>())
+    }
+
+    /// LE CERTIFICAT DEJA REPRIS, RELU (« un logiciel amélioré les relit et en tire davantage ») : le contrat de
+    /// l'historique que ce certificat (sa copie, sa page : `frais`) a fait entrer se reecrit comme il se lit maintenant,
+    /// quand ce qu'il compte a change : ses heures, ses cachets, ses jours, son brut tels que le certificat les dit, moins
+    /// les mois que d'autres pieces attestent (`reste_du_certificat`). Rend la phrase qui le dit ; `None` : aucun contrat
+    /// de l'historique ne vient de ce certificat, ou il se lit comme il est ecrit.
+    pub fn relire_le_certificat(&mut self, nir: &Nir, frais: &ContratLu, periode: Periode) -> R<Option<String>> {
+        let f = &frais.contrat;
+        let Some(i) = self.tous.iter().position(|x| {
+            x.source == Attestant::Historique && x.de_certificat() && x.nir == *nir && x.periode.croise(&periode).is_some() && x.contrat().fichier == f.fichier && x.contrat().page == f.page
+        }) else {
+            return Ok(None);
+        };
+        let x = &self.tous[i];
+        // Le contrat tel qu'il est ecrit, avec ce que le certificat compte maintenant.
+        let mut entier = x.ligne.clone();
+        (entier.contrat.heures, entier.contrat.cachets, entier.contrat.jours, entier.contrat.brut, entier.contrat.base_conge) = (f.heures, f.cachets, f.jours, f.brut, f.base_conge);
+        let autres: Vec<&Atteste> = self.tous.iter().filter(|a| !a.de_certificat() && a.chevauche(nir, &periode, f.numero_objet.as_ref(), f.nature)).collect();
+        let (nouvelle, pourquoi) = match autres.is_empty() {
+            true => (Some((entier, periode)), None),
+            false => match reste_du_certificat(&lu(nir, &entier, periode, Attestant::Historique), &autres)? {
+                Reste::Rien => (None, None),
+                Reste::Seul(l, p) => (Some((l, p)), None),
+                Reste::NeSeComptePas(m) => (None, Some(m)),
+            },
+        };
+        if nouvelle.as_ref().is_some_and(|(l, p)| *p == x.periode && (l.contrat.heures, l.contrat.cachets, l.contrat.jours, l.contrat.brut) == x.compte()) {
+            return Ok(None);
+        }
+        let x = self.tous.remove(i);
+        let phrase = match (&nouvelle, pourquoi) {
+            (Some((l, p)), _) => format!(
+                "le contrat que ce certificat a fait entrer ({}, {}) se relit : du {} au {}, {}",
+                x.periode,
+                x.en_mots(),
+                p.debut().jj_mm_aaaa(),
+                p.fin().jj_mm_aaaa(),
+                en_mots(l.contrat.heures, l.contrat.cachets, l.contrat.jours, l.contrat.brut)
+            ),
+            (None, Some(m)) => format!("le contrat que ce certificat a fait entrer ({}, {}) se relit et se retire : {}", x.periode, x.en_mots(), m),
+            (None, None) => format!("le contrat que ce certificat a fait entrer ({}, {}) se relit et se retire : d'autres pièces attestent tous ses mois", x.periode, x.en_mots()),
+        };
+        self.changer(x, nouvelle);
+        Ok(Some(phrase))
     }
 
     /// Retient le contrat `ligne` de la piece `source`, aux dates `periode`, compte au bloc `bloc`. Il remplace, du meme
