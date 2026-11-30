@@ -191,6 +191,15 @@ impl Source {
         Ok(Source { fichier, emetteur, article, citation, annexe, legifrance })
     }
 
+    /// L'ARTICLE QUE LA SOURCE CITE, ou qu'elle soit dite : celui de Legifrance (« L. 1243-2 ») ou son `article` tel
+    /// qu'ecrit ; `None` quand elle n'en dit aucun. La seule reponse a « la source a-t-elle un article ? ».
+    pub fn article_dit(&self) -> Option<String> {
+        match &self.legifrance {
+            Some(l) => Some(l.article.to_string()),
+            None => self.article.clone(),
+        }
+    }
+
     /// LE NOM DU PASSAGE CITE : celui d'un article de Legifrance (« Code du travail, art. L. 1243-2 ») ; sinon son article
     /// tel qu'ecrit ; `None` quand la source n'en dit aucun.
     pub fn nom_du_passage(&self) -> Option<String> {

@@ -140,8 +140,9 @@ async function changerLaFiche(div, x, valeur) {
     dessinerCarte(div);
     return;
   }
-  // Annulé : rien n'est écrit, la page l'a dit, et la case garde ce qu'on y a tapé.
-  if (!r) { noteSaisie(ETAT.aides.rien_enregistre); return; }
+  // Annulé : rien n'est écrit, `ecrireDansUneFiche` l'a dit, et la case garde ce qu'on y a tapé ; « Enregistrement… »
+  // s'efface.
+  if (!r) { noteSaisie(""); return; }
   noteSaisie(r.phrase);
   await apresUneEcriture(MOIS_AFFICHE);
 }

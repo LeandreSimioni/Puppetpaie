@@ -962,18 +962,32 @@ forme_notee! {
         #[serde(default, deserialize_with = "genres_ecrits")]
         pub genres: Option<Vec<GenreDeLAnnexe>>,
         /// Ce qu'elle fixe a tout un personnel dans plusieurs de ses genres par la meme phrase (`RubriqueDeGenres`),
-        /// chaque regle une fois, avec la citation de chaque genre.
+        /// chaque regle une fois, avec la citation de chaque genre. Absente : rien de tel ; une liste vide se refuse
+        /// (`a_des_genres_ecrits`).
+        #[serde(default, deserialize_with = "a_des_genres_ecrits")]
         pub a_des_genres: Option<Vec<RubriqueDeGenres>>,
     }
 }
 
-/// La lecture des genres d'une annexe (`Annexe::genres`) : absents ou `null`, aucun ; une liste, un genre au moins (une
-/// annexe qui n'en regle aucun ne les ecrit pas).
-fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<GenreDeLAnnexe>>, D::Error> {
-    match Option::<Vec<GenreDeLAnnexe>>::deserialize(d)? {
-        Some(g) if g.is_empty() => Err(serde::de::Error::custom("`genres` nomme un genre au moins ; une annexe qui n'en règle aucun ne l'écrit pas")),
+/// UNE LISTE D'UNE ANNEXE QUI NE S'ECRIT QUE PLEINE : absente ou `null`, aucune ; une liste, un element au moins (`faute`
+/// dit pourquoi une liste vide se refuse).
+fn une_au_moins<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D, faute: &str) -> Result<Option<Vec<T>>, D::Error> {
+    match Option::<Vec<T>>::deserialize(d)? {
+        Some(l) if l.is_empty() => Err(serde::de::Error::custom(faute)),
         lus => Ok(lus),
     }
+}
+
+/// La lecture des genres d'une annexe (`Annexe::genres`) : un genre au moins (une annexe qui n'en regle aucun ne les
+/// ecrit pas).
+fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<GenreDeLAnnexe>>, D::Error> {
+    une_au_moins(d, "`genres` nomme un genre au moins ; une annexe qui n'en règle aucun ne l'écrit pas")
+}
+
+/// La lecture de ce qu'une annexe fixe dans plusieurs genres par la meme phrase (`Annexe::a_des_genres`) : une rubrique
+/// au moins (une annexe qui n'en a aucune ne l'ecrit pas).
+fn a_des_genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<RubriqueDeGenres>>, D::Error> {
+    une_au_moins(d, "`a_des_genres` nomme une rubrique au moins ; une annexe qui n'en a aucune ne l'écrit pas")
 }
 
 /// La lecture des regles qu'une annexe fixe a un metier (`RubriqueDeLAnnexe::regles`) : absentes ou `null`, aucune ;

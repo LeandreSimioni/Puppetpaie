@@ -267,7 +267,7 @@ fn montant_cite(fondement: &Fondement, montant: socle::grandeurs::MontantUnitair
             !colle && !millier && !apres.is_some_and(|c| c.is_ascii_digit())
         })
     };
-    fondement.sources().into_iter().filter(|s| s.article.is_some()).any(|s| {
+    fondement.sources().into_iter().filter(|s| s.article_dit().is_some()).any(|s| {
         let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
         porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
     })
@@ -316,7 +316,7 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         // montre (`droit::minima::MinimumDeLAnnexe::montant`), et sa note dit pourquoi le texte ne le
                         // chiffre pas (une case vide, un nombre abime ; `MinimumDeLAnnexe::note`).
                         if x["montant"].is_null() {
-                            if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article.is_some())) {
+                            if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article_dit().is_some())) {
                                 fautes.push(format!("{} : un minimum sans montant n'a pas de passage avec son article", ou));
                             }
                             if !x["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
@@ -350,7 +350,7 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
                         if let Some(a) = x["montant"].get("abattement") {
                             let dit = format!("abattement de {} %", a);
-                            if !fondement.sources().into_iter().any(|s| s.article.is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                            if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
                             }
                         }
@@ -358,7 +358,7 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         // article.
                         if let Some(p) = x["montant"].get("part") {
                             let dit = format!("{} % du", p);
-                            if !fondement.sources().into_iter().any(|s| s.article.is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                            if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
                                 fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
                             }
                         }

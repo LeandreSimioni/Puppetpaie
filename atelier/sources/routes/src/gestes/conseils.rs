@@ -226,7 +226,7 @@ impl Banque {
         let titre = self.documents.get(&s.fichier).ok_or_else(|| {
             socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", s.fichier.texte())), detail: Some("le texte cité n'a pas de titre".to_string()), ..Default::default() })
         })?;
-        Ok(match (s.article.as_deref().filter(|a| !a.is_empty()), s.fichier.code()) {
+        Ok(match (s.article_dit().filter(|a| !a.is_empty()), s.fichier.code()) {
             (None, _) => socle::phrase!("{}", titre),
             (Some(a), Some(_)) => socle::phrase!("{}, art. {}", titre, a),
             (Some(a), None) => socle::phrase!("{}, {}", titre, a),

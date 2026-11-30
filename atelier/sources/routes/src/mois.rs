@@ -1798,11 +1798,13 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
     let libelle = declarations::champs::champ(droit::fiche::NomDeFiche::Spectacle, k)?
         .ok_or_else(|| socle::refus!("La case {} du spectacle n'est pas décrite dans champs-base.json : le signaler au développeur.", k))?
         .libelle;
+    // Ce qui ne se lit pas de la case elle-meme (sa valeur, telle que sa fiche la dessine) la nomme ; une erreur de la
+    // livraison ou des engagements (`se_dit_pour`) remonte telle quelle : elle ne vient pas de la case.
     let ne_se_lit_pas = |mut m: socle::echec::Echec| {
         m.phrase = format!("« {} » du spectacle ne se lit pas : {}", libelle, m.phrase);
         m
     };
-    if !engagement::premiere::se_dit_pour(&ctx.racine, s, e.lignes(), debut).map_err(ne_se_lit_pas)? {
+    if !engagement::premiere::se_dit_pour(&ctx.racine, s, e.lignes(), debut)? {
         return Ok(Vec::new());
     }
     let listes = std::cell::OnceCell::new();
