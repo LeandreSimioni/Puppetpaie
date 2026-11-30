@@ -586,8 +586,9 @@ un libellé, chacun sa forme.
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
 | identifiant d'un article de LEGI (un `IdDila` de la seule famille LEGIARTI) | `Legiarti` | `droit/src/dila.rs` |
-| article d'un code sur Légifrance, que la source d'une valeur cite (`Source::legifrance`) : son code et son LEGIARTI, relevé par `moteur-atelier releve-codes` ; il fait le nom du passage (« Code du travail, art. L. 1243-2 », `Source::nom_du_passage`, la seule rédaction d'un passage recopié : `Source::recopie`) et son adresse | `ArticleDeLegifrance` | `droit/src/dila.rs` |
-| code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI (`travail`) | `CodeDeLoi` | `droit/src/dila.rs` |
+| article d'un code sur Légifrance, que la source d'une valeur cite (`Source::legifrance`, où se dit son article, et pas encore dans `article`) : son code, son numéro et son LEGIARTI, relevés par `moteur-atelier releve-codes` ; il fait le nom du passage (« Code du travail, art. L. 1243-2 », `Source::nom_du_passage`, la seule rédaction d'un passage recopié : `Source::recopie`) et son adresse | `ArticleDeLegifrance` | `droit/src/dila.rs` |
+| numéro d'un article de code (« L1243-2 ») : la lettre de sa partie et son numéro, lus à sa porte ; il se lit « L. 1243-2 » | `ArticleDeCode` | `droit/src/dila.rs` |
+| code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI (`travail`) : son nom et le dossier des sources de son relevé, les seuls, que l'atelier reprend (`atelier/src/releve/codes/textes.rs`) | `CodeDeLoi` | `droit/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |

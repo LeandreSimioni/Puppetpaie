@@ -52,6 +52,8 @@ pub enum FauteDeSource {
     SourceIncomplete,
     /// Une convergence qui porte autre chose que ses sources et son raisonnement.
     ConvergenceMelee,
+    /// Un article de code dit dans `legifrance` et encore dans `article`.
+    ArticleDitDeuxFois,
 }
 
 impl std::fmt::Display for FauteDeSource {
@@ -61,6 +63,7 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::CodeDEntrepot => "un article d'un entrepôt de la DILA nomme son code après le fichier, et lui seul",
             FauteDeSource::SourceIncomplete => "une source nomme son fichier, son émetteur et sa citation",
             FauteDeSource::ConvergenceMelee => "une convergence porte ses sources et son raisonnement, et rien d'autre",
+            FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
         })
     }
 }
@@ -134,9 +137,10 @@ pub enum Emetteur {
     Puppetpaie,
 }
 
-/// Un texte depose, l'endroit, et ce qu'on y lit a l'identique.
+/// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un
+/// article de code (son numero y est un `ArticleDeCode`), dans `article` sinon ; les deux ensemble se refusent.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "SourceLue")]
 pub struct Source {
     pub fichier: CheminDepose,
     pub emetteur: Emetteur,
@@ -148,21 +152,47 @@ pub struct Source {
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
 }
 
+/// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son article ne soit dit une seule fois (`Source`).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceLue {
+    fichier: CheminDepose,
+    emetteur: Emetteur,
+    article: Option<String>,
+    citation: String,
+    annexe: Option<crate::emplois::AnnexeChomage>,
+    legifrance: Option<crate::dila::ArticleDeLegifrance>,
+}
+
+impl TryFrom<SourceLue> for Source {
+    type Error = FauteDeSource;
+    fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
+        Source::de(l.fichier, l.emetteur, l.article, l.citation, l.annexe, l.legifrance)
+    }
+}
+
 impl Source {
-    /// LE NOM DU PASSAGE CITE : le code et l'article d'un article de Legifrance (« Code du travail, art. L. 1243-2 ») ;
-    /// sinon son article tel qu'ecrit ; `None` quand la source n'en dit aucun.
+    /// La seule construction d'une source lue : son article dit une fois.
+    fn de(
+        fichier: CheminDepose,
+        emetteur: Emetteur,
+        article: Option<String>,
+        citation: String,
+        annexe: Option<crate::emplois::AnnexeChomage>,
+        legifrance: Option<crate::dila::ArticleDeLegifrance>,
+    ) -> Result<Source, FauteDeSource> {
+        if article.is_some() && legifrance.is_some() {
+            return Err(FauteDeSource::ArticleDitDeuxFois);
+        }
+        Ok(Source { fichier, emetteur, article, citation, annexe, legifrance })
+    }
+
+    /// LE NOM DU PASSAGE CITE : celui d'un article de Legifrance (« Code du travail, art. L. 1243-2 ») ; sinon son article
+    /// tel qu'ecrit ; `None` quand la source n'en dit aucun.
     pub fn nom_du_passage(&self) -> Option<String> {
-        match (&self.legifrance, &self.article) {
-            (Some(l), Some(a)) => {
-                // « L1243-2 » se lit « L. 1243-2 » : la lettre du code, puis son numero.
-                let dit = match a.find(|c: char| c.is_ascii_digit()) {
-                    Some(i) if i > 0 => format!("{}. {}", &a[..i], &a[i..]),
-                    _ => a.clone(),
-                };
-                Some(format!("{}, art. {}", l.code.nom(), dit))
-            }
-            (Some(l), None) => Some(l.code.nom().to_string()),
-            (None, a) => a.clone(),
+        match &self.legifrance {
+            Some(l) => Some(l.nom()),
+            None => self.article.clone(),
         }
     }
 
@@ -211,7 +241,7 @@ impl TryFrom<FondementLu> for Fondement {
                 Ok(Fondement::Texte(sources))
             }
             (None, None) => match (l.fichier, l.emetteur, l.citation) {
-                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source { fichier, emetteur, article: l.article, citation, annexe: l.annexe, legifrance: l.legifrance }])),
+                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(fichier, emetteur, l.article, citation, l.annexe, l.legifrance)?])),
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),

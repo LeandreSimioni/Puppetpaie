@@ -199,11 +199,16 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     .clone()
             }
         };
-        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre.
-        if let (Some(l), Some(article)) = (&s.legifrance, &s.article) {
+        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre, dans le dossier ou
+        // le releve de son code se depose.
+        if let Some(l) = &s.legifrance {
+            let article = l.article.texte();
             let titre = format!("{} (`{}`", article, l.id.texte());
             if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre)) {
                 fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, s.fichier.fichier(), article, l.id.texte()));
+            }
+            if !s.fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
+                fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));
             }
         }
         let fr = fragments(&s.citation);
