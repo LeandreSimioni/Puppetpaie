@@ -160,7 +160,7 @@ pub struct Engagement {
 /// declare (`Saisie`), qui ne lit qu'une carte valide ; ou la comparaison d'une paie importee (`Comparaison`, que seule
 /// `ecarts::refaire` fabrique), qui lit aussi un CDDU dont les pieces ne disent pas le spectacle (`carte::CarteLue`).
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum Lecture {
+pub(crate) enum LectureDesCartes {
     Saisie,
     Comparaison(ecarts::PourLaComparaison),
 }
@@ -1217,12 +1217,12 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
 /// Les engagements d'un fichier de mois,
 /// construits avant tout calcul. `lignes_permanent` fournit les lignes d'un
 /// engagement paye au mois ; les avertissements rendus vont avec, un jeu par
-/// engagement (vide hors des permanents). `lecture` : qui lit les cartes (`Lecture`).
+/// engagement (vide hors des permanents). `lecture` : qui lit les cartes (`LectureDesCartes`).
 pub(crate) fn engagements(
     ctx: &Contexte,
     data: &saisie::VueDuMois,
     lignes_permanent: LignesPermanent,
-    lecture: Lecture,
+    lecture: LectureDesCartes,
 ) -> R<(Vec<Engagement>, Vec<Vec<Avis>>)> {
     let mois_dit = data.mois;
     // Le taux du mois, s'il en ecrit un ; sinon rien (regle 1).
@@ -2442,8 +2442,8 @@ fn un_numero_un_salarie(paies: &[crate::calcul::Paie], mois: Mois) -> R<()> {
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
 /// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
-/// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`Lecture`).
-pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture: Lecture) -> R<Saisie> {
+/// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
+pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
     // Une derivation pour tout le mois : le brut d'un mois anterieur se
     // recalcule une fois, pas une fois par salarie (meme resultat).
     let _derivation = crate::conges::Derivation::ouvrir();
@@ -2560,7 +2560,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
-    let mut s = charger_donnees(ctx, data, Lecture::Saisie)?;
+    let mut s = charger_donnees(ctx, data, LectureDesCartes::Saisie)?;
     for p in s.paies.iter_mut() {
         let pas = etats::prelevement(ctx, p)?;
         p.ecrire().pas = pas;
@@ -2572,14 +2572,14 @@ pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
 /// conges et de sa fin de contrat), sans paie.
 pub fn engagements_de_la_saisie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<Engagement>> {
     let _derivation = conges::Derivation::ouvrir();
-    Ok(engagements(ctx, data, &conges::lignes_du_mois, Lecture::Saisie)?.0)
+    Ok(engagements(ctx, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
 }
 
 /// Le refus que donne la lecture de la saisie `data` quand elle est encore incomplete (`saisie_incomplete`), lignes
 /// d'un permanent mises a part ; `None` si elle se lit, ou si elle refuse pour une autre raison.
 pub fn refus_de_saisie_incomplete(ctx: &Contexte, data: &saisie::VueDuMois) -> Option<Echec> {
     let vide: LignesPermanent = &|_, _, _| Ok((Vec::new(), Vec::new(), None, None));
-    match engagements(ctx, data, vide, Lecture::Saisie) {
+    match engagements(ctx, data, vide, LectureDesCartes::Saisie) {
         Err(m) if saisie_incomplete(&m) => Some(m),
         _ => None,
     }

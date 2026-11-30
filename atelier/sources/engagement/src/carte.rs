@@ -669,8 +669,8 @@ impl CarteValide {
 }
 
 /// LA CARTE QUE LE CALCUL LIT (`crate::engagements`). Ce qui se saisit, se valide, se montre ou se declare ne lit qu'une
-/// carte valide (`CarteValide`, `crate::Lecture::Saisie`) : un CDDU y joue toujours son spectacle. La comparaison d'une
-/// paie importee (`crate::Lecture::Comparaison`, que seule `ecarts::refaire` fabrique) refait la paie que ses pieces
+/// carte valide (`CarteValide`, `crate::LectureDesCartes::Saisie`) : un CDDU y joue toujours son spectacle. La comparaison d'une
+/// paie importee (`crate::LectureDesCartes::Comparaison`, que seule `ecarts::refaire` fabrique) refait la paie que ses pieces
 /// disent, pour l'historique et non pour declarer (Leandre, 30/11/2026 : « L'import, ça ne sert pas à faire des DSN, ça
 /// sert à l'historique ») : un CDDU dont les pieces ne designent aucun spectacle (`importe::spectacle_de_la_paie` rend
 /// `None`) s'y lit sans lui, ses autres cases obligatoires remplies.
@@ -681,13 +681,13 @@ pub(crate) enum CarteLue {
 
 impl CarteLue {
     /// La carte `c` telle que `lecture` la lit ; `qui` : le salarie que le refus nomme.
-    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::Lecture) -> R<CarteLue> {
+    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes) -> R<CarteLue> {
         match lecture {
-            crate::Lecture::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
+            crate::LectureDesCartes::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
                 CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
                 Ok(CarteLue::CdduSansSpectacle(preuve))
             }
-            crate::Lecture::Comparaison(_) | crate::Lecture::Saisie => Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie => Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
         }
     }
 

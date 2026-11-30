@@ -40,7 +40,7 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
         Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
     };
-    let (mut engs, _) = crate::engagements(ctx, data, &lignes, crate::Lecture::Saisie)?;
+    let (mut engs, _) = crate::engagements(ctx, data, &lignes, crate::LectureDesCartes::Saisie)?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }

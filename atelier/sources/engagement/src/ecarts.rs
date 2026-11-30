@@ -559,7 +559,7 @@ struct Suivi {
     appliques: Vec<droit::contexte::TauxApplique>,
 }
 
-/// LA PREUVE QU'UNE SAISIE SE LIT POUR LA COMPARAISON D'UNE PAIE IMPORTEE (`crate::Lecture::Comparaison`) : seule
+/// LA PREUVE QU'UNE SAISIE SE LIT POUR LA COMPARAISON D'UNE PAIE IMPORTEE (`crate::LectureDesCartes::Comparaison`) : seule
 /// `refaire` la fabrique (son champ est prive a ce module). Elle seule laisse un CDDU se calculer sans spectacle
 /// (`carte::CarteLue::CdduSansSpectacle`) ; aucune validation, aucun ecran ni aucune declaration ne l'a.
 #[derive(Debug, Clone, Copy)]
@@ -823,7 +823,7 @@ fn refaire<'a>(
         }
     }
     let data = crate::saisie::VueDuMois { mois, taux_cachet: None, engagements: vec![e] };
-    let lecture = crate::Lecture::Comparaison(PourLaComparaison(()));
+    let lecture = crate::LectureDesCartes::Comparaison(PourLaComparaison(()));
     let mut saisie = crate::charger_donnees(&ctx, &data, lecture).map_err(|m| a_refaire(c, m))?;
     if let Some((taux, montant, base)) = atmp_imprime {
         // Calcule au taux notifie de 1 %, la ligne AT/MP porte le facteur du contrat, et son assiette.
