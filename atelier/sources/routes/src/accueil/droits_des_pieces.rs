@@ -695,7 +695,7 @@ fn piece_en_image(
     nom: &str,
     pages: usize,
     lues: Option<&PieceLueSurImage>,
-    corrections: &[CorrectionDUnePaie],
+    corrections: Option<&[CorrectionDUnePaie]>,
     table: &import::bulletin_lu::Table,
     seules: &mut Seules,
     pieces: &mut DitDesPieces,
@@ -734,8 +734,8 @@ fn piece_en_image(
             }
         };
         let id = format!("{}, page {}", nom, page);
-        let rang = corrections.iter().position(|c| c.paie == id);
-        let correction = rang.map(|r| &corrections[r]);
+        let rang = corrections.and_then(|cs| cs.iter().position(|c| c.paie == id));
+        let correction = corrections.zip(rang).map(|(cs, r)| &cs[r]);
         let (periode, ligne, corrigees) = match paie_de_l_image(&b, page, &v, correction, &copie)? {
             Ok(x) => x,
             Err(raison) => {
@@ -1124,7 +1124,7 @@ impl DitDesPieces {
 /// LE DOSSIER LU, fichier par fichier, par les lecteurs de l'import ; `travail` : le dossier de travail (les archives
 /// ouvertes, les AEM deposees copiees pour leur lecteur), efface par l'appelant ; `lu_sur_image` et `corrections` : les
 /// mots reconnus sur les pieces en image, et les paies que la personne en a verifiees.
-fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Option<&[PieceLueSurImage]>, corrections: &[CorrectionDUnePaie]) -> R<DossierDesPieces> {
+fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Option<&[PieceLueSurImage]>, corrections: Option<&[CorrectionDUnePaie]>) -> R<DossierDesPieces> {
     let tri = import::tri::trier(dossier, &travail.join("tri"))?;
     let table = import::bulletin_lu::Table::livree()?;
     let mut pieces = DitDesPieces::default();
@@ -2269,7 +2269,7 @@ fn droits_des_pieces(inst: &Path, c: ChargeDroitsDesPieces) -> R<DroitsDesPieces
         std::fs::create_dir_all(&dossier).map_err(|e| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Disque))?;
     }
     let travail = crate::import::dossier_de_travail();
-    let lu = lire_le_dossier(inst, &dossier, &travail, c.lu_sur_image.as_deref(), c.corrections.as_deref().unwrap_or_default());
+    let lu = lire_le_dossier(inst, &dossier, &travail, c.lu_sur_image.as_deref(), c.corrections.as_deref());
     if travail.exists() {
         std::fs::remove_dir_all(&travail).map_err(|e| socle::echec::du_disque(&travail, &e).reclasser(Classe::Disque))?;
     }
