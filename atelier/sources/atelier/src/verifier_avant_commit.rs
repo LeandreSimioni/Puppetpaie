@@ -118,14 +118,14 @@ impl Motif {
 
 /// Les numéros à la forme d'un NIR qui ne sont pas inventés, hors d'une adresse web : `(début, numéro)`. La forme : sexe,
 /// année, mois (01-12, ou 20-99 pour les cas spéciaux), département (deux chiffres, 2A, 2B), six chiffres, puis la clé si
-/// elle suit ; ni précédé d'une lettre ou d'un chiffre, ni suivi d'un troisième chiffre (un horodatage « 20260906080000 »
-/// en a quatorze). Inventé : listé dans `FICTIVES`, ou la marque `INVENTE` dans ses treize
-/// chiffres.
+/// elle suit ; ni précédé d'une lettre ou d'un chiffre, ni d'un point (les décimales d'un nombre d'un programme,
+/// « .25925925925925924 » de pdf.js), ni suivi de l'exposant d'un nombre (« e-19 »), ni suivi d'un troisième chiffre (un horodatage « 20260906080000 » en a quatorze).
+/// Inventé : listé dans `FICTIVES`, ou la marque `INVENTE` dans ses treize chiffres.
 pub fn nirs_non_inventes(o: &[u8]) -> Vec<(usize, String)> {
     let chiffre = |i: usize| o.get(i).is_some_and(u8::is_ascii_digit);
     let mut trouves = Vec::new();
     for i in 0..o.len().saturating_sub(12) {
-        if !matches!(o[i], b'1' | b'2') || (i > 0 && o[i - 1].is_ascii_alphanumeric()) {
+        if !matches!(o[i], b'1' | b'2') || (i > 0 && (o[i - 1].is_ascii_alphanumeric() || o[i - 1] == b'.')) {
             continue;
         }
         let mois = matches!((o[i + 3], o[i + 4]), (b'0', b'1'..=b'9') | (b'1', b'0'..=b'2') | (b'2'..=b'9', b'0'..=b'9'));
@@ -135,7 +135,10 @@ pub fn nirs_non_inventes(o: &[u8]) -> Vec<(usize, String)> {
         }
         let suite = (i + 13..).take_while(|&j| chiffre(j)).count();
         let treize = String::from_utf8_lossy(&o[i..i + 13]);
-        if (suite == 0 || suite == 2) && !INVENTE.iter().any(|m| treize.contains(m)) && !dans_une_url(o, i) {
+        // La mantisse d'un nombre écrit avec son exposant (« 219927104525741e-19 », de pdf.js) n'est pas un NIR.
+        let fin = i + 13 + suite;
+        let exposant = matches!(o.get(fin), Some(b'e' | b'E')) && o.get(fin + 1).is_some_and(|b| b.is_ascii_digit() || *b == b'-' || *b == b'+');
+        if (suite == 0 || suite == 2) && !exposant && !INVENTE.iter().any(|m| treize.contains(m)) && !dans_une_url(o, i) {
             let nir = String::from_utf8_lossy(&o[i..i + 13 + suite]).into_owned();
             if !fictive(&nir) {
                 trouves.push((i, nir));
