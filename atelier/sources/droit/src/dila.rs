@@ -222,11 +222,6 @@ impl Kaliarti {
         }
     }
 
-    /// L'identifiant de la DILA qu'il est.
-    pub fn id(&self) -> &IdDila {
-        &self.0
-    }
-
     /// Son texte.
     pub fn texte(&self) -> &str {
         self.0.texte()
