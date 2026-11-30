@@ -2587,7 +2587,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     }
     Ok(Some(Avis {
         info: false,
-        convention: None,
+        liens: Vec::new(),
         texte: format!(
             "{} : le net à payer est négatif ({}). Du brut ({}) se retirent {}.",
             crate::qui_de(&p.salarie)?,

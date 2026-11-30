@@ -910,50 +910,75 @@ impl Engagement {
 
 /// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander, ou vient de la convention (un minimum
 /// conventionnel, `minima::avertissements`), en gris sur la carte ; sans lui, ce qui vient de la loi (le SMIC). Il s'ecrit `{texte, info}` dans la paie
-/// ecrite et son compteur de conges, et `convention` quand il renvoie a vérifier sur le texte d'une convention : son
-/// adresse, a part de la phrase, qui s'affiche (`routes::affiche::defaut`).
+/// ecrite et son compteur de conges, et `liens` quand il renvoie a des textes (`LienDUnAvis`) : chacun a part de la
+/// phrase, qui s'affiche (`routes::mois::AvisVu`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(from = "AvisEcrit")]
+#[serde(try_from = "AvisEcrit")]
 pub struct Avis {
     pub texte: String,
     pub info: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub convention: Option<socle::garde_reseau::Url>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub liens: Vec<LienDUnAvis>,
 }
 
 impl Avis {
     /// Un avis sans texte a voir a part.
     pub fn de(texte: String, info: bool) -> Avis {
-        Avis { texte, info, convention: None }
+        Avis { texte, info, liens: Vec::new() }
     }
 }
 
-/// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur. L'avis du minimum conventionnel (`minima::a_verifier`) s'est
-/// ecrit d'abord avec l'adresse de sa convention collee au bout de sa phrase (« … vérifiez-le sur le texte de la
-/// convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en mots et l'adresse a part, sans
-/// rien reecrire dans le fichier.
+/// UN TEXTE QU'UN AVIS RENVOIE A LIRE, a part de sa phrase : le texte d'une convention, a verifier en entier
+/// (`Convention`, son adresse), ou un passage qu'il cite (`Passage`, sa source, et la convention du contrat qui le lit
+/// quand c'en est un : `routes` en fait le lien, le meme que celui de l'aide d'une ligne).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum LienDUnAvis {
+    Convention(socle::garde_reseau::Url),
+    Passage {
+        source: droit::source::Source,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        convention: Option<droit::fiche::Idcc>,
+    },
+}
+
+/// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur : `liens` ; ou, ecrit avant, `convention`, l'adresse de sa
+/// seule convention (un lien, `LienDUnAvis::Convention`), que le premier enregistrement reecrit en `liens`. L'avis du
+/// minimum conventionnel (`minima::a_verifier`) s'est ecrit d'abord avec cette adresse collee au bout de sa phrase
+/// (« … vérifiez-le sur le texte de la convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en
+/// mots et l'adresse a part. Les deux cles ensemble se refusent : aucune ecriture ne les a jamais portees ensemble.
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AvisEcrit {
     texte: String,
     info: bool,
     convention: Option<socle::garde_reseau::Url>,
+    liens: Option<Vec<LienDUnAvis>>,
 }
 
-impl From<AvisEcrit> for Avis {
-    fn from(a: AvisEcrit) -> Avis {
+impl TryFrom<AvisEcrit> for Avis {
+    type Error = String;
+    fn try_from(a: AvisEcrit) -> Result<Avis, String> {
         const AVANT: &str = " vérifiez-le sur le texte de la convention : ";
-        // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une adresse
-        // qui finit elle-meme par un point le garde. Une adresse qui ne se lit pas laisse l'avis tel qu'il s'ecrivait,
-        // la phrase entiere : le meme texte qu'avant, rien de perdu.
-        let ancienne = || {
-            let (phrase, adresse) = a.texte.rsplit_once(AVANT)?;
-            let adresse = socle::garde_reseau::Url::lire(adresse.strip_suffix('.')?).ok()?;
-            Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
-        };
-        match (a.convention.is_none().then(ancienne).flatten(), a.convention) {
-            (Some((texte, adresse)), _) => Avis { texte, info: a.info, convention: Some(adresse) },
-            (None, convention) => Avis { texte: a.texte, info: a.info, convention },
+        let (texte, info) = (a.texte, a.info);
+        match (a.convention, a.liens) {
+            (None, Some(liens)) => Ok(Avis { texte, info, liens }),
+            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![LienDUnAvis::Convention(adresse)] }),
+            (Some(_), Some(_)) => Err("un avis dit ses liens (`liens`) ou l'adresse de sa convention (`convention`), pas les deux".to_string()),
+            (None, None) => {
+                // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une
+                // adresse qui finit elle-meme par un point le garde. Une adresse qui ne se lit pas laisse l'avis tel qu'il
+                // s'ecrivait, la phrase entiere : le meme texte qu'avant, rien de perdu.
+                let ancienne = || {
+                    let (phrase, adresse) = texte.rsplit_once(AVANT)?;
+                    let adresse = socle::garde_reseau::Url::lire(adresse.strip_suffix('.')?).ok()?;
+                    Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
+                };
+                Ok(match ancienne() {
+                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![LienDUnAvis::Convention(adresse)] },
+                    None => Avis { texte, info, liens: Vec::new() },
+                })
+            }
         }
     }
 }

@@ -105,7 +105,7 @@ impl CheminDepose {
 
 /// Qui a ecrit le texte : sa force se lit la (la loi l'emporte sur la convention, la convention etendue sur la plaquette
 /// de l'organisme qui collecte).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Emetteur {
     /// Codes, lois, decrets, arretes, ordonnances (Legifrance).
@@ -138,17 +138,21 @@ pub enum Emetteur {
 }
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un
-/// article de code (son numero y est un `ArticleDeCode`), dans `article` sinon ; les deux ensemble se refusent.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+/// article de code (son numero y est un `ArticleDeCode`), dans `article` sinon ; les deux ensemble se refusent. Elle
+/// s'ecrit comme elle se lit (un avis qui cite ses passages la garde dans une paie : `engagement::LienDUnAvis`).
+#[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
 #[serde(try_from = "SourceLue")]
 pub struct Source {
     pub fichier: CheminDepose,
     pub emetteur: Emetteur,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub article: Option<String>,
     pub citation: String,
     /// L'annexe du reglement d'assurance chomage qui porte l'article (« X », « VIII »).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
 }
 

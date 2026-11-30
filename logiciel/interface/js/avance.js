@@ -796,12 +796,9 @@ function montantDeLAide(m, gras = false) {
 }
 
 /** UNE LIGNE DE L'AIDE QUI CITE SES TEXTES : ce qu'elle dit (`dit`), son `minimum` quand elle en a un, et chaque passage
- *  qu'elle cite (`lire`) : un lien vers l'adresse que la route en donne, son libellé en texte sinon. */
+ *  qu'elle cite (`lire`, `textesALire`). */
 function ligneDeLAide(d) {
-  const passages = d.lire.map((p) => (p.adresse
-    ? `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`
-    : `<span>${echapper(p.libelle)}</span>`)).join(" ");
-  return `${echapper(d.dit)}${montantDeLAide(d.minimum)} ${passages}`;
+  return `${echapper(d.dit)}${montantDeLAide(d.minimum)} ${textesALire(d.lire)}`;
 }
 
 /** CE QU'UN TEXTE FIXE À TOUT UN PERSONNEL, tel que la route le rend : son `libelle` (à qui), puis ses `lignes`. */

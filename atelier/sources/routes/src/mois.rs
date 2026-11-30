@@ -2481,43 +2481,38 @@ pub(crate) struct EmploiVu {
     cadre: bool,
 }
 
-/// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, en mots, et a cote d'elle le lien vers
-/// le texte qu'elle renvoie a verifier, quand elle en a un.
+/// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, en mots, et a cote d'elle chaque
+/// texte qu'elle renvoie a lire (`lire`), comme l'aide d'une ligne montre ses passages
+/// (`crate::convention_du_metier::lus`) : le texte d'une convention, ou chaque passage qu'elle cite.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct AvisVu {
     texte: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    lien: Option<LienDuTexte>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    lire: Vec<crate::convention_du_metier::LePassage>,
 }
 
 impl AvisVu {
     /// Une phrase que la vue ajoute, sans lien.
     pub(crate) fn phrase(texte: String) -> AvisVu {
-        AvisVu { texte, lien: None }
+        AvisVu { texte, lire: Vec::new() }
     }
 
-    pub(crate) fn de(a: &engagement::Avis) -> AvisVu {
-        AvisVu { texte: a.texte.clone(), lien: a.convention.clone().map(LienDuTexte::de_la_convention) }
+    pub(crate) fn de(a: &engagement::Avis) -> R<AvisVu> {
+        let mut lire = Vec::new();
+        let mut passages = Vec::new();
+        for l in &a.liens {
+            match l {
+                engagement::LienDUnAvis::Convention(adresse) => lire.push(crate::convention_du_metier::LePassage::lien(const { Affiche::new("Voir la convention") }.texte(), adresse)),
+                engagement::LienDUnAvis::Passage { source, convention } => passages.push((source, convention.as_ref())),
+            }
+        }
+        lire.extend(crate::convention_du_metier::lus(passages)?);
+        Ok(AvisVu { texte: a.texte.clone(), lire })
     }
 
     /// Sa phrase seule, pour une ligne de `moteur route --texte`.
     pub(crate) fn texte(&self) -> &str {
         &self.texte
-    }
-}
-
-/// UN LIEN VERS LE TEXTE QU'UNE PHRASE NOMME, rendu a cote d'elle et jamais dedans (`affiche::defaut`) : son libelle,
-/// et l'adresse que la page ouvre dans le navigateur.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub(crate) struct LienDuTexte {
-    libelle: &'static str,
-    adresse: socle::garde_reseau::Url,
-}
-
-impl LienDuTexte {
-    /// Le texte d'une convention collective (`engagement::Avis::convention`).
-    fn de_la_convention(adresse: socle::garde_reseau::Url) -> LienDuTexte {
-        LienDuTexte { libelle: const { Affiche::new("Voir la convention") }.texte(), adresse }
     }
 }
 
@@ -2782,8 +2777,8 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         net_imposable: p.net_imposable.au_centime(),
         cout_employeur: p.cout_employeur.au_centime(),
         se_visent: MontantsQuiSeVisent::de(engagement::viser::la_carte_se_vise(ctx, brut, data.mois)?),
-        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
-        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
+        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect::<R<_>>()?,
+        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect::<R<_>>()?,
         emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
         conseil: None,
         a_dire: None,

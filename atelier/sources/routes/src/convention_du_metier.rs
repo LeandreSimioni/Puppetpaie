@@ -179,12 +179,19 @@ fn sous_le_smic_dit(jour: &Jour) -> String {
 /// l'adresse de la page de la convention ouverte a son article, le passage surligne (`convention::adresse`) ; un passage
 /// d'un autre texte (une loi que la regle reprend), que le dossier de la compagnie ne porte pas, recopie avec son nom dans
 /// son libelle (`droit::source::Source::recopie`), et l'adresse de l'article sur Legifrance quand sa source la dit ; sans
-/// elle, pas d'adresse.
-#[derive(Debug, Serialize)]
-struct LePassage {
+/// elle, pas d'adresse. Un avis de la carte montre ainsi chacun de ses liens (`crate::mois::AvisVu`, `lus`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub(crate) struct LePassage {
     libelle: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     adresse: Option<String>,
+}
+
+impl LePassage {
+    /// Un lien que la route nomme elle-meme (le texte entier d'une convention : `engagement::LienDUnAvis::Convention`).
+    pub(crate) fn lien(libelle: &str, adresse: &socle::garde_reseau::Url) -> LePassage {
+        LePassage { libelle: libelle.to_string(), adresse: Some(adresse.texte().to_string()) }
+    }
 }
 
 impl Dite for ConventionDuMetier {
@@ -219,29 +226,40 @@ fn titre_de(annexe: AnnexeConvention) -> R<String> {
     champ.and_then(|c| c.libelles).and_then(|l| l.de(annexe.as_str()).map(str::to_string)).ok_or_else(|| socle::fichiers::absent(&format!("annexe_convention.libelles.{}", annexe)))
 }
 
-/// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre : un passage de l'entrepot de la convention
-/// `idcc` ouvre la convention a son article, le passage surligne ; un passage d'un autre texte se recopie avec son nom, et
-/// ouvre son article sur Legifrance quand sa source le situe (`LePassage`). Plusieurs passages de la convention se distinguent par leur rang.
+/// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre, lu dans la convention `idcc` (`lus`).
 fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<LePassage>> {
-    let code = idcc.to_string();
-    let sources = source.sources();
-    let de_la_convention = |s: &droit::source::Source| s.fichier.code() == Some(code.as_str()) && s.article.is_some();
-    let combien = sources.iter().filter(|s| de_la_convention(s)).count();
-    let mut rang = 0;
-    let mut lus = Vec::new();
-    for s in sources {
-        if de_la_convention(s) {
-            rang += 1;
-            let article = s.article.as_deref().map(droit::dila::IdDila::lire).transpose()?;
-            let passage = TexteDit::lire(&s.citation)?;
-            let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
-            lus.push(LePassage { libelle, adresse: Some(crate::convention::adresse(idcc, article.as_ref(), Some(&passage))) });
-        } else {
-            lus.push(LePassage { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(droit::dila::ArticleDeLegifrance::adresse) });
-        }
-    }
+    let lus = lus(source.sources().into_iter().map(|s| (s, Some(idcc))))?;
     if lus.is_empty() {
         return Err(socle::fichiers::absent("source"));
+    }
+    Ok(lus)
+}
+
+/// LES PASSAGES CITES `cites`, dans leur ordre, chacun avec la convention qui le lit (aucune : la loi seule), tels qu'on
+/// les montre, la seule redaction d'un passage cite (l'aide d'une ligne, un avis de la carte) : un passage de l'entrepot
+/// de sa convention ouvre la convention a son article, le passage surligne ; un passage d'un autre texte se recopie avec
+/// son nom (`droit::source::Source::recopie`), et ouvre son article sur Legifrance quand sa source le situe
+/// (`LePassage`). Plusieurs passages d'une convention se distinguent par leur rang.
+pub(crate) fn lus<'a>(cites: impl IntoIterator<Item = (&'a droit::source::Source, Option<&'a Idcc>)>) -> R<Vec<LePassage>> {
+    let cites: Vec<_> = cites.into_iter().collect();
+    // La convention dont le passage est, quand il est de son entrepot, a un article.
+    fn de_la_convention<'b>(s: &droit::source::Source, idcc: Option<&'b Idcc>) -> Option<&'b Idcc> {
+        idcc.filter(|i| s.fichier.code() == Some(i.to_string().as_str()) && s.article.is_some())
+    }
+    let combien = cites.iter().filter(|(s, i)| de_la_convention(s, *i).is_some()).count();
+    let mut rang = 0;
+    let mut lus = Vec::new();
+    for (s, idcc) in cites {
+        match de_la_convention(s, idcc) {
+            Some(idcc) => {
+                rang += 1;
+                let article = s.article.as_deref().map(droit::dila::IdDila::lire).transpose()?;
+                let passage = TexteDit::lire(&s.citation)?;
+                let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
+                lus.push(LePassage { libelle, adresse: Some(crate::convention::adresse(idcc, article.as_ref(), Some(&passage))) });
+            }
+            None => lus.push(LePassage { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(droit::dila::ArticleDeLegifrance::adresse) }),
+        }
     }
     Ok(lus)
 }
