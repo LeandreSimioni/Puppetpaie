@@ -58,7 +58,8 @@ KALIARTI) : ce que `minima-conventionnels.json` relève pour un métier de la 30
 et chaque règle avec son passage, celui que la route `convention` surligne ; pour la 1285, chaque minimum cite le
 passage de chaque accord de salaires qui le date), ce que leurs clauses générales fixent à tout un personnel
 (`a_tout_un_personnel`), l'abattement que l'art. 1.1.1 des accords de salaires de la 1285 fixe à l'artiste stagiaire
-(`abattements` de sa partie), et quelques valeurs des grilles ; dans les barèmes (`baremes/<an>.json`), les tarifs de la
+(`abattements` de sa partie), les groupes A, B, C1 et C2 de la nomenclature des emplois artistiques de la 1285 (XI.2.2,
+les parties où ses métiers sans minimum sont relevés), et quelques valeurs des grilles ; dans les barèmes (`baremes/<an>.json`), les tarifs de la
 1285 (`tarifs_conventionnels` de sa couche : le repas, la nuitée, le petit déjeuner seul, le panier, l'équipement, le
 feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires ; la prime de feux, art. 1.1.3 de l'accord de
 2024 et art. 3 de celui de 2026, que le relevé du chœur reprend en minimum, XVI.5), dont l'aide d'une ligne cite le

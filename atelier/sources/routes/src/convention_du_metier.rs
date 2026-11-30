@@ -235,6 +235,21 @@ fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
 /// plancher des cachets de la convention : `engagement::minima::avertissements`).
 const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
 
+/// LES RUBRIQUES DE SALAIRE QU'UNE CARTE PROPOSE AU METIER `code` au `jour` (`engagement::proposees::proposees`, pour
+/// son statut) : celles dont le travail se declare en heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`),
+/// que l'avertissement compare a un plancher quand la convention ne fixe pas de minimum au metier.
+fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<CodeDeRubrique>> {
+    let metier = code.metier(&ctx.racine)?;
+    let proposees = engagement::proposees::proposees(ctx, None, Some(metier.statut()), Some(&metier), jour)?;
+    let mut out = Vec::new();
+    for c in proposees.rubriques {
+        if droit::catalogue::rubrique(&ctx.racine, &c, jour)?.declaree_en().is_some() {
+            out.push(c);
+        }
+    }
+    Ok(out)
+}
+
 /// CE QUE DIT L'AIDE D'UN MINIMUM QUE LE TEXTE NOMME SANS MONTANT QUI SE LISE (`droit::minima::MinimumDeLAnnexe::montant`).
 const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
 
@@ -418,8 +433,22 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         (None, Some(_)) => format!("Convention {} : le mois ne se compte pas, le plus bas des minimums.", f.idcc),
         (None, None) => format!("Convention {} : sans salarié sur la carte, le plus bas des minimums.", f.idcc),
     };
+    // Un metier que la convention nomme sans rien lui fixer (`MetierDansLaConvention::ne_fixe_rien`) : l'aide de chaque
+    // rubrique de salaire qu'une carte lui propose (`engagement::proposees::proposees`, une rubrique declaree en heures
+    // ou en cachets, `droit::catalogue::Rubrique::declaree_en`) le dit, partie par partie, et rien d'autre ; ses lignes se
+    // comparent aux planchers (le SMIC, le plancher des cachets de la convention).
+    let sans_minimum = match f.releve.ne_fixe_rien() {
+        true => rubriques_de_salaire(ctx, &code, &jour)?,
+        false => Vec::new(),
+    };
+    let mut codes = f.releve.rubriques_de(None);
+    for s in &sans_minimum {
+        if !codes.contains(s) {
+            codes.push(s.clone());
+        }
+    }
     let mut rubriques = Vec::new();
-    for code in f.releve.rubriques_de(None) {
+    for code in codes {
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
         // Ce que les clauses generales fixent a tout un personnel dont est le metier : une fois, au-dessus des annexes.
@@ -459,6 +488,15 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
             let aide = match (a.rubrique(&code), regle_ailleurs) {
                 (Some(r), _) => aide_de_l_annexe(ctx, &f, grille, a, r, compte.as_ref(), &jour, smic)?,
                 (None, Some(r)) => ne_prevoit_pas(&a.annexe, &r.nom)?,
+                (None, None) if sans_minimum.contains(&code) => AideDeLAnnexe {
+                    tete: titre_de(f.convention()?, &a.annexe)?,
+                    minimum: None,
+                    dit: Some(SANS_MINIMUM.to_string()),
+                    smic_du: None,
+                    voir_plus: None,
+                    detail: Vec::new(),
+                    personnel: Vec::new(),
+                },
                 (None, None) => continue,
             };
             let compte_les_representations = a.rubrique(&code).is_some_and(RubriqueDeLAnnexe::compte_les_representations);

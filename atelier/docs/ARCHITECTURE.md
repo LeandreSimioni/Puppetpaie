@@ -2900,7 +2900,13 @@ datée, vérifiable**.
   annexes qui le nomment ; une rubrique sans minimum pour lui n'a que les planchers dits plus haut. Dans
   la 3090 et la 1285, `metiers` est le seul chemin du minimum d'un artiste : un artiste que rien n'y relève n'est comparé à aucun
   minimum fixé pour son métier ; ses cachets le sont au plancher des cachets de la convention, ses heures réellement
-  faites au SMIC (`engagement::minima::sous_le_smic` saute une ligne dont les heures sont au forfait, un cachet) ; les techniciens et les administratifs lisent leurs grilles par niveau. Une
+  faites au SMIC (`engagement::minima::sous_le_smic` saute une ligne dont les heures sont au forfait, un cachet) ; les techniciens et les administratifs lisent leurs grilles par niveau.
+  **Un métier que le texte nomme sans lui fixer de minimum** (la nomenclature des emplois artistiques de la 1285, XI.2.2 :
+  le metteur en scène, le marionnettiste, le conteur…) est relevé dans la partie qui le nomme, sans rubrique
+  (`MetierDansLaConvention::ne_fixe_rien`) : l'aide de chaque rubrique de salaire qu'une carte lui propose dit « Il n'y a
+  pas de minimum fixé par la convention pour ce métier. », sous ce que la convention fixe à tout son personnel ; il n'a
+  ni rubrique prévue ni pourcentage proposé, et ses lignes ne se comparent qu'aux planchers, comme celles d'un métier que
+  rien ne relève. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
   `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,

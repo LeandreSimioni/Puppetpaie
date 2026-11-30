@@ -445,7 +445,8 @@ pub struct MetierDansLaConvention {
 
 /// CE QU'UNE ANNEXE, OU UNE PARTIE DE LA CONVENTION, FIXE A UN METIER (`annexe` : sa partie, une cle de
 /// `Convention::annexes`, que la lecture de la table verifie) : le nom qu'elle lui donne, et chaque rubrique de paie
-/// qu'elle prevoit pour lui.
+/// qu'elle prevoit pour lui. Aucune : elle le nomme sans lui fixer de minimum (une nomenclature des emplois, CCNEAC,
+/// XI.2.2, KALIARTI000026922481), ce que son releve dit (`MetierDansLaConvention::ne_fixe_rien`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MetierDansLAnnexe {
@@ -949,6 +950,16 @@ fn abattu(montant: MontantUnitaire, abattement: Option<socle::grandeurs::Taux>) 
 }
 
 impl MetierDansLaConvention {
+    /// LA CONVENTION NE FIXE-T-ELLE RIEN AU METIER ? Chaque partie qui le nomme ne lui prevoit aucune rubrique
+    /// (`MetierDansLAnnexe::rubriques`) : le texte le nomme sans lui fixer de minimum. Son aide le dit, rubrique de salaire
+    /// par rubrique de salaire (« Il n'y a pas de minimum fixé par la convention pour ce métier. », route
+    /// `convention-du-metier`) ; il n'a ni rubrique prevue ni pourcentage propose
+    /// (`engagement::minima::rubriques_prevues`, `CeQueFixeAuMetier::pourcentages_proposes`), et ses lignes ne se
+    /// comparent qu'aux planchers, comme celles d'un metier que rien ne releve (`engagement::minima::avertissements`).
+    pub fn ne_fixe_rien(&self) -> bool {
+        self.annexes.iter().all(|a| a.rubriques.is_empty())
+    }
+
     /// Les parties ou le metier se lit pour une compagnie de la partie `annexe` (`Convention::partie_de_l_entreprise`) : la
     /// sienne seule quand elle la dit (aucune quand sa partie ne nomme pas le metier), toutes celles qui le nomment quand
     /// elle ne la dit pas.

@@ -910,7 +910,9 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
         return Ok(None);
     }
     // Le niveau du metier : celui que la carte dit quand il est a dire, sinon celui du catalogue, comme l'aide le lit.
-    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), m.personnel()));
+    // Un metier que la convention nomme sans rien lui fixer (`MetierDansLaConvention::ne_fixe_rien`) ne se compare,
+    // comme un metier qu'elle ne releve pas, qu'aux planchers : le SMIC, le plancher des cachets et celui d'un jour.
+    let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), m.personnel())).filter(|r| !r.ne_fixe_rien());
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
@@ -1716,9 +1718,13 @@ impl CeQueFixeAuMetier {
     /// rubrique, au metier et a chaque personnel dont il est, avec ce que les clauses generales fixent a chaque personnel
     /// dont il est (`MetierDansLaConvention::pourcentage_dans`), quand toutes disent le meme. Une annexe de l'aide qui n'en fixe pas,
     /// ou qui ne regle pas la rubrique, n'en dit aucun : rien ne se propose alors, et l'aide dit chaque annexe (route
-    /// `convention-du-metier`).
+    /// `convention-du-metier`). Un metier qu'elle nomme sans rien lui fixer n'en a aucun
+    /// (`MetierDansLaConvention::ne_fixe_rien`).
     pub fn pourcentages_proposes(&self) -> BTreeMap<CodeDeRubrique, socle::grandeurs::Taux> {
         let mut out = BTreeMap::new();
+        if self.releve.ne_fixe_rien() {
+            return out;
+        }
         for code in self.releve.rubriques_de(self.annexe.as_ref()) {
             let dits: Vec<Option<socle::grandeurs::Taux>> = self.releve.annexes_de(self.annexe.as_ref()).map(|a| self.releve.pourcentage_dans(a, &code)).collect();
             if let Some(Some(premier)) = dits.first().copied() {
@@ -1883,10 +1889,12 @@ pub fn tarifs_repris<'m>(ctx: &Contexte, minima: impl IntoIterator<Item = &'m dr
 
 /// LES RUBRIQUES QUE LA CONVENTION DE LA COMPAGNIE PREVOIT POUR LE METIER `code` au `jour`, dans son annexe ou, quand
 /// elle ne la dit pas, dans toutes celles qui le nomment (`MetierDansLaConvention::rubriques_de`) : celles qu'une carte
-/// propose en tete (`proposees`). Aucune pour un metier que rien ne releve.
+/// propose en tete (`proposees`). Aucune pour un metier que rien ne releve, ni pour un metier qu'elle nomme sans rien
+/// lui fixer (`MetierDansLaConvention::ne_fixe_rien`) : ce qu'elle fixe a tout un personnel ne lui prevoit rien en
+/// propre.
 pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour) -> R<Vec<CodeDeRubrique>> {
     Ok(match ce_que_fixe_la_convention(ctx, code, None, jour.mois_civil(), None)? {
-        Some(f) => f.releve.rubriques_de(f.annexe.as_ref()),
-        None => Vec::new(),
+        Some(f) if !f.releve.ne_fixe_rien() => f.releve.rubriques_de(f.annexe.as_ref()),
+        _ => Vec::new(),
     })
 }
