@@ -1570,10 +1570,12 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, precedentes: &[
     let ctx = &ctx.au(&fin_periode)?;
     let sal = fiche_de_l_engagement(ctx, eng)?;
     essai_dans_son_plafond(ctx, eng, &nat, &sal)?;
-    let spec = if nat.mensuelle() {
-        None
-    } else {
-        Some(crate::fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| socle::fichiers::absent("spectacle"))?)?)
+    // Un contrat paye au mois n'a pas de spectacle ; un CDDU joue le sien, sauf la paie importee que la comparaison refait
+    // sans lui (`Engagement::sans_spectacle`) : elle n'en lit que la convention de la compagnie (`minima::idcc_du_contrat`).
+    let spec = match (nat.mensuelle(), &eng.spectacle, eng.sans_spectacle) {
+        (true, _, _) | (false, None, Some(_)) => None,
+        (false, Some(s), _) => Some(crate::fiche_du_spectacle(ctx, s)?),
+        (false, None, None) => return Err(socle::fichiers::absent("spectacle")),
     };
     // Le contrat est-il declare a la caisse des Conges Spectacles ? (`caisse_conges::affilie` : un CDDU de moins de
     // douze mois, un CDD de droit commun de moins de douze mois d'un artiste.)

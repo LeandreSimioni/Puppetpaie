@@ -1368,7 +1368,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
     }
     data.engagements = gardes;
     let (calculees, mut entrees) = empreinte::suivre(ctx, || {
-        let s = crate::charger_donnees(ctx, &data)?;
+        let s = crate::charger_donnees(ctx, &data, crate::Lecture::Saisie)?;
         rangs
             .iter()
             .map(|i| {

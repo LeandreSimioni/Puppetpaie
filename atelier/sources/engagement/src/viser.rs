@@ -240,7 +240,7 @@ fn preparee(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, avec_provisoire
 
 /// Les paies du calcul de la saisie `d`, une par engagement, dans son ordre.
 fn paies_de(ctx: &Contexte, d: &VueDuMois) -> R<Vec<Paie>> {
-    Ok(crate::charger_donnees(ctx, d).map_err(RefusVisee::Calcul)?.paies)
+    Ok(crate::charger_donnees(ctx, d, crate::Lecture::Saisie).map_err(RefusVisee::Calcul)?.paies)
 }
 
 /// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;
