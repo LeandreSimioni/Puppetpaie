@@ -194,9 +194,22 @@ impl<'de> serde::Deserialize<'de> for Legiarti {
 }
 
 /// L'IDENTIFIANT D'UN ARTICLE DE KALI (« KALIARTI000027609780 ») : un `IdDila` de la seule famille `KALIARTI` ; un autre
-/// se refuse a sa lecture.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// se refuse a sa lecture. Il s'ecrit comme son texte.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+#[serde(transparent)]
 pub struct Kaliarti(IdDila);
+
+impl std::fmt::Display for Kaliarti {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Kaliarti {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Kaliarti::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
+    }
+}
 
 impl Kaliarti {
     /// L'identifiant `texte`, ou la phrase qui le refuse.

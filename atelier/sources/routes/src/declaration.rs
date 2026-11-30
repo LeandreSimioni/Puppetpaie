@@ -104,7 +104,7 @@ formes! {
         droit::fiche::CodePcsEse,
         droit::fiche::Courriel,
         droit::fiche::Idcc,
-        droit::dila::IdDila,
+        droit::dila::Kaliarti,
         // Le nom d'une case d'une fiche : ses libelles sont dans la table des fiches, et propres a chacune.
         droit::fiche::CaseDeFiche,
         droit::emplois::CodeEmploi,

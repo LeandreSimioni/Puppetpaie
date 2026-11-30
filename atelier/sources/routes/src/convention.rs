@@ -15,7 +15,7 @@ use crate::catalogue::{Acte, Ecran, Fiche, Route, FORME};
 use crate::declaration::{charge, cle, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
-use droit::dila::IdDila;
+use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
     fichier_de, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
@@ -68,7 +68,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeDeLaConvention {
         idcc: Idcc = dit("Convention (IDCC)", "l'IDCC de la convention, 3090 par exemple"),
-        article: Option<IdDila> = dit("Article", "l'identifiant KALIARTI de l'article à ouvrir ; sans lui, le premier du plan"),
+        article: Option<Kaliarti> = dit("Article", "l'identifiant KALIARTI de l'article à ouvrir ; sans lui, le premier du plan"),
         passage: Option<TexteDit> = dit("Passage", "un texte exact de l'article, à surligner"),
     }
 }
@@ -104,7 +104,7 @@ struct ConventionMontree {
 #[derive(Debug, Clone, Serialize)]
 struct VersLArticle {
     idcc: Idcc,
-    article: IdDila,
+    article: Kaliarti,
 }
 
 /// Un lien vers un article : ce qu'il montre, la charge qui l'ouvre, et l'adresse de la page qui le montre (`adresse`).
@@ -296,7 +296,7 @@ fn texte_dit(t: &TexteDuPlan) -> Option<String> {
 }
 
 /// L'element du plan porte-t-il l'article `id` ?
-fn porte(e: &ElementDuPlan, id: &IdDila) -> bool {
+fn porte(e: &ElementDuPlan, id: &Kaliarti) -> bool {
     match e {
         ElementDuPlan::Article(a) => &a.id == id,
         ElementDuPlan::Section(s) => s.contenu.iter().any(|x| porte(x, id)),
@@ -306,15 +306,15 @@ fn porte(e: &ElementDuPlan, id: &IdDila) -> bool {
 /// Le plan tel qu'on le montre : chaque article, son libelle et sa charge ; l'article ouvert et ce qui le porte, marques.
 struct Montrer<'t> {
     texte: &'t TexteDeLaConvention,
-    ouvert: &'t IdDila,
+    ouvert: &'t Kaliarti,
 }
 
 impl Montrer<'_> {
-    fn vers(&self, id: &IdDila) -> VersLArticle {
+    fn vers(&self, id: &Kaliarti) -> VersLArticle {
         VersLArticle { idcc: self.texte.idcc.clone(), article: id.clone() }
     }
 
-    fn adresse_de(&self, id: &IdDila) -> String {
+    fn adresse_de(&self, id: &Kaliarti) -> String {
         droit::texte_de_convention::adresse(&self.texte.idcc, Some(id), None)
     }
 

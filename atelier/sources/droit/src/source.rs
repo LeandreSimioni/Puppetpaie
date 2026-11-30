@@ -286,9 +286,9 @@ impl TexteALire {
 pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fiche::Idcc>)>) -> Vec<TexteALire> {
     let cites: Vec<_> = cites.into_iter().collect();
     // La convention dont le passage est, quand il est un article de son entrepot, et cet article.
-    fn de_la_convention<'b>(s: &'b Source, idcc: Option<&'b crate::fiche::Idcc>) -> Option<(&'b crate::fiche::Idcc, &'b crate::dila::IdDila)> {
+    fn de_la_convention<'b>(s: &'b Source, idcc: Option<&'b crate::fiche::Idcc>) -> Option<(&'b crate::fiche::Idcc, &'b crate::dila::Kaliarti)> {
         match (&s.article, idcc) {
-            (Some(ArticleCite::DeKali(article)), Some(i)) if s.fichier.code() == Some(i.to_string().as_str()) => Some((i, article.id())),
+            (Some(ArticleCite::DeKali(article)), Some(i)) if s.fichier.code() == Some(i.to_string().as_str()) => Some((i, article)),
             _ => None,
         }
     }

@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::fichiers::{CheminRelatif, NomDeFichier};
 
-use crate::dila::{EtatDuTexteDila, IdDila};
+use crate::dila::{EtatDuTexteDila, IdDila, Kaliarti};
 use crate::fiche::Idcc;
 
 /// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
@@ -35,7 +35,7 @@ pub const CLES_DE_L_ADRESSE: [&str; 3] = ["idcc", "article", "passage"];
 /// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article et le
 /// passage, chacun sous sa cle (`CLES_DE_L_ADRESSE`). La meme dans la fenetre du poste et dans un navigateur ; un avis de
 /// la paie la garde telle qu'elle se fabrique (`crate::source::TexteALire`).
-pub fn adresse(idcc: &Idcc, article: Option<&IdDila>, passage: Option<&socle::forme::TexteDit>) -> String {
+pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::forme::TexteDit>) -> String {
     let [cle_idcc, cle_article, cle_passage] = CLES_DE_L_ADRESSE;
     let parametre = |cle: &str, valeur: String| format!("{}={}", cle, socle::html::pourcent(&valeur, ""));
     let mut a = format!("{}?{}", CHEMIN, parametre(cle_idcc, idcc.to_string()));
@@ -125,7 +125,7 @@ pub struct SectionDuPlan {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDeLaConvention {
-    pub id: IdDila,
+    pub id: Kaliarti,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub num: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

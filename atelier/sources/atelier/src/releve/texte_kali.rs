@@ -540,7 +540,7 @@ fn article(xml: &str, id: &str) -> R<(ArticleDeLaConvention, IdDila)> {
         }
     };
     let a = ArticleDeLaConvention {
-        id: IdDila::lire(id)?,
+        id: droit::dila::Kaliarti::lire(id)?,
         num: meta("NUM"),
         titre: meta("TITRE"),
         etat: etat_lu(meta("ETAT"))?,
