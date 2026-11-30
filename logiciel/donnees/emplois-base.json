@@ -11,7 +11,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "2642": "choregraphique"
    },
    "emploi": "ARTISTE CHOREGRAPHIQUE / DE CHOREGRAPHIE",
@@ -26,7 +25,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "3097": "figuration"
    },
    "note": "Figurant au sens de l'annexe 4 de la CCN 3090.",
@@ -42,7 +40,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "3097": "acteur",
     "2642": "dramatique"
    },
@@ -58,7 +55,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "3097": "acteur",
     "2642": "dramatique"
    },
@@ -73,9 +69,7 @@
    "famille": "Artistes",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "dramatique"
-   },
+   "minima": {},
    "emploi": "CONTEUR",
    "annexe": 10
   },
@@ -88,7 +82,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "2642": "choregraphique"
    },
    "emploi": "DANSEUR",
@@ -103,7 +96,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "2642": "choregraphique"
    },
    "emploi": "DANSEUR SOLISTE",
@@ -120,9 +112,7 @@
    "famille": "Artistes",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "dramatique"
-   },
+   "minima": {},
    "emploi": "MARIONNETTISTE",
    "annexe": 10
   },
@@ -134,9 +124,7 @@
    "famille": "Artistes",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "dramatique"
-   },
+   "minima": {},
    "emploi": "MIME",
    "annexe": 10
   },

@@ -3206,21 +3206,395 @@
   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635964",
   "en_vigueur": "2024-06-01",
   "etendu": true,
-  "cachets": {
-   "dramatique": {
-    "libelle": "Artiste dramatique ou chorégraphique, cachet forfaitaire jour, CDD < 1 mois",
-    "periode": "mois",
-    "paliers": [
-     {
-      "jusqu_a": 2,
-      "montant": 159.56
-     },
-     {
-      "jusqu_a": null,
-      "montant": 138.85
-     }
+  "metiers": [
+   {
+    "metiers": ["ART120", "COM010"],
+    "note": "L'artiste dramatique et le comédien sont un seul métier : la nomenclature des emplois artistiques nomme les artistes dramatiques (XI.2.2, KALIARTI000026922481), et le titre XIII, qui leur est propre, dit « le comédien » pour l'artiste dramatique (XIII.2.1, XIII.2.6, KALIARTI000026922477). Leur rémunération est à l'art. X.3.1 (KALIARTI000037820751), ses montants à l'art. 1.1.1 de chaque accord de salaires, qui les fixe aux artistes dramatiques et chorégraphiques ensemble : accord du 02/05/2024 (KALIARTI000049949394), puis accord du 01/07/2026 (KALIARTI000054981896), au 01/08/2026 pour une adhérente d'une organisation signataire, au 19/09/2026 pour toute compagnie (`accords`). Chaque montant se reprend de la partie `artistes_dramatiques`, sa seule place, dans la grille qui lie la compagnie au jour de la paie. L'artiste stagiaire (« stagiaires 1re année – 30 %/2e année – 15 % ») : chaque minimum moins 30 % ou 15 % ; le texte ne définit pas le stagiaire. Le dépassement des temps d'audition donne lieu à « un contrat spécifique » rémunéré (XIII.1.1), sans montant : aucune rubrique. Le texte renvoie, pour le temps de répétition d'un jour de représentation, à « l'art. II. 2.4 » : c'est XIII.2.4 (inférence : le titre II ne règle pas les représentations).",
+    "annexes": [
+     {"annexe": "artistes_dramatiques", "nom": "Artiste dramatique", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet forfaitaire jour (CDD de moins d'un mois)",
+       "minima": [
+        {"quoi": "1 ou 2 cachets dans le mois", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "si 1 ou 2 cachets dans le mois 159,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
+        {"quoi": "plus de 2 cachets dans le mois", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "si plus de 2 cachets dans le mois 138,85"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}},
+        {"quoi": "1 ou 2 cachets dans le mois, artiste stagiaire de 1re année, moins 30 %", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Cachet forfaitaire jour (stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
+        {"quoi": "plus de 2 cachets dans le mois, artiste stagiaire de 1re année, moins 30 %", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56 si plus de 2 cachets dans le mois 138,85"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}},
+        {"quoi": "1 ou 2 cachets dans le mois, artiste stagiaire de 2e année, moins 15 %", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Cachet forfaitaire jour (stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
+        {"quoi": "plus de 2 cachets dans le mois, artiste stagiaire de 2e année, moins 15 %", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56 si plus de 2 cachets dans le mois 138,85"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}}
+       ],
+       "regles": [
+        {"dit": "En CDD de moins d'un mois, une journée de représentations se paie au cachet forfaitaire, avec, le cas échéant, un temps de répétition dans les limites de l'art. XIII.2.4.", "note": "Le texte écrit « l'art. II. 2.4 » ; c'est XIII.2.4 (inférence : le titre II ne règle pas les représentations).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Lorsqu'une journée est consacrée à des représentations (et comporte éventuellement un temps de répétition dans les limites fixées à l'art. II. 2.4), la rémunération est assurée au cachet forfaitaire."}},
+        {"dit": "Le minimum de chaque cachet dépend du nombre de cachets versés dans le mois calendaire : 1 ou 2, ou plus de 2.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Le montant du cachet brut est différent selon que le mois calendaire comporte le versement de 1 ou 2 cachets ou plus de 2 cachets"}},
+        {"dit": "Pendant les représentations, une répétition d'un autre spectacle ne dépasse pas un service (2 heures pour un spectacle de durée exceptionnelle), et un raccord pas un service (1 heure quand plusieurs représentations ont lieu le même jour).", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Elles ne peuvent dépasser un service ou 2 heures dans le cas de représentations de durée exceptionnelle"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "En dehors de la représentation il peut être demandé à l'artiste dramatique un raccord qui ne peut excéder un service. Lorsque plusieurs représentations sont données dans la même journée, le raccord éventuel ne pourra excéder 1 heure."}]}},
+        {"dit": "Un spectacle de courte durée (moins de 60 minutes) : jusqu'à 3 représentations le même jour, dans un même lieu, pas plus de 2 jours de suite, et 12 par semaine au plus.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Trois représentations d'un spectacle de courte durée peuvent être données dans une même journée à condition qu'elles se déroulent dans un même lieu et pas plus de 2 jours de suite."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Le nombre de représentations d'un spectacle de courte durée est limité à 12 par semaine."}]}}
+       ]},
+      {"rubrique": "repetition", "nom": "Service répétition (CDD de moins d'un mois)",
+       "minima": [
+        {"quoi": "par service", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Service répétition 61,05"}]}},
+        {"quoi": "par service, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}},
+        {"quoi": "par service, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}}
+       ],
+       "regles": [
+        {"dit": "En CDD de moins d'un mois, une journée de répétitions se paie par service, tout service commencé étant dû.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article XIII. 2.3), la rémunération est assurée par service, tout service commencé étant dû."}},
+        {"dit": "Un service dure 4 heures au plus et ne se fractionne pas ; 2 services par jour au plus, et un 3e dans les 10 jours ouvrés qui précèdent la première d'une création, le jour de repos respecté.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Chaque service est d'une durée maximale de 4 heures. Il n'est pas fractionnable."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Il ne peut être exigé de l'artiste plus de 2 services par jour pendant la période de répétitions."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lors de la création d'un spectacle, pendant les 10 jours ouvrés consécutifs précédant la première (et sauf dérogation négociée), il peut être demandé à l'artiste d'effectuer un 3e service à condition que le jour de repos soit respecté."}]}},
+        {"dit": "Des représentations à plus de 4 et moins de 8 semaines de la dernière : au moins un service de répétition dans la semaine qui les précède ; à 8 semaines ou plus, au moins deux.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsqu'une ou plusieurs représentations d'un spectacle se trouvent éloignées de plus de 4 semaines et de moins de 8 semaines de la dernière représentation de ce même spectacle, un minimum d'un service de répétition doit être prévu dans la semaine qui précède le jour de la ou des représentations."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "un minimum de deux services de répétition doit être prévu dans la semaine qui précède le jour de la ou des représentations."}]}},
+        {"dit": "Un jour où le comédien accomplit une activité connexe (atelier, sensibilisation, intervention en milieu scolaire), on ne lui demande pas plus d'un service de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsqu'un comédien accomplit une activité connexe il ne peut lui être demandé plus d'un service de répétition dans la même journée."}}
+       ]},
+      {"rubrique": "mois", "nom": "Minimum brut mensuel",
+       "minima": [
+        {"quoi": "CDI ou CDD de plus de 4 mois", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
+        {"quoi": "CDD de moins de 4 mois", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel en cas de fractionnement 2 469,98"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}},
+        {"quoi": "CDI ou CDD de plus de 4 mois, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
+        {"quoi": "CDD de moins de 4 mois, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Minimum brut mensuel en cas de fractionnement 2 469,98 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}},
+        {"quoi": "CDI ou CDD de plus de 4 mois, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
+        {"quoi": "CDD de moins de 4 mois, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Minimum brut mensuel en cas de fractionnement 2 469,98 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}}
+       ],
+       "regles": [
+        {"dit": "Le mensuel correspond à un temps de travail moyen de 35 heures par semaine.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Cette rémunération correspond à un temps de travail moyen de 35 heures par semaine."}},
+        {"dit": "En CDI ou en CDD de 4 mois et plus, il paie 30 représentations au plus sur 30 jours de date à date ; chaque représentation ou journée en plus se paie en sus : le salaire mensuel divisé par 21.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Pendant les représentations, cette rémunération s'entend pour un maximum de 30 représentations pour une période de 30 jours de date à date ; toute représentation supplémentaire doit être rémunérée en sus, au prorata. Le montant du salaire de cette représentation ou de la journée supplémentaire s'obtient en divisant le salaire mensuel par 21."}},
+        {"dit": "La création d'une œuvre dramatique de durée normale (5 semaines au moins, dont 4 de répétition) se paie au moins 5 semaines sur la base du minimum mensuel.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Lors de la création d'une oeuvre dramatique de durée normale (cf. art. XIII. 2.2. b), soit 5 semaines minimum, la rémunération perçue par l'artiste sera au minimum de 5 semaines sur la base du minimum mensuel conventionnel."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "est d'une durée minimale de 5 semaines. Elle comprend au moins 4 semaines de répétition."}]}},
+        {"dit": "Une période de création fractionnée (3 fractions au plus, un contrat par fraction, tous signés ensemble) : l'ensemble des contrats ne paie pas moins que le minimum de la négociation annuelle, et chaque fraction se paie au prorata du mensuel de fractionnement.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "la rémunération totale perçue par l'artiste (celle résultant de l'addition de la rémunération de tous les contrats signés simultanément) ne peut être inférieure à celle fixée par la NAO"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "la rémunération de chaque fraction sera proportionnelle (pro rata temporis) à la rémunération mensuelle majorée de référence en cas de fractionnement fixée dans l'annexe Salaires, et révisée lors de la NAO."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "En cas de fractionnement le nombre de fractions ne pourra être supérieur à 3."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Chaque période donne lieu à l'établissement d'un contrat de travail, étant entendu que tous les contrats de travail sont signés simultanément."}]}},
+        {"dit": "Les activités connexes (sensibilisation, accompagnement des amateurs, ateliers, interventions en milieu scolaire) demandent l'accord de l'artiste, par une clause de son contrat ou un avenant ; 2 heures au plus un jour de représentation. En CDD de 4 mois et moins, elles sont liées au spectacle en cours et ne dépassent pas en moyenne 1/10 du temps de travail du contrat ; au-delà de 4 mois, 1/5 ; en CDI, le plateau reste prépondérant. Elles font partie du temps de travail du contrat, payé selon le contrat.", "note": "Le texte ne dit pas comment une activité connexe se paie : elle se compte dans le temps de travail du contrat (1/10, 1/5), d'où sa place avec le mensuel (inférence). Ce n'est pas de l'enseignement : la rubrique `enseignement` ne la paie pas.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "On entend par activités connexes les activités de sensibilisation, d'accompagnement des amateurs, d'animation d'ateliers, d'interventions en milieu scolaire. La pratique de ces activités est soumise à l'acceptation de l'artiste, par l'introduction d'une clause spécifique dans son contrat, soit au moment de la signature de son contrat, soit ultérieurement par la signature d'un avenant à son contrat."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Elles ne peuvent excéder une durée de 2 heures les jours où l'artiste donne une représentation."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "les activités connexes qui peuvent lui être demandées sont liées au spectacle en cours de répétition ou de représentation."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Les activités connexes ne peuvent dépasser en moyenne 1/10 du temps de travail sur l'ensemble du contrat."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Celles-ci ne doivent pas dépasser 1/5 de la totalité du temps de travail sur l'ensemble de la durée du contrat."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsque l'artiste est engagé pour un contrat de cette nature, les activités de plateau doivent demeurer prépondérantes."}]}},
+        {"dit": "Dans un centre dramatique national, l'action culturelle confiée aux artistes interprètes en CDI ne dépasse pas le temps de leurs activités artistiques.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000005808419", "citation": "Le temps consacré à l'action culturelle qui pourrait leur être confiée ne pourra pas être supérieur à celui consacré aux activités artistiques."}}
+       ]},
+      {"rubrique": "repas", "nom": "Indemnité de déplacement, chaque repas principal", "minima": []},
+      {"rubrique": "nuitee", "nom": "Indemnité de déplacement, chambre et petit déjeuner", "minima": [],
+       "regles": [
+        {"dit": "Installé dans un lieu fixe pour un contrat de moins de 3 mois, l'artiste reçoit l'indemnité de grand déplacement toute la période. De 3 à 9 mois : en double résidence justifiée, l'indemnité de déplacement les 3 premiers mois, puis le découcher seul (chambre et petit déjeuner) du 4e au 9e mois ; sans double résidence, une indemnité d'installation, la moitié de l'indemnité journalière, les 30 premiers jours. Plus de 9 mois : l'indemnité d'installation, les 30 premiers jours.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Lorsque l'engagement d'un artiste nécessite son installation temporaire dans un lieu fixe pour un contrat d'une durée de moins de 3 mois, il reçoit pendant toute la période l'indemnité de grand déplacement telle que définie dans le préambule"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Pour un contrat à durée déterminée d'une durée supérieure à 3 mois et de moins de 9 mois, les dispositions suivantes s'appliquent : l'indemnité de grand déplacement sera versée pendant les 3 premiers mois du contrat en cas de double résidence"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Du 4e au 9e mois, elle sera limitée au découcher (chambre et petit déjeuner). Si le salarié ne peut justifier d'une double résidence, il recevra seulement, et pendant les 30 premiers jours, une indemnité d'installation, égale à la moitié de l'indemnité journalière de déplacement."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Pour un contrat à durée déterminée de plus de 9 mois, quelle que soit la situation personnelle du salarié, il sera considéré comme élisant domicile au lieu où s'exerce son activité professionnelle et recevra seulement pendant les 30 premiers jours l'indemnité d'installation."}]}}
+       ]}
+     ]}
     ]
    },
+   {
+    "metiers": ["ART040", "DAN010", "DAN050"],
+    "note": "L'artiste chorégraphique est le danseur : le titre XIV, qui leur est propre, dit « le danseur » pour l'artiste chorégraphique (XIV.2.1, KALIARTI000026922467) ; il nomme ensemble « les artistes chorégraphiques d'ensemble, les artistes chorégraphiques solistes et les artistes principal ou étoile » (XIV.1.1, KALIARTI000026922470), et la grille ne distingue pas le soliste : le danseur soliste a les mêmes minimums. Le répétiteur chorégraphique (XI.2.2) n'est pas au catalogue. Leur rémunération est à l'art. X.3.2 (KALIARTI000037820751), ses montants à l'art. 1.1.1 de chaque accord de salaires, qui les fixe aux artistes dramatiques et chorégraphiques ensemble : leur seule place est la partie `artistes_dramatiques`, d'où ce relevé les reprend, dans la grille qui lie la compagnie au jour de la paie.",
+    "annexes": [
+     {"annexe": "artistes_choregraphiques", "nom": "Artiste chorégraphique", "rubriques": [
+      {"rubrique": "cachet", "nom": "Cachet forfaitaire jour (CDD de moins d'un mois)",
+       "minima": [
+        {"quoi": "1 ou 2 cachets dans le mois", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "si 1 ou 2 cachets dans le mois 159,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
+        {"quoi": "plus de 2 cachets dans le mois", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "si plus de 2 cachets dans le mois 138,85"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}},
+        {"quoi": "1 ou 2 cachets dans le mois, artiste stagiaire de 1re année, moins 30 %", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Cachet forfaitaire jour (stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
+        {"quoi": "plus de 2 cachets dans le mois, artiste stagiaire de 1re année, moins 30 %", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56 si plus de 2 cachets dans le mois 138,85"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}},
+        {"quoi": "1 ou 2 cachets dans le mois, artiste stagiaire de 2e année, moins 15 %", "compte": "representations_du_mois", "jusqu_a": 2, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Cachet forfaitaire jour (stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"}]}},
+        {"quoi": "plus de 2 cachets dans le mois, artiste stagiaire de 2e année, moins 15 %", "compte": "representations_du_mois", "de": 3, "montant": {"annexe": "artistes_dramatiques", "cachets": "cachet_forfaitaire_jour", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "(stagiaires 1re année – 30 %/ 2e année – 15 %) si 1 ou 2 cachets dans le mois 159,56 si plus de 2 cachets dans le mois 138,85"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}}
+       ],
+       "regles": [
+        {"dit": "En CDD de moins d'un mois, une journée de représentations se paie au cachet forfaitaire, un cachet par représentation.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Pour les représentations : lorsqu'une journée est consacrée à des représentations la rémunération est assurée au cachet forfaitaire ; chaque cachet assurant la rémunération d'une représentation."}},
+        {"dit": "Un seul cachet paie, dans un même lieu, 2 représentations d'un même spectacle de moins de 45 minutes, espacées de 4 heures au plus, ou 3 représentations de moins de 15 minutes, la première et la dernière à 4 heures au plus l'une de l'autre.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "2 représentations d'un même spectacle dont la durée unitaire est inférieure à 45 minutes, dans la mesure où ces 2 représentations ne sont pas espacées de plus de 4 heures"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "3 représentations d'un même spectacle dont la durée unitaire est inférieure à 15 minutes, dans la mesure où le temps entre la première et la dernière représentation n'excède pas 4 heures"}]}},
+        {"dit": "Le minimum de chaque cachet dépend du nombre de cachets versés dans le mois calendaire : 1 ou 2, ou plus de 2.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Le montant du cachet brut est différent selon que le mois calendaire comporte le versement de 1 ou 2 cachets ou plus de 2 cachets"}}
+       ]},
+      {"rubrique": "repetition", "nom": "Service répétition (CDD de moins d'un mois), répétitions et activités connexes",
+       "minima": [
+        {"quoi": "par service", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Service répétition 61,05"}]}},
+        {"quoi": "par service, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}},
+        {"quoi": "par service, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "service_repetition", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 1 mois Service répétition 61,05 (stagiaires 1re année – 30 %/2e année – 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Service répétition 61,05"}]}}
+       ],
+       "regles": [
+        {"dit": "En CDD de moins d'un mois, les répétitions et les activités connexes se paient par services.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Pour les répétitions : selon les modalités prévues à l'article XIV. 2.1, la rémunération des répétitions et des activités connexes est assurée par services."}},
+        {"dit": "Hors des ensembles permanents, la journée s'organise en services successifs de 3 heures, non fractionnables, activités connexes comprises ; 2 services par jour au plus en répétition, et un 3e en tournée, en festival et dans les 6 jours ouvrés qui précèdent une générale, reprise comprise, dans la durée légale de la semaine.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922467", "citation": "la journée de travail des artistes chorégraphiques est organisée en services successifs de 3 heures, non fractionnables, y compris dans le cas des activités connexes. Pendant la période de répétitions, il ne peut être exigé de l'artiste plus de 2 services par jour."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922467", "citation": "il pourra leur être demandé d'effectuer un 3e service, à l'occasion des tournées, des temps de festivals et dans les 6 jours ouvrés qui précèdent une générale, y compris dans le cadre d'une reprise, dans la limite de la durée légale hebdomadaire de travail."}]}},
+        {"dit": "Les activités connexes (sensibilisation, accompagnement des amateurs, ateliers, interventions en milieu scolaire ; pas l'enseignement) demandent l'accord de l'artiste, à la signature du contrat ou par un avenant ; le contrat peut dire comment il sera sollicité pour des actions culturelles et la transmission de la culture chorégraphique. Hors des ensembles permanents, elles ne dépassent pas 10 % du temps de travail prévu au contrat de moins de 4 mois, 20 % au-delà ; le temps dansé reste prépondérant, et en CDI le plateau. Aucune le jour d'une générale, d'une première de création ou d'une reprise.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "On entend par activités connexes les activités de sensibilisation, d'accompagnement des amateurs, d'animation d'ateliers, d'intervention en milieu scolaire, ce qui exclut une activité d'enseignement."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "La pratique de ces activités est soumise à l'acceptation de l'artiste soit au moment de la signature de son contrat, soit ultérieurement par la signature d'un avenant à son contrat."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922470", "citation": "Dans le contrat ou par avenant à ce contrat, il pourra être précisé les conditions dans lesquelles l'artiste chorégraphique pourra être sollicité pour mener à bien des actions culturelles et un travail de transmission de la culture chorégraphique."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "10 % de la totalité du temps de travail prévu au contrat, si celui-ci est inférieur à 4 mois"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "20 % de la totalité du temps de travail prévu au contrat, si celui-ci est supérieur à 4 mois"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "doivent être prépondérantes sur les autres activités pendant la durée de l'engagement"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Lorsqu'un artiste chorégraphique est engagé pour un contrat à durée indéterminée, les activités de plateau doivent demeurer prépondérantes."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922467", "citation": "Il ne pourra y avoir d'activités connexes le jour d'une générale et/ ou d'une première de création et/ ou d'une reprise."}]}},
+        {"dit": "Le temps d'activité connexe qui présente une ou plusieurs parties dansées, conduite d'ateliers comprise, est du temps dansé ; le temps d'action culturelle sans partie dansée est aussi du travail effectif.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922467", "citation": "4. Temps d'activité connexe (comportant la présentation d'une ou plusieurs parties dansées, y compris la conduite d'ateliers)."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922467", "citation": "7. Temps d'action culturelle (ne comportant pas de partie dansée)."}]}}
+       ]},
+      {"rubrique": "mois", "nom": "Minimum brut mensuel",
+       "minima": [
+        {"quoi": "CDI ou CDD de plus de 4 mois", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
+        {"quoi": "CDD de plus d'un mois et de moins de 4 mois", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement"}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel en cas de fractionnement 2 469,98"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}},
+        {"quoi": "CDI ou CDD de plus de 4 mois, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
+        {"quoi": "CDD de plus d'un mois et de moins de 4 mois, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée, artiste stagiaire de 1re année, moins 30 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement", "abattement": 30}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Minimum brut mensuel en cas de fractionnement 2 469,98 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}},
+        {"quoi": "CDI ou CDD de plus de 4 mois, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdi_cdd_plus_de_4_mois", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDI et CDD > 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 143,56"}]}},
+        {"quoi": "CDD de plus d'un mois et de moins de 4 mois, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_cdd_moins_de_4_mois", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "CDD < 4 mois Minimum brut mensuel 2 252,37 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 252,37"}]}},
+        {"quoi": "CDD de moins de 4 mois, période de création fractionnée, artiste stagiaire de 2e année, moins 15 %", "montant": {"annexe": "artistes_dramatiques", "montants": "mensuel_fractionnement", "abattement": 15}, "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949394", "citation": "Minimum brut mensuel en cas de fractionnement 2 469,98 (stagiaires 1re année – 30 %/2e année - 15 %)"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "CDD < 4 mois – fractionnement (stagiaires 1re année – 30 %/2e année – 15 %) Minimum brut mensuel 2 469,98"}]}}
+       ],
+       "regles": [
+        {"dit": "Le mensuel correspond à un temps de travail moyen de 35 heures par semaine.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Cette rémunération correspond à un temps de travail moyen de 35 heures par semaine."}},
+        {"dit": "En CDI ou en CDD de 4 mois et plus, il paie 30 représentations au plus sur 30 jours de date à date ; chaque représentation ou journée en plus se paie en sus : le salaire mensuel divisé par 21.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Pendant les représentations, cette rémunération s'entend pour un maximum de 30 représentations pour une période de 30 jours de date à date ; toute représentation supplémentaire doit être rémunérée en sus, au prorata. Le montant du salaire de cette représentation ou de la journée supplémentaire s'obtient en divisant le salaire mensuel par 21."}},
+        {"dit": "Une période de création fractionnée (3 fractions au plus, un contrat par fraction, tous signés ensemble) : l'ensemble des contrats ne paie pas moins que le minimum de la négociation annuelle, et chaque fraction se paie au prorata du mensuel de fractionnement.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "la rémunération totale perçue par l'artiste (celle résultant de l'addition de la rémunération de tous les contrats signés simultanément) ne peut être inférieure à celle fixée par la NAO"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "la rémunération de chaque fraction sera proportionnelle (pro rata temporis) à la rémunération mensuelle majorée de référence en cas de fractionnement fixée dans l'annexe Salaires, et révisée lors de la NAO."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Pour des raisons de nature artistique ou organisationnelle, la période de répétition peut être fractionnée, au maximum 3 fois, en périodes de 1 semaine minimum"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Chaque période donne lieu à l'établissement d'un contrat de travail, étant entendu que tous les contrats de travail sont signés simultanément."}]}}
+       ]},
+      {"rubrique": "indemnite_vestimentaire", "nom": "Indemnité de chausson", "minima": [],
+       "regles": [
+        {"dit": "Quand des chaussons (pointes, demi-pointes…) servent aux répétitions et aux représentations, la direction les fournit, ou verse à chaque danseur une indemnité de chausson, au montant que fixe la négociation annuelle de branche ; aucun accord de salaires n'en fixe le montant.", "note": "La rubrique a le sens de l'indemnité : ce que le danseur fournit lui-même de sa tenue de travail, et que l'employeur lui paie (inférence : le texte ne dit pas son régime, ni comment elle se déclare ; régime commun, comme l'indemnité vestimentaire). Les accords de salaires de 2024 et de 2026 (art. 3) ne la chiffrent pas.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922461", "citation": "Pendant les répétitions et les représentations, si des chaussons (pointes, demi-pointes, etc.) sont utilisés, la direction soit fournira les chaussons, soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."}}
+       ]},
+      {"rubrique": "repas", "nom": "Indemnité de déplacement, chaque repas principal", "minima": []},
+      {"rubrique": "nuitee", "nom": "Indemnité de déplacement, chambre et petit déjeuner", "minima": [],
+       "regles": [
+        {"dit": "Installé dans un lieu fixe pour un contrat de moins de 3 mois, l'artiste reçoit l'indemnité de grand déplacement toute la période. De 3 à 9 mois : en double résidence justifiée, l'indemnité de déplacement les 3 premiers mois, puis le découcher seul (chambre et petit déjeuner) du 4e au 9e mois ; sans double résidence, une indemnité d'installation, la moitié de l'indemnité journalière, les 30 premiers jours. Plus de 9 mois : l'indemnité d'installation, les 30 premiers jours.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Lorsque l'engagement d'un artiste nécessite son installation temporaire dans un lieu fixe pour un contrat d'une durée de moins de 3 mois, il reçoit pendant toute la période l'indemnité de grand déplacement telle que définie dans le préambule."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Pour un contrat à durée déterminée d'une durée supérieure à 3 mois et de moins de 9 mois, les dispositions suivantes s'appliquent : l'indemnité de grand déplacement sera versée pendant les 3 premiers mois du contrat en cas de double résidence"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Du 4e au 9e mois, elle sera limitée au découcher (chambre et petit déjeuner). Si le salarié ne peut justifier d'une double résidence, il recevra seulement et pendant les 30 premiers jours, une indemnité d'installation, égale à la moitié de l'indemnité journalière de déplacement."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922465", "citation": "Pour un contrat à durée déterminée de plus de 9 mois, quelle que soit la situation personnelle du salarié, il sera considéré comme élisant domicile au lieu où s'exerce son activité professionnelle et recevra seulement pendant les 30 premiers jours l'indemnité d'installation."}]}}
+       ]}
+     ]}
+    ]
+   }
+  ],
+  "a_tout_un_personnel": [
+   {
+    "pour": "tout_le_personnel",
+    "rubrique": "restauration",
+    "nom": "Indemnité de panier",
+    "regles": [
+     {"dit": "Entre deux périodes de travail, une heure de pause au repas (de 11 h 30 à 14 h 30, de 18 h à 21 h), 45 minutes en journée continue. Quand l'employeur demande une tâche qui réduit cette pause, il fournit un repas, ou, s'il ne le peut pas, paie l'indemnité de panier, fiscalement assimilée à l'indemnité de déplacement.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810243", "citation": "Tout salarié doit disposer, entre 2 périodes de travail, de 1 heure de pause à l'heure du repas comprise :"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810243", "citation": "Lorsque, par suite de nécessité de service, l'employeur demande au salarié d'effectuer une tâche qui diminue le temps de pause précité, l'employeur sera dans l'obligation de fournir un repas. Si l'employeur est dans l'impossibilité de fournir ce repas, l'indemnité de panier sera payée au salarié. Elle est indexée et fiscalement assimilée à l'indemnité de déplacement."}]}},
+     {"dit": "Elle est due aussi pour un travail après 1 heure du matin, avec une pause de 30 minutes, comptée comme travail effectif.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810243", "citation": "Cette indemnité est due en cas de travail après 1 heure du matin et elle est assortie d'une pause de 30 minutes. Cette pause est comptée comme du temps de travail effectif."}},
+     {"dit": "Son montant : 10,76 € (accord du 02/05/2024, art. 3), que l'accord du 01/07/2026 garde.", "note": "Un montant fixé au niveau de la convention n'a pas de place dans la table (ni partie, ni barème) : il n'est écrit qu'ici, et aucune ligne ne s'y compare.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Indemnité de panier (article VII-1) 10,76 €"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité de panier (art. VII-1) 10,76 €"}]}}
+    ]
+   },
+   {
+    "pour": "tout_le_personnel",
+    "rubrique": "prime",
+    "nom": "Prime d'équipement, prime de participation au jeu",
+    "regles": [
+     {"dit": "En CDD, quand la direction ne fournit pas les équipements de protection et de sécurité que la réglementation exige (gants, chaussures), elle verse une prime journalière d'équipement par jour travaillé, même en partie : 1,59 € (accord du 02/05/2024, art. 3), que l'accord du 01/07/2026 garde.", "note": "Une prime, régime commun : le texte la nomme prime et elle se verse sans justification des dépenses (inférence ; la tolérance du BOSS sur les frais ne s'applique pas). Son montant n'a pas de place dans la table : il n'est écrit qu'ici.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922487", "citation": "La direction n'est pas tenue de fournir ces équipements (gants et chaussures), mais doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Indemnité d'équipement (article VII-3-3) 1,59 €"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Indemnité d'équipement (art. VII-3-3) 1,59 €"}]}},
+     {"dit": "Le salarié à qui l'on demande, dans ses fonctions sur le plateau à la vue du public, de participer au spectacle au-delà du simple exercice de sa fonction reçoit l'indemnité « feu de participation au jeu » : 17,51 € (accord du 02/05/2024, art. 3), que l'accord du 01/07/2026 garde.", "note": "Les accords de salaires la nomment « Prime de participation au jeu ». Son montant n'a pas de place dans la table : il n'est écrit qu'ici.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Les salariés qui, dans le cadre de leurs fonctions, sont amenés à intervenir sur le plateau pour effectuer tout ou partie de leur travail à la vue du public, peuvent être appelés à revêtir une tenue particulière."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de participation au jeu (article VII-4) 17,51 €"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de participation au jeu (art. VII-4) 17,51 €"}]}}
+    ]
+   },
+   {
+    "pour": "tout_le_personnel",
+    "rubrique": "indemnite_vestimentaire",
+    "nom": "Feu habillé",
+    "regles": [
+     {"dit": "Le salarié qui intervient sur le plateau à la vue du public dans une tenue particulière, qu'il fournit lui-même ou dont il assure l'entretien, reçoit l'indemnité « feu habillé » : 13,30 € (accord du 02/05/2024, art. 3), que l'accord du 01/07/2026 garde. Fournie et entretenue par l'employeur, la tenue ne donne lieu à aucune indemnité.", "note": "Les accords de salaires la nomment « Prime de feu habillé ». Son montant n'a pas de place dans la table : il n'est écrit qu'ici.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si cette tenue est une tenue de travail fournie par l'employeur ou par le producteur du spectacle qui a lieu chez l'employeur du salarié, ce dernier ne reçoit aucune indemnité."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de feu habillé (article VII-4) 13,30 €"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981902", "citation": "Prime de feu habillé (art. VII-4) 13,30 €"}]}}
+    ]
+   },
+   {
+    "pour": ["artistes", "personnel_technique", "administratifs"],
+    "rubrique": "repas",
+    "nom": "Indemnité de déplacement, repas",
+    "regles": [
+     {"dit": "L'indemnité de déplacement rembourse au forfait les frais de nourriture et d'hébergement réellement engagés lors des déplacements que la profession impose : celle du petit déplacement, sauf si l'employeur organise le repas, ou celle du grand déplacement, qui peut se fractionner.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "L'indemnité de déplacement représente le remboursement forfaitaire des frais supplémentaires de nourriture et d'hébergement réellement engagés par les membres du personnel artistique, technique et administratif à l'occasion des déplacements imposés par l'exercice de leur profession."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "L'indemnité due est l'indemnité de petit déplacement quand les conditions du petit déplacement, telles que définies au préambule, sont réunies, à moins que l'employeur ne prenne en charge l'organisation d'un repas."}]}},
+     {"dit": "Un départ ou un retour en cours de journée : départ avant 13 h et retour après 20 h 30, les 2 repas ; départ après 13 h et retour après 20 h 30, un repas ; départ après 13 h et retour après 1 h du matin, un repas et une chambre. Seul le repas reste dû quand la direction assure le retour (40 km au plus, 11 heures de repos gardées), ou quand le salarié demande à rentrer chez lui.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "si le départ a lieu avant 13 heures et le retour après 20 h 30, l'indemnité est due pour les 2 repas"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "si le départ a lieu après 13 heures et le retour après 20 h 30, l'indemnité est due pour un repas"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "si le départ a lieu après 13 heures et le retour après 1 heure du matin, l'indemnité est due pour un repas et une chambre"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "un tel retour n'est possible que si le déplacement est dans la limite du seuil conventionnel de 40 kilomètres et que le temps de déplacement n'a pas pour conséquence de réduire le temps de repos quotidien à moins de 11 heures"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "ou si le retour à son domicile personnel est une demande du salarié pour convenance personnelle et après accord préalable de l'employeur."}]}},
+     {"dit": "Le montant de chaque repas principal est le tarif de la convention, que le logiciel prend à la date de la ligne.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "20,70 € chaque repas principal ;"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "21,40 € chaque repas principal"}]}}
+    ]
+   },
+   {
+    "pour": ["artistes", "personnel_technique", "administratifs"],
+    "rubrique": "nuitee",
+    "nom": "Indemnité de déplacement, chambre et petit déjeuner",
+    "regles": [
+     {"dit": "La chambre et le petit déjeuner d'un grand déplacement : le tarif de la convention, que le logiciel prend à la date de la ligne. Il n'est pas payé quand le logement est compris dans le prix du transport (bateau, wagon-lit…).", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "74,30 € chambre et petit déjeuner ;"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "76,60 € chambre et petit déjeuner"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810253", "citation": "L'indemnité de déplacement ne sera pas payée lorsque les repas et / ou logement seront inclus dans le prix du transport (bateau, avion, wagon-lit, etc.)."}]}}
+    ]
+   },
+   {
+    "pour": ["artistes", "personnel_technique", "administratifs"],
+    "rubrique": "defraiement_forfait",
+    "nom": "Petit déjeuner seul",
+    "regles": [
+     {"dit": "Quand la convention oblige à verser au salarié en déplacement ou en tournée un petit déjeuner à part de la nuitée : 7,30 € depuis le 01/09/2024 (accord du 02/05/2024, art. 2), 7,50 € depuis le 01/09/2026 (accord du 01/07/2026, art. 2).", "note": "Aucune rubrique « petit déjeuner » : un défraiement au forfait. Son montant n'a pas de place dans le barème (`tarifs_conventionnels` n'a que le repas et la nuitée) : il n'est écrit qu'ici.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949399", "citation": "7,30 € le petit déjeuner seul."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981901", "citation": "Lorsqu'aux termes des stipulations de la convention collective nationale des entreprises artistiques et culturelles, l'employeur a l'obligation de verser au salarié en déplacement professionnel ou en tournée une indemnité de petit déjeuner déconnectée de la nuitée, ladite indemnité de petit déjeuner sera à compter du 1er septembre 2026 égale à 7,50 euros."}]}}
+    ]
+   },
+   {
+    "pour": ["personnel_technique", "administratifs"],
+    "rubrique": "majoration_nuit",
+    "nom": "Majoration heures de nuit",
+    "regles": [
+     {"dit": "Les emplois autres qu'artistiques, à défaut d'accord d'entreprise plus favorable : les heures de nuit, de 1 h à 6 h (de 2 h à 7 h dans les festivals d'été en plein air), sont majorées de 15 %, payées sur le bulletin de la période ; elles comptent comme heures simples sur le contingent annuel de 1 575 heures.", "note": "X.4 règle la rémunération des emplois autres qu'artistiques (l'accord de salaires, art. 1.2 : « emplois autres qu'artistiques tels que définis à l'article X-4 ») : son art. X.4.9 vise leurs personnels technique et administratif.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "au sein des festivals d'été en plein air, entre 2 heures et 7 heures du matin donnent lieu à une majoration de 15 %. Le paiement intervient sur le bulletin de paie de la période concernée"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "dans tous les autres cas entre 1 heure et 6 heures du matin donnent lieu à une majoration de 15 %. Le paiement intervient sur le bulletin de paie de la période concernée."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel des 1 575 heures de travail."}]}}
+    ],
+    "pourcentage": {"taux": 15, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922483", "citation": "dans tous les autres cas entre 1 heure et 6 heures du matin donnent lieu à une majoration de 15 %."}}
+   },
+   {
+    "pour": "tout_le_personnel",
+    "rubrique": "mois",
+    "nom": "Salaire mensuel",
+    "regles": [
+     {"dit": "Au troisième anniversaire de présence, puis tous les ans à la date anniversaire, le salaire brut doit avoir progressé d'au moins 1,5 % sur les 36 derniers mois, en plus des revalorisations de la négociation annuelle et des accords d'entreprise ; pas en plus des revalorisations individuelles ni de celles qu'un accord d'entreprise lie à l'ancienneté.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810282", "citation": "Concrètement, lors du troisième anniversaire de présence du salarié dans l'entreprise, on vérifie que le salaire brut de l'intéressé a bénéficié d'une progression individuelle au moins égale à 1, 5 % par rapport à son salaire initial."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810282", "citation": "une vérification de même nature est opérée pour s'assurer que le salaire brut de l'intéressé a effectivement bénéficié d'une progression individuelle d'au moins 1, 5 % par rapport au salaire qu'il percevait 36 mois auparavant."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810282", "citation": "Cette progression de 1, 5 % se cumule avec les revalorisations résultant :"},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810282", "citation": "les revalorisations individuelles obtenues par le salarié dans son emploi dans l'entreprise"}]}}
+    ]
+   },
+   {
+    "pour": ["artistes"],
+    "rubrique": "mois",
+    "nom": "Rémunération mensuelle",
+    "regles": [
+     {"dit": "Le mensuel d'un artiste est garanti entier, sans prorata ni lissage, quel que soit son temps de travail du mois. Un premier ou un dernier mois incomplet se paie 1/21 du mensuel du contrat (pas moins que le minimum) par jour ouvré du contrat.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "La rémunération mensuelle telle que prévue dans les articles X. 3.1, X. 3.2, X. 3.3, X. 3.4 et les grilles annexées à la convention est garantie non proratisée et non lissée quel que soit le temps de travail effectif réalisé par l'artiste au cours du mois."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti) par le nombre de jours ouvrés figurant au contrat."}]}}
+    ]
+   },
+   {
+    "pour": ["artistes"],
+    "rubrique": "cachet",
+    "nom": "Rémunération au cachet",
+    "regles": [
+     {"dit": "Un artiste peut être engagé au cachet même pour un contrat de plus d'un mois, sauf pendant la période de création mensualisée des artistes dramatiques et chorégraphiques.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "l'engagement au cachet des artistes reste possible pour les contrats d'une durée supérieure à 1 mois."}}
+    ]
+   }
+  ],
+  "annexes": {
+   "artistes_dramatiques": {
+    "libelle": "Artistes dramatiques",
+    "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "X. 3.1. Rémunération des artistes dramatiques"},
+    "note": "La partie des artistes dramatiques : leur rémunération (X.3.1) et leur titre XIII. Les montants de l'art. 1.1.1 de l'accord de salaires, qui valent pour les artistes dramatiques et chorégraphiques ensemble, ont ici leur seule place ; le relevé des artistes chorégraphiques les reprend d'ici. Accord du 02/05/2024 (KALIARTI000049949394).",
+    "cachets": {
+     "cachet_forfaitaire_jour": {"libelle": "Cachet forfaitaire jour, CDD de moins d'un mois", "periode": "mois", "paliers": [{"jusqu_a": 2, "montant": 159.56}, {"jusqu_a": null, "montant": 138.85}]}
+    },
+    "montants": {
+     "mensuel_cdi_cdd_plus_de_4_mois": {"libelle": "Minimum brut mensuel, CDI et CDD de plus de 4 mois", "montant": 2143.56},
+     "mensuel_cdd_moins_de_4_mois": {"libelle": "Minimum brut mensuel, CDD de moins de 4 mois", "montant": 2252.37},
+     "mensuel_fractionnement": {"libelle": "Minimum brut mensuel en cas de fractionnement, CDD de moins de 4 mois", "montant": 2469.98},
+     "service_repetition": {"libelle": "Service répétition, CDD de moins d'un mois", "montant": 61.05}
+    }
+   },
+   "artistes_choregraphiques": {
+    "libelle": "Artistes chorégraphiques",
+    "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "X. 3.2. Rémunération des artistes chorégraphiques"},
+    "note": "La partie des artistes chorégraphiques : leur rémunération (X.3.2) et leur titre XIV. Leurs montants sont ceux de l'art. 1.1.1, dans la partie des artistes dramatiques."
+   }
+  },
+  "cachets": {
    "cirque": {
     "libelle": "Artiste de cirque, cachet de base par jour",
     "periode": "mois",
@@ -3441,21 +3815,22 @@
      "FNAR",
      "SCENE ENSEMBLE"
     ],
+    "annexes": {
+     "artistes_dramatiques": {
+      "libelle": "Artistes dramatiques",
+      "note": "Les montants de l'art. 1.1.1 de l'accord (KALIARTI000054981896), au 01/08/2026, pour les artistes dramatiques et chorégraphiques ensemble.",
+      "cachets": {
+       "cachet_forfaitaire_jour": {"libelle": "Cachet forfaitaire jour, CDD de moins d'un mois", "periode": "mois", "paliers": [{"jusqu_a": 2, "montant": 162.75}, {"jusqu_a": null, "montant": 141.63}]}
+      },
+      "montants": {
+       "mensuel_cdi_cdd_plus_de_4_mois": {"libelle": "Minimum brut mensuel, CDI et CDD de plus de 4 mois", "montant": 2143.56},
+       "mensuel_cdd_moins_de_4_mois": {"libelle": "Minimum brut mensuel, CDD de moins de 4 mois", "montant": 2252.37},
+       "mensuel_fractionnement": {"libelle": "Minimum brut mensuel en cas de fractionnement, CDD de moins de 4 mois", "montant": 2469.98},
+       "service_repetition": {"libelle": "Service répétition, CDD de moins d'un mois", "montant": 61.05}
+      }
+     }
+    },
     "cachets": {
-     "dramatique": {
-      "libelle": "Artiste dramatique ou chorégraphique, cachet forfaitaire jour, CDD < 1 mois",
-      "periode": "mois",
-      "paliers": [
-       {
-        "jusqu_a": 2,
-        "montant": 162.75
-       },
-       {
-        "jusqu_a": null,
-        "montant": 141.63
-       }
-      ]
-     },
      "cirque": {
       "libelle": "Artiste de cirque, cachet de base par jour",
       "periode": "mois",
@@ -3543,46 +3918,12 @@
     },
     "grilles_complementaires": [
      {
-      "nom": "artistes dramatiques et chorégraphiques, au mois",
-      "statut": "artiste",
-      "unite": "mois",
-      "heures_du_mois": 151.67,
-      "categories": ["dramatique"],
-      "source": {"fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-art1.1.1-KALIARTI000054981896-20261102.xml", "emetteur": "convention", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"},
-      "note": "Art. 1.1.1 : CDI et CDD de plus de 4 mois 2 143,56 ; CDD de moins de 4 mois 2 252,37 ; avec fractionnement 2 469,98 -- le plus bas. Les stagiaires : -30 % la 1re annee, -15 % la 2e (`stagiaire_ccneac` sur la fiche).",
-      "valeurs": {
-       "CDI et CDD de plus de 4 mois": 2143.56
-      },
-      "majorations": [
-       {
-        "nom": "stagiaire de 1re année (-30 %)",
-        "groupe": "stagiaire",
-        "si_salarie": {
-         "stagiaire_ccneac": "1"
-        },
-        "par_cle": {
-         "CDI et CDD de plus de 4 mois": -643.07
-        }
-       },
-       {
-        "nom": "stagiaire de 2e année (-15 %)",
-        "groupe": "stagiaire",
-        "si_salarie": {
-         "stagiaire_ccneac": "2"
-        },
-        "par_cle": {
-         "CDI et CDD de plus de 4 mois": -321.54
-        }
-       }
-      ]
-     },
-     {
       "nom": "artistes de cirque, au mois",
       "statut": "artiste",
       "unite": "mois",
       "heures_du_mois": 151.67,
       "categories": ["cirque"],
-      "source": {"fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-art1.1.1-KALIARTI000054981896-20261102.xml", "emetteur": "convention", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"},
+      "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981899", "citation": "Salaire mensuel Minimum brut mensuel 2 252,37"},
       "note": "Art. 1.1.4 : salaire mensuel 2 252,37, plateau de 5 artistes ou moins comme au-dela, et en creation.",
       "valeurs": {
        "salaire mensuel": 2252.37
@@ -3594,7 +3935,7 @@
       "unite": "mois",
       "heures_du_mois": 151.67,
       "categories": ["musicien_autres"],
-      "source": {"fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-art1.1.1-KALIARTI000054981896-20261102.xml", "emetteur": "convention", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"},
+      "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981897", "citation": "Artistes musiciens appartenant au secteur des musiques actuelles […] CDI Minimum brut mensuel 2 856,24"},
       "note": "Art. 1.1.2 : CDI des musiques actuelles 2 856,24, le plus bas des quatre ensembles (sans nomenclature 2 902,08, autres entreprises 2 856,35, avec nomenclature 3 250,97 le tuttiste) ; un CDD de plus d'un mois est plus haut (2 962,85, CDDU 3 123,31). L'ensemble ne se lit pas sur la paie.",
       "valeurs": {
        "CDI, musiques actuelles (le plus bas des ensembles)": 2856.24
@@ -3606,7 +3947,7 @@
       "unite": "mois",
       "heures_du_mois": 151.67,
       "categories": ["choeur"],
-      "source": {"fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-art1.1.1-KALIARTI000054981896-20261102.xml", "emetteur": "convention", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"},
+      "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981898", "citation": "CDI 1re à 3e année d'ancienneté dans l'entreprise Minimum brut mensuel 2 165,00"},
       "note": "Art. 1.1.3 : CDI par anciennete dans l'entreprise (1re a 3e annee 2 165,00 ; 4e a 6e 2 214,45 ; 7e a 9e 2 285,41 ; 10e a 12e 2 358,87 ; 13e a 15e 2 434,88 ; 16e a 18e 2 502,33 -- le texte ecrit << 6e a 18e >>, [INFERENCE] la 16e, qui suit la 15e ; a partir de la 19e, 3 % tous les 3 ans, non porte) ; CDD de droit commun 2 165,00 ; CDDU 2 282,29. L'anciennete se lit sur `poste_depuis` (dans la fonction chez l'employeur, donc au plus l'anciennete dans l'entreprise : jamais a tort).",
       "valeurs": {
        "CDI": 2165.0
@@ -3675,7 +4016,7 @@
       "unite": "mois",
       "heures_du_mois": 151.67,
       "categories": ["lyrique_soliste"],
-      "source": {"fichier": "atelier/reference/sources/kali-1285-accord-salaires-2026/kali-1285-accord-salaires-2026-art1.1.1-KALIARTI000054981896-20261102.xml", "emetteur": "convention", "citation": "Cachet forfaitaire jour – 1 ou 2 cachets dans le mois 162,75"},
+      "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054981898", "citation": "Artiste lyrique soliste […] CDI Minimum brut mensuel 2 626,66"},
       "note": "Art. 1.1.3 : CDI et CDD de droit commun 2 626,66 ; CDDU de plus d'un mois 2 870,08.",
       "valeurs": {
        "CDI": 2626.66
@@ -3685,42 +4026,6 @@
    }
   ],
   "grilles_complementaires": [
-   {
-    "nom": "artistes dramatiques et chorégraphiques, au mois",
-    "statut": "artiste",
-    "unite": "mois",
-    "heures_du_mois": 151.67,
-    "categories": [
-     "dramatique"
-    ],
-    "source": {"fichier": "atelier/reference/sources/legifrance-1285-accord-salaires-20240502.md", "emetteur": "convention", "citation": "CDI et CDD > 4 mois Minimum brut mensuel 2 143,56"},
-    "note": "Art. 1.1.1 : CDI et CDD de plus de 4 mois 2 143,56 ; CDD de moins de 4 mois 2 252,37 ; avec fractionnement 2 469,98 -- le plus bas. Les stagiaires : -30 % la 1re annee, -15 % la 2e (`stagiaire_ccneac` sur la fiche).",
-    "valeurs": {
-     "CDI et CDD de plus de 4 mois": 2143.56
-    },
-    "majorations": [
-     {
-      "nom": "stagiaire de 1re année (-30 %)",
-      "groupe": "stagiaire",
-      "si_salarie": {
-       "stagiaire_ccneac": "1"
-      },
-      "par_cle": {
-       "CDI et CDD de plus de 4 mois": -643.07
-      }
-     },
-     {
-      "nom": "stagiaire de 2e année (-15 %)",
-      "groupe": "stagiaire",
-      "si_salarie": {
-       "stagiaire_ccneac": "2"
-      },
-      "par_cle": {
-       "CDI et CDD de plus de 4 mois": -321.54
-      }
-     }
-    ]
-   },
    {
     "nom": "artistes de cirque, au mois",
     "statut": "artiste",
