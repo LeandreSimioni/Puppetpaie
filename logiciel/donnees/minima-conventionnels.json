@@ -2336,7 +2336,7 @@
   ],
   "a_tout_un_personnel": [
    {
-    "pour": ["artistes", "personnel_technique", "administratifs"],
+    "pour": "tout_le_personnel",
     "rubrique": "heures_nuit",
     "nom": "Heures de nuit",
     "regles": [
@@ -2474,7 +2474,7 @@
       ]
      },
      {
-      "pour": ["artistes", "personnel_technique", "administratifs"],
+      "pour": "tout_le_personnel",
       "rubrique": "repas",
       "nom": "Repas principal",
       "regles": [
@@ -2484,7 +2484,7 @@
       ]
      },
      {
-      "pour": ["artistes", "personnel_technique", "administratifs"],
+      "pour": "tout_le_personnel",
       "rubrique": "nuitee",
       "nom": "Chambre et petit-déjeuner",
       "regles": [
@@ -2649,7 +2649,7 @@
       ]
      },
      {
-      "pour": ["artistes", "personnel_technique", "administratifs"],
+      "pour": "tout_le_personnel",
       "rubrique": "repas",
       "nom": "Repas principal",
       "regles": [
@@ -2659,7 +2659,7 @@
       ]
      },
      {
-      "pour": ["artistes", "personnel_technique", "administratifs"],
+      "pour": "tout_le_personnel",
       "rubrique": "nuitee",
       "nom": "Chambre et petit déjeuner",
       "regles": [

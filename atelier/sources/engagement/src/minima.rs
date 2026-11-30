@@ -1222,7 +1222,7 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 // qu'elle fixe au metier et a tout son personnel.
                 for r in releve.generales_de(&l.code) {
                     for g in r.regles.iter().filter(|g| g.chome_de_droit) {
-                        dits.push(format!("Pour {} : {} {}", r.a_qui_dans_la_convention(), g.dit, passages(g)));
+                        dits.push(format!("{} {} {}", r.libelle_dans_la_convention(), g.dit, passages(g)));
                     }
                 }
                 for a in releve.annexes_de(cx.annexe) {

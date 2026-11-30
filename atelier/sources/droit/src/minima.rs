@@ -108,6 +108,86 @@ impl Personnel {
     }
 }
 
+socle::noms_fermes! {
+    /// L'ENSEMBLE DU PERSONNEL, tel que la donnee l'ecrit (`APersonnel::ToutLePersonnel`).
+    ToutLePersonnel, "Tout le personnel" {
+        ToutLePersonnel = "tout_le_personnel",
+    }
+}
+
+/// A QUI UN TEXTE FIXE CE QU'IL FIXE A TOUT UN PERSONNEL (`RubriqueDUnPersonnel::pour`) : l'ensemble du personnel
+/// (« applicables à l'ensemble du personnel »), qui vaut pour tout metier, que son personnel se dise ou non
+/// (`emplois::Metier::personnel`) ; ou les personnels qu'il nomme, un au moins, chacun une fois, et pas tous (tous, c'est
+/// l'ensemble du personnel : une seule forme). Il s'ecrit `"tout_le_personnel"` ou la liste des personnels nommes
+/// (`PourEcrit`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(try_from = "PourEcrit")]
+pub enum APersonnel {
+    ToutLePersonnel,
+    Nommes(PersonnelsNommes),
+}
+
+/// LES PERSONNELS QU'UN TEXTE NOMME (`APersonnel::Nommes`) : un au moins, chacun une fois, pas tous ; il ne se fait qu'a la
+/// lecture de la donnee (`APersonnel`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PersonnelsNommes(Vec<Personnel>);
+
+/// La forme ecrite de `APersonnel`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum PourEcrit {
+    Tout(ToutLePersonnel),
+    Nommes(Vec<Personnel>),
+}
+
+impl TryFrom<PourEcrit> for APersonnel {
+    type Error = &'static str;
+    fn try_from(e: PourEcrit) -> Result<Self, &'static str> {
+        let nommes = match e {
+            PourEcrit::Tout(ToutLePersonnel::ToutLePersonnel) => return Ok(APersonnel::ToutLePersonnel),
+            PourEcrit::Nommes(n) => n,
+        };
+        if nommes.is_empty() {
+            return Err("`pour` nomme un personnel au moins, ou s'écrit \"tout_le_personnel\"");
+        }
+        if nommes.iter().enumerate().any(|(i, p)| nommes[..i].contains(p)) {
+            return Err("`pour` nomme chaque personnel une fois");
+        }
+        if Personnel::TOUTES.iter().all(|p| nommes.contains(p)) {
+            return Err("`pour` qui nomme tous les personnels s'écrit \"tout_le_personnel\"");
+        }
+        Ok(APersonnel::Nommes(PersonnelsNommes(nommes)))
+    }
+}
+
+impl APersonnel {
+    /// Vaut-il pour un metier du personnel `personnel` ? L'ensemble du personnel, pour tout metier ; des personnels
+    /// nommes, pour un metier de l'un d'eux.
+    pub fn vise(&self, personnel: Option<Personnel>) -> bool {
+        match self {
+            APersonnel::ToutLePersonnel => true,
+            APersonnel::Nommes(PersonnelsNommes(n)) => personnel.is_some_and(|p| n.contains(&p)),
+        }
+    }
+
+    /// Ce qu'il dit, `tous` pour l'ensemble du personnel, chacun des personnels nommes par `chacun` sinon (« tous ses
+    /// artistes et tout son personnel technique »).
+    fn dit(&self, tous: &str, chacun: impl Fn(Personnel) -> &'static str) -> String {
+        let n = match self {
+            APersonnel::ToutLePersonnel => return tous.to_string(),
+            APersonnel::Nommes(PersonnelsNommes(n)) => n,
+        };
+        let mut dit = String::new();
+        for (i, p) in n.iter().enumerate() {
+            if i > 0 {
+                dit.push_str(if i + 1 == n.len() { " et " } else { ", " });
+            }
+            dit.push_str(chacun(*p));
+        }
+        dit
+    }
+}
+
 /// CE QU'UN TEXTE FIXE A TOUT UN PERSONNEL, sans nommer ses metiers (`a_tout_un_personnel` d'une convention, ses clauses
 /// generales, et d'une annexe) : les personnels qu'il vise (`pour`), la rubrique du catalogue qui le paie ou le dit, le nom
 /// que l'aide lui donne, ses regles, chacune avec son passage, et le pourcentage qu'il fixe quand il en fixe un seul
@@ -118,7 +198,7 @@ impl Personnel {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RubriqueDUnPersonnel {
-    pub pour: Vec<Personnel>,
+    pub pour: APersonnel,
     pub rubrique: crate::catalogue::CodeDeRubrique,
     pub nom: String,
     pub regles: Vec<RegleDeLAnnexe>,
@@ -150,29 +230,16 @@ impl RubriqueDUnPersonnel {
         }
     }
 
-    /// A qui l'annexe la fixe, tel que l'aide le dit sous l'annexe : les personnels qu'elle vise (`pour`), « tout son
-    /// personnel » quand elle les vise tous.
-    pub fn a_qui_dans_l_annexe(&self) -> String {
-        self.a_qui("tout son personnel", |p| p.en_entier().0)
+    /// Le libelle de ses regles quand une annexe la fixe, tel que l'aide et l'information d'une ligne le disent : a qui
+    /// (`pour`), « Pour tous ses artistes : », « Pour tout son personnel : ».
+    pub fn libelle_dans_l_annexe(&self) -> String {
+        format!("Pour {} :", self.pour.dit("tout son personnel", |p| p.en_entier().0))
     }
 
-    /// A qui la convention la fixe, tel que l'aide le dit au-dessus des annexes (« tout le personnel de la convention »).
-    pub fn a_qui_dans_la_convention(&self) -> String {
-        format!("{} de la convention", self.a_qui("tout le personnel", |p| p.en_entier().1))
-    }
-
-    fn a_qui(&self, tous: &str, chacun: impl Fn(Personnel) -> &'static str) -> String {
-        if Personnel::TOUTES.iter().all(|p| self.pour.contains(p)) {
-            return tous.to_string();
-        }
-        let mut dit = String::new();
-        for (i, p) in self.pour.iter().enumerate() {
-            if i > 0 {
-                dit.push_str(if i + 1 == self.pour.len() { " et " } else { ", " });
-            }
-            dit.push_str(chacun(*p));
-        }
-        dit
+    /// Le libelle de ses regles quand les clauses generales de la convention la fixent, au-dessus des annexes : « Pour
+    /// tout le personnel de la convention : », « Pour tous les artistes de la convention : ».
+    pub fn libelle_dans_la_convention(&self) -> String {
+        format!("Pour {} de la convention :", self.pour.dit("tout le personnel", |p| p.en_entier().1))
     }
 }
 
@@ -423,7 +490,7 @@ impl Convention {
     pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
         let mut releve = self.releve_nomme(code, niveau)?;
         let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
-            liste.into_iter().flatten().filter(|r| personnel.is_some_and(|p| r.pour.contains(&p))).cloned().collect()
+            liste.into_iter().flatten().filter(|r| r.pour.vise(personnel)).cloned().collect()
         };
         releve.generales = du_personnel(self.a_tout_un_personnel.as_ref());
         for a in releve.annexes.iter_mut() {

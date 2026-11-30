@@ -281,7 +281,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
         detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: lire(idcc, &g.source)? });
     }
     detail.extend(lignes_des_regles(idcc, &r.regles)?);
-    let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, p.a_qui_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
+    let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
     // Le minimum « à partir de » lui-meme sous le SMIC : la deuxieme ligne le dit, avec le jour de ce SMIC. Un minimum du
     // detail seul sous le SMIC se lit barre dans « voir plus », et la deuxieme ligne reste ce a quoi le plus bas
     // correspond.
@@ -291,10 +291,10 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe
     Ok(AideDeLAnnexe { tete, minimum: le_plus_bas, dit, smic_du, voir_plus, detail, personnel })
 }
 
-/// Ce qu'un texte fixe a tout un personnel, dans l'aide : a qui (`a_qui`, « tous ses artistes »), et chaque regle de
-/// `regles`, avec son lien dans la convention `idcc`.
-fn regles_pour(idcc: &Idcc, a_qui: String, regles: &[droit::minima::RegleDeLAnnexe]) -> R<ReglesDuPersonnel> {
-    Ok(ReglesDuPersonnel { libelle: format!("Pour {} :", a_qui), lignes: lignes_des_regles(idcc, regles)? })
+/// Ce qu'un texte fixe a tout un personnel, dans l'aide : son libelle (`libelle`, a qui, « Pour tous ses artistes : »),
+/// et chaque regle de `regles`, avec son lien dans la convention `idcc`.
+fn regles_pour(idcc: &Idcc, libelle: String, regles: &[droit::minima::RegleDeLAnnexe]) -> R<ReglesDuPersonnel> {
+    Ok(ReglesDuPersonnel { libelle, lignes: lignes_des_regles(idcc, regles)? })
 }
 
 /// Les lignes de « voir plus » des regles `regles` : chacune ce qu'elle dit, et le lien qui ouvre la convention `idcc` a
@@ -366,7 +366,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
         // Ce que les clauses generales fixent a tout un personnel dont est le metier : une fois, au-dessus des annexes.
-        let convention = f.releve.generales_de(&code).map(|g| regles_pour(&f.idcc, g.a_qui_dans_la_convention(), &g.regles)).collect::<R<Vec<_>>>()?;
+        let convention = f.releve.generales_de(&code).map(|g| regles_pour(&f.idcc, g.libelle_dans_la_convention(), &g.regles)).collect::<R<Vec<_>>>()?;
         // Une rubrique qu'une annexe regle sans minimum ni tarif (une majoration) : une annexe qui nomme le metier sans
         // la prevoir ne la prevoit pas, et l'aide le dit, annexe par annexe ; aucun texte releve ne la fixe a ce metier
         // la (`droit::minima::Convention::releve_du_metier` y porte aussi ce que l'annexe fixe a tout son personnel).
