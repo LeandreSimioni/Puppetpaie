@@ -374,6 +374,13 @@ fn engagements_importes(
         .collect();
     for p in paies {
         let (s, dates, o) = (p.salarie.clone(), p.paie.periode, p.paie.numero_objet.clone());
+        // Le numero du bulletin qui l'a declaree, et s'il atteste un contrat aux memes dates.
+        let son_numero = match &p.paie.contrat {
+            CleDePaieVersee::Bulletin(n) => Some(n.as_str()),
+            CleDePaieVersee::Dsn(_) | CleDePaieVersee::Copie { .. } => None,
+        };
+        let le_sien_existe = son_numero.is_some()
+            && groupes.iter().any(|g| g.salarie == s && g.periode == dates && g.contrat.as_ref().is_some_and(|c| c.contrat.numero_bulletin.as_deref() == son_numero));
         // LE CONTRAT ATTESTE QUI EST LE MEME (`meme_contrat`, le plus sur) que celui que la DSN declare ; par une
         // ressemblance faible, seulement celui qu'aucune autre paie declaree ne dit (`pris`) et qui ne porte encore que
         // des paies de ce contrat. Une paie de bulletin, et le contrat d'un permanent (son chemin est plus bas), aux memes
@@ -382,8 +389,20 @@ fn engagements_importes(
             .filter_map(|i| {
                 let g = &groupes[i];
                 let c = g.contrat.as_ref().filter(|_| g.salarie == s)?;
-                if declaree_par_bulletin(&p) || permanent(c) {
+                if permanent(c) {
                     return (g.periode == dates).then_some((Proximite::MemesDates, i));
+                }
+                // Le bulletin qui imprime son numero paie le contrat que le bulletin du meme numero atteste, s'il y en a
+                // un, sinon un contrat aux memes dates qu'aucun autre numero n'atteste : deux numeros, deux paies, meme
+                // aux memes dates.
+                if declaree_par_bulletin(&p) {
+                    let numero = c.contrat.numero_bulletin.as_deref();
+                    let sien = match (son_numero, le_sien_existe) {
+                        (Some(n), true) => numero == Some(n),
+                        (Some(n), false) => numero.is_none_or(|m| m == n),
+                        (None, _) => true,
+                    };
+                    return (g.periode == dates && sien).then_some((Proximite::MemesDates, i));
                 }
                 let libre_pour_elle =
                     || !pris.contains(&i) && g.paies.iter().filter(|y| !declaree_par_bulletin(y)).all(|y| y.paie.contrat == p.paie.contrat);
@@ -775,7 +794,8 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
             neuves += 1;
         }
     }
-    if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || importes_avant.is_empty() {
+    // Un contrat de l'historique que le registre change (un certificat relu) s'ecrit aussi.
+    if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || !imp.contrats_changes.is_empty() || importes_avant.is_empty() {
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
         for p in engagement::importe::ecrire_tous(&ctx.racine, importes)? {

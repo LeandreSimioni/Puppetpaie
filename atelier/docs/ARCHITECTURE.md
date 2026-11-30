@@ -3248,7 +3248,8 @@ leur mois. Les conseils (`routes/src/gestes/conseils.rs`) et la position des dro
 `routes/src/accueil/droits_des_pieces.rs`) : la personne pose les pièces de tous ses employeurs (bulletins, AEM en PDF
 ou déposées, certificats Congés Spectacles) dans `mes-pieces/` de l'installation ; les lecteurs de l'import les lisent, par NIR, et le registre de
 l'import (`import::attestes::Registre::vide`, un par employeur : deux employeurs ne font jamais un contrat) ne garde
-chaque contrat qu'une fois ; la charge peut y ajouter des contrats prévus, qui se comptent pareil et ne s'écrivent pas
+chaque contrat qu'une fois, et deux bulletins qui impriment deux numéros y sont deux paies,
+même aux mêmes dates (`import::attestes::Atteste::d_un_autre_bulletin`) ; la charge peut y ajouter des contrats prévus, qui se comptent pareil et ne s'écrivent pas
 (une ligne prévue ne dit que sa fin : une ligne déclarée, `droit::cumul::Declare`, se situe par sa fin ; sa nature,
 `NatureDUneLigne`, dit si ses heures sont d'artiste, de technicien, d'enseignement ou de formation). La formation compte pour les 507 heures, pas pour le
 montant, dans la limite de 338 heures enseignement compris (annexes VIII et X, art. 3 §1 :
@@ -3276,9 +3277,11 @@ se dit pas pourraient faire pencher, l'allocation ne s'estime pas et la réponse
 dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une
 allocation visée dit ce qu'il faudrait par cachet ou de l'heure, et le tableau des paies gagne une colonne, le brut visé
 de chacune (chaque paie de la fenêtre augmentée dans la même proportion) ; ce qui arrête la hausse va dans le détail. Une
-DSN ne s'y compte pas ; un certificat Congés Spectacles compte ses cachets ou ses jours et son brut, sans heures, comme à
-l'import, et l'AEM ou le bulletin du même contrat le remplace ; celui d'un technicien ne dit pas ses heures, qui ne
-comptent pas zéro : sa paie ne compte pas, et la réponse dit de la saisir dans le tableau des paies. Une pièce en image (un PDF scanné, une photo JPEG ou
+DSN ne s'y compte pas ; un certificat Congés Spectacles dit son brut, sans heures, comme à l'import, et l'AEM ou le
+bulletin du même contrat le remplace ; son « NB JOURS OU CACHETS » compte les jours d'un technicien, et, d'un artiste,
+des cachets ou des jours sans dire lesquels : ni ses cachets ni ses jours ne sont dits (l'import ne le compte pas aux
+droits de la compagnie, `engagement::cumul`). Ses heures ne sont pas dites, et ne comptent pas zéro : sa paie ne
+compte pas, et la réponse dit de la saisir dans le tableau des paies. Une pièce en image (un PDF scanné, une photo JPEG ou
 PNG) se lit sur les mots qu'on y a reconnus hors du moteur (Léandre, 30/11/2026 : « on ne la prend pas comme une pièce
 complète ») : la route la dit (`sur_image`, son nombre de pages), la page de puppetpaie.fr en reconnaît les mots dans
 l'onglet (`atelier/site/droits/LISEZ-MOI.md`) et les renvoie dans la charge (`lu_sur_image`, `PieceLueSurImage`), et le
@@ -3532,7 +3535,11 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   spectacles la même semaine ; S21.G00.40.050 et .007 sont des rubriques du contrat), une pièce qui n'en dit pas ne
   contredisant rien ; la même règle (`engagement::importe::deux_contrats`) tient le registre des contrats attestés
   (`import::attestes` : un contrat du même salarié aux dates qui chevauchent celles de la pièce l'atteste déjà, sauf
-  celui d'un autre spectacle ou d'une autre nature) ; un contrat qu'une paie déclarée dit
+  celui d'un autre spectacle ou d'une autre nature, ou celui d'un autre bulletin : deux bulletins qui impriment deux
+  numéros sont deux paies, `Atteste::d_un_autre_bulletin`, et l'AEM qu'un bulletin confirme est celle de son contrat,
+  qu'un bulletin d'un autre numéro ne remplace pas, `Registre::confirmer`) ; une page de bulletin qui imprime son numéro
+  se reconnaît par lui : elle ne complète pas la paie d'un autre numéro aux mêmes dates, dans un même import comme d'un
+  import à l'autre (`importation::bulletins`), et sa paie va au contrat de son numéro (`engagements_importes`) ; un contrat qu'une paie déclarée dit
   par ses dates ou son numéro ne se prend pas par une ressemblance plus faible ; une paie d'un autre mois ne se
   complète qu'aux mêmes dates (`ecrite::les_plus_proches`). La règle est `importation::ecrite::meme_contrat`, que
   lisent la paie qu'une page de bulletin complète à l'aperçu (`importation::bulletins`, DSN de l'aperçu et de
