@@ -379,7 +379,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     };
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
-            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)), None),
+            Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)?), None),
             Err(e) => (None, Some(dit_ce_qui_manque(e)?)),
         },
         // Une carte sans salarie : personne dont compter les representations.
