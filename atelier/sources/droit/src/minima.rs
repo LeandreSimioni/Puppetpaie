@@ -240,12 +240,13 @@ pub struct GenreDeLAnnexe {
 /// apres le personnel (`nom`), les metiers du catalogue que le releve y range (`metiers` : un au moins, chacun une fois,
 /// chacun un metier du catalogue, que la lecture de la table verifie, `table`), et le passage qui les designe
 /// (`source`). Il s'ecrit comme il se lit (`MetiersDuTexteEcrit`) ; une liste vide ou un metier nomme deux fois se
-/// refusent en disant quoi ecrire.
+/// refusent en disant quoi ecrire. Ses metiers et son nom sont prives : il ne se fait que par cette lecture, et hors
+/// d'elle sa liste reste ce qu'elle a verifie.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(try_from = "MetiersDuTexteEcrit")]
 pub struct MetiersDuTexte {
-    pub nom: String,
-    pub metiers: Vec<crate::emplois::CodeEmploi>,
+    nom: String,
+    metiers: Vec<crate::emplois::CodeEmploi>,
     pub source: crate::source::Fondement,
 }
 
@@ -392,7 +393,9 @@ pub struct RubriqueDeLAnnexe {
     /// qu'une place, le bareme (`tarifs_conventionnels`), que l'aide, l'avertissement et le calcul lisent par
     /// `engagement::tarif_conventionnel` ; sa premiere regle porte le passage qui le fixe.
     pub minima: Vec<MinimumDeLAnnexe>,
-    /// Les regles que l'annexe fixe a ce metier.
+    /// Les regles que l'annexe fixe a ce metier. Absentes : elle ne lui en fixe aucune ; une liste vide se refuse
+    /// (`regles_ecrites`).
+    #[serde(default, deserialize_with = "regles_ecrites")]
     pub regles: Vec<RegleDeLAnnexe>,
     /// Le pourcentage que le texte fixe, seul, a cette rubrique pour ce metier (`PourcentageReleve`) ; absent : il n'en
     /// fixe pas un seul. Celui que l'annexe fixe a tout un personnel reste avec lui (`du_personnel`).
@@ -883,6 +886,16 @@ fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<Ge
     match Option::<Vec<GenreDeLAnnexe>>::deserialize(d)? {
         Some(g) if g.is_empty() => Err(serde::de::Error::custom("`genres` nomme un genre au moins ; une annexe qui n'en règle aucun ne l'écrit pas")),
         lus => Ok(lus),
+    }
+}
+
+/// La lecture des regles qu'une annexe fixe a un metier (`RubriqueDeLAnnexe::regles`) : absentes ou `null`, aucune ;
+/// une liste, une regle au moins (une rubrique sans regle ne les ecrit pas).
+fn regles_ecrites<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<RegleDeLAnnexe>, D::Error> {
+    match Option::<Vec<RegleDeLAnnexe>>::deserialize(d)? {
+        Some(r) if r.is_empty() => Err(serde::de::Error::custom("`regles` nomme une règle au moins ; une rubrique sans règle ne l'écrit pas")),
+        Some(r) => Ok(r),
+        None => Ok(Vec::new()),
     }
 }
 
