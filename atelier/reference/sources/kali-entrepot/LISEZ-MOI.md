@@ -3,15 +3,15 @@
 **Ce que ce dossier tient** : tous les articles des conventions collectives que cite `logiciel/donnees/sources.json`,
 tels que la base KALI de la DILA les publie (open data, `https://echanges.dila.gouv.fr/OPENDATA/KALI/`) : le texte de
 base, **toutes les annexes**, les avenants et les accords (salaires année par année, prévoyance, frais de santé,
-formation…), **toutes leurs versions** (en vigueur, étendues ou non, abrogées), avec leurs dates. 7 118 articles, à jour
-au 13/11/2026 (`etat.json`, `mis_a_jour_le`).
+formation…), **toutes leurs versions** (en vigueur, étendues ou non, abrogées), avec leurs dates. 7 141 articles, à jour
+au 30/11/2026 (`etat.json`, `mis_a_jour_le`).
 
 | IDCC | convention | articles |
 |---|---|---|
-| 1285 | entreprises artistiques et culturelles (1er janvier 1984) | 1 358 |
+| 1285 | entreprises artistiques et culturelles (1er janvier 1984) | 1 364 |
 | 3090 | entreprises du secteur privé du spectacle vivant (3 février 2012) | 871 |
 | 3097 | production cinématographique (19 janvier 2012) | 697 |
-| 1790 | espaces de loisirs, d'attractions et culturels (5 janvier 1994) | 683 |
+| 1790 | espaces de loisirs, d'attractions et culturels (5 janvier 1994) | 700 |
 | 2121 | édition (14 janvier 2000) | 616 |
 | 3252 | entreprises au service de la création et de l'événement (27 juin 2024) | 546 |
 | 3241 | télédiffusion (2 juillet 2021) | 439 |
