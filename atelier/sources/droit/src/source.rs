@@ -113,11 +113,12 @@ impl CheminDepose {
 }
 
 /// L'ARTICLE QU'UNE SOURCE NOMME DANS SON TEXTE DEPOSE, lu a sa porte : dans l'entrepot des conventions, l'identifiant de
-/// l'article a la DILA (`DeKali`), qui ouvre la convention a cet article (`lus`) ; ailleurs, tel qu'ecrit (`Ecrit`).
+/// l'article a la DILA (`DeKali`), qui ouvre la convention a cet article (`lus`) ; ailleurs, tel qu'ecrit (`Ecrit`),
+/// jamais vide : une source qui ne nomme pas d'article n'en ecrit pas.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArticleCite {
     DeKali(crate::dila::IdDila),
-    Ecrit(String),
+    Ecrit(socle::forme::TexteDit),
 }
 
 impl ArticleCite {
@@ -125,7 +126,7 @@ impl ArticleCite {
     pub fn texte(&self) -> &str {
         match self {
             ArticleCite::DeKali(id) => id.texte(),
-            ArticleCite::Ecrit(a) => a,
+            ArticleCite::Ecrit(a) => &**a,
         }
     }
 }
@@ -186,7 +187,7 @@ pub struct Source {
 struct SourceLue {
     fichier: CheminDepose,
     emetteur: Emetteur,
-    article: Option<String>,
+    article: Option<socle::forme::TexteDit>,
     citation: socle::forme::TexteDit,
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
@@ -204,7 +205,7 @@ impl Source {
     fn de(
         fichier: CheminDepose,
         emetteur: Emetteur,
-        article: Option<String>,
+        article: Option<socle::forme::TexteDit>,
         citation: socle::forme::TexteDit,
         annexe: Option<crate::emplois::AnnexeChomage>,
         legifrance: Option<crate::dila::ArticleDeLegifrance>,
@@ -313,7 +314,7 @@ pub enum Fondement {
 struct FondementLu {
     fichier: Option<CheminDepose>,
     emetteur: Option<Emetteur>,
-    article: Option<String>,
+    article: Option<socle::forme::TexteDit>,
     citation: Option<socle::forme::TexteDit>,
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
