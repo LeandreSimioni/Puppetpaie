@@ -1,6 +1,6 @@
 //! LE VERIFICATEUR DES SOURCES : toute valeur qu'un fichier livre fonde sur un texte le cite (`droit::source`), et la citation
 //! s'y lit (atelier/AGENTS.md, « Les sources »). Pour chaque `source` des baremes (`logiciel/donnees/baremes/`), des
-//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques qui ne changent pas le contrat (`rubriques-base.json`, `hors_du_contrat`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
+//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
 //! casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments ; l'article d'un entrepot de la
 //! DILA, toutes ses versions deposees) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
 //! moins deux. Un conseil nomme le titre lisible de chacun de ses documents.
@@ -126,13 +126,14 @@ fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)
     lus
 }
 
-/// Les fondements d'une valeur JSON : chaque `source` qui s'y trouve, avec son chemin.
+/// Les fondements d'une valeur JSON : chaque `source` qui s'y trouve, et le `fondement` d'une rubrique livree (dont la
+/// `source` est son texte d'explication, `droit::catalogue::Rubrique::fondement`), avec son chemin.
 fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     match v {
         Value::Object(o) => {
             for (k, x) in o {
                 let ici = format!("{}/{}", chemin, k);
-                if k == "source" && x.is_object() {
+                if (k == "source" || k == "fondement") && x.is_object() {
                     out.push((ici, socle::forme::lire(x, "source illisible").unwrap_or_else(|e| panic!("{} : {}", chemin, e.phrase))));
                 } else {
                     fondements(x, &ici, out);
