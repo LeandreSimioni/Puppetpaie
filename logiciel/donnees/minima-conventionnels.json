@@ -2638,8 +2638,19 @@
       "rubrique": "cachet_repetition",
       "nom": "Cachet de répétition",
       "regles": [
-       {"dit": "Toutes les répétitions se déclarent et se paient : un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées. Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
+       {"dit": "Toutes les répétitions se déclarent et se paient.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées."}},
        {"dit": "Une journée de répétition : 2 fois 3 h au plus entre artistes, 2 fois 4 h avec les techniciens.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Une journée de répétition artistes et musiciens seuls ne peut dépasser 2 fois 3 heures par jour. Une journée de répétition artistes, musiciens, techniciens ne peut dépasser 2 fois 4 heures par jour"}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "sauf": {"nom": "les musiciens", "metiers": ["MUS010", "ART170"], "source": {"sources": [
+       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Pour les musiciens, les jours de répétition sont rémunérés comme salaire sur la base définie en annexe."},
+       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Pour les musiciens(nnes), les jours de répétition seront rémunérés comme salaires sur la base définie en annexe."}]}},
+      "rubrique": "cachet_repetition",
+      "nom": "Cachet de répétition",
+      "regles": [
+       {"dit": "Le cachet de répétition est un cachet par jour, le même pour 1 ou 2 services de 4 h.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}}
       ]
      },
      {

@@ -206,14 +206,36 @@ impl APersonnel {
 /// pose. Le releve d'un metier de ce personnel porte celle d'une annexe dans cette annexe, a part de ce que l'annexe
 /// fixe au metier (`RubriqueDeLAnnexe::du_personnel`), et celle de la convention une fois, au-dessus de ses annexes
 /// (`MetierDansLaConvention::generales` ; `Convention::releve_du_metier`).
+///
+/// Ce que le texte ecarte de ce personnel (`sauf` : des metiers qu'il regle autrement, par le passage qui les en
+/// ecarte) ne vaut pas pour eux : le releve d'un metier ecarte ne la porte pas (`vise`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RubriqueDUnPersonnel {
     pub pour: APersonnel,
+    pub sauf: Option<MetiersDuTexte>,
     pub rubrique: crate::catalogue::CodeDeRubrique,
     pub nom: String,
     pub regles: Vec<RegleDeLAnnexe>,
     pub pourcentage: Option<PourcentageReleve>,
+}
+
+/// DES METIERS QU'UN TEXTE DESIGNE PAR CE QU'ILS FONT, sans les nommer un par un : ce que l'aide en dit,
+/// apres le personnel (`nom`), les metiers du catalogue que le releve y range (`metiers`), et le passage qui les designe
+/// (`source`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MetiersDuTexte {
+    pub nom: String,
+    pub metiers: Vec<crate::emplois::CodeEmploi>,
+    pub source: crate::source::Fondement,
+}
+
+impl MetiersDuTexte {
+    /// Le metier `code` en est-il ?
+    pub fn compte(&self, code: &crate::emplois::CodeEmploi) -> bool {
+        self.metiers.contains(code)
+    }
 }
 
 /// UN POURCENTAGE QU'UN TEXTE FIXE, seul, a une rubrique (une majoration d'heures que le texte fixe a tout un personnel),
@@ -241,16 +263,31 @@ impl RubriqueDUnPersonnel {
         }
     }
 
+    /// Vaut-elle pour le metier `code`, du personnel `personnel` ? Il est d'un personnel qu'elle vise (`pour`), et le
+    /// texte ne l'en ecarte pas (`sauf`).
+    pub fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>) -> bool {
+        self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code))
+    }
+
     /// Le libelle de ses regles quand une annexe la fixe, tel que l'aide et l'information d'une ligne le disent : a qui
-    /// (`pour`), « Pour tous ses artistes : », « Pour tout son personnel : ».
+    /// (`pour`), et qui le texte en ecarte (`sauf`) : « Pour tous ses artistes : », « Pour tout son personnel : »,
+    /// « Pour tous ses artistes, sauf … : ».
     pub fn libelle_dans_l_annexe(&self) -> String {
-        format!("Pour {} :", self.pour.dit("tout son personnel", |p| p.en_entier().0))
+        format!("Pour {}{} :", self.pour.dit("tout son personnel", |p| p.en_entier().0), self.ecartes())
     }
 
     /// Le libelle de ses regles quand les clauses generales de la convention la fixent, au-dessus des annexes : « Pour
     /// tout le personnel de la convention : », « Pour tous les artistes de la convention : ».
     pub fn libelle_dans_la_convention(&self) -> String {
-        format!("Pour {} de la convention :", self.pour.dit("tout le personnel", |p| p.en_entier().1))
+        format!("Pour {} de la convention{} :", self.pour.dit("tout le personnel", |p| p.en_entier().1), self.ecartes())
+    }
+
+    /// Ce que le libelle dit de qui le texte ecarte, ou rien.
+    fn ecartes(&self) -> String {
+        match &self.sauf {
+            Some(s) => format!(", sauf {}", s.nom),
+            None => String::new(),
+        }
     }
 }
 
@@ -506,7 +543,7 @@ impl Convention {
     pub fn releve_du_metier(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>, personnel: Option<Personnel>) -> Option<MetierDansLaConvention> {
         let mut releve = self.releve_nomme(code, niveau)?;
         let du_personnel = |liste: Option<&Vec<RubriqueDUnPersonnel>>| -> Vec<RubriqueDUnPersonnel> {
-            liste.into_iter().flatten().filter(|r| r.pour.vise(personnel)).cloned().collect()
+            liste.into_iter().flatten().filter(|r| r.vise(code, personnel)).cloned().collect()
         };
         releve.generales = du_personnel(self.a_tout_un_personnel.as_ref());
         for a in releve.annexes.iter_mut() {
