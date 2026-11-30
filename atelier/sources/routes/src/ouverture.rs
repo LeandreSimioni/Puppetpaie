@@ -1495,9 +1495,12 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     }
     // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
     // sous « Avancé » : d'abord ce que le moteur compte depuis le lieu ecrit au contrat (rien a choisir), puis chaque
-    // palier.
+    // palier, tel que sa liste le dit (`socle::liste::ListeFermee`).
     if saisie.contains(&engagement::ligne::Cle::Affectation) {
-        let paliers = std::iter::once(choix("", "Le lieu écrit au contrat le dit")).chain(engagement::PalierDAffectation::TOUS.into_iter().map(|p| choix(p.code(), p.dit()))).collect();
+        let mut paliers = vec![choix("", "Le lieu écrit au contrat le dit")];
+        for p in engagement::PalierDAffectation::TOUTES {
+            paliers.push(choix(p.nom(), socle::liste::ListeFermee::libelle(p)?));
+        }
         offerts.insert(engagement::ligne::Cle::Affectation.nom(), paliers);
     }
     Ok(RubriqueDeLaPage {

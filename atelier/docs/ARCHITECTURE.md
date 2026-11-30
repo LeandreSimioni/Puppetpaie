@@ -863,9 +863,9 @@ un libellé, chacun sa forme.
   (`TerritoireHorsMetropole::TOUS`).
 - **palier de l'affectation sur un même lieu de travail** : ce que la limite d'un grand déplacement garde au-delà de
   trois mois sur un même lieu, continus ou non (arrêté du 4 septembre 2025, art. 5, II) : entière les trois premiers
-  mois, 85 % du 4e au 24e, 70 % du 25e au 60e, rien au-delà, arrondie à la dizaine de centimes
-  (`PalierDAffectation::limite`). Écrit par son code (`trois_premiers_mois`, `du_4e_au_24e_mois`, `du_25e_au_60e_mois`,
-  `au_dela_du_60e_mois`). Que porte une ligne de frais quand la compagnie le choisit (`affectation`, le choix « Même
+  mois, 85 % du 4e au 24e, 70 % du 25e au 60e, aucun forfait au-delà, arrondie à la dizaine de centimes
+  (`PalierDAffectation::limite`). Une liste fermée (`socle::noms_fermes!`), écrite par son code (`trois_premiers_mois`,
+  `du_4e_au_24e_mois`, `du_25e_au_60e_mois`, `au_dela_du_60e_mois`) avec son libellé. Que porte une ligne de frais quand la compagnie le choisit (`affectation`, le choix « Même
   lieu depuis plus de 3 mois », sous « Avancé ») ; absent, le moteur le compte depuis le lieu écrit au contrat
   (`engagement::affectation`).
 - **monnaie** : la monnaie d'une indemnité de mission à l'étranger (« EUR », « USD ») ; trois lettres capitales,
@@ -2584,8 +2584,10 @@ Ce que ça impose au moteur :
   Chaque ligne de frais s'exonère à sa limite. Au-delà de trois mois sur un même lieu, la limite d'un grand déplacement
   baisse (`ligne::PalierDAffectation`) : la ligne choisit son palier (`ligne::Frais::affectation`, sous « Avancé »), sinon
   le moteur compte les jours d'affectation du salarié sur le lieu que le contrat écrit ce jour-là (`engagement::affectation` :
-  ceux de ses lignes de travail, par `jours_des_lignes`, et ceux de ses lignes de frais de déplacement, qui ne sont pas des
-  jours de l'engagement mais de sa présence sur le lieu). Le non-cumul des indemnités de repas et de restauration (arrêté du 4
+  tous les jours de la période de chacun de ses contrats, suspensions comprises, BOSS § 1300, et ceux de ses lignes de
+  frais de déplacement ; ses engagements valides se lisent une fois, `stock::mois_valides`, et la paie note leurs jours,
+  `affectations <mois> <salarié>`) ; deux passages sur un lieu séparés de plus de trois mois font deux affectations, le
+  compte repart à zéro (décision de l'éditeur, 30/11/2026). Le non-cumul des indemnités de repas et de restauration (arrêté du 4
   septembre 2025, art. 3 ; BOSS § 170) vaut pour « une même période de travail », que le logiciel ne sait pas : le calcul
   ne le tranche pas, l'aide de la ligne l'explique et la compagnie choisit (`Limites::regle_a_dire`). La lecture d'un engagement (`Engagement::nouveau`) passe par lui, et le décompte des droits (`cumul.rs`)
   lit ce qu'elle a lu.

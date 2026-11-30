@@ -1808,6 +1808,11 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
             affectations = Some(a);
             p
         } else {
+            // Un palier choisi sur une ligne qui n'est pas de grand deplacement (un repas en petit deplacement) ne s'y
+            // applique pas : l'aide le dit.
+            if let Some(p) = l.affectation {
+                aides.push(affectation::aide_hors_grand_deplacement(p)?);
+            }
             Vec::new()
         };
         let limite = match (&lim.sorte, &ou, taux) {

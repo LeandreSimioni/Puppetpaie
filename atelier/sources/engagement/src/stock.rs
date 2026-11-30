@@ -976,24 +976,14 @@ pub fn empreinte_de_la_saisie_du_mois(racine: &Path, mois: Mois, salarie: Option
 /// (`droit::catalogue::rubrique`) : les deux catalogues en font partie.
 pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>> {
     type Saisie = Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>;
-    // Le contenu d'un catalogue de rubriques, sans le lire : la meme forme tant que ses octets sont les memes.
-    type Catalogue = std::sync::Arc<serde::de::IgnoredAny>;
     type Vues = std::sync::Mutex<std::collections::HashMap<(PathBuf, Mois),(Lus, Vec<Catalogue>, Saisie)>>;
     static VUES: std::sync::OnceLock<Vues> = std::sync::OnceLock::new();
-    static ABSENT: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
     let vues = VUES.get_or_init(Default::default);
     let (lus, tous) = tous(racine)?;
-    let mut catalogues = Vec::new();
-    for p in [socle::fichiers::dossier_du_code().join("rubriques-base.json"), droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine)] {
-        // Absent, il est le meme d'une lecture a l'autre ; illisible, il se refuse.
-        catalogues.push(match socle::forme::partagee::<serde::de::IgnoredAny>(&p, ABIME)? {
-            Some(v) => v,
-            None => ABSENT.get_or_init(|| std::sync::Arc::new(serde::de::IgnoredAny)).clone(),
-        });
-    }
+    let catalogues = catalogues(racine)?;
     let cle = (racine.to_path_buf(), mois);
     if let Some((vus, cs, s)) = verrouille(vues).get(&cle) {
-        if memes(vus, &lus) && cs.len() == catalogues.len() && cs.iter().zip(&catalogues).all(|(a, b)| std::sync::Arc::ptr_eq(a, b)) {
+        if memes(vus, &lus) && memes_catalogues(cs, &catalogues) {
             return Ok(s.clone());
         }
     }
@@ -1016,6 +1006,72 @@ pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync:
     };
     socle::fichiers::ranger(vues, cle, (lus, catalogues, saisie.clone()));
     Ok(saisie)
+}
+
+/// Le contenu d'un catalogue de rubriques, sans le lire : la meme forme tant que ses octets sont les memes.
+type Catalogue = std::sync::Arc<serde::de::IgnoredAny>;
+
+/// LES DEUX CATALOGUES DE RUBRIQUES, que la vue d'une ligne lit (l'unite de sa rubrique) : celui du code, celui de la
+/// compagnie. Absent, il est le meme d'une lecture a l'autre ; illisible, il se refuse.
+fn catalogues(racine: &Path) -> R<Vec<Catalogue>> {
+    static ABSENT: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
+    let mut catalogues = Vec::new();
+    for p in [socle::fichiers::dossier_du_code().join("rubriques-base.json"), droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine)] {
+        catalogues.push(match socle::forme::partagee::<serde::de::IgnoredAny>(&p, ABIME)? {
+            Some(v) => v,
+            None => ABSENT.get_or_init(|| std::sync::Arc::new(serde::de::IgnoredAny)).clone(),
+        });
+    }
+    Ok(catalogues)
+}
+
+/// Deux lectures des catalogues ont-elles trouve les memes octets ?
+fn memes_catalogues(a: &[Catalogue], b: &[Catalogue]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| std::sync::Arc::ptr_eq(x, y))
+}
+
+/// UN MOIS D'UN ENGAGEMENT VALIDE : le numero de son contrat (`numeros`, ecrit a la validation), le mois, et sa carte de
+/// ce mois (`Objet::vue`).
+#[derive(Debug, Clone)]
+pub(crate) struct MoisValide {
+    pub numero: Option<crate::numeros::NumeroContrat>,
+    pub mois: Mois,
+    pub carte: Carte,
+}
+
+/// L'HISTORIQUE DES ENGAGEMENTS VALIDES DE `salarie` JUSQU'AU MOIS `jusqu_a`, mois par mois : ceux qui touchent un mois de
+/// la saisie (`Objet::couvre`), comme la vue du mois les montre. Il se tire une fois des memes fichiers aux memes octets
+/// (`memes`) et des memes catalogues : un geste le lit une fois, et une autre carte du meme salarie le reprend sans
+/// relire ses mois.
+pub(crate) fn mois_valides(racine: &Path, salarie: &IdSalarie, jusqu_a: Mois) -> R<std::sync::Arc<Vec<MoisValide>>> {
+    type Historiques = std::sync::Mutex<std::collections::HashMap<(PathBuf, IdSalarie, Mois), (Lus, Vec<Catalogue>, std::sync::Arc<Vec<MoisValide>>)>>;
+    static HISTORIQUES: std::sync::OnceLock<Historiques> = std::sync::OnceLock::new();
+    let historiques = HISTORIQUES.get_or_init(Default::default);
+    let (lus, t) = tous(racine)?;
+    let catalogues = catalogues(racine)?;
+    let cle = (racine.to_path_buf(), salarie.clone(), jusqu_a);
+    if let Some((vus, cs, h)) = verrouille(historiques).get(&cle) {
+        if memes(vus, &lus) && memes_catalogues(cs, &catalogues) {
+            return Ok(h.clone());
+        }
+    }
+    let mut out = Vec::new();
+    for (i, o) in t.objets.iter().enumerate() {
+        if !o.est_valide() || o.carte().salarie.as_ref() != Some(salarie) || o.fichier > jusqu_a {
+            continue;
+        }
+        for m in o.mois_couverts(jusqu_a)?.into_iter().filter(|m| *m <= jusqu_a) {
+            if !t.couvre(i, m)? {
+                continue;
+            }
+            if let Some(carte) = o.vue(m)? {
+                out.push(MoisValide { numero: o.carte().numero.clone(), mois: m, carte });
+            }
+        }
+    }
+    let out = std::sync::Arc::new(out);
+    socle::fichiers::ranger(historiques, cle, (lus, catalogues, out.clone()));
+    Ok(out)
 }
 
 /// La cle sous laquelle un calcul note la saisie d'un mois qu'il a lue (`socle::fichiers::suivre`) : `saisie <mois>`, ou

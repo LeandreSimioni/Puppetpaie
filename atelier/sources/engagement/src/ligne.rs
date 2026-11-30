@@ -276,53 +276,25 @@ impl TerritoireHorsMetropole {
     }
 }
 
-/// LE PALIER D'UNE AFFECTATION SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II,
-/// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
-/// l. 163-177) : la limite d'une indemnite de grand deplacement (repas et logement, en metropole, outre-mer et a
-/// l'etranger, art. 5, I) est entiere les trois premiers mois sur un meme lieu, « de façon continue ou discontinue » ; 85 %
-/// au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction. Ce que choisit le
-/// choix « Même lieu depuis plus de 3 mois » d'une ligne de frais (absent : le moteur le compte), dans cet ordre (`TOUS`),
-/// chacun dit par `dit`, ecrit par son code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub enum PalierDAffectation {
-    #[serde(rename = "trois_premiers_mois")]
-    TroisPremiersMois,
-    #[serde(rename = "du_4e_au_24e_mois")]
-    JusquAuVingtQuatriemeMois,
-    #[serde(rename = "du_25e_au_60e_mois")]
-    JusquAuSoixantiemeMois,
-    #[serde(rename = "au_dela_du_60e_mois")]
-    AuDelaDuSoixantiemeMois,
+socle::noms_fermes! {
+    /// LE PALIER D'UNE AFFECTATION SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II,
+    /// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
+    /// l. 163-177) : la limite d'une indemnite de grand deplacement (repas et logement, en metropole, outre-mer et a
+    /// l'etranger, art. 5, I) est entiere les trois premiers mois sur un meme lieu, « de façon continue ou discontinue » ;
+    /// 85 % au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction d'un forfait :
+    /// seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 1300,
+    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 1563-1565 ; la case « justificatif
+    /// conservé »). Ce que choisit le choix « Même lieu depuis plus de 3 mois » d'une ligne de frais (absent : le moteur
+    /// le compte), dans cet ordre (`TOUTES`), chacun son code et son libelle (`socle::liste::ListeFermee`).
+    PalierDAffectation, "Même lieu depuis plus de 3 mois" {
+        TroisPremiersMois = "trois_premiers_mois" : "Non, 3 premiers mois",
+        JusquAuVingtQuatriemeMois = "du_4e_au_24e_mois" : "Du 4e au 24e mois (limite à 85 %)",
+        JusquAuSoixantiemeMois = "du_25e_au_60e_mois" : "Du 25e au 60e mois (limite à 70 %)",
+        AuDelaDuSoixantiemeMois = "au_dela_du_60e_mois" : "Au-delà du 60e mois",
+    }
 }
 
 impl PalierDAffectation {
-    pub const TOUS: [PalierDAffectation; 4] = [
-        PalierDAffectation::TroisPremiersMois,
-        PalierDAffectation::JusquAuVingtQuatriemeMois,
-        PalierDAffectation::JusquAuSoixantiemeMois,
-        PalierDAffectation::AuDelaDuSoixantiemeMois,
-    ];
-
-    /// Son code, tel que la ligne l'ecrit.
-    pub fn code(self) -> &'static str {
-        match self {
-            PalierDAffectation::TroisPremiersMois => "trois_premiers_mois",
-            PalierDAffectation::JusquAuVingtQuatriemeMois => "du_4e_au_24e_mois",
-            PalierDAffectation::JusquAuSoixantiemeMois => "du_25e_au_60e_mois",
-            PalierDAffectation::AuDelaDuSoixantiemeMois => "au_dela_du_60e_mois",
-        }
-    }
-
-    /// Ce que le choix « Même lieu depuis plus de 3 mois » en dit.
-    pub fn dit(self) -> &'static str {
-        match self {
-            PalierDAffectation::TroisPremiersMois => "Non, 3 premiers mois",
-            PalierDAffectation::JusquAuVingtQuatriemeMois => "Du 4e au 24e mois (limite à 85 %)",
-            PalierDAffectation::JusquAuSoixantiemeMois => "Du 25e au 60e mois (limite à 70 %)",
-            PalierDAffectation::AuDelaDuSoixantiemeMois => "Au-delà du 60e mois (aucune limite)",
-        }
-    }
-
     /// La part de la limite qu'il garde (art. 5, II : « 85 % du montant des indemnités prévues au I », « 70 % ») ; `None`
     /// pour les trois premiers mois (la limite entiere, sans arrondi) ; au-dela du 60e mois, rien.
     pub fn part(self) -> Option<socle::grandeurs::Coefficient> {
