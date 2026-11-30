@@ -696,7 +696,9 @@ pub(crate) fn signalements_route(racine: &Path, sans_compagnie: bool) -> R<Signa
         })
         .collect();
     let reponses_dit = (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"));
-    let phrases = dits.iter().map(|s| format!("« {} » : {}", s.vu.garde.texte, s.depart.mots.to_lowercase())).collect();
+    // Chaque message par son jour et son depart, en mots du moteur : son texte est celui que la personne a ecrit (il
+    // peut porter un nom de fichier, un bout de code) ; il se lit dans `signalements`, tel qu'elle l'a ecrit.
+    let phrases = dits.iter().map(|s| format!("Message du {} : {}", s.quand_dit, s.depart.mots.to_lowercase())).collect();
     Ok(Signalements {
         phrase: socle::phrase!("Messages au développeur : {} ; réponses non lues : {}.", dits.len(), non_lues),
         signalements: dits,
