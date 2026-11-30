@@ -1218,8 +1218,9 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                     dits.join(" ; ")
                 };
                 let mut dits = Vec::new();
-                // Ce que les clauses generales fixent a tout le personnel du metier, une fois ; puis chaque annexe, ce
-                // qu'elle fixe au metier et a tout son personnel.
+                // Ce que les clauses generales fixent a chaque personnel dont est le metier, une fois, sous son libelle ;
+                // puis chaque annexe, ce qu'elle fixe au metier, puis a chaque personnel dont il est, sous le libelle
+                // que l'aide lui donne (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
                 for r in releve.generales_de(&l.code) {
                     for g in r.regles.iter().filter(|g| g.chome_de_droit) {
                         dits.push(format!("{} {} {}", r.libelle_dans_la_convention(), g.dit, passages(g)));
@@ -1227,8 +1228,13 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 }
                 for a in releve.annexes_de(cx.annexe) {
                     for r in a.rubriques.iter().filter(|r| r.rubrique == l.code) {
-                        for g in r.toutes_les_regles().filter(|g| g.chome_de_droit) {
+                        for g in r.regles.iter().filter(|g| g.chome_de_droit) {
                             dits.push(format!("Convention, annexe {} ({}) : {} {}", a.annexe, a.nom, g.dit, passages(g)));
+                        }
+                        for p in &r.du_personnel {
+                            for g in p.regles.iter().filter(|g| g.chome_de_droit) {
+                                dits.push(format!("Convention, annexe {}. {} {} {}", a.annexe, p.libelle_dans_l_annexe(), g.dit, passages(g)));
+                            }
                         }
                     }
                 }
