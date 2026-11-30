@@ -218,22 +218,102 @@ pub struct RubriqueDUnPersonnel {
     pub nom: String,
     pub regles: Vec<RegleDeLAnnexe>,
     pub pourcentage: Option<PourcentageReleve>,
-    /// Le genre de spectacle auquel l'annexe la fixe, quand elle la fixe a ce personnel dans un genre seulement
-    /// (`GenreDeLAnnexe`), que le releve d'un metier de ce genre porte avec elle, pour son libelle. Il ne s'ecrit pas :
-    /// sa place est `Annexe::genres`, qui porte ses regles.
+    /// Les genres de spectacle auxquels l'annexe la fixe, quand elle la fixe a ce personnel dans des genres seulement
+    /// (`GenreDeLAnnexe`, `RubriqueDeGenres`), que le releve d'un metier de ces genres porte avec elle, pour son
+    /// libelle : ceux dont il est. Ils ne s'ecrivent pas : leur place est `Annexe::genres` et `Annexe::a_des_genres`.
     #[serde(skip)]
-    pub genre: Option<MetiersDuTexte>,
+    pub genres: Vec<MetiersDuTexte>,
 }
 
-/// UN GENRE DE SPECTACLE QU'UNE ANNEXE REGLE A PART : les metiers que son texte y range, et le passage qui le dit
-/// (`genre`), et ce qu'elle fixe a tout un personnel de ce genre (`a_tout_un_personnel`), ecrit une fois, a ce niveau :
-/// le releve d'un metier du genre le porte dans cette annexe, avec le genre (`Convention::releve_du_metier`), et l'aide
-/// dit le genre dans le libelle (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
+/// UN GENRE DE SPECTACLE QU'UNE ANNEXE REGLE A PART : sa cle (`cle`, que cite une regle de plusieurs genres), les metiers
+/// que son texte y range, et le passage qui le dit (`genre`), et ce qu'elle fixe a tout un personnel de ce genre seul
+/// (`a_tout_un_personnel`), ecrit une fois, a ce niveau : le releve d'un metier du genre le porte dans cette annexe, avec
+/// le genre (`Convention::releve_du_metier`), et l'aide dit le genre dans le libelle
+/// (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GenreDeLAnnexe {
+    pub cle: CleDeGenre,
     pub genre: MetiersDuTexte,
     pub a_tout_un_personnel: Vec<RubriqueDUnPersonnel>,
+}
+
+/// LA CLE D'UN GENRE DE SPECTACLE d'une annexe (`GenreDeLAnnexe::cle`) : ce par quoi chaque citation d'une regle de
+/// plusieurs genres dit le sien (`CitationDUnGenre`). Une par genre de l'annexe (`table`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
+pub struct CleDeGenre(String);
+
+/// CE QU'UNE ANNEXE FIXE A TOUT UN PERSONNEL DANS PLUSIEURS GENRES DE SPECTACLE PAR LA MEME PHRASE (`Annexe::a_des_genres`) :
+/// comme `RubriqueDUnPersonnel`, mais chaque regle s'ecrit une fois, avec la citation de chaque genre, qui dit son genre
+/// (`RegleDeGenres`). Le releve d'un metier ne garde, de chaque regle, que les citations de ses genres, et nomme ces
+/// genres seuls (`pour_les_genres`) ; un metier d'aucun de ces genres ne la porte pas.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriqueDeGenres {
+    pub pour: APersonnel,
+    pub sauf: Option<MetiersDuTexte>,
+    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub nom: String,
+    pub regles: Vec<RegleDeGenres>,
+}
+
+/// UNE REGLE QUE PLUSIEURS GENRES DE SPECTACLE D'UNE ANNEXE DISENT PAR LA MEME PHRASE (`RubriqueDeGenres`) : ce qu'elle
+/// dit, une fois, et la citation de chaque genre (`citations`, deux genres au moins, chacun une fois : `table`), comme
+/// une `RegleDeLAnnexe` sinon.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegleDeGenres {
+    pub dit: String,
+    pub citations: Vec<CitationDUnGenre>,
+    pub note: Option<String>,
+    #[serde(default)]
+    pub chome_de_droit: bool,
+}
+
+/// LA CITATION D'UN GENRE DE SPECTACLE dans une regle de plusieurs genres (`RegleDeGenres`) : le genre (sa cle) et le
+/// passage qui la pose pour lui.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CitationDUnGenre {
+    pub genre: CleDeGenre,
+    pub source: crate::source::Fondement,
+}
+
+impl RubriqueDeGenres {
+    /// Vaut-elle pour le metier `code`, du personnel `personnel` (comme `RubriqueDUnPersonnel::vise`) ?
+    fn vise(&self, code: &crate::emplois::CodeEmploi, personnel: Option<Personnel>) -> bool {
+        self.pour.vise(personnel) && !self.sauf.as_ref().is_some_and(|s| s.compte(code))
+    }
+
+    /// ELLE, POUR UN METIER DES GENRES `genres` (ceux de l'annexe dont il est) : chaque regle avec les seules citations de
+    /// ces genres, une regle qui n'en a aucune omise, et les genres dont une citation reste, dans l'ordre de l'annexe.
+    /// `None` : aucune regle ne reste.
+    fn pour_les_genres(&self, genres: &[&GenreDeLAnnexe]) -> Option<RubriqueDUnPersonnel> {
+        let mut cites: Vec<&CleDeGenre> = Vec::new();
+        let mut regles = Vec::new();
+        for g in &self.regles {
+            let gardees: Vec<&CitationDUnGenre> = g.citations.iter().filter(|c| genres.iter().any(|x| x.cle == c.genre)).collect();
+            if gardees.is_empty() {
+                continue;
+            }
+            cites.extend(gardees.iter().map(|c| &c.genre));
+            let sources = gardees.iter().flat_map(|c| c.source.sources()).cloned().collect();
+            regles.push(RegleDeLAnnexe { dit: g.dit.clone(), source: crate::source::Fondement::Texte(sources), note: g.note.clone(), chome_de_droit: g.chome_de_droit });
+        }
+        if regles.is_empty() {
+            return None;
+        }
+        Some(RubriqueDUnPersonnel {
+            pour: self.pour.clone(),
+            sauf: self.sauf.clone(),
+            rubrique: self.rubrique.clone(),
+            nom: self.nom.clone(),
+            regles,
+            pourcentage: None,
+            genres: genres.iter().filter(|x| cites.contains(&&x.cle)).map(|x| x.genre.clone()).collect(),
+        })
+    }
 }
 
 /// DES METIERS QU'UN TEXTE DESIGNE PAR CE QU'ILS FONT, sans les nommer un par un : ce que l'aide en dit,
@@ -313,14 +393,12 @@ impl RubriqueDUnPersonnel {
     }
 
     /// Le libelle de ses regles quand une annexe la fixe, tel que l'aide et l'information d'une ligne le disent : a qui
-    /// (`pour`), dans quel genre de spectacle (`genre`), et qui le texte en ecarte (`sauf`) : « Pour tous ses
+    /// (`pour`), dans quels genres de spectacle (`genres`), et qui le texte en ecarte (`sauf`) : « Pour tous ses
     /// artistes : », « Pour tout son personnel : », « Pour tous ses artistes, en … : », « Pour tous ses artistes, sauf
     /// … : ».
     pub fn libelle_dans_l_annexe(&self) -> String {
-        let genre = match &self.genre {
-            Some(g) => format!(", {}", g.nom),
-            None => String::new(),
-        };
+        let noms: Vec<&str> = self.genres.iter().map(|g| g.nom.as_str()).collect();
+        let genre = if noms.is_empty() { String::new() } else { format!(", {}", noms.join(" et ")) };
         format!("Pour {}{}{} :", self.pour.dit("tout son personnel", |p| p.en_entier().0), genre, self.ecartes())
     }
 
@@ -601,8 +679,13 @@ impl Convention {
         for a in releve.annexes.iter_mut() {
             let annexe = self.annexes.as_ref().and_then(|x| x.get(&a.annexe));
             let mut de_l_annexe = du_personnel(annexe.and_then(|x| x.a_tout_un_personnel.as_ref()));
-            for g in annexe.and_then(|x| x.genres.as_ref()).into_iter().flatten().filter(|g| g.genre.compte(code)) {
-                de_l_annexe.extend(du_personnel(Some(&g.a_tout_un_personnel)).into_iter().map(|r| RubriqueDUnPersonnel { genre: Some(g.genre.clone()), ..r }));
+            let siens: Vec<&GenreDeLAnnexe> = annexe.and_then(|x| x.genres.as_ref()).into_iter().flatten().filter(|g| g.genre.compte(code)).collect();
+            for g in &siens {
+                de_l_annexe.extend(du_personnel(Some(&g.a_tout_un_personnel)).into_iter().map(|r| RubriqueDUnPersonnel { genres: vec![g.genre.clone()], ..r }));
+            }
+            // Ce que plusieurs genres disent par la meme phrase, avec les seules citations des siens.
+            for r in annexe.and_then(|x| x.a_des_genres.as_ref()).into_iter().flatten().filter(|r| r.vise(code, personnel)) {
+                de_l_annexe.extend(r.pour_les_genres(&siens));
             }
             // Une rubrique deja la (que l'annexe fixe aussi au metier) prend ces regles a part des siennes : une rubrique,
             // une aide.
@@ -623,8 +706,8 @@ impl Convention {
     pub fn regle_la_rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> bool {
         let des_annexes = self.annexes.iter().flat_map(|a| a.values());
         let des_genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten()).map(|g| &g.a_tout_un_personnel);
-        let mut listes = self.a_tout_un_personnel.iter().chain(des_annexes.filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(des_genres);
-        listes.any(|l| l.iter().any(|r| r.rubrique == *code))
+        let mut listes = self.a_tout_un_personnel.iter().chain(des_annexes.clone().filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(des_genres);
+        listes.any(|l| l.iter().any(|r| r.rubrique == *code)) || des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).any(|r| r.rubrique == *code)
     }
 
     /// Les metiers que ses textes designent sans les nommer un par un (`MetiersDuTexte`) : chaque genre d'une annexe, et
@@ -632,8 +715,9 @@ impl Convention {
     fn designes(&self) -> impl Iterator<Item = &MetiersDuTexte> {
         let des_annexes = self.annexes.iter().flat_map(|a| a.values());
         let genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten());
-        let listes = self.a_tout_un_personnel.iter().chain(des_annexes.filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(genres.clone().map(|g| &g.a_tout_un_personnel));
-        genres.map(|g| &g.genre).chain(listes.flatten().filter_map(|r| r.sauf.as_ref()))
+        let listes = self.a_tout_un_personnel.iter().chain(des_annexes.clone().filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(genres.clone().map(|g| &g.a_tout_un_personnel));
+        let de_genres = des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).filter_map(|r| r.sauf.as_ref());
+        genres.map(|g| &g.genre).chain(listes.flatten().filter_map(|r| r.sauf.as_ref())).chain(de_genres)
     }
 
     /// Ce que la convention releve en nommant le metier `code` ou son niveau `niveau` (`releve_du_metier`).
@@ -877,6 +961,9 @@ forme_notee! {
         /// personnel de ce genre. Absente : elle n'en regle aucun ; une liste vide se refuse (`genres_ecrits`).
         #[serde(default, deserialize_with = "genres_ecrits")]
         pub genres: Option<Vec<GenreDeLAnnexe>>,
+        /// Ce qu'elle fixe a tout un personnel dans plusieurs de ses genres par la meme phrase (`RubriqueDeGenres`),
+        /// chaque regle une fois, avec la citation de chaque genre.
+        pub a_des_genres: Option<Vec<RubriqueDeGenres>>,
     }
 }
 
@@ -1365,6 +1452,24 @@ pub fn table() -> R<Arc<Table>> {
             for d in c.designes() {
                 if let Some(code) = d.metiers.iter().find(|code| !catalogue.emplois.iter().any(|(c, _)| c == *code)) {
                     return Err(socle::echec::livree_dite(&BASE, "metiers", format!("conventions.{}, {:?} : {} n'est pas un métier du catalogue (emplois-base.json) ; `metiers` ne nomme que des codes du catalogue", idcc, d.nom, code)));
+                }
+            }
+            // Chaque genre d'une annexe a sa cle ; une regle de plusieurs genres cite chacun des siens une fois, deux au
+            // moins (d'un seul genre, sa place est ce genre), chacun un genre de son annexe.
+            for (a, annexe) in c.annexes.iter().flatten() {
+                let genres: Vec<&CleDeGenre> = annexe.genres.iter().flatten().map(|g| &g.cle).collect();
+                let faute = |dit: String| socle::echec::livree_dite(&BASE, "genres", format!("conventions.{}, annexe {} : {}", idcc, a, dit));
+                if let Some((i, g)) = genres.iter().enumerate().find(|(i, g)| genres[..*i].contains(g)) {
+                    return Err(faute(format!("deux genres ont la clé {:?} (le {}e) ; chaque genre a la sienne", g.0, i + 1)));
+                }
+                for g in annexe.a_des_genres.iter().flatten().flat_map(|r| &r.regles) {
+                    let cites: Vec<&CleDeGenre> = g.citations.iter().map(|x| &x.genre).collect();
+                    if let Some(x) = cites.iter().find(|x| !genres.contains(x)) {
+                        return Err(faute(format!("{:?} cite le genre {:?}, que l'annexe n'a pas", g.dit, x.0)));
+                    }
+                    if cites.len() < 2 || cites.iter().enumerate().any(|(i, x)| cites[..i].contains(x)) {
+                        return Err(faute(format!("{:?} cite chacun de ses genres une fois, deux au moins ; la règle d'un seul genre s'écrit dans ce genre", g.dit)));
+                    }
                 }
             }
             // Une annexe ne fixe a un metier qu'une seule chose : deux releves qui le nomment dans la meme annexe se

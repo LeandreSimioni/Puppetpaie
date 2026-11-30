@@ -2278,8 +2278,21 @@
       ]
      }
     ],
+    "a_des_genres": [
+     {
+      "pour": ["artistes"],
+      "rubrique": "cachet",
+      "nom": "Rémunération au cachet",
+      "regles": [
+       {"dit": "Le 1er Mai travaillé : en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire.", "chome_de_droit": true, "citations": [
+        {"genre": "theatre_musical", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930762", "citation": "Si le 1er Mai est travaillé, en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire."}},
+        {"genre": "theatre", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099153", "citation": "Si le 1er Mai est travaillé, en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire."}}]}
+      ]
+     }
+    ],
     "genres": [
      {
+      "cle": "theatre_musical",
       "genre": {"nom": "en théâtre musical, comédie musicale, opérette et autres spectacles (hors théâtre)", "metiers": ["ART120", "COM010", "ART040", "DAN010", "ART160", "CHA020", "CHO020", "DOU010", "ACR010", "JON010", "ILL010", "ART150"], "source": {"sources": [
        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Théâtre musical. Comédie musicale. Opérette et autres spectacles"},
        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 1er rôle/1er(1re) chanteur(euse) soliste […] Comédien(ne) 2d rôle […] Artiste chorégraphique 1er rôle […] Artiste chorégraphique d'ensemble […] Artiste lyrique 1er emploi […] Artiste lyrique 2d emploi/chanteur […] Choristes de plateau […] Doublure […] Artiste de music-hall, illusionniste, numéro visuel"}]}},
@@ -2289,7 +2302,6 @@
         "rubrique": "cachet",
         "nom": "Rémunération au cachet",
         "regles": [
-         {"dit": "Le 1er Mai travaillé : en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire.", "chome_de_droit": true, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930762", "citation": "Si le 1er Mai est travaillé, en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire."}},
          {"dit": "L'exploitation continue : le spectacle est programmé pour plus de 4 représentations par semaine, pendant 2 semaines au moins. Dans une salle de moins de 100 places quand l'employeur des artistes n'exploite pas le lieu, ou de moins de 140 quand il l'exploite, l'artiste a au moins le salaire forfaitaire mensuel de la grille, pour 24 représentations au plus dans le mois, et au moins 1/21 de ce salaire pour chacune en plus. Dans une salle de plus de 100 places quand l'employeur des artistes n'exploite pas le lieu, ou de plus de 140 quand il l'exploite, un engagement conclu dès le départ pour une exploitation continue garantit, quel que soit le nombre de représentations par semaine prévu au contrat, au moins 7 fois par semaine le minimum de son rôle dans la colonne de l'exploitation continue. Sinon, l'exploitation est discontinue, et la colonne est celle du nombre de représentations prévues au contrat. En théâtre musical, comédie musicale et opérette, un artiste engagé pour un mois au moins peut être payé au mois, selon la grille ; pour un contrat de plus de 3 mois, ce salaire vaut pour 30 représentations au plus, et un artiste payé plus de 110 % du salaire mensuel minimal de son emploi peut en faire davantage sans supplément, dans la durée légale du travail.", "note": "La version citée de l'art. 1.6 est sa version étendue (KALIARTI000028157520), que l'entrepôt date du 01/07/2013 au 01/06/2021. La version qui la suit (KALIARTI000044324176 : « à compter de 4 représentations », « cinq fois ») vient de l'avenant du 1er juillet 2021, non étendu (VIGUEUR_NON_ETEN : il ne lie que les entreprises adhérentes des organisations signataires), qui la pose « de façon temporaire » ; ses notas et l'art. 3 de l'avenant (KALIARTI000048101845, périmé au 31/12/2023) la bornent « jusqu'au 31 décembre 2023 au plus tard ». Aucune version ne suit. Au jour d'une paie de 2024 ou après, la version en vigueur est donc la version étendue ; la fin que l'entrepôt lui donne est la date où la version temporaire l'a remplacée, pas une abrogation (inférence : l'entrepôt ne le dit pas). La règle ne se date pas : sa forme n'a ni début ni fin.", "source": {"sources": [
           {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157520", "citation": "On entend par exploitation continue le fait que le spectacle soit programmé pour plus de 4 représentations par semaine […] On entend par exploitation discontinue le fait que le spectacle soit programmé pour moins de 5 représentations par semaine (jusqu'à 4 inclus) ou bien lorsque le spectacle est programmé de façon continue mais pour une durée inférieure à 2 semaines (14 jours calendaires). Lorsque le spectacle est programmé de façon discontinue, le montant du cachet minimal garanti sera défini suivant la grille des minimal conventionnels applicable pour le nombre de représentations prévues au contrat."},
           {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157520", "citation": "a) Spectacles présentés dans des salles ou lieux de moins de 100 places, lorsque l'employeur des artistes n'est pas l'exploitant du lieu ; b) Spectacles présentés dans des salles ou lieux de plus de 100 places, lorsque l'employeur des artistes n'est pas l'exploitant du lieu ; c) Spectacles présentés dans des salles ou lieux de moins de 140 places, lorsque l'employeur des artistes est également l'exploitant du lieu ; d) Spectacles présentés dans des salles ou lieux de plus de 140 places, lorsque l'employeur des artistes est également l'exploitant du lieu."},
@@ -2314,6 +2326,7 @@
       ]
      },
      {
+      "cle": "theatre",
       "genre": {"nom": "en théâtre", "metiers": ["ART120", "COM010"], "source": {"sources": [
        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Théâtre Rémunération au cachet (nombre de représentations sur une période maximum de 3 mois ou 90 jours calendaires)"},
        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Rôle (artiste dramatique)"}]}},
@@ -2323,7 +2336,6 @@
         "rubrique": "cachet",
         "nom": "Rémunération au cachet",
         "regles": [
-         {"dit": "Le 1er Mai travaillé : en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire.", "chome_de_droit": true, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099153", "citation": "Si le 1er Mai est travaillé, en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire."}},
          {"dit": "La colonne est le volume de représentations que le contrat garantit, sur 3 mois ou 90 jours au plus.", "source": {"sources": [
           {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Rémunération au cachet (nombre de représentations sur une période maximum de 3 mois ou 90 jours calendaires)"},
           {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099181", "citation": "Les partenaires sociaux se sont également accordés pour définir des niveaux de rémunération selon le volume d'emploi garanti par l'employeur aux salariés."}]}},
