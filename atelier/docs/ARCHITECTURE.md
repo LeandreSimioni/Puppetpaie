@@ -588,6 +588,7 @@ un libellé, chacun sa forme.
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
 | identifiant d'un article de LEGI (un `IdDila` de la seule famille LEGIARTI) | `Legiarti` | `droit/src/dila.rs` |
+| identifiant d'un article de KALI, un article de convention (un `IdDila` de la seule famille KALIARTI) | `Kaliarti` | `droit/src/dila.rs` |
 | article d'un code sur Légifrance, que la source d'une valeur cite (`Source::legifrance`, où se dit son article, et pas encore dans `article`) : son code, son numéro et son LEGIARTI, relevés par `moteur-atelier releve-codes` ; il fait le nom du passage (« Code du travail, art. L. 1243-2 », `Source::nom_du_passage`, la seule rédaction d'un passage recopié : `Source::recopie`) et son adresse | `ArticleDeLegifrance` | `droit/src/dila.rs` |
 | numéro d'un article de code (« L1243-2 ») : la lettre de sa partie et son numéro, lus à sa porte ; il se lit « L. 1243-2 » | `ArticleDeCode` | `droit/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI (`travail`) : son nom et le dossier des sources de son relevé, les seuls, que l'atelier reprend (`atelier/src/releve/codes/textes.rs`) | `CodeDeLoi` | `droit/src/dila.rs` |
@@ -599,7 +600,7 @@ un libellé, chacun sa forme.
 | chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
 | nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
 | chemin d'un texte déposé : tel qu'écrit, et son fichier lu une fois en `CheminRelatif` à sa porte, que rien ne relit | `droit::source::CheminDepose` | `droit/src/source.rs` |
-| article qu'une source nomme dans son texte déposé (`Source::article`), lu à la porte de la source, une fois : dans l'entrepôt des conventions, l'identifiant de l'article à la DILA (`DeKali`, qui ouvre la convention à cet article : `droit::source::lus`, qui ne relit rien et ne refuse pas) ; ailleurs, tel qu'écrit (`Ecrit`, un `TexteDit` : une source qui ne nomme pas d'article n'en écrit pas) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::ArticleCite` | `droit/src/source.rs` |
+| article qu'une source nomme dans son texte déposé (`Source::article`), lu à la porte de la source, une fois : dans l'entrepôt des conventions, l'identifiant de l'article de convention (`DeKali`, un `Kaliarti`, qui ouvre la convention à cet article : `droit::source::lus`, qui ne relit rien et ne refuse pas) ; ailleurs, tel qu'écrit (`Ecrit`, un `TexteDit` : une source qui ne nomme pas d'article n'en écrit pas) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::ArticleCite` | `droit/src/source.rs` |
 | dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
 | identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
 | marque du dossier d'une compagnie dans le Drive | `envois::drive::MarqueDuDossier` | `envois/src/drive.rs` |

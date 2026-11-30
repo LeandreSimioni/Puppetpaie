@@ -66,7 +66,7 @@ pub enum FauteDeSource {
     ConvergenceMelee,
     /// Un article de code dit dans `legifrance` et encore dans `article`.
     ArticleDitDeuxFois,
-    /// Un article de l'entrepot des conventions qui n'est pas l'identifiant d'un article de la DILA.
+    /// Un article de l'entrepot des conventions qui n'est pas l'identifiant d'un article de convention (`Kaliarti`).
     ArticleDeKali,
 }
 
@@ -78,7 +78,7 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::SourceIncomplete => "une source nomme son fichier, son émetteur et sa citation",
             FauteDeSource::ConvergenceMelee => "une convergence porte ses sources et son raisonnement, et rien d'autre",
             FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
-            FauteDeSource::ArticleDeKali => "l'article d'une source de l'entrepôt des conventions est l'identifiant de cet article à la DILA",
+            FauteDeSource::ArticleDeKali => "l'article d'une source de l'entrepôt des conventions est l'identifiant de cet article à la DILA : KALIARTI et douze chiffres",
         })
     }
 }
@@ -123,11 +123,11 @@ impl CheminDepose {
 }
 
 /// L'ARTICLE QU'UNE SOURCE NOMME DANS SON TEXTE DEPOSE, lu a sa porte : dans l'entrepot des conventions, l'identifiant de
-/// l'article a la DILA (`DeKali`), qui ouvre la convention a cet article (`lus`) ; ailleurs, tel qu'ecrit (`Ecrit`),
-/// jamais vide : une source qui ne nomme pas d'article n'en ecrit pas.
+/// l'article de convention (`DeKali`, un `Kaliarti`), qui ouvre la convention a cet article (`lus`) ; ailleurs, tel
+/// qu'ecrit (`Ecrit`), jamais vide : une source qui ne nomme pas d'article n'en ecrit pas.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArticleCite {
-    DeKali(crate::dila::IdDila),
+    DeKali(crate::dila::Kaliarti),
     Ecrit(socle::forme::TexteDit),
 }
 
@@ -225,7 +225,7 @@ impl Source {
         }
         let article = match article {
             None => None,
-            Some(a) if fichier.de_kali() => Some(ArticleCite::DeKali(crate::dila::IdDila::lire(&a).map_err(|_| FauteDeSource::ArticleDeKali)?)),
+            Some(a) if fichier.de_kali() => Some(ArticleCite::DeKali(crate::dila::Kaliarti::lire(&a).map_err(|_| FauteDeSource::ArticleDeKali)?)),
             Some(a) => Some(ArticleCite::Ecrit(a)),
         };
         Ok(Source { fichier, emetteur, article, citation, annexe, legifrance })
@@ -288,7 +288,7 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
     // La convention dont le passage est, quand il est un article de son entrepot, et cet article.
     fn de_la_convention<'b>(s: &'b Source, idcc: Option<&'b crate::fiche::Idcc>) -> Option<(&'b crate::fiche::Idcc, &'b crate::dila::IdDila)> {
         match (&s.article, idcc) {
-            (Some(ArticleCite::DeKali(article)), Some(i)) if s.fichier.code() == Some(i.to_string().as_str()) => Some((i, article)),
+            (Some(ArticleCite::DeKali(article)), Some(i)) if s.fichier.code() == Some(i.to_string().as_str()) => Some((i, article.id())),
             _ => None,
         }
     }

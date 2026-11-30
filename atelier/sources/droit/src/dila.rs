@@ -193,6 +193,33 @@ impl<'de> serde::Deserialize<'de> for Legiarti {
     }
 }
 
+/// L'IDENTIFIANT D'UN ARTICLE DE KALI (« KALIARTI000027609780 ») : un `IdDila` de la seule famille `KALIARTI` ; un autre
+/// se refuse a sa lecture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Kaliarti(IdDila);
+
+impl Kaliarti {
+    /// L'identifiant `texte`, ou la phrase qui le refuse.
+    pub fn lire(texte: &str) -> R<Kaliarti> {
+        let id = IdDila::lire(texte)?;
+        if id.texte().starts_with("KALIARTI") {
+            Ok(Kaliarti(id))
+        } else {
+            Err(refus(format!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
+        }
+    }
+
+    /// L'identifiant de la DILA qu'il est.
+    pub fn id(&self) -> &IdDila {
+        &self.0
+    }
+
+    /// Son texte.
+    pub fn texte(&self) -> &str {
+        self.0.texte()
+    }
+}
+
 /// L'ETAT D'UN TEXTE DE LA DILA (l'element `ETAT` d'un article, d'un texte ou d'une convention des bases LEGI et KALI).
 /// La liste est celle que les bases portent, relevee le 13/11/2026 dans les entrepots et les pieces de
 /// `atelier/reference/sources/` (`legi-entrepot/`, `kali-entrepot/`, les `xml/` des codes) : elle s'ecrit par son nom ; un
