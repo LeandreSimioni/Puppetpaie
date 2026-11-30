@@ -25,7 +25,6 @@
 
 use std::path::Path;
 
-use documents::conges_spectacles::NombreDuCertificat;
 use declarations::identite::{EmployeurLu, IdentiteDeclaree};
 use droit::fiche::Nir;
 use socle::date::{Jour, Periode};
@@ -78,8 +77,8 @@ const RANGS: [(&str, &str, &[&str]); 13] = [
 const SUIVANTES: [(&str, &str); 2] = [("fin", "fin"), ("brut", "salaire brut")];
 
 /// LA CASE « NB JOURS OU CACHETS » D'UN CERTIFICAT LU : ses chiffres, lus une fois dans les deux grandeurs qu'ils
-/// peuvent dire, puisque la case ne dit pas laquelle : les cachets d'un artiste, les jours d'un technicien. Le statut du
-/// salarie choisit (`du_statut`).
+/// peuvent dire, puisque la case ne dit pas laquelle. Les jours d'un technicien (`jours_du_statut`) ; ceux d'un
+/// artiste peuvent etre des cachets ou des jours, et rien ne dit lesquels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct JoursOuCachetsLus {
     pub cachets: socle::grandeurs::Cachets,
@@ -93,12 +92,13 @@ impl JoursOuCachetsLus {
         Some(JoursOuCachetsLus { cachets: n.en(), jours: n.en() })
     }
 
-    /// Le nombre que dit la case pour un salarie de ce statut : des cachets pour un artiste, des jours pour un
-    /// technicien.
-    pub fn du_statut(self, statut: droit::fiche::Statut) -> NombreDuCertificat {
+    /// Les jours que dit la case pour un salarie de ce statut : ceux d'un technicien, qui n'a pas de cachet. `None` :
+    /// un artiste, dont la case compte des cachets ou des jours sans dire lesquels (le certificat que le logiciel fait y
+    /// porte ses jours quand il n'a pas de cachet, `documents::conges_spectacles::NombreDuCertificat::de`).
+    pub fn jours_du_statut(self, statut: droit::fiche::Statut) -> Option<socle::grandeurs::Jours> {
         match statut {
-            droit::fiche::Statut::Artiste => NombreDuCertificat::Cachets(self.cachets),
-            droit::fiche::Statut::Technicien => NombreDuCertificat::Jours(self.jours),
+            droit::fiche::Statut::Artiste => None,
+            droit::fiche::Statut::Technicien => Some(self.jours),
         }
     }
 

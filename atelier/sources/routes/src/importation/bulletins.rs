@@ -70,7 +70,6 @@ use crate::importation::completer as completer;
 use import::proposee;
 use import::tri::Sorte;
 use socle::grandeurs::{Cachets, Heures, Jours, Montant};
-use documents::conges_spectacles::NombreDuCertificat;
 use socle::texte::euros;
 use import::attestes::{Atteste, BlocDImport, Registre, Reste};
 use engagement::importe::{Attestation, CleDePaieVersee, ContratAtteste, ContratLu, PaieLue, PaieVersee};
@@ -2523,16 +2522,19 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
 ///
 /// LE « NB JOURS OU CACHETS » : l'attestation des annexes 8 et 10 porte « le nombre d'heures de travail, ou le nombre
 /// de cachets pour les artistes » (Unédic, circulaire 2016-25, `atelier/reference/sources/unedic-circulaire-2016-25-
-/// annexes-8-10.txt`, l. 5802) ; le certificat n'a qu'une case pour les deux. Inference : pour un artiste, elle compte
-/// des cachets ; pour un technicien, des jours. Sans statut, rien ne le dit : pas de contrat. Les heures, que le
-/// certificat ne porte pas, ne s'inventent pas (0) ; le brut est celui du certificat, « arrondi à l'euro le plus proche ».
+/// annexes-8-10.txt`, l. 5802) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle. Inference :
+/// pour un technicien, elle compte des jours. Pour un artiste, elle compte des cachets ou des jours (un artiste paye au
+/// service de repetition n'a pas de cachet : le certificat que le logiciel fait y porte ses jours,
+/// `documents::conges_spectacles::NombreDuCertificat::de`) : rien ne dit lesquels, et ni ses cachets, ni ses jours, ni ses
+/// heures ne sont dits. Sans statut, rien ne le dit : pas de contrat. Les heures d'un technicien, que le certificat ne
+/// porte pas, ne s'inventent pas (0) ; le brut est celui du certificat, « arrondi à l'euro le plus proche ».
 pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<Statut>, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
     let (Some(periode), Some(nombre), Some(brut)) = (c.periode, c.nombre, c.brut) else {
         return Err(socle::echec::refus("le certificat ne dit pas tout ce qu'un contrat demande"));
     };
-    // Le nombre du certificat prend ici son sens, des cachets ou des jours.
-    let lu = match statut {
-        Some(s) => nombre.du_statut(s),
+    // Le nombre du certificat prend ici son sens : les jours d'un technicien ; d'un artiste, rien ne le dit.
+    let jours = match statut {
+        Some(s) => nombre.jours_du_statut(s),
         None => {
             let emploi = match &c.emploi {
                 Some(e) => format!("l'emploi « {} » ne nomme aucun métier du catalogue", e),
@@ -2544,16 +2546,15 @@ pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statu
             ));
         }
     };
-    let s = |plus: bool| if plus { "s" } else { "" };
-    let (cachets, jours, quoi) = match lu {
-        NombreDuCertificat::Cachets(n) => (n, Jours::ZERO, format!("{} cachet{}", lu.dit(), s(n > Cachets::UN))),
-        NombreDuCertificat::Jours(n) => (Cachets::ZERO, n, format!("{} jour{}", lu.dit(), s(n > Jours::UN))),
+    let (heures, cachets, quoi) = match jours {
+        Some(n) => (Some(Heures::ZERO), Some(Cachets::ZERO), format!("{} jour{}", nombre.dit(), if n > Jours::UN { "s" } else { "" })),
+        None => (None, None, format!("{} jours ou cachets, sans dire lesquels", nombre.dit())),
     };
     let brut = brut.au_centime();
     // Le certificat Congés Spectacles atteste un engagement du spectacle (D. 7121-41 du code du travail,
     // `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`) : un contrat d'usage.
     let mut a = ContratAtteste::vide(Attestation::Certificat, Some(NatureDeContrat::CdduSpectacle));
-    (a.heures, a.cachets, a.jours, a.brut) = (Some(Heures::ZERO), Some(cachets), Some(jours), Some(brut));
+    (a.heures, a.cachets, a.jours, a.brut) = (heures, cachets, jours, Some(brut));
     a.numero_certificat = c.numero.clone();
     a.base_conge = c.base_conge;
     a.atteste_le = c.signe_le;

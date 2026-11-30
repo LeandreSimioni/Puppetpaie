@@ -51,10 +51,11 @@
 //! clause de rattrapage, le differe d'indemnisation. UNE PIECE QUI NE SE LIT PAS N'EMPECHE PAS LE CALCUL (Léandre,
 //! 30/11/2026) : il se fait avec ce qui se lit ; la liste des pieces dit laquelle et pourquoi (ses dates, quand elles se
 //! lisent), et la reponse les compte et dit de saisir dans le tableau des paies la paie qu'elles seules porteraient.
-//! Un certificat Congés Spectacles compte des cachets ou des jours et son brut, sans heures (`contrat_du_certificat`,
-//! comme a l'import) ; l'AEM ou le bulletin du meme contrat le remplace. Celui d'un technicien, qui compte des jours, ne
-//! dit pas ses heures : elles ne comptent pas zero, sa paie ne compte pas, et la reponse dit de la saisir dans le
-//! tableau des paies, comme toute paie lue a qui manque une valeur. L'ALLOCATION S'ESTIME AVEC CE QUI SE LIT ; quand une
+//! Un certificat Congés Spectacles dit son brut, sans heures (`contrat_du_certificat`, comme a l'import) ; l'AEM ou le
+//! bulletin du meme contrat le remplace. Celui d'un technicien compte des jours ; celui d'un artiste, des cachets ou des
+//! jours, sans dire lesquels : ni ses cachets ni ses jours ne sont dits. L'un et l'autre ne disent pas leurs heures :
+//! elles ne comptent pas zero, la paie ne compte pas, et la reponse dit de la saisir dans le tableau des paies, comme
+//! toute paie lue a qui manque une valeur. L'ALLOCATION S'ESTIME AVEC CE QUI SE LIT ; quand une
 //! valeur manque a son calcul, la reponse dit laquelle, pour quelle paie, et ou la saisir.
 //!
 //! UNE PIECE EN IMAGE (un PDF scanne, une photo JPEG ou PNG d'une page ; Léandre, 30/11/2026 : « on essaye au moins
@@ -1694,11 +1695,10 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                     (id, SourceDuPlafond::DuContrat { contrat: None, paie: periode }, None, None)
                 }
             };
-            // Un certificat Congés Spectacles ne dit pas les heures (`contrat_du_certificat` les met a zero pour l'import) :
-            // celles d'un technicien, qui compte des jours, ne sont pas dites, et ne comptent pas zero ; un artiste compte
-            // ses cachets.
-            let heures = match (a.atteste_par, a.cachets) {
-                (Attestation::Certificat, c) if c.is_none_or(|c| c.est_nul()) => None,
+            // Un certificat Congés Spectacles ne dit pas les heures (`contrat_du_certificat` met a zero celles d'un
+            // technicien pour l'import) : elles ne sont pas dites, et ne comptent pas zero.
+            let heures = match a.atteste_par {
+                Attestation::Certificat => None,
                 _ => a.heures,
             };
             // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (l'AEM qu'un bulletin a remplacee).

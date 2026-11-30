@@ -44,6 +44,12 @@ pub(crate) fn lire_importes(ctx: &Contexte) -> R<Vec<Declare>> {
         // Une piece d'intermittent atteste ses heures, ses cachets et son brut (l'AEM, le bulletin, le certificat :
         // `import`) ; les heures d'enseignement, seulement celles qu'elle distingue. Ses jours, les droits ne les lisent pas.
         let a = &c.contrat;
+        // Une piece qui ne dit ni ses heures ni ses cachets (le certificat d'un artiste : son « NB JOURS OU CACHETS » ne
+        // dit pas lesquels, `routes::importation::bulletins::contrat_du_certificat`) ne dit pas ce que le contrat apporte
+        // aux droits : il ne se compte pas.
+        if a.heures.is_none() && a.cachets.is_none() {
+            continue;
+        }
         out.push(Declare {
             salarie: c.salarie.clone(),
             debut: Some(periode.debut()),

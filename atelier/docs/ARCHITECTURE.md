@@ -3275,9 +3275,11 @@ se dit pas pourraient faire pencher, l'allocation ne s'estime pas et la réponse
 dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une
 allocation visée dit ce qu'il faudrait par cachet ou de l'heure, et le tableau des paies gagne une colonne, le brut visé
 de chacune (chaque paie de la fenêtre augmentée dans la même proportion) ; ce qui arrête la hausse va dans le détail. Une
-DSN ne s'y compte pas ; un certificat Congés Spectacles compte ses cachets ou ses jours et son brut, sans heures, comme à
-l'import, et l'AEM ou le bulletin du même contrat le remplace ; celui d'un technicien ne dit pas ses heures, qui ne
-comptent pas zéro : sa paie ne compte pas, et la réponse dit de la saisir dans le tableau des paies. Une pièce en image (un PDF scanné, une photo JPEG ou
+DSN ne s'y compte pas ; un certificat Congés Spectacles dit son brut, sans heures, comme à l'import, et l'AEM ou le
+bulletin du même contrat le remplace ; son « NB JOURS OU CACHETS » compte les jours d'un technicien, et, d'un artiste,
+des cachets ou des jours sans dire lesquels : ni ses cachets ni ses jours ne sont dits (l'import ne le compte pas aux
+droits de la compagnie, `engagement::cumul`). Ses heures ne sont pas dites, et ne comptent pas zéro : sa paie ne
+compte pas, et la réponse dit de la saisir dans le tableau des paies. Une pièce en image (un PDF scanné, une photo JPEG ou
 PNG) se lit sur les mots qu'on y a reconnus hors du moteur (Léandre, 30/11/2026 : « on ne la prend pas comme une pièce
 complète ») : la route la dit (`sur_image`, son nombre de pages), la page de puppetpaie.fr en reconnaît les mots dans
 l'onglet (`atelier/site/droits/LISEZ-MOI.md`) et les renvoie dans la charge (`lu_sur_image`, `PieceLueSurImage`), et le

@@ -441,9 +441,9 @@ fn certificat(nir: &'static str, nom: &'static str, emploi: &'static str, nombre
 }
 
 /// LES CERTIFICATS D'EMPLOI CONGES SPECTACLES A L'IMPORT (mise en page d'Audiens, dates `JJ MM AAAA` ou `JJ/MM/AAAA`).
-/// Seuls, ils creent les fiches et les contrats qu'ils attestent : le « NB JOURS OU CACHETS » compte des cachets pour un
-/// artiste, des jours pour un technicien (Unédic, circulaire 2016-25, l. 5802 : « le nombre de cachets pour les
-/// artistes ») ; le numero d'adherent de la compagnie (« COMPTE ») entre dans sa fiche. Avec les bulletins, ils
+/// Seuls, ils creent les fiches et les contrats qu'ils attestent : le « NB JOURS OU CACHETS » compte des jours pour un
+/// technicien ; pour un artiste, des cachets ou des jours sans dire lesquels, et ni ses cachets ni ses jours ne sont
+/// dits ; le numero d'adherent de la compagnie (« COMPTE ») entre dans sa fiche. Avec les bulletins, ils
 /// confirment sans rien creer en double, et donnent le numero d'adherent que le bulletin n'imprime pas. Et deux salaries
 /// nouveaux payes aux memes dates gardent chacun le contrat de son bulletin.
 #[test]
@@ -466,7 +466,7 @@ fn les_certificats_conges_spectacles_seuls_puis_avec_les_bulletins() {
     for c in &contrats {
         assert_eq!(c["atteste_par"], json!("certificat"));
         assert_eq!(c["periode"], json!({"du": "2026-01-14", "au": "2026-01-24"}));
-        let attendu = if c["salarie"] == json!(a) { json!([2, 0, "590.00"]) } else { json!([0, 3, "468.00"]) };
+        let attendu = if c["salarie"] == json!(a) { json!([null, null, "590.00"]) } else { json!([0, 3, "468.00"]) };
         assert!(c["salarie"] == json!(a) || c["salarie"] == json!(t), "{}", c);
         assert_eq!(json!([c["cachets"], c["jours"], c["brut"]]), attendu, "{}", c);
     }
@@ -586,47 +586,9 @@ fn les_aem_en_pdf_seules_et_le_contrat_d_un_certificat_que_le_bulletin_remplace(
     assert_eq!(engagement::importe::tous(&racine).unwrap().len(), 1, "un engagement, pas deux");
 }
 
-/// UN CERTIFICAT SUR DEUX MOIS ET LE BULLETIN D'UN SEUL : le bulletin remplace le mois qu'il atteste, et lui seul ;
-/// l'autre mois reste atteste par le certificat (ses cachets et son brut moins ceux du bulletin), que le certificat et
-/// le bulletin viennent ensemble ou l'un apres l'autre. Et le bulletin, piece de paie, remplace le contrat d'une AEM
-/// aux memes dates qui compte autre chose.
+/// Le bulletin, piece de paie, remplace le contrat d'une AEM aux memes dates qui compte autre chose.
 #[test]
-fn le_bulletin_d_un_mois_ne_remplace_que_ce_mois_du_certificat_et_l_emporte_sur_l_aem() {
-    let sur_deux_mois = || {
-        let mut c = certificat("288117599900146", "BRIOCHE", "ARTISTE DRAMATIQUE", "4", "900", false);
-        c.fin = "05/02/2026";
-        c
-    };
-    let attendus = |racine: &Path| {
-        // Les cachets tels que le contrat importe les ecrit.
-        let mut contrats: Vec<(String, String, String, String, String)> = contrats_importes(racine)
-            .iter()
-            .map(|c| (c["atteste_par"].as_str().unwrap().into(), c["periode"]["du"].as_str().unwrap().into(), c["periode"]["au"].as_str().unwrap().into(), c["cachets"].to_string(), c["brut"].as_str().unwrap().into()))
-            .collect();
-        contrats.sort();
-        assert_eq!(
-            contrats,
-            vec![
-                ("bulletin".into(), "2026-01-14".into(), "2026-01-24".into(), "2".into(), "590.00".into()),
-                ("certificat".into(), "2026-02-01".into(), "2026-02-05".into(), "2".into(), "310.00".into()),
-            ]
-        );
-    };
-    for ensemble in [true, false] {
-        let racine = neuve(if ensemble { "certificat_et_bulletin_ensemble" } else { "certificat_puis_bulletin_d_un_mois" });
-        let import = racine.join("import");
-        std::fs::create_dir_all(&import).unwrap();
-        pdf(vec![page_certificat(&sur_deux_mois())], &import.join("certificat.pdf"));
-        if !ensemble {
-            reussi(&route(&racine, "importer", json!({})));
-        }
-        pdf(vec![page_a(&a_repetitions())], &import.join("bulletin.pdf"));
-        reussi(&route(&racine, "importer", json!({})));
-        attendus(&racine);
-        reussi(&route(&racine, "importer", json!({})));
-        attendus(&racine);
-    }
-
+fn le_bulletin_l_emporte_sur_l_aem() {
     let racine = neuve("aem_puis_bulletin");
     let import = racine.join("import");
     std::fs::create_dir_all(&import).unwrap();
