@@ -61,7 +61,8 @@ passage de chaque accord de salaires qui le date), ce que leurs clauses généra
 (`abattements` de sa partie), et quelques valeurs des grilles ; dans les barèmes (`baremes/<an>.json`), les tarifs de la
 1285 (`tarifs_conventionnels` de sa couche : le repas, la nuitée, le petit déjeuner seul, le panier, l'équipement, le
 feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires ; la prime de feux, art. 1.1.3 de l'accord de
-2024 et art. 3 de celui de 2026), dont l'aide d'une ligne cite le passage ;
+2024 et art. 3 de celui de 2026, que le relevé du chœur reprend en minimum, XVI.5), dont l'aide d'une ligne cite le
+passage ;
 et, dans `rubriques-base.json`, le passage qui fonde chaque
 rubrique d'une convention (`d_une_convention` : la majoration des heures de nuit de la 3090 ; les activités connexes, la
 représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et

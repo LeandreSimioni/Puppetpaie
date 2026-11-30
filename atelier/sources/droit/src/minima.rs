@@ -502,6 +502,9 @@ pub struct MinimumDeLAnnexe {
     pub quoi: String,
     pub palier: Option<PalierDuMinimum>,
     pub montant: Option<MontantDuMinimum>,
+    /// La journee qu'il paie en plusieurs cachets ensemble, quand le texte fixe le minimum de leur somme
+    /// (`JourneeEnCachets`). Absente : il paie une unite de sa rubrique.
+    pub journee: Option<JourneeEnCachets>,
     pub source: crate::source::Fondement,
     /// Ce que le releve note du minimum (pourquoi le texte n'en donne pas le montant : une case vide, un nombre abime),
     /// que l'aide ne dit pas. Absente : rien a noter.
@@ -515,6 +518,14 @@ impl MinimumDeLAnnexe {
         match &self.montant {
             Some(MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(p), .. })) => format!("{}, {} du cachet", self.quoi, socle::texte::pourcent(*p)),
             _ => self.quoi.clone(),
+        }
+    }
+
+    /// Le tarif du bareme qu'il reprend (`TarifRepris`), ou rien.
+    pub fn tarif_repris(&self) -> Option<crate::forme_bareme::TarifDeLaConvention> {
+        match &self.montant {
+            Some(MontantDuMinimum::DuTarif(t)) => Some(t.tarif),
+            _ => None,
         }
     }
 }
@@ -538,6 +549,7 @@ struct MinimumEcrit {
     de: Option<Cachets>,
     jusqu_a: Option<Cachets>,
     montant: Option<MontantDuMinimum>,
+    journee: Option<JourneeEnCachets>,
     source: crate::source::Fondement,
     note: Option<String>,
 }
@@ -551,7 +563,7 @@ impl TryFrom<MinimumEcrit> for MinimumDeLAnnexe {
             (None, true) => return Err("un minimum à palier (`de`, `jusqu_a`) dit ce que ses bornes comptent (`compte`)"),
             (Some(_), false) => return Err("un minimum sans palier (`de`, `jusqu_a`) n'a rien à compter (`compte`)"),
         };
-        Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, source: e.source, note: e.note })
+        Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, journee: e.journee, source: e.source, note: e.note })
     }
 }
 
@@ -569,8 +581,8 @@ socle::noms_fermes! {
 
 /// LE MONTANT D'UN MINIMUM RELEVE POUR UN METIER : ecrit la, quand l'annexe le fixe a ce metier ; ou celui que l'annexe
 /// fixe a la repetition de tous ses artistes (`RepetitionDeLAnnexe`), a une grille de cachets d'autres metiers
-/// (`GrilleDeCachets`), ou a plusieurs metiers sans palier (`MontantDeLAnnexe`), qu'il reprend : un montant n'a qu'une
-/// place, que lisent le releve et les autres metiers.
+/// (`GrilleDeCachets`), ou a plusieurs metiers sans palier (`MontantDeLAnnexe`), ou le tarif de la convention que le
+/// bareme date (`TarifRepris`), qu'il reprend : un montant n'a qu'une place, que lisent le releve et les autres metiers.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum MontantDuMinimum {
@@ -578,17 +590,76 @@ pub enum MontantDuMinimum {
     DeLaRepetition(RepetitionReprise),
     DeLaGrille(CachetRepris),
     DeLAnnexe(MontantRepris),
+    DuTarif(TarifRepris),
 }
 
 impl MontantDuMinimum {
-    /// La partie de la convention dont il reprend le montant ; rien pour un montant ecrit.
+    /// La partie de la convention dont il reprend le montant ; rien pour un montant ecrit ou un tarif du bareme.
     pub fn partie(&self) -> Option<&PartieDeLaConvention> {
         match self {
-            MontantDuMinimum::Ecrit(_) => None,
+            MontantDuMinimum::Ecrit(_) | MontantDuMinimum::DuTarif(_) => None,
             MontantDuMinimum::DeLaRepetition(r) => Some(&r.annexe),
             MontantDuMinimum::DeLaGrille(g) => Some(&g.annexe),
             MontantDuMinimum::DeLAnnexe(r) => Some(&r.annexe),
         }
+    }
+}
+
+/// LE TARIF DE LA CONVENTION qu'un minimum reprend (`tarif` : son nom dans le bareme, `tarifs_conventionnels` de la
+/// couche de la convention) : un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent a part
+/// de leurs grilles (la prime de feux de la CCNEAC, XVI.5, KALIARTI000026922455 ; « à compter du 1er septembre 2026 pour
+/// les montants des indemnités et primes », accord du 01/07/2026, art. 5, KALIARTI000054981906) : il n'a qu'une place, le
+/// bareme, qui le date, et le minimum le lit au jour de la paie (`TarifsDuJour`), sans le recopier.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TarifRepris {
+    pub tarif: crate::forme_bareme::TarifDeLaConvention,
+}
+
+/// LES TARIFS DE LA CONVENTION QUE DES MINIMUMS REPRENNENT (`TarifRepris`), lus dans le bareme au jour d'une paie ou d'une
+/// aide (`engagement::minima::tarifs_repris`) : chacun avec son montant ce jour-la. Un tarif qui n'y est pas : le
+/// logiciel ne l'a pas ce jour-la (une annee sans bareme, un jour avant son premier accord, une ligne sans jour), et le
+/// minimum qui le reprend n'a pas de montant qui se lise (`Convention::montant_du`).
+#[derive(Debug, Clone)]
+pub struct TarifsDuJour(Vec<(crate::forme_bareme::TarifDeLaConvention, MontantUnitaire)>);
+
+impl TarifsDuJour {
+    /// Les tarifs lus, chacun avec son montant.
+    pub fn lus(lus: Vec<(crate::forme_bareme::TarifDeLaConvention, MontantUnitaire)>) -> TarifsDuJour {
+        TarifsDuJour(lus)
+    }
+
+    /// Le montant du tarif `t`, quand il s'est lu.
+    pub fn du(&self, t: crate::forme_bareme::TarifDeLaConvention) -> Option<MontantUnitaire> {
+        self.0.iter().find(|(x, _)| *x == t).map(|(_, m)| *m)
+    }
+}
+
+/// LA JOURNEE QU'UN MINIMUM PAIE EN PLUSIEURS CACHETS ENSEMBLE : les rubriques de ses cachets, une par cachet (« Journée
+/// de 2 services (montant à verser sous la forme de 2 cachets) », deux cachets de repetition ; la journee « avec un
+/// service de répétition et un service de représentation », dont la remuneration « donne lieu au versement du salaire
+/// sous la forme de 2 cachets », un de repetition et un de representation : CCNEAC, X.3.3 et X.3.4, KALIARTI000037820751),
+/// telles que le passage du minimum les dit. Le minimum vaut pour leur somme, un jour ou la carte paie ces cachets-la et
+/// eux seuls (`engagement::minima::avertissements`) ; il ne vaut pour aucun d'eux seul (`RubriqueDeLAnnexe::minimum_pour`).
+/// Deux cachets au moins : une journee d'un cachet est le minimum de ce cachet.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(try_from = "Vec<crate::catalogue::CodeDeRubrique>")]
+pub struct JourneeEnCachets(Vec<crate::catalogue::CodeDeRubrique>);
+
+impl TryFrom<Vec<crate::catalogue::CodeDeRubrique>> for JourneeEnCachets {
+    type Error = &'static str;
+    fn try_from(rubriques: Vec<crate::catalogue::CodeDeRubrique>) -> Result<Self, &'static str> {
+        if rubriques.len() < 2 {
+            return Err("une journée payée en plusieurs cachets (`journee`) en nomme deux au moins : une journée d'un cachet est le minimum de ce cachet");
+        }
+        Ok(JourneeEnCachets(rubriques))
+    }
+}
+
+impl JourneeEnCachets {
+    /// Les rubriques de ses cachets, une par cachet.
+    pub fn rubriques(&self) -> &[crate::catalogue::CodeDeRubrique] {
+        &self.0
     }
 }
 
@@ -791,12 +862,15 @@ impl Convention {
     /// qui finit ou il finit, ou la part de ce palier qu'il dit ; le montant de la partie qu'il reprend ; ou celui de la
     /// repetition de l'annexe qu'il reprend, moins son abattement ; une part ou un abattement, au centime vers zero comme
     /// tout minimum ramene a une unite
-    /// (aucun texte ne dit cet arrondi). Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
-    /// Rien : le texte ne lui donne pas de montant qui se lise (`MinimumDeLAnnexe::montant`).
-    pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<Option<MontantUnitaire>> {
+    /// (aucun texte ne dit cet arrondi) ; ou le tarif du bareme qu'il reprend, parmi les tarifs lus au jour de la paie
+    /// ou de l'aide (`tarifs`). Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
+    /// Rien : le texte ne lui donne pas de montant qui se lise (`MinimumDeLAnnexe::montant`), ou le logiciel n'a pas ce
+    /// jour-la le tarif qu'il reprend (`MinimumDeLAnnexe::tarif_repris` dit lequel des deux).
+    pub fn montant_du(&self, m: &MinimumDeLAnnexe, tarifs: &TarifsDuJour) -> R<Option<MontantUnitaire>> {
         let r = match &m.montant {
             None => return Ok(None),
             Some(MontantDuMinimum::Ecrit(montant)) => return Ok(Some(*montant)),
+            Some(MontantDuMinimum::DuTarif(t)) => return Ok(tarifs.du(t.tarif)),
             Some(MontantDuMinimum::DeLaGrille(g)) => {
                 let grille = self.annexes.as_ref().and_then(|a| a.get(&g.annexe)).and_then(|a| a.cachets.as_ref()).and_then(|c| c.get(&g.cachets));
                 let jusqu_a = m.palier.and_then(|p| p.jusqu_a);
@@ -937,25 +1011,26 @@ impl RubriqueDeLAnnexe {
         self.minima.iter().any(|m| m.palier.is_some_and(|p| p.comptent == CeQueComptentLesPaliers::RepresentationsDuMois))
     }
 
-    /// Les minimums de l'annexe qui peuvent valoir pour ce que le salarie compte dans le mois
+    /// Les minimums d'une unite de la rubrique (non ceux d'une journee en plusieurs cachets, `MinimumDeLAnnexe::journee`,
+    /// qui ne valent pour aucun cachet seul) qui peuvent valoir pour ce que le salarie compte dans le mois
     /// (`MinimumDeLAnnexe::peut_valoir`).
     pub fn minima_qui_peuvent_valoir(&self, compte: Option<&CompteDuMois>) -> impl Iterator<Item = &MinimumDeLAnnexe> {
         let compte = compte.copied();
-        self.minima.iter().filter(move |m| m.peut_valoir(compte.as_ref()))
+        self.minima.iter().filter(move |m| m.journee.is_none() && m.peut_valoir(compte.as_ref()))
     }
 
-    /// LE MINIMUM LE PLUS BAS que l'annexe fixe pour ce que le salarie compte dans le mois (`compte` ;
-    /// `minima_qui_peuvent_valoir`) (toute inconnue tire vers le bas : la salle, la formation, la duree de l'engagement,
-    /// ce que les paliers comptent sans que le logiciel le compte), et son montant dans la convention `c`
-    /// (`Convention::montant_du`), ou rien quand aucun ne vaut, ou quand l'un de ceux qui peuvent valoir n'a pas de
-    /// montant dans le texte (`sans_montant_qui_peut_valoir`) : le plus bas ne se sait pas, et rien ne s'annonce ni ne
-    /// se compare plus haut que lui. Pour un salarie dont la fiche se lit (`salarie` : `SiSalarie::remplie` sur ses
-    /// cases), chaque montant moins l'abattement que sa partie fixe a la categorie dont il est
-    /// (`Convention::abattement_pour`), rendu avec lui ; sans salarie (l'aide), le montant entier.
-    pub fn minimum_pour<'c>(&self, compte: Option<&CompteDuMois>, c: &'c Convention, salarie: Option<&dyn Fn(&SiSalarie) -> bool>) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)>> {
+    /// LE MINIMUM LE PLUS BAS que l'annexe fixe a une unite de la rubrique pour ce que le salarie compte dans le mois
+    /// (`compte` ; `minima_qui_peuvent_valoir`) (toute inconnue tire vers le bas : la salle, la formation, la duree de
+    /// l'engagement, ce que les paliers comptent sans que le logiciel le compte), et son montant dans la convention `c`
+    /// (`Convention::montant_du`, le tarif qu'il reprend parmi `tarifs`), ou rien quand aucun ne vaut, ou quand l'un de
+    /// ceux qui peuvent valoir n'a pas de montant qui se lise (`sans_montant_qui_peut_valoir`) : le plus bas ne se sait
+    /// pas, et rien ne s'annonce ni ne se compare plus haut que lui. Pour un salarie dont la fiche se lit (`salarie` :
+    /// `SiSalarie::remplie` sur ses cases), chaque montant moins l'abattement que sa partie fixe a la categorie dont il
+    /// est (`Convention::abattement_pour`), rendu avec lui ; sans salarie (l'aide), le montant entier.
+    pub fn minimum_pour<'c>(&self, compte: Option<&CompteDuMois>, c: &'c Convention, salarie: Option<&dyn Fn(&SiSalarie) -> bool>, tarifs: &TarifsDuJour) -> R<Option<(&MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)>> {
         let mut le_plus_bas: Option<(&MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)> = None;
         for m in self.minima_qui_peuvent_valoir(compte) {
-            let Some(montant) = c.montant_du(m)? else { return Ok(None) };
+            let Some(montant) = c.montant_du(m, tarifs)? else { return Ok(None) };
             let abattement = salarie.and_then(|est| c.abattement_pour(m, est));
             let montant = match abattement {
                 Some(a) => abattu(montant, Some(a.taux)),
@@ -968,10 +1043,21 @@ impl RubriqueDeLAnnexe {
         Ok(le_plus_bas)
     }
 
-    /// Le premier des minimums qui peuvent valoir pour ce que le salarie compte dans le mois (`compte`) et que le texte
-    /// nomme sans montant qui se lise (`MinimumDeLAnnexe::montant`), ou rien.
-    pub fn sans_montant_qui_peut_valoir(&self, compte: Option<&CompteDuMois>) -> Option<&MinimumDeLAnnexe> {
-        self.minima_qui_peuvent_valoir(compte).find(|m| m.montant.is_none())
+    /// Le premier des minimums qui peuvent valoir pour ce que le salarie compte dans le mois (`compte`) et qui n'ont pas
+    /// de montant qui se lise dans la convention `c` (`Convention::montant_du`, parmi les tarifs `tarifs`) : le texte
+    /// le nomme sans montant, ou le logiciel n'a pas ce jour-la le tarif qu'il reprend ; ou rien.
+    pub fn sans_montant_qui_peut_valoir(&self, compte: Option<&CompteDuMois>, c: &Convention, tarifs: &TarifsDuJour) -> R<Option<&MinimumDeLAnnexe>> {
+        for m in self.minima_qui_peuvent_valoir(compte) {
+            if c.montant_du(m, tarifs)?.is_none() {
+                return Ok(Some(m));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Les minimums d'une journee qu'elle paie en plusieurs cachets ensemble (`MinimumDeLAnnexe::journee`).
+    pub fn minima_des_journees(&self) -> impl Iterator<Item = (&MinimumDeLAnnexe, &JourneeEnCachets)> {
+        self.minima.iter().filter_map(|m| m.journee.as_ref().map(|j| (m, j)))
     }
 }
 
@@ -1563,8 +1649,16 @@ pub fn table() -> R<Arc<Table>> {
                     if datee && matches!(m.montant, Some(MontantDuMinimum::Ecrit(_))) {
                         return Err(socle::echec::livree_dite(&BASE, "montant", format!("conventions.{}, {}, {} : une convention qui a des accords de salaires reprend chaque montant de sa partie (`annexes`), qui se date", idcc, r.nom, m.quoi)));
                     }
-                    for g in &grilles {
-                        g.montant_du(m)?;
+                    // Un tarif repris vit au bareme, qui le date : la table n'en a rien a lire (le test des sources le
+                    // retrouve dans chaque bareme livre).
+                    if m.tarif_repris().is_none() {
+                        for g in &grilles {
+                            g.montant_du(m, &TarifsDuJour::lus(Vec::new()))?;
+                        }
+                    }
+                    // Le minimum d'une journee en plusieurs cachets s'ecrit sous la rubrique de l'un d'eux.
+                    if m.journee.as_ref().is_some_and(|j| !j.rubriques().contains(&r.rubrique)) {
+                        return Err(socle::echec::livree_dite(&BASE, "journee", format!("conventions.{}, {}, {} : la journée en plusieurs cachets s'écrit sous la rubrique de l'un d'eux", idcc, r.nom, m.quoi)));
                     }
                 }
             }

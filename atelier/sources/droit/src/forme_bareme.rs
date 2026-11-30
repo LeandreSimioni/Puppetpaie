@@ -1629,7 +1629,9 @@ forme! {
     /// Les tarifs que la convention fixe a une rubrique, a la date (nuls : aucun) : ceux des indemnites de deplacement
     /// (le repas, la nuitee, le petit dejeuner seul) et de ses primes et indemnites d'un montant fixe (le panier,
     /// l'equipement, le feu habille, la participation au jeu, la prime de feux), chacun sous le code de sa rubrique ;
-    /// leur seule place, que l'aide, l'avertissement et le calcul lisent (`engagement::tarif_lu`).
+    /// leur seule place, que l'aide, l'avertissement et le calcul lisent (`engagement::tarif_du_bareme`, par
+    /// `TarifDeLaConvention`). La prime de feux n'est pas un tarif qu'une ligne prend : c'est le minimum que le releve
+    /// du choeur reprend (`minima::TarifRepris`).
     pub struct Tarifs {
         pub repas: Option<TarifDate>,
         pub nuitee: Option<TarifDate>,
@@ -1639,6 +1641,37 @@ forme! {
         pub feu_habille: Option<TarifDate>,
         pub feu_participation_jeu: Option<TarifDate>,
         pub prime_feux: Option<TarifDate>,
+    }
+}
+
+socle::noms_fermes! {
+    /// UN TARIF QUE LA CONVENTION FIXE (`Tarifs`), par le nom de son champ : ce que la rubrique d'une ligne prend quand
+    /// son taux est vide (`engagement::AU_TARIF`), ou ce qu'un minimum releve reprend (`minima::TarifRepris`).
+    TarifDeLaConvention, "Tarif de la convention" {
+        Repas = "repas",
+        Nuitee = "nuitee",
+        PetitDejeuner = "petit_dejeuner",
+        Restauration = "restauration",
+        IndemniteEquipement = "indemnite_equipement",
+        FeuHabille = "feu_habille",
+        FeuParticipationJeu = "feu_participation_jeu",
+        PrimeFeux = "prime_feux",
+    }
+}
+
+impl Tarifs {
+    /// Le tarif `t`, tel que le bareme le date : la seule lecture d'un champ par son nom.
+    pub fn du(&self, t: TarifDeLaConvention) -> Option<TarifDate> {
+        match t {
+            TarifDeLaConvention::Repas => self.repas,
+            TarifDeLaConvention::Nuitee => self.nuitee,
+            TarifDeLaConvention::PetitDejeuner => self.petit_dejeuner,
+            TarifDeLaConvention::Restauration => self.restauration,
+            TarifDeLaConvention::IndemniteEquipement => self.indemnite_equipement,
+            TarifDeLaConvention::FeuHabille => self.feu_habille,
+            TarifDeLaConvention::FeuParticipationJeu => self.feu_participation_jeu,
+            TarifDeLaConvention::PrimeFeux => self.prime_feux,
+        }
     }
 }
 

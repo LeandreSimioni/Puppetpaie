@@ -238,6 +238,10 @@ const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour
 /// CE QUE DIT L'AIDE D'UN MINIMUM QUE LE TEXTE NOMME SANS MONTANT QUI SE LISE (`droit::minima::MinimumDeLAnnexe::montant`).
 const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
 
+/// CE QUE DIT L'AIDE D'UN TARIF DE LA CONVENTION QUE LE LOGICIEL N'A PAS AU JOUR DE L'AIDE : celui d'une rubrique sans
+/// minimums, ou celui qu'un minimum reprend (`droit::minima::TarifRepris`).
+const SANS_TARIF: &str = "le logiciel n'a pas le tarif de la convention à ce jour";
+
 /// L'aide de la rubrique `r` dans l'annexe `a`, ses montants lus dans la grille qui lie la compagnie pour le mois de la
 /// carte (`convention`, `CeQueFixeAuMetier::grille`, comme l'avertissement les lit), pour ce que le salarie compte dans
 /// le mois (`compte` ; sans compte, le plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
@@ -259,6 +263,21 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
+    // Les tarifs que ses minimums reprennent, au meme jour (`engagement::minima::tarifs_repris`) : un tarif que ce que la
+    // compagnie a pose empeche de lire n'a pas de montant, et la ligne de son minimum dit pourquoi.
+    let (tarifs, tarif_illisible) = match engagement::minima::tarifs_repris(ctx, &r.minima, Some(jour))? {
+        Ok(t) => (t, None),
+        Err(e) => (droit::minima::TarifsDuJour::lus(Vec::new()), Some(e.phrase)),
+    };
+    // Pourquoi un minimum n'a pas de montant qui se lise : le texte n'en donne pas, ou le tarif qu'il reprend ne se lit
+    // pas ce jour-la.
+    let sans_montant = |m: &droit::minima::MinimumDeLAnnexe| -> String {
+        match (m.tarif_repris(), &tarif_illisible) {
+            (None, _) => SANS_MONTANT.to_string(),
+            (Some(_), Some(phrase)) => phrase.clone(),
+            (Some(_), None) => SANS_TARIF.to_string(),
+        }
+    };
     let le_plus_bas = minimum.as_ref().map(|(montant, _, _)| montant_dit(*montant, None)).transpose()?;
     // Une rubrique que le texte regle sans minimum ni tarif (une mention, une majoration d'heures) : l'aide n'a que ses
     // regles, chacune une fois, a son niveau et a son passage, sans rien a deplier.
@@ -269,12 +288,12 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         (None, None) if que_des_regles => (titre, None),
         // Une rubrique sans minimum dont la convention ne fixe pas le tarif.
         (None, None) if r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) => (titre, Some(SANS_MINIMUM.to_string())),
-        (None, None) if r.minima.is_empty() => (titre, Some(format!("{} : le logiciel n'a pas le tarif de la convention à ce jour", r.nom))),
+        (None, None) if r.minima.is_empty() => (titre, Some(format!("{} : {}", r.nom, SANS_TARIF))),
         // Des minimums, dont aucun ne vaut pour les representations du salarie dans le mois : sans compte, chacun
-        // peut valoir, et le plus bas est la. Ou l'un de ceux qui peuvent valoir n'a pas de montant dans le texte : le
+        // peut valoir, et le plus bas est la. Ou l'un de ceux qui peuvent valoir n'a pas de montant qui se lise : le
         // plus bas ne se sait pas, l'aide n'en annonce aucun (`RubriqueDeLAnnexe::minimum_pour`).
-        (None, None) => match r.sans_montant_qui_peut_valoir(compte) {
-            Some(m) => (titre, Some(format!("{} : {} : {}", r.nom, m.dit(), SANS_MONTANT))),
+        (None, None) => match r.sans_montant_qui_peut_valoir(compte, convention, &tarifs)? {
+            Some(m) => (titre, Some(format!("{} : {} : {}", r.nom, m.dit(), sans_montant(m)))),
             None => {
                 let n = compte.map(|x| x.representations);
                 let qui = qui_fixe(f.convention()?, &a.annexe, false)?;
@@ -288,9 +307,9 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
     };
     let mut detail = Vec::new();
     for m in &r.minima {
-        let ligne = match convention.montant_du(m)? {
+        let ligne = match convention.montant_du(m, &tarifs)? {
             Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
-            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), SANS_MONTANT), minimum: None, lire: passages(idcc, &m.source)? },
+            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, &m.source)? },
         };
         detail.push(ligne);
     }

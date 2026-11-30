@@ -1428,19 +1428,21 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
     tarif_lu(ctx, code, jour)?
 }
 
-/// LES RUBRIQUES DONT UNE CONVENTION PEUT FIXER LE TARIF, chacune avec son champ des tarifs du bareme
-/// (`droit::forme_bareme::Tarifs`) : le repas, la nuitee, le petit dejeuner seul, le panier, l'equipement, le feu
-/// habille, la participation au jeu, la prime de feux. La seule liste.
-type ChampDuTarif = fn(&droit::forme_bareme::Tarifs) -> Option<droit::forme_bareme::TarifDate>;
-static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 8] = [
-    (REPAS, |t| t.repas),
-    (NUITEE, |t| t.nuitee),
-    (CodeDeRubrique::du_moteur("petit_dejeuner"), |t| t.petit_dejeuner),
-    (RESTAURATION, |t| t.restauration),
-    (CodeDeRubrique::du_moteur("indemnite_equipement"), |t| t.indemnite_equipement),
-    (CodeDeRubrique::du_moteur("feu_habille"), |t| t.feu_habille),
-    (CodeDeRubrique::du_moteur("feu_participation_jeu"), |t| t.feu_participation_jeu),
-    (CodeDeRubrique::du_moteur("prime_feux"), |t| t.prime_feux),
+use droit::forme_bareme::TarifDeLaConvention;
+
+/// LES RUBRIQUES DONT UNE CONVENTION PEUT FIXER LE TARIF, chacune avec son tarif du bareme
+/// (`droit::forme_bareme::TarifDeLaConvention`) : le repas, la nuitee, le petit dejeuner seul, le panier, l'equipement,
+/// le feu habille, la participation au jeu. La seule liste. La prime de feux n'y est pas : le texte la fixe « sur la base
+/// d'un minimum » (CCNEAC, XVI.5, KALIARTI000026922455), que le releve du choeur reprend du bareme
+/// (`droit::minima::TarifRepris`).
+static AU_TARIF: [(CodeDeRubrique, TarifDeLaConvention); 7] = [
+    (REPAS, TarifDeLaConvention::Repas),
+    (NUITEE, TarifDeLaConvention::Nuitee),
+    (CodeDeRubrique::du_moteur("petit_dejeuner"), TarifDeLaConvention::PetitDejeuner),
+    (RESTAURATION, TarifDeLaConvention::Restauration),
+    (CodeDeRubrique::du_moteur("indemnite_equipement"), TarifDeLaConvention::IndemniteEquipement),
+    (CodeDeRubrique::du_moteur("feu_habille"), TarifDeLaConvention::FeuHabille),
+    (CodeDeRubrique::du_moteur("feu_participation_jeu"), TarifDeLaConvention::FeuParticipationJeu),
 ];
 
 /// LA RUBRIQUE `code` A-T-ELLE UN TARIF QU'UNE CONVENTION PEUT FIXER (`AU_TARIF`, `tarifs_conventionnels` du bareme) ?
@@ -1462,13 +1464,22 @@ pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<
 /// portent ce montant (`droit::forme_bareme::Tarifs::source`, `droit::source::Fondement::passages_du_montant`, la
 /// lecture que le test des sources verifie), ceux que l'aide d'une ligne cite pour lui.
 pub fn tarif_et_passages(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
-    let Some((_, champ)) = AU_TARIF.iter().find(|(c, _)| c == code) else { return Ok(Ok(None)) };
+    let Some((_, tarif)) = AU_TARIF.iter().find(|(c, _)| c == code) else { return Ok(Ok(None)) };
+    tarif_du_bareme(ctx, *tarif, jour)
+}
+
+/// LE TARIF `tarif` DE LA CONVENTION A CE JOUR, tel que le bareme le date (`Contexte::tarifs_conventionnels`), et les
+/// passages de sa source qui portent ce montant : la seule lecture d'un tarif, celle d'une rubrique au tarif
+/// (`tarif_et_passages`) comme celle d'un minimum qui le reprend (`minima::tarifs_repris`). `None` : la convention ne le
+/// fixe pas, ou pas encore a ce jour, ou le logiciel n'a pas le bareme de l'annee. `Ok(Err)` : ce que la compagnie a
+/// pose empeche de lire les tarifs.
+pub fn tarif_du_bareme(ctx: &Contexte, tarif: TarifDeLaConvention, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
     let tarifs = match ctx.tarifs_conventionnels(jour)? {
         Ok(Some(t)) => t,
         Ok(None) => return Ok(Ok(None)),
         Err(e) => return Ok(Err(e)),
     };
-    let Some(montant) = champ(&tarifs).and_then(|n| n.0) else { return Ok(Ok(None)) };
+    let Some(montant) = tarifs.du(tarif).and_then(|n| n.0) else { return Ok(Ok(None)) };
     let passages = tarifs.source.iter().flat_map(|f| f.passages_du_montant(montant)).cloned().collect();
     Ok(Ok(Some((montant, passages))))
 }

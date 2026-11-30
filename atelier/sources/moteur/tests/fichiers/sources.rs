@@ -251,7 +251,8 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
 /// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`) est dans le passage qu'elle surligne, avec
 /// son article (`Fondement::passages_du_montant` ; le passage lui-meme se retrouve dans son article :
 /// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
-/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), et l'abattement ou la part qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
+/// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), chaque valeur du tarif du bareme qu'il reprend
+/// (`droit::minima::TarifRepris`), et l'abattement ou la part qu'il applique a une reprise. Le tarif d'une rubrique sans minimums (le repas, la
 /// nuitee, une prime d'un montant fixe) vit au bareme (`tarifs_conventionnels` de la couche de la convention) : chaque
 /// tarif, dans chaque bareme livre et a chacune de ses dates, est dans un passage de la source des tarifs, la ou l'aide
 /// le cite (`engagement::tarif_et_passages`) ; une rubrique relevee sans minimums qui a un tarif l'a dans un bareme, une
@@ -307,6 +308,33 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             fautes.push(format!("{} : le minimum {:?} n'a pas de source", ou, x["quoi"]));
                             continue;
                         };
+                        // Le tarif du bareme qu'il reprend (`droit::minima::TarifRepris`) : chacune de ses valeurs, dans
+                        // chaque bareme livre et a chacune de ses dates, est dans un de ses passages, avec son article.
+                        if let Some(tarif) = x["montant"].get("tarif").and_then(Value::as_str) {
+                            let mut valeurs = 0;
+                            for (an, b) in &baremes {
+                                let datees = &b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"][tarif];
+                                let lues: Vec<&Value> = match datees {
+                                    Value::Array(d) => d.iter().map(|d| &d["valeur"]).filter(|v| !v.is_null()).collect(),
+                                    Value::Null => Vec::new(),
+                                    seule => vec![seule],
+                                };
+                                for v in lues {
+                                    valeurs += 1;
+                                    let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(v, "un montant") else {
+                                        fautes.push(format!("{} : le tarif {} du barème {} n'est pas un montant ({})", ou, tarif, an, v));
+                                        continue;
+                                    };
+                                    if fondement.passages_du_montant(montant).is_empty() {
+                                        fautes.push(format!("{} : aucun passage, avec son article, ne porte {} (tarif {}, barème {})", ou, socle::texte::chiffres_en_euros(montant), tarif, an));
+                                    }
+                                }
+                            }
+                            if valeurs == 0 {
+                                fautes.push(format!("{} : le tarif {} qu'il reprend n'est dans aucun barème livré", ou, tarif));
+                            }
+                            continue;
+                        }
                         let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
                         let repris = x["montant"].is_object();
                         for g in grilles.iter().take(if repris { grilles.len() } else { 1 }) {
