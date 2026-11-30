@@ -125,6 +125,14 @@ ni « côté LLM »**, et on ne les distingue jamais, que ce soit dans un ticket
 chose est faite quand la route la fait. La page ne parle au moteur que par `/api/<route>`, qui sert la même chose ; le
 pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL` et `NOMS_LOGICIEL` (`moteur/src/interface/mod.rs`).
 
+**Rien de visuel sans maquette, et sans le oui de Léandre** (Léandre, 30/11/2026 : « À chaque fois qu'on touche au
+visuel, il faut absolument que j'ai une maquette. Ça, c'est la règle de base. Parce qu'à chaque fois, à la fin, on
+s'est rendu compte qu'on pouvait faire beaucoup plus simple », « je veux absolument pas qu'on change le visuel de la
+carte sans mon consentement »). Une case, un bouton, une phrase qui s'affiche de plus ou de moins : avant d'être écrit,
+il se montre en maquette tirée d'une capture de l'écran réel, et attend son oui. Une consigne ne commande jamais un
+changement visible sans cette maquette validée ; elle dit « rien ne change à l'écran », ou joint la maquette. Une case
+pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert.
+
 **L'écran sert le logiciel, et reste le plus simple possible** (Léandre, 20/11/2026 : « il y a un logiciel et après,
 il y a un écran qui sert le logiciel. Mais il doit être le plus simple possible »). Un lot d'écran (une mise en page,
 un calendrier, une case) ne crée pas de route et ne change pas ce qu'une route lit ou refuse : ce que le moteur
