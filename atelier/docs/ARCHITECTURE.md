@@ -2790,8 +2790,8 @@ datée, vérifiable**.
   s'écrit une fois, et l'aide la dit une fois, à ce niveau** (Léandre, 29/11/2026). Quatre niveaux, du plus large au
   plus étroit : **la convention** (ses clauses générales, `a_tout_un_personnel` de la convention) ; **l'annexe et son
   personnel** (`a_tout_un_personnel` d'une annexe) ; **un genre de spectacle de l'annexe** (`Annexe::genres`,
-  `droit::minima::GenreDeLAnnexe` : les métiers que son texte y range, le théâtre musical de l'annexe 1, et ce qu'elle
-  fixe à leur personnel) ; **le métier** (`metiers`, une ligne de grille). Aux trois premiers, la règle est une
+  `droit::minima::GenreDeLAnnexe` : les métiers que son texte y range, le théâtre musical et le théâtre de l'annexe 1,
+  et ce qu'elle fixe à leur personnel ; un métier de deux genres lit les règles de chacun sous le libellé de chacun) ; **le métier** (`metiers`, une ligne de grille). Aux trois premiers, la règle est une
   `droit::minima::RubriqueDUnPersonnel`, la seule place d'une règle qui vaut au-delà d'un métier, qui dit à qui tel que
   le texte le dit : l'ensemble du personnel, qui vaut pour tout métier, ou les personnels qu'il nomme, tous s'il les
   nomme tous (`APersonnel`) ; et qui le texte en écarte (`sauf`, des métiers et le passage qui les écarte, les

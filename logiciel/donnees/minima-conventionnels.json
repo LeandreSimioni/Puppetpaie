@@ -305,12 +305,6 @@
         {"quoi": "théâtre musical, comédien(ne), exploitation continue", "montant": 98.23, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 131,15 119,22 98,23 2 051,80 2 346,28"}}
        ],
        "regles": [
-        {"dit": "Au théâtre, le 1er Mai travaillé : en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire.", "chome_de_droit": true, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099153", "citation": "Si le 1er Mai est travaillé, en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire."}},
-        {"dit": "Au théâtre, la colonne est le volume de représentations que le contrat garantit, sur 3 mois ou 90 jours au plus.", "source": {"sources": [
-         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Rémunération au cachet (nombre de représentations sur une période maximum de 3 mois ou 90 jours calendaires)"},
-         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099181", "citation": "Les partenaires sociaux se sont également accordés pour définir des niveaux de rémunération selon le volume d'emploi garanti par l'employeur aux salariés."}]}},
-        {"dit": "Création au théâtre : 15 jours de répétition au plus garantissent 15 cachets de représentation (10 pour le jeune public et le seul en scène).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099163", "citation": "si le nombre de jours de répétition est égal ou inférieur à 15, l'artiste-interprète aura la garantie de recevoir une rémunération au moins égale à 15 fois le cachet de la représentation"}},
-        {"dit": "Au théâtre, ou au mois pour 24 représentations, dès un engagement de 2 mois : 2 024,00 € (200 places) à 2 744,54 € (plus de 600) ; chacune en plus, 1/24 du mensuel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Le salaire mensuel est applicable dès lors que l'engagement est prévu pour une période de 2 mois minimum ou 60 jours calendaires. Au-delà de 24 représentations par mois, chaque représentation supplémentaire donnera lieu à un cachet d'un montant de 1/24e de la rémunération mensuelle."}},
         {"dit": "Théâtre musical, ou au mois : 2 051,80 € (comédien) pour 24 représentations, contrat de plus d'un mois ; 2 346,28 € pour 151,67 h, plus de 3 mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Comédien(ne) 131,15 119,22 98,23 2 051,80 2 346,28"}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de répétition",
@@ -318,18 +312,13 @@
        "minima": [
         {"quoi": "par jour, pour 1 ou 2 services de répétition", "montant": {"annexe": "1", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée) [1] 84,00"}}
        ],
-       "regles": [
-        {"dit": "Au théâtre, au moins 10 cachets de répétition pour une création, 15 si l'artiste est convoqué à toutes ; 5 pour une reprise.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099165", "citation": "a) Création de spectacles (hors jeune public et seul en scène) : 10 cachets de répétition minimum porté à 15 pour les artistes convoqués à l'ensemble des répétitions ; b) Création de spectacles jeune public et seul en scène : 10 cachets de répétition minimum ; c) Reprise de spectacle : 5 cachets de répétition minimum."}}
-       ]},
+       "regles": []},
       {"rubrique": "repetition", "nom": "Services de répétition (taux horaire)",
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "le taux horaire, pour chaque heure du service", "montant": {"annexe": "1", "repetition": "heure"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Services de répétition (taux horaire) [1] 14,00"}}
        ],
-       "regles": [
-        {"dit": "Au théâtre, les répétitions se paient en cachets ou en heures.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099165", "citation": "Les répétitions peuvent être rémunérées en cachet et/ ou en heures."}},
-        {"dit": "Un 3e service de répétition dans la journée se paie en plus, en heures, 2 h au moins.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099165", "citation": "Si un 3e service de répétition devait être programmé dans une même journée, il serait obligatoirement rémunéré en sus et en heures à raison de 2 heures minimum selon le taux horaire prévu par le titre VII"}}
-       ]}
+       "regles": []}
      ]},
      {"annexe": "2", "nom": "Artiste dramatique, comédien/1er rôle", "rubriques": [
       {"rubrique": "cachet", "nom": "Rémunération par représentation",
@@ -2409,6 +2398,43 @@
         "nom": "Cachet de répétition",
         "regles": [
          {"dit": "Chaque service de répétition où l'artiste est convoqué et qu'il fait est rémunéré.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
+        ]
+       }
+      ]
+     },
+     {
+      "genre": {"nom": "en théâtre", "metiers": ["ART120", "COM010"], "source": {"sources": [
+       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Théâtre Rémunération au cachet (nombre de représentations sur une période maximum de 3 mois ou 90 jours calendaires)"},
+       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Rôle (artiste dramatique)"}]}},
+      "a_tout_un_personnel": [
+       {
+        "pour": ["artistes"],
+        "rubrique": "cachet",
+        "nom": "Rémunération au cachet",
+        "regles": [
+         {"dit": "Le 1er Mai travaillé : en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire.", "chome_de_droit": true, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099153", "citation": "Si le 1er Mai est travaillé, en plus du cachet contractuel, l'artiste interprète reçoit une indemnité égale à ce salaire."}},
+         {"dit": "La colonne est le volume de représentations que le contrat garantit, sur 3 mois ou 90 jours au plus.", "source": {"sources": [
+          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Rémunération au cachet (nombre de représentations sur une période maximum de 3 mois ou 90 jours calendaires)"},
+          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099181", "citation": "Les partenaires sociaux se sont également accordés pour définir des niveaux de rémunération selon le volume d'emploi garanti par l'employeur aux salariés."}]}},
+         {"dit": "En création, 15 jours de répétition au plus garantissent 15 cachets de représentation (10 pour le jeune public et le seul en scène).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099163", "citation": "si le nombre de jours de répétition est égal ou inférieur à 15, l'artiste-interprète aura la garantie de recevoir une rémunération au moins égale à 15 fois le cachet de la représentation"}},
+         {"dit": "Ou au mois pour 24 représentations, dès un engagement de 2 mois : 2 024,00 € (200 places) à 2 744,54 € (plus de 600) ; chacune en plus, 1/24 du mensuel.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "[1] Le salaire mensuel est applicable dès lors que l'engagement est prévu pour une période de 2 mois minimum ou 60 jours calendaires. Au-delà de 24 représentations par mois, chaque représentation supplémentaire donnera lieu à un cachet d'un montant de 1/24e de la rémunération mensuelle."}}
+        ]
+       },
+       {
+        "pour": ["artistes"],
+        "rubrique": "cachet_repetition",
+        "nom": "Cachet de répétition",
+        "regles": [
+         {"dit": "Au moins 10 cachets de répétition pour une création, 15 si l'artiste est convoqué à toutes ; 5 pour une reprise.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099165", "citation": "a) Création de spectacles (hors jeune public et seul en scène) : 10 cachets de répétition minimum porté à 15 pour les artistes convoqués à l'ensemble des répétitions ; b) Création de spectacles jeune public et seul en scène : 10 cachets de répétition minimum ; c) Reprise de spectacle : 5 cachets de répétition minimum."}}
+        ]
+       },
+       {
+        "pour": ["artistes"],
+        "rubrique": "repetition",
+        "nom": "Services de répétition (taux horaire)",
+        "regles": [
+         {"dit": "Les répétitions se paient en cachets ou en heures.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099165", "citation": "Les répétitions peuvent être rémunérées en cachet et/ ou en heures."}},
+         {"dit": "Un 3e service de répétition dans la journée se paie en plus, en heures, 2 h au moins.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000049099165", "citation": "Si un 3e service de répétition devait être programmé dans une même journée, il serait obligatoirement rémunéré en sus et en heures à raison de 2 heures minimum selon le taux horaire prévu par le titre VII"}}
         ]
        }
       ]
