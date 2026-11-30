@@ -145,7 +145,7 @@ impl RubriqueDUnPersonnel {
             texte: String::new(),
             minima: Vec::new(),
             regles: Vec::new(),
-            pourcentage: self.pourcentage.clone(),
+            pourcentage: None,
             du_personnel: vec![self.clone()],
         }
     }
@@ -176,14 +176,13 @@ impl RubriqueDUnPersonnel {
     }
 }
 
-/// LE POURCENTAGE QUE DEUX TEXTES FIXENT ENSEMBLE a une rubrique : celui de l'un, quand l'autre n'en fixe pas ; deux qui
-/// en fixent chacun un different n'en fixent plus un seul.
-fn un_seul_pourcentage(p: Option<PourcentageReleve>, q: Option<PourcentageReleve>) -> Option<PourcentageReleve> {
-    match (p, q) {
-        (Some(p), Some(q)) if p.taux != q.taux => None,
-        (Some(p), _) => Some(p),
-        (None, q) => q,
-    }
+/// LE POURCENTAGE QUE DES TEXTES FIXENT ENSEMBLE a une rubrique (`fixes` : ce que fixe chacun de ceux qui en fixent un) :
+/// le leur quand tous disent le meme ; aucun quand aucun n'en fixe, ou que deux en fixent chacun un different, quel que
+/// soit leur nombre et leur ordre.
+fn un_seul_pourcentage<'a>(fixes: impl IntoIterator<Item = &'a PourcentageReleve>) -> Option<socle::grandeurs::Taux> {
+    let mut taux = fixes.into_iter().map(|p| p.taux);
+    let premier = taux.next()?;
+    taux.all(|t| t == premier).then_some(premier)
 }
 
 /// UN METIER TEL QUE LA CONVENTION LE NOMME (`metiers` d'une convention) : les codes du catalogue qui le designent (le
@@ -232,7 +231,8 @@ pub struct RubriqueDeLAnnexe {
     pub minima: Vec<MinimumDeLAnnexe>,
     /// Les regles que l'annexe fixe a ce metier.
     pub regles: Vec<RegleDeLAnnexe>,
-    /// Le pourcentage que le texte fixe, seul, a cette rubrique (`PourcentageReleve`) ; absent : il n'en fixe pas un seul.
+    /// Le pourcentage que le texte fixe, seul, a cette rubrique pour ce metier (`PourcentageReleve`) ; absent : il n'en
+    /// fixe pas un seul. Celui que l'annexe fixe a tout un personnel reste avec lui (`du_personnel`).
     pub pourcentage: Option<PourcentageReleve>,
     /// Ce que l'annexe fixe a tout un personnel dont est le metier pour cette rubrique, chacun avec les personnels qu'il
     /// vise et ses regles, que son releve y porte a part des siennes (`Convention::releve_du_metier`) : l'aide les dit
@@ -432,10 +432,7 @@ impl Convention {
             // une aide.
             for r in de_l_annexe.iter().map(RubriqueDUnPersonnel::dans_l_annexe) {
                 match a.rubriques.iter_mut().find(|x| x.rubrique == r.rubrique) {
-                    Some(x) => {
-                        x.du_personnel.extend(r.du_personnel);
-                        x.pourcentage = un_seul_pourcentage(x.pourcentage.take(), r.pourcentage);
-                    }
+                    Some(x) => x.du_personnel.extend(r.du_personnel),
                     None => a.rubriques.push(r),
                 }
             }
@@ -556,14 +553,13 @@ impl MetierDansLaConvention {
         self.generales.iter().filter(move |r| r.rubrique == *code)
     }
 
-    /// LE POURCENTAGE QUE L'ANNEXE `a` du releve fixe seul a la rubrique `code`, avec ce que les clauses generales fixent
-    /// a tout le personnel du metier (`generales_de`) : deux textes qui en fixent chacun un different n'en fixent plus un
-    /// seul. Rien : ni l'annexe ni les clauses generales ne reglent la rubrique, ou aucun texte n'en fixe un seul.
+    /// LE POURCENTAGE QUE L'ANNEXE `a` du releve fixe a la rubrique `code`, au metier et a chaque personnel dont il est
+    /// (`RubriqueDeLAnnexe::du_personnel`), avec ce que les clauses generales fixent a chaque personnel dont il est
+    /// (`generales_de`) : celui que tous ces textes disent quand ils disent le meme (`un_seul_pourcentage`). Rien : aucun
+    /// ne regle la rubrique, ou aucun n'en fixe un seul.
     pub fn pourcentage_dans(&self, a: &MetierDansLAnnexe, code: &crate::catalogue::CodeDeRubrique) -> Option<socle::grandeurs::Taux> {
-        let de_l_annexe = a.rubrique(code).and_then(|r| r.pourcentage.as_ref());
-        let fixes: Vec<socle::grandeurs::Taux> = de_l_annexe.into_iter().chain(self.generales_de(code).filter_map(|r| r.pourcentage.as_ref())).map(|p| p.taux).collect();
-        let premier = *fixes.first()?;
-        fixes.iter().all(|t| *t == premier).then_some(premier)
+        let de_l_annexe = a.rubrique(code).into_iter().flat_map(|r| r.pourcentage.iter().chain(r.du_personnel.iter().filter_map(|p| p.pourcentage.as_ref())));
+        un_seul_pourcentage(de_l_annexe.chain(self.generales_de(code).filter_map(|r| r.pourcentage.as_ref())))
     }
 }
 
