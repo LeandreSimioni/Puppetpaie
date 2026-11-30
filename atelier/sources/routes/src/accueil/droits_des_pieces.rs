@@ -647,10 +647,9 @@ fn piece_en_image(
             ligne,
             source: Source::Bulletin,
             bloc: BlocDImport::Bulletins,
-            plafond: match plafond_imprime(&b) {
-                Some(m) => SourceDuPlafond::Imprime(m),
-                None => SourceDuPlafond::DuContrat { contrat: None, paie: b.periode },
-            },
+            // Le plafond imprime ne se prend pas d'une image : rien sur la page ne le verifie ; il se calcule sur la
+            // periode, comme pour une piece qui n'en imprime pas.
+            plafond: SourceDuPlafond::DuContrat { contrat: None, paie: b.periode },
         });
         prises += 1;
     }
@@ -663,9 +662,10 @@ fn piece_en_image(
 /// CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS, quand le bulletin le verifie lui-meme (une lettre mal reconnue
 /// ne doit jamais faire une valeur fausse) : le NIR avec sa cle (verifiee a la lecture), chaque ligne soumise d'une
 /// rubrique connue dont la quantite fois le taux fait le montant, des lignes dont la somme fait le brut (et le brut du
-/// cumul de la periode, quand il est imprime), des dates travaillees dans la periode, des compteurs que les cumuls
-/// imprimes ne contredisent pas (`bulletin_lu::compteurs`, sans freres : l'image se lit seule) ; alors le contrat du
-/// bulletin (`contrat_du_bulletin`). `Err` : ce qui ne se verifie pas, en mots ; une erreur du logiciel remonte.
+/// cumul de la periode, quand il est imprime), des dates travaillees dans la periode, une periode qu'une autre date lue
+/// confirme (une date travaillee, le jour du reglement), des compteurs que deux choses du bulletin disent
+/// (`bulletin_lu::compteurs_sur_image`) ; alors le contrat du bulletin (`contrat_du_bulletin`). `Err` : ce qui ne se
+/// verifie pas, en mots ; une erreur du disque ou du logiciel remonte.
 fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu, page: usize, copie: &NomDeFichier) -> R<Result<(Nir, ContratLu), String>> {
     let nir = match nir_lu(b) {
         Ok(Some((nir, Some(_)))) => nir,
@@ -709,10 +709,15 @@ fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu, page: usize,
     if let Some(j) = b.jours_travailles.iter().find(|j| !b.periode.contient(j)) {
         return Ok(Err(format!("le jour travaillé {} est hors de la période", j.jj_mm_aaaa())));
     }
-    let compteurs = import::bulletin_lu::compteurs(b, &[], inst)?;
-    if let Some(a) = compteurs.avertissements.first() {
-        return Ok(Err(a.clone()));
+    // La periode, qu'une autre date du bulletin, lue a part, confirme : ses dates travaillees (toutes dans la periode,
+    // ci-dessus), ou le jour du reglement quand il tombe dans la periode.
+    if b.jours_travailles.is_empty() && !b.regle_le.is_some_and(|r| b.periode.contient(&r)) {
+        return Ok(Err("la période ne se vérifie pas : ni des dates travaillées ni le jour du règlement ne tombent dans la période lue".into()));
     }
+    let compteurs = match import::bulletin_lu::compteurs_sur_image(b, inst)? {
+        Ok(c) => c,
+        Err(raison) => return Ok(Err(raison)),
+    };
     let ligne = match contrat_du_bulletin(b, page, &compteurs, &None, copie) {
         Ok((_, ligne)) => ligne,
         Err(e) => return Ok(Err(e.phrase)),
@@ -864,7 +869,16 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
         };
         pieces.fichier(&sous);
         pieces.dire_tel_quel(&sous, m.dit());
-        pieces.non_lue(&m.dit());
+        // Elle ne compte pas, par son chemin (son nom, ou son rang, sous ce qui la porte) : deux entrees de meme phrase
+        // sont deux pieces.
+        let entree = match &m.entree {
+            import::tri::EntreeDeCote::Nommee(n) => n.clone(),
+            import::tri::EntreeDeCote::SansNom(rang) => format!("entrée n° {}", rang),
+        };
+        pieces.non_lue(&match &m.dans {
+            Some(d) => format!("{}/{}", d.texte(), entree),
+            None => entree,
+        });
     }
     let mut attestees = Vec::new();
     let mut bulletins: Vec<(String, usize, NomDeFichier, import::bulletin_lu::BulletinLu, Nir)> = Vec::new();
@@ -910,7 +924,15 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             continue;
                         }
                     };
-                    let (Some(nir), Some(periode)) = (c.identite.nir.clone(), c.periode) else { continue };
+                    let (Some(nir), Some(periode)) = (c.identite.nir.clone(), c.periode) else {
+                        let manque = match (c.identite.nir.is_some(), c.periode.is_some()) {
+                            (false, false) => "ni numéro de sécurité sociale ni dates",
+                            (false, true) => "pas de numéro de sécurité sociale",
+                            (true, _) => "pas ses dates",
+                        };
+                        pieces.dire(&nom, Some(pc.page), &format!("{}le certificat Congés Spectacles n'imprime {} : il ne compte pas.", dates_lues(c.periode), manque));
+                        continue;
+                    };
                     // Artiste ou technicien : l'emploi, quand il nomme un metier du catalogue, comme pour un bulletin ; il
                     // dit si le nombre du certificat compte des cachets ou des jours (`contrat_du_certificat`).
                     let statut = match crate::importation::bulletins::statut_et_metier(None, c.emploi.as_deref(), false, None) {

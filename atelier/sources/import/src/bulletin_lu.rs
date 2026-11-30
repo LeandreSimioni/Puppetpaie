@@ -2723,12 +2723,17 @@ struct Lignes {
     sans_duree: bool,
     dates: Vec<Jour>,
     avertissements: Vec<String>,
+    /// Les lignes dont le compte ne tient pas a leur seule quantite et au catalogue : des heures que le libelle dit
+    /// (« (8 h) », « 4h » par unite), ou une ligne hors de l'assiette, dont le montant ne fait pas le brut. Sur une
+    /// image, leur compte demande un cumul de la periode qui le dise aussi (`compteurs_sur_image`).
+    seules_lues: Vec<String>,
 }
 
 /// Chaque ligne qui porte une rubrique la lit dans le catalogue de la compagnie (voir `compteurs`).
 fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
     let mut avertissements = Vec::new();
     let mut sans_duree = false;
+    let mut seules_lues = Vec::new();
     let (mut cachets, mut heures, mut enseignement) = (Some(Cachets::ZERO), Some(Heures::ZERO), Some(Heures::ZERO));
     for l in &b.lignes {
         let Some(code) = &l.rubrique else {
@@ -2746,6 +2751,7 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
             if ens {
                 enseignement = enseignement.map(|x| x + h);
             }
+            seules_lues.push(l.libelle.clone());
             continue;
         }
         // Les heures d'une unite : le forfait du catalogue, sinon celles que le libelle dit ; une heure compte ses heures.
@@ -2754,6 +2760,9 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
             // un defraiement, un acompte : ni cachet ni heure ; une rubrique dont les heures se saisissent : non dites
             sans_duree |= r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
             continue;
+        }
+        if (r.heures_forfait.is_none() && l.heures.is_some()) || !l.soumis {
+            seules_lues.push(l.libelle.clone());
         }
         let Some(q) = l.quantite else {
             avertissements.push(format!("« {} » : sans quantité, ses {} ne se comptent pas", l.libelle, if cachet { "cachets" } else { "heures" }));
@@ -2789,7 +2798,7 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
     let mut dates = b.jours_travailles.clone();
     dates.sort();
     dates.dedup();
-    Ok(Lignes { cachets, heures, enseignement, sans_duree, dates, avertissements })
+    Ok(Lignes { cachets, heures, enseignement, sans_duree, dates, avertissements, seules_lues })
 }
 
 /// Ce qu'une colonne de la periode dit, face aux lignes de son bulletin et de ses freres du mois (voir `compteurs`).
@@ -2954,4 +2963,66 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Com
         jours: jours.map(sans_zero),
         avertissements,
     })
+}
+
+/// `compteurs_sur_image(b, racine)` : CE QU'UNE PAGE LUE SUR UNE IMAGE COMPTE (`lire_sur_image`), seulement quand deux
+/// choses du bulletin, lues separement, disent la meme : une lettre mal reconnue ne doit jamais faire une valeur fausse.
+/// Le bulletin n'a aucun avertissement de lecture ni de coherence (`BulletinLu::avertissements`), et ses compteurs
+/// (`compteurs`, seul dans son mois : l'image se lit seule) aucun desaccord avec ses cumuls. Les cachets et les heures
+/// viennent des lignes (la quantite d'une ligne, que son taux et son montant controlent) : une colonne du cumul qui les
+/// dit seule ne suffit pas ; et des heures que le libelle dit, ou d'une ligne hors de l'assiette (`Lignes::seules_lues`),
+/// demandent le cumul « Heures » de la periode qui fasse le meme total. Les jours : les dates travaillees et le cumul
+/// « Jours » disent le meme nombre ; ou, sans dates, le cumul « Jours » dit les jours de la periode ; ou les dates
+/// travaillees couvrent la periode. `Err` : ce qui ne se verifie pas, en mots ; une ligne que les compteurs refusent (une
+/// quantite de cachets non entiere, une ligne en pourcentage) aussi. Une erreur du disque ou du logiciel remonte.
+pub fn compteurs_sur_image(b: &BulletinLu, racine: &Path) -> R<Result<Compteurs, String>> {
+    if let Some(a) = b.avertissements.first() {
+        return Ok(Err(a.texte()));
+    }
+    let lus = lignes_comptees(b, racine).and_then(|l| compteurs(b, &[], racine).map(|c| (l, c)));
+    let (lignes, c) = match lus {
+        Ok(x) => x,
+        Err(e) => {
+            return match e.classe {
+                Some(socle::echec::Classe::Disque | socle::echec::Classe::DefautDuLogiciel) => Err(e),
+                _ => Ok(Err(e.phrase)),
+            }
+        }
+    };
+    if let Some(a) = c.avertissements.first() {
+        return Ok(Err(a.clone()));
+    }
+    if c.cachets != lignes.cachets.map(sans_zero) {
+        return Ok(Err("les cachets ne se lisent que dans le cumul de la période, aucune ligne ne les compte".into()));
+    }
+    if c.heures != lignes.heures.map(sans_zero) {
+        return Ok(Err("les heures ne se lisent que dans le cumul de la période, aucune ligne ne les compte".into()));
+    }
+    let heures_imprimees = b.cumuls.iter().find_map(|(_, x)| if let Cumul::Heures(x) = x { x.periode } else { None });
+    if let Some(libelle) = lignes.seules_lues.first() {
+        let forfait = droit::catalogue::rubrique(racine, &droit::catalogue::CACHET, &b.periode.fin())?.heures_forfait;
+        let total = match (lignes.heures, lignes.cachets, forfait) {
+            (Some(h), Some(x), _) if x.est_nul() => Some(h),
+            (Some(h), Some(x), Some(f)) => Some(h + x * f),
+            _ => None,
+        };
+        if total.is_none() || total != heures_imprimees {
+            return Ok(Err(format!("les heures de « {} » ne se lisent que dans la ligne, le cumul « Heures » de la période ne fait pas le même total", libelle)));
+        }
+    }
+    if let Some(j) = c.jours {
+        let jours_imprimes = b.cumuls.iter().find_map(|(_, x)| if let Cumul::Jours(x) = x { x.periode } else { None });
+        let de_la_periode = Jours::de_dates(b.periode.jours().count());
+        let des_dates = (!lignes.dates.is_empty()).then(|| Jours::de_dates(lignes.dates.len()));
+        let verifies = match (des_dates, jours_imprimes) {
+            (Some(d), Some(i)) => d == i,
+            (None, Some(i)) => i == de_la_periode,
+            (Some(d), None) => d == de_la_periode,
+            (None, None) => false,
+        };
+        if !verifies || Some(j) != des_dates.or(jours_imprimes) {
+            return Ok(Err("les jours travaillés ne se vérifient pas : ni le cumul « Jours », ni la période, ni les dates travaillées ne disent le même nombre".into()));
+        }
+    }
+    Ok(Ok(c))
 }
