@@ -1145,10 +1145,7 @@ struct FicheRefusee {
 fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
     let mut phrases = Vec::new();
     for a in anomalies.iter().filter(|a| a.gravite == Gravite::Erreur) {
-        phrases.push(match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
-            Some(l) => socle::forme::case_refusee(&l, &a.message),
-            None => a.message.clone(),
-        });
+        phrases.push(phrase_d_anomalie(nom, a)?);
     }
     let erreurs_dit = if phrases.len() > 1 { format!("{} erreurs", phrases.len()) } else { "Une erreur".to_string() };
     let message = format!("La fiche n'est pas écrite : {}", phrases.join(" ; "));
@@ -1661,10 +1658,21 @@ pub(crate) fn anomalies_enregistrees<F: SorteDeFiche>(plate: &F::Plate) -> R<Vec
     champs::verifier_fiche(F::a_juger(plate))
 }
 
-/// Ce que la verification d'une fiche dit de ses anomalies : sa phrase, et une ligne par anomalie.
-pub(crate) fn verdict(anomalies: &[Anomalie]) -> (socle::texte::Phrase, Vec<String>) {
-    let phrases: Vec<String> = anomalies.iter().map(|a| format!("{} : {}", a.champ, a.message)).collect();
+/// CE QUE L'ECRAN DIT D'UNE ANOMALIE `a` DE LA FICHE `nom` : sa case, nommee comme la fiche la montre (son libelle), et
+/// son message (« Département de naissance : le NIR dit… ») ; une case sans libelle, son message seul. Jamais le nom de
+/// la case dans le code : il n'est pas fait pour l'ecran.
+fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<String> {
+    Ok(match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
+        Some(l) => socle::forme::case_refusee(&l, &a.message),
+        None => a.message.clone(),
+    })
+}
+
+/// Ce que la verification d'une fiche `nom` dit de ses anomalies : sa phrase, et une ligne par anomalie
+/// (`phrase_d_anomalie`).
+pub(crate) fn verdict(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<(socle::texte::Phrase, Vec<String>)> {
+    let phrases: Vec<String> = anomalies.iter().map(|a| phrase_d_anomalie(nom, a)).collect::<R<_>>()?;
     let phrase = if phrases.is_empty() { socle::texte::Phrase::fixe("La fiche est juste.") } else { socle::phrase!("Anomalies de la fiche : {}.", phrases.len()) };
-    (phrase, phrases)
+    Ok((phrase, phrases))
 }
 

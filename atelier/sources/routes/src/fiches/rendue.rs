@@ -522,7 +522,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     } else {
         anomalies_enregistrees::<F>(&enregistree)?
     };
-    let (phrase, phrases) = verdict(&anomalies);
+    let (phrase, phrases) = verdict(F::NOM, &anomalies)?;
     // L'entreprise d'une fiche de salarie ou de spectacle est celle de la compagnie ; celle de la fiche entreprise, la
     // fiche elle-meme, telle qu'on la saisit.
     let entreprise: &ChampsEntreprise = match F::a_juger(&plate) {

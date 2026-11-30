@@ -1528,8 +1528,7 @@ impl LignePaie {
                 return Err(socle::refus!("la ligne « {} » ne se compte pas jour par jour : ses jours ne disent pas de quantité.", r.libelle));
             }
             if dits.iter().any(|q| q.unite() != unite) {
-                let cle = QuantiteDeLigne::cle(unite).ok_or_else(|| refus("une rubrique qui se compte par jour sans quantité : le signaler au développeur"))?;
-                return Err(socle::refus!("la ligne « {} » : la quantité de chaque jour se dit en {} : {{\"{}\": …}}.", r.libelle, cle, cle));
+                return Err(socle::refus!("la ligne « {} » : la quantité de chaque jour se dit dans l'unité de sa rubrique ({}).", r.libelle, unite));
             }
         }
         let planning: Vec<DateDeLigne> = self.planning().iter().map(|d| d.portant(None)).collect();
@@ -2323,10 +2322,10 @@ impl LigneDonnee {
         // Sa quantite se dit dans l'unite de sa rubrique : la porte la range la, une fois.
         if let Some(Some(q)) = self.quantite {
             if q.unite() != r.unite {
-                let Some(cle) = QuantiteDeLigne::cle(r.unite) else {
+                if QuantiteDeLigne::cle(r.unite).is_none() {
                     return Err(socle::refus!("la ligne « {} » : sa rubrique est en pourcentage, elle dit sa base et son pourcentage.", r.libelle));
-                };
-                return Err(socle::refus!("la ligne « {} » : sa quantité se dit en {} : {{\"{}\": …}}.", r.libelle, cle, cle));
+                }
+                return Err(socle::refus!("la ligne « {} » : sa quantité se dit dans l'unité de sa rubrique ({}).", r.libelle, r.unite));
             }
         }
         let rubrique = r.code.clone();
