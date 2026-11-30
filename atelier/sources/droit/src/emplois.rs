@@ -347,11 +347,16 @@ pub struct FicheDuCatalogue {
     /// Les conventions dont le deroulant le montre sans que leur liste de l'annexe 8 le nomme.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conventions_hors_liste: Option<Vec<Idcc>>,
-    /// IDCC -> le classement conventionnel du metier dans cette convention.
+    /// IDCC -> le classement conventionnel du metier dans cette convention : la ligne de ses grilles (2121, 2412, 3252),
+    /// ou la cle de la grille par classement d'une de ses parties (le groupe d'un emploi autre qu'artistique de la
+    /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::classement_dans`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub classement: Option<BTreeMap<Idcc, String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub classification_1285: Option<Classification1285>,
+    /// La classification de la CCNEAC qu'un metier portait (son groupe et l'emploi de XI.3), que son classement
+    /// remplace (`classement`) : elle se lit encore dans le fichier d'une compagnie qui a cree un metier en le copiant
+    /// (`config/metiers-crees.json`) et dans la fiche figee d'une paie, et ne dit rien.
+    #[serde(default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+    pub classification_1285: socle::forme::NonLue,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub classification_2642: Option<Fonction>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -419,15 +424,6 @@ impl Minima {
             None
         }
     }
-}
-
-/// La classification de la CCNEAC (1285) : le groupe de la grille des emplois autres qu'artistiques, et l'emploi
-/// repere de l'article XI.3.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Classification1285 {
-    pub groupe: Option<u32>,
-    pub emploi_xi3: String,
 }
 
 /// La classification de la 3090 : la grille (technique, administratif) et le niveau.
@@ -700,6 +696,14 @@ impl Metier {
     /// La classification 3090 du catalogue, ou `None`.
     pub fn classification_3090(&self) -> Option<&Classification3090> {
         self.au_catalogue().and_then(|f| f.classification_3090.as_ref())
+    }
+
+    /// SON CLASSEMENT DANS LA CONVENTION `idcc`, celui du catalogue (`FicheDuCatalogue::classement`), que la grille par
+    /// classement d'une partie de la convention lit (`minima::Annexe::par_classement`,
+    /// `minima::Convention::releve_du_metier`) : le groupe d'un emploi autre qu'artistique de la CCNEAC (XI.3). `None` :
+    /// hors catalogue, ou le catalogue ne le classe pas dans cette convention.
+    pub fn classement_dans(&self, idcc: &Idcc) -> R<Option<CleDeGrille>> {
+        self.au_catalogue().and_then(|f| f.classement.as_ref()).and_then(|c| c.get(idcc)).map(|c| CleDeGrille::lire(c)).transpose()
     }
 
     /// Le niveau du metier dans la grille de fonctions technique (`classification_3090` de grille `technique`), que les

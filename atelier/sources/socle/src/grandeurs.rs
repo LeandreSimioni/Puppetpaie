@@ -1372,7 +1372,7 @@ impl<'de> serde::Deserialize<'de> for MoisDeSalaire {
 /// UN RANG DANS UNE GRILLE DE `N`, numerotee de 1 a `N` (l'echelon d'un emploi de la CCNEAC, une grille de douze :
 /// `droit::fiche::EchelonCcneac`). Il se lit d'un nombre entier, ou d'un texte tape dans une saisie (`lu`, `tape`, la
 /// lecture d'un entier jamais negatif) ; hors de 1 a `N`, il se refuse en la phrase de sa notion (`hors`, qui recoit le
-/// nombre tel qu'il s'ecrit). Il s'ecrit en nombre ; il prend sa ligne dans la grille (`ligne`).
+/// nombre tel qu'il s'ecrit). Il s'ecrit en nombre ; un minimum qui le nomme le compare (`droit::minima::SiSalarie`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct RangDansUneGrille<const N: u8>(u8);
@@ -1396,12 +1396,6 @@ impl<const N: u8> RangDansUneGrille<N> {
     /// (`lu::entier`).
     pub fn lu<'de, D: serde::Deserializer<'de>>(d: D, attendu: &'static str, hors: fn(&str) -> String) -> Result<RangDansUneGrille<N>, D::Error> {
         RangDansUneGrille::de(lu::entier(d, attendu)?, hors).map_err(serde::de::Error::custom)
-    }
-
-    /// SA LIGNE DANS `grille`, la grille de ses `N` rangs dans leur ordre (le premier rang, la premiere ligne) ; `None`
-    /// quand la grille en compte moins que lui.
-    pub fn ligne<T>(self, grille: &[T]) -> Option<&T> {
-        grille.get(usize::from(self.0) - 1)
     }
 }
 

@@ -25,7 +25,7 @@ use droit::catalogue::CodeDeRubrique;
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::emplois::CodeEmploi;
 use droit::fiche::{CaseEntreprise, Idcc, NomDeFiche};
-use droit::minima::{CompteDuMois, Convention, MetierDansLAnnexe, PartieDeLaConvention, RubriqueDeLAnnexe};
+use droit::minima::{CompteDuMois, Convention, FicheLue, MetierDansLAnnexe, PartieDeLaConvention, RubriqueDeLAnnexe, SiSalarie};
 use droit::source::{Fondement, TexteALire};
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier};
 use socle::date::Jour;
@@ -259,10 +259,23 @@ const SANS_TARIF: &str = "le logiciel n'a pas le tarif de la convention à ce jo
 
 /// L'aide de la rubrique `r` dans l'annexe `a`, ses montants lus dans la grille qui lie la compagnie pour le mois de la
 /// carte (`convention`, `CeQueFixeAuMetier::grille`, comme l'avertissement les lit), pour ce que le salarie compte dans
-/// le mois (`compte` ; sans compte, le plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
+/// le mois (`compte` ; sans compte, le plus bas de ses minimums) et ce que sa fiche dit (`fiche` : un minimum qui attend
+/// une case de la fiche, l'echelon de la CCNEAC, ne se dit que s'il peut valoir pour elle ; la case vide, ou sans
+/// salarie, chacun), au `jour` (celui du tarif d'une rubrique sans minimums :
 /// `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que l'aide met par-dessus les minimums de la
 /// convention, `droit::contexte::Contexte::smic_livre`).
-fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Convention, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour, smic: Option<MontantUnitaire>) -> R<AideDeLAnnexe> {
+#[allow(clippy::too_many_arguments)]
+fn aide_de_l_annexe(
+    ctx: &Contexte,
+    f: &CeQueFixeAuMetier,
+    convention: &Convention,
+    a: &MetierDansLAnnexe,
+    r: &RubriqueDeLAnnexe,
+    compte: Option<&CompteDuMois>,
+    fiche: Option<FicheLue>,
+    jour: &Jour,
+    smic: Option<MontantUnitaire>,
+) -> R<AideDeLAnnexe> {
     let idcc = &f.idcc;
     let titre = titre_de(f.convention()?, &a.annexe)?;
     // Un minimum de la convention, et le SMIC par-dessus quand il est plus haut ; `apres`, ce qui suit le SMIC.
@@ -274,7 +287,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         Ok(MontantDeLAide { convention: euros(montant), smic: par_dessus.map(euros), apres: par_dessus.and(apres) })
     };
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
-    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, Some(jour), None)? {
+    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, fiche, Some(jour), None)? {
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
@@ -308,7 +321,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         // Des minimums, dont aucun ne vaut pour les representations du salarie dans le mois : sans compte, chacun
         // peut valoir, et le plus bas est la. Ou l'un de ceux qui peuvent valoir n'a pas de montant qui se lise : le
         // plus bas ne se sait pas, l'aide n'en annonce aucun (`RubriqueDeLAnnexe::minimum_pour`).
-        (None, None) => match r.sans_montant_qui_peut_valoir(compte, convention, tarifs)? {
+        (None, None) => match r.sans_montant_qui_peut_valoir(compte, fiche, convention, tarifs)? {
             Some(m) => (titre, Some(format!("{} : {} : {}", r.nom, m.dit(), sans_montant(m)))),
             None => {
                 let n = compte.map(|x| x.representations);
@@ -322,7 +335,9 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         },
     };
     let mut detail = Vec::new();
-    for m in &r.minima {
+    // Chaque minimum, ses paliers tous dits ; un minimum que la fiche du salarie ecarte (un autre echelon que le sien) ne
+    // se dit pas.
+    for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche)) {
         let ligne = match convention.montant_du(m, tarifs)? {
             Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
             None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, &m.source)? },
@@ -411,10 +426,16 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     };
     // La grille qui lie la compagnie ce mois-la ; ce qui empeche de la lire (le bareme de l'annee, ou se reconnait
     // l'organisation de la fiche) se dit de meme.
-    let grille = match f.grille(ctx) {
+    let (grille, par_la_grille) = match f.grille(ctx) {
         Ok(g) => g,
         Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
     };
+    // Ce que la fiche du salarie de la carte dit de ce qu'un minimum attend d'elle (l'echelon de la CCNEAC, ses cases du
+    // metier, que la grille trouvee ouvre ; celles d'un permanent ne disent rien sans la nature du contrat) : l'aide dit
+    // le minimum de son echelon, ou les douze quand la case est vide. Sans salarie, chacun.
+    let du_salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
+    let dite = |si: &SiSalarie| du_salarie.as_ref().and_then(|s| si.dite(s.metier.ouvrir(&par_la_grille), None));
+    let fiche: Option<FicheLue> = du_salarie.is_some().then_some(&dite as FicheLue);
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
             Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)?), None),
@@ -486,7 +507,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let mut autres_sont_des_annexes = true;
         for a in &f.releve.annexes {
             let aide = match (a.rubrique(&code), regle_ailleurs) {
-                (Some(r), _) => aide_de_l_annexe(ctx, &f, grille, a, r, compte.as_ref(), &jour, smic)?,
+                (Some(r), _) => aide_de_l_annexe(ctx, &f, grille, a, r, compte.as_ref(), fiche, &jour, smic)?,
                 (None, Some(r)) => ne_prevoit_pas(&a.annexe, &r.nom)?,
                 (None, None) if sans_minimum.contains(&code) => AideDeLAnnexe {
                     tete: titre_de(f.convention()?, &a.annexe)?,

@@ -248,7 +248,8 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
 }
 
 /// CE QUE LA CONVENTION RELEVE POUR UN METIER SE LIT DANS SON TEXTE : chaque minimum que l'aide d'une ligne de paie peut
-/// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`) est dans le passage qu'elle surligne, avec
+/// rendre (`metiers` d'une convention, `droit::minima::MetierDansLaConvention`, et chaque grille par classement d'une
+/// partie, `droit::minima::Annexe::par_classement`) est dans le passage qu'elle surligne, avec
 /// son article (`Fondement::passages_du_montant` ; le passage lui-meme se retrouve dans son article :
 /// `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`), le montant qu'il reprend de la repetition d'une annexe
 /// comme celui qu'il ecrit (`droit::minima::Convention::montant_du`), chaque valeur du tarif du bareme qu'il reprend
@@ -272,6 +273,9 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
     let mut fautes = Vec::new();
     let mut vus = 0;
     for (idcc, c) in minima["conventions"].as_object().unwrap() {
+        // Les rubriques que releve chaque metier, et chaque grille par classement d'une partie
+        // (`droit::minima::Annexe::par_classement`), dont le releve d'un metier de ce classement est fait.
+        let mut relevees: Vec<(String, &Value)> = Vec::new();
         for m in c["metiers"].as_array().into_iter().flatten() {
             for code in m["metiers"].as_array().unwrap() {
                 if !emplois["emplois"][code.as_str().unwrap()].is_object() {
@@ -279,115 +283,123 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                 }
             }
             for a in m["annexes"].as_array().unwrap() {
-                for r in a["rubriques"].as_array().unwrap() {
-                    let rubrique = r["rubrique"].as_str().unwrap();
-                    let ou = format!("conventions.{}.metiers {:?}, annexe {}, {}", idcc, m["metiers"], a["annexe"], rubrique);
-                    if !rubriques["rubriques"][rubrique].is_object() {
-                        fautes.push(format!("{} : pas une rubrique livree", ou));
+                relevees.extend(a["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.metiers {:?}, annexe {}", idcc, m["metiers"], a["annexe"]), r)));
+            }
+        }
+        for (partie, a) in c["annexes"].as_object().into_iter().flatten() {
+            for (classement, g) in a["par_classement"].as_object().into_iter().flatten() {
+                relevees.extend(g["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.annexes.{}.par_classement.{}", idcc, partie, classement), r)));
+            }
+        }
+        for (lieu, r) in relevees {
+            let rubrique = r["rubrique"].as_str().unwrap();
+            let ou = format!("{}, {}", lieu, rubrique);
+            if !rubriques["rubriques"][rubrique].is_object() {
+                fautes.push(format!("{} : pas une rubrique livree", ou));
+            }
+            let minima_releves = r["minima"].as_array().unwrap();
+            for x in minima_releves {
+                vus += 1;
+                // Un minimum que le texte nomme sans montant qui se lise : son passage, avec son article, le
+                // montre (`droit::minima::MinimumDeLAnnexe::montant`), et sa note dit pourquoi le texte ne le
+                // chiffre pas (une case vide, un nombre abime ; `MinimumDeLAnnexe::note`).
+                if x["montant"].is_null() {
+                    if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article_dit().is_some())) {
+                        fautes.push(format!("{} : un minimum sans montant n'a pas de passage avec son article", ou));
                     }
-                    let minima_releves = r["minima"].as_array().unwrap();
-                    for x in minima_releves {
-                        vus += 1;
-                        // Un minimum que le texte nomme sans montant qui se lise : son passage, avec son article, le
-                        // montre (`droit::minima::MinimumDeLAnnexe::montant`), et sa note dit pourquoi le texte ne le
-                        // chiffre pas (une case vide, un nombre abime ; `MinimumDeLAnnexe::note`).
-                        if x["montant"].is_null() {
-                            if !socle::forme::lire::<Fondement>(&x["source"], "une source").is_ok_and(|f| f.sources().into_iter().any(|s| s.article_dit().is_some())) {
-                                fautes.push(format!("{} : un minimum sans montant n'a pas de passage avec son article", ou));
-                            }
-                            if !x["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
-                                fautes.push(format!("{} : le minimum sans montant {:?} n'a pas de note qui dise pourquoi le texte ne le chiffre pas", ou, x["quoi"]));
-                            }
-                            continue;
-                        }
-                        // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, le palier de la grille de
-                        // cachets qu'il reprend, qui finit ou il finit, ou le montant de l'annexe qu'il reprend : dans la
-                        // convention et dans chacun de ses accords de salaires, ou un montant repris se date
-                        // (`droit::minima::grille_au`).
-                        let Ok(fondement) = socle::forme::lire::<Fondement>(&x["source"], "une source") else {
-                            fautes.push(format!("{} : le minimum {:?} n'a pas de source", ou, x["quoi"]));
-                            continue;
+                    if !x["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
+                        fautes.push(format!("{} : le minimum sans montant {:?} n'a pas de note qui dise pourquoi le texte ne le chiffre pas", ou, x["quoi"]));
+                    }
+                    continue;
+                }
+                // Le montant ecrit, celui de la repetition de l'annexe qu'il reprend, le palier de la grille de
+                // cachets qu'il reprend, qui finit ou il finit, ou le montant de l'annexe qu'il reprend : dans la
+                // convention et dans chacun de ses accords de salaires, ou un montant repris se date
+                // (`droit::minima::grille_au`).
+                let Ok(fondement) = socle::forme::lire::<Fondement>(&x["source"], "une source") else {
+                    fautes.push(format!("{} : le minimum {:?} n'a pas de source", ou, x["quoi"]));
+                    continue;
+                };
+                // Le tarif du bareme qu'il reprend (`droit::minima::TarifRepris`) : chacune de ses valeurs, dans
+                // chaque bareme livre et a chacune de ses dates, est dans un de ses passages, avec son article.
+                if let Some(tarif) = x["montant"].get("tarif").and_then(Value::as_str) {
+                    let mut valeurs = 0;
+                    for (an, b) in &baremes {
+                        let datees = &b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"][tarif];
+                        let lues: Vec<&Value> = match datees {
+                            Value::Array(d) => d.iter().map(|d| &d["valeur"]).filter(|v| !v.is_null()).collect(),
+                            Value::Null => Vec::new(),
+                            seule => vec![seule],
                         };
-                        // Le tarif du bareme qu'il reprend (`droit::minima::TarifRepris`) : chacune de ses valeurs, dans
-                        // chaque bareme livre et a chacune de ses dates, est dans un de ses passages, avec son article.
-                        if let Some(tarif) = x["montant"].get("tarif").and_then(Value::as_str) {
-                            let mut valeurs = 0;
-                            for (an, b) in &baremes {
-                                let datees = &b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"][tarif];
-                                let lues: Vec<&Value> = match datees {
-                                    Value::Array(d) => d.iter().map(|d| &d["valeur"]).filter(|v| !v.is_null()).collect(),
-                                    Value::Null => Vec::new(),
-                                    seule => vec![seule],
-                                };
-                                for v in lues {
-                                    valeurs += 1;
-                                    let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(v, "un montant") else {
-                                        fautes.push(format!("{} : le tarif {} du barème {} n'est pas un montant ({})", ou, tarif, an, v));
-                                        continue;
-                                    };
-                                    if fondement.passages_du_montant(montant).is_empty() {
-                                        fautes.push(format!("{} : aucun passage, avec son article, ne porte {} (tarif {}, barème {})", ou, socle::texte::chiffres_en_euros(montant), tarif, an));
-                                    }
-                                }
-                            }
-                            if valeurs == 0 {
-                                fautes.push(format!("{} : le tarif {} qu'il reprend n'est dans aucun barème livré", ou, tarif));
-                            }
-                            continue;
-                        }
-                        let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
-                        let repris = x["montant"].is_object();
-                        for g in grilles.iter().take(if repris { grilles.len() } else { 1 }) {
-                            let valeur = match &x["montant"] {
-                                Value::Object(o) if o.contains_key("cachets") => {
-                                    let paliers = &g["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
-                                    paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
-                                }
-                                Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
-                                Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
-                                ecrit => ecrit,
-                            };
-                            let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
-                                fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
+                        for v in lues {
+                            valeurs += 1;
+                            let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(v, "un montant") else {
+                                fautes.push(format!("{} : le tarif {} du barème {} n'est pas un montant ({})", ou, tarif, an, v));
                                 continue;
                             };
-                            let ecrit = socle::texte::chiffres_en_euros(montant);
                             if fondement.passages_du_montant(montant).is_empty() {
-                                fautes.push(format!("{} : aucun passage, avec son article, ne porte {} ({:?})", ou, ecrit, g["texte"]));
-                            }
-                        }
-                        // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
-                        if let Some(a) = x["montant"].get("abattement") {
-                            let dit = format!("abattement de {} %", a);
-                            if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
-                                fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
-                            }
-                        }
-                        // La part du cachet repris qu'il dit (« 75 % du cachet de base ») : dans un passage, avec son
-                        // article.
-                        if let Some(p) = x["montant"].get("part") {
-                            let dit = format!("{} % du", p);
-                            if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
-                                fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
+                                fautes.push(format!("{} : aucun passage, avec son article, ne porte {} (tarif {}, barème {})", ou, socle::texte::chiffres_en_euros(montant), tarif, an));
                             }
                         }
                     }
-                    if !minima_releves.is_empty() {
+                    if valeurs == 0 {
+                        fautes.push(format!("{} : le tarif {} qu'il reprend n'est dans aucun barème livré", ou, tarif));
+                    }
+                    continue;
+                }
+                let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
+                let repris = x["montant"].is_object();
+                for g in grilles.iter().take(if repris { grilles.len() } else { 1 }) {
+                    let valeur = match &x["montant"] {
+                        Value::Object(o) if o.contains_key("cachets") => {
+                            let paliers = &g["annexes"][o["annexe"].as_str().unwrap_or("")]["cachets"][o["cachets"].as_str().unwrap_or("")]["paliers"];
+                            paliers.as_array().into_iter().flatten().find(|p| p["jusqu_a"] == x["jusqu_a"]).map(|p| &p["montant"]).unwrap_or(&Value::Null)
+                        }
+                        // Le mensuel repris, celui que le passage porte, meme quand le minimum le ramene a l'heure
+                        // (`a_l_heure`).
+                        Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
+                        Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
+                        ecrit => ecrit,
+                    };
+                    let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
+                        fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
                         continue;
-                    }
-                    // Une rubrique sans minimums : le tarif de la convention, au bareme (ses passages, plus bas).
-                    let tarifs_vus = baremes.iter().filter(|(_, b)| !b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"][rubrique].is_null()).count();
-                    // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
-                    // (l'aide le dit ; son travail se compare a un plancher, `Rubrique::declaree_en`) : une
-                    // regle porte le passage qui dit comment la convention la paie.
-                    let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
-                    if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
-                        fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
-                    }
-                    if !engagement::a_un_tarif_conventionnel(&code) && r["regles"].as_array().is_none_or(|g| g.is_empty()) {
-                        fautes.push(format!("{} : ni minimum, ni tarif, ni règle dont le passage dise comment la convention la paie", ou));
+                    };
+                    let ecrit = socle::texte::chiffres_en_euros(montant);
+                    if fondement.passages_du_montant(montant).is_empty() {
+                        fautes.push(format!("{} : aucun passage, avec son article, ne porte {} ({:?})", ou, ecrit, g["texte"]));
                     }
                 }
+                // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
+                if let Some(a) = x["montant"].get("abattement") {
+                    let dit = format!("abattement de {} %", a);
+                    if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                        fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
+                    }
+                }
+                // La part du cachet repris qu'il dit (« 75 % du cachet de base ») : dans un passage, avec son
+                // article.
+                if let Some(p) = x["montant"].get("part") {
+                    let dit = format!("{} % du", p);
+                    if !fondement.sources().into_iter().any(|s| s.article_dit().is_some() && s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&dit)) {
+                        fautes.push(format!("{} : aucun passage, avec son article, ne porte « {} »", ou, dit));
+                    }
+                }
+            }
+            if !minima_releves.is_empty() {
+                continue;
+            }
+            // Une rubrique sans minimums : le tarif de la convention, au bareme (ses passages, plus bas).
+            let tarifs_vus = baremes.iter().filter(|(_, b)| !b["par_convention"][idcc]["bareme"]["tarifs_conventionnels"][rubrique].is_null()).count();
+            // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
+            // (l'aide le dit ; son travail se compare a un plancher, `Rubrique::declaree_en`) : une
+            // regle porte le passage qui dit comment la convention la paie.
+            let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
+            if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
+                fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
+            }
+            if !engagement::a_un_tarif_conventionnel(&code) && r["regles"].as_array().is_none_or(|g| g.is_empty()) {
+                fautes.push(format!("{} : ni minimum, ni tarif, ni règle dont le passage dise comment la convention la paie", ou));
             }
         }
         // L'abattement qu'une partie fixe a une categorie de salaries (`droit::minima::AbattementDUneCategorie`), dans la
