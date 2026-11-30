@@ -115,10 +115,6 @@ fn jour_de_paie(paie: &Paie) -> R<Jour> {
     Ok(paie.engagement.periode_payee()?.fin())
 }
 
-fn premier_jour(paie: &Paie) -> Option<Jour> {
-    paie.engagement.dates_travail.iter().min().copied()
-}
-
 fn permanent(paie: &Paie) -> R<bool> {
     Ok(paie.engagement.nat()?.mensuelle())
 }
@@ -152,8 +148,8 @@ struct Cx<'a> {
     ctx: &'a Contexte,
     t: &'a Table,
     idcc: &'a Idcc,
-    /// La grille de la convention qui lie la compagnie au premier jour travaille (`droit::minima::grille_au`), et le
-    /// jour depuis lequel elle la lie quand c'est celle d'un accord qui suit la grille de la convention.
+    /// La grille de la convention qui lie la compagnie pour le mois de la paie (`grille_du_mois`), et le jour depuis
+    /// lequel elle la lie quand c'est celle d'un accord qui suit la grille de la convention.
     grille: &'a Convention,
     lie_depuis: Option<Jour>,
     /// La cle des cases du metier de la fiche, que la grille trouvee donne.
@@ -941,14 +937,8 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
-    // L'organisation de la fiche, reconnue par le bareme de l'annee du premier jour travaille : sa cle, celle des
-    // signataires d'un accord. Sans jour travaille, aucun accord ne lie la compagnie (`grille_au`).
-    let jour = premier_jour(paie);
-    let organisation = match jour {
-        Some(j) => ctx.organisation_reconnue(j.annee(),ent.organisation_patronale.dite())?,
-        None => None,
-    };
-    let Some((grille, lie_depuis, par_la_grille)) = grille_au(t, &idcc, organisation.as_ref(), jour) else { return Ok(None) };
+    // La grille qui lie la compagnie au mois de la paie, au meme jour et par le meme chemin que l'aide de la ligne.
+    let Some((grille, lie_depuis, par_la_grille, organisation)) = grille_du_mois(ctx, t, &idcc, ent.organisation_patronale.dite(), mois)? else { return Ok(None) };
     let cx = Cx {
         ctx,
         t,
@@ -1339,7 +1329,7 @@ pub fn smic_par_dessus(ctx: &Contexte, code: &CodeDeRubrique, montant: MontantUn
 /// les memes chemins que `Cx::plancher_de`, lus sans paie. L'echelon de la CCNEAC d'un emploi non artistique classe
 /// dans un groupe (`plancher_horaire_1285`, art. X.4.1) ; le poste depuis lequel la grille administrative de la 3090
 /// compte ses echelons (`echelon_3090`) ; et chaque case qu'une grille ou une majoration qui vise ce metier nomme
-/// (`anciennete`, `si_salarie` : l'artiste stagiaire, l'anciennete du choeur de la CCNEAC, l'experience de la 3241).
+/// (`anciennete`, `si_salarie` : l'anciennete du choeur de la CCNEAC, l'experience de la 3241).
 /// Ce que la paie seule departage (la population, l'unite de la ligne, les conditions sur le spectacle et
 /// l'entreprise) ne retire rien : une case que le calcul peut demander se montre. La fiche du salarie montre ces
 /// cases-la, et seulement celles-la (`droit::fiche::Piece::Metier`, `routes::fiches::montres`) ; le calcul ne les lit
@@ -1397,10 +1387,30 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
 
 // ------------------------------------------------------------ ce que la convention fixe au metier
 
-/// CE QUE LA CONVENTION DE LA COMPAGNIE RELEVE POUR UN METIER, a un jour : sa convention, ce qu'elle releve pour lui,
-/// partie par partie (`droit::minima::MetierDansLaConvention`), la partie que la fiche Entreprise dit, quand elle la
-/// dit (celle qui vient seule dans l'aide, et la seule que l'avertissement lit), et l'organisation patronale de la
-/// compagnie, reconnue par le bareme, qui dit quel accord de salaires la lie (`grille_au`).
+/// LA GRILLE DE LA CONVENTION `idcc` QUI LIE LA COMPAGNIE POUR UNE PAIE OU UNE CARTE DU MOIS `mois`
+/// (`droit::minima::grille_au`), au premier jour du mois : le seul chemin de l'avertissement de minimum (`avec_cx`) et de
+/// l'aide d'une ligne (`CeQueFixeAuMetier::grille`), qui la lisent au meme jour. Avec elle, ce que `grille_au` rend (le
+/// jour depuis lequel elle lie la compagnie quand c'est celle d'un accord, la cle des cases du metier), et
+/// l'organisation patronale de la fiche Entreprise (`organisation`), reconnue dans le bareme de l'annee du mois ; une
+/// annee dont le logiciel n'a pas le bareme ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
+/// et ni l'aide ni l'avertissement ne supposent la compagnie hors des signataires. Rien : aucune grille ne lie la
+/// compagnie ce jour-la.
+fn grille_du_mois<'t>(
+    ctx: &Contexte,
+    t: &'t Table,
+    idcc: &Idcc,
+    organisation: Option<&droit::forme_bareme::OrganisationPatronale>,
+    mois: socle::mois::Mois,
+) -> R<Option<(&'t Convention, Option<Jour>, droit::minima::ParLaGrille, Option<droit::forme_bareme::OrganisationPatronale>)>> {
+    let jour = mois.premier_jour();
+    let organisation = ctx.organisation_reconnue(jour.annee(), organisation)?;
+    Ok(grille_au(t, idcc, organisation.as_ref(), Some(jour)).map(|(grille, lie_depuis, par_la_grille)| (grille, lie_depuis, par_la_grille, organisation)))
+}
+
+/// CE QUE LA CONVENTION DE LA COMPAGNIE RELEVE POUR UN METIER, pour une carte d'un mois : sa convention, ce qu'elle
+/// releve pour lui, partie par partie (`droit::minima::MetierDansLaConvention`), la partie que la fiche Entreprise dit,
+/// quand elle la dit (celle qui vient seule dans l'aide, et la seule que l'avertissement lit), et ce qui dit quel accord
+/// de salaires la lie ce mois-la (`grille`) : le mois, et l'organisation patronale que la fiche Entreprise dit.
 #[derive(Debug, Clone)]
 pub struct CeQueFixeAuMetier {
     pub idcc: Idcc,
@@ -1408,6 +1418,7 @@ pub struct CeQueFixeAuMetier {
     pub table: std::sync::Arc<Table>,
     pub releve: droit::minima::MetierDansLaConvention,
     pub annexe: Option<PartieDeLaConvention>,
+    mois: socle::mois::Mois,
     organisation: Option<droit::forme_bareme::OrganisationPatronale>,
 }
 
@@ -1417,10 +1428,14 @@ impl CeQueFixeAuMetier {
         self.table.convention(&self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))
     }
 
-    /// LA GRILLE QUI LIE LA COMPAGNIE AU `jour` (`droit::minima::grille_au`) : celle ou le montant de chaque minimum se
-    /// lit (`Convention::montant_du`), comme l'avertissement le lit.
-    pub fn grille_au(&self, jour: Jour) -> R<&Convention> {
-        grille_au(&self.table, &self.idcc, self.organisation.as_ref(), Some(jour)).map(|(g, _, _)| g).ok_or_else(|| manque(&self.idcc.to_string()))
+    /// LA GRILLE QUI LIE LA COMPAGNIE POUR LE MOIS DE LA CARTE (`grille_du_mois`, le chemin de l'avertissement) : celle
+    /// ou le montant de chaque minimum se lit (`Convention::montant_du`). Le refus de reconnaitre l'organisation de la
+    /// fiche (le bareme de l'annee manque) remonte : l'aide le dit (route `convention-du-metier`).
+    pub fn grille(&self, ctx: &Contexte) -> R<&Convention> {
+        match grille_du_mois(ctx, &self.table, &self.idcc, self.organisation.as_ref(), self.mois)? {
+            Some((grille, _, _, _)) => Ok(grille),
+            None => Err(manque(&self.idcc.to_string())),
+        }
     }
 
     /// LES POURCENTAGES QU'UNE LIGNE NEUVE PREND, rubrique par rubrique : celui que chaque annexe de l'aide
@@ -1487,14 +1502,8 @@ pub fn ce_que_fixe_la_convention(
     let Some(c) = tab.convention(&idcc) else { return Ok(None) };
     let Some(releve) = c.releve_du_metier(code, niveau, metier.personnel()) else { return Ok(None) };
     let annexe = c.partie_de_l_entreprise(ent.annexe_convention.dite().copied());
-    // L'organisation de la fiche, reconnue par le bareme de l'annee du mois ; une annee dont le logiciel n'a pas le
-    // bareme ne reconnait aucune organisation : seule l'extension d'un accord lie alors la compagnie (`lie_depuis`), et
-    // l'aide, une lecture, se lit quand meme (`Contexte::organisation_dans_le_socle`).
-    let organisation = match ctx.organisation_dans_le_socle(mois.annee(), ent.organisation_patronale.dite())? {
-        Ok(o) => o,
-        Err(_) => None,
-    };
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, organisation }))
+    let organisation = ent.organisation_patronale.dite().cloned();
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `code` (la case `niveau`,

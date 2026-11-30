@@ -582,14 +582,12 @@ pub enum MontantDuMinimum {
 }
 
 /// LE MONTANT DE L'ANNEXE qu'un minimum reprend : la partie de la convention et la cle du montant (`montants` de la
-/// partie), et l'abattement qu'un texte fixe sur lui, en pourcent (`abattement` : l'artiste stagiaire de la 1285, « stagiaires
-/// 1re année – 30 % », accord du 01/07/2026, art. 1.1.1, KALIARTI000054981896), que le passage du minimum cite.
+/// partie).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MontantRepris {
     pub annexe: PartieDeLaConvention,
     pub montants: CleDeGrille,
-    pub abattement: Option<socle::grandeurs::Taux>,
 }
 
 /// LE CACHET D'UNE GRILLE DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle de sa grille (`cachets`) ; le palier
@@ -597,15 +595,13 @@ pub struct MontantRepris {
 /// (annexe 5, « Artistes interprètes du cirque et musiciens(nes) », KALIARTI000053721756). Un minimum qu'un texte fixe a
 /// une part de ce cachet la dit, en pourcent (`part` : « 2 cachets égaux chacun à 75 % du cachet de base », CCN 3090,
 /// annexe 6, art. 3.4.2, KALIARTI000028157911), que le passage du minimum cite ; ce dont la part depend (une autre
-/// prestation le meme jour, le deuxieme jour au meme lieu) est dans son `quoi` et ses regles. Un abattement qu'un texte
-/// fixe sur ce cachet (`abattement`, comme `MontantRepris::abattement`) se retire apres la part.
+/// prestation le meme jour, le deuxieme jour au meme lieu) est dans son `quoi` et ses regles.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CachetRepris {
     pub annexe: PartieDeLaConvention,
     pub cachets: CleDeGrille,
     pub part: Option<socle::grandeurs::Taux>,
-    pub abattement: Option<socle::grandeurs::Taux>,
 }
 
 /// LE MONTANT DE LA REPETITION D'UNE ANNEXE qu'un minimum reprend : l'annexe, lequel de ses montants, et l'abattement
@@ -773,8 +769,9 @@ impl Convention {
     }
 
     /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien ; le palier de la grille de cachets qu'il reprend,
-    /// qui finit ou il finit, ou la part de ce palier qu'il dit ; ou celui de la repetition de l'annexe qu'il reprend,
-    /// moins son abattement ; une part ou un abattement, au centime vers zero comme tout minimum ramene a une unite
+    /// qui finit ou il finit, ou la part de ce palier qu'il dit ; le montant de la partie qu'il reprend ; ou celui de la
+    /// repetition de l'annexe qu'il reprend, moins son abattement ; une part ou un abattement, au centime vers zero comme
+    /// tout minimum ramene a une unite
     /// (aucun texte ne dit cet arrondi). Une reprise que la table ne porte pas refuse la table a sa lecture (`table`).
     /// Rien : le texte ne lui donne pas de montant qui se lise (`MinimumDeLAnnexe::montant`).
     pub fn montant_du(&self, m: &MinimumDeLAnnexe) -> R<Option<MontantUnitaire>> {
@@ -786,16 +783,14 @@ impl Convention {
                 let jusqu_a = m.palier.and_then(|p| p.jusqu_a);
                 let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == jusqu_a));
                 let montant = palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, jusqu_a)))?;
-                let montant = match g.part {
+                return Ok(Some(match g.part {
                     Some(part) => montant.fois_taux(part).au_centime_vers_zero(),
                     None => montant,
-                };
-                return Ok(Some(abattu(montant, g.abattement)));
+                }));
             }
             Some(MontantDuMinimum::DeLAnnexe(r)) => {
                 let montant = self.annexes.as_ref().and_then(|a| a.get(&r.annexe)).and_then(|a| a.montants.as_ref()).and_then(|x| x.get(&r.montants));
-                let montant = montant.map(|x| x.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.montants.{}", r.annexe, r.montants)))?;
-                return Ok(Some(abattu(montant, r.abattement)));
+                return montant.map(|x| Some(x.montant)).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.montants.{}", r.annexe, r.montants)));
             }
             Some(MontantDuMinimum::DeLaRepetition(r)) => r,
         };
@@ -1417,7 +1412,6 @@ impl SiEntreprise {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiSalarie {
-    pub stagiaire_ccneac: Option<crate::fiche::StagiaireCcneac>,
     pub experimente_3241: Option<bool>,
     pub forfait_jours: Option<bool>,
 }
@@ -1426,8 +1420,7 @@ impl SiSalarie {
     /// Les cases du metier `metier` (que la grille trouvee ouvre) et celles d'un permanent `permanent` (`None` : le
     /// contrat n'est pas paye au mois, elles ne disent rien) remplissent-elles la condition ?
     pub fn remplie(&self, metier: &crate::fiche::CasesDuMetier, permanent: Option<&crate::fiche::CasesDuPermanent>) -> bool {
-        vaut(&self.stagiaire_ccneac, &metier.stagiaire_ccneac)
-            && vaut(&self.experimente_3241, &metier.experimente_3241)
+        vaut(&self.experimente_3241, &metier.experimente_3241)
             && match permanent {
                 Some(p) => vaut(&self.forfait_jours, &p.forfait_jours),
                 None => self.forfait_jours.is_none(),
@@ -1438,7 +1431,6 @@ impl SiSalarie {
     pub fn cases(&self) -> Vec<crate::fiche::CasePieceSalarie> {
         use crate::fiche::CasePieceSalarie;
         [
-            self.stagiaire_ccneac.is_some().then_some(CasePieceSalarie::StagiaireCcneac),
             self.experimente_3241.is_some().then_some(CasePieceSalarie::Experimente3241),
             self.forfait_jours.is_some().then_some(CasePieceSalarie::ForfaitJours),
         ]

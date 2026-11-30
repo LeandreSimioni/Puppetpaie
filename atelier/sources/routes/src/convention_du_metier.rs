@@ -227,13 +227,13 @@ const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour
 /// CE QUE DIT L'AIDE D'UN MINIMUM QUE LE TEXTE NOMME SANS MONTANT QUI SE LISE (`droit::minima::MinimumDeLAnnexe::montant`).
 const SANS_MONTANT: &str = "le texte n'en donne pas le montant";
 
-/// L'aide de la rubrique `r` dans l'annexe `a`, pour ce que le salarie compte dans le mois (`compte` ; sans compte, le
-/// plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
+/// L'aide de la rubrique `r` dans l'annexe `a`, ses montants lus dans la grille qui lie la compagnie pour le mois de la
+/// carte (`convention`, `CeQueFixeAuMetier::grille`, comme l'avertissement les lit), pour ce que le salarie compte dans
+/// le mois (`compte` ; sans compte, le plus bas de ses minimums), au `jour` (celui du tarif d'une rubrique sans minimums :
 /// `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que l'aide met par-dessus les minimums de la
 /// convention, `droit::contexte::Contexte::smic_livre`).
-fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour, smic: Option<MontantUnitaire>) -> R<AideDeLAnnexe> {
-    // Les montants se lisent dans la grille qui lie la compagnie au jour de l'aide, comme l'avertissement les lit.
-    let (idcc, convention) = (&f.idcc, f.grille_au(*jour)?);
+fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Convention, a: &MetierDansLAnnexe, r: &RubriqueDeLAnnexe, compte: Option<&CompteDuMois>, jour: &Jour, smic: Option<MontantUnitaire>) -> R<AideDeLAnnexe> {
+    let idcc = &f.idcc;
     let titre = titre_de(f.convention()?, &a.annexe)?;
     // Un minimum de la convention, et le SMIC par-dessus quand il est plus haut ; `apres`, ce qui suit le SMIC.
     let montant_dit = |montant: MontantUnitaire, apres: Option<&'static str>| -> R<MontantDeLAide> {
@@ -351,6 +351,12 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         Ok(None) => return Ok(rien()),
         Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
     };
+    // La grille qui lie la compagnie ce mois-la ; ce qui empeche de la lire (le bareme de l'annee, ou se reconnait
+    // l'organisation de la fiche) se dit de meme.
+    let grille = match f.grille(ctx) {
+        Ok(g) => g,
+        Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
+    };
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
             Ok((vue, _)) => (Some(engagement::minima::compte_du_salarie(&vue, s)?), None),
@@ -396,7 +402,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let (mut comptent_d_emblee, mut comptent_a_deplier) = (false, false);
         for a in &f.releve.annexes {
             let aide = match (a.rubrique(&code), regle_ailleurs) {
-                (Some(r), _) => aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour, smic)?,
+                (Some(r), _) => aide_de_l_annexe(ctx, &f, grille, a, r, compte.as_ref(), &jour, smic)?,
                 (None, Some(r)) => ne_prevoit_pas(&a.annexe, &r.nom)?,
                 (None, None) => continue,
             };

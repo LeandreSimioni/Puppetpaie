@@ -2061,32 +2061,6 @@
    "ecran": true
   },
   {
-   "note": "L'ARTISTE STAGIAIRE DE LA CCNEAC (accord du 02/05/2024, art. 1.1.1) : le minimum mensuel d'un artiste dramatique ou\nchoregraphique est abattu de 30 % la 1re annee, de 15 % la 2e.",
-   "cle": "stagiaire_ccneac", "bloc": "Cas particuliers", "largeur": "demie",
-   "avance": "cas_particulier",
-   "libelle": "Artiste stagiaire (CCNEAC)",
-   "forme": "choix",
-   "aide": "Entreprises artistiques et culturelles : 1 ou 2 pour un artiste dramatique ou chorégraphique stagiaire en 1re ou 2e année (son minimum mensuel est abattu de 30 % ou de 15 %). Vide : pas stagiaire.",
-   "longueur": null,
-   "exemple": "",
-   "choix": [
-    "",
-    "1",
-    "2"
-   ],
-   "declare": false,
-   "derive_de": null,
-   "rubrique": null,
-   "si": null,
-   "si_etablissements": false,
-   "si_entreprise": {
-    "idcc": [
-     "1285"
-    ]
-   },
-   "ecran": true
-  },
-  {
    "note": "LES JOURS TRAVAILLES D'UN PERMANENT : les jours de la semaine que son horaire programme. Les heures du mois\ns'y comptent (`droit::conges::JoursTravailles`) : le salaire d'un mois incomplet par l'horaire reel (Cass. soc.,\n20/01/1999, n° 96-45.042, atelier/reference/sources/mois-incomplet/), la retenue d'une absence, les feries chomes\nqu'il ne voit pas payes. Une liste de jours (\"lundi\" ... \"dimanche\") ; aucun texte ne la fixe : absente, le calcul d'un\nmois au salaire mensuel refuse en nommant la case. Datee comme toute la fiche.",
    "cle": "jours_travailles", "bloc": "Salarié au mois", "largeur": "pleine",
    "libelle": "Jours travaillés",
