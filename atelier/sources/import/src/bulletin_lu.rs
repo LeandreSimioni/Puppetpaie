@@ -1285,6 +1285,81 @@ pub fn lire_avec(chemin: &Path, table: &Table) -> R<Vec<Lecture>> {
         .collect())
 }
 
+/// La largeur d'une page A4 en points (ISO 216 : 210 mm ; 595,28 points de 1/72 de pouce).
+const LARGEUR_A4: Mesure = mesure!("595.28");
+
+/// Ce dont s'elargit, de chaque cote, la boite d'un mot reconnu sur une image, en part de sa hauteur (`lire_sur_image`).
+const CHASSE: Mesure = mesure!("0.1");
+
+/// UN MOT RECONNU SUR UNE IMAGE (un scan, une photo d'une page) : son texte, et sa boite en pixels (x0, y0, x1, y1,
+/// origine en haut a gauche, y vers le bas, comme le releve d'un PDF).
+pub struct MotSurImage<'a> {
+    pub texte: &'a str,
+    pub boite: [u32; 4],
+}
+
+/// `lire_sur_image(largeur, hauteur, mots, numero, table)` : la page numero `numero`, une image de `largeur` sur `hauteur`
+/// pixels dont on a reconnu les mots (par OCR, hors du moteur), lue comme une page d'un PDF. Les pixels se ramenent a des
+/// points en prenant la largeur de l'image pour celle d'une page A4, sans deformer la page : les distances que la lecture
+/// mesure (l'ecart des mots d'un libelle, la place des colonnes) sont en points.
+pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], numero: usize, table: &Table) -> Result<BulletinLu, Refus> {
+    let px = |n: u32| Mesure::par_son_texte(n);
+    let Some(l) = px(largeur).filter(|l| !l.est_nulle()) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    let en_points = |n: u32| px(n).and_then(|n| n.fois_rapport(LARGEUR_A4, l));
+    let Some(h) = en_points(hauteur) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    // Ce que la reconnaissance rend sans lettre ni chiffre (un trait du tableau, un point de poussiere) n'est pas un mot.
+    // Sa boite serre l'encre des lettres, quand celle d'un mot d'un PDF va d'un bord a l'autre de leurs chasses : elle
+    // s'elargit, de chaque cote, d'un dixieme de sa hauteur (`CHASSE`), pour que les ecarts entre les mots soient ceux
+    // que la lecture mesure sur un PDF.
+    // Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc)
+    // se recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins
+    // d'une hauteur de lettre.
+    let mut recolles: Vec<(String, [u32; 4])> = Vec::new();
+    for m in mots.iter().filter(|m| m.texte.chars().any(char::is_alphanumeric)) {
+        let texte = m.texte.trim();
+        if let Some((t, b)) = recolles.last_mut() {
+            let coupe = t.ends_with(',') && t.chars().rev().nth(1).is_some_and(|c| c.is_ascii_digit());
+            let decimales = !texte.is_empty() && texte.chars().all(|c| c.is_ascii_digit());
+            let hauteur = b[3].saturating_sub(b[1]);
+            let meme_rang = m.boite[1] < b[3] && b[1] < m.boite[3];
+            if coupe && decimales && meme_rang && m.boite[0] >= b[2] && m.boite[0] - b[2] <= hauteur {
+                t.push_str(texte);
+                *b = [b[0], b[1].min(m.boite[1]), m.boite[2], b[3].max(m.boite[3])];
+                continue;
+            }
+        }
+        recolles.push((texte.to_string(), m.boite));
+    }
+    let mots: Option<Vec<crate::releve::MotReleve>> = recolles
+        .into_iter()
+        .enumerate()
+        .map(|(ligne, (texte, boite))| {
+            let [x0, y0, x1, y1] = boite.map(en_points);
+            let (x0, y0, x1, y1) = (x0?, y0?, x1?, y1?);
+            let chasse = (y1 - y0).fois_rapport(CHASSE, Mesure::UN)?;
+            Some(crate::releve::MotReleve { texte, rect: crate::releve::Rect::Boite([x0 - chasse, y0, x1 + chasse, y1]), ligne })
+        })
+        .collect();
+    let Some(mots) = mots else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels dont les mots ne se placent pas", largeur, hauteur)));
+    };
+    let page = crate::releve::PageRelevee {
+        largeur: LARGEUR_A4,
+        hauteur: h,
+        rotation: fabrique_pdf::inspection::Rotation::Aucune,
+        polices: Vec::new(),
+        images: Vec::new(),
+        traits: Vec::new(),
+        mots,
+        inconnus: Vec::new(),
+    };
+    lire_page(&page, numero, &[], table)
+}
+
 fn mots_de(p: &crate::releve::PageRelevee) -> Vec<Mot> {
     let mut mots: Vec<Mot> = Vec::new();
     for m in &p.mots {
@@ -1373,12 +1448,15 @@ fn etiquettes(mots: &[&Mot], e: &Entetes) -> Vec<(Boite, Vec<String>, String)> {
         }
         // Un en-tete de part du dessus qui en titre plusieurs de ce rang les groupe (« Part Employeur » sur « Taux
         // Montant ») : chacun prend ses mots, et il s'efface. Les colonnes etant alignees a droite, un en-tete du
-        // dessous va au premier en-tete de part dont le bord droit (plus `GROUPE_MARGE`) le couvre. Sinon, un en-tete
-        // qui en chevauche un du dessus est le meme, ecrit sur deux rangs (« Taux » sur « salarial »).
+        // dessous va au premier en-tete de part dont le bord droit (plus `GROUPE_MARGE`) le couvre, s'il atteint son
+        // bord gauche (moins `GROUPE_MARGE`) : un en-tete qui finit avant lui est sous une autre colonne (« Taux
+        // salarial », « Part salarié » a gauche de « Part employeur » ecrit sur un rang). Sinon, un en-tete qui en
+        // chevauche un du dessus est le meme, ecrit sur deux rangs (« Taux » sur « salarial »).
         let chevauche = |a: &Boite, b: &Boite| a.x0 < b.x1 && b.x0 < a.x1;
         let mut parts: Vec<usize> = (0..sortie.len()).filter(|&k| part_dans(&sortie[k].1)).collect();
         parts.sort_by(|&a, &b| sortie[a].0.x1.cmp(&sortie[b].0.x1));
-        let titre: Vec<Option<usize>> = du_rang.iter().map(|e| parts.iter().copied().find(|&k| e.0.x1 <= sortie[k].0.x1 + GROUPE_MARGE)).collect();
+        let titre: Vec<Option<usize>> =
+            du_rang.iter().map(|e| parts.iter().copied().find(|&k| e.0.x1 <= sortie[k].0.x1 + GROUPE_MARGE).filter(|&k| e.0.x1 + GROUPE_MARGE > sortie[k].0.x0)).collect();
         let groupes: Vec<usize> = parts.iter().copied().filter(|&k| titre.iter().filter(|t| **t == Some(k)).count() >= 2).collect();
         let mut enfants: Vec<bool> = vec![false; du_rang.len()];
         for (i, e) in du_rang.iter_mut().enumerate() {
