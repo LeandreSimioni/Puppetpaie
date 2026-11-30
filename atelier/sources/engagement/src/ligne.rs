@@ -281,10 +281,10 @@ socle::noms_fermes! {
     /// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
     /// l. 163-177) : la limite d'une indemnite de grand deplacement (repas et logement, en metropole, outre-mer et a
     /// l'etranger, art. 5, I) est entiere les trois premiers mois sur un meme lieu, « de façon continue ou discontinue » ;
-    /// 85 % au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction d'un forfait :
-    /// seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 1300,
-    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 1563-1565 ; la case « justificatif
-    /// conservé »). Ce que choisit le choix « Même lieu depuis plus de 3 mois » d'une ligne de frais (absent : le moteur
+    /// 85 % au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction d'un forfait
+    /// (l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du
+    /// soixantième mois ») : seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 120,
+    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la case « justificatif conservé »). Ce que choisit le choix « Même lieu depuis plus de 3 mois » d'une ligne de frais (absent : le moteur
     /// le compte), dans cet ordre (`TOUTES`), chacun son code et son libelle (`socle::liste::ListeFermee`).
     PalierDAffectation, "Même lieu depuis plus de 3 mois" {
         TroisPremiersMois = "trois_premiers_mois" : "Non, 3 premiers mois",

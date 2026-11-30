@@ -68,7 +68,7 @@ fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> O
 
 /// LES JOURS D'UNE CARTE JUSQU'AU `jusqu_au`, et leur lieu ecrit : ceux de la periode de son contrat, suspensions
 /// comprises (BOSS § 1300, l. 1551-1552), et ceux de ses lignes de travail et de frais de deplacement.
-fn jours_de_la_carte(carte: &Carte, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
+fn jours_de_la_carte(carte: &Carte, des: Option<Jour>, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
     if !carte.lignes().iter().any(|l| l.frais().is_some_and(|f| crate::a_un_lieu(&f.rubrique))) {
         return Ok(Vec::new());
     }
@@ -84,8 +84,13 @@ fn jours_de_la_carte(carte: &Carte, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
             Some(f) if f < jusqu_au => f,
             _ => jusqu_au,
         };
-        if contrat.debut() <= fin {
-            jours.extend(socle::date::Periode::du_au(contrat.debut(), fin)?.jours());
+        // Un mois valide ne deroule que ses jours, pas la periode depuis l'embauche.
+        let debut = match des {
+            Some(d) if d > contrat.debut() => d,
+            _ => contrat.debut(),
+        };
+        if debut <= fin {
+            jours.extend(socle::date::Periode::du_au(debut, fin)?.jours());
         }
     }
     Ok(jours.into_iter().filter(|j| *j <= jusqu_au).filter_map(|j| lieu_ecrit(carte, &travail, &j).map(|l| (j, l))).collect())
@@ -102,7 +107,7 @@ fn poser(par_lieu: &mut BTreeMap<String, BTreeSet<Jour>>, jours: impl IntoIterat
 
 /// LES JOURS DE CHAQUE MOIS VALIDE de l'historique, chacun dans son mois (la vue d'un mois porte le contrat entier).
 fn jours_du_mois_valide(v: &crate::stock::MoisValide) -> R<Vec<(Jour, String)>> {
-    Ok(jours_de_la_carte(&v.carte, v.mois.dernier_jour())?.into_iter().filter(|(j, _)| v.mois.contient(j)).collect())
+    Ok(jours_de_la_carte(&v.carte, Some(v.mois.premier_jour()), v.mois.dernier_jour())?.into_iter().filter(|(j, _)| v.mois.contient(j)).collect())
 }
 
 /// LA LECTURE QUE NOTE UNE PAIE QUI COMPTE UNE AFFECTATION : `affectations <mois> <salarie>`.
@@ -145,7 +150,7 @@ pub(crate) fn affectations<'a>(ctx: &Contexte, salarie: &IdSalarie, carte: &'a C
         }
         poser(&mut par_lieu, jours_du_mois_valide(v)?);
     }
-    let siens = jours_de_la_carte(carte, mois.dernier_jour())?;
+    let siens = jours_de_la_carte(carte, None, mois.dernier_jour())?;
     match sa_version_ecrite {
         Some(_) => poser(&mut par_lieu, siens.into_iter().filter(|(j, _)| mois.contient(j))),
         None => poser(&mut par_lieu, siens),
@@ -206,7 +211,7 @@ impl PalierDuJour {
                 format!("Choisi sous « Même lieu depuis plus de 3 mois » : {} ; {}.", limite_dite(*p, base), donnerait)
             }
             PalierDuJour::Compte(Compte::Au { palier, mois, lieu, depuis }) => format!(
-                "{} mois à « {} », compté sur les jours de ses contrats à ce lieu depuis le {}, tous ses engagements validés compris : {}.",
+                "{} mois à « {} », compté de date à date depuis le {}, premier jour de cette affectation, ses engagements validés en déplacement compris : {}.",
                 rang(*mois),
                 lieu,
                 depuis.jj_mm_aaaa(),
@@ -246,7 +251,8 @@ pub(crate) type PalierDeLaLigne = (PalierDAffectation, Vec<DateDeLigne>, PalierD
 
 /// LA REGLE, telle que l'aide de chaque ligne de grand deplacement la dit : les paliers, chiffres sur sa limite du I
 /// (`base`, quand elle en a une ; a l'etranger, l'indemnite du jour la donne) ; au-dela du 60e mois, plus aucun forfait
-/// (BOSS § 1300, l. 1563-1565) ; et quand le compte repart (la decision de l'editeur, `debut_de_l_affectation`).
+/// (l'arrete, art. 5, II, l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation
+/// au-delà du soixantième mois »), seuls les frais reels justifies (BOSS, frais professionnels, § 120) ; et quand le compte repart (la decision de l'editeur, `debut_de_l_affectation`).
 fn regle(base: Option<MontantUnitaire>) -> String {
     let paliers = match base {
         Some(l) => format!(
@@ -281,7 +287,7 @@ pub(crate) fn aide(paliers: &[PalierDeLaLigne], base: Option<MontantUnitaire>) -
 /// change rien.
 pub(crate) fn aide_hors_grand_deplacement(choisi: PalierDAffectation) -> R<String> {
     Ok(format!(
-        "« Même lieu depuis plus de 3 mois » ({}) ne change rien ici : il ne vaut que pour la limite d'un grand déplacement (une nuitée, une double résidence, un repas un jour de nuitée).",
+        "« Même lieu depuis plus de 3 mois » ({}) ne change rien à ce repas : il ne vaut que pour la limite d'un grand déplacement (une nuitée, une double résidence, un repas le jour d'une nuitée ou le lendemain).",
         choisi.libelle()?
     ))
 }

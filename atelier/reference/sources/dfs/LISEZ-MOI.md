@@ -78,11 +78,12 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   du I, `socle::grandeurs::MontantUnitaire::a_la_dizaine_de_centimes`), appliqué aux nuitées, doubles résidences et repas
   en grand déplacement, en métropole, outre-mer et à l'étranger (`engagement::frais_au_dela`, `frais_a_l_etranger`) ; le
   palier se choisit sur la ligne (« Même lieu depuis plus de 3 mois », sous « Avancé »), sinon le moteur le compte depuis
-  le lieu écrit au contrat (`engagement::affectation` : tous les jours de la période de chaque contrat, suspensions
+  le lieu écrit au contrat (`engagement::affectation` : les seuls engagements qui portent un frais de déplacement, le
+  lieu habituel d'un permanent n'étant pas un déplacement ; tous les jours de la période de chacun, suspensions
   comprises, BOSS § 1300 ; deux passages séparés de plus de trois mois font deux affectations, le compte repart à zéro,
-  **décision de l'éditeur** du 30/11/2026, aucun texte ne fixe ce seuil ; dans une affectation, les jours mis bout à bout
-  de date à date, une **inférence** sur le BOSS, § 1300) ; au-delà du 60e mois, seuls les frais réels justifiés
-  s'exonèrent (BOSS § 1300, l. 1563-1565 : la case « justificatif conservé ») ; sans lieu écrit, la limite reste celle des trois premiers
+  **décision de l'éditeur** du 30/11/2026, aucun texte ne fixe ce seuil ; dans une affectation, la durée se compte de
+  date à date depuis son premier jour, BOSS § 1300) ; au-delà du 60e mois, plus aucun forfait (art. 5, II, l. 176-177),
+  seuls les frais réels justifiés s'exonèrent (BOSS § 120 : la case « justificatif conservé ») ; sans lieu écrit, la limite reste celle des trois premiers
   mois et l'aide de la ligne le dit (Léandre, 30/11/2026) ;
 - art. 10 : ces montants se revalorisent chaque 1er janvier ; les valeurs de 2026 (21,40, 10,40, 76,60, 56,80 €) sont
   celles de l'Urssaf (`../urssaf-frais-professionnels/`, mise à jour du 30/10/2026) et
