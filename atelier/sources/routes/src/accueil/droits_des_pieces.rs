@@ -673,6 +673,11 @@ fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu, page: usize,
         Ok(None) => return Ok(Err("le numéro de sécurité sociale ne s'y lit pas".into())),
         Err(e) => return Ok(Err(e.phrase)),
     };
+    // L'employeur par son Siret, que sa cle verifie (une raison sociale mal reconnue ferait un autre employeur, et le
+    // meme contrat compterait deux fois).
+    if !b.entreprise.employeur.siret.as_ref().is_some_and(droit::fiche::Siret::cle_juste) || b.entreprise.faute_siret.is_some() {
+        return Ok(Err("le Siret de l'employeur ne s'y lit pas".into()));
+    }
     let soumises: Vec<&import::bulletin_lu::LignePaie> = b.lignes.iter().filter(|l| l.soumis).collect();
     if soumises.is_empty() {
         return Ok(Err("aucune ligne de salaire ne s'y lit".into()));

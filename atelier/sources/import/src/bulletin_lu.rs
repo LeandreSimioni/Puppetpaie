@@ -1318,8 +1318,19 @@ pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], nume
     // Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc)
     // se recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins
     // d'une hauteur de lettre.
+    // Deux mots d'une page ne se recouvrent pas : ce que la reconnaissance lit dans un autre mot (l'accent de « libellé »
+    // lu « AE ») n'en est pas un ; il s'en va, quand l'autre couvre plus de la moitie de sa boite et fait plus du double
+    // de sa hauteur.
+    let hauteur_de = |b: &[u32; 4]| u64::from(b[3].saturating_sub(b[1]));
+    let aire = |b: &[u32; 4]| u64::from(b[2].saturating_sub(b[0])) * hauteur_de(b);
+    let commune = |a: &[u32; 4], b: &[u32; 4]| u64::from(a[2].min(b[2]).saturating_sub(a[0].max(b[0]))) * u64::from(a[3].min(b[3]).saturating_sub(a[1].max(b[1])));
+    let lisibles: Vec<&MotSurImage<'_>> = mots.iter().filter(|m| m.texte.chars().any(char::is_alphanumeric)).collect();
+    let dans_un_autre = |i: usize| {
+        let m = lisibles[i];
+        lisibles.iter().enumerate().any(|(k, x)| k != i && hauteur_de(&x.boite) > 2 * hauteur_de(&m.boite) && 2 * commune(&x.boite, &m.boite) > aire(&m.boite))
+    };
     let mut recolles: Vec<(String, [u32; 4])> = Vec::new();
-    for m in mots.iter().filter(|m| m.texte.chars().any(char::is_alphanumeric)) {
+    for m in (0..lisibles.len()).filter(|&i| !dans_un_autre(i)).map(|i| lisibles[i]) {
         let texte = m.texte.trim();
         if let Some((t, b)) = recolles.last_mut() {
             let coupe = t.ends_with(',') && t.chars().rev().nth(1).is_some_and(|c| c.is_ascii_digit());

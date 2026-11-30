@@ -29,6 +29,14 @@ lui manque et jusqu'à quand. Elle ne garde rien ailleurs que dans cet onglet : 
   `/api/droits-des-pieces`, et fait poser les bulletins déposés dans le dossier que le dépôt nomme (`dossier`, le
   message `poser` du worker). Elle s'ouvre tout de suite ; le moteur se charge derrière, et le premier calcul part
   à l'appui sur « Calculer ». Un envoi au filet, s'il y en a, est celui de la démo (l'import `poster` du worker).
+- **Les pièces en image** (un PDF scanné, une photo JPEG ou PNG d'un bulletin) : la route les dit (`sur_image`, leur
+  nombre de pages) ; la page en reconnaît les mots dans l'onglet, comme elle rendrait une image, et les envoie tels quels
+  à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit et n'en
+  prend que ce qui se vérifie sur le bulletin (`droits_des_pieces.rs`, `pris_sur_image`) ; la page n'en tire rien.
+  Pendant la reconnaissance (quelques secondes par page), la pièce est « en lecture » sous le dépôt. Les fichiers de la
+  reconnaissance sont sous `ocr/`, servis par le site, et ne se chargent qu'à la première pièce en image ; rien ne
+  s'en garde ailleurs que dans l'onglet (ni cache, ni IndexedDB : `cacheMethod: "none"`). Le logiciel
+  (`logiciel/interface/`) n'en a pas.
 - « Un problème, une idée ? » (le bouton du bas, qui arrive avec le moteur) : **la boîte du logiciel elle-même**,
   `logiciel/interface/js/filet.js`, avec ce qu'elle prend comme sur l'accueil des compagnies (`montrer.js`,
   `boites.js`, `dates.js`, `calendrier.js`, `avance.js`), son style (`filet.css`) et son outil de capture
@@ -54,6 +62,31 @@ Pris dans `demo.tar.gz` (la Release, comme `/demo/`), sous `./logiciel/interface
 ./logiciel/interface/js/avance.js            -> droits/logiciel/js/avance.js
 ./logiciel/interface/js/filet.js             -> droits/logiciel/js/filet.js
 ```
+
+## La reconnaissance des pièces en image, sous `ocr/`
+
+Des fichiers tiers, tels que leurs paquets npm les livrent, posés dans Git (5,1 Mo) et servis par le site lui-même
+(aucun CDN : la politique du site les refuse) :
+
+```
+tesseract.min.js, worker.min.js         tesseract.js 5.1.1, dist/ (Apache-2.0, LICENSE-tesseract.js.md)
+tesseract-core-simd-lstm.js, .wasm      tesseract.js-core 5.1.1 : le moteur de Tesseract en WebAssembly, SIMD et LSTM
+                                        seulement (Apache-2.0, LICENSE-tesseract.js-core.txt)
+fra.traineddata.gz                      @tesseract.js-data/fra 1.0.0, 4.0.0_best_int/ : le modèle français (707 Ko)
+pdf.min.js, pdf.worker.min.js           pdfjs-dist 3.11.174, build/ : dessiner la page d'un PDF scanné (Apache-2.0,
+                                        LICENSE-pdf.js.txt)
+```
+
+Ce que la page leur donne (`droits.js`, « les pièces en image ») : des chemins du site (`workerPath`, `corePath`,
+`langPath`, `workerSrc`), le worker de tesseract chargé par son adresse et non par un `blob:` (`workerBlobURL: false`),
+pas de cache (`cacheMethod: "none"`), pdf.js sans `eval` (`isEvalSupported: false`), la page entière en blocs
+(`tessedit_pageseg_mode` 3 : sinon les en-têtes du tableau d'un bulletin se perdent). Un navigateur sans WebAssembly
+SIMD ne lit pas les images : la page le dit, et la pièce ne compte pas.
+
+La politique de `/droits/` (ci-dessous) suffit telle quelle : les deux workers sont des fichiers du site
+(`script-src 'self'`, faute de `worker-src`), le moteur de Tesseract se compile par `'wasm-unsafe-eval'`, le modèle se
+télécharge par `connect-src 'self'`. Rien ne change sur le serveur. Le `.wasm` gagne à être servi en
+`application/wasm` (le `mime.types` de nginx le fait) : sinon le moteur se compile quand même, plus lentement.
 
 ## Ce que le serveur doit servir sous `/droits/`
 
