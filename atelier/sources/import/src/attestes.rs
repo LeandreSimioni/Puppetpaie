@@ -15,6 +15,9 @@
 //! - le bulletin est la piece de paie : quand il dit d'autres compteurs que le contrat d'une AEM aux memes dates, son
 //!   contrat remplace celui de l'AEM, et l'ecart se dit avec les deux valeurs.
 //!
+//! Deux bulletins qui impriment deux numeros (de bulletin ou de contrat) sont deux paies, meme aux memes dates
+//! (`Atteste::d_un_autre_bulletin`) : la route `droits-des-pieces` ajoute le second sans le comparer au premier.
+//!
 //! Un compteur qu'une piece ne dit pas reste vide : il n'est pas zero, et deux contrats ne comptent pareil que s'ils
 //! disent la meme chose.
 
@@ -73,6 +76,18 @@ impl Atteste {
     pub fn en_mots(&self) -> String {
         let (heures, cachets, jours, brut) = self.compte();
         en_mots(heures, cachets, jours, brut)
+    }
+
+    /// EST-IL LE CONTRAT D'UN AUTRE BULLETIN que celui qui atteste `l` : deux bulletins qui impriment deux numeros de
+    /// bulletin, ou deux numeros de contrat, sont deux paies (deux contrats, ou deux lignes d'un meme contrat), et aucun
+    /// n'efface l'autre, meme aux memes dates. Un numero qu'un bulletin n'imprime pas ne les distingue pas : le meme
+    /// bulletin relu, ou sa copie, porte le meme.
+    pub fn d_un_autre_bulletin(&self, l: &ContratAtteste) -> bool {
+        let c = self.contrat();
+        let deux = |a: Option<&str>, b: Option<&str>| matches!((a, b), (Some(a), Some(b)) if a != b);
+        c.atteste_par == Attestation::Bulletin
+            && l.atteste_par == Attestation::Bulletin
+            && (deux(c.numero_bulletin.as_deref(), l.numero_bulletin.as_deref()) || deux(c.numero_contrat.as_ref().map(|n| n.as_str()), l.numero_contrat.as_ref().map(|n| n.as_str())))
     }
 
     /// Sa ligne, a ses dates, telle qu'elle s'ecrit.

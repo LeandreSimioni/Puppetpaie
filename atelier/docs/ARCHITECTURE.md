@@ -3247,7 +3247,8 @@ leur mois. Les conseils (`routes/src/gestes/conseils.rs`) et la position des dro
 `routes/src/accueil/droits_des_pieces.rs`) : la personne pose les pièces de tous ses employeurs (bulletins, AEM en PDF
 ou déposées, certificats Congés Spectacles) dans `mes-pieces/` de l'installation ; les lecteurs de l'import les lisent, par NIR, et le registre de
 l'import (`import::attestes::Registre::vide`, un par employeur : deux employeurs ne font jamais un contrat) ne garde
-chaque contrat qu'une fois ; la charge peut y ajouter des contrats prévus, qui se comptent pareil et ne s'écrivent pas
+chaque contrat qu'une fois, et deux bulletins qui impriment deux numéros (de bulletin ou de contrat) y sont deux paies,
+même aux mêmes dates (`import::attestes::Atteste::d_un_autre_bulletin`) ; la charge peut y ajouter des contrats prévus, qui se comptent pareil et ne s'écrivent pas
 (une ligne prévue ne dit que sa fin : une ligne déclarée, `droit::cumul::Declare`, se situe par sa fin ; sa nature,
 `NatureDUneLigne`, dit si ses heures sont d'artiste, de technicien, d'enseignement ou de formation). La formation compte pour les 507 heures, pas pour le
 montant, dans la limite de 338 heures enseignement compris (annexes VIII et X, art. 3 §1 :

@@ -1649,7 +1649,8 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
             raison.clone_from(&a.raison_sociale);
         }
         let c = &a.ligne.contrat;
-        let pareils = registre.pareils(&a.nir, &a.periode, c.numero_objet.as_ref(), c.nature, a.source);
+        // Un autre bulletin aux memes dates est une autre paie : il ne l'atteste pas (`Atteste::d_un_autre_bulletin`).
+        let pareils: Vec<_> = registre.pareils(&a.nir, &a.periode, c.numero_objet.as_ref(), c.nature, a.source).into_iter().filter(|p| !p.d_un_autre_bulletin(c)).collect();
         let le_sien = (c.heures, c.cachets, c.jours, c.brut);
         if pareils.iter().any(|p| p.compte() == le_sien) {
             continue;
