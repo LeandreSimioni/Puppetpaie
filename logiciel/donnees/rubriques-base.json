@@ -916,7 +916,7 @@
     "indemnite_rupture_essai": {
       "libelle": "Indemnité de rupture pendant l'essai",
       "unite": "forfait",
-      "nature": "prime",
+      "nature": "indemnite",
       "sens": "+",
       "compte_pour": "droits_et_montant",
       "salaire_de_base": false,
@@ -930,11 +930,12 @@
       "heures_forfait": null,
       "plafond": null,
       "aem": null,
-      "dsn_type": "prime",
+      "dsn_type": null,
+      "dsn_bloc52": "021",
       "soumis": true,
       "imposable": true,
-      "conges_spectacles": true,
-      "source": "L'indemnite que recoit le salarie dont l'employeur rompt le contrat pendant la periode d'essai, quand une convention la prevoit : CCNEAC, art. XVI.1.3 (kali-entrepot, KALIARTI000020810357 : « En cas de rupture du contrat de travail à l'initiative de l'employeur pendant la période d'essai, l'artiste-interprète des choeurs permanents perçoit une indemnité exceptionnelle de rupture égale à 1 mois de salaire brut »). Le montant se saisit. Ce n'est ni l'indemnite de licenciement, ni celle de la rupture conventionnelle (`indemnite_licenciement`, `indemnite_rupture_conventionnelle`), que la loi exonere en partie : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes » (CGI art. 80 duodecies, 1, code-general-des-impots/articles-20261110.md), et ces dispositions ne nomment pas la rupture pendant l'essai ; la part exoneree de cotisations est celle que cet article exonere (CSS L. 242-1, code-de-la-securite-sociale/) : aucune. Soumise et imposable, declaree comme la rubrique `prime` (regime commun)."
+      "conges_spectacles": false,
+      "source": "L'indemnite que recoit le salarie dont l'employeur rompt le contrat pendant la periode d'essai, quand une convention la prevoit : CCNEAC, art. XVI.1.3 (kali-entrepot, KALIARTI000020810357 : « En cas de rupture du contrat de travail à l'initiative de l'employeur pendant la période d'essai, l'artiste-interprète des choeurs permanents perçoit une indemnité exceptionnelle de rupture égale à 1 mois de salaire brut »). Le montant se saisit. Une indemnite de rupture, comme `indemnite_licenciement` ou `indemnite_delai_prevenance` : le bloc 52 « concerne aussi les indemnités liées à la rupture d'un contrat de travail » (cahier technique 2026.1, p. 250, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt). Declaree en S21.G00.52.001 = « 021 - Indemnité conventionnelle (supplémentaire aux indemnités légales) » (p. 253) : la loi n'en prevoit aucune pour cette rupture, celle-ci est fondee sur la convention, et la grille d'aide « Indemnites » de net-entreprises range sous 022 « toutes les indemnités qui ne sont pas fondées sur un texte règlementaire ou conventionnel » (atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.txt, l. 28-29) ; pas 017, les dommages et interets du delai de prevenance (L1221-25, `indemnite_delai_prevenance`). INFERENCE : aucun texte ne nomme ce code pour elle ; c'est le seul que les deux textes laissent. Imposable : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes » (CGI art. 80 duodecies, 1, code-general-des-impots/articles-20261110.md), et ces dispositions ne nomment pas la rupture pendant l'essai. Soumise : CSS L. 242-1, II, 7° n'exclut des cotisations que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies », et L. 136-1-1, III, 5°, a) ne l'exclut de la CSG que dans la limite de ce montant-la (code-de-la-securite-sociale/articles-20261110.md) : aucune part. Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide, l. 9 : « Les indemnités liées à la rupture de contrat ne sont pas retenues dans le calcul de l'allocation chômage »). Hors des Conges Spectacles : elle n'est due qu'aux choeurs permanents, et la caisse ne sert que le personnel « employé de façon intermittente » (C. trav. D. 7121-38, code-du-travail/articles-20261110.md) ; le bloc 52 la reserve d'ailleurs a la paie au mois (`droit::catalogue::Rubrique::reservee_a`)."
     },
     "absence": {
       "libelle": "Absence",
