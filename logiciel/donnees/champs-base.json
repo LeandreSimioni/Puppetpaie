@@ -2448,6 +2448,23 @@
    "ecran": true
   },
   {
+   "note": "LA PREMIERE REPRESENTATION PUBLIQUE PREVUE : une date du spectacle, la meme pour tous ses contrats. Le contrat d'un engagement qui n'a que des repetitions l'imprime (`spectacle.premiere`), quand elle est dite et que le spectacle n'a encore ete joue dans aucun engagement de la compagnie (`engagement::premiere`) ; la carte de cet engagement la montre, et l'enregistre ici. CCN 3090, annexe I, art. 1.12 (atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090, KALIARTI000028157526) : « Le début de la période de répétition doit être indiqué dans le contrat d'engagement, avec un battement de 5 jours, ainsi que la date de la première représentation publique, avec un battement de 20 jours. » Elle n'entre pas dans ce que le contrat compare : une date changee ensuite ne demande aucun avenant.",
+   "cle": "premiere_representation", "bloc": "", "largeur": "demie",
+   "libelle": "Première représentation prévue",
+   "forme": "date",
+   "aide": "Le contrat d'un artiste engagé pour les répétitions indique « la date de la première représentation publique, avec un battement de 20 jours » (convention 3090, annexe 1, art. 1.12).",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "L'ANALYTIQUE DU SPECTACLE : le code qui lie un spectacle a une analytique\npour l'export comptable. Il est sur la fiche du spectacle : c'est le spectacle qu'on range dans\nun centre de cout, pas une ligne de plan comptable. Il vaut pour le\nSPECTACLE, pas pour son numero de l'annee : les fiches de meme titre\nle partagent (`documents/src/etats_compta.rs`, `codes_sections`).",
    "cle": "code_analytique", "bloc": "", "largeur": "demie",
    "libelle": "Code analytique",

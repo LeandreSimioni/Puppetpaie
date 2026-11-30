@@ -3571,6 +3571,7 @@ fiche! {
     pub struct ChampsSpectacle, datee FicheSpectacleDatee, changement ChangementSpectacle, cles CaseSpectacle {
         Titre(String) = "titre" => titre,
         NumeroObjet(NumeroObjetSpectacle) = "numero_objet" => numero_objet,
+        PremiereRepresentation(Jour) = "premiere_representation" => premiere_representation,
         CodeAnalytique(CodeAnalytique) = "code_analytique" => code_analytique,
         GenreAudiovisuel(GenreAudiovisuel) = "genre_audiovisuel" => genre_audiovisuel,
         EmissionTv1734(bool) = "emission_tv_1734" => emission_tv_1734,
