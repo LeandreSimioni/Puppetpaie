@@ -1788,20 +1788,29 @@ pub(crate) struct CaseDUneFiche {
 /// LES CASES D'UNE AUTRE FICHE QUE MONTRE LA CARTE `e` (`CaseDUneFiche`) : la premiere representation prevue de son
 /// spectacle, sous « Avancé », quand elle se dit pour elle (`engagement::premiere::se_dit_pour` : la carte n'a que des
 /// repetitions, et le spectacle n'a ete joue avant elle dans aucun engagement de la compagnie), remplie de ce que dit la
-/// fiche du spectacle. Aucune pour une carte qui ne nomme pas son spectacle ou n'a encore aucun jour.
+/// fiche du spectacle. Aucune pour une carte qui ne nomme pas son spectacle ou n'a encore aucun jour. Un refus nomme la
+/// case par son libelle (`champs-base.json`).
 fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
     use droit::fiche::FicheSaisie;
     let (Some(s), Some(debut)) = (e.spectacle.as_ref(), e.debut_lu()) else { return Ok(Vec::new()) };
     let Some(f) = ctx.spectacles.get(s) else { return Ok(Vec::new()) };
-    if !engagement::premiere::se_dit_pour(&ctx.racine, s, e.lignes(), debut)? {
+    let k: droit::fiche::CaseDeFiche = droit::fiche::CaseSpectacle::PremiereRepresentation.into();
+    let libelle = declarations::champs::champ(droit::fiche::NomDeFiche::Spectacle, k)?
+        .ok_or_else(|| socle::refus!("La case {} du spectacle n'est pas décrite dans champs-base.json : le signaler au développeur.", k))?
+        .libelle;
+    let ne_se_lit_pas = |mut m: socle::echec::Echec| {
+        m.phrase = format!("« {} » du spectacle ne se lit pas : {}", libelle, m.phrase);
+        m
+    };
+    if !engagement::premiere::se_dit_pour(&ctx.racine, s, e.lignes(), debut).map_err(ne_se_lit_pas)? {
         return Ok(Vec::new());
     }
-    let k: droit::fiche::CaseDeFiche = droit::fiche::CaseSpectacle::PremiereRepresentation.into();
     let listes = std::cell::OnceCell::new();
     let chemin = declarations::champs::CheminDeFiche::de(k);
     let case = crate::fiches::case_a_remplir(ctx, &listes, declarations::champs::FicheAJuger::Spectacle(f), &chemin, FicheSaisie::valeur_ecrite(f, k), &|k, ch| {
         FicheSaisie::ecrite_au_chemin(f, k, ch)
-    })?;
+    })
+    .map_err(ne_se_lit_pas)?;
     let enregistrer = || crate::redire::EnregistrerLaCase::de(&droit::fiche::FicheNommee::Spectacle(s.clone()));
     Ok(case.into_iter().map(|case| CaseDUneFiche { case, place: engagement::carte::PlaceDeLaCase::Avance, enregistrer: enregistrer() }).collect())
 }
@@ -2208,7 +2217,7 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     let d_une_fiche = match cases_des_fiches(ctx, e) {
         Ok(c) => c,
         Err(m) => {
-            ne_se_preremplit.push(format!("La première représentation prévue du spectacle ne se lit pas : {}", m.phrase));
+            ne_se_preremplit.push(m.phrase);
             Vec::new()
         }
     };
