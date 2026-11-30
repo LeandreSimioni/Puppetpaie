@@ -2583,7 +2583,7 @@ Ce que ça impose au moteur :
   métropole dit son territoire, qui change sa limite (`ligne::Frais::territoire`, sous « Avancé » : `ligne::Cle::place`).
   Chaque ligne de frais s'exonère à sa limite. Au-delà de trois mois sur un même lieu, la limite d'un grand déplacement
   baisse (`ligne::PalierDAffectation`) : la ligne choisit son palier (`ligne::Frais::affectation`, sous « Avancé »), sinon
-  le moteur compte de date à date la durée d'affectation du salarié sur le lieu que le contrat écrit ce jour-là
+  le moteur additionne les jours d'affectation du salarié (le temps passé sur place) sur le lieu que le contrat écrit ce jour-là
   (`engagement::affectation` : ses seuls engagements qui portent un frais de déplacement, tous les jours de la période
   de chacun, suspensions comprises, BOSS § 1300, et ceux de ses lignes de frais de déplacement ; ses engagements valides se lisent une fois, `stock::mois_valides`, et la paie note leurs jours,
   `affectations <mois> <salarié>`) ; deux passages sur un lieu séparés de plus de trois mois font deux affectations, le

@@ -81,8 +81,9 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   le lieu écrit au contrat (`engagement::affectation` : les seuls engagements qui portent un frais de déplacement, le
   lieu habituel d'un permanent n'étant pas un déplacement ; tous les jours de la période de chacun, suspensions
   comprises, BOSS § 1300 ; deux passages séparés de plus de trois mois font deux affectations, le compte repart à zéro,
-  **décision de l'éditeur** du 30/11/2026, aucun texte ne fixe ce seuil ; dans une affectation, la durée se compte de
-  date à date depuis son premier jour, BOSS § 1300) ; au-delà du 60e mois, plus aucun forfait (art. 5, II, l. 176-177),
+  **décision de l'éditeur** du 30/11/2026, aucun texte ne fixe ce seuil ; dans une affectation, la durée est la somme
+  des jours passés sur le lieu, mesurée de date à date comme s'ils se suivaient, **décision de l'éditeur** du
+  30/11/2026 : « Si on vient de temps en temps c'est pas 3 mois ») ; au-delà du 60e mois, plus aucun forfait (art. 5, II, l. 176-177),
   seuls les frais réels justifiés s'exonèrent (BOSS § 120 : la case « justificatif conservé ») ; sans lieu écrit, la limite reste celle des trois premiers
   mois et l'aide de la ligne le dit (Léandre, 30/11/2026) ;
 - art. 10 : ces montants se revalorisent chaque 1er janvier ; les valeurs de 2026 (21,40, 10,40, 76,60, 56,80 €) sont

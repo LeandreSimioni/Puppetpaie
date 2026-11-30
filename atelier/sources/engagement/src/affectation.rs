@@ -22,9 +22,12 @@
 //! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
 //!
 //! COMMENT LE MOIS SE COMPTE. L'abattement vaut « à compter du 1er jour du quatrième mois », puis « du 1er jour du 25ème
-//! mois » (l. 1556, 1559), et la duree se compte « de date à date » (l. 1549) : un jour d'une affectation est dans le
-//! k-ieme mois revolu depuis son premier jour (`socle::date::Anciennete::revolue`), les absences de moins de trois mois
-//! comprises (une semaine sur deux pendant six mois fait six mois).
+//! mois » (l. 1556, 1559). DECISION DE L'EDITEUR (Leandre, 30/11/2026, devant un jour le 1er decembre et un jour le
+//! 1er mars au meme theatre : « Mais c'est en jour non ? Si on vient de temps en temps c'est pas 3 mois ») : la duree
+//! d'une affectation est le temps passe sur le lieu, la somme de ses jours (ceux des contrats, suspensions comprises),
+//! mesuree « de date à date » (l. 1549) comme s'ils se suivaient. Le n-ieme jour d'une affectation, compte depuis son
+//! premier, tombe au k-ieme mois de date a date : le jour qui est n - 1 jours apres le premier est dans le k-ieme mois
+//! revolu (`socle::date::Anciennete::revolue`). Une semaine sur deux pendant six mois fait environ trois mois.
 //!
 //! UN DEPLACEMENT, PAS LE LIEU HABITUEL. L'affectation est celle d'un deplacement (art. 5, I : « en déplacement
 //! professionnel ») : seuls comptent les engagements qui portent un frais de deplacement (`crate::a_un_lieu` : repas,
@@ -34,7 +37,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::{Anciennete, Duree, Jour};
-use socle::echec::R;
+use socle::echec::{refus, R};
 use socle::grandeurs::MontantUnitaire;
 use socle::liste::ListeFermee;
 use socle::mois::Mois;
@@ -211,7 +214,7 @@ impl PalierDuJour {
                 format!("Choisi sous « Même lieu depuis plus de 3 mois » : {} ; {}.", limite_dite(*p, base), donnerait)
             }
             PalierDuJour::Compte(Compte::Au { palier, mois, lieu, depuis }) => format!(
-                "{} mois à « {} », compté de date à date depuis le {}, premier jour de cette affectation, ses engagements validés en déplacement compris : {}.",
+                "{} mois à « {} », en additionnant les jours passés à ce lieu depuis le {}, premier jour de cette affectation, ses engagements validés en déplacement compris : {}.",
                 rang(*mois),
                 lieu,
                 depuis.jj_mm_aaaa(),
@@ -264,7 +267,7 @@ fn regle(base: Option<MontantUnitaire>) -> String {
         None => "85 % du 4e au 24e mois, 70 % du 25e au 60e".to_string(),
     };
     format!(
-        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse (arrêté du 4 septembre 2025, art. 5, II) : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (« justificatif conservé »). Les jours sur un lieu se comptent ensemble tant que deux passages n'y sont pas séparés de plus de 3 mois ; au-delà, le compte repart à zéro (décision de l'éditeur : aucun texte ne fixe ce seuil).",
+        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse (arrêté du 4 septembre 2025, art. 5, II) : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (« justificatif conservé »). Ce sont les jours passés sur le lieu qui s'additionnent (environ 92 jours font 3 mois), tant que deux passages n'y sont pas séparés de plus de 3 mois ; au-delà, le compte repart à zéro (décision de l'éditeur : aucun texte ne fixe ce seuil).",
         paliers
     )
 }
@@ -335,7 +338,9 @@ impl Affectations<'_> {
         }
         let premier = debut_de_l_affectation(&jours)?;
         let depuis = jours[premier];
-        let mois = Anciennete::revolue(&depuis, jour).fois_entieres(Anciennete::mois_fixes(1))? + 1;
+        let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus("un compte de jours d'affectation trop grand : le signaler au développeur"))?;
+        let comme_suivis = depuis.apres(Duree::jours(presents))?;
+        let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
         let palier = match mois {
             0..=3 => PalierDAffectation::TroisPremiersMois,
             4..=24 => PalierDAffectation::JusquAuVingtQuatriemeMois,
