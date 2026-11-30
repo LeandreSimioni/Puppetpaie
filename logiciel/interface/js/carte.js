@@ -53,10 +53,14 @@ async function relireLesChoix(div, x, cle) {
 }
 
 /** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte propose
- *  (`propose` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature), et celles que ses lignes portent déjà. */
+ *  (`propose` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature), et celles que ses lignes portent déjà.
+ *  Celles que la convention prévoit pour le métier (les `prevues` premières) se séparent des autres d'un trait : les
+ *  autres sont sous un groupe sans titre. */
 function choixDesLignes(div, lignes) {
-  const codes = [...new Set([...proposeDe(div).rubriques, ...lignes.map((l) => l.rubrique).filter(Boolean)])];
-  return { rubrique: codes.map((code) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code })) };
+  const p = proposeDe(div);
+  const codes = [...new Set([...p.rubriques, ...lignes.map((l) => l.rubrique).filter(Boolean)])];
+  const trait = p.prevues > 0 && p.prevues < codes.length;
+  return { rubrique: codes.map((code, i) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code, groupe: trait && i >= p.prevues ? "" : null })) };
 }
 
 /** Ce que la carte propose de rubriques (`propose` : de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature). */

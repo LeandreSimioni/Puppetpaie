@@ -20,10 +20,12 @@ use socle::echec::R;
 use crate::saisie::Carte;
 
 /// Ce que la carte d'un engagement propose : les codes de ses rubriques, celles que la convention prevoit pour le metier
-/// en tete, et celle d'une ligne neuve.
+/// en tete (`prevues` : combien elles sont ; la liste des rubriques d'une ligne les separe des autres d'un trait), et
+/// celle d'une ligne neuve.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Proposees {
     pub rubriques: Vec<droit::catalogue::CodeDeRubrique>,
+    pub prevues: usize,
     pub par_defaut: Option<droit::catalogue::CodeDeRubrique>,
 }
 
@@ -65,7 +67,8 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
         Some(true) => siennes.first(),
         _ => siennes.iter().find(|r| r.nature == droit::catalogue::NatureDeRubrique::Salaire),
     };
-    Ok(Proposees { par_defaut: par_defaut.map(|r| r.code.clone()), rubriques: siennes.iter().map(|r| r.code.clone()).collect() })
+    let prevues = siennes.iter().filter(|r| prevues.contains(&r.code)).count();
+    Ok(Proposees { par_defaut: par_defaut.map(|r| r.code.clone()), prevues, rubriques: siennes.iter().map(|r| r.code.clone()).collect() })
 }
 
 /// Les rubriques d'une carte qui ne se calcule pas encore, lues sur sa saisie comme la paie les lira : sa nature si elle

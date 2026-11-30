@@ -101,10 +101,14 @@ function ouvrirLaListe(tape, filtre) {
     l.rangs.push(o);
     return `<div class="liste-rang${o.selected ? " choisi" : ""}" data-rang="${l.rangs.length - 1}" role="option">${echapper(o.text) || "&nbsp;"}</div>`;
   };
+  // Un groupe sans titre se sépare de ce qui précède d'un petit trait, quand quelque chose le précède.
   l.el.innerHTML = [...select.children].map((x) => {
     if (x.tagName !== "OPTGROUP") return rang(x);
+    const avant = l.rangs.length;
     const dedans = [...x.children].map(rang).join("");
-    return dedans ? `<div class="liste-groupe">${echapper(x.label)}</div>${dedans}` : "";
+    if (!dedans) return "";
+    if (x.label) return `<div class="liste-groupe">${echapper(x.label)}</div>${dedans}`;
+    return `${avant ? `<div class="liste-trait"></div>` : ""}${dedans}`;
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
   l.actif = !l.rangs.length ? null : q || choisi < 0 ? 0 : choisi;
