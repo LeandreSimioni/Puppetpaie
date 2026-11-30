@@ -932,10 +932,12 @@ function poserLesCartes(r) {
   });
 }
 
-/* UNE CARTE NEUVE s'ouvre dans la nature que la route dit pour le mois (`nouvelle_carte` de la route saisie) ; elle
- * s'écrit à sa première case remplie. */
+/* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature et sa
+ * ligne) ; elle s'écrit à sa première case remplie, avec ce qu'elle montrait (`enregistrer`), comme une carte copiée. */
 document.getElementById("ajouter-engagement").onclick = () => {
-  document.getElementById("engagements").appendChild(carteDEngagement({ nature: NOUVELLE_CARTE.nature }, null));
+  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null);
+  div._proposee = NOUVELLE_CARTE.enregistrer;
+  document.getElementById("engagements").appendChild(div);
 };
 
 /** « COPIER POUR UN AUTRE SALARIÉ » (`copier` de la ligne d'un engagement, route `etat-par-engagement`) : la route du

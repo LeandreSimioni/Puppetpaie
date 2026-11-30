@@ -73,7 +73,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois, leurs identités et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, metier, etablissement, relus à chaque lecture ; nature, quand elle se choisit), nature par nature les rubriques qu'elle propose avant de nommer son salarié, et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo)",
+        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, metier, etablissement, relus à chaque lecture ; nature, quand elle se choisit), nature par nature les rubriques qu'elle propose avant de nommer son salarié, et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, avec une ligne de la rubrique par défaut de sa nature, et enregistrer : le geste qui l'écrit à son premier changement, avec cette ligne), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo)",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -271,6 +271,11 @@ struct NouvelleCarte {
     prerempli: Prerempli,
     /// Les gestes d'une carte neuve, tant que rien ne l'a ecrite (`GestesDeLaCarte::neuve`).
     gestes: crate::engagement::GestesDeLaCarte,
+    /// LA CARTE NEUVE TELLE QU'ELLE S'OUVRE (« + un engagement »), dans la nature `nature` : avec une ligne de la rubrique
+    /// que sa nature propose par defaut (`propose`, `Changements::d_une_ligne` ; sans rubrique par defaut, sans ligne).
+    /// Rien n'est ecrit : elle s'ecrit a son premier changement, avec cette ligne (`enregistrer`, comme une carte copiee).
+    brouillon: Brouillon,
+    enregistrer: crate::etapes::Action,
 }
 
 /// LE MOIS TEL QUE L'ECRAN L'OUVRE (`saisie`).
@@ -681,7 +686,10 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     if au_choix {
         choix.insert(nature.nom(), offertes);
     }
+    let (brouillon, enregistrer) = carte_neuve(ctx, mois, NatureDeContrat::CdduSpectacle, propose.get(&NatureDeContrat::CdduSpectacle))?;
     let nouvelle_carte = NouvelleCarte {
+        brouillon,
+        enregistrer,
         nature: NatureDeContrat::CdduSpectacle,
         cases: if au_choix {
             vec![engagement::carte::CaseDecrite {
@@ -1215,6 +1223,21 @@ fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, 
     let vue = o.vue(mois)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((b, qui))
+}
+
+/// LA CARTE NEUVE DE NATURE `n` TELLE QU'ELLE S'OUVRE, et le geste qui l'ecrit : sa ligne de la rubrique par defaut de
+/// sa nature (`proposees`), posee sur une carte neuve par le seul chemin d'une carte (`Changements::appliquer`), comme
+/// une carte copiee (`copier_engagement`). Sans rubrique par defaut, la carte neuve seule.
+fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option<&engagement::proposees::Proposees>) -> R<(Brouillon, crate::etapes::Action)> {
+    let changements = match proposees.and_then(|p| p.par_defaut.clone()) {
+        Some(r) => engagement::carte::Changements::d_une_ligne(r),
+        None => engagement::carte::Changements::aucun(),
+    };
+    let mut brouillon = Brouillon::neuf(n);
+    let metiers = metiers_de_la_compagnie(ctx)?;
+    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
+    let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements }, None, "Enregistrer".into());
+    Ok((brouillon, enregistrer))
 }
 
 /// `copier-engagement` : la carte proposee a un autre salarie, copiee de l'engagement `c.engagement`
