@@ -83,6 +83,62 @@ impl<'de> serde::Deserialize<'de> for IdDila {
     }
 }
 
+/// L'ARTICLE D'UN CODE SUR LEGIFRANCE, que la source d'une valeur cite (`crate::source::Source::legifrance`) : le code qui
+/// le porte (`code`) et son identifiant dans LEGI (`id`), tel que `moteur-atelier releve-codes` le releve dans le
+/// `releve.json` du code et que le texte depose l'ecrit. Il fait l'adresse de l'article sur Legifrance (`adresse`).
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArticleDeLegifrance {
+    pub code: CodeDeLoi,
+    pub id: Legiarti,
+}
+
+impl ArticleDeLegifrance {
+    /// L'adresse de l'article sur Legifrance.
+    pub fn adresse(&self) -> String {
+        format!("https://www.legifrance.gouv.fr/codes/article_lc/{}", self.id.0)
+    }
+}
+
+/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeDeLoi {
+    Travail,
+}
+
+impl CodeDeLoi {
+    /// Son nom, tel qu'on le lit (« Code du travail »).
+    pub fn nom(self) -> &'static str {
+        match self {
+            CodeDeLoi::Travail => "Code du travail",
+        }
+    }
+}
+
+/// L'IDENTIFIANT D'UN ARTICLE DE LEGI (« LEGIARTI000031087476 ») : un `IdDila` de la seule famille `LEGIARTI` ; un autre
+/// se refuse a sa lecture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Legiarti(IdDila);
+
+impl Legiarti {
+    /// Son texte.
+    pub fn texte(&self) -> &str {
+        self.0.texte()
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Legiarti {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let id = <IdDila as serde::Deserialize>::deserialize(d)?;
+        if id.texte().starts_with("LEGIARTI") {
+            Ok(Legiarti(id))
+        } else {
+            Err(serde::de::Error::custom(format!("« {} » n'est pas un article de LEGI : LEGIARTI et douze chiffres.", id)))
+        }
+    }
+}
+
 /// L'ETAT D'UN TEXTE DE LA DILA (l'element `ETAT` d'un article, d'un texte ou d'une convention des bases LEGI et KALI).
 /// La liste est celle que les bases portent, relevee le 13/11/2026 dans les entrepots et les pieces de
 /// `atelier/reference/sources/` (`legi-entrepot/`, `kali-entrepot/`, les `xml/` des codes) : elle s'ecrit par son nom ; un

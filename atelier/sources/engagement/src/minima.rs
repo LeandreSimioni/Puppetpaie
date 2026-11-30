@@ -1206,15 +1206,7 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
             let de_la_convention = avec_cx(ctx, paie, |cx| {
                 let Some(releve) = &cx.releve else { return Ok(None) };
                 let passages = |g: &droit::minima::RegleDeLAnnexe| -> String {
-                    let dits: Vec<String> = g
-                        .source
-                        .sources()
-                        .iter()
-                        .map(|s| match &s.article {
-                            Some(article) => format!("« {} » ({})", s.citation, article),
-                            None => format!("« {} »", s.citation),
-                        })
-                        .collect();
+                    let dits: Vec<String> = g.source.sources().iter().map(|s| s.recopie()).collect();
                     dits.join(" ; ")
                 };
                 let mut dits = Vec::new();

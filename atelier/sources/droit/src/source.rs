@@ -144,6 +144,36 @@ pub struct Source {
     pub citation: String,
     /// L'annexe du reglement d'assurance chomage qui porte l'article (« X », « VIII »).
     pub annexe: Option<crate::emplois::AnnexeChomage>,
+    /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
+    pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
+}
+
+impl Source {
+    /// LE NOM DU PASSAGE CITE : le code et l'article d'un article de Legifrance (« Code du travail, art. L. 1243-2 ») ;
+    /// sinon son article tel qu'ecrit ; `None` quand la source n'en dit aucun.
+    pub fn nom_du_passage(&self) -> Option<String> {
+        match (&self.legifrance, &self.article) {
+            (Some(l), Some(a)) => {
+                // « L1243-2 » se lit « L. 1243-2 » : la lettre du code, puis son numero.
+                let dit = match a.find(|c: char| c.is_ascii_digit()) {
+                    Some(i) if i > 0 => format!("{}. {}", &a[..i], &a[i..]),
+                    _ => a.clone(),
+                };
+                Some(format!("{}, art. {}", l.code.nom(), dit))
+            }
+            (Some(l), None) => Some(l.code.nom().to_string()),
+            (None, a) => a.clone(),
+        }
+    }
+
+    /// LE PASSAGE CITE, RECOPIE : « sa citation » (son nom, `nom_du_passage`). La seule redaction d'un passage recopie :
+    /// l'aide d'une ligne et l'information d'un jour chome la prennent ici.
+    pub fn recopie(&self) -> String {
+        match self.nom_du_passage() {
+            Some(nom) => format!("« {} » ({})", self.citation, nom),
+            None => format!("« {} »", self.citation),
+        }
+    }
 }
 
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,
@@ -165,6 +195,7 @@ struct FondementLu {
     article: Option<String>,
     citation: Option<String>,
     annexe: Option<crate::emplois::AnnexeChomage>,
+    legifrance: Option<crate::dila::ArticleDeLegifrance>,
     sources: Option<Vec<Source>>,
     raisonnement: Option<String>,
 }
@@ -173,14 +204,14 @@ impl TryFrom<FondementLu> for Fondement {
     type Error = FauteDeSource;
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
         match (l.sources, l.raisonnement) {
-            (Some(sources), Some(raisonnement)) if l.fichier.is_none() && l.emetteur.is_none() && l.article.is_none() && l.citation.is_none() => {
+            (Some(sources), Some(raisonnement)) if l.fichier.is_none() && l.emetteur.is_none() && l.article.is_none() && l.citation.is_none() && l.legifrance.is_none() => {
                 Ok(Fondement::Convergence { sources, raisonnement })
             }
-            (Some(sources), None) if l.fichier.is_none() && l.emetteur.is_none() && l.article.is_none() && l.citation.is_none() && !sources.is_empty() => {
+            (Some(sources), None) if l.fichier.is_none() && l.emetteur.is_none() && l.article.is_none() && l.citation.is_none() && l.legifrance.is_none() && !sources.is_empty() => {
                 Ok(Fondement::Texte(sources))
             }
             (None, None) => match (l.fichier, l.emetteur, l.citation) {
-                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source { fichier, emetteur, article: l.article, citation, annexe: l.annexe }])),
+                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source { fichier, emetteur, article: l.article, citation, annexe: l.annexe, legifrance: l.legifrance }])),
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),

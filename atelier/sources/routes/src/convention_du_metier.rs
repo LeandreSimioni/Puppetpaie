@@ -7,7 +7,7 @@
 //! correspond ; « voir plus » deplie ce que l'annexe fixe au metier (`detail`), puis ce qu'elle fixe a chaque personnel
 //! dont il est (`personnel`, chacun sous son libelle), chaque ligne avec chaque passage que sa source cite : un passage de
 //! la convention, l'adresse de la convention ouverte a son article, le passage surligne (`convention::adresse`) ; un
-//! passage d'un autre texte, son article et ce qu'il recopie (`passages`). L'annexe de la compagnie vient seule, les autres se deplient. Une lecture : elle repond
+//! passage d'un autre texte, recopie avec son nom, et l'article ouvert sur Legifrance quand sa source le situe (`passages`). L'annexe de la compagnie vient seule, les autres se deplient. Une lecture : elle repond
 //! toujours, et un metier dont rien n'est releve, ou un code qu'aucune liste n'a (une frappe en cours), ne rend aucune
 //! rubrique.
 
@@ -37,7 +37,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier, rubrique par rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010"}"#,
-    rend: "phrase : la convention ; manque : ce qui empêche de lire la convention de la carte ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), tete : la convention et les représentations du salarié dans le mois, quand un minimum d'une annexe montrée d'emblée en dépend, et manque : ce qui empêche de les compter (le mois ne se lit pas), l'aide dit alors le plus bas des minimums ; convention : ce que la convention fixe à tout un personnel dont est le métier, une fois, chacun son libellé (à qui) et ses lignes, chaque règle avec lire : un lien par passage que la règle cite, le premier étant la règle elle-même (libelle ; adresse : la convention ouverte au passage, absente pour le passage d'un autre texte, que son libellé recopie avec son article) ; ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : ce que l'annexe fixe au métier, chaque minimum, son montant de même, et chaque règle, avec lire ; personnel : ce qu'elle fixe à tout un personnel dont est le métier, chacun son libellé et ses lignes ; une rubrique que l'annexe règle sans minimum ni tarif n'a ni dit ni voir_plus, detail et personnel se lisent d'emblée), et autres : les autres annexes, à déplier (libelle ; tete et manque, comme pour celles qui viennent d'emblée, quand un minimum de l'une d'elles dépend des représentations du mois ; annexes)",
+    rend: "phrase : la convention ; manque : ce qui empêche de lire la convention de la carte ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), tete : la convention et les représentations du salarié dans le mois, quand un minimum d'une annexe montrée d'emblée en dépend, et manque : ce qui empêche de les compter (le mois ne se lit pas), l'aide dit alors le plus bas des minimums ; convention : ce que la convention fixe à tout un personnel dont est le métier, une fois, chacun son libellé (à qui) et ses lignes, chaque règle avec lire : un lien par passage que la règle cite, le premier étant la règle elle-même (libelle ; adresse : la convention ouverte au passage ; pour le passage d'un autre texte, que son libellé recopie avec son nom, l'article sur Légifrance, ou rien) ; ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : ce que l'annexe fixe au métier, chaque minimum, son montant de même, et chaque règle, avec lire ; personnel : ce qu'elle fixe à tout un personnel dont est le métier, chacun son libellé et ses lignes ; une rubrique que l'annexe règle sans minimum ni tarif n'a ni dit ni voir_plus, detail et personnel se lisent d'emblée), et autres : les autres annexes, à déplier (libelle ; tete et manque, comme pour celles qui viennent d'emblée, quand un minimum de l'une d'elles dépend des représentations du mois ; annexes)",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
@@ -177,8 +177,9 @@ fn sous_le_smic_dit(jour: &Jour) -> String {
 
 /// UN PASSAGE QU'UNE LIGNE CITE, tel que l'aide le montre (`passages`) : un passage de la convention, son libelle et
 /// l'adresse de la page de la convention ouverte a son article, le passage surligne (`convention::adresse`) ; un passage
-/// d'un autre texte (une loi que la regle reprend), que le dossier de la compagnie ne porte pas, son article et le passage
-/// recopie dans son libelle, sans adresse.
+/// d'un autre texte (une loi que la regle reprend), que le dossier de la compagnie ne porte pas, recopie avec son nom dans
+/// son libelle (`droit::source::Source::recopie`), et l'adresse de l'article sur Legifrance quand sa source la dit ; sans
+/// elle, pas d'adresse.
 #[derive(Debug, Serialize)]
 struct LePassage {
     libelle: String,
@@ -219,8 +220,8 @@ fn titre_de(annexe: AnnexeConvention) -> R<String> {
 }
 
 /// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre : un passage de l'entrepot de la convention
-/// `idcc` ouvre la convention a son article, le passage surligne ; un passage d'un autre texte se dit par son article et
-/// ce qu'il recopie (`LePassage`). Plusieurs passages de la convention se distinguent par leur rang.
+/// `idcc` ouvre la convention a son article, le passage surligne ; un passage d'un autre texte se recopie avec son nom, et
+/// ouvre son article sur Legifrance quand sa source le situe (`LePassage`). Plusieurs passages de la convention se distinguent par leur rang.
 fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<LePassage>> {
     let code = idcc.to_string();
     let sources = source.sources();
@@ -236,11 +237,7 @@ fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<LePassage>> {
             let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
             lus.push(LePassage { libelle, adresse: Some(crate::convention::adresse(idcc, article.as_ref(), Some(&passage))) });
         } else {
-            let libelle = match &s.article {
-                Some(a) => format!("{} : « {} »", a, s.citation),
-                None => format!("« {} »", s.citation),
-            };
-            lus.push(LePassage { libelle, adresse: None });
+            lus.push(LePassage { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(droit::dila::ArticleDeLegifrance::adresse) });
         }
     }
     if lus.is_empty() {

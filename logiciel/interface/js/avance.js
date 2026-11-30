@@ -796,11 +796,11 @@ function montantDeLAide(m, gras = false) {
 }
 
 /** UNE LIGNE DE L'AIDE QUI CITE SES TEXTES : ce qu'elle dit (`dit`), son `minimum` quand elle en a un, et chaque passage
- *  qu'elle cite (`lire`) : un lien qui ouvre la convention à côté quand la route en donne l'adresse, son libellé sinon. */
+ *  qu'elle cite (`lire`) : un lien vers l'adresse que la route en donne, son libellé en texte sinon. */
 function ligneDeLAide(d) {
   const passages = d.lire.map((p) => (p.adresse
     ? `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`
-    : `<span class="lien">${echapper(p.libelle)}</span>`)).join(" ");
+    : `<span>${echapper(p.libelle)}</span>`)).join(" ");
   return `${echapper(d.dit)}${montantDeLAide(d.minimum)} ${passages}`;
 }
 
