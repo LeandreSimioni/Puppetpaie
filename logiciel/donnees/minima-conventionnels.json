@@ -2627,7 +2627,7 @@
     "libelle": "Exploitants de lieux, producteurs ou diffuseurs de spectacles de cabarets",
     "a_tout_un_personnel": [
      {
-      "pour": ["artistes", "personnel_technique", "administratifs"],
+      "pour": "tout_le_personnel",
       "rubrique": "heures_nuit",
       "nom": "Heures de nuit",
       "regles": [
@@ -2641,9 +2641,10 @@
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157813", "citation": "Nombre d'heures de travail de nuit De 300 à 360 […] 360 à 460 […] 460 à 560 […] Nombre de jours de repos compensateur 1 jour 1,5 jour 2 jours 3 jours"},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157813", "citation": "Pour le personnel de salle et de restauratio Nombre d'heures de travail de nuit De 280 à 360"}
        ]}},
-       {"dit": "Le repos acquis se compte à la fin de l'année, et un document le dit avec le bulletin de salaire de janvier ; il se prend par journées entières dans les 6 mois ; reporté à la demande de l'employeur, de 2 mois au plus, il est majoré de 50 %.", "source": {"sources": [
+       {"dit": "Le repos acquis se compte à la fin de l'année, et un document le dit avec le bulletin de salaire de janvier ; il se prend par journées entières dans les 6 mois ; une demi-journée acquise peut aller dans un compteur, pour se prendre avec la demi-journée suivante ; le repos que le salarié ne peut pas prendre dans les 6 mois est, à la demande de l'employeur, reporté de 2 mois au plus, et majoré de 50 %.", "source": {"sources": [
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157813", "citation": "A la fin de la période de référence, il sera fait le décompte du repos compensateur acquis par chaque salarié, et un document informatif sera remis avec son bulletin de salaire de janvier. Ces repos devront être pris par journée entière dans un délai maximal de 6 mois."},
-        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157813", "citation": "à la demande de l'employeur, celui-ci serait reporté au maximum de 2 mois, le repos étant alors forfaitairement majoré de 50 %."}
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157813", "citation": "Si le salarié dispose de 1 demi-journée de repos compensateur, la prise de celle-ci pourra être mise dans un compteur, pour être cumulée avec un repos à acquérir de 1 demi-journée."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157813", "citation": "Dans le cas où le salarié ne pourrait pas prendre son repos compensateur dans le délai de 6 mois ci-dessus indiqué, à la demande de l'employeur, celui-ci serait reporté au maximum de 2 mois, le repos étant alors forfaitairement majoré de 50 %."}
        ]}}
       ]
      },
