@@ -3139,9 +3139,10 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
-    let manques = match ctx.bareme_absent(data.mois.annee())? {
-        // Le logiciel n'a pas les taux de l'annee : aucune paie du mois ne se calcule, chaque carte le dit.
-        Some(absent) => vec![Some(Echec::from(absent)); data.engagements.len()],
+    // Le logiciel n'a pas les taux de l'annee : aucune paie du mois ne se calcule ; chaque carte le dit, et le mois aussi.
+    let sans_taux = ctx.bareme_absent(data.mois.annee())?.map(|absent| absent.phrase());
+    let manques = match &sans_taux {
+        Some(phrase) => vec![Some(socle::echec::refus(phrase.clone())); data.engagements.len()],
         None => manques_de_la_saisie(ctx, data),
     };
     if manques.iter().all(Option::is_none) {
@@ -3193,7 +3194,10 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
             }
         }
     }
-    r.phrase_du_mois = phrase_du_mois(&r.paies, r.par_salarie.is_empty());
+    r.phrase_du_mois = match sans_taux {
+        Some(phrase) => Some(phrase),
+        None => phrase_du_mois(&r.paies, r.par_salarie.is_empty()),
+    };
     Ok(r)
 }
 

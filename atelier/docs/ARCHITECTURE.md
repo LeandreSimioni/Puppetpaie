@@ -3534,7 +3534,9 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   spectacles la même semaine ; S21.G00.40.050 et .007 sont des rubriques du contrat), une pièce qui n'en dit pas ne
   contredisant rien ; la même règle (`engagement::importe::deux_contrats`) tient le registre des contrats attestés
   (`import::attestes` : un contrat du même salarié aux dates qui chevauchent celles de la pièce l'atteste déjà, sauf
-  celui d'un autre spectacle ou d'une autre nature) ; un contrat qu'une paie déclarée dit
+  celui d'un autre spectacle ou d'une autre nature, ou celui d'un autre bulletin : deux bulletins qui impriment deux
+  numéros sont deux paies, `Atteste::d_un_autre_bulletin_a_l_import`, sauf au contrat de l'historique aux mêmes dates,
+  dont l'import complète la paie) ; un contrat qu'une paie déclarée dit
   par ses dates ou son numéro ne se prend pas par une ressemblance plus faible ; une paie d'un autre mois ne se
   complète qu'aux mêmes dates (`ecrite::les_plus_proches`). La règle est `importation::ecrite::meme_contrat`, que
   lisent la paie qu'une page de bulletin complète à l'aperçu (`importation::bulletins`, DSN de l'aperçu et de

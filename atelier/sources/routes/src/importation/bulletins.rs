@@ -1172,7 +1172,12 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             Ok((compte, ligne_contrat)) => {
                 // LE BULLETIN EST LA PIECE DE PAIE : un contrat d'AEM aux memes dates qui compte autre chose
                 // s'efface devant le sien (`import::attestes`) ; un autre contrat atteste reste, et l'ecart se dit.
-                let pareils = registre.pareils(&l.nir, &l.b.periode, ligne_contrat.contrat.numero_objet.as_ref(), ligne_contrat.contrat.nature, Source::Bulletin);
+                // Un autre bulletin est une autre paie : il ne l'atteste pas (`Atteste::d_un_autre_bulletin_a_l_import`).
+                let pareils: Vec<_> = registre
+                    .pareils(&l.nir, &l.b.periode, ligne_contrat.contrat.numero_objet.as_ref(), ligne_contrat.contrat.nature, Source::Bulletin)
+                    .into_iter()
+                    .filter(|a| !a.d_un_autre_bulletin_a_l_import(&ligne_contrat.contrat, &l.b.periode))
+                    .collect();
                 // Le brut que le bulletin lu dit (un nombre de sa lecture) : sa porte.
                 let le_sien = (Some(compte.heures), Some(compte.cachets), Some(compte.jours), Some(compte.brut));
                 let en_mots = import::attestes::en_mots(le_sien.0, le_sien.1, le_sien.2, le_sien.3);

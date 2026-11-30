@@ -16,7 +16,8 @@
 //!   contrat remplace celui de l'AEM, et l'ecart se dit avec les deux valeurs.
 //!
 //! Deux bulletins qui impriment deux numeros (de bulletin ou de contrat) sont deux paies, meme aux memes dates
-//! (`Atteste::d_un_autre_bulletin`) : la route `droits-des-pieces` ajoute le second sans le comparer au premier.
+//! (`Atteste::d_un_autre_bulletin`) : le second ne se compare pas au premier, il s'ajoute ; a l'import, sauf au contrat
+//! de l'historique aux memes dates, dont l'import complete la paie (`Atteste::d_un_autre_bulletin_a_l_import`).
 //!
 //! Un compteur qu'une piece ne dit pas reste vide : il n'est pas zero, et deux contrats ne comptent pareil que s'ils
 //! disent la meme chose.
@@ -88,6 +89,13 @@ impl Atteste {
         c.atteste_par == Attestation::Bulletin
             && l.atteste_par == Attestation::Bulletin
             && (deux(c.numero_bulletin.as_deref(), l.numero_bulletin.as_deref()) || deux(c.numero_contrat.as_ref().map(|n| n.as_str()), l.numero_contrat.as_ref().map(|n| n.as_str())))
+    }
+
+    /// `d_un_autre_bulletin`, a l'import d'un bulletin aux dates `periode` : sauf le contrat de l'historique aux memes
+    /// dates, dont l'import complete la paie par ce bulletin (`routes::importation::bulletins`, la paie qu'un bulletin
+    /// seul a deja reprise aux memes dates) : sans une seconde paie, il ne se double pas.
+    pub fn d_un_autre_bulletin_a_l_import(&self, l: &ContratAtteste, periode: &Periode) -> bool {
+        !(self.source == Attestant::Historique && self.periode == *periode) && self.d_un_autre_bulletin(l)
     }
 
     /// Sa ligne, a ses dates, telle qu'elle s'ecrit.
