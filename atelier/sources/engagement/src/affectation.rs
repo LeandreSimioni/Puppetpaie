@@ -22,16 +22,19 @@
 //! sans y etre ; au-dela, le compte repart a zero (`debut_de_l_affectation`). Aucun texte ne fixe ce seuil.
 //!
 //! COMMENT LE MOIS SE COMPTE. L'abattement vaut « à compter du 1er jour du quatrième mois », puis « du 1er jour du 25ème
-//! mois » (l. 1556, 1559). INFERENCE (aucun texte depose ne dit comment mettre bout a bout des jours discontinus) : la
-//! duree d'une affectation est la somme de ses jours, mesuree de date a date comme s'ils se suivaient. Le n-ieme jour
-//! d'une affectation, compte depuis son premier, tombe au k-ieme mois de date a date : le jour qui est n - 1 jours apres
-//! le premier est dans le k-ieme mois revolu (`socle::date::Anciennete::revolue`).
+//! mois » (l. 1556, 1559), et la duree se compte « de date à date » (l. 1549) : un jour d'une affectation est dans le
+//! k-ieme mois revolu depuis son premier jour (`socle::date::Anciennete::revolue`), les absences de moins de trois mois
+//! comprises (une semaine sur deux pendant six mois fait six mois).
+//!
+//! UN DEPLACEMENT, PAS LE LIEU HABITUEL. L'affectation est celle d'un deplacement (art. 5, I : « en déplacement
+//! professionnel ») : seuls comptent les engagements qui portent un frais de deplacement (`crate::a_un_lieu` : repas,
+//! nuitee, double residence) ; le lieu ou un permanent travaille d'habitude n'en est pas un.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::{Anciennete, Duree, Jour};
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::MontantUnitaire;
 use socle::liste::ListeFermee;
 use socle::mois::Mois;
@@ -66,6 +69,9 @@ fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> O
 /// LES JOURS D'UNE CARTE JUSQU'AU `jusqu_au`, et leur lieu ecrit : ceux de la periode de son contrat, suspensions
 /// comprises (BOSS § 1300, l. 1551-1552), et ceux de ses lignes de travail et de frais de deplacement.
 fn jours_de_la_carte(carte: &Carte, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
+    if !carte.lignes().iter().any(|l| l.frais().is_some_and(|f| crate::a_un_lieu(&f.rubrique))) {
+        return Ok(Vec::new());
+    }
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {
@@ -323,9 +329,7 @@ impl Affectations<'_> {
         }
         let premier = debut_de_l_affectation(&jours)?;
         let depuis = jours[premier];
-        let ecart = u32::try_from(jours.len() - premier - 1).map_err(|_| refus("un compte de jours d'affectation trop grand : le signaler au développeur"))?;
-        let comme_suivis = depuis.apres(Duree::jours(ecart))?;
-        let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
+        let mois = Anciennete::revolue(&depuis, jour).fois_entieres(Anciennete::mois_fixes(1))? + 1;
         let palier = match mois {
             0..=3 => PalierDAffectation::TroisPremiersMois,
             4..=24 => PalierDAffectation::JusquAuVingtQuatriemeMois,
