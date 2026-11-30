@@ -1178,6 +1178,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     };
     let nomme = c.changements.nomment_le_salarie();
     let metiers = metiers_de_la_compagnie(ctx)?;
+    let avant = brouillon.en_carte();
     c.changements.appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
     // ne refuse jamais l'ecriture d'une carte : s'il ne se lit pas, la carte s'ecrit sans metier, et sa carte rendue dit
@@ -1188,6 +1189,13 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
                 brouillon.preremplir_le_metier(m);
             }
         }
+    }
+    // Une ligne dont personne n'a choisi la rubrique prend celle que la carte propose maintenant (son metier dit,
+    // `Brouillon::avec_les_lignes_qui_suivent`). Comme le metier, c'est un pre-remplissage, qui ne refuse jamais
+    // l'ecriture : s'il ne se lit pas, les lignes s'ecrivent telles quelles, et l'apercu de la carte, qui lit ce qu'elle
+    // propose (`propose`), dit pourquoi.
+    if let Ok(b) = brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())) {
+        brouillon = b;
     }
     let id = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
     let brouillon = brouillon_ecrit(ctx, mois, &id)?;

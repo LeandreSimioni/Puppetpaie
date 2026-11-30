@@ -2343,7 +2343,13 @@ métiers de la compagnie ; le dernier contrat dont le métier ne se lit pas arr�
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
 montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
-choisit pas. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
+choisit pas. **La rubrique d'une ligne suit ce que la carte propose tant que personne ne l'a choisie** : une carte
+s'ouvre avec la ligne de la rubrique qu'elle propose alors (`propose.par_defaut`, avant que son salarié ou son métier
+soient dits) ; à chaque écriture d'une carte en saisie, une ligne qui porte encore la rubrique proposée avant, et rien
+d'autre que ses jours, prend celle que la carte propose après (`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`,
+appelé par `enregistrer-saisie` après le métier écrit) : un machiniste de la 1285 passe d'« Activités connexes » à
+« Heure de travail ». Une rubrique choisie à la main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge
+plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
 jour veut créer un marionnettiste cadre, il peut toujours le créer dans le métier ») : le cadre se lit du métier
 (`droit::emplois::resoudre`), et un métier cadre se crée dans Configuration › Métiers. La clé `cadre` d'une carte
 écrite avant reste gardée (`#[garde]` de `engagement::saisie::Carte`) : elle se relit telle quelle, chaque mois la porte

@@ -878,6 +878,67 @@ impl Brouillon {
             }
         }
     }
+
+    /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE (`proposees::de_la_carte`,
+    /// `par_defaut`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
+    /// changements, et le brouillon, telle qu'elle est apres. Une carte s'ouvre avec la ligne de la rubrique qu'elle
+    /// propose alors, avant que son salarie ou son metier soient dits (`Changements::d_une_ligne`) ; quand ce qu'elle
+    /// propose change (un metier dit : sa convention prevoit d'autres rubriques en tete, `minima::rubriques_prevues`),
+    /// une ligne qui porte encore la rubrique proposee avant, et rien d'autre que ses jours, prend la rubrique proposee
+    /// apres, avec ses jours. Une ligne dont on a choisi la rubrique (une autre que celle proposee), ou dans laquelle on a
+    /// saisi autre chose que ses jours, ne bouge pas. `qui` : le salarie que le refus nomme.
+    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, qui: &str) -> R<Brouillon> {
+        let jour = mois.premier_jour();
+        let mut carte = self.en_carte();
+        let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
+        let ancienne = crate::proposees::de_la_carte(ctx, avant, &jour)?.par_defaut;
+        let nouvelle = crate::proposees::de_la_carte(ctx, &carte, &jour)?.par_defaut;
+        let (Some(ancienne), Some(nouvelle)) = (ancienne, nouvelle) else { return Ok(self.clone()) };
+        if ancienne == nouvelle {
+            return Ok(self.clone());
+        }
+        let mut suivies = Vec::new();
+        for l in lignes {
+            suivies.push(match ligne_qui_suit(&ctx.racine, mois, &l, &ancienne, &nouvelle, qui)? {
+                Some(suivie) => suivie,
+                None => l,
+            });
+        }
+        carte.lignes = Some(suivies);
+        Brouillon::de_la_carte(&carte, qui)
+    }
+}
+
+/// LA LIGNE `l` D'UNE CARTE DE `mois`, QUAND PERSONNE N'EN A CHOISI LA RUBRIQUE (`Brouillon::avec_les_lignes_qui_suivent`)
+/// : celle de la rubrique `nouvelle`, avec les jours de `l`. Personne ne l'a choisie quand `l` est la ligne neuve de la
+/// rubrique `ancienne` (`LigneDonnee::neuve`) portant ses seuls jours, sans quantite (rangee comme toute ligne,
+/// `ligne::ranger`) ; sinon `None`, et `l` reste telle qu'elle est. Une rubrique `nouvelle` qui ne compte pas de jours ne
+/// prend pas une ligne qui en a : `None`.
+fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePaie, ancienne: &droit::catalogue::CodeDeRubrique, nouvelle: &droit::catalogue::CodeDeRubrique, qui: &str) -> R<Option<LignePaie>> {
+    if l.rubrique() != ancienne {
+        return Ok(None);
+    }
+    let Some(donnee) = l.donnee() else { return Ok(None) };
+    let jour = donnee.jour(mois);
+    let sans_quantite = |x: &Option<Vec<crate::ligne::DateDeLigne>>| x.iter().flatten().map(|d| d.portant(None)).collect::<Vec<_>>();
+    let (dates, planning) = (sans_quantite(&donnee.dates), sans_quantite(&donnee.planning));
+    // La ligne neuve de la rubrique `code`, avec ces jours ; `None` : sa forme ne compte pas de jours, et il y en a.
+    let neuve_avec_les_jours = |code: &droit::catalogue::CodeDeRubrique| -> R<Option<LigneDonnee>> {
+        let mut x = LigneDonnee::neuve(&droit::catalogue::rubrique_a_saisir(racine, code, &jour)?)?;
+        match (x.dates.is_some(), x.planning.is_some()) {
+            (true, true) => (x.dates, x.planning) = (Some(dates.clone()), Some(planning.clone())),
+            (true, false) if planning.is_empty() => x.dates = Some(dates.clone()),
+            _ if dates.is_empty() && planning.is_empty() => {}
+            _ => return Ok(None),
+        }
+        Ok(Some(x))
+    };
+    let Some(telle_qu_elle_s_ouvre) = neuve_avec_les_jours(ancienne)? else { return Ok(None) };
+    if crate::ligne::ranger(racine, mois, vec![telle_qu_elle_s_ouvre], qui)?.first() != Some(l) {
+        return Ok(None);
+    }
+    let Some(suivie) = neuve_avec_les_jours(nouvelle)? else { return Ok(None) };
+    Ok(crate::ligne::ranger(racine, mois, vec![suivie], qui)?.into_iter().next())
 }
 
 /// LE METIER DU DERNIER CONTRAT DU SALARIE `s`, d'ici ou repris d'un ancien logiciel (l'historique du salarie est d'un
