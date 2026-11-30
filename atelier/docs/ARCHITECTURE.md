@@ -2787,15 +2787,28 @@ datée, vérifiable**.
   période) : tous ses paliers peuvent alors valoir, et le plus bas se compare (`MinimumDeLAnnexe::peut_valoir`). Sans
   compte (une carte sans salarié, un mois qui ne se lit pas), l'aide dit le plus bas de tous les paliers. La convention est celle du contrat, la même pour l'aide et
   l'avertissement (`engagement::minima::convention_du_contrat`). **Une règle se range au niveau où le texte la pose,
-  et l'aide la dit une fois, à ce niveau** (Léandre, 29/11/2026) : ce que la convention fixe à tout un personnel (ses
-  clauses générales), ce qu'une annexe fixe à tout un personnel, et ce qu'elle fixe à un métier
-  (`droit::minima::RubriqueDUnPersonnel`, la seule place d'une règle qui vaut au-delà d'un métier). L'aide (route
+  s'écrit une fois, et l'aide la dit une fois, à ce niveau** (Léandre, 29/11/2026). Quatre niveaux, du plus large au
+  plus étroit : **la convention** (ses clauses générales, `a_tout_un_personnel` de la convention) ; **l'annexe et son
+  personnel** (`a_tout_un_personnel` d'une annexe) ; **un genre de spectacle de l'annexe** (`Annexe::genres`,
+  `droit::minima::GenreDeLAnnexe` : les métiers que son texte y range, le théâtre musical de l'annexe 1, et ce qu'elle
+  fixe à leur personnel) ; **le métier** (`metiers`, une ligne de grille). Aux trois premiers, la règle est une
+  `droit::minima::RubriqueDUnPersonnel`, la seule place d'une règle qui vaut au-delà d'un métier, qui dit à qui tel que
+  le texte le dit : l'ensemble du personnel, qui vaut pour tout métier, ou les personnels qu'il nomme, tous s'il les
+  nomme tous (`APersonnel`) ; et qui le texte en écarte (`sauf`, des métiers et le passage qui les écarte, les
+  musiciens du cachet journalier de répétition de l'annexe 4) : le relevé d'un métier écarté ne la porte pas
+  (`RubriqueDUnPersonnel::vise`), et rien ne liste d'exception dans le code. Le relevé d'un métier
+  (`Convention::releve_du_metier`) porte, au-dessus de ses annexes, ce que la convention fixe à son personnel, puis,
+  dans chaque annexe qui le nomme, ce qu'elle lui fixe, ce qu'elle fixe à son personnel, et ce qu'elle fixe au
+  personnel d'un genre dont il est, avec ce genre. L'aide (route
   `convention-du-metier`) dit d'abord, une fois, ce que la convention fixe à tout un personnel dont est le métier,
   sous un libellé qui nomme ce personnel ; puis, par
   annexe, deux lignes : l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce
   à quoi il correspond, puis « voir plus », qui déplie sur place chaque minimum et chaque règle que l'annexe fixe au
-  métier, puis ce qu'elle fixe à tout un personnel, sous un libellé qui le nomme, chacun avec l'adresse de la
-  convention à son passage ; une rubrique que l'annexe règle sans minimum ni tarif (une majoration) n'a que ses règles,
+  métier, puis ce qu'elle fixe à tout un personnel, sous un libellé qui le nomme avec le genre et ceux que le texte
+  écarte (`RubriqueDUnPersonnel::libelle_dans_l_annexe` : « Pour tous ses artistes : », « Pour tous ses artistes, en
+  théâtre musical… : », « Pour tous ses artistes, sauf les musiciens : »), chacun avec l'adresse de la convention à son
+  premier passage ; un article auquel la règle renvoie n'est pas dans ce qu'elle dit, il est un passage de sa source
+  (une règle peut en citer plusieurs) ; une rubrique que l'annexe règle sans minimum ni tarif (une majoration) n'a que ses règles,
   dites d'emblée sous l'annexe, chacune une fois ; les
   représentations du mois ne se disent que dans l'aide d'une rubrique dont un minimum en dépend
   (`RubriqueDeLAnnexe::compte_les_representations`), en tête des annexes qui viennent d'emblée, ou de celles à
