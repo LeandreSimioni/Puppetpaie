@@ -104,6 +104,16 @@ pub enum DeclareeEn {
     Cachets,
 }
 
+/// CE QUE LE TRAVAIL QU'UNE LIGNE PAIE FAIT DU SPECTACLE (`Rubrique::travail_du_spectacle`) : le repeter, ou le jouer.
+/// Le texte qui distingue la periode de repetition et la premiere representation publique est cite par la case qui la
+/// dit (`premiere_representation` de `champs-base.json`) ; une rubrique dit qu'elle paie une repetition par sa place
+/// dans `rubriques-base.json` (`repetitions`, `PaieUneRepetition`, chacune avec son texte).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TravailDuSpectacle {
+    Repetition,
+    Joue,
+}
+
 impl std::fmt::Display for NatureDeRubrique {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str(self.cle())
@@ -353,6 +363,9 @@ pub struct Rubrique {
     /// ELLE EST D'UNE CONVENTION : une rubrique livree rangee dans `d_une_convention` de `rubriques-base.json`
     /// (`DUneConvention`). Elle ne se propose qu'a une compagnie dont la convention la regle (`engagement::proposees`).
     pub d_une_convention: bool,
+    /// ELLE PAIE UNE REPETITION : une rubrique livree rangee dans `repetitions` de `rubriques-base.json`
+    /// (`PaieUneRepetition`). Lu par un seul chemin, `Rubrique::travail_du_spectacle`.
+    pub repetition: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -452,6 +465,14 @@ impl Rubrique {
         }
     }
 
+    /// CE QU'UNE LIGNE DE CETTE RUBRIQUE FAIT DU SPECTACLE, le seul chemin qui lise `repetition` : une repetition (une
+    /// rubrique livree rangee dans `repetitions`), ou le travail du spectacle joue (toute autre qui paie du travail,
+    /// `declaree_en`) ; rien pour ce qui ne paie pas de travail (un frais, une prime, une mention, une majoration).
+    pub fn travail_du_spectacle(&self) -> Option<TravailDuSpectacle> {
+        self.declaree_en()?;
+        Some(if self.repetition { TravailDuSpectacle::Repetition } else { TravailDuSpectacle::Joue })
+    }
+
     /// Une ligne de cette rubrique doit dire ses heures : `heures` est dans
     /// sa `saisie` et aucun forfait n'en tient lieu (le service de repetition,
     /// la journee, la semaine, le mois, l'absence a la journee). Le catalogue
@@ -520,6 +541,18 @@ struct Base {
     /// un seul chemin, `Rubrique::d_une_convention`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     d_une_convention: Vec<(CodeDeRubrique, DUneConvention)>,
+    /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
+    /// dit. Lues par un seul chemin, `Rubrique::travail_du_spectacle`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    repetitions: Vec<(CodeDeRubrique, PaieUneRepetition)>,
+}
+
+/// UNE RUBRIQUE QUI PAIE UNE REPETITION (`repetitions` de `rubriques-base.json`) : le travail de ses lignes repete le
+/// spectacle, il ne le joue pas (`TravailDuSpectacle`). `source` : le texte qui dit que ce qu'elle paie est une repetition.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PaieUneRepetition {
+    pub source: crate::source::Fondement,
 }
 
 /// UNE RUBRIQUE D'UNE CONVENTION (`d_une_convention` de `rubriques-base.json`) : un droit que seule une convention fonde,
@@ -561,7 +594,13 @@ impl Base {
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
         let conventionnelles: Vec<CodeDeRubrique> = self.d_une_convention.into_iter().map(|(c, _)| c).collect();
-        let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place { piece, heures_deja_comptees: comptees.contains(c), d_une_convention: conventionnelles.contains(c) };
+        let repetitions: Vec<CodeDeRubrique> = self.repetitions.into_iter().map(|(c, _)| c).collect();
+        let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place {
+            piece,
+            heures_deja_comptees: comptees.contains(c),
+            d_une_convention: conventionnelles.contains(c),
+            repetition: repetitions.contains(c),
+        };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
             let p = place(&c, None);
             (c, v, p)
@@ -575,13 +614,14 @@ impl Base {
 }
 
 /// CE QUE LA PLACE D'UNE RUBRIQUE LIVREE DIT D'ELLE dans `rubriques-base.json` : sa piece (`au_mois`), et si ses heures
-/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`). Une rubrique de la
-/// compagnie n'a rien de cela.
+/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`), si elle paie une
+/// repetition (`repetitions`). Une rubrique de la compagnie n'a rien de cela.
 #[derive(Debug, Clone, Copy, Default)]
 struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
     d_une_convention: bool,
+    repetition: bool,
 }
 
 /// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
@@ -626,6 +666,7 @@ fn verifiee(b: Base) -> R<Base> {
         ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
         ("d_une_convention", b.d_une_convention.iter().map(|(c, _)| c).collect()),
+        ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
     ] {
         for code in codes {
             if !b.rubriques.iter().any(|(c, _)| c == code) {
@@ -769,6 +810,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
         d_une_convention: place.d_une_convention,
+        repetition: place.repetition,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),
