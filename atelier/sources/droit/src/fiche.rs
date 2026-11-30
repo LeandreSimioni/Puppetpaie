@@ -3760,8 +3760,8 @@ impl ChampsEntreprise {
     }
 
     /// Les feries qu'elle chome, tels que `crate::feries::chomes` les lit ; `None` : la fiche n'en dit rien.
-    pub fn feries_chomes(&self) -> Option<&'static str> {
-        self.jours_feries_chomes.dite().map(Choix::code)
+    pub fn feries_chomes(&self) -> Option<JoursFeriesChomes> {
+        self.jours_feries_chomes.dite().copied()
     }
 
     /// La cle des cases d'une compagnie qui emploie des permanents : sa case « emploie des permanents » cochee.

@@ -6,6 +6,7 @@
 //!
 //! `Jours` : la date et le nom de chaque jour, dans l'ordre du fichier livre.
 
+use crate::fiche::JoursFeriesChomes;
 use serde::Deserialize;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
@@ -141,20 +142,17 @@ pub fn chome_de_droit(jour: &Jour) -> R<Option<JourChomeDeDroit>> {
     Ok(fetes.iter().find(|f| f.nom == nom).and_then(|f| f.chomee.clone()))
 }
 
-/// Ce que la fiche entreprise chome : `tous` les feries, sinon le 1er mai seulement.
-pub const TOUS: &str = "tous";
-
-/// Les feries chomes dans cette entreprise, cette annee. `dits` : ce que sa fiche en dit (`jours_feries_chomes` : `tous`,
-/// `1er mai seulement`) ; rien de dit, le plancher legal.
-pub fn chomes(annee: Annee, dits: Option<&str>) -> R<Jours> {
+/// Les feries chomes dans cette entreprise, cette annee. `dits` : ce que sa fiche en dit (`jours_feries_chomes`) ; rien de
+/// dit, le plancher legal.
+pub fn chomes(annee: Annee, dits: Option<JoursFeriesChomes>) -> R<Jours> {
     match dits {
-        Some(TOUS) => feries(annee),
-        _ => chomes_de_droit(annee),
+        Some(JoursFeriesChomes::Tous) => feries(annee),
+        Some(JoursFeriesChomes::PremierMaiSeulement) | None => chomes_de_droit(annee),
     }
 }
 
 /// Les feries chomes d'une periode, annees a cheval comprises.
-pub fn chomes_entre(periode: &Periode, dits: Option<&str>) -> R<Jours> {
+pub fn chomes_entre(periode: &Periode, dits: Option<JoursFeriesChomes>) -> R<Jours> {
     let mut out = Jours::new();
     for annee in periode.debut().annee().jusqu_a(periode.fin().annee()) {
         for (jour, nom) in chomes(annee, dits)? {

@@ -145,7 +145,7 @@ pub(crate) fn heures_dites(ctx: &Contexte, e: &Carte, x: &Option<Heures>, nom: &
 // -------------------------------------------------- les jours ouvrables
 
 /// Les jours ouvrables d'un conge pris dans une entreprise qui chome `chomes` (`droit::conges::jours_ouvrables`).
-pub(crate) fn jours_ouvrables_de(c: &CongePris, chomes: Option<&str>) -> R<Jours> {
+pub(crate) fn jours_ouvrables_de(c: &CongePris, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Jours> {
     let p = c.jours()?;
     jours_ouvrables(&p, chomes)
 }
@@ -1518,7 +1518,7 @@ fn plafond_du_mois(
 fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>> {
     let dits = ctx.entreprise.feries_chomes();
     let qui = qui(ctx, e);
-    let tous = feries::chomes_entre(presence, Some(feries::TOUS))?;
+    let tous = feries::chomes_entre(presence, Some(droit::fiche::JoursFeriesChomes::Tous))?;
     if tous.is_empty() {
         return Ok(vec![]);
     }

@@ -11,7 +11,7 @@ use socle::grandeurs::{Heures, HeuresParUnite, Jours, Montant};
 
 /// Le nombre de jours ouvrables entre deux dates, bornes incluses : du lundi
 /// au samedi, moins les feries que l'entreprise chome (`chomes` : ce que sa fiche en dit, `ChampsEntreprise::feries_chomes`).
-pub fn jours_ouvrables(periode: &Periode, chomes: Option<&str>) -> R<Jours> {
+pub fn jours_ouvrables(periode: &Periode, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Jours> {
     let chomes = feries::chomes_entre(periode, chomes)?;
     Ok(Jours::de_dates(periode.jours().filter(|jour| Semaine::DuLundiAuSamedi.contient(jour.jour_de_la_semaine()) && !chomes.iter().any(|(j, _)| j == jour)).count()))
 }
@@ -111,7 +111,7 @@ l'horaire programme (Cass. soc., 20/01/1999) : cocher ceux de son contrat.",
 /// cumulent, L3133-3, al. 2), au jour du ferie (`Anciennete::entre`).
 pub fn feries_non_payes(
     periode: &Periode,
-    chomes: Option<&str>,
+    chomes: Option<crate::fiche::JoursFeriesChomes>,
     jours: &JoursTravailles,
     depuis: &Jour,
 ) -> R<Vec<(Jour, String)>> {
