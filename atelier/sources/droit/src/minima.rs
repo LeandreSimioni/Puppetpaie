@@ -237,14 +237,40 @@ pub struct GenreDeLAnnexe {
 }
 
 /// DES METIERS QU'UN TEXTE DESIGNE PAR CE QU'ILS FONT, sans les nommer un par un : ce que l'aide en dit,
-/// apres le personnel (`nom`), les metiers du catalogue que le releve y range (`metiers`), et le passage qui les designe
-/// (`source`).
+/// apres le personnel (`nom`), les metiers du catalogue que le releve y range (`metiers` : un au moins, chacun une fois,
+/// chacun un metier du catalogue, que la lecture de la table verifie, `table`), et le passage qui les designe
+/// (`source`). Il s'ecrit comme il se lit (`MetiersDuTexteEcrit`) ; une liste vide ou un metier nomme deux fois se
+/// refusent en disant quoi ecrire.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "MetiersDuTexteEcrit")]
 pub struct MetiersDuTexte {
     pub nom: String,
     pub metiers: Vec<crate::emplois::CodeEmploi>,
     pub source: crate::source::Fondement,
+}
+
+/// La forme ecrite de `MetiersDuTexte`, avant que sa liste se verifie.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MetiersDuTexteEcrit {
+    nom: String,
+    metiers: Vec<crate::emplois::CodeEmploi>,
+    source: crate::source::Fondement,
+}
+
+impl TryFrom<MetiersDuTexteEcrit> for MetiersDuTexte {
+    type Error = String;
+    fn try_from(e: MetiersDuTexteEcrit) -> Result<Self, String> {
+        if e.metiers.is_empty() {
+            return Err(format!("{:?} : `metiers` nomme un métier au moins ; un texte qui ne désigne aucun métier ne s'écrit pas (un `sauf` sans métier s'omet)", e.nom));
+        }
+        for (i, code) in e.metiers.iter().enumerate() {
+            if e.metiers[..i].contains(code) {
+                return Err(format!("{:?} : `metiers` nomme {} deux fois ; chaque métier s'y écrit une fois", e.nom, code));
+            }
+        }
+        Ok(MetiersDuTexte { nom: e.nom, metiers: e.metiers, source: e.source })
+    }
 }
 
 impl MetiersDuTexte {
@@ -598,6 +624,15 @@ impl Convention {
         listes.any(|l| l.iter().any(|r| r.rubrique == *code))
     }
 
+    /// Les metiers que ses textes designent sans les nommer un par un (`MetiersDuTexte`) : chaque genre d'une annexe, et
+    /// ce que chaque texte fixe a tout un personnel ecarte (`sauf`), a chaque niveau.
+    fn designes(&self) -> impl Iterator<Item = &MetiersDuTexte> {
+        let des_annexes = self.annexes.iter().flat_map(|a| a.values());
+        let genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten());
+        let listes = self.a_tout_un_personnel.iter().chain(des_annexes.filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(genres.clone().map(|g| &g.a_tout_un_personnel));
+        genres.map(|g| &g.genre).chain(listes.flatten().filter_map(|r| r.sauf.as_ref()))
+    }
+
     /// Ce que la convention releve en nommant le metier `code` ou son niveau `niveau` (`releve_du_metier`).
     fn releve_nomme(&self, code: &crate::emplois::CodeEmploi, niveau: Option<&CleDeGrille>) -> Option<MetierDansLaConvention> {
         let releves: Vec<&MetierDansLaConvention> = self.metiers.iter().flatten().filter(|m| m.metiers.contains(code)).collect();
@@ -836,8 +871,18 @@ forme_notee! {
         /// dans cette annexe.
         pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
         /// Les genres de spectacle qu'elle regle a part (`GenreDeLAnnexe`), chacun avec ce qu'elle fixe a tout un
-        /// personnel de ce genre.
+        /// personnel de ce genre. Absente : elle n'en regle aucun ; une liste vide se refuse (`genres_ecrits`).
+        #[serde(default, deserialize_with = "genres_ecrits")]
         pub genres: Option<Vec<GenreDeLAnnexe>>,
+    }
+}
+
+/// La lecture des genres d'une annexe (`Annexe::genres`) : absents ou `null`, aucun ; une liste, un genre au moins (une
+/// annexe qui n'en regle aucun ne les ecrit pas).
+fn genres_ecrits<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Vec<GenreDeLAnnexe>>, D::Error> {
+    match Option::<Vec<GenreDeLAnnexe>>::deserialize(d)? {
+        Some(g) if g.is_empty() => Err(serde::de::Error::custom("`genres` nomme un genre au moins ; une annexe qui n'en règle aucun ne l'écrit pas")),
+        lus => Ok(lus),
     }
 }
 
@@ -1300,6 +1345,14 @@ pub fn table() -> R<Arc<Table>> {
             let niveaux = par_niveau.flat_map(|g| g.niveaux()).flat_map(|n| &n.rubriques);
             for m in c.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques).chain(niveaux).flat_map(|r| &r.minima) {
                 c.montant_du(m)?;
+            }
+            // Les metiers qu'un texte designe (un genre, ce qu'un texte ecarte : `MetiersDuTexte`) sont des metiers du
+            // catalogue : un code qu'il n'a pas ne designerait personne.
+            let catalogue = crate::emplois::base()?;
+            for d in c.designes() {
+                if let Some(code) = d.metiers.iter().find(|code| !catalogue.emplois.iter().any(|(c, _)| c == *code)) {
+                    return Err(socle::echec::livree_dite(&BASE, "metiers", format!("conventions.{}, {:?} : {} n'est pas un métier du catalogue (emplois-base.json) ; `metiers` ne nomme que des codes du catalogue", idcc, d.nom, code)));
+                }
             }
             // Une annexe ne fixe a un metier qu'une seule chose : deux releves qui le nomment dans la meme annexe se
             // contrediraient (`Convention::releve_du_metier`).
