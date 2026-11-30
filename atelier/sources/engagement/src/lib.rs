@@ -1350,15 +1350,16 @@ pub(crate) fn engagements(
 /// Le refus du jour du versement de `eng` que les textes interdisent (`droit::versement::refus`) ; `None` : il passe.
 fn versement_refuse(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<Option<String>> {
     let verse = eng.date_du_versement()?;
-    // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : son metier est
-    // range « cirque » dans la grille de la 1285 (`emplois-base.json`, `minima`), la grille de X.3.5.
+    // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : la 1285 releve son
+    // metier dans la partie des artistes de cirque (X.3.5, `droit::minima::ARTISTES_DE_CIRQUE`).
     let fin_mois = eng.fin_mois();
     let fin_cirque = match eng.contrat().fin().filter(|f| *f <= fin_mois) {
         Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => {
             let ent = ctx.entreprise_au(&fin_mois);
             let fiche = crate::calcul::fiche_de_l_engagement(ctx, eng)?;
             let metier = fiche.metier_de_la_paie()?;
-            let cirque = metier.as_ref().and_then(|m| m.au_catalogue()).and_then(|f| f.minima.ccn_1285.as_ref()) == Some(&droit::minima::CIRQUE);
+            let t = droit::minima::table()?;
+            let cirque = metier.as_ref().is_some_and(|m| t.convention(&droit::clauses::IDCC_CCNEAC).is_some_and(|c| c.nomme_dans(&m.code, &droit::minima::ARTISTES_DE_CIRQUE)));
             (ent.idcc.dite() == Some(&droit::clauses::IDCC_CCNEAC) && cirque).then_some(f)
         }
         _ => None,
@@ -1422,9 +1423,9 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
 
 /// LES RUBRIQUES DONT UNE CONVENTION PEUT FIXER LE TARIF, chacune avec son champ des tarifs du bareme
 /// (`droit::forme_bareme::Tarifs`) : le repas, la nuitee, le petit dejeuner seul, le panier, l'equipement, le feu
-/// habille, la participation au jeu. La seule liste.
+/// habille, la participation au jeu, la prime de feux. La seule liste.
 type ChampDuTarif = fn(&droit::forme_bareme::Tarifs) -> Option<droit::forme_bareme::TarifDate>;
-static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 7] = [
+static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 8] = [
     (REPAS, |t| t.repas),
     (NUITEE, |t| t.nuitee),
     (CodeDeRubrique::du_moteur("petit_dejeuner"), |t| t.petit_dejeuner),
@@ -1432,6 +1433,7 @@ static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 7] = [
     (CodeDeRubrique::du_moteur("indemnite_equipement"), |t| t.indemnite_equipement),
     (CodeDeRubrique::du_moteur("feu_habille"), |t| t.feu_habille),
     (CodeDeRubrique::du_moteur("feu_participation_jeu"), |t| t.feu_participation_jeu),
+    (CodeDeRubrique::du_moteur("prime_feux"), |t| t.prime_feux),
 ];
 
 /// LA RUBRIQUE `code` A-T-ELLE UN TARIF QU'UNE CONVENTION PEUT FIXER (`AU_TARIF`, `tarifs_conventionnels` du bareme) ?

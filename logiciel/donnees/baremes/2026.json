@@ -5559,6 +5559,17 @@
           "indemnite_equipement": 1.59,
           "feu_habille": 13.30,
           "feu_participation_jeu": 17.51,
+          "prime_feux": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 61.14
+            },
+            {
+              "depuis": "2026-09-01",
+              "valeur": 61.75,
+              "accord": "kali-1285-accord-salaires-20260701"
+            }
+          ],
           "source": {
             "sources": [
               {
@@ -5606,12 +5617,30 @@
               {
                 "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
                 "emetteur": "convention",
+                "article": "KALIARTI000049949396",
+                "citation": "Prime de feux visée à l'article XVI-5"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000049949396",
+                "citation": "61,14"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000054981902",
+                "citation": "Prime de feux (art. XVI-5) 61,75 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
                 "article": "KALIARTI000054981906",
                 "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes"
               }
             ]
           },
-          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul : accord du 2 mai 2024, art. 2, jusqu'au jour où l'accord du 1er juillet 2026 lie la compagnie, art. 2 et 5), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4), que l'accord de 2026 garde."
+          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul : accord du 2 mai 2024, art. 2, jusqu'au jour où l'accord du 1er juillet 2026 lie la compagnie, art. 2 et 5), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4), que l'accord de 2026 garde ; la prime de feux du choeur (XVI.5), que l'accord de 2024 fixe dans sa grille des artistes lyriques (art. 1.1.3) et celui de 2026 dans son art. 3, au 1er septembre 2026 (art. 5)."
         },
         "contributions_conventionnelles": [
           {

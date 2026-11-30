@@ -392,16 +392,16 @@ impl FicheDuCatalogue {
     }
 }
 
-/// La ligne de minima de chaque convention qui en donne une au metier (1285, 2642, 3097). La 3090 releve ses metiers
-/// dans sa table (`droit::minima::Convention::metiers`) ; la ligne qu'un metier y avait par annexe se lit encore dans le
+/// La ligne de minima de chaque convention qui en donne une au metier (2642, 3097). La 3090 et la 1285 relevent leurs
+/// metiers dans leur table (`droit::minima::Convention::metiers`) ; la ligne qu'un metier y avait se lit encore dans le
 /// fichier d'une compagnie qui a cree un metier en le copiant (`config/metiers-crees.json`), et ne dit rien.
 #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Minima {
     #[serde(rename = "3090", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
     pub ccn_3090: socle::forme::NonLue,
-    #[serde(rename = "1285", skip_serializing_if = "Option::is_none")]
-    pub ccn_1285: Option<CleDeGrille>,
+    #[serde(rename = "1285", default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+    pub ccn_1285: socle::forme::NonLue,
     #[serde(rename = "2642", skip_serializing_if = "Option::is_none")]
     pub ccn_2642: Option<CleDeGrille>,
     #[serde(rename = "3097", skip_serializing_if = "Option::is_none")]
@@ -409,11 +409,9 @@ pub struct Minima {
 }
 
 impl Minima {
-    /// La ligne de minima d'une convention qui n'en a qu'une (1285, 2642, 3097), ou `None`.
+    /// La ligne de minima d'une convention qui n'en a qu'une (2642, 3097), ou `None`.
     pub fn ligne(&self, idcc: &Idcc) -> Option<&CleDeGrille> {
-        if *idcc == crate::clauses::IDCC_CCNEAC {
-            self.ccn_1285.as_ref()
-        } else if *idcc == crate::fiche::IDCC_2642 {
+        if *idcc == crate::fiche::IDCC_2642 {
             self.ccn_2642.as_ref()
         } else if *idcc == crate::fiche::IDCC_3097 {
             self.ccn_3097.as_ref()

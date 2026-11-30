@@ -19,7 +19,7 @@ use droit::contexte::Contexte;
 use socle::date::{repr_texte, Duree, EnJours, Jour};
 use droit::emplois;
 use crate::{Avis, Engagement};
-use droit::minima::{grille_au, palier, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
+use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
 use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, MontantUnitaire, NonNul, Taux};
 use socle::echec::{refus, Echec, R};
@@ -32,7 +32,7 @@ pub fn idcc_du_contrat(idcc: &droit::fiche::Idcc, sp: Option<&droit::fiche::Spec
 }
 
 /// Les rubriques que les minima savent comparer (`rubriques-base.json`).
-use droit::catalogue::{HEURE, REPETITION};
+use droit::catalogue::HEURE;
 const JOURNEE: CodeDeRubrique = CodeDeRubrique::du_moteur("journee");
 const SEMAINE: CodeDeRubrique = CodeDeRubrique::du_moteur("semaine");
 
@@ -65,9 +65,6 @@ fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -
 pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> R<droit::minima::CompteDuMois> {
     let cartes = vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
     Ok(droit::minima::CompteDuMois { representations: representations(cartes.flat_map(|c| c.lignes()))? })
-}
-fn repetition(c: &CodeDeRubrique) -> bool {
-    *c == REPETITION
 }
 fn horaire(c: &CodeDeRubrique) -> bool {
     [HEURE, JOURNEE, SEMAINE].contains(c)
@@ -190,7 +187,7 @@ impl<'a> Cx<'a> {
         si.remplie(self.fiche.metier.ouvrir(&self.par_la_grille), au.map(|au| self.fiche.permanent.ouvrir(au)))
     }
 
-    /// La ligne de minima du metier dans une convention qui n'en a qu'une (1285, 2642, 3097), ou rien.
+    /// La ligne de minima du metier dans une convention qui n'en a qu'une (2642, 3097), ou rien.
     fn ligne_de_minima(&self, idcc: &Idcc) -> Option<&'a CleDeGrille> {
         self.m.au_catalogue().and_then(|f| f.minima.ligne(idcc))
     }
@@ -293,26 +290,6 @@ impl<'a> Cx<'a> {
             Some(o) => format!("{}, que la compagnie doit depuis le {} comme adhérente de {}", texte, le, o),
             None => format!("{}, dû par toute compagnie depuis le {}", texte, le),
         })
-    }
-
-    fn plancher_cachet_1285(&self) -> R<Option<Plancher>> {
-        let Some(r) = self.ligne_de_minima(&IDCC_CCNEAC) else {
-            return Ok(None);
-        };
-        let grille = self.grille.cachets.as_ref().and_then(|c| c.get(r)).ok_or_else(|| manque(&format!("1285.cachets.{}", r)))?;
-        let Some(montant) = palier(&grille.paliers, self.nb_cachets) else { return Ok(None) };
-        Ok(plancher(montant, format!("CCNEAC (1285), {}", grille.libelle)))
-    }
-
-    /// Le service de repetition que la grille du metier fixe (`RepetitionParService::par_categorie`) ; aucun pour un
-    /// artiste dont la grille n'en fixe pas : celui d'une autre grille ne lui vaut pas.
-    fn plancher_repetition(&self) -> R<Option<Plancher>> {
-        if *self.idcc == IDCC_CCNEAC {
-            let r = self.grille.repetition.as_ref().ok_or_else(|| manque("1285.repetition"))?;
-            let Some(propre) = self.ligne_de_minima(&IDCC_CCNEAC).and_then(|reference| r.par_categorie.get(reference)) else { return Ok(None) };
-            return Ok(plancher(propre.service, format!("CCNEAC (1285), {}", propre.libelle)));
-        }
-        Ok(None)
     }
 
     /// L'echelon de la CCNEAC, celui de la fiche (1 a 12) : « Lors de son embauche (ou lorsqu'il est promu dans un nouvel
@@ -855,23 +832,14 @@ impl<'a> Cx<'a> {
         if self.a_grilles() {
             return self.plancher_grilles(ligne, self.grille.grilles.as_deref());
         }
-        // Un artiste de la 3090 ne se compare qu'a ce qu'elle releve pour son metier (`minimum_releve`).
-        if statut == Statut::Artiste && *self.idcc != IDCC_3090 && cachet(code)? {
-            return self.plancher_cachet_1285();
-        }
-        if repetition(code) && statut == Statut::Artiste {
-            return self.plancher_repetition();
-        }
+        // Un artiste de la 3090 ou de la 1285 ne se compare qu'a ce qu'elle releve pour son metier (`minimum_releve`) ;
+        // ses cachets, sans releve, au plancher des cachets de la convention (`plancher_des_cachets`).
         if horaire(code) && statut == Statut::Technicien {
             return self.plancher_horaire();
         }
         // Le salaire mensuel d'un permanent de la 3090 : sa grille est mensuelle, pour 151,67 h.
         if mensuel(code) && statut == Statut::Technicien && *self.idcc == IDCC_3090 && heures {
             return self.plancher_horaire();
-        }
-        // Les mensuels des artistes de la CCNEAC : par grille, ramenes a l'heure.
-        if mensuel(code) && statut == Statut::Artiste && *self.idcc == IDCC_CCNEAC && heures {
-            return self.plancher_grilles(ligne, self.grille.grilles_complementaires.as_deref());
         }
         // Un salaire mensuel de la CCNEAC : le minimum de l'echelon pour 151 h 40, ramene a l'heure.
         if mensuel(code) && statut == Statut::Technicien && *self.idcc == IDCC_CCNEAC && heures {
@@ -1024,8 +992,7 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
 }
 
 /// LE CACHET DE REPETITION de la 3090 pour ce metier : le « Cachet de répétition » qu'elle prevoit pour lui (`metiers`),
-/// annexe par annexe ; rien quand elle ne le releve pas ou n'en prevoit pas, rien pour une autre convention (la CCNEAC
-/// paie la repetition par service : `kali-1285-x3-remuneration-artistes-20260929.md`). L'annexe de l'entreprise
+/// annexe par annexe ; rien quand elle ne le releve pas ou n'en prevoit pas, rien pour une autre convention. L'annexe de l'entreprise
 /// inconnue : le plus HAUT des cachets possibles, pour qu'un conseil ne propose jamais moins que le minimum de la bonne
 /// annexe.
 #[cfg(feature = "ecran")]
@@ -1051,14 +1018,14 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
 /// cachets qu'elle fixe, toutes ses grilles comprises, au montant de la grille qui lie la compagnie (`Cx::grille`) :
 /// chaque minimum qu'elle fixe a une rubrique declaree en cachets (`droit::catalogue::Rubrique::declaree_en`), pour un
 /// metier qu'elle releve (`metiers` de la table), dans l'annexe de la compagnie, ou dans toutes quand elle ne la dit
-/// pas, et chaque palier de ses grilles de cachets (`Convention::cachets`) ; chacun de leurs paliers peut valoir (le
-/// plus bas). Son montant, et pour qui le texte le fixe, tel que la phrase le dit : le metier (et son annexe, quand la
-/// partie en est une ; une autre partie porte le nom du metier), ou la grille. Rien : la convention ne fixe aucun
-/// cachet, ou l'un de ces minimums n'a pas de montant dans le texte (le plus bas ne se sait pas).
+/// pas ; chacun de leurs minimums peut valoir (le plus bas), ceux d'une representation comme ceux d'une repetition ou
+/// d'un service isole. Son montant, et pour qui le texte le fixe, tel que la phrase le dit : le metier (et son annexe,
+/// quand la partie en est une ; une autre partie porte le nom du metier). Rien : la convention ne fixe aucun cachet, ou
+/// l'un de ces minimums n'a pas de montant dans le texte (le plus bas ne se sait pas).
 fn plancher_des_cachets(cx: &Cx) -> R<Option<(MontantUnitaire, String)>> {
     let Some(c) = cx.t.convention(cx.idcc) else { return Ok(None) };
     let mut en_cachets: std::collections::BTreeMap<CodeDeRubrique, bool> = std::collections::BTreeMap::new();
-    let mut le_plus_bas: Option<(MontantUnitaire, String, Option<&PartieDeLaConvention>)> = None;
+    let mut le_plus_bas: Option<(MontantUnitaire, String, &PartieDeLaConvention)> = None;
     for a in c.metiers.iter().flatten().flat_map(|m| m.annexes_de(cx.annexe.as_ref())) {
         for r in &a.rubriques {
             let declaree = match en_cachets.get(&r.rubrique) {
@@ -1079,15 +1046,7 @@ fn plancher_des_cachets(cx: &Cx) -> R<Option<(MontantUnitaire, String)>> {
             }
             let Some((_, montant, _)) = r.minimum_pour(None, cx.grille, None)? else { continue };
             if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
-                le_plus_bas = Some((montant, format!("le métier {}", a.nom), Some(&a.annexe)));
-            }
-        }
-    }
-    // Les grilles de cachets de la convention que ses releves ne reprennent pas encore metier par metier.
-    for g in cx.grille.cachets.iter().flat_map(|x| x.values()) {
-        for p in &g.paliers {
-            if le_plus_bas.as_ref().is_none_or(|(x, _, _)| p.montant < *x) {
-                le_plus_bas = Some((p.montant, format!("« {} »", g.libelle), None));
+                le_plus_bas = Some((montant, format!("le métier {}", a.nom), &a.annexe));
             }
         }
     }
@@ -1095,9 +1054,9 @@ fn plancher_des_cachets(cx: &Cx) -> R<Option<(MontantUnitaire, String)>> {
         .map(|(montant, pour, partie)| {
             Ok((
                 montant,
-                match partie {
-                    Some(p) if p.annexe().is_some() => format!("{}, {}", pour, c.partie_dite(p)?),
-                    _ => pour,
+                match partie.annexe() {
+                    Some(_) => format!("{}, {}", pour, c.partie_dite(partie)?),
+                    None => pour,
                 },
             ))
         })
@@ -1357,7 +1316,7 @@ pub fn smic_par_dessus(ctx: &Contexte, code: &CodeDeRubrique, montant: MontantUn
 /// les memes chemins que `Cx::plancher_de`, lus sans paie. L'echelon de la CCNEAC d'un emploi non artistique classe
 /// dans un groupe (`plancher_horaire_1285`, art. X.4.1) ; le poste depuis lequel la grille administrative de la 3090
 /// compte ses echelons (`echelon_3090`) ; chaque case qu'une grille ou une majoration qui vise ce metier nomme
-/// (`anciennete`, `si_salarie` : l'anciennete du choeur de la CCNEAC, l'experience de la 3241) ; et chaque case qu'un
+/// (`anciennete`, `si_salarie` : l'experience de la 3241) ; et chaque case qu'un
 /// abattement nomme, sur un minimum releve pour ce metier (`si_salarie` : l'artiste stagiaire de la CCNEAC).
 /// Ce que la paie seule departage (la population, l'unite de la ligne, les conditions sur le spectacle et
 /// l'entreprise) ne retire rien : une case que le calcul peut demander se montre. La fiche du salarie montre ces

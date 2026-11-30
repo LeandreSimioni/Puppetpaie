@@ -5786,6 +5786,7 @@
           "indemnite_equipement": 1.59,
           "feu_habille": 13.30,
           "feu_participation_jeu": 17.51,
+          "prime_feux": 61.14,
           "source": {
             "sources": [
               {
@@ -5835,10 +5836,22 @@
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Prime de participation au jeu (article VII-4) 17,51 €"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000049949396",
+                "citation": "Prime de feux visée à l'article XVI-5"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "emetteur": "convention",
+                "article": "KALIARTI000049949396",
+                "citation": "61,14"
               }
             ]
           },
-          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul), à compter du 1er septembre 2024 (accord du 2 mai 2024, art. 2, étendu), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4)."
+          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul), à compter du 1er septembre 2024 (accord du 2 mai 2024, art. 2, étendu), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4) ; la prime de feux du choeur (XVI.5), que le même accord fixe dans sa grille des artistes lyriques (art. 1.1.3, au 1er juin 2024 ; le texte écrit le montant seul sur sa ligne, après « Prime de feux visée à l'article XVI-5 »)."
         },
         "contributions_conventionnelles": [
           {

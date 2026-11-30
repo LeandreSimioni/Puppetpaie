@@ -34,8 +34,8 @@ forme_notee! {
     /// UNE CONVENTION, OU UN ACCORD DE SALAIRES QUI SUIT SA GRILLE (`accords`, de la meme forme) : le texte qui la donne
     /// (`texte`, sa premiere partie dans la phrase d'un avertissement), le lien vers la convention, et ses grilles. Chaque
     /// convention n'en porte qu'une partie : la 3090 par annexe (`annexes`, `clauses_communes`), la 1285 par partie
-    /// (`annexes`), et ses cachets, son service de repetition, ses emplois non artistiques et ses accords, la 2642 et la
-    /// 3097 leurs tables propres, toutes des grilles (`grilles`, `grilles_complementaires`). Un accord porte les montants
+    /// (`annexes`), et ses emplois non artistiques et ses accords, la 2642 et la 3097 leurs tables propres, toutes des
+    /// grilles (`grilles`, `grilles_complementaires`). Un accord porte les montants
     /// des parties de la convention (`annexes`) qu'il fixe : un minimum releve les reprend, et se lit dans la grille qui
     /// lie la compagnie au jour de la paie (`grille_au`, `Convention::montant_du`).
     pub struct Convention {
@@ -58,8 +58,6 @@ forme_notee! {
         pub signataires: Option<Vec<OrganisationPatronale>>,
         pub annexes: Option<BTreeMap<PartieDeLaConvention, Annexe>>,
         pub clauses_communes: Option<ClausesCommunes>,
-        pub cachets: Option<BTreeMap<CleDeGrille, GrilleDeCachets>>,
-        pub repetition: Option<RepetitionParService>,
         pub emplois_autres_qu_artistiques: Option<EmploisAutres>,
         pub accords: Option<Vec<Convention>>,
         pub grilles: Option<Vec<Grille>>,
@@ -732,6 +730,12 @@ impl Convention {
         listes.any(|l| l.iter().any(|r| r.rubrique == *code)) || des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).any(|r| r.rubrique == *code) || des_releves.any(|r| r.rubrique == *code)
     }
 
+    /// UN DE SES RELEVES (`metiers`) NOMME-T-IL LE METIER `code` DANS LA PARTIE `partie` ? Ce que le texte de cette
+    /// partie dit de ses salaries vaut alors pour lui.
+    pub fn nomme_dans(&self, code: &crate::emplois::CodeEmploi, partie: &PartieDeLaConvention) -> bool {
+        self.metiers.iter().flatten().filter(|m| m.metiers.contains(code)).any(|m| m.annexes.iter().any(|a| a.annexe == *partie))
+    }
+
     /// Les metiers que ses textes designent sans les nommer un par un (`MetiersDuTexte`) : chaque genre d'une annexe, et
     /// ce que chaque texte fixe a tout un personnel ecarte (`sauf`), a chaque niveau.
     fn designes(&self) -> impl Iterator<Item = &MetiersDuTexte> {
@@ -1220,23 +1224,6 @@ forme_notee! {
 }
 
 forme_notee! {
-    /// Le service de repetition de chaque grille d'artiste de la 1285 qui en fixe un, par ligne de minima d'un metier
-    /// (`emplois-base.json`, `minima.1285`) ; un artiste dont la grille n'en fixe pas n'a pas de minimum de repetition
-    /// ici (le service des artistes dramatiques et choregraphiques est dans leur partie, `annexes`, que leur releve lit).
-    pub struct RepetitionParService {
-        pub par_categorie: BTreeMap<CleDeGrille, ServiceDeCategorie>,
-    }
-}
-
-/// Le service de repetition propre a une grille d'artiste.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ServiceDeCategorie {
-    pub service: MontantUnitaire,
-    pub libelle: String,
-}
-
-forme_notee! {
     /// Les emplois autres qu'artistiques de la 1285 : le mensuel de chaque echelon, par groupe, pour `heures_mensuelles`.
     pub struct EmploisAutres {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
@@ -1715,11 +1702,6 @@ pub fn plancher(montant: MontantUnitaire, quoi: String) -> Option<Plancher> {
     Some(Plancher { montant, quoi, unite: false })
 }
 
-/// Le cachet du palier ou tombent `nombre` cachets de representations.
-pub fn palier(paliers: &[Palier], nombre: Cachets) -> Option<MontantUnitaire> {
-    paliers.iter().find(|p| p.jusqu_a.is_none_or(|j| nombre <= j)).map(|p| p.montant)
-}
-
 impl Table {
     /// La convention `idcc`, si la table la connait.
     pub fn convention(&self, idcc: &crate::fiche::Idcc) -> Option<&Convention> {
@@ -1748,8 +1730,6 @@ pub const TECHNIQUE: CleDeGrille = CleDeGrille::du_moteur("technique");
 pub const ADMINISTRATIF: CleDeGrille = CleDeGrille::du_moteur("administratif");
 /// La ligne de minima de l'artiste-interprete de la 3097 (titre III).
 pub const ACTEUR: CleDeGrille = CleDeGrille::du_moteur("acteur");
-/// La ligne de minima d'un artiste de cirque de la 1285.
-pub const CIRQUE: CleDeGrille = CleDeGrille::du_moteur("cirque");
 
 crate::cle_opaque! {
     /// UNE PARTIE D'UNE CONVENTION : ce par quoi un releve range ce qu'elle fixe a un metier (`MetierDansLAnnexe::annexe`),
@@ -1770,6 +1750,10 @@ impl PartieDeLaConvention {
         crate::fiche::AnnexeConvention::du_code(self.as_str())
     }
 }
+
+/// La partie des artistes de cirque de la 1285 (X.3.5, titre XVII), ou leur releve les nomme : la date de paiement de
+/// leurs salaires (X.3.5.4, `droit::versement::au_plus_tard_cirque_1285`) ne vaut que pour eux.
+pub const ARTISTES_DE_CIRQUE: PartieDeLaConvention = PartieDeLaConvention::du_moteur("artistes_de_cirque");
 
 crate::cle_opaque! {
     /// L'IDENTIFIANT D'UN ACCORD DE SALAIRES (`kali-1285-accord-salaires-20260701`) : l'`id` d'un accord de

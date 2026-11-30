@@ -350,9 +350,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "ACROBATE",
    "annexe": 10
   },
@@ -364,9 +362,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "ARTISTE DE CIRQUE",
    "annexe": 10
   },
@@ -405,9 +401,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "CLOWN",
    "annexe": 10
   },
@@ -419,9 +413,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "JONGLEUR",
    "annexe": 10
   },
@@ -1932,7 +1924,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "lyrique_soliste",
     "2642": "lyrique_soliste"
    },
    "emploi": "ARTISTE LYRIQUE",
@@ -1947,7 +1938,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "musicien_autres",
     "2642": "musicien"
    },
    "emploi": "ARTISTE MUSICIEN",
@@ -2099,7 +2089,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "choeur",
     "2642": "lyrique_choeur"
    },
    "emploi": "CHORISTE",
@@ -2114,7 +2103,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "musicien_autres",
     "2642": "musicien"
    },
    "emploi": "MUSICIEN",
@@ -9295,6 +9283,12 @@
   "CAT-COURSIER": {"libelle": "Coursier", "feminin": "Coursière", "pcs_ese": "465b", "statut": "technicien", "famille": "Techniques du spectacle", "cadre_par_defaut": false, "statut_conventionnel": "07", "minima": {}, "classification_3090": {"grille": "technique", "niveau": "employe"}, "emploi": "COURSIER", "annexe": 8, "conventions": ["3090"], "conventions_hors_liste": ["3090"], "note": "Grille de fonctions de la 3090 (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751) : employe, filiere infrastructure du spectacle. La nomenclature de France Travail ne le nomme pas : l'editeur declare CHA140 (Chauffeur), le transport de la meme filiere. La liste 7 de l'annexe 8 ne le nomme pas. PCS-ESE : celle de ce voisin.", "code_declare": {"code": "CHA140", "dit": "L'éditeur a choisi le code CHA140 (Chauffeur) : la nomenclature de France Travail ne nomme pas le coursier."}},
   "CAT-ENTRETIEN-VEHICULES": {"libelle": "Personnel d'entretien de véhicule", "feminin": "Personnel d'entretien de véhicule", "pcs_ese": "465b", "statut": "technicien", "famille": "Techniques du spectacle", "cadre_par_defaut": false, "statut_conventionnel": "07", "minima": {}, "classification_3090": {"grille": "technique", "niveau": "employe"}, "emploi": "PERSONNEL D'ENTRETIEN DE VEHICULE", "annexe": 8, "conventions": ["3090"], "conventions_hors_liste": ["3090"], "note": "Grille de fonctions de la 3090 (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751) : employe, filiere infrastructure du spectacle. La nomenclature de France Travail ne le nomme pas : l'editeur declare CHA140 (Chauffeur), les vehicules de la meme filiere. La liste 7 de l'annexe 8 ne le nomme pas. PCS-ESE : celle de ce voisin.", "code_declare": {"code": "CHA140", "dit": "L'éditeur a choisi le code CHA140 (Chauffeur) : la nomenclature de France Travail ne nomme pas le personnel d'entretien de véhicule."}},
   "CAT-REPETITEUR-CHOREGRAPHIQUE": {"libelle": "Répétiteur chorégraphique", "feminin": "Répétitrice chorégraphique", "pcs_ese": "354e", "statut": "artiste", "famille": "Artistes", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "REPETITEUR CHOREGRAPHIQUE", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C2, interpretation, non cadre : « Répétiteur (trice) chorégraphique : artiste chorégraphique accompagnant les répétitions des danseurs et les auditions du recrutement »). La nomenclature de France Travail ne le nomme pas : l'editeur declare ART040 (Artiste choregraphique), le texte le definissant comme tel ; pas REP020 (Repetiteur, annexe 8, le repetiteur de theatre), ni MAI010 (Maitre de ballet, groupe B, cadre). PCS-ESE 354e : celle de ce voisin (artistes de la danse, fiches Insee). Feminin : repetitrice, comme REP020.", "code_declare": {"code": "ART040", "dit": "L'éditeur a choisi le code ART040 (Artiste chorégraphique) : la nomenclature de France Travail ne nomme pas le répétiteur chorégraphique."}},
+  "CHE790": {"libelle": "Chef de chant", "feminin": "Cheffe de chant", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": true, "statut_conventionnel": "04", "minima": {}, "emploi": "CHEF DE CHANT", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe B, encadrement, cadre : « Chef de chant : sous l'autorité du directeur musical il (elle) est responsable de l'accompagnement des auditions, des répétitions musicales ou scéniques, des concerts et des représentations des artistes interprètes ») ; « Seuls les 2 premiers groupes de la filière artiste relèvent de la catégorie \" cadre ” » (XI.2.1). Code et libelle de la nomenclature de France Travail (annexe 10). PCS-ESE 354b : celle du chef d'orchestre (CHE190), artiste de la musique (fiches Insee). Feminin : cheffe, comme CHE190. La CCNEAC ne lui fixe aucun minimum (X.3 ne regle que les artistes dramatiques, choregraphiques, musiciens, lyriques et de cirque)."},
+  "CAT-DIRECTEUR-MUSICAL": {"libelle": "Directeur musical", "feminin": "Directrice musicale", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": true, "statut_conventionnel": "04", "minima": {}, "emploi": "DIRECTEUR MUSICAL", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe B, encadrement, cadre : « Le (La) directeur (trice) musical (e), ou le (la) premier (ère) chef invité (e) illustre la programmation d'une saison musicale dans le cadre d'un projet défini en amont par la direction ») : le premier chef invite est ce metier. La nomenclature de France Travail ne le nomme pas : l'editeur declare CHE190 (Chef d'orchestre, annexe 10), qui dirige l'ensemble ; pas COL030 (Collaborateur artistique du directeur musical, annexe 8), son collaborateur. PCS-ESE 354b : celle de ce voisin. La CCNEAC ne lui fixe aucun minimum.", "code_declare": {"code": "CHE190", "dit": "L'éditeur a choisi le code CHE190 (Chef d'orchestre) : la nomenclature de France Travail ne nomme pas le directeur musical."}},
+  "CAT-NOTATEUR": {"libelle": "Notateur reconstructeur", "feminin": "Notatrice reconstructrice", "pcs_ese": "354e", "statut": "artiste", "famille": "Mise en scène et création", "cadre_par_defaut": true, "statut_conventionnel": "04", "minima": {}, "emploi": "NOTATEUR RECONSTRUCTEUR", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe B, encadrement, cadre : « Notateur (trice)/ reconstructeur (trice) : à partir de la connaissance d'un système de notation reconnu, il (elle) analyse, transcrit ou/ et permet la reconstruction des œuvres chorégraphiques »). La nomenclature de France Travail ne le nomme pas : l'editeur declare CHO010 (Choregraphe, annexe 10), l'auteur de l'oeuvre qu'il transcrit et reconstruit ; pas COL020 (Collaborateur artistique choregraphe), de l'annexe 8, quand le texte le range parmi les emplois artistiques. PCS-ESE 354e : celle de ce voisin. La CCNEAC ne lui fixe aucun minimum.", "code_declare": {"code": "CHO010", "dit": "L'éditeur a choisi le code CHO010 (Chorégraphe) : la nomenclature de France Travail ne nomme pas le notateur."}},
+  "CAT-CONSEILLER-MUSICAL": {"libelle": "Conseiller musical ou chorégraphique", "feminin": "Conseillère musicale ou chorégraphique", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "CONSEILLER MUSICAL OU CHOREGRAPHIQUE", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C1, assistanat de l'encadrement, non cadre : « Conseiller (ère) musical (e) et/ ou chorégraphique et conseiller (ère) en programmation ; il (elle) est le (la) collaborateur (trice) du (de la) directeur (trice) musical (e) et/ ou chorégraphique ») : le conseiller en programmation est ce metier. La nomenclature de France Travail ne le nomme pas : l'editeur declare ARA020 (Arrangeur musical, annexe 10), que le texte dit aussi « le collaborateur du directeur musical » ; pas CON070 (Conseiller de programme), de l'annexe 8, quand le texte le range parmi les emplois artistiques. PCS-ESE 354b : celle de ce voisin. Non cadre : « Seuls les 2 premiers groupes de la filière artiste relèvent de la catégorie \" cadre ” » (XI.2.1). La CCNEAC ne lui fixe aucun minimum.", "code_declare": {"code": "ARA020", "dit": "L'éditeur a choisi le code ARA020 (Arrangeur musical) : la nomenclature de France Travail ne nomme pas le conseiller musical."}},
+  "DIS020": {"libelle": "DJ (disc-jockey)", "feminin": "DJ (disc-jockey)", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "DISC JOCKEY (ARTISTE DJ)", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C2, interpretation, non cadre : « DJ (disc jockey) : il ou elle utilise les techniques du mixage, scratching, sampling [...] pour interpréter sur scène une œuvre originale »). Code et libelle de la nomenclature de France Travail (annexe 10). PCS-ESE 354b : artiste de la musique (fiches Insee), comme le musicien. La CCNEAC ne lui fixe aucun minimum (X.3 ne nomme pas le DJ)."},
+  "CAT-VJ": {"libelle": "VJ (vidéo-jockey)", "feminin": "VJ (vidéo-jockey)", "pcs_ese": "354b", "statut": "artiste", "famille": "Artistes", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "VJ VIDEO JOCKEY", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C2, interpretation, non cadre : « VJ (vidéo jockey) : le VJ interprète une œuvre dramatique, chorégraphique ou musicale. Il utilise les techniques de captation, de diffusion, de traitement de l'image, et du son lié à l'image, en direct »). La nomenclature de France Travail ne le nomme pas : l'editeur declare DIS020 (Disc jockey, annexe 10), l'artiste qui interprete en direct depuis des enregistrements, comme lui. PCS-ESE 354b : celle de ce voisin. La CCNEAC ne lui fixe aucun minimum.", "code_declare": {"code": "DIS020", "dit": "L'éditeur a choisi le code DIS020 (Disc jockey) : la nomenclature de France Travail ne nomme pas le VJ."}},
   "AID030": {
    "libelle": "Aide de scène",
    "feminin": "Aide de scène",

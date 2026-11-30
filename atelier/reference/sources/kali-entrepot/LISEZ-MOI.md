@@ -60,11 +60,14 @@ passage de chaque accord de salaires qui le date), ce que leurs clauses généra
 (`a_tout_un_personnel`), l'abattement que l'art. 1.1.1 des accords de salaires de la 1285 fixe à l'artiste stagiaire
 (`abattements` de sa partie), et quelques valeurs des grilles ; dans les barèmes (`baremes/<an>.json`), les tarifs de la
 1285 (`tarifs_conventionnels` de sa couche : le repas, la nuitée, le petit déjeuner seul, le panier, l'équipement, le
-feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires), dont l'aide d'une ligne cite le passage ;
+feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires ; la prime de feux, art. 1.1.3 de l'accord de
+2024 et art. 3 de celui de 2026), dont l'aide d'une ligne cite le passage ;
 et, dans `rubriques-base.json`, le passage qui fonde chaque
 rubrique d'une convention (`d_une_convention` : la majoration des heures de nuit de la 3090 ; les activités connexes, la
 représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et
-l'indemnité spéciale CDII de la 1285). Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
+l'indemnité spéciale CDII, la prime de feux, le feu parlé, la partie soliste, le dépassement du temps d'un service,
+l'intéressement à la recette, la majoration de service supplémentaire et l'indemnité de rupture pendant l'essai de la
+1285). Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
 au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent que la 1285 et la 3090 (ticket #437
 du privé).
 
