@@ -1207,7 +1207,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             .iter()
             .filter_map(|a| match a {
                 bulletin_lu::Avertissement::LibelleInconnu(l) => Some(format!("« {} »", l)),
-                bulletin_lu::Avertissement::Incoherence(_) | bulletin_lu::Avertissement::Lecture(_) => None,
+                bulletin_lu::Avertissement::Incoherence(_) | bulletin_lu::Avertissement::Colonne(_) | bulletin_lu::Avertissement::Lecture(_) => None,
             })
             .collect();
         let sort = if etat_paie == EtatPaie::Deja && etat_contrat != EtatContrat::Nouveau {

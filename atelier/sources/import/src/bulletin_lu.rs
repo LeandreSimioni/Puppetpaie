@@ -1171,6 +1171,9 @@ pub enum Avertissement {
     Incoherence(String),
     /// Le libelle absent de la table.
     LibelleInconnu(String),
+    /// Un nombre du tableau qui ne tombe pas dans une seule colonne d'une ligne : deux nombres dans une colonne, un
+    /// nombre hors des colonnes, ou sans libelle a sa hauteur.
+    Colonne(String),
     Lecture(String),
 }
 
@@ -1180,8 +1183,14 @@ impl Avertissement {
         match self {
             Avertissement::Incoherence(d) => Refus::Incoherent(d.clone()).message(),
             Avertissement::LibelleInconnu(l) => Refus::LibelleInconnu(l.clone()).message(),
-            Avertissement::Lecture(t) => t.clone(),
+            Avertissement::Colonne(t) | Avertissement::Lecture(t) => t.clone(),
         }
+    }
+
+    /// Dit-il que les nombres de la page ne s'accordent pas, ou ne tombent pas dans leurs colonnes (une incoherence, un
+    /// nombre mal place) ? Une page lue sur une image qui en a un ne se prend pas (`compteurs_sur_image`).
+    pub fn de_coherence(&self) -> bool {
+        matches!(self, Avertissement::Incoherence(_) | Avertissement::Colonne(_))
     }
 }
 
@@ -2311,15 +2320,15 @@ impl<'a> Lecteur<'a> {
                 .min_by(|&a, &b| (sortie[a].cy - n.boite.cy()).abs().cmp(&(sortie[b].cy - n.boite.cy()).abs()));
             match proche {
                 Some(k) if col.is_some() && places[k].iter().any(|(_, c, _)| *c == col) => {
-                    self.avertissements.push(Avertissement::Lecture(format!("« {} » : deux nombres dans une même colonne", sortie[k].libelle)));
+                    self.avertissements.push(Avertissement::Colonne(format!("« {} » : deux nombres dans une même colonne", sortie[k].libelle)));
                 }
                 Some(k) => {
                     if col.is_none() {
-                        self.avertissements.push(Avertissement::Lecture(format!("« {} » : le nombre {} est hors des colonnes du tableau", sortie[k].libelle, n.valeur)));
+                        self.avertissements.push(Avertissement::Colonne(format!("« {} » : le nombre {} est hors des colonnes du tableau", sortie[k].libelle, n.valeur)));
                     }
                     places[k].push((n.boite.x1, col, n.valeur));
                 }
-                None => self.avertissements.push(Avertissement::Lecture(format!("nombre {} sans libellé à sa hauteur", n.valeur))),
+                None => self.avertissements.push(Avertissement::Colonne(format!("nombre {} sans libellé à sa hauteur", n.valeur))),
             }
         }
         for (r, mut l) in sortie.iter_mut().zip(places) {
@@ -2967,7 +2976,8 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Com
 
 /// `compteurs_sur_image(b, racine)` : CE QU'UNE PAGE LUE SUR UNE IMAGE COMPTE (`lire_sur_image`), seulement quand deux
 /// choses du bulletin, lues separement, disent la meme : une lettre mal reconnue ne doit jamais faire une valeur fausse.
-/// Le bulletin n'a aucun avertissement de lecture ni de coherence (`BulletinLu::avertissements`), et ses compteurs
+/// Le bulletin n'a aucun avertissement de coherence (`Avertissement::de_coherence` : des nombres qui ne s'accordent
+/// pas, ou ne tombent pas dans leurs colonnes), et ses compteurs
 /// (`compteurs`, seul dans son mois : l'image se lit seule) aucun desaccord avec ses cumuls. Les cachets et les heures
 /// viennent des lignes (la quantite d'une ligne, que son taux et son montant controlent) : une colonne du cumul qui les
 /// dit seule ne suffit pas ; et des heures que le libelle dit, ou d'une ligne hors de l'assiette (`Lignes::seules_lues`),
@@ -2976,7 +2986,7 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Com
 /// travaillees couvrent la periode. `Err` : ce qui ne se verifie pas, en mots ; une ligne que les compteurs refusent (une
 /// quantite de cachets non entiere, une ligne en pourcentage) aussi. Une erreur du disque ou du logiciel remonte.
 pub fn compteurs_sur_image(b: &BulletinLu, racine: &Path) -> R<Result<Compteurs, String>> {
-    if let Some(a) = b.avertissements.first() {
+    if let Some(a) = b.avertissements.iter().find(|a| a.de_coherence()) {
         return Ok(Err(a.texte()));
     }
     let lus = lignes_comptees(b, racine).and_then(|l| compteurs(b, &[], racine).map(|c| (l, c)));
