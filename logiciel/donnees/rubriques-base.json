@@ -265,7 +265,7 @@
       "source": "Les activites qu'un artiste accomplit dans son contrat, avec son accord, autour du spectacle : sensibilisation, accompagnement des amateurs, ateliers, interventions en milieu scolaire (CCNEAC, art. XIII.2.6, XIV.3, XVII.6, kali-entrepot, KALIARTI000026922477 : « On entend par activités connexes les activités de sensibilisation, d'accompagnement des amateurs, d'animation d'ateliers, d'interventions en milieu scolaire. », KALIARTI000026922465, KALIARTI000037820725 ; « ce qui exclut une activité d'enseignement », XIV.3). La quantite est le nombre de services, le taux celui du service, les heures celles de chaque service : le texte les paie par services (art. X.3.2 C, KALIARTI000037820751 : « la rémunération des répétitions et des activités connexes est assurée par services »). Un salaire : du travail effectif de l'artiste (art. XIV.2.1, KALIARTI000026922467 : le « Temps d'activité connexe » est du « temps dansé »), soumis et imposable comme toute somme due en contrepartie d'un travail (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), dans l'assiette des Conges Spectacles. Declare en heures, comme le service de repetition : ce sont des heures de travail de l'artiste (reglement d'assurance chomage, annexe X, art. 3, plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 113 : « 507 heures de travail »). Ce n'est pas l'enseignement (`enseignement`), dont les heures ne comptent que pour l'ouverture des droits."
     },
     "enseignement": {
-      "libelle": "Masterclass / action culturelle",
+      "libelle": "Enseignement (cours)",
       "unite": "heure",
       "nature": "salaire", "sens": "+",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,

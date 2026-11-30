@@ -95,7 +95,7 @@ pub type LigneRattachee = LigneBrut<Option<PaiementDeLigne>>;
 /// LE LIBELLE `libelle` D'UNE RUBRIQUE D'UNITE `unite`, ACCORDE A LA QUANTITE `q`, quand son premier mot nomme ce qui
 /// se compte (un cachet, une heure, une journee, un service, une semaine) : le pluriel porte sur ce premier mot
 /// (« Cachets de répétition » ; au singulier jusqu'a deux exclus, « 1,5 journée »). `None` : son premier mot ne nomme
-/// pas l'unite (« Masterclass / action culturelle »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
+/// pas l'unite (« Enseignement (cours) »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
 /// pourcentage) ; la quantite se dit alors dans son unite (`QuantiteDeLigne::unite_dite`).
 pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Option<String> {
     let (tete, reste) = match libelle.split_once(' ') {
@@ -134,8 +134,8 @@ pub fn mot_de_la_quantite(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> St
 }
 
 impl LigneBrut {
-    /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h de
-    /// masterclass / action culturelle », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
+    /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h
+    /// d'enseignement (cours) », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
     /// (4,92 jours) », « Indemnité de fin de contrat (précarité) ». Un nombre se dit au centieme. La quantite se compte
     /// devant le libelle quand son premier mot nomme l'unite (un cachet, une journee, un service, une semaine) ; sinon
     /// elle se dit apres lui, dans son unite. Un forfait et un pourcentage se disent par leur seul libelle : leur

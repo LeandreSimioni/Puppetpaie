@@ -148,9 +148,9 @@ fn bulletin_lu_coolpaie_cachets_et_services_de_repetition_chaque_champ() {
     assert_eq!(attendu.len(), 14);
     assert!(v["cotisations"].as_array().unwrap().iter().all(|c| c["hors_total"] == json!(false)));
 
-    // La masterclass : l'enseignement du catalogue.
+    // La masterclass / action culturelle : des heures de travail (CCN 3090, annexe V, art. 3.3.2 : du travail effectif).
     let m = socle::ecriture::en_valeur(lu(&l[1]));
-    assert_eq!(m["lignes"][1], json!({"quantite": "3", "libelle": "Masterclass / Action Culturelle", "taux": "85.00", "montant": "255.00", "soumis": true, "rubrique": "enseignement", "heures": null}));
+    assert_eq!(m["lignes"][1], json!({"quantite": "3", "libelle": "Masterclass / Action Culturelle", "taux": "85.00", "montant": "255.00", "soumis": true, "rubrique": "heure", "heures": null}));
     assert_eq!(m["brut"], json!("660.00"));
     assert_eq!(m["net_imposable"], json!("560.00"));
     assert_eq!(m["cumuls"]["cout_employeur"], json!({"periode": "915.53", "cumul": "1761.06"}));
