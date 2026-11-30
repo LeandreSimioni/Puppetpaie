@@ -1479,8 +1479,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ligne qui dit un nombre et ne paie rien (les heures de nuit que le bulletin dit) : sa quantité dans l'unité de sa rubrique (nature `mention`) et ses jours du mois, ni taux ni montant ; l'engagement la range à part de ses lignes payées (`Engagement::mentions`), la paie écrite la garde, le bulletin la dit en nombre du mois | `Mention` | `engagement/src/ligne.rs` |
 | ligne d'heures majorées (la majoration des heures de nuit) : ses heures, son pourcentage, ses jours du mois, et le taux horaire qu'elle majore quand les lignes d'heures de la carte en ont plusieurs (`majore`, choisi parmi les leurs, `taux_des_heures` : une ligne se désigne par son taux, jamais par son rang) ; son taux horaire n'est pas une case, il se lit de ces lignes ; l'engagement la compose en ligne payée (`MajorationDHeures::payee`) | `MajorationDHeures` | `engagement/src/ligne.rs` |
 | ligne d'heures d'une carte, qu'une majoration d'heures peut majorer : une ligne de travail payée à l'heure (nature `salaire`, en heures, heures non déjà comptées), son libellé, son taux horaire (`lignes_d_heures`, `ligne_majoree`) | `LigneDHeures` | `engagement/src/ligne.rs` |
-| ce qu'un texte fixe à tout un personnel sans nommer ses métiers (`a_tout_un_personnel` d'une convention, ses clauses générales, et d'une annexe) : les personnels visés, la rubrique, ses règles et le pourcentage qu'il fixe seul ; la seule place d'une règle qui vaut au-delà d'un métier, écrite une fois au niveau où le texte la pose ; le relevé d'un métier de ce personnel porte celle d'une annexe dans cette annexe, à part de ce qu'elle fixe au métier (`RubriqueDeLAnnexe::du_personnel`), et celle de la convention une fois, au-dessus de ses annexes (`MetierDansLaConvention::generales` ; `Convention::releve_du_metier`) ; l'aide d'une ligne dit chacune une fois, à son niveau (route `convention-du-metier`) | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
-| ce qu'une annexe fixe à tout le personnel du métier, dans l'aide d'une ligne (route `convention-du-metier`, sous « voir plus », après ce qu'elle fixe au métier) : à qui (« Pour tous ses artistes : »), et chaque règle avec son lien vers la convention | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
+| ce qu'un texte fixe à tout un personnel sans nommer ses métiers (`a_tout_un_personnel` d'une convention, ses clauses générales, et d'une annexe) : les personnels visés, la rubrique, ses règles et le pourcentage qu'il fixe seul ; la seule place d'une règle qui vaut au-delà d'un métier, écrite une fois au niveau où le texte la pose ; le relevé d'un métier de ce personnel porte celle d'une annexe dans cette annexe, à part de ce qu'elle fixe au métier, avec les personnels qu'elle vise (`RubriqueDeLAnnexe::du_personnel`), et celle de la convention une fois, au-dessus de ses annexes (`MetierDansLaConvention::generales` ; `Convention::releve_du_metier`) ; l'aide d'une ligne dit chacune une fois, à son niveau (route `convention-du-metier`) | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
+| ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne (route `convention-du-metier`), au niveau où le texte le pose : la convention, au-dessus des annexes ; une annexe, après ce qu'elle fixe au métier : à qui, tel que les personnels visés le disent (`RubriqueDUnPersonnel::a_qui_dans_l_annexe`, « Pour tous ses artistes : », « Pour tout son personnel : » ; `a_qui_dans_la_convention`, « Pour tout le personnel de la convention : »), et chaque règle avec son lien vers la convention | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
 | personnel qu'un texte vise en entier : les artistes, le personnel technique, le personnel administratif (`emplois::Metier::personnel`) | `Personnel` | `droit/src/minima.rs` |
 | pourcentage qu'un texte fixe seul à une rubrique (15 % de la majoration de nuit des techniciens, CCN 3090, annexes 2 et 4), avec son passage : une ligne neuve de la rubrique le prend (`routes::mois::LignePreremplie`) | `PourcentageReleve` | `droit/src/minima.rs` |
 | le taux horaire d'une majoration d'heures tel que la route le rend sur sa ligne, sous la colonne qu'elle dit : écrit, et la case qui le choisit quand il se choisit | `MajorationRendue` | `routes/src/mois.rs` |
@@ -2784,13 +2784,17 @@ datée, vérifiable**.
   et l'aide la dit une fois, à ce niveau** (Léandre, 29/11/2026) : ce que la convention fixe à tout un personnel (ses
   clauses générales), ce qu'une annexe fixe à tout un personnel, et ce qu'elle fixe à un métier
   (`droit::minima::RubriqueDUnPersonnel`, la seule place d'une règle qui vaut au-delà d'un métier). L'aide (route
-  `convention-du-metier`) dit d'abord, une fois, ce que la convention fixe à tout le personnel du métier ; puis, par
+  `convention-du-metier`) dit d'abord, une fois, ce que la convention fixe à tout un personnel dont est le métier,
+  sous un libellé qui nomme ce personnel ; puis, par
   annexe, deux lignes : l'annexe et le minimum le plus bas qu'elle fixe pour ces représentations (« à partir de »), ce
   à quoi il correspond, puis « voir plus », qui déplie sur place chaque minimum et chaque règle que l'annexe fixe au
-  métier, puis ce qu'elle fixe à tout son personnel, chacun avec l'adresse de la convention à son passage ; les
-  représentations du mois ne se disent que dans l'aide d'une rubrique dont un minimum en dépend
-  (`RubriqueDeLAnnexe::compte_les_representations`) ; l'annexe de la fiche Entreprise vient seule, les autres se
-  déplient (sans annexe dite, toutes). Le relevé
+  métier, puis ce qu'elle fixe à tout un personnel, sous un libellé qui le nomme, chacun avec l'adresse de la
+  convention à son passage ; une rubrique que l'annexe règle sans minimum ni tarif (une majoration) n'a que ses règles,
+  dites d'emblée sous l'annexe, chacune une fois ; les
+  représentations du mois ne se disent que dans l'aide d'une rubrique dont un minimum en dépend, dans une annexe que
+  l'aide montre d'emblée (`RubriqueDeLAnnexe::compte_les_representations`) ; l'annexe de la fiche Entreprise vient
+  seule, les autres se déplient (sans annexe dite, toutes). Ce que le relevé note d'une règle (une inférence, ce que
+  le texte tait : `RegleDeLAnnexe::note`) ne se dit pas dans l'aide, qui dit le texte. Le relevé
   écrit chaque minimum tel que son texte le dit, même sous le SMIC ; l'aide met par-dessus le SMIC horaire du jour de
   l'aide, celui du calcul (`droit::contexte::Contexte::smic_livre`, lu dans le socle que le barème de l'année reprend,
   sans le taux AT/MP), pour toute convention : un minimum d'une rubrique payée à l'heure qui est plus bas se rend barré,

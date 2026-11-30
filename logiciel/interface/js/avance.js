@@ -801,20 +801,25 @@ function ligneDeLAide(d) {
   return `${echapper(d.dit)}${montantDeLAide(d.minimum)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a>`;
 }
 
+/** CE QU'UN TEXTE FIXE À TOUT UN PERSONNEL, tel que la route le rend : son `libelle` (à qui), puis ses `lignes`. */
+function reglesDuPersonnel(p) {
+  return `<li class="bulle-niveau">${echapper(p.libelle)}</li>${p.lignes.map((d) => `<li>${ligneDeLAide(d)}</li>`).join("")}`;
+}
+
 /** L'AIDE D'UNE ANNEXE, telle que la route la rend : ses deux lignes (`tete` et son `minimum`, `dit`), et, quand elle
  *  en a, « voir plus » (`voir_plus`), qui déplie sur place chaque ligne de `detail` (ce que l'annexe fixe au métier),
- *  puis ce qu'elle fixe à tout son personnel (`personnel` : son `libelle`, ses `lignes`). */
+ *  puis ce qu'elle fixe à tout un personnel (`personnel`) ; sans `voir_plus`, ces lignes se lisent d'emblée. */
 function aideDeLAnnexe(a) {
-  const detail = (a.detail || []).map((d) => `<li>${ligneDeLAide(d)}</li>`).join("");
-  const personnel = a.personnel ? `<li class="bulle-niveau">${echapper(a.personnel.libelle)}</li>${a.personnel.lignes.map((d) => `<li>${ligneDeLAide(d)}</li>`).join("")}` : "";
+  const lignes = (a.detail || []).map((d) => `<li>${ligneDeLAide(d)}</li>`).join("") + (a.personnel || []).map(reglesDuPersonnel).join("");
+  const dit = a.dit ? echapper(a.dit) : "";
   return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}${montantDeLAide(a.minimum, true)}</div>${a.voir_plus
-    ? `<details class="bulle-plus"><summary>${echapper(a.dit)} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${detail}${personnel}</ul></details>`
-    : `<div>${echapper(a.dit)}</div>`}</div>`;
+    ? `<details class="bulle-plus"><summary>${dit} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${lignes}</ul></details>`
+    : `${dit ? `<div>${dit}</div>` : ""}${lignes ? `<ul>${lignes}</ul>` : ""}`}</div>`;
 }
 
 /** LA BULLE D'UNE LIGNE : ce que la ligne dit d'elle-même (`aide`), puis ce que la route dit de sa rubrique
- *  (`convention` : sa `tete` et ce qui `manque`, quand la route les dit ; ce que la convention fixe à tout le personnel,
- *  `convention`, une fois ; ses `annexes`, et les `autres`, à déplier sous leur `libelle`), tels que les routes les
+ *  (`convention` : sa `tete` et ce qui `manque`, quand la route les dit ; ce que la convention fixe à tout un personnel,
+ *  `convention`, une fois, sous son libellé ; ses `annexes`, et les `autres`, à déplier sous leur `libelle`), tels que les routes les
  *  rendent. Elle n'est pas une case : elle n'écrit rien. Fermée, elle est cachée. */
 function bulleDeLaLigne(b, ouverte) {
   const c = b.convention;
@@ -822,7 +827,7 @@ function bulleDeLaLigne(b, ouverte) {
     ${b.aide ? `<div>${echapper(b.aide)}</div>` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
-    ${(c.convention || []).map((d) => `<div>${ligneDeLAide(d)}</div>`).join("")}
+    ${c.convention && c.convention.length ? `<ul>${c.convention.map(reglesDuPersonnel).join("")}</ul>` : ""}
     ${c.annexes.map(aideDeLAnnexe).join("")}
     ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
   </div>`;

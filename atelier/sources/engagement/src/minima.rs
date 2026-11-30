@@ -1220,8 +1220,10 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 let mut dits = Vec::new();
                 // Ce que les clauses generales fixent a tout le personnel du metier, une fois ; puis chaque annexe, ce
                 // qu'elle fixe au metier et a tout son personnel.
-                for g in releve.generale(&l.code).into_iter().flat_map(|r| &r.regles).filter(|g| g.chome_de_droit) {
-                    dits.push(format!("Convention, pour tout le personnel : {} {}", g.dit, passages(g)));
+                for r in releve.generales_de(&l.code) {
+                    for g in r.regles.iter().filter(|g| g.chome_de_droit) {
+                        dits.push(format!("Pour {} : {} {}", r.a_qui_dans_la_convention(), g.dit, passages(g)));
+                    }
                 }
                 for a in releve.annexes_de(cx.annexe) {
                     for r in a.rubriques.iter().filter(|r| r.rubrique == l.code) {
@@ -1382,9 +1384,6 @@ pub struct CeQueFixeAuMetier {
     pub table: std::sync::Arc<Table>,
     pub releve: droit::minima::MetierDansLaConvention,
     pub annexe: Option<AnnexeConvention>,
-    /// Le personnel dont est le metier (`emplois::Metier::personnel`) : celui a qui le texte fixe ce que le releve
-    /// porte au-dela du metier (`droit::minima::RubriqueDUnPersonnel`), que l'aide nomme.
-    pub personnel: Option<droit::minima::Personnel>,
 }
 
 impl CeQueFixeAuMetier {
@@ -1454,9 +1453,8 @@ pub fn ce_que_fixe_la_convention(
     let Some((ent, idcc)) = lue else { return Ok(None) };
     let tab = table()?;
     let niveau = metier.niveau_de_l_aide(niveau);
-    let personnel = metier.personnel();
-    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau, personnel)) else { return Ok(None) };
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied(), personnel }))
+    let Some(releve) = tab.convention(&idcc).and_then(|c| c.releve_du_metier(code, niveau, metier.personnel())) else { return Ok(None) };
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe: ent.annexe_convention.dite().copied() }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `code` (la case `niveau`,

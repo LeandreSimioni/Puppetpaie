@@ -418,8 +418,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle summary { cursor: pointer; }
 .ligne-bulle .bulle-plus summary { list-style: none; }
 .ligne-bulle .bulle-plus summary::-webkit-details-marker { display: none; }
-.ligne-bulle .bulle-plus ul { margin: 4px 0 2px 16px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.ligne-bulle .bulle-plus .bulle-niveau { list-style: none; margin: 4px 0 0 -16px; font-weight: bold; }
+.ligne-bulle ul { margin: 4px 0 2px 16px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ligne-bulle .bulle-niveau { list-style: none; margin: 4px 0 0 -16px; font-weight: bold; }
 .ligne-bulle .bulle-autres { color: var(--discret); }
 .ligne-bulle .bulle-autres[open] { color: var(--texte); }
 /* Le montant d'une ligne, rendu par la route, au bout de sa ligne. */
