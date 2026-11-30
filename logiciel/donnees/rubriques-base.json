@@ -345,7 +345,7 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit ; le feu habille de la CCNEAC, art. VII.4, au tarif du bareme, `tarifs_conventionnels.indemnite_vestimentaire`, que prend une ligne au taux vide). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556."
+      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556."
     },
     "repas": {
       "libelle": "Repas",
@@ -667,6 +667,30 @@
       "imposable": true,
       "conges_spectacles": true,
       "source": "Ce que recoit le salarie a qui l'on demande, sur le plateau a la vue du public, de participer au spectacle au-dela du simple exercice de sa fonction : CCNEAC, art. VII.4 (kali-entrepot, KALIARTI000020810247 : « Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite »), que les accords de salaires nomment « Prime de participation au jeu ». La quantite est le nombre de fois, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), declaree comme la rubrique `prime` (regime commun)."
+    },
+    "feu_habille": {
+      "libelle": "Feu habillé",
+      "unite": "forfait",
+      "nature": "prime",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": "prime",
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Ce que recoit le salarie qui intervient sur le plateau a la vue du public dans une tenue particuliere qu'il fournit lui-meme, ou dont il assure l'entretien quand l'employeur la fournit : CCNEAC, art. VII.4 (kali-entrepot, KALIARTI000020810247 : « Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite »), que les accords de salaires nomment « Prime de feu habillé ». La quantite est le nombre de feux, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun), comme l'indemnite vestimentaire : le BOSS n'exonere l'entretien d'un vetement de travail que pour les couts effectivement exposes (Frais professionnels, § 2060), et ne tient pas pour frais professionnels une prime d'entretien calculee uniformement et versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; la tenue que le salarie fournit est la sienne (§ 2040, 2070). L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556."
     },
     "indemnite_conduite": {
       "libelle": "Indemnité de conduite",
@@ -1261,6 +1285,7 @@
     "indemnite_chausson": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922461", "citation": "soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."}},
     "indemnite_equipement": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000026922487", "citation": "doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."}},
     "feu_participation_jeu": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite"}},
+    "feu_habille": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite"}},
     "indemnite_conduite": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810267", "citation": "L'indemnité kilométrique de conduite est due, dans le cas où un employé est chargé de conduire un véhicule transportant du personnel ou du matériel alors que cette tâche n'est pas expressément prévue à son contrat."}},
     "indemnite_speciale_cdii": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000023306770", "citation": "une indemnité spéciale CDII versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."}}
   },

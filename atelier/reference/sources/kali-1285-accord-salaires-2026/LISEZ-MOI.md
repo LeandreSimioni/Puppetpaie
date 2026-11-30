@@ -28,7 +28,7 @@ de l'arrêté, et ce qu'on en lit). Les grilles des articles 1.x sont transcrite
 - `logiciel/donnees/baremes/2026.json`, `par_convention."1285".bareme.tarifs_conventionnels` : `repas`, `nuitee` et
   `petit_dejeuner`, listes datées dont la valeur de l'accord porte `accord` (elle lie l'adhérente d'une organisation
   signataire au 01/09/2026, toute compagnie au 19/09/2026, date de l'extension : `droit::minima::lie_depuis`), et les
-  primes de l'art. 3 (`restauration`, `indemnite_equipement`, `indemnite_vestimentaire`, `feu_participation_jeu`),
+  primes de l'art. 3 (`restauration`, `indemnite_equipement`, `feu_habille`, `feu_participation_jeu`),
   que l'accord garde ; chacune citée dans l'entrepôt (`../kali-entrepot/`, KALIARTI000054981901 et ...902). Lues par
   `engagement::tarif_conventionnel` (le taux d'une ligne saisie sans taux, `engagement::lignes_au_tarif`), par
   `engagement::frais_au_dela` et par l'aide de la ligne (`engagement::tarif_et_passages`), qui dit d'où vient le montant.

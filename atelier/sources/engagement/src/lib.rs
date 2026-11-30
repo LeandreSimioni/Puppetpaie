@@ -1420,8 +1420,8 @@ pub fn tarif_conventionnel(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -
 }
 
 /// LES RUBRIQUES DONT UNE CONVENTION PEUT FIXER LE TARIF, chacune avec son champ des tarifs du bareme
-/// (`droit::forme_bareme::Tarifs`) : le repas, la nuitee, le petit dejeuner seul, le panier, l'equipement, la tenue, la
-/// participation au jeu. La seule liste.
+/// (`droit::forme_bareme::Tarifs`) : le repas, la nuitee, le petit dejeuner seul, le panier, l'equipement, le feu
+/// habille, la participation au jeu. La seule liste.
 type ChampDuTarif = fn(&droit::forme_bareme::Tarifs) -> Option<droit::forme_bareme::TarifDate>;
 static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 7] = [
     (REPAS, |t| t.repas),
@@ -1429,7 +1429,7 @@ static AU_TARIF: [(CodeDeRubrique, ChampDuTarif); 7] = [
     (CodeDeRubrique::du_moteur("petit_dejeuner"), |t| t.petit_dejeuner),
     (RESTAURATION, |t| t.restauration),
     (CodeDeRubrique::du_moteur("indemnite_equipement"), |t| t.indemnite_equipement),
-    (CodeDeRubrique::du_moteur("indemnite_vestimentaire"), |t| t.indemnite_vestimentaire),
+    (CodeDeRubrique::du_moteur("feu_habille"), |t| t.feu_habille),
     (CodeDeRubrique::du_moteur("feu_participation_jeu"), |t| t.feu_participation_jeu),
 ];
 

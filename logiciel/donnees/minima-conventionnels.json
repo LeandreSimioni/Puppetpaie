@@ -3442,10 +3442,10 @@
    },
    {
     "pour": "tout_le_personnel",
-    "rubrique": "indemnite_vestimentaire",
+    "rubrique": "feu_habille",
     "nom": "Feu habillé",
     "regles": [
-     {"dit": "Le salarié qui intervient sur le plateau à la vue du public dans une tenue particulière, qu'il fournit lui-même ou dont il assure l'entretien, reçoit l'indemnité « feu habillé », au tarif de la convention, que le logiciel prend à la date de la ligne. Fournie et entretenue par l'employeur, la tenue ne donne lieu à aucune indemnité.", "note": "Les accords de salaires la nomment « Prime de feu habillé » ; la rubrique a son sens : la tenue que le salarié fournit ou entretient. Le montant vit au barème (`tarifs_conventionnels.indemnite_vestimentaire` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
+     {"dit": "Le salarié qui intervient sur le plateau à la vue du public dans une tenue particulière, qu'il fournit lui-même ou dont il assure l'entretien, reçoit l'indemnité « feu habillé », au tarif de la convention, que le logiciel prend à la date de la ligne. Fournie et entretenue par l'employeur, la tenue ne donne lieu à aucune indemnité.", "note": "Les accords de salaires la nomment « Prime de feu habillé ». Le montant vit au barème (`tarifs_conventionnels.feu_habille` de la couche de la 1285), daté par l'accord qui le fixe.", "source": {"sources": [
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si cette tenue est une tenue de travail fournie par l'employeur ou par le producteur du spectacle qui a lieu chez l'employeur du salarié, ce dernier ne reçoit aucune indemnité."},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000020810247", "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite"},
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000049949400", "citation": "Prime de feu habillé (article VII-4) 13,30 €"},

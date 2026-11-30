@@ -5547,7 +5547,7 @@
           ],
           "restauration": 10.76,
           "indemnite_equipement": 1.59,
-          "indemnite_vestimentaire": 13.30,
+          "feu_habille": 13.30,
           "feu_participation_jeu": 17.51,
           "source": {
             "sources": [
@@ -5601,7 +5601,7 @@
               }
             ]
           },
-          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul : accord du 2 mai 2024, art. 2, jusqu'au jour où l'accord du 1er juillet 2026 lie la compagnie, art. 2 et 5), et les primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4), que l'accord de 2026 garde."
+          "note": "Les tarifs de la CCNEAC : l'indemnité de déplacement de l'article VIII (chaque repas principal, la chambre et le petit déjeuner, le petit déjeuner seul : accord du 2 mai 2024, art. 2, jusqu'au jour où l'accord du 1er juillet 2026 lie la compagnie, art. 2 et 5), et certaines primes et indemnités de son art. 3 (panier VII.1, équipement VII.3.3, feu habillé et participation au jeu VII.4), que l'accord de 2026 garde."
         },
         "contributions_conventionnelles": [
           {
