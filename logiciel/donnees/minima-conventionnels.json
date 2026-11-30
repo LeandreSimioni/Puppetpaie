@@ -2647,7 +2647,7 @@
       "nom": "Cachet de répétition",
       "regles": [
        {"dit": "Toutes les répétitions se déclarent et se paient.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Toutes les répétitions sont systématiquement déclarées et rémunérées."}},
-       {"dit": "Une journée de répétition : 2 fois 3 h au plus entre artistes, 2 fois 4 h avec les techniciens.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Une journée de répétition artistes et musiciens seuls ne peut dépasser 2 fois 3 heures par jour. Une journée de répétition artistes, musiciens, techniciens ne peut dépasser 2 fois 4 heures par jour"}}
+       {"dit": "Une journée de répétition : 2 fois 3 h au plus entre artistes, 2 fois 4 h avec les techniciens, dans la limite de 7 h par jour pour les artistes musiciens et les artistes chorégraphes.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Une journée de répétition artistes et musiciens seuls ne peut dépasser 2 fois 3 heures par jour. Une journée de répétition artistes, musiciens, techniciens ne peut dépasser 2 fois 4 heures par jour, dans la limite quotidienne de 7 heures pour les artistes musiciens et les artistes chorégraphes."}}
       ]
      },
      {
