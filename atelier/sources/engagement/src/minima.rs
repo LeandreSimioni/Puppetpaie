@@ -82,13 +82,10 @@ fn par_heure(montant: MontantUnitaire, heures: HeuresParUnite, cle: &str) -> R<M
     montant.par_heure_de_l_unite(heures).ok_or_else(|| manque(cle))
 }
 
-/// UN MENSUEL RAMENE A L'HEURE, dans toute convention (le salaire de base d'un mois, la base mensuelle d'un CDDU de la
-/// 2642, la valeur d'une grille au mois) : `mensuel` sur les heures du mois `heures`, au centime le plus proche, au pair
-/// sur le demi, dans sa forme la plus courte. Aucun texte ne fixe cet arrondi. Des heures nulles, lues de la table `cle`,
-/// se refusent.
+/// Un mensuel ramene a l'heure (`droit::minima::horaire_du_mensuel`) ; des heures nulles, lues de la table `cle`, se
+/// refusent.
 fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: Heures, cle: &str) -> R<MontantUnitaire> {
-    let horaire = mensuel.par_heure(heures).ok_or_else(|| manque(cle))?;
-    Ok(socle::grandeurs::courte(socle::grandeurs::au_centieme_au_pair(horaire)))
+    droit::minima::horaire_du_mensuel(mensuel, heures).ok_or_else(|| manque(cle))
 }
 
 /// Ce que la ligne paie a l'heure, au centime, au pair sur le demi ; `None` : elle ne compte aucune heure.
@@ -873,7 +870,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     // Un metier que la convention nomme sans rien lui fixer (`MetierDansLaConvention::ne_fixe_rien`) ne se compare,
     // comme un metier qu'elle ne releve pas, qu'aux planchers : le SMIC, le plancher des cachets et celui d'un jour.
     // Son classement dans la convention (le groupe d'un emploi autre qu'artistique de la CCNEAC), celui du catalogue.
-    let classement = m.classement_dans(&idcc)?;
+    let classement = m.cle_par_classement(&idcc)?;
     let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), classement.as_ref(), m.personnel())).filter(|r| !r.ne_fixe_rien());
     // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
     // une fois son mois lu (`charger_donnees`).
@@ -1595,7 +1592,7 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
     // Ce que dit la fiche d'un salarie d'une categorie qu'un abattement vise (`droit::minima::AbattementDUneCategorie`),
     // sur un minimum que la convention releve pour ce metier (ses releves, sa grille par classement), et ce qu'un tel
     // minimum attend d'elle (`droit::minima::MinimumDeLAnnexe::si_salarie` : l'echelon de la CCNEAC, art. X.4.1).
-    let classement = m.classement_dans(idcc)?;
+    let classement = m.cle_par_classement(idcc)?;
     let releve = t.convention(idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_technique(), classement.as_ref(), m.personnel()));
     for minimum in releve.iter().flat_map(|r| &r.annexes).flat_map(|a| &a.rubriques).flat_map(|r| &r.minima) {
         lues.extend(grille.abattements_du(minimum).flat_map(|a| a.si_salarie.cases()));
@@ -1718,7 +1715,7 @@ pub fn convention_du_contrat(ctx: &Contexte, mois: socle::mois::Mois, spectacle:
 /// `convention_du_contrat`), comme l'avertissement la lit (`avec_cx`) ; une carte sans salarie, la convention de la
 /// compagnie. Le niveau du metier est celui que la carte dit (`niveau`) quand il est a dire, sinon celui du catalogue
 /// (`emplois::Metier::niveau_de_l_aide`) ; son classement dans la convention, celui du catalogue
-/// (`emplois::Metier::classement_dans`). Une lecture : un metier que rien ne releve, ou une compagnie sans convention,
+/// (`emplois::Metier::cle_par_classement`). Une lecture : un metier que rien ne releve, ou une compagnie sans convention,
 /// rien.
 pub fn ce_que_fixe_la_convention(
     ctx: &Contexte,
@@ -1743,7 +1740,7 @@ pub fn ce_que_fixe_la_convention(
     let Some((ent, idcc)) = lue else { return Ok(None) };
     let tab = table()?;
     let niveau = metier.niveau_de_l_aide(niveau);
-    let classement = metier.classement_dans(&idcc)?;
+    let classement = metier.cle_par_classement(&idcc)?;
     let Some(c) = tab.convention(&idcc) else { return Ok(None) };
     let Some(releve) = c.releve_du_metier(code, niveau, classement.as_ref(), metier.personnel()) else { return Ok(None) };
     let annexe = c.partie_de_l_entreprise(ent.annexe_convention.dite().copied());

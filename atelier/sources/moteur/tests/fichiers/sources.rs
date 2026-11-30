@@ -286,9 +286,23 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                 relevees.extend(a["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.metiers {:?}, annexe {}", idcc, m["metiers"], a["annexe"]), r)));
             }
         }
+        let mut classements: Vec<&String> = Vec::new();
         for (partie, a) in c["annexes"].as_object().into_iter().flatten() {
             for (classement, g) in a["par_classement"].as_object().into_iter().flatten() {
+                classements.push(classement);
                 relevees.extend(g["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.annexes.{}.par_classement.{}", idcc, partie, classement), r)));
+            }
+        }
+        // Le classement d'un metier au catalogue dans une convention dont une partie a une grille par classement
+        // (`droit::emplois::Metier::cle_par_classement`) est une cle de cette grille : une faute de frappe lui
+        // enleverait sa comparaison sans un mot.
+        if !classements.is_empty() {
+            for (code, e) in emplois["emplois"].as_object().unwrap() {
+                if let Some(classement) = e["classement"][idcc.as_str()].as_str() {
+                    if !classements.iter().any(|k| k.as_str() == classement) {
+                        fautes.push(format!("emplois-base.json, {} : le classement {} n'est la cle d'aucune grille par classement de la {}", code, classement, idcc));
+                    }
+                }
             }
         }
         for (lieu, r) in relevees {

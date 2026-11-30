@@ -667,7 +667,8 @@ impl JourneeEnCachets {
 /// partie). Un minimum d'une heure que le texte fixe par un mensuel pour les heures d'un mois a temps plein (« A chaque
 /// échelon correspond un salaire minimum, fixé pour 151, 40 heures de travail mensuel », CCNEAC, X.4.1,
 /// KALIARTI000026922483) le ramene a l'heure (`a_l_heure`), sur les heures du mois de la grille qui le date
-/// (`Convention::heures_mensuelles`), comme tout mensuel ramene a l'heure ; absent : il reprend le montant tel quel.
+/// (`Convention::heures_mensuelles`), comme tout mensuel ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend
+/// le montant tel quel.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MontantRepris {
@@ -675,6 +676,14 @@ pub struct MontantRepris {
     pub montants: CleDeGrille,
     #[serde(default)]
     pub a_l_heure: bool,
+}
+
+/// UN MENSUEL RAMENE A L'HEURE, dans toute convention (le salaire de base d'un mois, la base mensuelle d'un CDDU de la
+/// 2642, la valeur d'une grille au mois, un minimum repris `a_l_heure`) : `mensuel` sur les heures du mois `heures`, au
+/// centime le plus proche, au pair sur le demi, dans sa forme la plus courte. Aucun texte ne fixe cet arrondi. `None` :
+/// des heures nulles, que chaque appelant refuse en nommant d'ou il les a lues.
+pub fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: Heures) -> Option<MontantUnitaire> {
+    mensuel.par_heure(heures).map(|horaire| socle::grandeurs::courte(socle::grandeurs::au_centieme_au_pair(horaire)))
 }
 
 /// LE CACHET D'UNE GRILLE DE L'ANNEXE qu'un minimum reprend : l'annexe et la cle de sa grille (`cachets`) ; le palier
@@ -757,7 +766,7 @@ impl Convention {
     /// minimal prévus au titre V de la présente annexe », CCN 3090, annexe 2, III.4, art. 1er, KALIARTI000028157700),
     /// les clauses communes ailleurs (« pour toute fonction non comprise dans celle-ci, se reporter à la grille de
     /// fonction des clauses générales », annexe 3, KALIARTI000053721754). Et, pour un metier de classement `classement`
-    /// dans la convention (`emplois::Metier::classement_dans`), chaque autre partie qui fixe quelque chose a ce
+    /// dans la convention (`emplois::Metier::cle_par_classement`), chaque autre partie qui fixe quelque chose a ce
     /// classement (`Annexe::par_classement`). Rien : rien n'est releve pour lui.
     ///
     /// Un metier du personnel `personnel` porte en plus ce que la convention fixe a tout ce personnel
@@ -904,11 +913,9 @@ impl Convention {
                 if !r.a_l_heure {
                     return Ok(Some(montant));
                 }
-                // Au centime le plus proche, au pair sur le demi, comme tout mensuel ramene a l'heure (aucun texte ne
-                // dit cet arrondi) ; des heures du mois absentes ou nulles refusent la table a sa lecture (`table`).
+                // Des heures du mois absentes ou nulles dans la table livree : le calcul refuse (`livree`).
                 let heures = self.heures_mensuelles.ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"))?;
-                let horaire = montant.par_heure(heures).ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"))?;
-                return Ok(Some(socle::grandeurs::courte(socle::grandeurs::au_centieme_au_pair(horaire))));
+                return horaire_du_mensuel(montant, heures).map(Some).ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"));
             }
             Some(MontantDuMinimum::DeLaRepetition(r)) => r,
         };
@@ -1235,7 +1242,7 @@ forme_notee! {
         pub abattements: Option<Vec<AbattementDUneCategorie>>,
         pub techniciens: Option<ParNiveau<NiveauDeLaGrille>>,
         /// SA GRILLE PAR CLASSEMENT : ce qu'elle fixe a un metier selon le classement que le catalogue lui donne dans la
-        /// convention (`emplois::Metier::classement_dans`, le groupe d'un emploi autre qu'artistique de la CCNEAC, XI.3,
+        /// convention (`emplois::Metier::cle_par_classement`, le groupe d'un emploi autre qu'artistique de la CCNEAC, XI.3,
         /// KALIARTI000046655294), un classement par cle, dans la forme d'une grille par niveau (`NiveauDeLaGrille`) : ce
         /// que la convention fixe a un metier de ce classement en est fait (`Convention::releve_du_metier`). Absente :
         /// elle ne range pas ses metiers par classement.
@@ -1675,15 +1682,15 @@ pub struct SiSalarie {
 
 impl SiSalarie {
     /// CE QUE LA FICHE DIT DE CE QU'ELLE ATTEND, ses cases du metier `metier` (que la grille trouvee ouvre) et celles
-    /// d'un permanent `permanent` (`None` : le contrat n'est pas paye au mois, elles ne disent rien) : `Some(true)`,
-    /// chaque case qu'elle nomme dit ce qu'elle attend ; `Some(false)`, l'une dit autre chose ; `None`, aucune ne dit
-    /// autre chose et l'une ne dit rien (vide, ou close). Un minimum qu'elle conditionne peut valoir tant que la fiche ne
-    /// dit pas autre chose (`MinimumDeLAnnexe::peut_valoir`) : une case vide tire vers le bas.
+    /// d'un permanent `permanent` (`None` : le contrat n'est pas paye au mois, il n'a pas de case de forfait, et ce qui
+    /// attend un forfait ne vaut pas pour lui) : `Some(true)`, chaque case qu'elle nomme dit ce qu'elle attend ;
+    /// `Some(false)`, l'une dit autre chose ; `None`, aucune ne dit autre chose et l'une est vide. Un minimum qu'elle
+    /// conditionne peut valoir tant que la fiche ne dit pas autre chose (`MinimumDeLAnnexe::peut_valoir`) : une case vide
+    /// tire vers le bas.
     pub fn dite(&self, metier: &crate::fiche::CasesDuMetier, permanent: Option<&crate::fiche::CasesDuPermanent>) -> Option<bool> {
         let forfait = match permanent {
             Some(p) => lue(&self.forfait_jours, &p.forfait_jours),
-            None if self.forfait_jours.is_some() => None,
-            None => Some(true),
+            None => Some(self.forfait_jours.is_none()),
         };
         let lues = [lue(&self.echelon_ccneac, &metier.echelon_ccneac), lue(&self.stagiaire_ccneac, &metier.stagiaire_ccneac), lue(&self.experimente_3241, &metier.experimente_3241), forfait];
         if lues.contains(&Some(false)) {

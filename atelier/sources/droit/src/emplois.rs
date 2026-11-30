@@ -349,7 +349,7 @@ pub struct FicheDuCatalogue {
     pub conventions_hors_liste: Option<Vec<Idcc>>,
     /// IDCC -> le classement conventionnel du metier dans cette convention : la ligne de ses grilles (2121, 2412, 3252),
     /// ou la cle de la grille par classement d'une de ses parties (le groupe d'un emploi autre qu'artistique de la
-    /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::classement_dans`).
+    /// CCNEAC, XI.3 : `minima::Annexe::par_classement`, `Metier::cle_par_classement`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub classement: Option<BTreeMap<Idcc, String>>,
     /// La classification de la CCNEAC qu'un metier portait (son groupe et l'emploi de XI.3), que son classement
@@ -698,11 +698,11 @@ impl Metier {
         self.au_catalogue().and_then(|f| f.classification_3090.as_ref())
     }
 
-    /// SON CLASSEMENT DANS LA CONVENTION `idcc`, celui du catalogue (`FicheDuCatalogue::classement`), que la grille par
-    /// classement d'une partie de la convention lit (`minima::Annexe::par_classement`,
-    /// `minima::Convention::releve_du_metier`) : le groupe d'un emploi autre qu'artistique de la CCNEAC (XI.3). `None` :
-    /// hors catalogue, ou le catalogue ne le classe pas dans cette convention.
-    pub fn classement_dans(&self, idcc: &Idcc) -> R<Option<CleDeGrille>> {
+    /// LA CLE DE SA GRILLE PAR CLASSEMENT DANS LA CONVENTION `idcc` : son classement au catalogue
+    /// (`FicheDuCatalogue::classement`), que la grille par classement d'une partie de la convention lit
+    /// (`minima::Annexe::par_classement`, `minima::Convention::releve_du_metier`) : le groupe d'un emploi autre
+    /// qu'artistique de la CCNEAC (XI.3). `None` : hors catalogue, ou le catalogue ne le classe pas dans cette convention.
+    pub fn cle_par_classement(&self, idcc: &Idcc) -> R<Option<CleDeGrille>> {
         self.au_catalogue().and_then(|f| f.classement.as_ref()).and_then(|c| c.get(idcc)).map(|c| CleDeGrille::lire(c)).transpose()
     }
 
