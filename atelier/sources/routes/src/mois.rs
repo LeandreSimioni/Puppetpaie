@@ -85,7 +85,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, avec les modifications en cours.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, et lignes : ce qu'une ligne neuve prend), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases, chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin, la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : les rubriques que sa carte propose, d'après sa nature et le statut de son métier, et celle d'une ligne neuve ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
+        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, et lignes : ce qu'une ligne neuve prend), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases, chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin, la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : les rubriques que sa carte propose, d'après sa nature et le statut de son métier, et celle d'une ligne neuve ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
         refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -1765,8 +1765,45 @@ pub(crate) struct CarteRendue {
     prerempli: Prerempli,
     /// Ses lignes de paie telles que la route les rend sous leurs cases (`lignes_rendues`), dans l'ordre de la carte.
     lignes: Vec<LigneRendue>,
+    /// Les cases d'une autre fiche qu'elle montre (`cases_des_fiches`) ; aucune ne s'ecrit vide.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    d_une_fiche: Vec<CaseDUneFiche>,
     #[serde(skip_serializing_if = "Option::is_none")]
     faute: Option<String>,
+}
+
+/// UNE CASE D'UNE AUTRE FICHE MONTREE SUR UNE CARTE : une carte n'ecrit que l'engagement de son salarie, et une case
+/// qui appartient a une autre fiche (celle du spectacle) s'y montre et s'y saisit, mais s'enregistre dans sa fiche. La
+/// case, dessinee comme dans sa fiche (`fiches::case_a_remplir`), sa valeur celle de la fiche ; sa place sur la carte ;
+/// ce qui l'enregistre (`redire::EnregistrerLaCase` : `enregistrer-fiche`, la fiche et sa cle ; la case part dans ses
+/// `changements`), au meme geste que les cases de la carte. Deux ecritures, deux fichiers : celle de la fiche ne depend
+/// pas de celle de l'engagement, et un refus de l'une n'ecrit rien d'elle et laisse l'autre telle qu'elle est.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CaseDUneFiche {
+    case: crate::fiches::CaseDeLaFiche,
+    place: engagement::carte::PlaceDeLaCase,
+    enregistrer: crate::redire::EnregistrerLaCase,
+}
+
+/// LES CASES D'UNE AUTRE FICHE QUE MONTRE LA CARTE `e` (`CaseDUneFiche`) : la premiere representation prevue de son
+/// spectacle, sous « Avancé », quand elle se dit pour elle (`engagement::premiere::se_dit_pour` : la carte n'a que des
+/// repetitions, et le spectacle n'a ete joue avant elle dans aucun engagement de la compagnie), remplie de ce que dit la
+/// fiche du spectacle. Aucune pour une carte qui ne nomme pas son spectacle ou n'a encore aucun jour.
+fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
+    use droit::fiche::FicheSaisie;
+    let (Some(s), Some(debut)) = (e.spectacle.as_ref(), e.debut_lu()) else { return Ok(Vec::new()) };
+    let Some(f) = ctx.spectacles.get(s) else { return Ok(Vec::new()) };
+    if !engagement::premiere::se_dit_pour(&ctx.racine, s, e.lignes(), debut)? {
+        return Ok(Vec::new());
+    }
+    let k: droit::fiche::CaseDeFiche = droit::fiche::CaseSpectacle::PremiereRepresentation.into();
+    let listes = std::cell::OnceCell::new();
+    let chemin = declarations::champs::CheminDeFiche::de(k);
+    let case = crate::fiches::case_a_remplir(ctx, &listes, declarations::champs::FicheAJuger::Spectacle(f), &chemin, FicheSaisie::valeur_ecrite(f, k), &|k, ch| {
+        FicheSaisie::ecrite_au_chemin(f, k, ch)
+    })?;
+    let enregistrer = || crate::redire::EnregistrerLaCase::de(&droit::fiche::FicheNommee::Spectacle(s.clone()));
+    Ok(case.into_iter().map(|case| CaseDUneFiche { case, place: engagement::carte::PlaceDeLaCase::Avance, enregistrer: enregistrer() }).collect())
 }
 
 /// UNE LIGNE DE PAIE DE LA CARTE, TELLE QUE LA ROUTE LA REND sous ses cases (`ligne` : sa place sur la carte) : la
@@ -2156,7 +2193,7 @@ fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: 
 /// que les cases de toute carte, et le dit (`faute`), avec ce qui ne se pre-remplit pas. `mois` : celui de la carte.
 fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteurSait) -> CarteRendue {
     let Some(n) = e.nature else {
-        return CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), lignes: Vec::new(), faute: None };
+        return CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None };
     };
     let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
@@ -2164,6 +2201,14 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
         Ok(l) => l,
         Err(m) => {
             ne_se_preremplit.push(m.phrase);
+            Vec::new()
+        }
+    };
+    // De meme, une case d'une autre fiche qui ne se lit pas ne se montre pas, et la carte le dit.
+    let d_une_fiche = match cases_des_fiches(ctx, e) {
+        Ok(c) => c,
+        Err(m) => {
+            ne_se_preremplit.push(format!("La première représentation prévue du spectacle ne se lit pas : {}", m.phrase));
             Vec::new()
         }
     };
@@ -2198,13 +2243,14 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
         choix
     };
     match carte_lue(ctx, e, n, niveaux, contrat, rupture, temps) {
-        Ok((cases, choix)) => CarteRendue { avance: titre(&cases), cases, choix: avec_les_metiers(choix), prerempli, lignes, faute: dite(None) },
+        Ok((cases, choix)) => CarteRendue { avance: titre(&cases), cases, choix: avec_les_metiers(choix), prerempli, lignes, d_une_fiche, faute: dite(None) },
         Err(faute) => CarteRendue {
             avance: titre(&engagement::carte::CarteValide::cases_toujours_ouvertes(n)),
             cases: engagement::carte::CarteValide::cases_toujours_ouvertes(n),
             choix: avec_les_metiers(BTreeMap::new()),
             prerempli,
             lignes,
+            d_une_fiche,
             faute: dite(Some(faute.phrase)),
         },
     }

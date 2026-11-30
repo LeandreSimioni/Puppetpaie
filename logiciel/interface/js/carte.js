@@ -92,7 +92,72 @@ function placesDesCases(div) {
     if (d.forme === "lignes") places.lignes.push(d);
     else places[place].push(d);
   });
+  // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
+  ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
   return places;
+}
+
+/* ------------------------------------------------ une case d'une autre fiche */
+
+/** UNE CASE D'UNE AUTRE FICHE MONTRÉE SUR LA CARTE (`d_une_fiche` de sa carte rendue : la première représentation prévue
+ *  du spectacle) : la route la dessine comme dans sa fiche (`case`) et dit ce qui l'enregistre dans sa fiche
+ *  (`enregistrer` : la route et la part fixe de sa charge, la case dans ses `changements`). La carte n'écrit que son
+ *  engagement : cette case ne part jamais avec ses changements. */
+function caseDUneFiche(div, cle) {
+  const r = rendueDe(div);
+  return ((r && r.d_une_fiche) || []).find((x) => x.case.cle === cle) || null;
+}
+
+/** Ce qu'une case d'une autre fiche porte à l'écran : ce qu'on y a tapé sur un engagement ouvert pour être modifié, pas
+ *  encore écrit (`_modifFiches`), sinon ce que dit sa fiche. */
+function valeurDUneFiche(div, x) {
+  const tapee = (div._modifFiches || []).find((y) => y.x.case.cle === x.case.cle);
+  return tapee ? tapee.valeur : x.case.valeur;
+}
+
+/** La valeur que montre la case `d` de la carte : la sienne, ou celle d'une case d'une autre fiche. */
+function valeurALEcran(div, d) {
+  return d.deFiche ? valeurDUneFiche(div, d.deFiche) : div._carte[d.cle];
+}
+
+/** ÉCRIT DANS SA FICHE la case `x` d'une autre fiche, à la valeur `valeur`, par le geste que la route en dit ; une date
+ *  d'effet que le moteur demande se demande comme dans la fiche. Rend la réponse, ou rien si l'on n'a pas daté. */
+async function ecrireDansLaFiche(x, valeur) {
+  const charge = { ...x.enregistrer.charge, ...casesDeLaCharge({ [x.case.cle]: valeur }) };
+  let r = await api(x.enregistrer.route, charge);
+  if (r.avertissement) {
+    const rendre = mettreDeCote();
+    const reponse = await demanderDateDEffet(r.avertissement);
+    if (rendre) rendre();
+    if (!reponse) return null;
+    r = await api(x.enregistrer.route, { ...charge, ...reponse, confirme: true });
+  }
+  return r;
+}
+
+/** UNE CASE D'UNE AUTRE FICHE A CHANGÉ : sur une carte en saisie, elle s'écrit dans sa fiche tout de suite, comme toute
+ *  case de la carte ; sur un engagement validé ouvert, elle attend « Modifier l'engagement », avec ses autres changements
+ *  (`modifierLaCarte`). L'aperçu se relit : chaque carte du même spectacle montre la valeur écrite. */
+async function changerLaFiche(div, x, valeur) {
+  fermerLaVisee(div);
+  if (div._modif) {
+    div._modifFiches = (div._modifFiches || []).filter((y) => y.x.case.cle !== x.case.cle).concat([{ x, valeur }]);
+    dessinerCarte(div);
+    return;
+  }
+  noteSaisie("Enregistrement…");
+  let r;
+  try {
+    r = await aSonTour(() => ecrireDansLaFiche(x, valeur));
+  } catch (e) {
+    noteSaisie("Non enregistré — " + e.message);
+    dire(e.message, "erreur");
+    dessinerCarte(div);
+    return;
+  }
+  if (!r) { dessinerCarte(div); return; }
+  noteSaisie(r.phrase);
+  await apresUneEcriture(MOIS_AFFICHE);
 }
 
 /** CE QUE « AVANCÉ » CACHE, dit sur son repli tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
@@ -118,6 +183,7 @@ function ligneNeuve(div, code) {
  *  route etat en donne (`aides`, sous la clé de la case), sa valeur, ses choix, ce que le moteur prend pour elle quand
  *  elle est vide (`prerempli`) et ses parties ; ses lignes, en rangées (`lignesDePaie`). */
 function caseDeLaCarte(div, d, choix) {
+  if (d.deFiche) return caseDeRoute({ ...d.deFiche.case, valeur: valeurDUneFiche(div, d.deFiche) });
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
     // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre.
@@ -234,7 +300,7 @@ function dessinerLaCarte(div) {
   // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand une de ses cases
   // est remplie ; « Avancé » s'ouvre de lui-même quand une de ses cases l'est : rien de saisi ne se cache.
   const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || places.imprevu.some((d) => dite(div._carte[d.cle])));
-  const avanceOuvert = div._avance != null ? div._avance : places.avance.some((d) => dite(div._carte[d.cle]));
+  const avanceOuvert = div._avance != null ? div._avance : places.avance.some((d) => dite(valeurALEcran(div, d)));
   div.innerHTML = `
     ${r && r.faute ? `<div class="encart attention">${echapper(r.faute)}</div>` : ""}
     <div class="e-cases">${cases(places.base)}</div>
@@ -323,6 +389,8 @@ function caseChangee(div, x) {
   if (!c) return;
   const v = lireLaCase(c.querySelector("[data-case]"));
   if (v === undefined) return;
+  const deFiche = caseDUneFiche(div, c.dataset.cle);
+  if (deFiche) { changerLaFiche(div, deFiche, v); return; }
   changer(div, [{ case: c.dataset.cle, valeur: v }]);
 }
 
@@ -660,7 +728,7 @@ function peindreLesEtats(div) {
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert (`reduire` rendu) : « Réduire » tant qu'aucune case n'a changé (`_modif` vide), puis « Annuler »
   // et « Modifier l'engagement ».
-  const rien = !!(g && g.reduire) && !(div._modif && div._modif.length);
+  const rien = !!(g && g.reduire) && !(div._modif && div._modif.length) && !(div._modifFiches && div._modifFiches.length);
   const annuler = g ? (rien ? g.reduire : g.annuler) : null;
   const gestes = g
     ? [bouton(g.retirer, "retirer-engagement"), bouton(annuler, "v-annuler"), rien ? "" : bouton(g.modifier, "v-modifier"),
@@ -743,6 +811,7 @@ async function retirerLaCarte(geste) {
 function ouvrirEnModification(div) {
   if (!div._ligne || !div._ligne.valide) return;
   div._modif = [];
+  div._modifFiches = [];
   dessinerCarte(div);
 }
 
@@ -752,10 +821,16 @@ function ouvrirCarte(div) {
 }
 
 /** « MODIFIER L'ENGAGEMENT » : ce qu'on a changé, case par case ; la route dit si rien n'a changé, écrit, ou rend son
- *  avertissement quand ce qui est parti le demande. */
+ *  avertissement quand ce qui est parti le demande. Une case d'une autre fiche tapée sur la carte s'écrit d'abord dans
+ *  sa fiche (`ecrireDansLaFiche`) : une fiche qui refuse arrête tout, rien de l'engagement ne s'écrit ; une fiche écrite
+ *  le reste, même si l'engagement refuse ensuite. */
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
+    for (const { x, valeur } of div._modifFiches || []) {
+      if (!(await ecrireDansLaFiche(x, valeur))) return;
+      div._modifFiches = div._modifFiches.filter((y) => y.x !== x);
+    }
     // Une carte qui n'a pas été ouverte pour être modifiée (`_modif`), ou rien de changé : le mois se relit.
     if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return; }
     const charge = { ...geste.charge, changements: div._modif, jour: null };

@@ -1749,14 +1749,7 @@ struct ManqueVu {
     /// cle) ; la case part dans ses `changements` (`[{case, valeur}]`, la case sous la cle que la case rendue porte), une
     /// ecriture par fiche.
     #[serde(skip_serializing_if = "Option::is_none")]
-    enregistrer: Option<EnregistrerLaCase>,
-}
-
-/// La route qui enregistre une case de « Pour démarrer », et la part fixe de sa charge.
-#[derive(Debug, Serialize)]
-struct EnregistrerLaCase {
-    route: Route,
-    charge: crate::redire::ChargeDUneFiche,
+    enregistrer: Option<crate::redire::EnregistrerLaCase>,
 }
 
 /// L'EFFECTIF D'UNE ANNEE, en geste que « Enregistrer » joue, dans la forme que la page dessine (`js/avance.js`) : la
@@ -1832,7 +1825,7 @@ impl ManqueVu {
             })
             .collect();
         let enregistrer = match (&case_rendue, fiche) {
-            (Some(_), Some(f)) => Some(EnregistrerLaCase { route: Route::EnregistrerFiche, charge: crate::redire::ChargeDUneFiche::de(&f) }),
+            (Some(_), Some(f)) => Some(crate::redire::EnregistrerLaCase::de(&f)),
             _ => None,
         };
         Ok(ManqueVu { manque, a_enregistrer, case_rendue, enregistrer })
