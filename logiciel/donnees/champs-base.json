@@ -1013,7 +1013,7 @@
    "ecran": true
   },
   {
-   "note": "LES AUTRES ETABLISSEMENTS que le siege (celui du `nic` ci-dessus) : chacun son SIRET, son adresse, sa date d'ouverture, son code risque et son taux AT/MP (`taux_atmp`, D. 242-6-1 du code de la securite sociale : le taux est determine par etablissement). Chacun a sa DSN (S21.G00.11) ; un engagement dit le sien (`engagement::Engagement::etablissement`). La liste se date a chaque ouverture, modification et fermeture (`moteur::routes::etablissements`).",
+   "note": "LES AUTRES ETABLISSEMENTS que le siege (celui du `nic` ci-dessus) : chacun son SIRET, son adresse, sa date d'ouverture, son code risque et son taux AT/MP (`taux_atmp`, D. 242-6-1 du code de la securite sociale, en vigueur depuis le 15/10/2026, `atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md` : « Le taux de la cotisation due au titre des accidents du travail et des maladies professionnelles est déterminé par établissement. Toutefois, l'entreprise qui relève d'une tarification individuelle ou mixte en application de l'article D. 242-6-2 bénéficie d'un taux unique pour l'établissement ou l'ensemble de ses établissements appartenant à la même catégorie de risque. » ; le logiciel lit le taux notifie a chaque etablissement). Chacun a sa DSN (S21.G00.11) ; un engagement dit le sien (`engagement::Engagement::etablissement`). La liste se date a chaque ouverture, modification et fermeture (`moteur::routes::etablissements`).",
    "cle": "etablissements", "bloc": "La compagnie", "largeur": "pleine",
    "avance": "cas_particulier",
    "ligne": "établissement",
