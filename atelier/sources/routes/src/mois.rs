@@ -3050,7 +3050,8 @@ struct Apercu {
 /// porte ses conseils de saisie.
 /// L'APERCU D'UNE SAISIE DONT DES ENGAGEMENTS NE SE CALCULENT PAS ENCORE (`manques_de_la_saisie`) : les autres se
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
-/// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse.
+/// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
+/// d'une annee dont le logiciel n'a pas les taux (`droit::contexte::BaremeAbsent`) se montre : chaque carte le dit.
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     let (data, identites) = mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
     let r = apercu_des_paies(ctx, &data)?;
@@ -3138,7 +3139,11 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
-    let manques = manques_de_la_saisie(ctx, data);
+    let manques = match ctx.bareme_absent(data.mois.annee())? {
+        // Le logiciel n'a pas les taux de l'annee : aucune paie du mois ne se calcule, chaque carte le dit.
+        Some(absent) => vec![Some(Echec::from(absent)); data.engagements.len()],
+        None => manques_de_la_saisie(ctx, data),
+    };
     if manques.iter().all(Option::is_none) {
         return Err(refus);
     }
