@@ -2,8 +2,8 @@
 //! texte qui la demande au contrat) : elle se dit pour un engagement qui ne fait que repeter un spectacle que la
 //! compagnie n'a pas encore joue (`se_dit_pour`). La carte de cet engagement la montre (`routes::mois`), son contrat
 //! l'imprime (`documents::avenant`). Ce qu'une ligne fait du spectacle, sa rubrique le dit par sa place dans la
-//! livraison (`droit::catalogue::travail_du_spectacle`) : le repeter, ou le jouer, un cachet de representation (« Les
-//! cachets de représentation partent de la première représentation », KALIARTI000028157832).
+//! livraison (`droit::catalogue::travail_du_spectacle`) : le repeter, ou le jouer, un cachet de representation (le
+//! texte qui le fonde : `representations.cachet.source` de `rubriques-base.json`).
 
 use std::path::Path;
 
