@@ -1024,7 +1024,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
         Datee(socle::date::Periode),
     }
     // Deux pages qui disent la meme paie du meme salarie : la copie et la page de la premiere, ses montants.
-    let mut prises: HashMap<(Nir, PaieDeLaPage), (CheminRelatif, usize, Montant, Montant)> = HashMap::new();
+    let mut prises: HashMap<(Nir, PaieDeLaPage), (CheminRelatif, usize, Montant, Option<Montant>)> = HashMap::new();
     let (mut paies_nouvelles, mut paies_completees) = (0usize, 0usize);
     let mut paies_liste: Vec<PaieLue> = Vec::new();
     let mut contrats_liste: Vec<ContratLu> = Vec::new();
@@ -2129,7 +2129,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     for (champ, place, v) in [
         ("brut", &mut ligne.brut, Some(b.brut)),
         ("net_imposable", &mut ligne.nets.net_imposable, b.net_imposable),
-        ("net_a_payer", &mut ligne.net_a_payer, Some(b.net_a_payer)),
+        ("net_a_payer", &mut ligne.net_a_payer, b.net_a_payer),
         ("pas", &mut ligne.nets.pas, pas),
     ] {
         let Some(v) = v else { continue };
@@ -2253,9 +2253,35 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
     }
     let (cachets, jours) = (socle::grandeurs::sans_zero(cachets), entier(jours, "jours")?);
     let heures = heures.entieres();
-    let enseignement = c.heures_enseignement.map(Heures::entieres);
     let brut = b.brut.au_centime();
     let compte = Compte { heures, cachets, jours, brut };
+    let ligne = contrat_atteste(b, page, (Some(heures), Some(cachets), Some(jours), Some(brut)), c.heures_enseignement, salarie, copie);
+    Ok((compte, ligne))
+}
+
+/// LE CONTRAT D'UNE PAGE LUE SUR UNE IMAGE (`import::bulletin_lu::ce_qu_une_image_dit`), chacune de ses valeurs sure ou a
+/// verifier ; une valeur absente reste vide (elle ne se devine pas : la personne la saisit). Son employeur, sa nature et
+/// ses numeros, comme d'un bulletin a texte (`contrat_atteste`). Un nombre de cachets ou de jours non entier est une
+/// lecture fausse : il reste vide.
+pub(crate) fn contrat_d_une_image(b: &BulletinLu, page: usize, v: &bulletin_lu::ValeursDUneImage, copie: &NomDeFichier) -> ContratLu {
+    let cachets = v.cachets.valeur().and_then(socle::grandeurs::entiere).map(socle::grandeurs::sans_zero);
+    let jours = v.jours.valeur().and_then(socle::grandeurs::entiere);
+    let heures = v.heures.valeur().map(Heures::entieres);
+    let brut = v.brut.valeur().map(Montant::au_centime);
+    contrat_atteste(b, page, (heures, cachets, jours, brut), v.heures_enseignement, &None, copie)
+}
+
+/// LE CONTRAT QU'ATTESTE UN BULLETIN, ses compteurs tels qu'ils se lisent (`compte` : heures, cachets, jours, brut ; un
+/// compteur qui ne se lit pas reste vide), l'enseignement dans les heures : sa nature, son numero d'objet, ses numeros.
+fn contrat_atteste(
+    b: &BulletinLu,
+    page: usize,
+    (heures, cachets, jours, brut): (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Montant>),
+    enseignement: Option<Heures>,
+    salarie: &Option<IdSalarie>,
+    copie: &NomDeFichier,
+) -> ContratLu {
+    let enseignement = enseignement.map(Heures::entieres);
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     // LA NATURE DU CONTRAT : aucun des bulletins lus ne l'imprime en mention (`bulletins-lecture-base.json`), et rien sur la
     // page ne la fixe a coup sur. Deux marques disent un engagement du spectacle : la cotisation Congés Spectacles
@@ -2268,13 +2294,13 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
     let nature = marque_d_intermittent(b).then_some(NatureDeContrat::CdduSpectacle);
     let mut a = ContratAtteste::vide(Attestation::Bulletin, nature);
     a.numero_objet = objet_imprime(b);
-    (a.heures, a.cachets, a.jours, a.brut) = (Some(heures), Some(cachets), Some(jours), Some(brut));
+    (a.heures, a.cachets, a.jours, a.brut) = (heures, cachets, jours, brut);
     a.heures_enseignement = enseignement.filter(|h| *h > Heures::ZERO);
     a.numero_bulletin = plein(&b.numero);
     // Le numero du contrat, quand le bulletin l'imprime : il se lit, il ne se tire pas (regle 4).
     a.numero_contrat = b.contrat.as_deref().and_then(engagement::numeros::NumeroContrat::d_une_piece);
     (a.fichier, a.page) = (Some(copie.clone()), Some(page as u64));
-    Ok((compte, ContratLu { salarie: salarie.clone(), periode: Some(b.periode.into()), numero: None, contrat: a }))
+    ContratLu { salarie: salarie.clone(), periode: Some(b.periode.into()), numero: None, contrat: a }
 }
 
 /// Le bulletin porte-t-il une marque d'engagement du spectacle : un numero d'objet, ou une cotisation Congés

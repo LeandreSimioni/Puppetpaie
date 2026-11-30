@@ -1306,6 +1306,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que le lecteur des AEM déposées dit d'un fichier du dossier lu (son nom, la phrase : un enregistrement illisible, une case laissée vide) | `import::dsn_aem::NoteDUneAem` | `import/src/dsn_aem.rs` |
 | pièce en image de l'écran des droits d'un intermittent, lue hors du moteur (le fichier posé dans `mes-pieces/`, et page par page la taille de l'image en pixels et les mots reconnus, chacun sa boîte : la charge `lu_sur_image` de `droits-des-pieces`) | `PieceLueSurImage`, `PageLueSurImage`, `MotLuSurImage` | `routes/src/accueil/droits_des_pieces.rs` |
 | mot reconnu sur l'image d'une page, que le lecteur des bulletins lit comme un mot d'un PDF (son texte, sa boîte en pixels ; `lire_sur_image`) | `import::bulletin_lu::MotSurImage` | `import/src/bulletin_lu.rs` |
+| ce qu'est la page que lit le lecteur des bulletins : la page d'un PDF, ou une image dont on a reconnu les mots (où la somme versée peut ne pas se reconnaître) | `Support` | `import/src/bulletin_lu.rs` |
+| ce qu'une page lue sur une image apporte aux droits (la période, le brut, les cachets, les heures, les jours), chaque valeur sûre (deux choses du bulletin la disent), à vérifier (elle se lit sans se recouper : pourquoi, et où elle se lit) ou absente (elle ne se lit pas, ou le bulletin se contredit : pourquoi) | `import::bulletin_lu::ValeursDUneImage` ; `import::bulletin_lu::ValeurDUneImage` ; `import::bulletin_lu::OuElleSeLit` | `import/src/bulletin_lu.rs` |
+| paie lue sur une image que la personne vérifie dans le tableau des paies de `droits-des-pieces` (la paie par son nom, sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue : la charge `corrections`) ; la paie lue sur une image telle que le tableau la montre (ce qui s'en lit, le rang de sa correction) ; une valeur à vérifier, avec la boîte de l'image où elle se lit et la question | `CorrectionDUnePaie` ; `PaieDUneImage` ; `BoutAVerifier` | `routes/src/accueil/droits_des_pieces.rs` |
+| rangées déjà lues qui se corrigent dans un tableau rendu (la case où leurs corrections se saisissent, le bouton qui en ouvre une, remplie de ce qui est lu, celui qui la referme) ; une telle rangée (son rang dans la case quand elle y est, la rangée qu'ouvrir y pose) : les paies lues sur une image dans le tableau des paies de `droits-des-pieces` | `socle::ecran::CorrectionDuTableau` ; `socle::ecran::RangeeACorriger` | `socle/src/ecran.rs` |
 | pièce déposée sur l'écran des droits d'un intermittent (le fichier posé dans `mes-pieces/`, sa nature, ses employeurs, ce que la route en lit ; ce que dit chaque fichier se range sous lui, `DitDesPieces`, `CeQuiSeDitDUnFichier`, avec les pièces dont rien ne se lit, que la réponse compte) | `PieceDite` | `routes/src/accueil/droits_des_pieces.rs` |
 | bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne (une case de sa charge, la réponse, l'allocation visée, le tableau des paies et ses lignes prévues, le dépôt des pièces, les pièces déposées, le détail du calcul ; pas un rang d'un `EcranRendu`, qui n'a ni tableau ni dépôt) | `BlocDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
 | quand, sur une carte fermée (celle d'un engagement validé, celle d'une paie importée : ses jours du mois en clair et au plus court, un seul compositeur ; une période quand ils ne sont pas lus ; s'ils sont épars ; au survol, ce qu'ils sont ; le mois abrégé) | `socle::ecran::QuandDeLaCarte` | `socle/src/ecran.rs` |
@@ -3276,14 +3280,19 @@ comptent pas zéro : sa paie ne compte pas, et la réponse dit de la saisir dans
 PNG) se lit sur les mots qu'on y a reconnus hors du moteur (Léandre, 30/11/2026 : « on ne la prend pas comme une pièce
 complète ») : la route la dit (`sur_image`, son nombre de pages), la page de puppetpaie.fr en reconnaît les mots dans
 l'onglet (`atelier/site/droits/LISEZ-MOI.md`) et les renvoie dans la charge (`lu_sur_image`, `PieceLueSurImage`), et le
-lecteur des bulletins les lit comme une page de PDF (`import::bulletin_lu::lire_sur_image`) ; la route n'en prend que
-la période, les cachets, les heures, les jours et le brut, quand deux choses du bulletin, lues séparément, les disent
-(chaque ligne de salaire, quantité fois taux ; leur somme, le brut ; une période qu'une date travaillée ou le jour du
-règlement confirme ; des heures lues dans un libellé que le cumul « Heures » confirme ; des jours que les dates
-travaillées, le cumul « Jours » ou la période confirment ; aucune incohérence du bulletin ni nombre hors de sa colonne ;
-le NIR et sa clé :
-`import::bulletin_lu::compteurs_sur_image`), jamais son plafond imprimé, et dit ce qu'elle en prend, à vérifier ; ce qui
-ne se vérifie pas ne compte pas. Une pièce qui ne se lit pas n'empêche pas le calcul
+lecteur des bulletins les lit comme une page de PDF (`import::bulletin_lu::lire_sur_image` ; la somme versée peut ne
+pas s'y reconnaître, les droits ne la lisent pas) ; la route n'en prend que la période, les cachets, les heures, les
+jours et le brut, quand le NIR (avec sa clé) et le Siret (avec la sienne) s'y lisent, et chacun pour ce qu'il est
+(`import::bulletin_lu::ce_qu_une_image_dit`, `ValeurDUneImage` ; Léandre, 30/11/2026 : « assouplis l'OCR : pense aux
+salariés qui veulent savoir s'ils ont leurs heures ») : sûr quand deux choses du bulletin, lues séparément, le disent
+(chaque ligne de salaire, quantité fois taux, et leur somme, le brut ; une période qu'une date travaillée ou le jour du
+règlement confirme ; un cumul de la période qui dit pareil) ; à vérifier quand il se lit sans que rien ne le recoupe ;
+absent quand il ne se lit pas ou que le bulletin se contredit à son sujet, et cette contradiction ne fait tomber que ce
+qu'elle touche. Jamais son plafond imprimé. La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
+avec la boîte de l'image où elle se lit (`BoutAVerifier`, que la page découpe et montre), et ce qui ne se lit pas ; la
+paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Vérifier »
+ouvre sa rangée, remplie de ce qui se lit, `socle::ecran::RangeeACorriger`), une valeur dite remplaçant la valeur lue,
+et la route dit qu'elle vient de la personne. Une pièce qui ne se lit pas n'empêche pas le calcul
 (Léandre, 30/11/2026) : il se fait avec ce qui se lit, la liste des pièces dit laquelle et pourquoi, et la réponse
 les compte et dit de saisir dans le tableau des paies la paie qu'elles seules porteraient. Une paie toute d'enseignement
 sort du salaire de référence, et le salaire de l'enseignement qu'un bulletin dit à part ; une paie qui mêle
