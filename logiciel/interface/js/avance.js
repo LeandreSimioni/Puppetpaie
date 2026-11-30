@@ -795,10 +795,13 @@ function montantDeLAide(m, gras = false) {
     : ` ${echapper(m.convention)}`;
 }
 
-/** UNE LIGNE DE L'AIDE QUI CITE LA CONVENTION : ce qu'elle dit (`dit`), son `minimum` quand elle en a un, et son lien
- *  vers la convention (`lire` : son libellé et son adresse, ouverte à côté). */
+/** UNE LIGNE DE L'AIDE QUI CITE SES TEXTES : ce qu'elle dit (`dit`), son `minimum` quand elle en a un, et chaque passage
+ *  qu'elle cite (`lire`) : un lien qui ouvre la convention à côté quand la route en donne l'adresse, son libellé sinon. */
 function ligneDeLAide(d) {
-  return `${echapper(d.dit)}${montantDeLAide(d.minimum)} <a class="lien" href="${echapper(d.lire.adresse)}" target="_blank" rel="noopener">${echapper(d.lire.libelle)}</a>`;
+  const passages = d.lire.map((p) => (p.adresse
+    ? `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`
+    : `<span class="lien">${echapper(p.libelle)}</span>`)).join(" ");
+  return `${echapper(d.dit)}${montantDeLAide(d.minimum)} ${passages}`;
 }
 
 /** CE QU'UN TEXTE FIXE À TOUT UN PERSONNEL, tel que la route le rend : son `libelle` (à qui), puis ses `lignes`. */
