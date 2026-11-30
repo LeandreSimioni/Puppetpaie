@@ -104,14 +104,15 @@ pub enum DeclareeEn {
     Cachets,
 }
 
-/// CE QUE LE TRAVAIL QU'UNE LIGNE PAIE FAIT DU SPECTACLE (`Rubrique::travail_du_spectacle`) : le repeter, ou le jouer.
-/// Le texte qui distingue la periode de repetition et la premiere representation publique est cite par la case qui la
-/// dit (`premiere_representation` de `champs-base.json`) ; une rubrique dit qu'elle paie une repetition par sa place
-/// dans `rubriques-base.json` (`repetitions`, `PaieUneRepetition`, chacune avec son texte).
+/// CE QUE LE TRAVAIL QU'UNE LIGNE PAIE FAIT DU SPECTACLE (`travail_du_spectacle`) : le repeter, ou le jouer (un cachet
+/// de representation). Le texte qui distingue la periode de repetition et la premiere representation publique est cite
+/// par la case qui la dit (`premiere_representation` de `champs-base.json`) ; une rubrique le dit par sa place dans
+/// `rubriques-base.json` (`repetitions`, `PaieUneRepetition` ; `representations`, `CachetDeRepresentation`, chacune avec
+/// son texte).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TravailDuSpectacle {
     Repetition,
-    Joue,
+    Representation,
 }
 
 impl std::fmt::Display for NatureDeRubrique {
@@ -363,9 +364,6 @@ pub struct Rubrique {
     /// ELLE EST D'UNE CONVENTION : une rubrique livree rangee dans `d_une_convention` de `rubriques-base.json`
     /// (`DUneConvention`). Elle ne se propose qu'a une compagnie dont la convention la regle (`engagement::proposees`).
     pub d_une_convention: bool,
-    /// ELLE PAIE UNE REPETITION : une rubrique livree rangee dans `repetitions` de `rubriques-base.json`
-    /// (`PaieUneRepetition`). Lu par un seul chemin, `Rubrique::travail_du_spectacle`.
-    pub repetition: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -465,14 +463,6 @@ impl Rubrique {
         }
     }
 
-    /// CE QU'UNE LIGNE DE CETTE RUBRIQUE FAIT DU SPECTACLE, le seul chemin qui lise `repetition` : une repetition (une
-    /// rubrique livree rangee dans `repetitions`), ou le travail du spectacle joue (toute autre qui paie du travail,
-    /// `declaree_en`) ; rien pour ce qui ne paie pas de travail (un frais, une prime, une mention, une majoration).
-    pub fn travail_du_spectacle(&self) -> Option<TravailDuSpectacle> {
-        self.declaree_en()?;
-        Some(if self.repetition { TravailDuSpectacle::Repetition } else { TravailDuSpectacle::Joue })
-    }
-
     /// Une ligne de cette rubrique doit dire ses heures : `heures` est dans
     /// sa `saisie` et aucun forfait n'en tient lieu (le service de repetition,
     /// la journee, la semaine, le mois, l'absence a la journee). Le catalogue
@@ -542,9 +532,22 @@ struct Base {
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     d_une_convention: Vec<(CodeDeRubrique, DUneConvention)>,
     /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
-    /// dit. Lues par un seul chemin, `Rubrique::travail_du_spectacle`.
+    /// dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     repetitions: Vec<(CodeDeRubrique, PaieUneRepetition)>,
+    /// LES RUBRIQUES DU CACHET DE REPRESENTATION (`CachetDeRepresentation`), chacune avec le texte qui le fonde : leur
+    /// place le dit. Lues par un seul chemin, `travail_du_spectacle`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    representations: Vec<(CodeDeRubrique, CachetDeRepresentation)>,
+}
+
+/// UNE RUBRIQUE DU CACHET DE REPRESENTATION (`representations` de `rubriques-base.json`) : une de ses lignes dit que le
+/// spectacle a ete joue (`TravailDuSpectacle::Representation`). `source` : le texte qui dit que ce qu'elle paie est une
+/// representation.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CachetDeRepresentation {
+    pub source: crate::source::Fondement,
 }
 
 /// UNE RUBRIQUE QUI PAIE UNE REPETITION (`repetitions` de `rubriques-base.json`) : le travail de ses lignes repete le
@@ -594,12 +597,10 @@ impl Base {
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
         let conventionnelles: Vec<CodeDeRubrique> = self.d_une_convention.into_iter().map(|(c, _)| c).collect();
-        let repetitions: Vec<CodeDeRubrique> = self.repetitions.into_iter().map(|(c, _)| c).collect();
         let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place {
             piece,
             heures_deja_comptees: comptees.contains(c),
             d_une_convention: conventionnelles.contains(c),
-            repetition: repetitions.contains(c),
         };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
             let p = place(&c, None);
@@ -614,14 +615,13 @@ impl Base {
 }
 
 /// CE QUE LA PLACE D'UNE RUBRIQUE LIVREE DIT D'ELLE dans `rubriques-base.json` : sa piece (`au_mois`), et si ses heures
-/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`), si elle paie une
-/// repetition (`repetitions`). Une rubrique de la compagnie n'a rien de cela.
+/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`). Une rubrique de la
+/// compagnie n'a rien de cela.
 #[derive(Debug, Clone, Copy, Default)]
 struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
     d_une_convention: bool,
-    repetition: bool,
 }
 
 /// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
@@ -667,12 +667,17 @@ fn verifiee(b: Base) -> R<Base> {
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
         ("d_une_convention", b.d_une_convention.iter().map(|(c, _)| c).collect()),
         ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
+        ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
         for code in codes {
             if !b.rubriques.iter().any(|(c, _)| c == code) {
                 return Err(faute(cle, format!("{} n'est pas une rubrique de `rubriques`", code)));
             }
         }
+    }
+    // Une ligne repete le spectacle ou le joue, pas les deux.
+    if let Some((code, _)) = b.representations.iter().find(|(c, _)| b.repetitions.iter().any(|(r, _)| r == c)) {
+        return Err(faute("representations", format!("{} est aussi dans `repetitions`", code)));
     }
     // La piece d'un salarie au mois est celle que le calcul compose (`RubriqueDuMois`) : ni plus, ni moins.
     let rangees: Vec<&str> = b.au_mois.iter().map(|(c, _)| c.as_str()).collect();
@@ -701,6 +706,27 @@ pub fn ne_change_pas_le_contrat(code: &CodeDeRubrique) -> R<bool> {
         Ok(verifiee(b)?.hors_du_contrat.into_iter().map(|(c, _)| c).collect())
     })?;
     Ok(hors.contains(code))
+}
+
+/// CE QU'UNE LIGNE DE LA RUBRIQUE `code` FAIT DU SPECTACLE, le seul chemin qui lise `repetitions` et `representations`
+/// de `rubriques-base.json` : le repeter, le jouer (un cachet de representation), ou rien de cela (`None` : tout autre
+/// travail, un frais, une prime, une rubrique de la compagnie, un code qu'aucune rubrique livree ne porte). Ce que la
+/// livraison dit vaut a toute date et ne depend d'aucune compagnie : la livraison se lit une fois (`forme_en_cache`).
+pub fn travail_du_spectacle(code: &CodeDeRubrique) -> R<Option<TravailDuSpectacle>> {
+    type Rangees = (Vec<CodeDeRubrique>, Vec<CodeDeRubrique>);
+    static CACHE: OnceLock<socle::fichiers::FormeGardee<Rangees>> = OnceLock::new();
+    let rangees = socle::fichiers::forme_en_cache(&CACHE, &RUBRIQUES_BASE, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+        let b = verifiee(b)?;
+        Ok((b.repetitions.into_iter().map(|(c, _)| c).collect(), b.representations.into_iter().map(|(c, _)| c).collect()))
+    })?;
+    let (repetitions, representations) = &*rangees;
+    Ok(if repetitions.contains(code) {
+        Some(TravailDuSpectacle::Repetition)
+    } else if representations.contains(code) {
+        Some(TravailDuSpectacle::Representation)
+    } else {
+        None
+    })
 }
 
 /// LES RUBRIQUES DE LA PIECE D'UN SALARIE AU MOIS (`au_mois` de `rubriques-base.json`) : seul le calcul d'un contrat
@@ -810,7 +836,6 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
         d_une_convention: place.d_une_convention,
-        repetition: place.repetition,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),
