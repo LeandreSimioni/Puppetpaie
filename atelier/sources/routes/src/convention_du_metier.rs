@@ -6,7 +6,7 @@
 //! (`droit::minima::RubriqueDeLAnnexe::minimum_pour`, le meme que l'avertissement de minimum), puis ce a quoi il
 //! correspond ; « voir plus » deplie ce que l'annexe fixe au metier (`detail`), puis ce qu'elle fixe a chaque personnel
 //! dont il est (`personnel`, chacun sous son libelle), chaque ligne avec chaque passage que sa source cite : un passage de
-//! la convention, l'adresse de la convention ouverte a son article, le passage surligne (`convention::adresse`) ; un
+//! la convention, l'adresse de la convention ouverte a son article, le passage surligne (`droit::source::lus`) ; un
 //! passage d'un autre texte, recopie avec son nom, et l'article ouvert sur Legifrance quand sa source le situe (`passages`). L'annexe de la compagnie vient seule, les autres se deplient. Une lecture : elle repond
 //! toujours, et un metier dont rien n'est releve, ou un code qu'aucune liste n'a (une frappe en cours), ne rend aucune
 //! rubrique.
@@ -26,7 +26,7 @@ use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::emplois::CodeEmploi;
 use droit::fiche::{AnnexeConvention, CaseEntreprise, Idcc, NomDeFiche};
 use droit::minima::{CompteDuMois, MetierDansLAnnexe, RubriqueDeLAnnexe};
-use droit::source::Fondement;
+use droit::source::{Fondement, TexteALire};
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier};
 use socle::date::Jour;
 use socle::echec::Classe;
@@ -154,7 +154,7 @@ struct LigneDuDetail {
     dit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     minimum: Option<MontantDeLAide>,
-    lire: Vec<LePassage>,
+    lire: Vec<TexteALire>,
 }
 
 /// UN MONTANT QUE L'AIDE DIT : le minimum que la convention fixe (`convention`), tel que son texte le dit, meme sous le
@@ -173,25 +173,6 @@ struct MontantDeLAide {
 /// La phrase de l'aide d'une annexe dont un minimum est sous le SMIC du jour `jour`.
 fn sous_le_smic_dit(jour: &Jour) -> String {
     format!("Minimum de la convention sous le SMIC du {} : le SMIC s'applique.", jour.dit())
-}
-
-/// UN PASSAGE QU'UNE LIGNE CITE, tel que l'aide le montre (`passages`) : un passage de la convention, son libelle et
-/// l'adresse de la page de la convention ouverte a son article, le passage surligne (`convention::adresse`) ; un passage
-/// d'un autre texte (une loi que la regle reprend), que le dossier de la compagnie ne porte pas, recopie avec son nom dans
-/// son libelle (`droit::source::Source::recopie`), et l'adresse de l'article sur Legifrance quand sa source la dit ; sans
-/// elle, pas d'adresse. Un avis de la carte montre ainsi chacun de ses liens (`crate::mois::AvisVu`, `lus`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub(crate) struct LePassage {
-    libelle: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    adresse: Option<String>,
-}
-
-impl LePassage {
-    /// Un lien que la route nomme elle-meme (le texte entier d'une convention : `engagement::LienDUnAvis::Convention`).
-    pub(crate) fn lien(libelle: &str, adresse: &socle::garde_reseau::Url) -> LePassage {
-        LePassage { libelle: libelle.to_string(), adresse: Some(adresse.texte().to_string()) }
-    }
 }
 
 impl Dite for ConventionDuMetier {
@@ -226,40 +207,12 @@ fn titre_de(annexe: AnnexeConvention) -> R<String> {
     champ.and_then(|c| c.libelles).and_then(|l| l.de(annexe.as_str()).map(str::to_string)).ok_or_else(|| socle::fichiers::absent(&format!("annexe_convention.libelles.{}", annexe)))
 }
 
-/// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre, lu dans la convention `idcc` (`lus`).
-fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<LePassage>> {
-    let lus = lus(source.sources().into_iter().map(|s| (s, Some(idcc))))?;
+/// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre, lu dans la convention `idcc`
+/// (`droit::source::lus`, la seule redaction d'un passage cite).
+fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
+    let lus = droit::source::lus(source.sources().into_iter().map(|s| (s, Some(idcc))))?;
     if lus.is_empty() {
         return Err(socle::fichiers::absent("source"));
-    }
-    Ok(lus)
-}
-
-/// LES PASSAGES CITES `cites`, dans leur ordre, chacun avec la convention qui le lit (aucune : la loi seule), tels qu'on
-/// les montre, la seule redaction d'un passage cite (l'aide d'une ligne, un avis de la carte) : un passage de l'entrepot
-/// de sa convention ouvre la convention a son article, le passage surligne ; un passage d'un autre texte se recopie avec
-/// son nom (`droit::source::Source::recopie`), et ouvre son article sur Legifrance quand sa source le situe
-/// (`LePassage`). Plusieurs passages d'une convention se distinguent par leur rang.
-pub(crate) fn lus<'a>(cites: impl IntoIterator<Item = (&'a droit::source::Source, Option<&'a Idcc>)>) -> R<Vec<LePassage>> {
-    let cites: Vec<_> = cites.into_iter().collect();
-    // La convention dont le passage est, quand il est de son entrepot, a un article.
-    fn de_la_convention<'b>(s: &droit::source::Source, idcc: Option<&'b Idcc>) -> Option<&'b Idcc> {
-        idcc.filter(|i| s.fichier.code() == Some(i.to_string().as_str()) && s.article.is_some())
-    }
-    let combien = cites.iter().filter(|(s, i)| de_la_convention(s, *i).is_some()).count();
-    let mut rang = 0;
-    let mut lus = Vec::new();
-    for (s, idcc) in cites {
-        match de_la_convention(s, idcc) {
-            Some(idcc) => {
-                rang += 1;
-                let article = s.article.as_deref().map(droit::dila::IdDila::lire).transpose()?;
-                let passage = TexteDit::lire(&s.citation)?;
-                let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
-                lus.push(LePassage { libelle, adresse: Some(crate::convention::adresse(idcc, article.as_ref(), Some(&passage))) });
-            }
-            None => lus.push(LePassage { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(droit::dila::ArticleDeLegifrance::adresse) }),
-        }
     }
     Ok(lus)
 }

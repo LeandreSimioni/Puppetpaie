@@ -2484,13 +2484,14 @@ pub(crate) struct EmploiVu {
 }
 
 /// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, en mots, et a cote d'elle chaque
-/// texte qu'elle renvoie a lire (`lire`), comme l'aide d'une ligne montre ses passages
-/// (`crate::convention_du_metier::lus`) : le texte d'une convention, ou chaque passage qu'elle cite.
+/// texte qu'elle renvoie a lire (`lire`), tel que l'avis l'a garde quand il s'est fabrique
+/// (`droit::source::TexteALire`, comme l'aide d'une ligne montre ses passages) : le texte d'une convention, ou chaque
+/// passage qu'elle cite. Rien ne se relit : la vue d'un avis ne refuse jamais.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct AvisVu {
     texte: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    lire: Vec<crate::convention_du_metier::LePassage>,
+    lire: Vec<droit::source::TexteALire>,
 }
 
 impl AvisVu {
@@ -2499,17 +2500,8 @@ impl AvisVu {
         AvisVu { texte, lire: Vec::new() }
     }
 
-    pub(crate) fn de(a: &engagement::Avis) -> R<AvisVu> {
-        let mut lire = Vec::new();
-        let mut passages = Vec::new();
-        for l in &a.liens {
-            match l {
-                engagement::LienDUnAvis::Convention(adresse) => lire.push(crate::convention_du_metier::LePassage::lien(const { Affiche::new("Voir la convention") }.texte(), adresse)),
-                engagement::LienDUnAvis::Passage { source, convention } => passages.push((source, convention.as_ref())),
-            }
-        }
-        lire.extend(crate::convention_du_metier::lus(passages)?);
-        Ok(AvisVu { texte: a.texte.clone(), lire })
+    pub(crate) fn de(a: &engagement::Avis) -> AvisVu {
+        AvisVu { texte: a.texte.clone(), lire: a.liens.clone() }
     }
 
     /// Sa phrase seule, pour une ligne de `moteur route --texte`.
@@ -2779,8 +2771,8 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         net_imposable: p.net_imposable.au_centime(),
         cout_employeur: p.cout_employeur.au_centime(),
         se_visent: MontantsQuiSeVisent::de(engagement::viser::la_carte_se_vise(ctx, brut, data.mois)?),
-        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect::<R<_>>()?,
-        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect::<R<_>>()?,
+        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
+        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
         emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
         conseil: None,
         a_dire: None,

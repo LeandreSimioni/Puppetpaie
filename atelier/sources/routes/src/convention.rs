@@ -37,24 +37,31 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     ecran: Ecran::Lecture,
 }];
 
-/// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
-/// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge
-/// de la route (`adresse`), que la fenetre lit comme toute charge.
-pub const CHEMIN: &str = "/convention";
+/// Le chemin de la page de la convention, et son adresse, sont du texte de la convention
+/// (`droit::texte_de_convention::adresse`) : un avis de la paie la garde telle qu'elle se fabrique.
+pub use droit::texte_de_convention::CHEMIN;
 
-/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article et le
-/// passage, chacun sous la cle de sa case dans la charge (`cle!`). La meme dans la fenetre du poste et dans un navigateur.
-pub fn adresse(idcc: &Idcc, article: Option<&IdDila>, passage: Option<&TexteDit>) -> String {
-    let parametre = |cle: &str, valeur: String| format!("{}={}", cle, socle::html::pourcent(&valeur, ""));
-    let mut a = format!("{}?{}", CHEMIN, parametre(cle!(ChargeDeLaConvention, idcc), idcc.to_string()));
-    if let Some(x) = article {
-        a += &format!("&{}", parametre(cle!(ChargeDeLaConvention, article), x.to_string()));
+/// LES CLES DE L'ADRESSE SONT CELLES DE LA CHARGE (`cle!`) : une charge qui change ses champs sans elles ne compile pas.
+const _: () = {
+    const fn egales(a: &str, b: &str) -> bool {
+        let (a, b) = (a.as_bytes(), b.as_bytes());
+        if a.len() != b.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < a.len() {
+            if a[i] != b[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
     }
-    if let Some(p) = passage {
-        a += &format!("&{}", parametre(cle!(ChargeDeLaConvention, passage), p.to_string()));
-    }
-    a
-}
+    let [idcc, article, passage] = droit::texte_de_convention::CLES_DE_L_ADRESSE;
+    assert!(egales(cle!(ChargeDeLaConvention, idcc), idcc));
+    assert!(egales(cle!(ChargeDeLaConvention, article), article));
+    assert!(egales(cle!(ChargeDeLaConvention, passage), passage));
+};
 
 charge! {
     /// La charge : la convention, et, s'il le faut, l'article a ouvrir et le passage a surligner.
@@ -308,7 +315,7 @@ impl Montrer<'_> {
     }
 
     fn adresse_de(&self, id: &IdDila) -> String {
-        adresse(&self.texte.idcc, Some(id), None)
+        droit::texte_de_convention::adresse(&self.texte.idcc, Some(id), None)
     }
 
     fn autour(&self, oui: bool) -> Option<Ouvert> {

@@ -105,7 +105,7 @@ impl CheminDepose {
 
 /// Qui a ecrit le texte : sa force se lit la (la loi l'emporte sur la convention, la convention etendue sur la plaquette
 /// de l'organisme qui collecte).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Emetteur {
     /// Codes, lois, decrets, arretes, ordonnances (Legifrance).
@@ -138,21 +138,17 @@ pub enum Emetteur {
 }
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un
-/// article de code (son numero y est un `ArticleDeCode`), dans `article` sinon ; les deux ensemble se refusent. Elle
-/// s'ecrit comme elle se lit (un avis qui cite ses passages la garde dans une paie : `engagement::LienDUnAvis`).
-#[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
+/// article de code (son numero y est un `ArticleDeCode`), dans `article` sinon ; les deux ensemble se refusent.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "SourceLue")]
 pub struct Source {
     pub fichier: CheminDepose,
     pub emetteur: Emetteur,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub article: Option<String>,
     pub citation: String,
     /// L'annexe du reglement d'assurance chomage qui porte l'article (« X », « VIII »).
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
 }
 
@@ -217,6 +213,54 @@ impl Source {
             None => format!("« {} »", self.citation),
         }
     }
+}
+
+/// UN TEXTE A LIRE, TEL QU'ON LE MONTRE : son libelle et son adresse, resolus une fois (`lus`, ou le texte entier d'une
+/// convention, `la_convention`) ; sans adresse, il ne se dessine pas en lien. L'aide d'une ligne en rend un par passage
+/// cite ; un avis de la paie les garde tels quels dans la paie (`engagement::Avis`) : ce qu'on y relit est ce que la
+/// personne a vu, sans rien relire des sources.
+#[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TexteALire {
+    libelle: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    adresse: Option<String>,
+}
+
+impl TexteALire {
+    /// Le texte entier de la convention, a son adresse : « Voir la convention ».
+    pub fn la_convention(adresse: &socle::garde_reseau::Url) -> TexteALire {
+        TexteALire { libelle: "Voir la convention".to_string(), adresse: Some(adresse.texte().to_string()) }
+    }
+}
+
+/// LES PASSAGES CITES `cites`, dans leur ordre, chacun avec la convention qui le lit (aucune : la loi seule), tels qu'on
+/// les montre : la seule redaction d'un passage cite (l'aide d'une ligne, un avis de la paie). Un passage de l'entrepot
+/// de sa convention ouvre la convention a son article, le passage surligne (`texte_de_convention::adresse`) ; un passage
+/// d'un autre texte se recopie avec son nom (`Source::recopie`), et ouvre son article sur Legifrance quand sa source le
+/// situe. Plusieurs passages d'une convention se distinguent par leur rang.
+pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fiche::Idcc>)>) -> socle::echec::R<Vec<TexteALire>> {
+    let cites: Vec<_> = cites.into_iter().collect();
+    // La convention dont le passage est, quand il est de son entrepot, a un article.
+    fn de_la_convention<'b>(s: &Source, idcc: Option<&'b crate::fiche::Idcc>) -> Option<&'b crate::fiche::Idcc> {
+        idcc.filter(|i| s.fichier.code() == Some(i.to_string().as_str()) && s.article.is_some())
+    }
+    let combien = cites.iter().filter(|(s, i)| de_la_convention(s, *i).is_some()).count();
+    let mut rang = 0;
+    let mut lus = Vec::new();
+    for (s, idcc) in cites {
+        match de_la_convention(s, idcc) {
+            Some(idcc) => {
+                rang += 1;
+                let article = s.article.as_deref().map(crate::dila::IdDila::lire).transpose()?;
+                let passage = socle::forme::TexteDit::lire(&s.citation)?;
+                let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
+                lus.push(TexteALire { libelle, adresse: Some(crate::texte_de_convention::adresse(idcc, article.as_ref(), Some(&passage))) });
+            }
+            None => lus.push(TexteALire { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(crate::dila::ArticleDeLegifrance::adresse) }),
+        }
+    }
+    Ok(lus)
 }
 
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,

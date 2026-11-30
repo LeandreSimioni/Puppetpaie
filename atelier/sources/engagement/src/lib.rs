@@ -910,15 +910,16 @@ impl Engagement {
 
 /// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander, ou vient de la convention (un minimum
 /// conventionnel, `minima::avertissements`), en gris sur la carte ; sans lui, ce qui vient de la loi (le SMIC). Il s'ecrit `{texte, info}` dans la paie
-/// ecrite et son compteur de conges, et `liens` quand il renvoie a des textes (`LienDUnAvis`) : chacun a part de la
-/// phrase, qui s'affiche (`routes::mois::AvisVu`).
+/// ecrite et son compteur de conges, et `liens` quand il renvoie a des textes : chacun a part de la phrase, son libelle
+/// et son adresse resolus quand l'avis se fabrique (`droit::source::TexteALire`), qui s'affichent tels quels
+/// (`routes::mois::AvisVu`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(try_from = "AvisEcrit")]
 pub struct Avis {
     pub texte: String,
     pub info: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub liens: Vec<LienDUnAvis>,
+    pub liens: Vec<droit::source::TexteALire>,
 }
 
 impl Avis {
@@ -928,22 +929,8 @@ impl Avis {
     }
 }
 
-/// UN TEXTE QU'UN AVIS RENVOIE A LIRE, a part de sa phrase : le texte d'une convention, a verifier en entier
-/// (`Convention`, son adresse), ou un passage qu'il cite (`Passage`, sa source, et la convention du contrat qui le lit
-/// quand c'en est un : `routes` en fait le lien, le meme que celui de l'aide d'une ligne).
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub enum LienDUnAvis {
-    Convention(socle::garde_reseau::Url),
-    Passage {
-        source: droit::source::Source,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        convention: Option<droit::fiche::Idcc>,
-    },
-}
-
 /// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur : `liens` ; ou, ecrit avant, `convention`, l'adresse de sa
-/// seule convention (un lien, `LienDUnAvis::Convention`), que le premier enregistrement reecrit en `liens`. L'avis du
+/// seule convention (un lien, `TexteALire::la_convention`), que le premier enregistrement reecrit en `liens`. L'avis du
 /// minimum conventionnel (`minima::a_verifier`) s'est ecrit d'abord avec cette adresse collee au bout de sa phrase
 /// (« … vérifiez-le sur le texte de la convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en
 /// mots et l'adresse a part. Les deux cles ensemble se refusent : aucune ecriture ne les a jamais portees ensemble.
@@ -953,7 +940,7 @@ struct AvisEcrit {
     texte: String,
     info: bool,
     convention: Option<socle::garde_reseau::Url>,
-    liens: Option<Vec<LienDUnAvis>>,
+    liens: Option<Vec<droit::source::TexteALire>>,
 }
 
 impl TryFrom<AvisEcrit> for Avis {
@@ -963,7 +950,7 @@ impl TryFrom<AvisEcrit> for Avis {
         let (texte, info) = (a.texte, a.info);
         match (a.convention, a.liens) {
             (None, Some(liens)) => Ok(Avis { texte, info, liens }),
-            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![LienDUnAvis::Convention(adresse)] }),
+            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![droit::source::TexteALire::la_convention(&adresse)] }),
             (Some(_), Some(_)) => Err("un avis dit ses liens (`liens`) ou l'adresse de sa convention (`convention`), pas les deux".to_string()),
             (None, None) => {
                 // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une
@@ -975,7 +962,7 @@ impl TryFrom<AvisEcrit> for Avis {
                     Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
                 };
                 Ok(match ancienne() {
-                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![LienDUnAvis::Convention(adresse)] },
+                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![droit::source::TexteALire::la_convention(&adresse)] },
                     None => Avis { texte, info, liens: Vec::new() },
                 })
             }

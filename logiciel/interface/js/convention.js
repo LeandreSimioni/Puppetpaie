@@ -1,5 +1,5 @@
 /* LA PAGE DE LA CONVENTION (`convention.html`), ouverte à côté du logiciel par son adresse
- * (`routes::convention::adresse`) : la fenêtre y pose la réponse de la route `convention` (`#reponse`), et ce script la
+ * (`droit::texte_de_convention::adresse`) : la fenêtre y pose la réponse de la route `convention` (`#reponse`), et ce script la
  * dessine. Il n'appelle aucune route : chaque lien est l'adresse d'une autre page de la convention, que la route rend.
  * La page ne cherche rien : les endroits à surligner et les cases d'un nombre sont ceux que la route nomme. */
 "use strict";

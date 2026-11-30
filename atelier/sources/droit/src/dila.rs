@@ -87,7 +87,7 @@ impl<'de> serde::Deserialize<'de> for IdDila {
 /// le porte (`code`), son numero (`article`) et son identifiant dans LEGI (`id`), tel que `moteur-atelier releve-codes` le
 /// releve dans le `releve.json` du code et que le texte depose l'ecrit. Il fait l'adresse de l'article sur Legifrance
 /// (`adresse`) et son nom (`nom`).
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDeLegifrance {
     pub code: CodeDeLoi,
@@ -129,12 +129,6 @@ impl std::fmt::Display for ArticleDeCode {
     }
 }
 
-impl Serialize for ArticleDeCode {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&self.texte())
-    }
-}
-
 impl<'de> serde::Deserialize<'de> for ArticleDeCode {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let t = String::deserialize(d)?;
@@ -154,7 +148,7 @@ impl<'de> serde::Deserialize<'de> for ArticleDeCode {
 
 /// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`) : son nom et le
 /// dossier des sources ou son releve se depose, que l'atelier reprend pour le relever.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CodeDeLoi {
     Travail,
@@ -178,8 +172,7 @@ impl CodeDeLoi {
 
 /// L'IDENTIFIANT D'UN ARTICLE DE LEGI (« LEGIARTI000031087476 ») : un `IdDila` de la seule famille `LEGIARTI` ; un autre
 /// se refuse a sa lecture.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(transparent)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Legiarti(IdDila);
 
 impl Legiarti {
