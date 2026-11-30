@@ -3,9 +3,7 @@
 //! porte que ses frais, `a_une_limite` ; `Rubrique::reservee_a`), le statut que son metier lui donne (le service et le
 //! cachet, unites des seuls artistes : `Rubrique::reservee_au_statut`, que `unites_du_statut` refuse sinon), et, pour la
 //! prime d'anciennete, la convention et l'annexe de la compagnie et le metier de la carte
-//! (`droit::clauses::prime_anciennete_possible`, les conditions de `droit::clauses::prime_anciennete`), et, pour une
-//! rubrique d'une convention, la convention de la compagnie qui la regle (`droit::catalogue::Rubrique::d_une_convention`,
-//! `droit::minima::Convention::regle_la_rubrique`). Ce que la carte
+//! (`droit::clauses::prime_anciennete_possible`, les conditions de `droit::clauses::prime_anciennete`). Ce que la carte
 //! ne dit pas encore ne retire rien. La rubrique d'une ligne neuve est la premiere de salaire de ces rubriques, sur une
 //! carte au mois son premier frais, dans leur ordre : celles que la convention prevoit pour le metier en tete
 //! (`minima::rubriques_prevues`), puis les autres, dans l'ordre du catalogue.
@@ -36,10 +34,6 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     let cat = catalogue(&ctx.racine, jour)?;
     let ent = &ctx.entreprise;
     let prime = clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), metier, statut)?;
-    // La convention de la compagnie, telle que sa donnee la releve : une rubrique d'une convention
-    // (`Rubrique::d_une_convention`) ne se propose que la ou elle la regle.
-    let table = droit::minima::table()?;
-    let convention = ent.idcc.dite().and_then(|idcc| table.convention(idcc));
     let prend = |r: &&Rubrique| {
         let forme = mensuelle.is_none_or(|m| if m { crate::a_une_limite(&r.code) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) });
         // Une rubrique de la piece d'un salarie au mois ne se saisit pas : son calcul la compose (`rubrique_a_saisir`).
@@ -50,7 +44,6 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
             && forme
             && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s))
             && (prime || r.code != clauses::RUBRIQUE_PRIME_ANCIENNETE)
-            && (!r.d_une_convention || convention.is_some_and(|c| c.regle_la_rubrique(&r.code)))
     };
     let mut siennes: Vec<&Rubrique> = cat.iter().filter(prend).collect();
     // Celles que la convention prevoit pour le metier viennent en tete, dans l'ordre de son releve ; les autres suivent,

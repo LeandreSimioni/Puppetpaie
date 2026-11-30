@@ -804,19 +804,6 @@ impl Convention {
         Some(releve)
     }
 
-    /// LA CONVENTION REGLE-T-ELLE LA RUBRIQUE `code` dans ce qu'elle fixe a tout un personnel (`a_tout_un_personnel`, ses
-    /// clauses generales, une de ses annexes, ou un genre de spectacle d'une annexe) ? Une rubrique qui n'a de sens que la
-    /// ou une convention la fonde (`catalogue::Rubrique::d_une_convention`) ne se propose qu'a une compagnie dont la
-    /// convention la regle.
-    pub fn regle_la_rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> bool {
-        let des_annexes = self.annexes.iter().flat_map(|a| a.values());
-        let des_genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten()).map(|g| &g.a_tout_un_personnel);
-        let mut listes = self.a_tout_un_personnel.iter().chain(des_annexes.clone().filter_map(|a| a.a_tout_un_personnel.as_ref())).chain(des_genres);
-        // Ce qu'un releve prevoit pour un metier la regle aussi (l'indemnite d'installation d'un titre de la 1285).
-        let mut des_releves = self.metiers.iter().flatten().flat_map(|m| &m.annexes).flat_map(|a| &a.rubriques);
-        listes.any(|l| l.iter().any(|r| r.rubrique == *code)) || des_annexes.flat_map(|a| a.a_des_genres.iter().flatten()).any(|r| r.rubrique == *code) || des_releves.any(|r| r.rubrique == *code)
-    }
-
     /// UN DE SES RELEVES (`metiers`) NOMME-T-IL LE METIER `code` DANS LA PARTIE `partie` ? Ce que le texte de cette
     /// partie dit de ses salaries vaut alors pour lui.
     pub fn nomme_dans(&self, code: &crate::emplois::CodeEmploi, partie: &PartieDeLaConvention) -> bool {

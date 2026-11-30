@@ -361,9 +361,6 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
-    /// ELLE EST D'UNE CONVENTION : une rubrique livree rangee dans `d_une_convention` de `rubriques-base.json`
-    /// (`DUneConvention`). Elle ne se propose qu'a une compagnie dont la convention la regle (`engagement::proposees`).
-    pub d_une_convention: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -527,10 +524,6 @@ struct Base {
     /// chemin, `Rubrique::heures_par_unite`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
-    /// LES RUBRIQUES D'UNE CONVENTION (`DUneConvention`), chacune avec le texte qui le fonde : leur place le dit. Lues par
-    /// un seul chemin, `Rubrique::d_une_convention`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    d_une_convention: Vec<(CodeDeRubrique, DUneConvention)>,
     /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
     /// dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
@@ -558,16 +551,6 @@ pub struct PaieUneRepetition {
     pub source: crate::source::Fondement,
 }
 
-/// UNE RUBRIQUE D'UNE CONVENTION (`d_une_convention` de `rubriques-base.json`) : un droit que seule une convention fonde,
-/// et que le catalogue livre pour elle. Elle ne se propose qu'a une compagnie dont la convention la regle dans sa donnee
-/// (`minima::Convention::regle_la_rubrique`, `engagement::proposees`) ; une ligne qui la porte se lit et se calcule.
-/// `source` : le texte de convention qui fonde ce droit.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DUneConvention {
-    pub source: crate::source::Fondement,
-}
-
 /// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
 /// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja. Elles
 /// n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
@@ -592,15 +575,12 @@ pub struct HorsDuContrat {
 
 impl Base {
     /// Chaque rubrique livree avec ce que sa place dit d'elle : sa piece (la sienne pour celles qui sont rangees dans
-    /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et si elle est d'une convention
-    /// (`d_une_convention`).
+    /// `au_mois`), et si ses heures sont deja comptees (`heures_deja_comptees`).
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
-        let conventionnelles: Vec<CodeDeRubrique> = self.d_une_convention.into_iter().map(|(c, _)| c).collect();
         let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place {
             piece,
             heures_deja_comptees: comptees.contains(c),
-            d_une_convention: conventionnelles.contains(c),
         };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
             let p = place(&c, None);
@@ -615,13 +595,11 @@ impl Base {
 }
 
 /// CE QUE LA PLACE D'UNE RUBRIQUE LIVREE DIT D'ELLE dans `rubriques-base.json` : sa piece (`au_mois`), et si ses heures
-/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`). Une rubrique de la
-/// compagnie n'a rien de cela.
+/// sont deja comptees (`heures_deja_comptees`). Une rubrique de la compagnie n'a rien de cela.
 #[derive(Debug, Clone, Copy, Default)]
 struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
-    d_une_convention: bool,
 }
 
 /// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
@@ -665,7 +643,6 @@ fn verifiee(b: Base) -> R<Base> {
     for (cle, codes) in [
         ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
-        ("d_une_convention", b.d_une_convention.iter().map(|(c, _)| c).collect()),
         ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
@@ -835,7 +812,6 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
-        d_une_convention: place.d_une_convention,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),
