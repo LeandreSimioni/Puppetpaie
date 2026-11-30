@@ -150,7 +150,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     let sources: Vec<(&String, &Source)> = tous.iter().flat_map(|(ou, f)| f.sources().into_iter().map(move |s| (ou, s))).collect();
     for (_, s) in &sources {
         if let (Some(code), Some(article)) = (s.fichier.code(), &s.article) {
-            voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.clone()));
+            voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.texte().to_string()));
         }
     }
     let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
@@ -172,7 +172,10 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         }
         let texte = match s.fichier.code() {
             Some(code) => {
-                let article = s.article.clone().unwrap_or_default();
+                let Some(article) = s.article.as_ref().map(|a| a.texte().to_string()) else {
+                    fautes.push(format!("{} : un passage de l'entrepot {} se nomme par la cle de son article", ou, code));
+                    continue;
+                };
                 let lus = entrepots.entry(chemin.clone()).or_insert_with(|| articles(&chemin, &voulus[&chemin]));
                 match lus.get(&(code.to_string(), article.clone())) {
                     Some((texte, xml)) if !texte.is_empty() => normaliser(texte, *xml),

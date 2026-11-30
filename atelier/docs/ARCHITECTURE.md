@@ -599,6 +599,7 @@ un libellé, chacun sa forme.
 | chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
 | nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
 | chemin d'un texte déposé | `droit::source::CheminDepose` | `droit/src/source.rs` |
+| article qu'une source nomme dans son texte déposé (`Source::article`), lu à la porte de la source, une fois : dans l'entrepôt des conventions, l'identifiant de l'article à la DILA (`DeKali`, qui ouvre la convention à cet article : `droit::source::lus`, qui ne relit rien et ne refuse pas) ; ailleurs, tel qu'écrit (`Ecrit`) ; la citation de la source, elle, est un `TexteDit`, jamais vide | `droit::source::ArticleCite` | `droit/src/source.rs` |
 | dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
 | identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
 | marque du dossier d'une compagnie dans le Drive | `envois::drive::MarqueDuDossier` | `envois/src/drive.rs` |

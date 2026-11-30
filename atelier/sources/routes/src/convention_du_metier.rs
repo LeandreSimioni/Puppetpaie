@@ -210,7 +210,7 @@ fn titre_de(annexe: AnnexeConvention) -> R<String> {
 /// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre, lu dans la convention `idcc`
 /// (`droit::source::lus`, la seule redaction d'un passage cite).
 fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
-    let lus = droit::source::lus(source.sources().into_iter().map(|s| (s, Some(idcc))))?;
+    let lus = droit::source::lus(source.sources().into_iter().map(|s| (s, Some(idcc))));
     if lus.is_empty() {
         return Err(socle::fichiers::absent("source"));
     }

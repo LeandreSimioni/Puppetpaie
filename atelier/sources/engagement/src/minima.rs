@@ -1253,7 +1253,7 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 }
                 cites.extend(passages);
             }
-            let liens = droit::source::lus(cites.iter().map(|(s, i)| (s, i.as_ref())))?;
+            let liens = droit::source::lus(cites.iter().map(|(s, i)| (s, i.as_ref())));
             // Le salaire d'une unite de ce jour : un cachet, une heure, une journee, un service ; une semaine ou un mois
             // n'est pas le salaire d'un jour.
             let unite = rub.unite;
