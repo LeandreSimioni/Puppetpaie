@@ -1,6 +1,6 @@
 {
  "quoi": "Le catalogue des metiers du spectacle vivant livre avec le logiciel. Chaque metier porte ce que les declarations demandent -- code emploi France Travail (S21.G00.40.005), PCS-ESE (S21.G00.40.004), libelle officiel (S21.G00.40.006), statut artiste ou technicien (bareme), statut conventionnel (S21.G00.40.002), cadre par defaut (S21.G00.40.003) -- et, quand la CCN le donne, la ligne de minima qui s'applique. Un engagement qui dit `metier` recoit tout cela d'un coup ; ce qu'il precise lui-meme l'emporte.",
- "note": "Perimetre. Les fonctions des listes 6 et 7 de l'annexe 8 (spectacle vivant prive et subventionne, IDCC 3090 et 1285) et les emplois d'artistes courants de l'annexe 10. Un metier hors catalogue se choisit dans nomenclature-emplois-ft.json (1 236 codes, cinema et audiovisuel compris) : il a alors un code et une annexe, mais ni PCS ni niveau -- a completer sur l'engagement. Aussi les fonctions de la liste 1 de l'annexe 8 (production audiovisuelle, IDCC 2642) que la nomenclature de 2016 connait : famille << Production audiovisuelle >>. Leur PCS-ESE suit la filiere et le niveau de la grille 2642, pas une fiche Insee lue metier par metier : 353c pour un cadre (HN, I, II, IIIA, article IV.1), 637c pour les filieres B (costumes, decor) et D (plateau), 465b pour les autres. Les fonctions creees apres 2016 (web, post-production, chef d'equipe de decor, macon de decor...) n'ont pas de code dans la nomenclature : elles se choisissent a la main. Aussi les fonctions cinema de la nomenclature (production cinematographique, IDCC 3097) : famille << Production cinematographique >>, chacune avec sa fonction de la grille du titre II (`classification_3097`) et son statut cadre ou non cadre de l'article 2 du titre II (version du 01/05/2026) ; PCS-ESE comme pour la 2642 (353c cadre, 637c decor, costume et plateau, 465b le reste). Les artistes du cinema (acteur, figurant, silhouette, doublure) y sont avec leur grille du titre III (`minima.3097`). Sources : francetravail-nomenclature-emplois-2016, francetravail-annexe8-notice, insee-pcs-ese-2017, legifrance-3090-avenant-salaires-20250721. Regles de chaque champ. feminin : le libelle qu'imprime l'engagement d'une salariee ; chaque mot qui s'accorde s'accorde, d'apres le guide du CNRS-INaLF « Femme, j'ecris ton nom… » (1999, atelier/reference/sources/feminisation-des-metiers/), sauf « Cheffe » (choix de l'editeur, le guide ecrit « une chef ») ; un mot epicene, ou absent du guide sans feminin courant (groupman, road), reste tel quel. statut : annexe 10 = artiste (taux abattus, cachets), annexe 8 = technicien. Deduit de la nomenclature, jamais saisi. cadre_par_defaut : techniciens : le niveau « cadre » de la grille 3090. Artistes : ceux qui encadrent, que les conventions classent cadres -- CCN 3090, art. 6.3, « Grille de fonctions. Artistes et artistes-interpretes » (KALIARTI000028157356, kali-entrepot/articles.jsonl.gz) : « Cadres » chef d'orchestre, chef de choeur, choregraphe, maitre de ballet, metteur en piste, metteur en scene, arrangeur musical ; « Agents de maitrise » responsable artistique par delegation, capitaine niveau I ; l'interpretation « Non-cadres » ; CCN 1285, art. XI.2.1 (KALIARTI000026922481) : « Seuls les 2 premiers groupes de la filiere artiste relevent de la categorie \" cadre \" » (groupe A, direction artistique ; groupe B : metteur en scene, choregraphe, directeur musical, dramaturge, chef d'orchestre ou de choeur, maitre de ballet, notateur, chef de chant, arrangeur), le groupe C (assistanat de l'encadrement, interpretation) non cadre. Au catalogue : metteur en scene, choregraphe, chef d'orchestre et directeur artistique ; l'assistant metteur en scene et le repetiteur sont du groupe C. Quand une seule convention classe le metier cadre, `cadre_selon_la_convention` le dit pour elle (le dramaturge, groupe B de la 1285, que la grille 3090 ne nomme pas). Le cadre se COMBINE au statut : un metteur en scene cadre garde les taux d'artiste. Modifiable sur chaque engagement (`cadre`). statut_conventionnel : cadre -> 04 ; agent de maitrise -> 05 (profession intermediaire) ; employe technique -> 07 (ouvrier) ; employe administratif non cadre -> 06. Nomenclature DSN S21.G00.40.002 (norme-dsn/texte/bloc-S21.G00.40.txt, l. 133-147 : « le classement s'entend au sens de la convention collective applicable »). Une convention dont la regle le dit autrement le dit pour elle (`statut_selon_la_convention`, comme `cadre_selon_la_convention`) : un technicien que la 3090 range par le niveau de sa grille de fonctions (`classification_3090`) et qui sert aussi une convention dont la regle n'est pas ce niveau (la famille << Production audiovisuelle >>, qui suit la grille 2642 ; les conventions nouvelles, leur regle) garde sous `statut_conventionnel` le classement de ces conventions et porte celui de la 3090 sous `statut_selon_la_convention`. La 1285 et la 1790 suivent pour leurs techniciens le niveau de la grille 3090 (`cadre_par_defaut`) : un metier qui ne sert qu'elles et la 3090 n'a qu'un `statut_conventionnel`. classification_3090 : la grille (technique, administratif) et le niveau du metier dans la grille de fonctions de la 3090 ; quand l'intitule du catalogue couvre plusieurs fonctions de la grille, `parmi` dit leurs niveaux et `niveau` est le plus bas : l'aide le prend, rien de ce qui se paie (la prime d'anciennete) ne le prend, l'engagement dit le sien (la case « Niveau dans la grille » de sa carte, comme pour un metier qu'aucune grille ne range). personnel_technique : `false` quand un texte range le metier hors du personnel technique (un emploi artistique de l'annexe 8 : le dramaturge, le collaborateur artistique) ; ce que seul le personnel technique recoit ne le vise pas (CCN 3090, annexe I, titre III, art. 3.1). L'artiste-interprete NON CADRE -> 05, par INFERENCE : les conventions le disent « Non-cadres » (3090, art. 6.3) ou hors de la categorie cadre (1285, art. XI.2.1) sans le ranger dans 05, 06 ou 07 ; aucun texte ne dit 05 ou 06 pour lui ; 05 suit l'exemple d'un artiste de la fiche net-entreprises 3344 (net-entreprises-fiche3344-intermittents-contrat-remunerations-20251113.txt, l. 364-366 : 40.002 = 05, 40.003 = 04) et la pratique d'un logiciel du marche, acceptee sans rejet. Le contrat ecrit l'imprime « non-cadre » (contrats-base.json, `categories_d_emploi`). pcs_ese : la fiche Insee de la rubrique (professions typiques et assimilees). La ou l'Insee distingue cadre / non cadre (353c / 465b, 353c / 637c), le catalogue suit le niveau 3090 ; un metier du catalogue dont l'engagement dit le niveau prend la PCS que `pcs_par_categorie` donne a la categorie de ce niveau (cadre 353c, agent de maitrise 465b), quand sa PCS du catalogue est une de celles que l'entree remplace (`remplace` : les rubriques du personnel technique des spectacles, 353c, 465b, 637c) ; un employe garde celle du catalogue, sauf la 353c, une rubrique de cadres : par inference des fiches Insee, qui renvoient en 465b le non-cadre de ses professions (353c, professions exclues ; 637c, « voir 465b si non cadre »), il y prend la 465b. Hors catalogue, la PCS reste celle de la fiche. minima : cle vers minima-conventionnels.json : par IDCC, puis par annexe de la CCN 3090 (1 theatre, 2 musiques actuelles, 4 tournee, 5 cirque) ou directement pour la 1285. Absent : aucun avertissement de minimum n'est emis pour ce metier. Quand une grille distingue les jauges, le metier pointe LA LIGNE LA PLUS BASSE (petites salles) : sans savoir la jauge, le moteur ne doit jamais crier a tort. Les montants des autres jauges sont portes pour memoire dans minima-conventionnels.json. classification_1285 : le GROUPE de l'emploi dans la CCNEAC (article XI.3, filieres administration-production, communication-relations publiques-action culturelle et technique ; groupes 1 a 4 cadres, 5 a 7 agents de maitrise, 8 et 9 employes-ouvriers), et l'intitule de la nomenclature XI.3.2 auquel le metier a ete rattache. Quand l'intitule France Travail couvre deux emplois de la convention (un costumier realise ou habille, un regisseur est de scene, de lumiere ou de son), le metier pointe le GROUPE LE PLUS BAS : sans savoir le poste, le moteur ne doit jamais crier a tort -- la regle des jauges. Un metier que la nomenclature ne nomme pas (le chef operateur, le monteur, l'assistant decorateur, le cariste, le souffleur...) n'a pas de groupe : il n'est compare a rien, et `minima.non_compares` le dit. Les emplois ARTISTIQUES de la filiere XI.2 (directeur artistique, dramaturge, collaborateur artistique, repetiteur) n'ont pas de grille de salaires dans l'accord : pas de groupe. classification_2642 : La fonction de la grille de la production audiovisuelle (IDCC 2642) qui correspond a ce metier, telle que la nomme l'article IV.1 et la grille consolidee (`minima-conventionnels.json`, `2642.cddu_semaine_35h`). Posee seulement quand la correspondance est evidente : un chef operateur peut etre directeur photo ou chef OPV, un monteur son n'a pas de ligne a lui -- ceux-la restent sans fonction, et le moteur le dit au lieu de comparer a la mauvaise ligne. Les fonctions de la famille << Production audiovisuelle >> la portent toutes. conventions : Les conventions collectives dont la liste d'emplois de l'annexe 8 (notice France Travail du 03/12/2025) nomme ce metier : le deroulant d'une compagnie ne montre que ceux de SA convention , plus ceux qu'elle ajoute d'une autre (config/metiers-ajoutes.json). La 1790 renvoie aux listes 6 et 7 du spectacle vivant. Un artiste (annexe 10) n'en porte pas : il vaut pour toutes. Les techniciens du spectacle vivant portent 1285, 1790 et 3090, que la liste de leur convention les nomme ou non : `conventions` dit le deroulant, pas l'annexe 8 (voir `conventions_hors_liste`). conventions_hors_liste : Les conventions de `conventions` dont la liste de l'annexe 8 ne nomme pas ce metier : il reste dans leur deroulant (une compagnie peut l'employer), mais un CDD de droit commun n'en fait pas un intermittent (`droit::emplois::nomme_par_l_annexe8`). La liste 6 (spectacle vivant subventionne) est celle de la 1285, la liste 7 (prive) celle de la 3090 (circulaire Unedic 2016-25, 1.1.1.6, `unedic-circulaire-2016-25-annexes-8-10.txt`, l. 553-571 ; annexe 8 du 15/11/2024, art. 71, listes 6 et 7, `plafond-intermittents/unedic-annexe8-convention-20241115.txt`, l. 2949-3316). Un metier est nomme quand une entree de la liste porte son intitule, ou un intitule plus general (le Menuisier de la liste 7 nomme le menuisier de decors) ; INFERENCE (ecrite) : deux intitules qu'une entree d'une liste joint par une barre sont la meme fonction dans l'autre liste aussi (la liste 7 joint concepteur des eclairages et concepteur lumiere, realisateur son et sonorisateur, technicien de plateau, technicien hydraulique et cariste, regisseur d'orchestre et regisseur de choeur ; la liste 6, regisseur de scene et regisseur d'equipement scenique, operateur lumiere, pupitreur et technicien CAO-PAO). La 1790 renvoie a la liste 6 ou 7 selon que l'employeur est public ou prive (art. 71, liste 8), ce que le moteur ne sait pas : un metier d'une des deux listes la garde. conventions_nouvelles : Les fonctions des familles Telediffusion, Radiodiffusion, Creation et evenement, Films d'animation, Edition phonographique : le libelle de la notice quand il ne nomme qu'un emploi, sinon celui de la nomenclature ; NON cadres par defaut, faute de grille commune qui le dise -- a cocher sur l'engagement ; PCS-ESE comme pour la 2642, sans le 353c : 637c pour le decor, le costume et le plateau (statut conventionnel 07), 465b pour le reste (05). `classement` : la ligne de la grille de minima (2412, 3252) qui porte le meme libelle.",
+ "note": "Perimetre. Les fonctions des listes 6 et 7 de l'annexe 8 (spectacle vivant prive et subventionne, IDCC 3090 et 1285) et les emplois d'artistes courants de l'annexe 10. Un metier hors catalogue se choisit dans nomenclature-emplois-ft.json (1 236 codes, cinema et audiovisuel compris) : il a alors un code et une annexe, mais ni PCS ni niveau -- a completer sur l'engagement. Aussi les fonctions de la liste 1 de l'annexe 8 (production audiovisuelle, IDCC 2642) que la nomenclature de 2016 connait : famille << Production audiovisuelle >>. Leur PCS-ESE suit la filiere et le niveau de la grille 2642, pas une fiche Insee lue metier par metier : 353c pour un cadre (HN, I, II, IIIA, article IV.1), 637c pour les filieres B (costumes, decor) et D (plateau), 465b pour les autres. Les fonctions creees apres 2016 (web, post-production, chef d'equipe de decor, macon de decor...) n'ont pas de code dans la nomenclature : elles se choisissent a la main. Aussi les fonctions cinema de la nomenclature (production cinematographique, IDCC 3097) : famille << Production cinematographique >>, chacune avec sa fonction de la grille du titre II (`classification_3097`) et son statut cadre ou non cadre de l'article 2 du titre II (version du 01/05/2026) ; PCS-ESE comme pour la 2642 (353c cadre, 637c decor, costume et plateau, 465b le reste). Les artistes du cinema (acteur, figurant, silhouette, doublure) y sont avec leur grille du titre III (`minima.3097`). Sources : francetravail-nomenclature-emplois-2016, francetravail-annexe8-notice, insee-pcs-ese-2017, legifrance-3090-avenant-salaires-20250721. Regles de chaque champ. feminin : le libelle qu'imprime l'engagement d'une salariee ; chaque mot qui s'accorde s'accorde, d'apres le guide du CNRS-INaLF « Femme, j'ecris ton nom… » (1999, atelier/reference/sources/feminisation-des-metiers/), sauf « Cheffe » (choix de l'editeur, le guide ecrit « une chef ») ; un mot epicene, ou absent du guide sans feminin courant (groupman, road), reste tel quel. statut : annexe 10 = artiste (taux abattus, cachets), annexe 8 = technicien. Deduit de la nomenclature, jamais saisi. cadre_par_defaut : techniciens : le niveau « cadre » de la grille 3090. Artistes : ceux qui encadrent, que les conventions classent cadres -- CCN 3090, art. 6.3, « Grille de fonctions. Artistes et artistes-interpretes » (KALIARTI000028157356, kali-entrepot/articles.jsonl.gz) : « Cadres » chef d'orchestre, chef de choeur, choregraphe, maitre de ballet, metteur en piste, metteur en scene, arrangeur musical ; « Agents de maitrise » responsable artistique par delegation, capitaine niveau I ; l'interpretation « Non-cadres » ; CCN 1285, art. XI.2.1 (KALIARTI000026922481) : « Seuls les 2 premiers groupes de la filiere artiste relevent de la categorie \" cadre \" » (groupe A, direction artistique ; groupe B : metteur en scene, choregraphe, directeur musical, dramaturge, chef d'orchestre ou de choeur, maitre de ballet, notateur, chef de chant, arrangeur), le groupe C (assistanat de l'encadrement, interpretation) non cadre. Au catalogue : metteur en scene, choregraphe, chef d'orchestre et directeur artistique ; l'assistant metteur en scene et le repetiteur sont du groupe C. Quand une seule convention classe le metier cadre, `cadre_selon_la_convention` le dit pour elle (le dramaturge, groupe B de la 1285, que la grille 3090 ne nomme pas). Le cadre se COMBINE au statut : un metteur en scene cadre garde les taux d'artiste. Modifiable sur chaque engagement (`cadre`). statut_conventionnel : cadre -> 04 ; agent de maitrise -> 05 (profession intermediaire) ; employe technique -> 07 (ouvrier) ; employe administratif non cadre -> 06. Nomenclature DSN S21.G00.40.002 (norme-dsn/texte/bloc-S21.G00.40.txt, l. 133-147 : « le classement s'entend au sens de la convention collective applicable »). Une convention dont la regle le dit autrement le dit pour elle (`statut_selon_la_convention`, comme `cadre_selon_la_convention`) : un technicien que la 3090 range par le niveau de sa grille de fonctions (`classification_3090`) et qui sert aussi une convention dont la regle n'est pas ce niveau (la famille << Production audiovisuelle >>, qui suit la grille 2642 ; les conventions nouvelles, leur regle) garde sous `statut_conventionnel` le classement de ces conventions et porte celui de la 3090 sous `statut_selon_la_convention`. La 1285 et la 1790 suivent pour leurs techniciens le niveau de la grille 3090 (`cadre_par_defaut`) : un metier qui ne sert qu'elles et la 3090 n'a qu'un `statut_conventionnel`. classification_3090 : la grille (technique, administratif) et le niveau du metier dans la grille de fonctions de la 3090 ; quand l'intitule du catalogue couvre plusieurs fonctions de la grille, `parmi` dit leurs niveaux et `niveau` est le plus bas : l'aide le prend, rien de ce qui se paie (la prime d'anciennete) ne le prend, l'engagement dit le sien (la case « Niveau dans la grille » de sa carte, comme pour un metier qu'aucune grille ne range). personnel_technique : `false` quand un texte range le metier hors du personnel technique (un emploi artistique de l'annexe 8 : le dramaturge, le collaborateur artistique) ; ce que seul le personnel technique recoit ne le vise pas (CCN 3090, annexe I, titre III, art. 3.1). L'artiste-interprete NON CADRE -> 05, par INFERENCE : les conventions le disent « Non-cadres » (3090, art. 6.3) ou hors de la categorie cadre (1285, art. XI.2.1) sans le ranger dans 05, 06 ou 07 ; aucun texte ne dit 05 ou 06 pour lui ; 05 suit l'exemple d'un artiste de la fiche net-entreprises 3344 (net-entreprises-fiche3344-intermittents-contrat-remunerations-20251113.txt, l. 364-366 : 40.002 = 05, 40.003 = 04) et la pratique d'un logiciel du marche, acceptee sans rejet. Le contrat ecrit l'imprime « non-cadre » (contrats-base.json, `categories_d_emploi`). pcs_ese : la fiche Insee de la rubrique (professions typiques et assimilees). La ou l'Insee distingue cadre / non cadre (353c / 465b, 353c / 637c), le catalogue suit le niveau 3090 ; un metier du catalogue dont l'engagement dit le niveau prend la PCS que `pcs_par_categorie` donne a la categorie de ce niveau (cadre 353c, agent de maitrise 465b), quand sa PCS du catalogue est une de celles que l'entree remplace (`remplace` : les rubriques du personnel technique des spectacles, 353c, 465b, 637c) ; un employe garde celle du catalogue, sauf la 353c, une rubrique de cadres : par inference des fiches Insee, qui renvoient en 465b le non-cadre de ses professions (353c, professions exclues ; 637c, « voir 465b si non cadre »), il y prend la 465b. Hors catalogue, la PCS reste celle de la fiche. minima : cle vers minima-conventionnels.json : par IDCC, puis par annexe de la CCN 3090 (1 theatre, 2 musiques actuelles, 4 tournee, 5 cirque) ou directement pour la 1285. Absent : aucun avertissement de minimum n'est emis pour ce metier. Quand une grille distingue les jauges, le metier pointe LA LIGNE LA PLUS BASSE (petites salles) : sans savoir la jauge, le moteur ne doit jamais crier a tort. Les montants des autres jauges sont portes pour memoire dans minima-conventionnels.json. `classement` de la 1285 : le GROUPE de l'emploi dans la CCNEAC (`groupe_1` a `groupe_9` ; article XI.3, KALIARTI000046655294, filieres administration-production, communication-relations publiques-action culturelle et technique ; groupes 1 a 4 cadres, 5 a 7 agents de maitrise, 8 et 9 employes-ouvriers), la cle de la grille par classement de la partie `emplois_autres_qu_artistiques` de minima-conventionnels.json, ou l'echelon de la fiche choisit le minimum. Quand l'intitule France Travail couvre deux emplois de la convention (un costumier realise ou habille, un regisseur est de scene, de lumiere ou de son), le metier pointe le GROUPE LE PLUS BAS : sans savoir le poste, le moteur ne doit jamais crier a tort -- la regle des jauges. Un metier que la nomenclature ne nomme pas (le chef operateur, le monteur, l'assistant decorateur, le cariste, le souffleur...) n'a pas de groupe : il n'est compare a aucun minimum de la convention. Les emplois ARTISTIQUES de la filiere XI.2 (directeur artistique, dramaturge, collaborateur artistique, repetiteur) n'ont pas de grille de salaires dans l'accord : pas de groupe. La cle `classification_1285`, que ce classement remplace, se lit encore dans un metiers-crees.json et ne dit rien. classification_2642 : La fonction de la grille de la production audiovisuelle (IDCC 2642) qui correspond a ce metier, telle que la nomme l'article IV.1 et la grille consolidee (`minima-conventionnels.json`, `2642.cddu_semaine_35h`). Posee seulement quand la correspondance est evidente : un chef operateur peut etre directeur photo ou chef OPV, un monteur son n'a pas de ligne a lui -- ceux-la restent sans fonction, et le moteur le dit au lieu de comparer a la mauvaise ligne. Les fonctions de la famille << Production audiovisuelle >> la portent toutes. conventions : Les conventions collectives dont la liste d'emplois de l'annexe 8 (notice France Travail du 03/12/2025) nomme ce metier : le deroulant d'une compagnie ne montre que ceux de SA convention , plus ceux qu'elle ajoute d'une autre (config/metiers-ajoutes.json). La 1790 renvoie aux listes 6 et 7 du spectacle vivant. Un artiste (annexe 10) n'en porte pas : il vaut pour toutes. Les techniciens du spectacle vivant portent 1285, 1790 et 3090, que la liste de leur convention les nomme ou non : `conventions` dit le deroulant, pas l'annexe 8 (voir `conventions_hors_liste`). conventions_hors_liste : Les conventions de `conventions` dont la liste de l'annexe 8 ne nomme pas ce metier : il reste dans leur deroulant (une compagnie peut l'employer), mais un CDD de droit commun n'en fait pas un intermittent (`droit::emplois::nomme_par_l_annexe8`). La liste 6 (spectacle vivant subventionne) est celle de la 1285, la liste 7 (prive) celle de la 3090 (circulaire Unedic 2016-25, 1.1.1.6, `unedic-circulaire-2016-25-annexes-8-10.txt`, l. 553-571 ; annexe 8 du 15/11/2024, art. 71, listes 6 et 7, `plafond-intermittents/unedic-annexe8-convention-20241115.txt`, l. 2949-3316). Un metier est nomme quand une entree de la liste porte son intitule, ou un intitule plus general (le Menuisier de la liste 7 nomme le menuisier de decors) ; INFERENCE (ecrite) : deux intitules qu'une entree d'une liste joint par une barre sont la meme fonction dans l'autre liste aussi (la liste 7 joint concepteur des eclairages et concepteur lumiere, realisateur son et sonorisateur, technicien de plateau, technicien hydraulique et cariste, regisseur d'orchestre et regisseur de choeur ; la liste 6, regisseur de scene et regisseur d'equipement scenique, operateur lumiere, pupitreur et technicien CAO-PAO). La 1790 renvoie a la liste 6 ou 7 selon que l'employeur est public ou prive (art. 71, liste 8), ce que le moteur ne sait pas : un metier d'une des deux listes la garde. conventions_nouvelles : Les fonctions des familles Telediffusion, Radiodiffusion, Creation et evenement, Films d'animation, Edition phonographique : le libelle de la notice quand il ne nomme qu'un emploi, sinon celui de la nomenclature ; NON cadres par defaut, faute de grille commune qui le dise -- a cocher sur l'engagement ; PCS-ESE comme pour la 2642, sans le 353c : 637c pour le decor, le costume et le plateau (statut conventionnel 07), 465b pour le reste (05). `classement` : la ligne de la grille de minima (2412, 3252) qui porte le meme libelle.",
  "emplois": {
   "ART040": {
    "libelle": "Artiste chorégraphique",
@@ -11,7 +11,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "2642": "choregraphique"
    },
    "emploi": "ARTISTE CHOREGRAPHIQUE / DE CHOREGRAPHIE",
@@ -26,7 +25,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "3097": "figuration"
    },
    "note": "Figurant au sens de l'annexe 4 de la CCN 3090.",
@@ -42,7 +40,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "3097": "acteur",
     "2642": "dramatique"
    },
@@ -58,7 +55,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "3097": "acteur",
     "2642": "dramatique"
    },
@@ -73,9 +69,7 @@
    "famille": "Artistes",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "dramatique"
-   },
+   "minima": {},
    "emploi": "CONTEUR",
    "annexe": 10
   },
@@ -88,7 +82,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "2642": "choregraphique"
    },
    "emploi": "DANSEUR",
@@ -103,7 +96,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "dramatique",
     "2642": "choregraphique"
    },
    "emploi": "DANSEUR SOLISTE",
@@ -120,9 +112,7 @@
    "famille": "Artistes",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "dramatique"
-   },
+   "minima": {},
    "emploi": "MARIONNETTISTE",
    "annexe": 10
   },
@@ -134,9 +124,7 @@
    "famille": "Artistes",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "dramatique"
-   },
+   "minima": {},
    "emploi": "MIME",
    "annexe": 10
   },
@@ -152,10 +140,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien image (autres techniciens)"
-   },
    "classification_2642": {
     "fonction": "Cadreur / OPV"
    },
@@ -170,6 +154,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_7",
     "2121": "Cadreur/Cameraman/OPV"
    }
   },
@@ -238,9 +223,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien image (autres techniciens)"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "OPERATEUR IMAGES",
@@ -263,9 +247,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien video (autres techniciens)"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "OPERATEUR VIDEO",
@@ -288,9 +271,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "operateur projectionniste"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "PROJECTIONNISTE",
@@ -313,9 +295,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_2"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, prompteur"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "PROMPTEUR",
@@ -341,9 +322,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur audiovisuel / video de spectacle"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "REGISSEUR AUDIOVISUEL",
@@ -362,9 +342,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "ACROBATE",
    "annexe": 10
   },
@@ -376,9 +354,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "ARTISTE DE CIRQUE",
    "annexe": 10
   },
@@ -417,9 +393,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "CLOWN",
    "annexe": 10
   },
@@ -431,9 +405,7 @@
    "famille": "Cirque et rue",
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
-   "minima": {
-    "1285": "cirque"
-   },
+   "minima": {},
    "emploi": "JONGLEUR",
    "annexe": 10
   },
@@ -445,9 +417,8 @@
    "famille": "Costume, coiffure, maquillage",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, bottier"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "BOTTIER",
@@ -473,9 +444,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, chapelier"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "note": "Niveau 3090 par INFERENCE (ecrite dans la `note` du catalogue, `conventions_hors_liste`) : la liste 6 de l'annexe 8 joint par une barre « Chapelier/modiste » (unedic-annexe8-convention-20241115.txt, l. 2990), la meme fonction ; la grille de fonctions de la 3090 met le « Modiste de spectacles » en employes qualifies, groupe 1 (avenant du 21/07/2025, KALIARTI000053721751).",
@@ -502,10 +472,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, coiffeur"
-   },
    "classification_2642": {
     "fonction": "Coiffeur"
    },
@@ -522,6 +488,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "3252": "Coiffeur [Plateaux]",
     "2121": "Coiffeur"
    }
@@ -537,10 +504,6 @@
    "classification_3090": {
     "grille": "technique",
     "niveau": "employe_qualifie_1"
-   },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel (habillement) -- le plus bas des deux sens du mot, realisateur des costumes etant au groupe 5"
    },
    "classification_2642": {
     "fonction": "Costumier"
@@ -559,6 +522,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "2121": "Costumier"
    }
   },
@@ -574,9 +538,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_2"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, retoucheuse"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "COUTURIER",
@@ -599,9 +562,8 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur des costumes"
+   "classement": {
+    "1285": "groupe_4"
    },
    "classification_2642": {
     "fonction": "Créateur de costume"
@@ -635,10 +597,6 @@
      "employe"
     ]
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, habilleur"
-   },
    "classification_2642": {
     "fonction": "Habilleur"
    },
@@ -656,6 +614,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "3252": "Habilleur [Plateaux]",
     "2121": "Habilleur"
    }
@@ -672,9 +631,8 @@
     "grille": "technique",
     "niveau": "employe"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, lingere, repasseuse, retoucheuse"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "LINGERE",
@@ -697,10 +655,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, maquilleur"
-   },
    "classification_2642": {
     "fonction": "Maquilleur"
    },
@@ -717,6 +671,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "3252": "Maquilleur [Plateaux]",
     "2121": "Maquilleur"
    }
@@ -733,9 +688,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, chapelier"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "MODISTE DE SPECTACLES",
@@ -761,9 +715,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, perruquier"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "PERRUQUIER",
@@ -786,9 +739,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, accessoiriste"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "PLUMASSIER DE SPECTACLES",
@@ -814,9 +766,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, posticheur"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "POSTICHEUR",
@@ -839,9 +790,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "realisateur des coiffures, des perruques"
+   "classement": {
+    "1285": "groupe_5"
    },
    "minima": {},
    "emploi": "REALISATEUR COIFFURE",
@@ -864,9 +814,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "realisateur des costumes"
+   "classement": {
+    "1285": "groupe_5"
    },
    "minima": {},
    "emploi": "REALISATEUR (DE) COSTUME(S)",
@@ -889,9 +838,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "realisateur des maquillages, des masques"
+   "classement": {
+    "1285": "groupe_5"
    },
    "minima": {},
    "emploi": "REALISATEUR MAQUILLAGES",
@@ -917,9 +865,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel (habillement)"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "TAILLEUR",
@@ -938,9 +885,8 @@
    "famille": "Costume, coiffure, maquillage",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel (habillement)"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "TEINTURIER COLORISTE DE SPECTACLES",
@@ -966,10 +912,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, accessoiriste"
-   },
    "classification_2642": {
     "fonction": "Accessoiriste"
    },
@@ -986,6 +928,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "2121": "Accessoiriste"
    }
   },
@@ -1001,10 +944,6 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, decorateur"
-   },
    "minima": {},
    "emploi": "ARCHITECTE DECORATEUR",
    "annexe": 8,
@@ -1015,6 +954,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_4",
     "2121": "Chef décorateur/architecte décorateur"
    }
   },
@@ -1056,9 +996,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "constructeur, machiniste"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "CONSTRUCTEUR DE DECORS ET STRUCTURES",
@@ -1081,10 +1020,6 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, decorateur"
-   },
    "classification_2642": {
     "fonction": "Décorateur"
    },
@@ -1101,6 +1036,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_4",
     "2121": "Décorateur"
    }
   },
@@ -1116,9 +1052,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, ensemblier"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "ENSEMBLIER DE SPECTACLE",
@@ -1141,10 +1076,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, menuisier de theatre"
-   },
    "minima": {},
    "emploi": "MENUISIER DE DECORS",
    "annexe": 8,
@@ -1155,6 +1086,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Menuisier de décors [Décors]"
    }
   },
@@ -1170,11 +1102,10 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, menuisier de theatre"
-   },
    "minima": {},
+   "classement": {
+    "1285": "groupe_6"
+   },
    "emploi": "MENUISIER DE SPECTACLES",
    "annexe": 8,
    "conventions": [
@@ -1198,10 +1129,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_2"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, peintre de theatre"
-   },
    "minima": {},
    "emploi": "PEINTRE",
    "annexe": 8,
@@ -1214,6 +1141,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Peintre [Décoration et accessoires]"
    }
   },
@@ -1229,9 +1157,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_2"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, peintre decorateur"
+   "classement": {
+    "1285": "groupe_6"
    },
    "classification_2642": {
     "fonction": "Peintre de décor"
@@ -1258,10 +1185,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, peintre decorateur"
-   },
    "minima": {},
    "emploi": "PEINTRE DECORATEUR",
    "annexe": 8,
@@ -1274,6 +1197,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Peintre décorateur [Décors]",
     "2121": "Peintre décorateur"
    }
@@ -1290,9 +1214,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, sculpteur de theatre"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "SCULPTEUR DE SPECTACLES",
@@ -1315,9 +1238,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, serrurier"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "SERRURIER DE SPECTACLES",
@@ -1343,9 +1265,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, serrurier metallier"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "SERRURIER METALLIER DE THEATRE",
@@ -1371,10 +1292,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, staffeur"
-   },
    "classification_2642": {
     "fonction": "Staffeur de décor"
    },
@@ -1389,6 +1306,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Staffeur [Décors]",
     "2121": "Staffeur"
    },
@@ -1408,9 +1326,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "technicien de realisation, tapissier de theatre"
+   "classement": {
+    "1285": "groupe_6"
    },
    "classification_2642": {
     "fonction": "Tapissier de décor"
@@ -1436,9 +1353,8 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, eclairagiste / concepteur lumiere"
+   "classement": {
+    "1285": "groupe_4"
    },
    "minima": {},
    "emploi": "CONCEPTEUR LUMIERE",
@@ -1461,9 +1377,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien lumiere (autres techniciens)"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "OPERATEUR LUMIERE",
@@ -1486,9 +1401,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_2"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, lumiere / poursuiteur"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "POURSUITEUR",
@@ -1515,9 +1429,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien console (autres techniciens)"
+   "classement": {
+    "1285": "groupe_7"
    },
    "classification_2642": {
     "fonction": "Pupitreur lumière"
@@ -1543,9 +1456,8 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "realisateur lumiere"
+   "classement": {
+    "1285": "groupe_5"
    },
    "minima": {},
    "emploi": "REALISATEUR LUMIERE",
@@ -1568,10 +1480,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur lumiere"
-   },
    "minima": {},
    "emploi": "REGISSEUR LUMIERE",
    "annexe": 8,
@@ -1582,6 +1490,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Régisseur lumière [Lumière]"
    }
   },
@@ -1597,9 +1506,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "dessinateur DAO / CAO"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "TECHNICIEN CAO-PAO",
@@ -1622,10 +1530,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien lumiere (autres techniciens)"
-   },
    "minima": {},
    "emploi": "TECHNICIEN LUMIERE",
    "annexe": 8,
@@ -1637,6 +1541,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_7",
     "3252": "Technicien lumière [Lumière]",
     "2121": "Technicien lumière"
    }
@@ -1652,10 +1557,6 @@
    "classification_3090": {
     "grille": "technique",
     "niveau": "cadre_groupe_2"
-   },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, eclairagiste / concepteur lumiere"
    },
    "classification_2642": {
     "fonction": "Électricien / Éclairagiste"
@@ -1673,6 +1574,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_4",
     "3252": "Éclairagiste [Lumière]",
     "2121": "Éclairagiste"
    }
@@ -1688,10 +1590,6 @@
    "classification_3090": {
     "grille": "technique",
     "niveau": "employe_qualifie_1"
-   },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "electricien (autres techniciens)"
    },
    "classification_2642": {
     "fonction": "Électricien / Éclairagiste"
@@ -1709,6 +1607,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_7",
     "2121": "Électricien"
    }
   },
@@ -1889,9 +1788,8 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 3,
-    "emploi_xi3": "scenographe"
+   "classement": {
+    "1285": "groupe_3"
    },
    "minima": {},
    "emploi": "SCENOGRAPHE",
@@ -1944,7 +1842,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "lyrique_soliste",
     "2642": "lyrique_soliste"
    },
    "emploi": "ARTISTE LYRIQUE",
@@ -1959,7 +1856,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "musicien_autres",
     "2642": "musicien"
    },
    "emploi": "ARTISTE MUSICIEN",
@@ -2111,7 +2007,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "choeur",
     "2642": "lyrique_choeur"
    },
    "emploi": "CHORISTE",
@@ -2126,7 +2021,6 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "05",
    "minima": {
-    "1285": "musicien_autres",
     "2642": "musicien"
    },
    "emploi": "MUSICIEN",
@@ -2144,10 +2038,6 @@
     "grille": "administratif",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "administrateur de production / de diffusion"
-   },
    "classification_2642": {
     "fonction": "Administrateur de production"
    },
@@ -2164,6 +2054,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_4",
     "2412": "Administrateur de production [III A]",
     "2121": "Administrateur de production"
    }
@@ -2180,9 +2071,8 @@
     "grille": "administratif",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "administrateur de production / de diffusion"
+   "classement": {
+    "1285": "groupe_4"
    },
    "minima": {},
    "emploi": "ADMINISTRATEUR DE TOURNEE",
@@ -2205,9 +2095,8 @@
     "grille": "administratif",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "attache de production"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "ATTACHE DE PRODUCTION",
@@ -2230,10 +2119,6 @@
     "grille": "administratif",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "charge de production / de diffusion"
-   },
    "classification_2642": {
     "fonction": "Chargé de production"
    },
@@ -2251,6 +2136,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_5",
     "2412": "Chargé de production [III A]",
     "2121": "Chargé de production"
    }
@@ -2266,10 +2152,6 @@
    "classification_3090": {
     "grille": "administratif",
     "niveau": "cadre_groupe_2"
-   },
-   "classification_1285": {
-    "groupe": 3,
-    "emploi_xi3": "directeur de production"
    },
    "classification_2642": {
     "fonction": "Directeur de production"
@@ -2287,6 +2169,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_3",
     "2412": "Directeur de production [I]",
     "2121": "Directeur de production"
    }
@@ -2299,9 +2182,8 @@
    "famille": "Régie et plateau",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, armurier"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "ARMURIER",
@@ -2324,10 +2206,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, artificier"
-   },
    "minima": {},
    "emploi": "ARTIFICIER",
    "annexe": 8,
@@ -2338,6 +2216,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "3252": "Artificier [Pyrotechnie]"
    }
   },
@@ -2374,10 +2253,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "chef-machiniste"
-   },
    "classification_2642": {
     "fonction": "Chef machiniste"
    },
@@ -2391,6 +2266,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_6",
     "2121": "Chef machiniste"
    }
   },
@@ -2406,9 +2282,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "cintrier"
+   "classement": {
+    "1285": "groupe_8"
    },
    "minima": {},
    "emploi": "CINTRIER",
@@ -2431,9 +2306,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, pyrotechnicien"
+   "classement": {
+    "1285": "groupe_4"
    },
    "minima": {},
    "emploi": "CONCEPTEUR ARTIFICIER",
@@ -2459,9 +2333,8 @@
     "grille": "technique",
     "niveau": "cadre_groupe_3"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "conseiller technique"
+   "classement": {
+    "1285": "groupe_4"
    },
    "minima": {},
    "emploi": "CONSEILLER TECHNIQUE",
@@ -2487,9 +2360,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "conseiller technique"
+   "classement": {
+    "1285": "groupe_4"
    },
    "minima": {},
    "emploi": "CONSEILLER TECHNIQUE AUX EFFETS SPECIAUX",
@@ -2515,10 +2387,6 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 3,
-    "emploi_xi3": "directeur technique"
-   },
    "minima": {},
    "emploi": "DIRECTEUR TECHNIQUE",
    "annexe": 8,
@@ -2530,6 +2398,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_3",
     "2412": "Directeur technique [I]",
     "3252": "Directeur technique [Régie générale]"
    }
@@ -2546,10 +2415,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "machiniste"
-   },
    "classification_2642": {
     "fonction": "Machiniste"
    },
@@ -2565,6 +2430,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_8",
     "2121": "Machiniste"
    }
   },
@@ -2580,10 +2446,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "monteur de structure mobile ou de structure acrobatique ou scenique"
-   },
    "minima": {},
    "emploi": "MONTEUR DE STRUCTURES",
    "annexe": 8,
@@ -2594,6 +2456,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "3252": "Monteur de structures [Structure, accroche, levage et échafaudage]"
    }
   },
@@ -2608,10 +2471,6 @@
    "classification_3090": {
     "grille": "technique",
     "niveau": "employe_qualifie_1"
-   },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, accrocheur (rigger)"
    },
    "classification_2642": {
     "fonction": "Blocker / Rigger"
@@ -2628,6 +2487,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "2121": "Accrocheur rigger"
    }
   },
@@ -2642,10 +2502,6 @@
    "classification_3090": {
     "grille": "technique",
     "niveau": "agent_de_maitrise"
-   },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur -- le plus bas des regisseurs (scene, lumiere, son)"
    },
    "minima": {},
    "emploi": "REGISSEUR",
@@ -2663,6 +2519,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Régisseur [Gestion de production]",
     "2121": "Régisseur"
    }
@@ -2679,9 +2536,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur d'orchestre"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "REGISSEUR D'ORCHESTRE",
@@ -2705,9 +2561,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur de production"
+   "classement": {
+    "1285": "groupe_6"
    },
    "minima": {},
    "emploi": "REGISSEUR DE PRODUCTION",
@@ -2730,9 +2585,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "regisseur principal ou de site"
+   "classement": {
+    "1285": "groupe_5"
    },
    "minima": {},
    "emploi": "REGISSEUR DE SALLE & DE SITE (FESTIVAL)",
@@ -2755,11 +2609,10 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur de scene, de plateau"
-   },
    "minima": {},
+   "classement": {
+    "1285": "groupe_6"
+   },
    "emploi": "REGISSEUR DE SCENE",
    "annexe": 8,
    "conventions": [
@@ -2781,10 +2634,6 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "regisseur general"
-   },
    "classification_2642": {
     "fonction": "Régisseur général"
    },
@@ -2801,6 +2650,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_4",
     "3252": "Régisseur général [Régie générale]",
     "2121": "Régisseur général"
    }
@@ -2817,10 +2667,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur de scene, de plateau"
-   },
    "minima": {},
    "emploi": "REGISSEUR (DE) PLATEAU",
    "annexe": 8,
@@ -2835,6 +2681,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_6",
     "2121": "Régisseur de plateau/chef de plateau"
    },
    "conventions_hors_liste": [
@@ -2853,9 +2700,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "autres techniciens (entretien et depannage courants)"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "TECHNICIEN MAINTENANCE (TOURNEE & FEST)",
@@ -2878,10 +2724,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_2"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "machiniste -- le plus bas des emplois de plateau"
-   },
    "minima": {},
    "emploi": "TECHNICIEN (DE) PLATEAU",
    "annexe": 8,
@@ -2893,6 +2735,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "2121": "Technicien de plateau"
    }
   },
@@ -2908,10 +2751,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "ouvrier professionnel, artificier"
-   },
    "minima": {},
    "emploi": "TECHNICIEN DE PYROTECHNIE",
    "annexe": 8,
@@ -2922,6 +2761,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_8",
     "3252": "Technicien de pyrotechnie [Pyrotechnie]"
    }
   },
@@ -2937,10 +2777,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien hydraulique / de structure"
-   },
    "minima": {},
    "emploi": "TECHNICIEN DE STRUCTURE",
    "annexe": 8,
@@ -2952,6 +2788,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_7",
     "3252": "Technicien de structure [Structure, accroche, levage et échafaudage]"
    }
   },
@@ -2963,9 +2800,8 @@
    "famille": "Régie et plateau",
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien de securite (cirques)"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "TECHNICIEN DE SECURITE (CIRQUES)",
@@ -2991,9 +2827,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien effets speciaux"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "TECHNICIEN EFFETS SPECIAUX",
@@ -3016,9 +2851,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien groupe electrogene"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "TECHNICIEN GROUPE ELECTROGENE",
@@ -3041,11 +2875,10 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien hydraulique / de structure"
-   },
    "minima": {},
+   "classement": {
+    "1285": "groupe_7"
+   },
    "emploi": "TECHNICIEN HYDRAULIQUE",
    "annexe": 8,
    "conventions": [
@@ -3066,9 +2899,8 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, ingenieur du son"
+   "classement": {
+    "1285": "groupe_4"
    },
    "minima": {},
    "emploi": "CONCEPTEUR (DU) SON",
@@ -3091,10 +2923,6 @@
     "grille": "technique",
     "niveau": "cadre_groupe_2"
    },
-   "classification_1285": {
-    "groupe": 4,
-    "emploi_xi3": "concepteur, ingenieur du son"
-   },
    "classification_2642": {
     "fonction": "Chef OPS / Ingénieur du son"
    },
@@ -3112,6 +2940,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_4",
     "2412": "Ingénieur du son [II]",
     "3252": "Ingénieur du son [Son]",
     "2121": "Ingénieur du son"
@@ -3155,10 +2984,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien son (autres techniciens)"
-   },
    "minima": {},
    "emploi": "PRENEUR DE SON",
    "annexe": 8,
@@ -3170,6 +2995,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_7",
     "2121": "Preneur de son/OPS"
    }
   },
@@ -3185,9 +3011,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 5,
-    "emploi_xi3": "realisateur son"
+   "classement": {
+    "1285": "groupe_5"
    },
    "minima": {},
    "emploi": "REALISATEUR SON",
@@ -3210,11 +3035,10 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur son"
-   },
    "minima": {},
+   "classement": {
+    "1285": "groupe_6"
+   },
    "emploi": "REGISSEUR PLATEAU SON (RETOUR)",
    "annexe": 8,
    "conventions": [
@@ -3235,10 +3059,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 6,
-    "emploi_xi3": "regisseur son"
-   },
    "minima": {},
    "emploi": "REGISSEUR SON",
    "annexe": 8,
@@ -3250,6 +3070,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Régisseur son [Son]",
     "2121": "Régisseur son/technicien son"
    }
@@ -3266,10 +3087,6 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien son (autres techniciens)"
-   },
    "minima": {},
    "emploi": "SONORISATEUR",
    "annexe": 8,
@@ -3280,6 +3097,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_7",
     "2121": "Sonorisateur"
    }
   },
@@ -3295,12 +3113,11 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien son (autres techniciens)"
-   },
    "minima": {},
    "note": "Niveau 3090 par INFERENCE (ecrite dans la `note` du catalogue, `conventions_hors_liste`) : les listes 6 et 7 de l'annexe 8 joignent par une barre « Technicien son/technicien HF » (unedic-annexe8-convention-20241115.txt, l. 3114 et 3291), la meme fonction ; la grille de fonctions de la 3090 met le « Technicien(ne) son » en employes qualifies, groupe 1 (avenant du 21/07/2025, KALIARTI000053721751).",
+   "classement": {
+    "1285": "groupe_7"
+   },
    "emploi": "TECHNICIEN HF",
    "annexe": 8,
    "conventions": [
@@ -3321,9 +3138,8 @@
     "grille": "technique",
     "niveau": "agent_de_maitrise"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien console"
+   "classement": {
+    "1285": "groupe_7"
    },
    "minima": {},
    "emploi": "TECHNICIEN CONSOLE",
@@ -3346,9 +3162,8 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 8,
-    "emploi_xi3": "assistant instrument de musique (backline)"
+   "classement": {
+    "1285": "groupe_8"
    },
    "classification_2642": {
     "fonction": "Technicien instruments (backliner)"
@@ -3375,10 +3190,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien son (autres techniciens)"
-   },
    "minima": {},
    "emploi": "TECHNICIEN SON",
    "annexe": 8,
@@ -3390,6 +3201,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_7",
     "3252": "Technicien son [Son]",
     "2121": "Régisseur son/technicien son"
    }
@@ -3406,10 +3218,6 @@
     "grille": "technique",
     "niveau": "employe_qualifie_1"
    },
-   "classification_1285": {
-    "groupe": 7,
-    "emploi_xi3": "technicien video (autres techniciens)"
-   },
    "classification_2642": {
     "fonction": "Technicien vidéo"
    },
@@ -3425,6 +3233,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_7",
     "2121": "Technicien vidéo"
    }
   },
@@ -5146,6 +4955,9 @@
     "fonction": "Constructeur de décor"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_7"
+   },
    "emploi": "CONSTRUCTEUR DE DECORS / EN DECORS",
    "annexe": 8,
    "conventions": [
@@ -7195,6 +7007,9 @@
    "cadre_par_defaut": false,
    "statut_conventionnel": "07",
    "minima": {},
+   "classement": {
+    "1285": "groupe_8"
+   },
    "emploi": "CHAPELIER MODISTE",
    "annexe": 8,
    "conventions": [
@@ -7241,6 +7056,9 @@
     "niveau": "cadre_groupe_2"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_4"
+   },
    "emploi": "CONCEPTEUR DES ECLAIRAGES",
    "annexe": 8,
    "conventions": [
@@ -7271,6 +7089,7 @@
     "3090"
    ],
    "classement": {
+    "1285": "groupe_6",
     "2121": "Ensemblier"
    }
   },
@@ -7287,6 +7106,9 @@
     "niveau": "employe"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_8"
+   },
    "emploi": "REPASSEUSE",
    "annexe": 8,
    "conventions": [
@@ -7308,6 +7130,9 @@
     "niveau": "employe"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_8"
+   },
    "emploi": "RETOUCHEUSE",
    "annexe": 8,
    "conventions": [
@@ -7357,6 +7182,9 @@
     "niveau": "agent_de_maitrise"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_5"
+   },
    "emploi": "REALISATEUR PERRUQUES",
    "annexe": 8,
    "conventions": [
@@ -7404,6 +7232,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Sculpteur [Décors]"
    }
   },
@@ -7420,6 +7249,9 @@
     "niveau": "employe_qualifie_1"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_6"
+   },
    "emploi": "SERRURIER",
    "annexe": 8,
    "conventions": [
@@ -7456,6 +7288,7 @@
     "3252"
    ],
    "classement": {
+    "1285": "groupe_6",
     "3252": "Tapissier [Décors]",
     "2121": "Tapissier"
    }
@@ -7483,6 +7316,7 @@
     "3241"
    ],
    "classement": {
+    "1285": "groupe_6",
     "2121": "Menuisier"
    },
    "conventions_hors_liste": [
@@ -7502,6 +7336,9 @@
     "niveau": "agent_de_maitrise"
    },
    "minima": {},
+   "classement": {
+    "1285": "groupe_6"
+   },
    "emploi": "REGISSEUR DE CHOEUR",
    "annexe": 8,
    "conventions": [
@@ -9306,6 +9143,13 @@
   "CAT-PERSONNEL-ENTRETIEN": {"libelle": "Personnel d'entretien", "feminin": "Personnel d'entretien", "pcs_ese": "637c", "statut": "technicien", "famille": "Techniques du spectacle", "cadre_par_defaut": false, "statut_conventionnel": "07", "minima": {}, "classification_3090": {"grille": "technique", "niveau": "employe"}, "emploi": "PERSONNEL D'ENTRETIEN", "annexe": 8, "conventions": ["3090"], "conventions_hors_liste": ["3090"], "note": "Le « Personnel entretien » de la grille de fonctions de la 3090 (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751) : employe, filiere plateau-piste ; l'annexe 3 le nomme aussi, avec le manutentionnaire. La nomenclature de France Travail ne le nomme pas : l'editeur declare ROA010 (Road), le manutentionnaire de la meme ligne. La liste 7 de l'annexe 8 ne le nomme pas. PCS-ESE : celle de ce voisin.", "code_declare": {"code": "ROA010", "dit": "L'éditeur a choisi le code ROA010 (Road) : la nomenclature de France Travail ne nomme pas le personnel d'entretien."}},
   "CAT-COURSIER": {"libelle": "Coursier", "feminin": "Coursière", "pcs_ese": "465b", "statut": "technicien", "famille": "Techniques du spectacle", "cadre_par_defaut": false, "statut_conventionnel": "07", "minima": {}, "classification_3090": {"grille": "technique", "niveau": "employe"}, "emploi": "COURSIER", "annexe": 8, "conventions": ["3090"], "conventions_hors_liste": ["3090"], "note": "Grille de fonctions de la 3090 (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751) : employe, filiere infrastructure du spectacle. La nomenclature de France Travail ne le nomme pas : l'editeur declare CHA140 (Chauffeur), le transport de la meme filiere. La liste 7 de l'annexe 8 ne le nomme pas. PCS-ESE : celle de ce voisin.", "code_declare": {"code": "CHA140", "dit": "L'éditeur a choisi le code CHA140 (Chauffeur) : la nomenclature de France Travail ne nomme pas le coursier."}},
   "CAT-ENTRETIEN-VEHICULES": {"libelle": "Personnel d'entretien de véhicule", "feminin": "Personnel d'entretien de véhicule", "pcs_ese": "465b", "statut": "technicien", "famille": "Techniques du spectacle", "cadre_par_defaut": false, "statut_conventionnel": "07", "minima": {}, "classification_3090": {"grille": "technique", "niveau": "employe"}, "emploi": "PERSONNEL D'ENTRETIEN DE VEHICULE", "annexe": 8, "conventions": ["3090"], "conventions_hors_liste": ["3090"], "note": "Grille de fonctions de la 3090 (art. 6.3, KALIARTI000028157356 ; avenant du 21/07/2025, KALIARTI000053721751) : employe, filiere infrastructure du spectacle. La nomenclature de France Travail ne le nomme pas : l'editeur declare CHA140 (Chauffeur), les vehicules de la meme filiere. La liste 7 de l'annexe 8 ne le nomme pas. PCS-ESE : celle de ce voisin.", "code_declare": {"code": "CHA140", "dit": "L'éditeur a choisi le code CHA140 (Chauffeur) : la nomenclature de France Travail ne nomme pas le personnel d'entretien de véhicule."}},
+  "CAT-REPETITEUR-CHOREGRAPHIQUE": {"libelle": "Répétiteur chorégraphique", "feminin": "Répétitrice chorégraphique", "pcs_ese": "354e", "statut": "artiste", "famille": "Artistes", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "REPETITEUR CHOREGRAPHIQUE", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C2, interpretation, non cadre : « Répétiteur (trice) chorégraphique : artiste chorégraphique accompagnant les répétitions des danseurs et les auditions du recrutement »). La nomenclature de France Travail ne le nomme pas : l'editeur declare ART040 (Artiste choregraphique), le texte le definissant comme tel ; pas REP020 (Repetiteur, annexe 8, le repetiteur de theatre), ni MAI010 (Maitre de ballet, groupe B, cadre). PCS-ESE 354e : celle de ce voisin (artistes de la danse, fiches Insee). Feminin : repetitrice, comme REP020.", "code_declare": {"code": "ART040", "dit": "L'éditeur a choisi le code ART040 (Artiste chorégraphique) : la nomenclature de France Travail ne nomme pas le répétiteur chorégraphique."}},
+  "CHE790": {"libelle": "Chef de chant", "feminin": "Cheffe de chant", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": true, "statut_conventionnel": "04", "minima": {}, "emploi": "CHEF DE CHANT", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe B, encadrement, cadre : « Chef de chant : sous l'autorité du directeur musical il (elle) est responsable de l'accompagnement des auditions, des répétitions musicales ou scéniques, des concerts et des représentations des artistes interprètes ») ; « Seuls les 2 premiers groupes de la filière artiste relèvent de la catégorie \" cadre ” » (XI.2.1). Code et libelle de la nomenclature de France Travail (annexe 10). PCS-ESE 354b : celle du chef d'orchestre (CHE190), artiste de la musique (fiches Insee). Feminin : cheffe, comme CHE190. La CCNEAC ne lui fixe aucun minimum (X.3 ne regle que les artistes dramatiques, choregraphiques, musiciens, lyriques et de cirque)."},
+  "CAT-DIRECTEUR-MUSICAL": {"libelle": "Directeur musical", "feminin": "Directrice musicale", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": true, "statut_conventionnel": "04", "minima": {}, "emploi": "DIRECTEUR MUSICAL", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe B, encadrement, cadre : « Le (La) directeur (trice) musical (e), ou le (la) premier (ère) chef invité (e) illustre la programmation d'une saison musicale dans le cadre d'un projet défini en amont par la direction ») : le premier chef invite est ce metier. La nomenclature de France Travail ne le nomme pas : l'editeur declare CHE190 (Chef d'orchestre, annexe 10), qui dirige l'ensemble ; pas COL030 (Collaborateur artistique du directeur musical, annexe 8), son collaborateur. PCS-ESE 354b : celle de ce voisin. La CCNEAC ne lui fixe aucun minimum.", "code_declare": {"code": "CHE190", "dit": "L'éditeur a choisi le code CHE190 (Chef d'orchestre) : la nomenclature de France Travail ne nomme pas le directeur musical."}},
+  "NOT010": {"libelle": "Notateur reconstructeur", "feminin": "Notatrice reconstructrice", "pcs_ese": "354e", "statut": "artiste", "famille": "Mise en scène et création", "cadre_par_defaut": true, "statut_conventionnel": "04", "minima": {}, "emploi": "NOTATEUR", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe B, encadrement, cadre : « Notateur (trice)/ reconstructeur (trice) : à partir de la connaissance d'un système de notation reconnu, il (elle) analyse, transcrit ou/ et permet la reconstruction des œuvres chorégraphiques ») ; « Seuls les 2 premiers groupes de la filière artiste relèvent de la catégorie \" cadre ” » (XI.2.1). Code et libelle de la nomenclature de France Travail (NOT010 Notateur, annexe 10, francetravail-nomenclature-emplois-spectacle-20161212.txt l. 722 ; artiste cadre, ghs-annexe10-artistes-categories-20211227.txt l. 198). PCS-ESE 354e : artistes de la danse, la fiche Insee comprenant les artistes « créant, dirigeant ou interprétant des oeuvres chorégraphiques » et le « conseil en chorégraphie ». La CCNEAC ne lui fixe aucun minimum (X.3 ne nomme pas le notateur)."},
+  "CAT-CONSEILLER-MUSICAL": {"libelle": "Conseiller musical ou chorégraphique", "feminin": "Conseillère musicale ou chorégraphique", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "CONSEILLER MUSICAL OU CHOREGRAPHIQUE", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C1, assistanat de l'encadrement, non cadre : « Conseiller (ère) musical (e) et/ ou chorégraphique et conseiller (ère) en programmation ; il (elle) est le (la) collaborateur (trice) du (de la) directeur (trice) musical (e) et/ ou chorégraphique ») : le conseiller en programmation est ce metier. La nomenclature de France Travail ne le nomme pas : l'editeur declare ARA020 (Arrangeur musical, annexe 10), que le texte dit aussi « le collaborateur du directeur musical » ; pas CON070 (Conseiller de programme), de l'annexe 8, quand le texte le range parmi les emplois artistiques. PCS-ESE 354b : celle de ce voisin. Non cadre : « Seuls les 2 premiers groupes de la filière artiste relèvent de la catégorie \" cadre ” » (XI.2.1). La CCNEAC ne lui fixe aucun minimum.", "code_declare": {"code": "ARA020", "dit": "L'éditeur a choisi le code ARA020 (Arrangeur musical) : la nomenclature de France Travail ne nomme pas le conseiller musical."}},
+  "DIS020": {"libelle": "DJ (disc-jockey)", "feminin": "DJ (disc-jockey)", "pcs_ese": "354b", "statut": "artiste", "famille": "Musique", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "DISC JOCKEY (ARTISTE DJ)", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C2, interpretation, non cadre : « DJ (disc jockey) : il ou elle utilise les techniques du mixage, scratching, sampling [...] pour interpréter sur scène une œuvre originale »). Code et libelle de la nomenclature de France Travail (annexe 10). PCS-ESE 354b : artiste de la musique (fiches Insee), comme le musicien. La CCNEAC ne lui fixe aucun minimum (X.3 ne nomme pas le DJ)."},
+  "VID020": {"libelle": "VJ (vidéo-jockey)", "feminin": "VJ (vidéo-jockey)", "pcs_ese": "354f", "statut": "artiste", "famille": "Artistes", "cadre_par_defaut": false, "statut_conventionnel": "05", "minima": {}, "emploi": "VIDEO JOCKEY (ARTISTE VJ)", "annexe": 10, "note": "Nomenclature des emplois artistiques de la CCNEAC (art. XI.2.2, KALIARTI000026922481, groupe C2, interpretation, non cadre : « VJ (vidéo jockey) : le VJ interprète une œuvre dramatique, chorégraphique ou musicale. Il utilise les techniques de captation, de diffusion, de traitement de l'image, et du son lié à l'image, en direct »). Code et libelle de la nomenclature de France Travail (VID020 Video jockey (artiste VJ), annexe 10, francetravail-nomenclature-emplois-spectacle-20161212.txt l. 1233 ; artiste, ghs-annexe10-artistes-categories-20211227.txt l. 254). PCS-ESE 354f, par inference : aucune fiche Insee ne nomme le VJ ; celle-ci range les artistes « intervenant dans des domaines qui n'entraînent pas l'exercice exclusif ou privilégié de l'une des spécialités artistiques classées dans les rubriques précédentes », et le texte le fait interpreter une oeuvre dramatique, choregraphique ou musicale. La CCNEAC ne lui fixe aucun minimum (X.3 ne nomme pas le VJ)."},
   "AID030": {
    "libelle": "Aide de scène",
    "feminin": "Aide de scène",

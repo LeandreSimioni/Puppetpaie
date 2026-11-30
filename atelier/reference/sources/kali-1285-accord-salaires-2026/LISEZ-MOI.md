@@ -25,13 +25,16 @@ de l'arrêté, et ce qu'on en lit). Les grilles des articles 1.x sont transcrite
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/baremes/2026.json`, `par_convention."1285".bareme.tarifs_conventionnels` : `repas` et `nuitee`, listes
-  datées (20,70 / 74,30 jusqu'au 18/09/2026 ; 21,40 / 76,60 depuis le 19/09/2026, date de l'extension) ; la note `_source`
-  dit pourquoi le 19/09 et pas le 01/09. Lues par `engagement::tarif_conventionnel` (le taux d'une ligne « Repas » ou
-  « Nuitée » saisie sans taux, `engagement::lignes_au_tarif`) et par `engagement::frais_au_dela` (l'aide de la
-  ligne, qui dit d'où vient le montant).
-- Les minima de l'article 1 (au 01/08/2026) : `logiciel/donnees/minima-conventionnels.json` n'en porte qu'une partie, sous
-  `1285.non_etendu` (cachets dramatiques et répétitions, pour les adhérents d'une organisation signataire).
+- `logiciel/donnees/baremes/2026.json`, `par_convention."1285".bareme.tarifs_conventionnels` : `repas`, `nuitee` et
+  `petit_dejeuner`, listes datées dont la valeur de l'accord porte `accord` (elle lie l'adhérente d'une organisation
+  signataire au 01/09/2026, toute compagnie au 19/09/2026, date de l'extension : `droit::minima::lie_depuis`), et les
+  primes de l'art. 3 (`restauration`, `indemnite_equipement`, `feu_habille`, `feu_participation_jeu`),
+  que l'accord garde ; chacune citée dans l'entrepôt (`../kali-entrepot/`, KALIARTI000054981901 et ...902). Lues par
+  `engagement::tarif_conventionnel` (le taux d'une ligne saisie sans taux, `engagement::lignes_au_tarif`), par
+  `engagement::frais_au_dela` et par l'aide de la ligne (`engagement::tarif_et_passages`), qui dit d'où vient le montant.
+- Les minima de l'article 1 (au 01/08/2026) : `logiciel/donnees/minima-conventionnels.json`, `1285.accords`, la grille
+  de l'accord, et ses parties (`annexes`) ; l'art. 1.1.1 dans la partie `artistes_dramatiques_et_choregraphiques`, avec
+  l'abattement de l'artiste stagiaire (`abattements`).
 - `logiciel/donnees/sources.json`, source `kali-1285-accord-salaires-20260701`.
 
 ## Empreintes

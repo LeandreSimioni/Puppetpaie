@@ -1207,6 +1207,10 @@ pub(crate) struct Choix {
     dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     groupe: Option<String>,
+    /// Un petit trait le separe des choix d'avant (`apres_un_trait` : la premiere des rubriques que la convention ne
+    /// prevoit pas pour le metier, apres celles qu'elle prevoit, `rubriques_proposees`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trait_avant: Option<bool>,
     /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
     /// geste dont il est une case qui ne valent que pour lui (la nature d'un contrat repris,
     /// `importation::nature::geste_de_la_nature`). Une partie ou une case qu'aucun choix n'ouvre est toujours la ; une
@@ -1249,7 +1253,12 @@ impl DocumentMontre<crate::bulletin::ChargeModele> {
 impl Choix {
     /// Un code et son libelle, sans defaut.
     pub(crate) fn de(code: impl std::fmt::Display, libelle: impl std::fmt::Display) -> Choix {
-        Choix { code: code.to_string(), libelle: libelle.to_string(), defaut: None, dit: None, groupe: None, ouvre: None, exemple: None }
+        Choix { code: code.to_string(), libelle: libelle.to_string(), defaut: None, dit: None, groupe: None, trait_avant: None, ouvre: None, exemple: None }
+    }
+
+    /// Le meme, qu'un petit trait separe des choix d'avant.
+    pub(crate) fn apres_un_trait(self) -> Choix {
+        Choix { trait_avant: Some(true), ..self }
     }
 
     /// Le document qui le montre.
@@ -1350,7 +1359,9 @@ fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcr
 /// tire sans rien decider (ses genres, ses lieux, ses formes, ce qu'elle promet sans que rien ne le tienne, ses mots).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
-    lieu_aide: Option<&'static str>,
+    /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
+    /// repas (`LIEU_AIDE`) ; une cle qui n'a pas d'aide n'y est pas.
+    aides_des_choix: BTreeMap<&'static str, &'static str>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
     unite: droit::catalogue::Unite,
@@ -1427,6 +1438,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Montant => "Montant",
         C::Genre => "Genre",
         C::Territoire => "Hors métropole",
+        C::Affectation => "Durée sur ce lieu",
         C::Cases => "Cases",
         C::Lieu => "Lieu",
         C::Dates => "Jours",
@@ -1482,17 +1494,28 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         vec![]
     };
     let mut offerts = BTreeMap::new();
+    let mut aides_des_choix = BTreeMap::new();
     if !genres.is_empty() {
         offerts.insert(engagement::ligne::Cle::Genre.nom(), genres);
     }
-    let lieu_aide = (!lieux.is_empty()).then_some(LIEU_AIDE);
     if !lieux.is_empty() {
         offerts.insert(engagement::ligne::Cle::Territoire.nom(), lieux);
+        aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE);
+    }
+    // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
+    // sous « Avancé » : d'abord ce que le moteur compte depuis le lieu ecrit au contrat (rien a choisir), puis chaque
+    // palier, tel que sa liste le dit (`socle::liste::ListeFermee`).
+    if saisie.contains(&engagement::ligne::Cle::Affectation) {
+        let mut paliers = vec![choix("", "Comptée par le logiciel (depuis le lieu écrit au contrat)")];
+        for p in engagement::PalierDAffectation::TOUTES {
+            paliers.push(choix(p.nom(), socle::liste::ListeFermee::libelle(p)?));
+        }
+        offerts.insert(engagement::ligne::Cle::Affectation.nom(), paliers);
     }
     Ok(RubriqueDeLaPage {
         quantite: engagement::ligne::QuantiteDeLigne::cle(r.unite).filter(|_| saisie.contains(&engagement::ligne::Cle::Quantite)),
         cles,
-        lieu_aide,
+        aides_des_choix,
         choix: offerts,
         code: r.code.clone(),
         libelle: r.libelle.clone(),

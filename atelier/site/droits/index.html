@@ -2,7 +2,6 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <title>Mes droits d'intermittent — PuppetPaie</title>
 <meta name="description" content="Avez-vous vos heures, et quelle est votre allocation : depuis vos bulletins de paie.">
 <link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
@@ -41,6 +40,7 @@ table.saisie td{vertical-align:middle}
 table.saisie input{width:3.2rem;min-width:0;font:inherit;line-height:inherit;padding:0 .15rem;border:0;
   border-bottom:1px solid #C9C7C2;border-radius:0;background:transparent;color:inherit}
 table.saisie td.n input{text-align:right}
+table.saisie td.n:last-of-type input,table.saisie td.n:nth-last-child(2) input{width:5.2rem}
 table.saisie .date input{width:6.6rem}
 /* Une date : la case JJ/MM/AAAA, et derrière elle le calendrier du navigateur, caché, qu'un toucher ouvre. */
 .date{position:relative;display:block}
@@ -104,6 +104,10 @@ details.replie .tableau{margin-top:.6rem}
 .fichiers li > div{flex:1}
 .fichiers .nom{font-weight:500}
 .fichiers .phrases{margin-top:.2rem}
+.bout{margin:.5rem 0 .2rem;padding:.5rem;border:1px solid var(--filet);border-radius:4px;background:var(--papier)}
+.bout canvas{display:block;max-width:100%;height:auto;border:1px solid var(--filet)}
+.bout p{margin:.3rem 0 0;font-size:.85rem}
+tr.corrigee{background:var(--voile)}
 .phrases{margin:.6rem 0 0;padding:0 0 0 1.1rem;font-size:.9rem;color:var(--gris)}
 .phrases li{margin:.2rem 0;overflow-wrap:anywhere}
 /* Les cases que la route rend. */

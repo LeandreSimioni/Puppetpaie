@@ -4751,6 +4751,42 @@
    "livraison": "20261102-213929",
    "num": "2.4",
    "texte_change": false
+  },
+  {
+   "apres": "VIGUEUR_ETEN",
+   "avant": "VIGUEUR_ETEN",
+   "id": "KALIARTI000054981894",
+   "idcc": "1285",
+   "livraison": "20261119-214726",
+   "num": "1er",
+   "texte_change": true
+  },
+  {
+   "apres": "VIGUEUR_ETEN",
+   "avant": "VIGUEUR_ETEN",
+   "id": "KALIARTI000054981895",
+   "idcc": "1285",
+   "livraison": "20261119-214726",
+   "num": "1.1",
+   "texte_change": true
+  },
+  {
+   "apres": "REMPLACE",
+   "avant": "VIGUEUR_ETEN",
+   "id": "KALIARTI000054981900",
+   "idcc": "1285",
+   "livraison": "20261119-214726",
+   "num": "1.2",
+   "texte_change": false
+  },
+  {
+   "apres": "MODIFIE",
+   "avant": "VIGUEUR_NON_ETEN",
+   "id": "KALIARTI000037323651",
+   "idcc": "1790",
+   "livraison": "20261124-221545",
+   "num": "2",
+   "texte_change": false
   }
  ],
  "construit_le": "2026-09-25",
@@ -5041,7 +5077,18 @@
   "20261102-213929",
   "20261109-212854",
   "20261110-213159",
-  "20261112-210355"
+  "20261112-210355",
+  "20261113-215108",
+  "20261116-212357",
+  "20261117-212708",
+  "20261118-214555",
+  "20261119-214726",
+  "20261120-222218",
+  "20261123-213608",
+  "20261124-221545",
+  "20261125-221117",
+  "20261126-215653",
+  "20261127-214834"
  ],
- "mis_a_jour_le": "2026-11-13"
+ "mis_a_jour_le": "2026-11-30"
 }

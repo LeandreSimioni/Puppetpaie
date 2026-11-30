@@ -95,7 +95,7 @@ pub type LigneRattachee = LigneBrut<Option<PaiementDeLigne>>;
 /// LE LIBELLE `libelle` D'UNE RUBRIQUE D'UNITE `unite`, ACCORDE A LA QUANTITE `q`, quand son premier mot nomme ce qui
 /// se compte (un cachet, une heure, une journee, un service, une semaine) : le pluriel porte sur ce premier mot
 /// (« Cachets de répétition » ; au singulier jusqu'a deux exclus, « 1,5 journée »). `None` : son premier mot ne nomme
-/// pas l'unite (« Masterclass / action culturelle »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
+/// pas l'unite (« Enseignement (cours) »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
 /// pourcentage) ; la quantite se dit alors dans son unite (`QuantiteDeLigne::unite_dite`).
 pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Option<String> {
     let (tete, reste) = match libelle.split_once(' ') {
@@ -134,8 +134,8 @@ pub fn mot_de_la_quantite(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> St
 }
 
 impl LigneBrut {
-    /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h de
-    /// masterclass / action culturelle », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
+    /// La ligne en francais, telle qu'une personne la lit : « 2 Cachets », « 1 Journée de travail (8 h) », « 6 h
+    /// d'enseignement (cours) », « 154 h d'absence non rémunérée », « Indemnité compensatrice de congés payés
     /// (4,92 jours) », « Indemnité de fin de contrat (précarité) ». Un nombre se dit au centieme. La quantite se compte
     /// devant le libelle quand son premier mot nomme l'unite (un cachet, une journee, un service, une semaine) ; sinon
     /// elle se dit apres lui, dans son unite. Un forfait et un pourcentage se disent par leur seul libelle : leur
@@ -1570,10 +1570,12 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, precedentes: &[
     let ctx = &ctx.au(&fin_periode)?;
     let sal = fiche_de_l_engagement(ctx, eng)?;
     essai_dans_son_plafond(ctx, eng, &nat, &sal)?;
-    let spec = if nat.mensuelle() {
-        None
-    } else {
-        Some(crate::fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| socle::fichiers::absent("spectacle"))?)?)
+    // Un contrat paye au mois n'a pas de spectacle ; un CDDU joue le sien, sauf la paie importee que la comparaison refait
+    // sans lui (`Engagement::sans_spectacle`) : elle n'en lit que la convention de la compagnie (`minima::idcc_du_contrat`).
+    let spec = match (nat.mensuelle(), &eng.spectacle, eng.sans_spectacle) {
+        (true, _, _) | (false, None, Some(_)) => None,
+        (false, Some(s), _) => Some(crate::fiche_du_spectacle(ctx, s)?),
+        (false, None, None) => return Err(socle::fichiers::absent("spectacle")),
     };
     // Le contrat est-il declare a la caisse des Conges Spectacles ? (`caisse_conges::affilie` : un CDDU de moins de
     // douze mois, un CDD de droit commun de moins de douze mois d'un artiste.)

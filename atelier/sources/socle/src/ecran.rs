@@ -105,6 +105,32 @@ pub struct TableauRendu {
 pub struct SaisieDuTableau {
     pub case: &'static str,
     pub retirer: &'static str,
+    /// Les rangees deja lues qui se corrigent dans le tableau (une paie lue sur une image), quand il en a
+    /// (`RangeeRendue::corrige`) ; aucune : le tableau n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corrige: Option<CorrectionDuTableau>,
+}
+
+/// LES RANGEES DEJA LUES QUI SE CORRIGENT DANS UN TABLEAU (les paies lues sur une image, dans le tableau des paies de
+/// `droits-des-pieces`) : la case de la charge ou leurs corrections se saisissent (une rangee par rangee corrigee), le
+/// bouton qui ouvre une rangee (sa correction se pose, remplie de ce qui est lu : `RangeeACorriger::valeur`) et celui
+/// qui la referme (sa correction se retire, la rangee revient a ce qui est lu). Ses parties se saisissent sous les
+/// colonnes qui les tiennent (`ColonneRendue::parties`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CorrectionDuTableau {
+    pub case: &'static str,
+    pub ouvrir: &'static str,
+    pub retirer: &'static str,
+}
+
+/// UNE RANGEE DEJA LUE QUI SE CORRIGE (`CorrectionDuTableau`) : son rang dans la case des corrections quand elle y est
+/// deja (ses parties s'y saisissent) ; aucun : elle se lit, et s'ouvre ; et la rangee de la case qu'ouvrir y pose, ce qui
+/// est lu.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct RangeeACorriger {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rang: Option<usize>,
+    pub valeur: crate::ecriture::ValeurDeCase,
 }
 
 impl TableauRendu {
@@ -138,17 +164,25 @@ pub struct RangeeRendue {
     pub cellules: Vec<Option<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saisie: Option<usize>,
+    /// Une rangee deja lue qui se corrige (`RangeeACorriger`) ; aucune : elle ne se corrige pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corrige: Option<RangeeACorriger>,
 }
 
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang) }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None }
+    }
+
+    /// Une ligne deja lue, qui se corrige (`corrige`).
+    pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige) }
     }
 }
 

@@ -387,12 +387,15 @@ impl BaremeAbsent {
     pub fn phrase(&self) -> String {
         let ecrites = |l: &[Annee]| if l.is_empty() { "aucune".to_string() } else { l.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ") };
         match self {
-            BaremeAbsent::DeLAnnee { an, livrees } => format!(
-                "Le logiciel n'a pas les taux de {} (SMIC, plafond de la Sécurité sociale, cotisations) : il a ceux de {}. Une paie de {} ne se calcule pas avec cette version.",
-                an,
-                ecrites(livrees),
-                an
-            ),
+            BaremeAbsent::DeLAnnee { an, livrees } => {
+                let annees: Vec<String> = livrees.iter().map(|x| x.to_string()).collect();
+                let ceux = match annees.split_last() {
+                    None => "il n'en a d'aucune année".to_string(),
+                    Some((seule, [])) => format!("il a ceux de {}", seule),
+                    Some((derniere, avant)) => format!("il a ceux de {} et {}", avant.join(", "), derniere),
+                };
+                format!("Le logiciel n'a pas les taux de {} ({}) : cette paie ne se calcule pas.", an, ceux)
+            }
             BaremeAbsent::SocleNonLivre { an, surcouche, socle, livrees } => format!(
                 "Bareme {} : {} demande le socle {}, qui n'est pas livre.\n\
 \x20 Socles disponibles : {}. Un socle neuf s'ecrit en janvier, \
@@ -1663,6 +1666,12 @@ impl Contexte {
                 None => socle_an.tarifs_conventionnels,
             }))
         })
+    }
+
+    /// LE BAREME QUE LE LOGICIEL N'A PAS POUR L'ANNEE `an` (`socle_de_l_annee`), s'il ne l'a pas : une lecture le dit sur
+    /// chaque paie qui en a besoin, sans refuser le reste. `Err` : une surcouche illisible, le disque, l'annee.
+    pub fn bareme_absent(&self, an: Annee) -> R<Option<BaremeAbsent>> {
+        Ok(self.socle_de_l_annee(an)?.err())
     }
 
     /// LA SURCOUCHE DE L'ANNEE `an` ET LE FICHIER DU SOCLE QU'ELLE REPREND ; sans surcouche, la compagnie n'a rien change

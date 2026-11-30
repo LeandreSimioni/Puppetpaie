@@ -70,7 +70,6 @@ use crate::importation::completer as completer;
 use import::proposee;
 use import::tri::Sorte;
 use socle::grandeurs::{Cachets, Heures, Jours, Montant};
-use documents::conges_spectacles::NombreDuCertificat;
 use socle::texte::euros;
 use import::attestes::{Atteste, BlocDImport, Registre, Reste};
 use engagement::importe::{Attestation, CleDePaieVersee, ContratAtteste, ContratLu, PaieLue, PaieVersee};
@@ -1017,14 +1016,15 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             index.entry((nir, p)).or_default().push((mois, contrat, Cible::Historique(cle)));
         }
     }
-    /// La paie qu'une page de bulletin dit : une paie declaree (son mois, sa cle), ou, rattachee a aucune, ses dates.
+    /// La paie qu'une page de bulletin dit : une paie declaree (son mois, sa cle), ou, rattachee a aucune, ses dates et le
+    /// numero que le bulletin imprime (deux numeros, deux paies ; sans numero, les dates seules).
     #[derive(PartialEq, Eq, Hash)]
     enum PaieDeLaPage {
         Declaree(Mois, CleDePaieVersee),
-        Datee(socle::date::Periode),
+        Datee(socle::date::Periode, Option<String>),
     }
     // Deux pages qui disent la meme paie du meme salarie : la copie et la page de la premiere, ses montants.
-    let mut prises: HashMap<(Nir, PaieDeLaPage), (CheminRelatif, usize, Montant, Montant)> = HashMap::new();
+    let mut prises: HashMap<(Nir, PaieDeLaPage), (CheminRelatif, usize, Montant, Option<Montant>)> = HashMap::new();
     let (mut paies_nouvelles, mut paies_completees) = (0usize, 0usize);
     let mut paies_liste: Vec<PaieLue> = Vec::new();
     let mut contrats_liste: Vec<ContratLu> = Vec::new();
@@ -1059,8 +1059,11 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             .filter(|(nir, _, _)| *nir == l.nir)
             .filter_map(|(_, x, cible)| meme_contrat(piece, Reperes::de_la_paie(x)).map(|p| (p, x.mois, (x.mois, x.paie.contrat.clone(), cible.clone()))))
             .collect();
+        // Un bulletin qui imprime son numero se reconnait par lui : la paie d'un autre numero est une autre paie, meme aux
+        // memes dates.
+        let d_un_autre_numero = |cle: &CleDePaieVersee| matches!((cle, &l.b.numero), (CleDePaieVersee::Bulletin(a), Some(b)) if a != b);
         if proches.is_empty() {
-            proches = index.get(&(l.nir.clone(), l.b.periode)).into_iter().flatten().map(|c| (Proximite::MemesDates, c.0, c.clone())).collect();
+            proches = index.get(&(l.nir.clone(), l.b.periode)).into_iter().flatten().filter(|c| !d_un_autre_numero(&c.1)).map(|c| (Proximite::MemesDates, c.0, c.clone())).collect();
         }
         let mois_lus: Vec<String> = proches.iter().map(|c| c.1.to_string()).collect();
         let candidats = les_plus_proches(proches, l.mois);
@@ -1074,7 +1077,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             l.nir.clone(),
             match &cible {
                 Some((mois, contrat, _)) => PaieDeLaPage::Declaree(*mois, contrat.clone()),
-                None => PaieDeLaPage::Datee(l.b.periode),
+                None => PaieDeLaPage::Datee(l.b.periode, l.b.numero.clone()),
             },
         );
         if let Some((autre, page, brut, net)) = prises.get(&ident) {
@@ -1173,11 +1176,17 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             Ok((compte, ligne_contrat)) => {
                 // LE BULLETIN EST LA PIECE DE PAIE : un contrat d'AEM aux memes dates qui compte autre chose
                 // s'efface devant le sien (`import::attestes`) ; un autre contrat atteste reste, et l'ecart se dit.
-                let pareils = registre.pareils(&l.nir, &l.b.periode, ligne_contrat.contrat.numero_objet.as_ref(), ligne_contrat.contrat.nature, Source::Bulletin);
+                // Un autre bulletin est une autre paie : il ne l'atteste pas (`Atteste::d_un_autre_bulletin`).
+                let pareils: Vec<_> = registre
+                    .pareils(&l.nir, &l.b.periode, ligne_contrat.contrat.numero_objet.as_ref(), ligne_contrat.contrat.nature, Source::Bulletin)
+                    .into_iter()
+                    .filter(|a| !a.d_un_autre_bulletin(&ligne_contrat.contrat))
+                    .collect();
                 // Le brut que le bulletin lu dit (un nombre de sa lecture) : sa porte.
                 let le_sien = (Some(compte.heures), Some(compte.cachets), Some(compte.jours), Some(compte.brut));
                 let en_mots = import::attestes::en_mots(le_sien.0, le_sien.1, le_sien.2, le_sien.3);
-                if pareils.iter().any(|a| a.compte() == le_sien) {
+                if let Some(a) = pareils.iter().find(|a| a.compte() == le_sien) {
+                    registre.confirmer(a, &ligne_contrat.contrat);
                     phrases.push("contrat déjà attesté".into());
                     EtatContrat::Deja
                 } else if let Some(a) = pareils.iter().find(|a| a.contrat().atteste_par != Attestation::Aem) {
@@ -1207,7 +1216,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             .iter()
             .filter_map(|a| match a {
                 bulletin_lu::Avertissement::LibelleInconnu(l) => Some(format!("« {} »", l)),
-                bulletin_lu::Avertissement::Incoherence(_) | bulletin_lu::Avertissement::Lecture(_) => None,
+                bulletin_lu::Avertissement::Incoherence(_) | bulletin_lu::Avertissement::Colonne(_) | bulletin_lu::Avertissement::Lecture(_) => None,
             })
             .collect();
         let sort = if etat_paie == EtatPaie::Deja && etat_contrat != EtatContrat::Nouveau {
@@ -1258,13 +1267,26 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
         } else {
             infos.certificat = c.numero.clone();
         }
+        // Le nom de la copie de la piece ; un PDF trie a son empreinte, donc sa copie.
+        let copie = copie_lue(&tri.fichiers[cl.fichier])?;
+        // UN CERTIFICAT DEJA REPRIS SE RELIT : le contrat qu'il a fait entrer se reecrit comme le certificat se lit
+        // maintenant (`Registre::relire_le_certificat`).
+        if !est_aem {
+            let statut = statut_de(ctx, &par_nir, &ap.a_creer, nir, c, convention.as_ref())?;
+            // Sans statut, il ne se relit pas : la suite le dit (`contrat_du_certificat`).
+            if let Ok((frais, _)) = contrat_du_certificat(c, statut, cle_de(nir), &copie) {
+                if let Some(phrase) = registre.relire_le_certificat(nir, &frais, periode)? {
+                    infos.contrat = Some(EtatContrat::Nouveau);
+                    pages.entry(cl.fichier).or_default().push(PageCr { page: c.page, sort: Sort::Repris, raison: format!("{} {} : {}", nom, du_au, phrase), infos });
+                    continue;
+                }
+            }
+        }
         let pareils = registre.pareils(nir, &periode, cl.objet(), Some(cl.nature()), cl.piece());
         // UN CERTIFICAT DONT D'AUTRES PIECES N'ATTESTENT QUE DES MOIS (un bulletin, une AEM, chacun le sien) atteste seul
         // ses autres mois (`attestes::reste_du_certificat`) ; un certificat deja repris ne se reprend pas deux fois.
         let mut reste: Option<(ContratLu, Periode)> = None;
         let mut sans_reste: Option<String> = None;
-        // Le nom de la copie de la piece ; un PDF trie a son empreinte, donc sa copie.
-        let copie = copie_lue(&tri.fichiers[cl.fichier])?;
         if !est_aem && !pareils.is_empty() && !pareils.iter().any(Atteste::de_certificat) {
             let statut = statut_de(ctx, &par_nir, &ap.a_creer, nir, c, convention.as_ref())?;
             match contrat_du_certificat(c, statut, cle_de(nir), &copie) {
@@ -2129,7 +2151,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     for (champ, place, v) in [
         ("brut", &mut ligne.brut, Some(b.brut)),
         ("net_imposable", &mut ligne.nets.net_imposable, b.net_imposable),
-        ("net_a_payer", &mut ligne.net_a_payer, Some(b.net_a_payer)),
+        ("net_a_payer", &mut ligne.net_a_payer, b.net_a_payer),
         ("pas", &mut ligne.nets.pas, pas),
     ] {
         let Some(v) = v else { continue };
@@ -2253,9 +2275,35 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
     }
     let (cachets, jours) = (socle::grandeurs::sans_zero(cachets), entier(jours, "jours")?);
     let heures = heures.entieres();
-    let enseignement = c.heures_enseignement.map(Heures::entieres);
     let brut = b.brut.au_centime();
     let compte = Compte { heures, cachets, jours, brut };
+    let ligne = contrat_atteste(b, page, (Some(heures), Some(cachets), Some(jours), Some(brut)), c.heures_enseignement, salarie, copie);
+    Ok((compte, ligne))
+}
+
+/// LE CONTRAT D'UNE PAGE LUE SUR UNE IMAGE (`import::bulletin_lu::ce_qu_une_image_dit`), chacune de ses valeurs sure ou a
+/// verifier ; une valeur absente reste vide (elle ne se devine pas : la personne la saisit). Son employeur, sa nature et
+/// ses numeros, comme d'un bulletin a texte (`contrat_atteste`). Un nombre de cachets ou de jours non entier est une
+/// lecture fausse : il reste vide.
+pub(crate) fn contrat_d_une_image(b: &BulletinLu, page: usize, v: &bulletin_lu::ValeursDUneImage, copie: &NomDeFichier) -> ContratLu {
+    let cachets = v.cachets.valeur().and_then(socle::grandeurs::entiere).map(socle::grandeurs::sans_zero);
+    let jours = v.jours.valeur().and_then(socle::grandeurs::entiere);
+    let heures = v.heures.valeur().map(Heures::entieres);
+    let brut = v.brut.valeur().map(Montant::au_centime);
+    contrat_atteste(b, page, (heures, cachets, jours, brut), v.heures_enseignement, &None, copie)
+}
+
+/// LE CONTRAT QU'ATTESTE UN BULLETIN, ses compteurs tels qu'ils se lisent (`compte` : heures, cachets, jours, brut ; un
+/// compteur qui ne se lit pas reste vide), l'enseignement dans les heures : sa nature, son numero d'objet, ses numeros.
+fn contrat_atteste(
+    b: &BulletinLu,
+    page: usize,
+    (heures, cachets, jours, brut): (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Montant>),
+    enseignement: Option<Heures>,
+    salarie: &Option<IdSalarie>,
+    copie: &NomDeFichier,
+) -> ContratLu {
+    let enseignement = enseignement.map(Heures::entieres);
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     // LA NATURE DU CONTRAT : aucun des bulletins lus ne l'imprime en mention (`bulletins-lecture-base.json`), et rien sur la
     // page ne la fixe a coup sur. Deux marques disent un engagement du spectacle : la cotisation Congés Spectacles
@@ -2268,13 +2316,13 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
     let nature = marque_d_intermittent(b).then_some(NatureDeContrat::CdduSpectacle);
     let mut a = ContratAtteste::vide(Attestation::Bulletin, nature);
     a.numero_objet = objet_imprime(b);
-    (a.heures, a.cachets, a.jours, a.brut) = (Some(heures), Some(cachets), Some(jours), Some(brut));
+    (a.heures, a.cachets, a.jours, a.brut) = (heures, cachets, jours, brut);
     a.heures_enseignement = enseignement.filter(|h| *h > Heures::ZERO);
     a.numero_bulletin = plein(&b.numero);
     // Le numero du contrat, quand le bulletin l'imprime : il se lit, il ne se tire pas (regle 4).
     a.numero_contrat = b.contrat.as_deref().and_then(engagement::numeros::NumeroContrat::d_une_piece);
     (a.fichier, a.page) = (Some(copie.clone()), Some(page as u64));
-    Ok((compte, ContratLu { salarie: salarie.clone(), periode: Some(b.periode.into()), numero: None, contrat: a }))
+    ContratLu { salarie: salarie.clone(), periode: Some(b.periode.into()), numero: None, contrat: a }
 }
 
 /// Le bulletin porte-t-il une marque d'engagement du spectacle : un numero d'objet, ou une cotisation Congés
@@ -2497,16 +2545,20 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
 ///
 /// LE « NB JOURS OU CACHETS » : l'attestation des annexes 8 et 10 porte « le nombre d'heures de travail, ou le nombre
 /// de cachets pour les artistes » (Unédic, circulaire 2016-25, `atelier/reference/sources/unedic-circulaire-2016-25-
-/// annexes-8-10.txt`, l. 5802) ; le certificat n'a qu'une case pour les deux. Inference : pour un artiste, elle compte
-/// des cachets ; pour un technicien, des jours. Sans statut, rien ne le dit : pas de contrat. Les heures, que le
-/// certificat ne porte pas, ne s'inventent pas (0) ; le brut est celui du certificat, « arrondi à l'euro le plus proche ».
-fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<Statut>, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
+/// annexes-8-10.txt`, l. 5802) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle. Inference :
+/// pour un technicien, elle compte des jours. Pour un artiste, elle compte des cachets ou des jours (un artiste paye au
+/// service de repetition n'a pas de cachet : le certificat que le logiciel fait y porte ses jours,
+/// `documents::conges_spectacles::NombreDuCertificat::de`) : rien ne dit lesquels, et ni ses cachets, ni ses jours, ni ses
+/// heures ne sont dits. Sans statut, rien ne le dit : pas de contrat. Les heures d'un technicien, que le certificat ne
+/// porte pas, ne sont pas dites (aucun cachet : le cachet est une unite des seuls artistes) ; le brut est celui du
+/// certificat, « arrondi à l'euro le plus proche ».
+pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<Statut>, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
     let (Some(periode), Some(nombre), Some(brut)) = (c.periode, c.nombre, c.brut) else {
         return Err(socle::echec::refus("le certificat ne dit pas tout ce qu'un contrat demande"));
     };
-    // Le nombre du certificat prend ici son sens, des cachets ou des jours.
-    let lu = match statut {
-        Some(s) => nombre.du_statut(s),
+    // Le nombre du certificat prend ici son sens : les jours d'un technicien ; d'un artiste, rien ne le dit.
+    let jours = match statut {
+        Some(s) => nombre.jours_du_statut(s),
         None => {
             let emploi = match &c.emploi {
                 Some(e) => format!("l'emploi « {} » ne nomme aucun métier du catalogue", e),
@@ -2518,16 +2570,15 @@ fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<S
             ));
         }
     };
-    let s = |plus: bool| if plus { "s" } else { "" };
-    let (cachets, jours, quoi) = match lu {
-        NombreDuCertificat::Cachets(n) => (n, Jours::ZERO, format!("{} cachet{}", lu.dit(), s(n > Cachets::UN))),
-        NombreDuCertificat::Jours(n) => (Cachets::ZERO, n, format!("{} jour{}", lu.dit(), s(n > Jours::UN))),
+    let (heures, cachets, quoi) = match jours {
+        Some(n) => (None, Some(Cachets::ZERO), format!("{} jour{}", nombre.dit(), if n > Jours::UN { "s" } else { "" })),
+        None => (None, None, format!("{} jours ou cachets, sans dire lesquels", nombre.dit())),
     };
     let brut = brut.au_centime();
     // Le certificat Congés Spectacles atteste un engagement du spectacle (D. 7121-41 du code du travail,
     // `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`) : un contrat d'usage.
     let mut a = ContratAtteste::vide(Attestation::Certificat, Some(NatureDeContrat::CdduSpectacle));
-    (a.heures, a.cachets, a.jours, a.brut) = (Some(Heures::ZERO), Some(cachets), Some(jours), Some(brut));
+    (a.heures, a.cachets, a.jours, a.brut) = (heures, cachets, jours, Some(brut));
     a.numero_certificat = c.numero.clone();
     a.base_conge = c.base_conge;
     a.atteste_le = c.signe_le;

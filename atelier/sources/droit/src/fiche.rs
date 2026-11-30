@@ -1266,12 +1266,6 @@ fn hors_des_echelons(ecrit: &str) -> String {
 }
 
 impl EchelonCcneac {
-    /// Sa ligne dans `grille`, les douze echelons d'un groupe de la grille dans leur ordre ; `None` quand elle en compte
-    /// moins.
-    pub fn ligne<T>(self, grille: &[T]) -> Option<&T> {
-        self.0.ligne(grille)
-    }
-
     /// L'echelon tape `texte`, ou la phrase qui le refuse : un texte qui ne se lit pas en nombre entier, par sa raison.
     pub fn lire(texte: &str) -> R<EchelonCcneac> {
         socle::grandeurs::RangDansUneGrille::tape(texte, UN_ECHELON, hors_des_echelons).map(EchelonCcneac)

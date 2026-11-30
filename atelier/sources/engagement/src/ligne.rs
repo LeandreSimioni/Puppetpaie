@@ -180,6 +180,11 @@ pub struct Frais {
     #[serde(with = "texte_option")]
     pub taux: Option<MontantUnitaire>,
     pub territoire: Option<LieuDeFrais>,
+    /// Le palier de l'affectation sur un meme lieu que la compagnie choisit (`PalierDAffectation`, le choix « Même lieu
+    /// depuis plus de 3 mois », sous « Avancé ») ; absent : le moteur le compte depuis le lieu ecrit au contrat
+    /// (`affectation::palier_du_jour`). Il ne s'ecrit que choisi.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affectation: Option<PalierDAffectation>,
     pub cases: Vec<CaseDeFrais>,
     /// UNE CLE GARDEE, QUI N'EST PAS UNE CASE (`FormeSaisie::gardees`) : le lieu qu'une ligne de frais disait. Rien ne le
     /// lit (un frais ne fait aucun jour du contrat ; le lieu qui change la limite d'un repas ou d'une nuitee est son
@@ -267,6 +272,54 @@ impl TerritoireHorsMetropole {
             TerritoireHorsMetropole::Pacifique => "Outre-mer : Nouvelle-Calédonie, Wallis-et-Futuna, Polynésie française",
             TerritoireHorsMetropole::Taaf => "Outre-mer : Terres australes et antarctiques françaises",
             TerritoireHorsMetropole::Monaco => "Monaco",
+        }
+    }
+}
+
+socle::noms_fermes! {
+    /// LE PALIER D'UNE AFFECTATION SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II,
+    /// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
+    /// l. 163-177) : la limite d'une indemnite de grand deplacement (repas et logement, en metropole, outre-mer et a
+    /// l'etranger, art. 5, I) est entiere les trois premiers mois sur un meme lieu, « de façon continue ou discontinue » ;
+    /// 85 % au-dela et jusqu'au 24e mois ; 70 % au-dela et jusqu'au 60e ; au-dela du 60e, aucune deduction d'un forfait
+    /// (l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du
+    /// soixantième mois ») : seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 120,
+    /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la case « justificatif conservé »). Ce que choisit le choix « Durée sur ce lieu » d'une ligne de frais (absent : le moteur
+    /// le compte), dans cet ordre (`TOUTES`), chacun son code et son libelle (`socle::liste::ListeFermee`).
+    PalierDAffectation, "Durée sur ce lieu" {
+        TroisPremiersMois = "trois_premiers_mois" : "Moins de 3 mois",
+        JusquAuVingtQuatriemeMois = "du_4e_au_24e_mois" : "Du 4e au 24e mois (limite à 85 %)",
+        JusquAuSoixantiemeMois = "du_25e_au_60e_mois" : "Du 25e au 60e mois (limite à 70 %)",
+        AuDelaDuSoixantiemeMois = "au_dela_du_60e_mois" : "Au-delà du 60e mois",
+    }
+}
+
+impl PalierDAffectation {
+    /// La part de la limite qu'il garde (art. 5, II : « 85 % du montant des indemnités prévues au I », « 70 % ») ; `None`
+    /// pour les trois premiers mois (la limite entiere, sans arrondi) ; au-dela du 60e mois, rien.
+    pub fn part(self) -> Option<socle::grandeurs::Coefficient> {
+        match self {
+            PalierDAffectation::TroisPremiersMois => None,
+            PalierDAffectation::JusquAuVingtQuatriemeMois => Some(socle::grandeurs::Coefficient::centiemes(85)),
+            PalierDAffectation::JusquAuSoixantiemeMois => Some(socle::grandeurs::Coefficient::centiemes(70)),
+            PalierDAffectation::AuDelaDuSoixantiemeMois => Some(socle::grandeurs::Coefficient::ZERO),
+        }
+    }
+
+    /// LA LIMITE `limite` (celle du I) A CE PALIER : entiere les trois premiers mois ; sinon sa part, « arrondi[e] à la
+    /// dizaine de centimes d'euro la plus proche » (l. 175).
+    pub fn limite(self, limite: MontantUnitaire) -> MontantUnitaire {
+        match self.part() {
+            None => limite,
+            Some(p) => (limite * p).a_la_dizaine_de_centimes(),
+        }
+    }
+
+    /// La meme, pour une limite d'un jour en euros (l'indemnite de mission a l'etranger).
+    pub fn limite_du_jour(self, limite: Montant) -> Montant {
+        match self.part() {
+            None => limite,
+            Some(p) => (limite * p).a_la_dizaine_de_centimes(),
         }
     }
 }
@@ -1424,6 +1477,16 @@ impl LignePaie {
     ///   avec 12 : 4 · 4 · 4) ; ce que disaient ses jours est remplace, et rien ne s'en refuse (on change de rubrique en
     ///   tapant la quantite).
     ///
+    /// UN CACHET, UNE JOURNEE OU UN SERVICE PAR JOUR COCHE (Leandre, 30/11/2026, #753 : « quand je mets les jours, il
+    /// devrait automatiquement mettre le bon nombre de cachets, 1 par jour ») : sur une ligne dont l'unite se compte une
+    /// par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes du planning, `lignes_du_planning`), la
+    /// quantite que personne n'a dite se propose et s'ecrit avec la carte, comme son metier : des dates nues sans quantite
+    /// en prennent une par date, et un jour qui n'en dit pas, parmi des jours qui disent la leur, en prend une (16 jours
+    /// coches : 16 cachets ; un 17e coche : 17). Aucun texte ne fixe un cachet par jour (l'annexe I de la 3090 ne le dit
+    /// qu'au-dela du 50e jour de repetition) : c'est une proposition de saisie, qu'une quantite tapee remplace (la ligne
+    /// ou un jour), et le calcul ne lit que la quantite ecrite. Des heures ne se deduisent pas d'un nombre de jours : un
+    /// jour ajoute a une ligne d'heures arrive vide, comme dit plus haut.
+    ///
     /// Quand ses jours comptent (les deux premiers cas), un jour qui dit sa quantite dans une autre unite que la ligne, sur
     /// une ligne qui ne se compte pas jour par jour, ou un jour d'un mois suivant (il la dit dans la carte de son mois, ou
     /// sa ligne vient, `lignes_du_planning`) se refuse en le nommant.
@@ -1465,8 +1528,7 @@ impl LignePaie {
                 return Err(socle::refus!("la ligne « {} » ne se compte pas jour par jour : ses jours ne disent pas de quantité.", r.libelle));
             }
             if dits.iter().any(|q| q.unite() != unite) {
-                let cle = QuantiteDeLigne::cle(unite).ok_or_else(|| refus("une rubrique qui se compte par jour sans quantité : le signaler au développeur"))?;
-                return Err(socle::refus!("la ligne « {} » : la quantité de chaque jour se dit en {} : {{\"{}\": …}}.", r.libelle, cle, cle));
+                return Err(socle::refus!("la ligne « {} » : la quantité de chaque jour se dit dans l'unité de sa rubrique ({}).", r.libelle, unite));
             }
         }
         let planning: Vec<DateDeLigne> = self.planning().iter().map(|d| d.portant(None)).collect();
@@ -1475,16 +1537,31 @@ impl LignePaie {
             return Ok(self.avec_les_jours(dates, planning));
         }
         let n = self.dates().len();
+        // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, un forfait.
+        let une_par_jour = QuantiteDeLigne::par_dates(unite, 1);
         let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
-            let q = self.quantite_dite().flatten();
+            let q = match self.quantite_dite().flatten() {
+                Some(q) => Some(q),
+                // Personne ne l'a dite (une quantite videe a la main, `tapee`, reste vide) : une par jour coche.
+                None if !tapee && n > 0 => QuantiteDeLigne::par_dates(unite, n),
+                None => None,
+            };
             let parts = match q {
                 Some(q) => q.repartie(n).into_iter().map(Some).collect(),
                 None => vec![None; n],
             };
             (q, parts)
         } else {
-            let parts: Vec<Option<QuantiteDeLigne>> = self.dates().iter().map(DateDeLigne::quantite).collect();
-            (somme.flatten(), parts)
+            let parts: Vec<Option<QuantiteDeLigne>> = self.dates().iter().map(|d| d.quantite().or(une_par_jour)).collect();
+            // Leur somme, les jours qui n'en disaient pas compris (ils sont tous de l'unite de la ligne : verifie plus haut).
+            let mut somme: Option<QuantiteDeLigne> = None;
+            for q in parts.iter().flatten() {
+                somme = match somme {
+                    None => Some(*q),
+                    Some(s) => s.plus(*q),
+                };
+            }
+            (somme, parts)
         };
         let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n).into_iter().map(Some).collect());
         let parts = if repartie.as_ref() == Some(&parts) { vec![None; n] } else { parts };
@@ -1763,6 +1840,8 @@ pub enum Cle {
     Montant,
     Genre,
     Territoire,
+    /// Le palier de l'affectation sur un meme lieu qu'une ligne de frais choisit (`Frais::affectation`).
+    Affectation,
     Cases,
     Lieu,
     Dates,
@@ -1773,10 +1852,10 @@ pub enum Cle {
 
 impl Cle {
     /// Une cle que la ligne peut omettre : absente, elle est vide (le lieu, les jours, le planning, et pour un repas ou
-    /// une nuitee le territoire et les cases, pour une restauration les cases ; le taux majore, qui ne se dit que quand
-    /// les lignes d'heures de la carte ont plusieurs taux).
+    /// une nuitee le territoire, le palier de l'affectation et les cases, pour une restauration les cases ; le taux
+    /// majore, qui ne se dit que quand les lignes d'heures de la carte ont plusieurs taux).
     pub fn facultative(self) -> bool {
-        matches!(self, Cle::Territoire | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning | Cle::Majore)
+        matches!(self, Cle::Territoire | Cle::Affectation | Cle::Cases | Cle::Lieu | Cle::Dates | Cle::Planning | Cle::Majore)
     }
 
     /// Sa cle, telle que la ligne l'ecrit.
@@ -1791,6 +1870,7 @@ impl Cle {
             Cle::Montant => "montant",
             Cle::Genre => "genre",
             Cle::Territoire => "territoire",
+            Cle::Affectation => "affectation",
             Cle::Cases => "cases",
             Cle::Lieu => "lieu",
             Cle::Dates => "dates",
@@ -1817,7 +1897,7 @@ impl Cle {
             Cle::Taux | Cle::Majore | Cle::TauxMajoration => 5,
             Cle::Heures => 7,
             Cle::Lieu => 8,
-            Cle::Territoire => 9,
+            Cle::Territoire | Cle::Affectation => 9,
             Cle::Cases => 10,
             Cle::Genre => 11,
             Cle::Montant => 12,
@@ -1825,14 +1905,15 @@ impl Cle {
     }
 
     /// SA PLACE SUR LA LIGNE : le territoire d'un repas ou d'une nuitee (hors de la metropole, une cle que seule une
-    /// ligne de frais a limite porte, `FormeSaisie::Frais`) est sous « Avancé » ; le lieu n'a pas de colonne : il se dit
+    /// ligne de frais a limite porte, `FormeSaisie::Frais`) et le palier de son affectation sur un meme lieu (Leandre,
+    /// 30/11/2026 : « elle doit absolument être dans avancé ») sont sous « Avancé » ; le lieu n'a pas de colonne : il se dit
     /// jour par jour, dans le detail inscrit au contrat que la route rend sous la ligne (Leandre, 29/11/2026 : « elle
     /// pourrait arriver aussi dans les détails inscrits au contrat » ; `routes::mois::JourRendu`) ; les autres cles de sa
     /// forme sont de base.
     pub fn place(self) -> crate::carte::PlaceDeLaCase {
         use crate::carte::PlaceDeLaCase as P;
         match self {
-            Cle::Territoire => P::Avance,
+            Cle::Territoire | Cle::Affectation => P::Avance,
             Cle::Lieu => P::Rendue,
             // Le taux majore n'est une case que quand il se choisit (`taux_a_choisir`) : la route la rend sur la ligne, avec
             // ses choix (`routes::mois::LigneRendue`).
@@ -1847,10 +1928,10 @@ impl Cle {
 pub enum FormeSaisie {
     Unites,
     UnitesEtHeures,
-    /// Un repas ou une nuitee en deplacement : sa limite d'exoneration se choisit par le lieu et les cases
-    /// (`frais_au_dela`, `crate::a_un_lieu`).
+    /// Un frais de deplacement (repas, nuitee, double residence) : sa limite d'exoneration se choisit par le lieu et les
+    /// cases (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
-    /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, `frais_au_dela`) : ni lieu ni case
+    /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, l'installation, `frais_au_dela`) : ni lieu ni case
     /// qui choisisse sa limite, la seule case du justificatif conserve.
     FraisALimiteSeule,
     /// Les autres frais au forfait : ni lieu, ni limite, ni case.
@@ -1913,8 +1994,9 @@ impl FormeSaisie {
             FormeSaisie::Unites => &[Dates, Planning, Quantite, Rubrique, Taux, Lieu],
             FormeSaisie::UnitesEtHeures => &[Dates, Planning, Quantite, Rubrique, Taux, Heures, Lieu],
             // Une ligne de frais n'a pas de case de lieu (`gardees`) : le lieu d'un repas ou d'une nuitee hors de la
-            // metropole, qui change sa limite, est son territoire.
-            FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Cases],
+            // metropole, qui change sa limite, est son territoire ; sa limite de grand deplacement suit le palier de
+            // l'affectation sur un meme lieu (`Frais::affectation`).
+            FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
             FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
             FormeSaisie::Pourcentage => &[Base, Rubrique, TauxMajoration],
@@ -1953,6 +2035,7 @@ pub struct LigneDonnee {
     pub montant: Option<Option<Montant>>,
     pub genre: Option<Option<AutreElementDeRevenuBrut>>,
     pub territoire: Option<Option<LieuDeFrais>>,
+    pub affectation: Option<Option<PalierDAffectation>>,
     pub cases: Option<Vec<CaseDeFrais>>,
     pub lieu: Option<Option<String>>,
     pub dates: Option<Vec<DateDeLigne>>,
@@ -1996,6 +2079,7 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::Montant => une(&mut l.montant, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::Genre => une(&mut l.genre, m.next_value::<Option<AutreElementDeRevenuBrut>>()?, cle)?,
                         Cle::Territoire => une(&mut l.territoire, m.next_value::<Option<LieuDeFrais>>()?, cle)?,
+                        Cle::Affectation => une(&mut l.affectation, m.next_value::<Option<PalierDAffectation>>()?, cle)?,
                         Cle::Cases => une(&mut l.cases, m.next_value::<Vec<CaseDeFrais>>()?, cle)?,
                         Cle::Lieu => une(&mut l.lieu, m.next_value::<Option<String>>()?, cle)?,
                         Cle::Dates => une(&mut l.dates, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
@@ -2049,6 +2133,9 @@ impl Serialize for LigneDonnee {
         }
         if let Some(x) = &self.territoire {
             m.serialize_entry(Cle::Territoire.nom(), x)?;
+        }
+        if let Some(x) = &self.affectation {
+            m.serialize_entry(Cle::Affectation.nom(), x)?;
         }
         if let Some(x) = &self.cases {
             m.serialize_entry(Cle::Cases.nom(), x)?;
@@ -2117,6 +2204,7 @@ impl LignePaie {
                 quantite: Some(l.quantite),
                 taux: Some(l.taux),
                 territoire: l.territoire.clone().map(Some),
+                affectation: l.affectation.map(Some),
                 cases: (!l.cases.is_empty()).then(|| l.cases.clone()),
                 lieu: texte(&l.lieu),
                 dates: jours(&l.dates),
@@ -2133,6 +2221,36 @@ impl LignePaie {
 
 impl LigneDonnee {
     /// Les cles qu'elle dit, dans l'ordre de `Cle`.
+    /// UNE LIGNE NEUVE DE LA RUBRIQUE `r` : chaque cle que sa forme demande (`FormeSaisie::cles`), vide (`null`, ou
+    /// aucun jour), comme la page donne une ligne qu'on vient d'ajouter. Une rubrique que le moteur pose lui-meme ne se
+    /// saisit pas : le refus de `ranger` le dit.
+    pub fn neuve(r: &droit::catalogue::Rubrique) -> R<LigneDonnee> {
+        let Some(forme) = FormeSaisie::de(r)? else {
+            return Err(socle::refus!("« {} » ne se saisit pas : le moteur la pose lui-même.", r.libelle));
+        };
+        let mut l = LigneDonnee { rubrique: Some(r.code.clone()), ..LigneDonnee::default() };
+        for c in forme.cles() {
+            match c {
+                Cle::Rubrique => {}
+                Cle::Quantite => l.quantite = Some(None),
+                Cle::Taux => l.taux = Some(None),
+                Cle::Heures => l.heures = Some(None),
+                Cle::Base => l.base = Some(None),
+                Cle::TauxMajoration => l.taux_majoration = Some(None),
+                Cle::Montant => l.montant = Some(None),
+                Cle::Genre => l.genre = Some(None),
+                Cle::Territoire => l.territoire = Some(None),
+                Cle::Affectation => l.affectation = Some(None),
+                Cle::Cases => l.cases = Some(Vec::new()),
+                Cle::Lieu => l.lieu = Some(None),
+                Cle::Dates => l.dates = Some(Vec::new()),
+                Cle::Planning => l.planning = Some(Vec::new()),
+                Cle::Majore => l.majore = Some(None),
+            }
+        }
+        Ok(l)
+    }
+
     fn dites(&self) -> Vec<Cle> {
         let mut out = Vec::new();
         let mut si = |dite: bool, c: Cle| {
@@ -2149,6 +2267,7 @@ impl LigneDonnee {
         si(self.montant.is_some(), Cle::Montant);
         si(self.genre.is_some(), Cle::Genre);
         si(self.territoire.is_some(), Cle::Territoire);
+        si(self.affectation.is_some(), Cle::Affectation);
         si(self.cases.is_some(), Cle::Cases);
         si(self.lieu.is_some(), Cle::Lieu);
         si(self.dates.is_some(), Cle::Dates);
@@ -2203,10 +2322,10 @@ impl LigneDonnee {
         // Sa quantite se dit dans l'unite de sa rubrique : la porte la range la, une fois.
         if let Some(Some(q)) = self.quantite {
             if q.unite() != r.unite {
-                let Some(cle) = QuantiteDeLigne::cle(r.unite) else {
+                if QuantiteDeLigne::cle(r.unite).is_none() {
                     return Err(socle::refus!("la ligne « {} » : sa rubrique est en pourcentage, elle dit sa base et son pourcentage.", r.libelle));
-                };
-                return Err(socle::refus!("la ligne « {} » : sa quantité se dit en {} : {{\"{}\": …}}.", r.libelle, cle, cle));
+                }
+                return Err(socle::refus!("la ligne « {} » : sa quantité se dit dans l'unité de sa rubrique ({}).", r.libelle, r.unite));
             }
         }
         let rubrique = r.code.clone();
@@ -2243,6 +2362,7 @@ impl LigneDonnee {
                     quantite: dit(self.quantite),
                     taux: dit(self.taux),
                     territoire: self.territoire.flatten(),
+                    affectation: self.affectation.flatten(),
                     cases,
                     lieu: texte(self.lieu),
                     dates: jours(self.dates),
@@ -2255,6 +2375,7 @@ impl LigneDonnee {
                 quantite: dit(self.quantite),
                 taux: dit(self.taux),
                 territoire: None,
+                affectation: None,
                 cases: Vec::new(),
                 lieu: texte(self.lieu),
                 dates: jours(self.dates),

@@ -208,7 +208,9 @@ quels, fautes comprises (« rattachment », « Licencement », « Art ; L 1234-1
 retrouve. Seule la mise en forme est ajoutée : les en-têtes de colonnes et la ligne « Sur toutes les lignes… » résument le
 tableau. Où le moteur s'en sert : `logiciel/donnees/permanents-base.json`, les citations des indemnités de fin de contrat
 (code 017, « rupture de période d'essai (on parle délai de prévenance) » ; codes 004 et 006, « vient s'ajouter
-éventuellement à l'indemnité légale »).
+éventuellement à l'indemnité légale ») ; `logiciel/donnees/rubriques-base.json`, la rubrique `indemnite_rupture_essai`
+(code 021, « Indemnité conventionnelle », et code 022 : « toutes les indemnités qui ne sont pas fondées sur un texte
+règlementaire ou conventionnel »).
 
 ## La fiche consigne des intermittents du spectacle (16/11/2026)
 

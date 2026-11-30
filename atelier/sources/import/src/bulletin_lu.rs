@@ -1150,8 +1150,10 @@ pub struct BulletinLu {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub net_imposable: Option<Montant>,
     pub pas: Option<Pas>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    pub net_a_payer: Montant,
+    /// La somme versee (R. 3243-1, 10°) : une page d'un PDF la porte toujours (sans elle, elle ne se lit pas) ; aucune :
+    /// une page lue sur une image ou elle ne se reconnait pas (`lire_sur_image` : les droits ne la lisent pas).
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
+    pub net_a_payer: Option<Montant>,
     /// « Total verse par l'employeur ».
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cout_employeur: Option<Montant>,
@@ -1171,6 +1173,9 @@ pub enum Avertissement {
     Incoherence(String),
     /// Le libelle absent de la table.
     LibelleInconnu(String),
+    /// Un nombre du tableau qui ne tombe pas dans une seule colonne d'une ligne : deux nombres dans une colonne, un
+    /// nombre hors des colonnes, ou sans libelle a sa hauteur.
+    Colonne(String),
     Lecture(String),
 }
 
@@ -1180,9 +1185,10 @@ impl Avertissement {
         match self {
             Avertissement::Incoherence(d) => Refus::Incoherent(d.clone()).message(),
             Avertissement::LibelleInconnu(l) => Refus::LibelleInconnu(l.clone()).message(),
-            Avertissement::Lecture(t) => t.clone(),
+            Avertissement::Colonne(t) | Avertissement::Lecture(t) => t.clone(),
         }
     }
+
 }
 
 impl serde::Serialize for Avertissement {
@@ -1279,10 +1285,105 @@ pub fn lire_avec(chemin: &Path, table: &Table) -> R<Vec<Lecture>> {
         .map(|(i, p)| {
             let prefixe = format!("page {} : ", i + 1);
             let signale: Vec<&str> = avertissements.iter().filter_map(|a| a.strip_prefix(&prefixe)).collect();
-            let resultat = lire_page(p, i + 1, &signale, table);
+            let resultat = lire_page(p, i + 1, &signale, table, Support::Pdf);
             Lecture { page: i + 1, resultat }
         })
         .collect())
+}
+
+/// La largeur d'une page A4 en points (ISO 216 : 210 mm ; 595,28 points de 1/72 de pouce).
+const LARGEUR_A4: Mesure = mesure!("595.28");
+
+/// Ce dont s'elargit, de chaque cote, la boite d'un mot reconnu sur une image, en part de sa hauteur (`lire_sur_image`).
+const CHASSE: Mesure = mesure!("0.1");
+
+/// UN MOT RECONNU SUR UNE IMAGE (un scan, une photo d'une page) : son texte, et sa boite en pixels (x0, y0, x1, y1,
+/// origine en haut a gauche, y vers le bas, comme le releve d'un PDF).
+pub struct MotSurImage<'a> {
+    pub texte: &'a str,
+    pub boite: [u32; 4],
+}
+
+/// `lire_sur_image(largeur, hauteur, mots, numero, table)` : la page numero `numero`, une image de `largeur` sur `hauteur`
+/// pixels dont on a reconnu les mots (par OCR, hors du moteur), lue comme une page d'un PDF. Les pixels se ramenent a des
+/// points en prenant la largeur de l'image pour celle d'une page A4, sans deformer la page : les distances que la lecture
+/// mesure (l'ecart des mots d'un libelle, la place des colonnes) sont en points.
+pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], numero: usize, table: &Table) -> Result<BulletinLu, Refus> {
+    let px = |n: u32| Mesure::par_son_texte(n);
+    let Some(l) = px(largeur).filter(|l| !l.est_nulle()) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    let en_points = |n: u32| px(n).and_then(|n| n.fois_rapport(LARGEUR_A4, l));
+    let Some(h) = en_points(hauteur) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    // Ce que la reconnaissance rend sans lettre ni chiffre (un trait du tableau, un point de poussiere) n'est pas un mot.
+    // Sa boite serre l'encre des lettres, quand celle d'un mot d'un PDF va d'un bord a l'autre de leurs chasses : elle
+    // s'elargit, de chaque cote, d'un dixieme de sa hauteur (`CHASSE`), pour que les ecarts entre les mots soient ceux
+    // que la lecture mesure sur un PDF.
+    // Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc)
+    // se recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins
+    // d'une hauteur de lettre.
+    // Deux mots d'une page ne se recouvrent pas : ce que la reconnaissance lit dans un autre mot (l'accent de « libellé »
+    // lu « AE ») n'en est pas un ; il s'en va, quand l'autre couvre plus de la moitie de sa boite et fait plus du double
+    // de sa hauteur.
+    let hauteur_de = |b: &[u32; 4]| u64::from(b[3].saturating_sub(b[1]));
+    let aire = |b: &[u32; 4]| u64::from(b[2].saturating_sub(b[0])) * hauteur_de(b);
+    let commune = |a: &[u32; 4], b: &[u32; 4]| u64::from(a[2].min(b[2]).saturating_sub(a[0].max(b[0]))) * u64::from(a[3].min(b[3]).saturating_sub(a[1].max(b[1])));
+    let lisibles: Vec<&MotSurImage<'_>> = mots.iter().filter(|m| m.texte.chars().any(char::is_alphanumeric)).collect();
+    let dans_un_autre = |i: usize| {
+        let m = lisibles[i];
+        lisibles.iter().enumerate().any(|(k, x)| k != i && hauteur_de(&x.boite) > 2 * hauteur_de(&m.boite) && 2 * commune(&x.boite, &m.boite) > aire(&m.boite))
+    };
+    let mut recolles: Vec<(String, [u32; 4])> = Vec::new();
+    for m in (0..lisibles.len()).filter(|&i| !dans_un_autre(i)).map(|i| lisibles[i]) {
+        let texte = m.texte.trim();
+        if let Some((t, b)) = recolles.last_mut() {
+            let coupe = t.ends_with(',') && t.chars().rev().nth(1).is_some_and(|c| c.is_ascii_digit());
+            let decimales = !texte.is_empty() && texte.chars().all(|c| c.is_ascii_digit());
+            let hauteur = b[3].saturating_sub(b[1]);
+            let meme_rang = m.boite[1] < b[3] && b[1] < m.boite[3];
+            if coupe && decimales && meme_rang && m.boite[0] >= b[2] && m.boite[0] - b[2] <= hauteur {
+                t.push_str(texte);
+                *b = [b[0], b[1].min(m.boite[1]), m.boite[2], b[3].max(m.boite[3])];
+                continue;
+            }
+        }
+        recolles.push((texte.to_string(), m.boite));
+    }
+    let mots: Option<Vec<crate::releve::MotReleve>> = recolles
+        .into_iter()
+        .enumerate()
+        .map(|(ligne, (texte, boite))| {
+            let [x0, y0, x1, y1] = boite.map(en_points);
+            let (x0, y0, x1, y1) = (x0?, y0?, x1?, y1?);
+            let chasse = (y1 - y0).fois_rapport(CHASSE, Mesure::UN)?;
+            Some(crate::releve::MotReleve { texte, rect: crate::releve::Rect::Boite([x0 - chasse, y0, x1 + chasse, y1]), ligne })
+        })
+        .collect();
+    let Some(mots) = mots else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels dont les mots ne se placent pas", largeur, hauteur)));
+    };
+    let page = crate::releve::PageRelevee {
+        largeur: LARGEUR_A4,
+        hauteur: h,
+        rotation: fabrique_pdf::inspection::Rotation::Aucune,
+        polices: Vec::new(),
+        images: Vec::new(),
+        traits: Vec::new(),
+        mots,
+        inconnus: Vec::new(),
+    };
+    lire_page(&page, numero, &[], table, Support::Image)
+}
+
+/// CE QU'EST LA PAGE LUE : la page d'un PDF, ou une image (un scan, une photo) dont on a reconnu les mots
+/// (`lire_sur_image`). Sur une image, la somme versee peut ne pas se reconnaitre sans que la page cesse de se lire : les
+/// droits ne la lisent pas (`ce_qu_une_image_dit`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Support {
+    Pdf,
+    Image,
 }
 
 fn mots_de(p: &crate::releve::PageRelevee) -> Vec<Mot> {
@@ -1302,7 +1403,7 @@ fn mots_de(p: &crate::releve::PageRelevee) -> Vec<Mot> {
     mots
 }
 
-fn lire_page(p: &crate::releve::PageRelevee, numero: usize, signale: &[&str], table: &Table) -> Result<BulletinLu, Refus> {
+fn lire_page(p: &crate::releve::PageRelevee, numero: usize, signale: &[&str], table: &Table, support: Support) -> Result<BulletinLu, Refus> {
     let mots = mots_de(p);
     let inconnus = p.inconnus.iter().map(|u| (u.rect.connue(), u.clone())).map(|([x0, y0, x1, y1], u)| (Boite { x0, y0, x1, y1 }, u)).collect();
     if mots.is_empty() {
@@ -1320,7 +1421,7 @@ fn lire_page(p: &crate::releve::PageRelevee, numero: usize, signale: &[&str], ta
     let debuts = (0..page.mots.len())
         .map(|i| table.mentions.iter().position(|m| page.libelle_en(i, &m.libelles).is_some()))
         .collect();
-    let mut l = Lecteur { t: table, page, numero, inconnus, debuts, pris: Vec::new(), avertissements: Vec::new() };
+    let mut l = Lecteur { t: table, page, numero, support, inconnus, debuts, pris: Vec::new(), avertissements: Vec::new() };
     l.lire(logiciel)
 }
 
@@ -1373,12 +1474,15 @@ fn etiquettes(mots: &[&Mot], e: &Entetes) -> Vec<(Boite, Vec<String>, String)> {
         }
         // Un en-tete de part du dessus qui en titre plusieurs de ce rang les groupe (« Part Employeur » sur « Taux
         // Montant ») : chacun prend ses mots, et il s'efface. Les colonnes etant alignees a droite, un en-tete du
-        // dessous va au premier en-tete de part dont le bord droit (plus `GROUPE_MARGE`) le couvre. Sinon, un en-tete
-        // qui en chevauche un du dessus est le meme, ecrit sur deux rangs (« Taux » sur « salarial »).
+        // dessous va au premier en-tete de part dont le bord droit (plus `GROUPE_MARGE`) le couvre, s'il atteint son
+        // bord gauche (moins `GROUPE_MARGE`) : un en-tete qui finit avant lui est sous une autre colonne (« Taux
+        // salarial », « Part salarié » a gauche de « Part employeur » ecrit sur un rang). Sinon, un en-tete qui en
+        // chevauche un du dessus est le meme, ecrit sur deux rangs (« Taux » sur « salarial »).
         let chevauche = |a: &Boite, b: &Boite| a.x0 < b.x1 && b.x0 < a.x1;
         let mut parts: Vec<usize> = (0..sortie.len()).filter(|&k| part_dans(&sortie[k].1)).collect();
         parts.sort_by(|&a, &b| sortie[a].0.x1.cmp(&sortie[b].0.x1));
-        let titre: Vec<Option<usize>> = du_rang.iter().map(|e| parts.iter().copied().find(|&k| e.0.x1 <= sortie[k].0.x1 + GROUPE_MARGE)).collect();
+        let titre: Vec<Option<usize>> =
+            du_rang.iter().map(|e| parts.iter().copied().find(|&k| e.0.x1 <= sortie[k].0.x1 + GROUPE_MARGE).filter(|&k| e.0.x1 + GROUPE_MARGE > sortie[k].0.x0)).collect();
         let groupes: Vec<usize> = parts.iter().copied().filter(|&k| titre.iter().filter(|t| **t == Some(k)).count() >= 2).collect();
         let mut enfants: Vec<bool> = vec![false; du_rang.len()];
         for (i, e) in du_rang.iter_mut().enumerate() {
@@ -1453,6 +1557,7 @@ struct Lecteur<'a> {
     page: Page,
     /// Le numero de la page dans le PDF, a partir de 1.
     numero: usize,
+    support: Support,
     /// Les caracteres que rien ne dit, chacun avec sa boite : une case qui en porte un ne se lit pas.
     inconnus: Vec<(Boite, crate::releve::InconnuReleve)>,
     /// Pour chaque mot, la mention dont un libelle commence la.
@@ -1634,15 +1739,16 @@ impl<'a> Lecteur<'a> {
         // l'arrete du 25/02/2016 les imprime l'un sous l'autre) : un bulletin qui imprime les deux termes sans la
         // somme (un impot nul) la dit par cette identite, et le compte rendu dit qu'elle a ete lue ainsi.
         let net_a_payer = match (nombre(&valeurs, "net_a_payer").map(en_euros), corps.lu.net_avant_impot, pas.as_ref().and_then(|p| p.montant)) {
-            (Some(n), _, _) => n,
+            (Some(n), _, _) => Some(n),
             (None, Some(avant), Some(impot)) => {
                 self.avertissements.push(Avertissement::Lecture(format!(
                     "le net à payer n'est pas imprimé : lu comme le net avant impôt ({}) moins l'impôt prélevé ({}), imprimés",
                     tel_que_lu(avant),
                     tel_que_lu(impot)
                 )));
-                avant - impot
+                Some(avant - impot)
             }
+            _ if self.support == Support::Image => None,
             _ => {
                 return Err(Refus::Incomplet(format!(
                     "le net à payer (« {} ») ne se trouve pas, ni le net avant impôt et l'impôt prélevé",
@@ -2222,15 +2328,15 @@ impl<'a> Lecteur<'a> {
                 .min_by(|&a, &b| (sortie[a].cy - n.boite.cy()).abs().cmp(&(sortie[b].cy - n.boite.cy()).abs()));
             match proche {
                 Some(k) if col.is_some() && places[k].iter().any(|(_, c, _)| *c == col) => {
-                    self.avertissements.push(Avertissement::Lecture(format!("« {} » : deux nombres dans une même colonne", sortie[k].libelle)));
+                    self.avertissements.push(Avertissement::Colonne(format!("« {} » : deux nombres dans une même colonne", sortie[k].libelle)));
                 }
                 Some(k) => {
                     if col.is_none() {
-                        self.avertissements.push(Avertissement::Lecture(format!("« {} » : le nombre {} est hors des colonnes du tableau", sortie[k].libelle, n.valeur)));
+                        self.avertissements.push(Avertissement::Colonne(format!("« {} » : le nombre {} est hors des colonnes du tableau", sortie[k].libelle, n.valeur)));
                     }
                     places[k].push((n.boite.x1, col, n.valeur));
                 }
-                None => self.avertissements.push(Avertissement::Lecture(format!("nombre {} sans libellé à sa hauteur", n.valeur))),
+                None => self.avertissements.push(Avertissement::Colonne(format!("nombre {} sans libellé à sa hauteur", n.valeur))),
             }
         }
         for (r, mut l) in sortie.iter_mut().zip(places) {
@@ -2467,7 +2573,13 @@ impl<'a> Lecteur<'a> {
                 if *cumul {
                     if let Some((nom, _)) = t.cumuls.iter().find(|(_, l)| l.contains(libelle)) {
                         if !cumuls.iter().any(|(x, _)| x == nom) {
-                            cumuls.push((*nom, Cumul::lu(*nom, col(Genre::Periode), col(Genre::Cumul))?));
+                            // Sur une image, un cumul qui ne se lit pas (une virgule reconnue dans des cachets) se tait et
+                            // le dit : ce que les droits en prennent se recoupe ailleurs, ou reste a verifier.
+                            match (Cumul::lu(*nom, col(Genre::Periode), col(Genre::Cumul)), self.support) {
+                                (Ok(c), _) => cumuls.push((*nom, c)),
+                                (Err(r), Support::Image) => self.avertissements.push(Avertissement::Lecture(r.raison())),
+                                (Err(r), Support::Pdf) => return Err(r),
+                            }
                         }
                     }
                     if net_imposable.is_none() && t.resumes.net_imposable.contains(libelle) {
@@ -2581,16 +2693,17 @@ fn controler(b: &mut BulletinLu) {
             )));
         }
     }
-    match (b.net_avant_impot, b.pas.as_ref().and_then(|p| p.montant)) {
-        (Some(avant), Some(impot)) => {
-            if avant - impot != b.net_a_payer {
+    match (b.net_avant_impot, b.pas.as_ref().and_then(|p| p.montant), b.net_a_payer) {
+        (Some(avant), Some(impot), Some(net)) => {
+            if avant - impot != net {
                 b.avertissements.push(Avertissement::Incoherence(format!(
                     "le net à payer lu ({}) n'est pas le net avant impôt moins l'impôt prélevé ({})",
-                    tel_que_lu(b.net_a_payer),
+                    tel_que_lu(net),
                     tel_que_lu(avant - impot)
                 )));
             }
         }
+        (_, _, None) => b.avertissements.push(Avertissement::Lecture("le net à payer ne se lit pas sur l'image".into())),
         _ => b.avertissements.push(Avertissement::Lecture("le net à payer ne se contrôle pas (net avant impôt ou impôt prélevé absent)".into())),
     }
 }
@@ -2634,12 +2747,17 @@ struct Lignes {
     sans_duree: bool,
     dates: Vec<Jour>,
     avertissements: Vec<String>,
+    /// Les lignes dont le compte ne tient pas a leur seule quantite et au catalogue : des heures que le libelle dit
+    /// (« (8 h) », « 4h » par unite), ou une ligne hors de l'assiette, dont le montant ne fait pas le brut. Sur une
+    /// image, sans cumul de la periode qui le dise aussi, leur compte est a verifier (`ce_qu_une_image_dit`).
+    seules_lues: Vec<String>,
 }
 
 /// Chaque ligne qui porte une rubrique la lit dans le catalogue de la compagnie (voir `compteurs`).
 fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
     let mut avertissements = Vec::new();
     let mut sans_duree = false;
+    let mut seules_lues = Vec::new();
     let (mut cachets, mut heures, mut enseignement) = (Some(Cachets::ZERO), Some(Heures::ZERO), Some(Heures::ZERO));
     for l in &b.lignes {
         let Some(code) = &l.rubrique else {
@@ -2657,6 +2775,7 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
             if ens {
                 enseignement = enseignement.map(|x| x + h);
             }
+            seules_lues.push(l.libelle.clone());
             continue;
         }
         // Les heures d'une unite : le forfait du catalogue, sinon celles que le libelle dit ; une heure compte ses heures.
@@ -2665,6 +2784,9 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
             // un defraiement, un acompte : ni cachet ni heure ; une rubrique dont les heures se saisissent : non dites
             sans_duree |= r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
             continue;
+        }
+        if (r.heures_forfait.is_none() && l.heures.is_some()) || !l.soumis {
+            seules_lues.push(l.libelle.clone());
         }
         let Some(q) = l.quantite else {
             avertissements.push(format!("« {} » : sans quantité, ses {} ne se comptent pas", l.libelle, if cachet { "cachets" } else { "heures" }));
@@ -2700,7 +2822,7 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
     let mut dates = b.jours_travailles.clone();
     dates.sort();
     dates.dedup();
-    Ok(Lignes { cachets, heures, enseignement, sans_duree, dates, avertissements })
+    Ok(Lignes { cachets, heures, enseignement, sans_duree, dates, avertissements, seules_lues })
 }
 
 /// Ce qu'une colonne de la periode dit, face aux lignes de son bulletin et de ses freres du mois (voir `compteurs`).
@@ -2865,4 +2987,259 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Com
         jours: jours.map(sans_zero),
         avertissements,
     })
+}
+
+/// UNE VALEUR QU'UNE PAGE LUE SUR UNE IMAGE DIT (`ce_qu_une_image_dit` ; Léandre, 30/11/2026 : « assouplis l'OCR […]
+/// permets aux gens de modifier, de remplir ou de compléter ») : sure, quand deux choses du bulletin lues separement
+/// disent la meme ; a verifier, quand elle se lit sans que rien d'autre ne la recoupe (et pourquoi) ; absente, quand elle
+/// ne se lit pas, ou que deux choses du bulletin la disent differemment (et pourquoi) : elle ne se devine pas, la personne
+/// la saisit.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ValeurDUneImage<G> {
+    Sure(G),
+    /// La valeur, pourquoi elle est a verifier, et ou elle se lit sur la page.
+    AVerifier(G, String, OuElleSeLit),
+    Absente(String),
+}
+
+/// OU SE LIT UNE VALEUR A VERIFIER D'UNE PAGE LUE SUR UNE IMAGE, pour en montrer le bout de l'image : des lignes du
+/// tableau (leurs libelles), un rang des cumuls de la periode, les dates travaillees, la periode, le brut.
+#[derive(Clone, Debug, PartialEq)]
+pub enum OuElleSeLit {
+    Lignes(Vec<String>),
+    Cumul(NomDeCumul),
+    DatesTravaillees,
+    Periode,
+    Brut,
+}
+
+impl<G: Copy> ValeurDUneImage<G> {
+    /// La valeur, sure ou a verifier ; aucune : absente.
+    pub fn valeur(&self) -> Option<G> {
+        match self {
+            ValeurDUneImage::Sure(g) | ValeurDUneImage::AVerifier(g, _, _) => Some(*g),
+            ValeurDUneImage::Absente(_) => None,
+        }
+    }
+
+    /// Pourquoi elle est a verifier, et ou elle se lit ; aucun doute : sure ou absente.
+    pub fn doute(&self) -> Option<(&str, &OuElleSeLit)> {
+        match self {
+            ValeurDUneImage::AVerifier(_, d, ou) => Some((d, ou)),
+            ValeurDUneImage::Sure(_) | ValeurDUneImage::Absente(_) => None,
+        }
+    }
+
+    /// Pourquoi elle ne se lit pas ; aucune raison : elle se lit.
+    pub fn absente(&self) -> Option<&str> {
+        match self {
+            ValeurDUneImage::Absente(r) => Some(r),
+            ValeurDUneImage::Sure(_) | ValeurDUneImage::AVerifier(..) => None,
+        }
+    }
+}
+
+/// CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS, chaque valeur sure, a verifier ou absente (`ValeurDUneImage`) :
+/// la periode, le brut, les cachets, les heures (l'enseignement dedans, `heures_enseignement`), les jours travailles.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ValeursDUneImage {
+    pub periode: ValeurDUneImage<Periode>,
+    pub brut: ValeurDUneImage<Montant>,
+    pub cachets: ValeurDUneImage<Cachets>,
+    pub heures: ValeurDUneImage<Heures>,
+    /// La part des heures qui est de l'enseignement, quand les heures viennent des lignes ; aucune : elle ne se lit pas.
+    pub heures_enseignement: Option<Heures>,
+    pub jours: ValeurDUneImage<Jours>,
+}
+
+/// `ce_qu_une_image_dit(b, racine)` : CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS (`lire_sur_image`), valeur par
+/// valeur (`ValeurDUneImage`). Une lettre mal reconnue ne fait jamais une valeur sure : seul ce que deux choses du
+/// bulletin, lues separement, disent pareil est sur ; ce qui se lit sans se recouper est a verifier ; une contradiction
+/// (deux choses du bulletin qui disent des valeurs differentes, une ligne dont la quantite fois le taux ne fait pas le
+/// montant) fait tomber ce qu'elle touche, et seulement cela. La somme versee n'y compte pas : les droits ne la lisent pas.
+/// - LA PERIODE : sure quand des dates travaillees (toutes dedans) ou le jour du reglement tombent dedans ; a verifier
+///   sinon ; absente quand une date travaillee tombe dehors.
+/// - LE BRUT : sur quand la somme des lignes soumises le fait, ou le cumul de la periode ; absent quand l'un ou l'autre
+///   dit autre chose ; a verifier quand rien ne le recoupe (une ligne sans montant, pas de cumul).
+/// - LES CACHETS ET LES HEURES viennent des lignes quand chaque ligne soumise se lit en entier (rubrique, quantite, taux
+///   et montant non nuls), que sa quantite fois son taux fait son montant et que leur somme fait le brut : alors surs,
+///   ou absents quand le cumul de la periode compte autre chose ; a verifier quand un nombre du tableau ne tombe pas dans
+///   sa colonne, et les heures quand une ligne les dit dans son libelle (ou hors de l'assiette, `Lignes::seules_lues`)
+///   sans cumul pour les confirmer. Sans lignes qui se lisent ainsi, le cumul de la periode, a verifier (les heures,
+///   seulement sans cachet : un total ou des cachets sont convertis ne se decompose pas).
+/// - LES JOURS : surs quand les dates travaillees et le cumul « Jours » disent le meme nombre, ou que l'un d'eux dit les
+///   jours de la periode ; absents quand ils se contredisent ; a verifier quand un seul les dit.
+///
+/// Une erreur du disque ou du logiciel remonte.
+pub fn ce_qu_une_image_dit(b: &BulletinLu, racine: &Path) -> R<ValeursDUneImage> {
+    use ValeurDUneImage::{AVerifier, Absente, Sure};
+    let euros = |m: Montant| socle::texte::euros(m);
+    // LA PERIODE.
+    let periode = match b.jours_travailles.iter().find(|j| !b.periode.contient(j)) {
+        Some(j) => Absente(format!("le jour travaillé {} est hors de la période lue", j.jj_mm_aaaa())),
+        None if !b.jours_travailles.is_empty() || b.regle_le.is_some_and(|r| b.periode.contient(&r)) => Sure(b.periode),
+        None => AVerifier(b.periode, "aucune autre date du bulletin (ni des dates travaillées, ni le jour du règlement) ne la recoupe".into(), OuElleSeLit::Periode),
+    };
+    // LES LIGNES SOUMISES : chacune entiere, sa quantite fois son taux faisant son montant ; leur somme, le brut.
+    let soumises: Vec<&LignePaie> = b.lignes.iter().filter(|l| l.soumis).collect();
+    let mut contredites: Option<String> = None;
+    let mut incompletes: Option<String> = None;
+    for l in &soumises {
+        if let (Some(q), Some(t), Some(m)) = (l.quantite, l.taux, l.montant) {
+            let (q, t) = (q.grandeur::<socle::grandeurs::Unites>(), t.grandeur::<socle::grandeurs::MontantUnitaire>());
+            if !(q.est_nul() || t.est_nul() || m.est_nul()) && (q * t).au_centime() != m {
+                contredites.get_or_insert(format!("la ligne « {} » : {} × {} ne fait pas {}", l.libelle, tel_que_lu(q), tel_que_lu(t), euros(m)));
+            }
+        }
+        // Une ligne de salaire paie quelque chose : une quantite, un taux ou un montant nul est un nombre mal reconnu.
+        let entiere = l.rubrique.is_some()
+            && l.quantite.is_some_and(|q| !q.grandeur::<socle::grandeurs::Unites>().est_nul())
+            && l.taux.is_some_and(|t| !t.grandeur::<socle::grandeurs::MontantUnitaire>().est_nul())
+            && l.montant.is_some_and(|m| !m.est_nul());
+        if !entiere {
+            incompletes.get_or_insert(format!("la ligne « {} » ne se lit pas en entier (sa rubrique, sa quantité, son taux et son montant)", l.libelle));
+        }
+    }
+    let somme: Option<Montant> = match soumises.is_empty() {
+        true => None,
+        false => soumises.iter().map(|l| l.montant).sum(),
+    };
+    let brut_du_cumul = b.cumuls.iter().find_map(|(n, c)| match (n, c) {
+        (NomDeCumul::Brut, Cumul::Euros(e)) => e.periode,
+        _ => None,
+    });
+    let brut = match (somme, brut_du_cumul) {
+        (Some(s), _) if s != b.brut => Absente(format!("le brut lu ({}) n'est pas la somme des lignes ({})", euros(b.brut), euros(s))),
+        (_, Some(x)) if x != b.brut => Absente(format!("le brut lu ({}) n'est pas celui du cumul de la période ({})", euros(b.brut), euros(x))),
+        (Some(_), _) | (_, Some(_)) => Sure(b.brut),
+        (None, None) => AVerifier(b.brut, "le brut se lit seul : aucune somme de lignes ni aucun cumul ne le recoupe".into(), OuElleSeLit::Brut),
+    };
+    if somme.is_some_and(|s| s != b.brut) {
+        contredites.get_or_insert(format!("la somme des lignes ({}) n'est pas le brut lu ({})", euros(somme.into_iter().sum()), euros(b.brut)));
+    }
+    if soumises.is_empty() {
+        incompletes.get_or_insert("aucune ligne de salaire ne se lit".into());
+    }
+    // Les lignes, quand elles se lisent toutes et s'accordent ; sinon pourquoi pas. Un refus des compteurs (une quantite
+    // de cachets non entiere, une ligne en pourcentage) est une ligne qui ne se lit pas ; le disque et le logiciel
+    // remontent.
+    let lues: Result<Lignes, String> = match (contredites, incompletes) {
+        (Some(c), _) => Err(c),
+        (None, Some(i)) => Err(i),
+        (None, None) => match lignes_comptees(b, racine) {
+            Ok(l) => Ok(l),
+            Err(e) => match e.classe {
+                Some(socle::echec::Classe::Disque | socle::echec::Classe::DefautDuLogiciel) => return Err(e),
+                _ => Err(e.phrase),
+            },
+        },
+    };
+    // Un nombre du tableau qui ne tombe pas dans sa colonne : ce que les lignes comptent est a verifier.
+    let hors_colonne = b.avertissements.iter().find_map(|a| match a {
+        Avertissement::Colonne(t) => Some(format!("un nombre du tableau ne tombe pas dans sa colonne ({})", t)),
+        _ => None,
+    });
+    let du_cumul = |n: NomDeCumul| b.cumuls.iter().find(|(x, _)| *x == n).map(|(_, c)| c);
+    let cachets_du_cumul = match du_cumul(NomDeCumul::Cachets) {
+        Some(Cumul::Cachets(c)) => c.periode,
+        _ => None,
+    };
+    let heures_du_cumul = match du_cumul(NomDeCumul::Heures) {
+        Some(Cumul::Heures(c)) => c.periode,
+        _ => None,
+    };
+    let jours_du_cumul = match du_cumul(NomDeCumul::Jours) {
+        Some(Cumul::Jours(c)) => c.periode,
+        _ => None,
+    };
+    // Le doute sur ce que comptent les lignes (`a_part` : celle qui ne se lit que dans son libelle), et ou il se lit.
+    let toutes: Vec<String> = soumises.iter().map(|l| l.libelle.clone()).collect();
+    let des_lignes = |a_part: Option<&String>| -> Option<(String, OuElleSeLit)> {
+        match (a_part, &hors_colonne) {
+            (Some(lib), _) => Some((format!("les heures de « {} » ne se lisent que dans la ligne, aucun cumul ne les recoupe", lib), OuElleSeLit::Lignes(vec![lib.clone()]))),
+            (None, Some(d)) => Some((d.clone(), OuElleSeLit::Lignes(toutes.clone()))),
+            (None, None) => None,
+        }
+    };
+    // LES CACHETS.
+    let cachets = match (&lues, cachets_du_cumul) {
+        (Ok(l), Some(x)) if l.cachets.is_some_and(|c| c != x) => Absente(format!(
+            "les lignes comptent {} cachet(s), le cumul de la période {}",
+            nombre_ecrit(l.cachets),
+            nombre_ecrit(Some(x))
+        )),
+        (Ok(l), Some(x)) if l.cachets.is_some() => Sure(x),
+        (Ok(l), None) if l.cachets.is_some() => match (l.cachets, des_lignes(None)) {
+            (Some(c), Some((d, ou))) => AVerifier(c, d, ou),
+            (Some(c), None) => Sure(c),
+            (None, _) => Absente("une ligne de cachets n'a pas de quantité".into()),
+        },
+        (_, Some(x)) => AVerifier(x, "les cachets ne se lisent que dans le cumul de la période".into(), OuElleSeLit::Cumul(NomDeCumul::Cachets)),
+        (Err(r), None) => Absente(r.clone()),
+        (Ok(_), None) => Absente("une ligne de cachets n'a pas de quantité".into()),
+    };
+    // LES HEURES, hors cachets ; le total du cumul compte les cachets convertis au forfait du catalogue.
+    let forfait = droit::catalogue::rubrique(racine, &droit::catalogue::CACHET, &b.periode.fin())?.heures_forfait;
+    let total = |h: Heures, c: Cachets| -> Option<Heures> {
+        match forfait {
+            _ if c.est_nul() => Some(h),
+            Some(f) => Some(h + c * f),
+            None => None,
+        }
+    };
+    let sans_cachet = cachets.valeur().is_some_and(Cachets::est_nul);
+    let (heures, enseignement) = match (&lues, heures_du_cumul) {
+        (Ok(l), x) if !l.sans_duree && l.heures.is_some() && l.cachets.is_some() => {
+            let (h, c) = (l.heures.into_iter().sum::<Heures>(), l.cachets.into_iter().sum::<Cachets>());
+            let v = match x {
+                Some(x) if total(h, c) == Some(x) => Sure(h),
+                Some(x) => Absente(format!("les lignes comptent {} heure(s) et {} cachet(s), le cumul de la période {} heure(s)", nombre_ecrit(Some(h)), nombre_ecrit(Some(c)), nombre_ecrit(Some(x)))),
+                None => match des_lignes(l.seules_lues.first()) {
+                    Some((d, ou)) => AVerifier(h, d, ou),
+                    None => Sure(h),
+                },
+            };
+            let ens = v.valeur().and(l.enseignement).map(|e| e.min(h));
+            (v, ens)
+        }
+        (_, Some(x)) if sans_cachet => (AVerifier(x, "les heures ne se lisent que dans le cumul de la période".into(), OuElleSeLit::Cumul(NomDeCumul::Heures)), None),
+        (_, Some(_)) => (Absente("les heures ne se lisent que dans le cumul de la période, qui peut compter des cachets convertis".into()), None),
+        (Err(r), None) => (Absente(r.clone()), None),
+        (Ok(_), None) => (Absente("une ligne ne dit pas ses heures".into()), None),
+    };
+    // LES JOURS.
+    let mut dates = b.jours_travailles.clone();
+    dates.sort();
+    dates.dedup();
+    let de_la_periode = Jours::de_dates(b.periode.jours().count());
+    let des_dates = (!dates.is_empty()).then(|| Jours::de_dates(dates.len()));
+    let jours = match (des_dates, jours_du_cumul) {
+        (_, Some(i)) if socle::grandeurs::entiere(i).is_none() || i > de_la_periode => Absente(format!("le cumul « Jours » ({}) n'est pas un nombre de jours de la période", nombre_ecrit(Some(i)))),
+        (Some(d), Some(i)) if d == i => Sure(d),
+        (Some(d), Some(i)) => Absente(format!("les dates travaillées disent {} jour(s), le cumul de la période {}", nombre_ecrit(Some(d)), nombre_ecrit(Some(i)))),
+        (Some(d), None) if d == de_la_periode => Sure(d),
+        (Some(d), None) => AVerifier(d, "les jours se comptent sur les dates travaillées, que rien d'autre ne recoupe".into(), OuElleSeLit::DatesTravaillees),
+        (None, Some(i)) if i == de_la_periode => Sure(i),
+        (None, Some(i)) => AVerifier(i, "les jours ne se lisent que dans le cumul de la période".into(), OuElleSeLit::Cumul(NomDeCumul::Jours)),
+        (None, None) => Absente("aucun jour travaillé ne se lit".into()),
+    };
+    Ok(ValeursDUneImage {
+        periode,
+        brut,
+        cachets: cachets.sans_zero(),
+        heures: heures.sans_zero(),
+        heures_enseignement: enseignement.map(sans_zero),
+        jours: jours.sans_zero(),
+    })
+}
+
+impl<G: Grandeur> ValeurDUneImage<G> {
+    /// La meme, sans les zeros de sa partie decimale (`sans_zero`).
+    fn sans_zero(self) -> ValeurDUneImage<G> {
+        match self {
+            ValeurDUneImage::Sure(g) => ValeurDUneImage::Sure(sans_zero(g)),
+            ValeurDUneImage::AVerifier(g, d, ou) => ValeurDUneImage::AVerifier(sans_zero(g), d, ou),
+            a => a,
+        }
+    }
 }

@@ -212,6 +212,9 @@ var dire = null;
   function retirerFichier(nom) {
     fichiers = fichiers.filter(function (f) { return f.nom !== nom; });
     enLecture = enLecture.filter(function (n) { return n !== nom; });
+    delete luesSurImage[nom];
+    delete imagesDesPages[nom];
+    delete reconnaissanceRatee[nom];
     aPoser = true;
     garderFichiers();
     calculer();
@@ -313,7 +316,180 @@ var dire = null;
         c[cle] = v;
       }
     });
+    // Les mots reconnus sur les pièces en image encore déposées (`lu_sur_image`).
+    var lues = fichiers.filter(function (f) { return luesSurImage[f.nom]; }).map(function (f) { return luesSurImage[f.nom]; });
+    if (lues.length) c.lu_sur_image = lues;
     return { charge: c, envoi: envoi };
+  }
+
+  // ---------------------------------------------------------------- les pièces en image
+  //
+  // UNE PIÈCE QUE LA ROUTE DIT EN IMAGE (`sur_image` : un PDF scanné, une photo) se lit dans l'onglet, comme on rend une
+  // image : chaque page est dessinée (pdf.js pour un PDF, le navigateur pour une photo), ses mots sont reconnus
+  // (tesseract.js), et la page les envoie tels quels à la route (`lu_sur_image` : la taille de l'image, chaque mot et sa
+  // boîte). C'est la route qui les lit, et qui seule en prend quelque chose (droits_des_pieces.rs) : la page n'en tire
+  // rien. Les fichiers de la reconnaissance, servis par le site sous ocr/ (droits/LISEZ-MOI.md), ne se chargent qu'à la
+  // première pièce en image ; rien ne se garde ailleurs que dans l'onglet (ni cache, ni IndexedDB).
+
+  var OCR = new URL("ocr/", location.href).href;
+  // Les mots reconnus, par fichier déposé : { fichier, pages: [{ largeur, hauteur, mots }] } ; et l'image de ses pages,
+  // réduite (`reconnaitre`).
+  var luesSurImage = {};
+  var imagesDesPages = {};
+  // Les fichiers en cours de reconnaissance, et ceux où elle a échoué (elle ne se relance pas d'elle-même).
+  var enReconnaissance = {};
+  var reconnaissanceRatee = {};
+  // Une reconnaissance à la fois : chaque page prend la mémoire d'une grande image.
+  var fileDesImages = Promise.resolve();
+  var tesseract = null;
+  var pdfjs = null;
+
+  function chargerScript(adresse) {
+    return new Promise(function (ok, ko) {
+      var s = document.createElement("script");
+      s.src = adresse;
+      s.onload = ok;
+      s.onerror = function () { ko(new Error(adresse + " ne se charge pas")); };
+      document.head.append(s);
+    });
+  }
+
+  // Le lecteur des mots (tesseract.js, le modèle français), chargé une fois, sans cache.
+  function lecteurDeMots() {
+    if (!tesseract) {
+      tesseract = chargerScript(OCR + "tesseract.min.js").then(function () {
+        return Tesseract.createWorker("fra", 1, {
+          workerPath: OCR + "worker.min.js",
+          corePath: OCR + "tesseract-core-simd-lstm.js",
+          langPath: OCR.replace(/\/$/, ""),
+          workerBlobURL: false,
+          cacheMethod: "none",
+          gzip: true
+        });
+      }).then(function (w) {
+        // La page entière, ses blocs trouvés par tesseract (les en-têtes d'un tableau compris).
+        return w.setParameters({ tessedit_pageseg_mode: "3" }).then(function () { return w; });
+      });
+      tesseract.catch(function () { tesseract = null; });
+    }
+    return tesseract;
+  }
+
+  function lecteurDePdf() {
+    if (!pdfjs) {
+      pdfjs = chargerScript(OCR + "pdf.min.js").then(function () {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = OCR + "pdf.worker.min.js";
+        return pdfjsLib;
+      });
+      pdfjs.catch(function () { pdfjs = null; });
+    }
+    return pdfjs;
+  }
+
+  // Un PDF porte « %PDF- » dans ses premiers octets (ISO 32000-1, annexe H) ; sinon, c'est une image.
+  function estUnPdf(octets) {
+    var o = new Uint8Array(octets, 0, Math.min(1024, octets.byteLength));
+    return new TextDecoder("latin1").decode(o).indexOf("%PDF-") >= 0;
+  }
+
+  // Les pages du fichier, chacune dessinée dans un canevas, l'une après l'autre (`faire`, pour chacune) : un PDF à
+  // 300 points par pouce environ (2480 pixels de large pour une page A4), une photo telle qu'elle est.
+  function chaquePage(f, faire) {
+    if (estUnPdf(f.octets)) {
+      return lecteurDePdf().then(function (lib) {
+        return lib.getDocument({ data: new Uint8Array(f.octets.slice(0)), isEvalSupported: false }).promise;
+      }).then(function (doc) {
+        var suite = Promise.resolve(), sortie = [];
+        for (var n = 1; n <= doc.numPages; n++) {
+          suite = suite.then((function (n) {
+            return function () {
+              return doc.getPage(n).then(function (page) {
+                var vue = page.getViewport({ scale: 2480 / page.getViewport({ scale: 1 }).width });
+                var c = document.createElement("canvas");
+                c.width = Math.round(vue.width);
+                c.height = Math.round(vue.height);
+                return page.render({ canvasContext: c.getContext("2d"), viewport: vue }).promise.then(function () { return faire(c); });
+              }).then(function (r) { sortie.push(r); });
+            };
+          })(n));
+        }
+        return suite.then(function () { doc.destroy(); return sortie; });
+      });
+    }
+    return createImageBitmap(new Blob([f.octets])).then(function (i) {
+      var c = document.createElement("canvas");
+      c.width = i.width;
+      c.height = i.height;
+      c.getContext("2d").drawImage(i, 0, 0);
+      i.close();
+      return faire(c).then(function (r) { return [r]; });
+    });
+  }
+
+  // Les mots reconnus sur le fichier, page par page, tels que la route les lit. L'image de chaque page se garde, réduite
+  // de moitié (la mémoire d'une page entière est grande), pour en montrer les bouts que la route dit à vérifier.
+  function reconnaitre(f) {
+    var images = [];
+    return lecteurDeMots().then(function (w) {
+      return chaquePage(f, function (c) {
+        var petite = document.createElement("canvas");
+        petite.width = Math.max(1, Math.round(c.width / 2));
+        petite.height = Math.max(1, Math.round(c.height / 2));
+        petite.getContext("2d").drawImage(c, 0, 0, petite.width, petite.height);
+        images.push({ image: petite, echelle: petite.width / c.width });
+        return w.recognize(c).then(function (r) {
+          return {
+            largeur: c.width,
+            hauteur: c.height,
+            mots: r.data.words.map(function (m) { return { texte: m.text, boite: [m.bbox.x0, m.bbox.y0, m.bbox.x1, m.bbox.y1] }; })
+          };
+        });
+      });
+    }).then(function (pages) {
+      imagesDesPages[f.nom] = images;
+      return pages;
+    });
+  }
+
+  // LE BOUT D'UNE PAGE EN IMAGE que la route dit à vérifier (`a_verifier` d'une pièce : la page, la boîte en pixels de
+  // l'image reconnue) : découpé de l'image gardée, dans un canevas ; aucun quand la page n'est pas gardée.
+  function boutDImage(fichier, page, boite) {
+    var p = (imagesDesPages[fichier] || [])[page - 1];
+    if (!p || !boite) return null;
+    var e = p.echelle;
+    var x = Math.round(boite[0] * e), y = Math.round(boite[1] * e);
+    var l = Math.max(1, Math.round((boite[2] - boite[0]) * e)), h = Math.max(1, Math.round((boite[3] - boite[1]) * e));
+    var c = el("canvas");
+    c.width = l;
+    c.height = h;
+    c.getContext("2d").drawImage(p.image, x, y, l, h, 0, 0, l, h);
+    return c;
+  }
+
+  // Les pièces que la route dit en image et que la page n'a pas encore lues : leurs mots se reconnaissent, l'une après
+  // l'autre, et chacune lue fait recalculer. Pendant ce temps, la pièce est « en lecture » sous le dépôt.
+  function lireLesImages(d) {
+    d.ecran.filter(function (b) { return b.est === "pieces"; }).forEach(function (b) {
+      b.pieces.forEach(function (p) {
+        var nom = p.fichier;
+        if (!p.sur_image || luesSurImage[nom] || enReconnaissance[nom] || reconnaissanceRatee[nom]) return;
+        var f = fichiers.filter(function (x) { return x.nom === nom; })[0];
+        if (!f) return;
+        enReconnaissance[nom] = true;
+        if (enLecture.indexOf(nom) < 0) enLecture.push(nom);
+        redessiner();
+        fileDesImages = fileDesImages.then(function () { return reconnaitre(f); }).then(function (pages) {
+          if (fichiers.indexOf(f) >= 0) luesSurImage[nom] = { fichier: nom, pages: pages };
+        }, function (e) {
+          reconnaissanceRatee[nom] = true;
+          avis("Le texte de " + nom + " n'a pas pu être reconnu dans ce navigateur : " + texteDErreur(e));
+        }).then(function () {
+          delete enReconnaissance[nom];
+          enLecture = enLecture.filter(function (n) { return n !== nom; });
+          calculer();
+        });
+      });
+    });
   }
 
   // ---------------------------------------------------------------- le calcul
@@ -321,9 +497,10 @@ var dire = null;
   var enCours = false;
   var encore = false;
 
-  // Les bulletins de `postes` sont lus (ou refusés) : ils quittent « en lecture ».
+  // Les bulletins de `postes` sont lus (ou refusés) : ils quittent « en lecture », sauf une image dont les mots se
+  // reconnaissent encore.
   function lus(postes) {
-    enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0; });
+    enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0 || enReconnaissance[n]; });
   }
 
   function calculer() {
@@ -351,6 +528,7 @@ var dire = null;
       lus(postes);
       if (r.ok && r.resultat) {
         montrer(r.resultat, envoi);
+        lireLesImages(r.resultat);
       } else if (r.refus) {
         redessiner();
         montrerRefus(r.refus.phrase);
@@ -570,7 +748,8 @@ var dire = null;
   }
 
   // LA RÉPONSE, en tête : son nom, quand la route le dit (les pièces portent plusieurs personnes), les heures (ou ce
-  // qui manque) et jusqu'à quand, l'allocation, et en petit la fenêtre ; sa couleur, celle que la route dit.
+  // qui manque) et jusqu'à quand, l'allocation, et en petit les pièces qui ne se lisent pas, puis la fenêtre ; sa
+  // couleur, celle que la route dit.
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
     if (p.nom) r.append(el("h2", null, p.nom));
@@ -578,6 +757,7 @@ var dire = null;
     if (p.jusqu_a) r.append(el("p", "jusqu", p.jusqu_a));
     if (p.allocation) r.append(el("p", "allocation", p.allocation));
     if (p.annee) r.append(el("p", "annee", p.annee));
+    if (p.non_lues) r.append(el("p", "sous", p.non_lues));
     r.append(el("p", "sous", p.sous));
     return r;
   }
@@ -783,7 +963,52 @@ var dire = null;
       r.append(fin);
       corps.append(r);
     };
+    // UNE PAIE LUE SUR UNE IMAGE (`corrige`) se vérifie dans sa rangée : fermée, ses cellules et le bouton qui l'ouvre
+    // (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque colonne
+    // qui en tient une partie, sa case, et la croix qui la referme.
+    var co = t.saisie.corrige, cc = b.corrections;
+    var cparties = {};
+    if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
+    var ligneCorrigee = function (g) {
+      var cr = saisie[co.case] || (saisie[co.case] = []);
+      var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
+      var r = el("tr", n >= 0 ? "corrigee" : null);
+      t.colonnes.forEach(function (col, i) {
+        var td = el("td", classe(col));
+        var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) { return cparties[k] && cparties[k].ouverte; });
+        if (!tenues.length) td.textContent = g.cellules[i] || "";
+        tenues.forEach(function (k) {
+          var p = cparties[k];
+          var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
+          (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
+          td.append(i2);
+          if (p.forme === "montant") td.append(el("span", "unite", "€"));
+        });
+        r.append(td);
+      });
+      var fin = el("td");
+      if (n >= 0) {
+        fin.append(boutonRetirer(co.case, co.retirer, n, "×"));
+      } else {
+        var ouvrir = el("button", "lien", co.ouvrir);
+        ouvrir.type = "button";
+        ouvrir.addEventListener("click", function () {
+          var o = {};
+          Object.keys(cparties).forEach(function (k) { o[k] = texteDe(g.corrige.valeur[k]); });
+          cr.push(o);
+          redessiner();
+          calculer();
+        });
+        fin.append(ouvrir);
+      }
+      r.append(fin);
+      corps.append(r);
+    };
     t.rangees.forEach(function (g) {
+      if (g.corrige && co && cc) {
+        ligneCorrigee(g);
+        return;
+      }
       var n = g.saisie === undefined ? undefined : envoi[g.saisie];
       if (n !== undefined && n >= 0 && rangs[n] && !placees[n]) {
         ligneSaisie(n, g.cellules);
@@ -856,6 +1081,15 @@ var dire = null;
       var qui = (p.nature ? [p.nature] : []).concat(p.employeurs);
       if (qui.length) quoi.append(el("div", "aide", qui.join(" · ")));
       if (p.dit.length) quoi.append(liste(p.dit));
+      // CE QUI RESTE À VÉRIFIER (`a_verifier`) : le bout de l'image où la route dit que chaque valeur se lit, ce qui est
+      // lu, pourquoi, et la question.
+      (p.a_verifier || []).forEach(function (a) {
+        var d = el("div", "bout");
+        var image = boutDImage(p.fichier, a.page, a.boite);
+        if (image) d.append(image);
+        d.append(el("p", null, "Page " + a.page + " : « " + a.lu + " » (" + a.pourquoi + ")."), el("p", null, a.question));
+        quoi.append(d);
+      });
       var x = el("button", "lien", b.retirer);
       x.type = "button";
       x.setAttribute("aria-label", b.retirer + " " + p.fichier);
@@ -902,6 +1136,7 @@ var dire = null;
       if (b.est === "visee") cases.push(b.case);
       if (b.est === "annee" && b.case) cases.push(b.case);
       if (b.est === "paies") cases.push(b.lignes);
+      if (b.est === "paies" && b.corrections) cases.push(b.corrections);
     });
     var avant = rendues;
     rendues = cases.map(function (c) { return c.cle; });

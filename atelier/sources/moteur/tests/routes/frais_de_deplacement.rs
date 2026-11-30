@@ -85,6 +85,20 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert!(ligne(&justifie, "nuitee_au_dela").is_none());
     assert_eq!(n(&justifie["brut"]), n(&sans["brut"]));
 
+    // AU-DELÀ DE TROIS MOIS SUR UN MÊME LIEU (arrêté du 4 septembre 2025, art. 5, II,
+    // `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`,
+    // l. 163-177) : 85 % de la limite du 4e au 24e mois, 70 % jusqu'au 60e, « arrondis à la dizaine de centimes d'euro la
+    // plus proche », plus rien au-delà. À Paris, 76,60 × 0,85 = 65,11, soit 65,10 ; × 0,70 = 53,62, soit 53,60. Deux nuits
+    // à 80 €, le palier choisi sur la ligne : 2 × 14,90 = 29,80 au-delà, puis 2 × 26,40 = 52,80, puis les 160 €.
+    for (palier, limite, au_dela) in [("du_4e_au_24e_mois", Some("65.1"), "29.80"), ("du_25e_au_60e_mois", Some("53.6"), "52.80"), ("au_dela_du_60e_mois", None, "160.00")] {
+        let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 80, "territoire": null, "affectation": palier, "cases": ["paris"], "lieu": null, "dates": jours, "planning": []});
+        let p = apercu_de(vec![json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []}), nuitee]);
+        assert_eq!(n(&ligne(&p, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur(au_dela), "{}", palier);
+        if let Some(limite) = limite {
+            assert_eq!(t(&ligne(&p, "nuitee").unwrap()["taux"]), grandeur(limite), "{}", palier);
+        }
+    }
+
     // HORS DE LA MÉTROPOLE, le lieu de la ligne (`territoire`) dit la limite. `frais` : (rubrique, taux, lieu, cases).
     let ailleurs = |frais: &[(&str, &str, &str, &[&str])]| -> Value {
         let mut lignes = vec![json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []})];

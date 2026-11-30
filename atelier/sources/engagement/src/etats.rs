@@ -1368,7 +1368,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
     }
     data.engagements = gardes;
     let (calculees, mut entrees) = empreinte::suivre(ctx, || {
-        let s = crate::charger_donnees(ctx, &data)?;
+        let s = crate::charger_donnees(ctx, &data, crate::LectureDesCartes::Saisie)?;
         rangs
             .iter()
             .map(|i| {
@@ -1394,7 +1394,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
             let regles = empreinte::regles(ctx, &fin)?;
             let mut siennes = entrees.clone();
             // Les paies, les mensuels et le taux de PAS d'un autre salarie ne sont pas de son calcul.
-            siennes.retain(|k, _| !matches!(k, CleLue::Datee(LectureDatee::Paies { salarie: autre, .. } | LectureDatee::PaiesAuMois { salarie: autre, .. } | LectureDatee::PaiesIntermittentes { salarie: autre, .. } | LectureDatee::PaiesRegularisees { salarie: autre, .. } | LectureDatee::Reprises { salarie: autre, .. } | LectureDatee::Mensuels { salarie: autre, .. } | LectureDatee::Pas { salarie: autre, .. }) if *autre != salarie));
+            siennes.retain(|k, _| !matches!(k, CleLue::Datee(LectureDatee::Paies { salarie: autre, .. } | LectureDatee::PaiesAuMois { salarie: autre, .. } | LectureDatee::PaiesIntermittentes { salarie: autre, .. } | LectureDatee::PaiesRegularisees { salarie: autre, .. } | LectureDatee::Reprises { salarie: autre, .. } | LectureDatee::Affectations { salarie: autre, .. } | LectureDatee::Mensuels { salarie: autre, .. } | LectureDatee::Pas { salarie: autre, .. }) if *autre != salarie));
             siennes.insert(stock::cle_de_saisie(mois, Some(&salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&data, Some(&salarie))));
             siennes.insert(cle_fiches, entree_fiches);
             let (conges, conges_avant) = conges.unzip();
@@ -1489,7 +1489,10 @@ fn raison(avant: &PaieEcrite, apres: &PaieEcrite, parti: bool) -> R<RaisonDuReca
         Some(ValeurLue::Saisie(s)) => Some(s.engagements.clone()),
         _ => None,
     };
-    if saisies.iter().any(|k| engagements(ea, k) != engagements(eb, k)) || changees.iter().any(|k| matches!(k, CleLue::Datee(LectureDatee::Mensuels { .. }))) {
+    // Les jours de ses engagements valides sur chaque lieu (`affectations <mois> <salarie>`), lus des deux cotes : un autre
+    // engagement.
+    let affectations = changees.iter().any(|k| matches!(k, CleLue::Datee(LectureDatee::Affectations { .. })) && ea.contains_key(*k) && eb.contains_key(*k));
+    if saisies.iter().any(|k| engagements(ea, k) != engagements(eb, k)) || affectations || changees.iter().any(|k| matches!(k, CleLue::Datee(LectureDatee::Mensuels { .. }))) {
         return Ok(RaisonDuRecalcul::AutreEngagement);
     }
     if !saisies.is_empty() {

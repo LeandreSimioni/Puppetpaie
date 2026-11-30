@@ -14,7 +14,7 @@ texte ajouté, `_completer`) ; ce que l'outil ne garde pas (les annexes sans num
 
 | dossier | ce que c'est |
 |---|---|
-| `arrete-2025-frais-professionnels/` | relevé de l'outil (`moteur-atelier releve-codes`) : art. 1, 2, 3, 5, 9 et 10 de l'arrêté du 4 septembre 2025 (art. 3, 5 et 10 relevés le 03/11/2026, `articles-20261103.md`) (`releve.json`, `xml/`, `articles-*.md`) |
+| `arrete-2025-frais-professionnels/` | relevé de l'outil (`moteur-atelier releve-codes`) : art. 1, 2, 3, 5, 9 et 10 de l'arrêté du 4 septembre 2025 (art. 3, 5 et 10 relevés le 03/11/2026, `articles-20261103.md`) (`releve.json`, `xml/`, `articles-*.md`) ; et le texte entier, version initiale, tel que Légifrance le sert (https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte, remis par Léandre le 30/11/2026 : `legifrance-arrete-frais-professionnels-20250904-20261130.pdf`, sa transcription `.txt`) |
 | `annexes-2025/` | ses deux annexes, brutes (LEGIARTI000052206429 et …431, en vigueur depuis le 07/09/2025), et leur transcription |
 | `arrete-2019-reduction-generale/` | relevé de l'outil : art. 1 et 2 de l'arrêté du 4 décembre 2019 (art. 1er dans la rédaction du 07/09/2025) |
 | `cgi-annexe4-art5/` | l'article 5 de l'annexe IV du CGI **dans sa rédaction du 31/03/2000 au 31/03/2002** (LEGIARTI000006300240, état « PERIME ») : celle « en vigueur au 31 décembre 2000 » que l'arrêté cite |
@@ -70,8 +70,22 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   de nuitée ; le grand déplacement se lit d'une nuitée de l'engagement, la nuit même ou la veille : le salarié n'a pas
   regagné son domicile ce soir-là, et « lorsque le travailleur salarié ou assimilé est empêché de regagner son domicile en
   fin de journée pour des circonstances de fait, il est considéré comme étant dans la situation de grand déplacement » ;
-  la présomption des 50 km et 1 h 30 n'a pas à être vérifiée en plus ; le II (au-delà de
-  trois mois dans un même lieu, 85 % puis 70 %) et les 2° à 4° (outre-mer, étranger) ne sont pas portés ;
+  la présomption des 50 km et 1 h 30 n'a pas à être vérifiée en plus ;
+- art. 5, II (le texte entier, `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`,
+  l. 163-177) : au-delà de trois mois « sur un même lieu de travail de façon continue ou discontinue », 85 % des
+  indemnités du I jusqu'au 24e mois, 70 % jusqu'au 60e, « arrondis à la dizaine de centimes d'euro la plus proche », plus
+  aucune déduction au-delà → `engagement::ligne::PalierDAffectation` (la limite à chaque palier, calculée depuis celle
+  du I, `socle::grandeurs::MontantUnitaire::a_la_dizaine_de_centimes`), appliqué aux nuitées, doubles résidences et repas
+  en grand déplacement, en métropole, outre-mer et à l'étranger (`engagement::frais_au_dela`, `frais_a_l_etranger`) ; le
+  palier se choisit sur la ligne (« Durée sur ce lieu », sous « Avancé »), sinon le moteur le compte depuis
+  le lieu écrit au contrat (`engagement::affectation` : les seuls engagements qui portent un frais de déplacement, le
+  lieu habituel d'un permanent n'étant pas un déplacement ; tous les jours de la période de chacun, suspensions
+  comprises, BOSS § 1300 ; deux passages séparés de plus de trois mois font deux affectations, le compte repart à zéro,
+  **décision de l'éditeur** du 30/11/2026, aucun texte ne fixe ce seuil ; dans une affectation, la durée est la somme
+  des jours passés sur le lieu, mesurée de date à date comme s'ils se suivaient, **décision de l'éditeur** du
+  30/11/2026 : « Si on vient de temps en temps c'est pas 3 mois ») ; au-delà du 60e mois, plus aucun forfait (art. 5, II, l. 176-177),
+  seuls les frais réels justifiés s'exonèrent (BOSS § 120 : la case « justificatif conservé ») ; sans lieu écrit, la limite reste celle des trois premiers
+  mois et l'aide de la ligne le dit (Léandre, 30/11/2026) ;
 - art. 10 : ces montants se revalorisent chaque 1er janvier ; les valeurs de 2026 (21,40, 10,40, 76,60, 56,80 €) sont
   celles de l'Urssaf (`../urssaf-frais-professionnels/`, mise à jour du 30/10/2026) et
   du BOSS (`../boss/boss-frais-professionnels-20261013.txt`, § 210, 240, 1290) ; du 1er janvier au 6 septembre 2025,
@@ -79,7 +93,24 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   les mêmes que ceux du 07/09/2025 ;
 - au-delà de la limite, la fraction excédentaire entre dans l'assiette, sauf si l'employeur prouve qu'elle a été utilisée
   conformément à son objet (BOSS § 270, § 1280) → les rubriques `repas_au_dela` et `nuitee_au_dela`, et la case
-  « justificatif conservé ».
+  « justificatif conservé » ;
+- l'indemnité de double résidence d'une convention (`indemnite_double_residence`) : un grand déplacement, dont l'employeur
+  justifie que le salarié « engage des frais de double résidence » (BOSS § 1270) ; l'arrêté fixe une limite à chaque
+  objet, et [INFÉRÉ] la double résidence est un logement (aucun texte ne le dit en toutes lettres) → la limite du logement et du petit déjeuner (art. 5, I, 1°), comme la
+  nuitée, sa part au-delà en `indemnite_double_residence_au_dela`.
+
+**Arrêté du 4 septembre 2025, art. 8** — dans `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.pdf`
+(le texte entier, version initiale, tel que Légifrance le sert, remis par Léandre le 30/11/2026 ; sa transcription
+`….txt` par `pdftotext -layout`) : la limite de 2025, 84 € par jour (art. 8, 1°, « hébergement provisoire et les frais
+supplémentaires de nourriture »), au barème `hebergement_provisoire` de 2025 ; la
+mobilité professionnelle, ce que le BOSS en dit (`../boss/boss-frais-professionnels-20261013.txt`, § 1530-1600, qui le
+cite) et l'Urssaf (`../urssaf-frais-professionnels/`, « Mobilité - Hébergement provisoire - Montants pour 2026 » : 85,10 €)
+→ le barème `hebergement_provisoire` de 2026 (BOSS § 1580 : « dans la limite de 85,10 euros (valeur au 1er janvier 2026)
+par jour, pour une durée maximale de 9 mois »), la limite de l'indemnité d'installation d'une convention
+(`indemnite_installation`, `engagement::frais_au_dela`) : [INFÉRÉ] son salarié n'a pas de double résidence (la
+convention ne la lui verse que s'il « ne peut justifier d'une double résidence », ou « élisant domicile »), ce n'est donc
+pas un grand déplacement (§ 1270) mais une mobilité (§ 1550) ; aucun texte ne le dit en toutes lettres. Sa part au-delà
+en `indemnite_installation_au_dela`.
 
 **Annexe 1** (« Principales professions concernées par la DFS ») : « Musiciens, choristes, chefs d'orchestre, régisseurs
 de théâtre 20 % » ; « Personnel de création de l'industrie cinématographique 20 % » ; « Artistes dramatiques, lyriques,

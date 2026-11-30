@@ -52,11 +52,14 @@ async function relireLesChoix(div, x, cle) {
   x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
 }
 
-/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte propose
- *  (`propose` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature), et celles que ses lignes portent déjà. */
+/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte propose,
+ *  telles que la route les rend (`propose.rubriques` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature :
+ *  leur libellé, et le trait qui sépare celles que la convention prévoit des autres), puis celles que ses lignes
+ *  portent déjà. */
 function choixDesLignes(div, lignes) {
-  const codes = [...new Set([...proposeDe(div).rubriques, ...lignes.map((l) => l.rubrique).filter(Boolean)])];
-  return { rubrique: codes.map((code) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code })) };
+  const offertes = proposeDe(div).rubriques;
+  const portees = [...new Set(lignes.map((l) => l.rubrique).filter((c) => c && !offertes.some((o) => o.code === c)))];
+  return { rubrique: [...offertes, ...portees.map((code) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code }))] };
 }
 
 /** Ce que la carte propose de rubriques (`propose` : de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature). */
@@ -687,7 +690,6 @@ function dessinerLaLigne(div) {
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
       <div class="carte-net" title="net payé">${p ? echapper(netPaye(p.net_paye)) : ""}</div>
-      ${versionsDe(ligne)}
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(ligne.copier.libelle)}" aria-label="${echapper(ligne.copier.libelle)}">&hellip;</button></span>
     </div>
     <div class="e-imprevus"></div>`;
@@ -696,8 +698,6 @@ function dessinerLaLigne(div) {
   rendreOuvrable(resume, () => ouvrirEnModification(div), "Voir l'engagement");
   const porte = div.querySelector(".carte-imprevu");
   porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, ligne.copier); };
-  const frise = div.querySelector(".carte-versions");
-  if (frise) frise.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); boiteFrise(ligne); };
   peindreImprevusDesCartes();
 }
 
@@ -935,10 +935,12 @@ function poserLesCartes(r) {
   });
 }
 
-/* UNE CARTE NEUVE s'ouvre dans la nature que la route dit pour le mois (`nouvelle_carte` de la route saisie) ; elle
- * s'écrit à sa première case remplie. */
+/* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature et sa
+ * ligne) ; elle s'écrit à sa première case remplie, avec ce qu'elle montrait (`enregistrer`), comme une carte copiée. */
 document.getElementById("ajouter-engagement").onclick = () => {
-  document.getElementById("engagements").appendChild(carteDEngagement({ nature: NOUVELLE_CARTE.nature }, null));
+  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null);
+  div._proposee = NOUVELLE_CARTE.enregistrer;
+  document.getElementById("engagements").appendChild(div);
 };
 
 /** « COPIER POUR UN AUTRE SALARIÉ » (`copier` de la ligne d'un engagement, route `etat-par-engagement`) : la route du

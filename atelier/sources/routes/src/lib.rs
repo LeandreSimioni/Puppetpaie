@@ -82,6 +82,7 @@ pub mod filet;
 pub mod etapes;
 pub mod rappels;
 mod mois;
+pub mod propositions;
 pub mod accueil;
 pub mod catalogue;
 pub mod declaration;
@@ -320,6 +321,8 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
         // Un geste de l'ecran, une route : un module par geste.
         _ if dans(mois::ROUTES) => mois::route(&porte, charge),
         _ if dans(convention_du_metier::ROUTES) => convention_du_metier::route(&porte, charge),
+        // Ce que la compagnie a deja ecrit, propose pendant qu'on tape un texte libre.
+        _ if dans(propositions::ROUTES) => propositions::route(&porte, charge),
         // Lire sa convention, dans le texte que le dossier de la compagnie garde.
         _ if dans(convention::ROUTES) => convention::route(&porte, charge),
         _ if dans(etapes::ROUTES) => etapes::route(&porte, charge),

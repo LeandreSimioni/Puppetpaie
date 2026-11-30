@@ -920,10 +920,10 @@ le reste, et **une phrase par raison**, pas par ligne
 
 Une grille **relevée** n'est pas toujours une grille **appliquée** : les
 cachets d'artistes de la CCNEAC sont relevés et servent, ses emplois autres
-qu'artistiques aussi — groupe de l'article XI.3 (`classification_1285` du
-catalogue), échelon de la fiche (`echelon_ccneac` ; sans lui, le calcul refuse), à
-l'heure comme au mois ; la NAO 2026, non étendue, est dans le fichier sans
-être lue.
+qu'artistiques aussi — groupe de l'article XI.3 (le `classement` du
+catalogue dans la 1285, une grille par groupe), échelon de la fiche
+(`echelon_ccneac` ; sans lui, le plus bas, l'échelon 1), à l'heure comme au
+mois ; chaque accord de salaires se date et lie la compagnie à son jour.
 
 **Les sources** de ces données — notices France Travail, nomenclature des
 emplois, PCS-ESE de l'Insee, avenants salaires sur Légifrance, NAO — sont

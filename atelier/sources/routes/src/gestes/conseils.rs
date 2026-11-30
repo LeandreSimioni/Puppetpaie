@@ -309,7 +309,7 @@ enum Livree {
     /// `bareme:rubriques_bulletin/id=<rubrique>/taux_pat`
     TauxPatronal(droit::forme_bareme::IdDeCotisation),
     /// `minima:conventions/<idcc>/annexes/<annexe>/repetition/cachet`
-    CachetDeRepetition { idcc: droit::fiche::Idcc, annexe: droit::fiche::AnnexeConvention },
+    CachetDeRepetition { idcc: droit::fiche::Idcc, annexe: droit::minima::PartieDeLaConvention },
 }
 
 impl<'de> Deserialize<'de> for Gabarit {
@@ -403,7 +403,7 @@ fn lire_livree(chemin: &str, bareme: bool) -> R<Livree> {
             None => return Err(inconnue()),
         },
         (false, ["conventions", idcc, "annexes", annexe, "repetition", "cachet"]) => match droit::fiche::AnnexeConvention::du_code(annexe) {
-            Some(annexe) => Livree::CachetDeRepetition { idcc: droit::fiche::Idcc::lire(idcc)?, annexe },
+            Some(annexe) => Livree::CachetDeRepetition { idcc: droit::fiche::Idcc::lire(idcc)?, annexe: droit::minima::PartieDeLaConvention::de_l_annexe(annexe) },
             None => return Err(inconnue()),
         },
         _ => return Err(inconnue()),

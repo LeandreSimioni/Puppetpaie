@@ -58,6 +58,12 @@ chapitres ; le moteur lit le **chapitre 9, « Déduction forfaitaire spécifique
 l. 2614-2956 de la transcription). Les règles de la DFS elles-mêmes (taux, plafond, option, annexe 2) sont dans l'arrêté
 du 4 septembre 2025, déposé dans `../dfs/` ; le BOSS y ajoute la doctrine et les tolérances ci-dessous.
 
+Hors du chapitre 9, le moteur s'en sert aussi pour les limites des frais d'une convention (`engagement::frais_au_dela`) :
+**§ 180** (restauration sur le lieu de travail, 7,50 € en 2026), **§ 1270** (le grand déplacement suppose des « frais de
+double résidence » : la limite de `indemnite_double_residence`), **§ 1550-1580** (la mobilité professionnelle,
+hébergement provisoire 85,10 € par jour en 2026 : le barème `hebergement_provisoire` de 2026, la limite de
+`indemnite_installation`).
+
 Ce qu'on en lit (chapitre 9) :
 - **§ 2120** : professions de l'article 5 de l'annexe IV du CGI (rédaction au 31/12/2000) ; plafond **7 600 €** par salarié
   et par année civile ; les secteurs à taux personnalisés, dont **le spectacle vivant**, suivent la section 3.

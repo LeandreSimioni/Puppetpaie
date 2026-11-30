@@ -398,6 +398,17 @@ impl Montant {
         Montant(c)
     }
 
+    /// A LA DIZAINE DE CENTIMES LA PLUS PROCHE, ses deux decimales ecrites (65,11 donne 65,10 ; 48,28 donne 48,30) : la
+    /// limite reduite d'un grand deplacement au-dela de trois mois sur un meme lieu (arrete du 4 septembre 2025, art. 5,
+    /// II, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`
+    /// l. 175 : « Ces montants sont arrondis à la dizaine de centimes d'euro la plus proche »). Le texte ne dit pas la
+    /// moitie (0,05) : elle va vers le haut, comme au centime (`au_centime`, une inference de la meme convergence).
+    pub fn a_la_dizaine_de_centimes(self) -> Montant {
+        let mut c = self.0.round_dp_with_strategy(1, RoundingStrategy::MidpointAwayFromZero);
+        c.rescale(2);
+        Montant(c)
+    }
+
     /// AU CENTIME, VERS ZERO, ses deux decimales ecrites : chaque partie de l'allocation journaliere d'un intermittent
     /// (`droit::allocation`), comme l'ecrit l'exemple 6 du guide de France Travail
     /// (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : la partie A, 39,809…, s'y ecrit 39,80).
@@ -1026,6 +1037,12 @@ impl MontantUnitaire {
         MontantUnitaire(Montant(self.0).au_centime().0)
     }
 
+    /// A la dizaine de centimes la plus proche (`Montant::a_la_dizaine_de_centimes`) : la limite reduite d'une nuitee ou
+    /// d'un repas en grand deplacement.
+    pub fn a_la_dizaine_de_centimes(self) -> MontantUnitaire {
+        MontantUnitaire(Montant(self.0).a_la_dizaine_de_centimes().0)
+    }
+
     /// Le montant unitaire que le taux `t` en prend, exact (`au_centime` le fixe) : montant unitaire x taux = montant
     /// unitaire.
     pub fn fois_taux(self, t: Taux) -> MontantUnitaire {
@@ -1355,7 +1372,7 @@ impl<'de> serde::Deserialize<'de> for MoisDeSalaire {
 /// UN RANG DANS UNE GRILLE DE `N`, numerotee de 1 a `N` (l'echelon d'un emploi de la CCNEAC, une grille de douze :
 /// `droit::fiche::EchelonCcneac`). Il se lit d'un nombre entier, ou d'un texte tape dans une saisie (`lu`, `tape`, la
 /// lecture d'un entier jamais negatif) ; hors de 1 a `N`, il se refuse en la phrase de sa notion (`hors`, qui recoit le
-/// nombre tel qu'il s'ecrit). Il s'ecrit en nombre ; il prend sa ligne dans la grille (`ligne`).
+/// nombre tel qu'il s'ecrit). Il s'ecrit en nombre ; un minimum qui le nomme le compare (`droit::minima::SiSalarie`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
 pub struct RangDansUneGrille<const N: u8>(u8);
@@ -1379,12 +1396,6 @@ impl<const N: u8> RangDansUneGrille<N> {
     /// (`lu::entier`).
     pub fn lu<'de, D: serde::Deserializer<'de>>(d: D, attendu: &'static str, hors: fn(&str) -> String) -> Result<RangDansUneGrille<N>, D::Error> {
         RangDansUneGrille::de(lu::entier(d, attendu)?, hors).map_err(serde::de::Error::custom)
-    }
-
-    /// SA LIGNE DANS `grille`, la grille de ses `N` rangs dans leur ordre (le premier rang, la premiere ligne) ; `None`
-    /// quand la grille en compte moins que lui.
-    pub fn ligne<T>(self, grille: &[T]) -> Option<&T> {
-        grille.get(usize::from(self.0) - 1)
     }
 }
 

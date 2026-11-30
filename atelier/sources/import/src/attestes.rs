@@ -15,6 +15,13 @@
 //! - le bulletin est la piece de paie : quand il dit d'autres compteurs que le contrat d'une AEM aux memes dates, son
 //!   contrat remplace celui de l'AEM, et l'ecart se dit avec les deux valeurs.
 //!
+//! Deux bulletins qui impriment deux numeros sont deux paies, meme aux memes dates (`Atteste::d_un_autre_bulletin`) :
+//! le second ne se compare pas au premier, il s'ajoute. L'AEM qu'un bulletin confirme (le meme compte) est celle de
+//! son contrat (`Registre::confirmer`) : un bulletin d'un autre numero ne la remplace pas.
+//!
+//! Un certificat deja repris se relit : le contrat qu'il a fait entrer se reecrit comme il se lit maintenant, quand ce
+//! qu'il compte a change (`Registre::relire_le_certificat`).
+//!
 //! Un compteur qu'une piece ne dit pas reste vide : il n'est pas zero, et deux contrats ne comptent pareil que s'ils
 //! disent la meme chose.
 
@@ -42,6 +49,8 @@ pub struct Atteste {
     ligne: ContratLu,
     /// Pour un contrat de l'historique : sa ligne telle que l'historique la porte (l'ecriture la retrouve par elle).
     historique: Option<ContratLu>,
+    /// Le numero du bulletin qui l'a confirme (le meme compte), quand il n'est pas lui-meme un bulletin.
+    confirme_par: Option<String>,
 }
 
 impl Atteste {
@@ -73,6 +82,19 @@ impl Atteste {
     pub fn en_mots(&self) -> String {
         let (heures, cachets, jours, brut) = self.compte();
         en_mots(heures, cachets, jours, brut)
+    }
+
+    /// EST-IL LE CONTRAT D'UN AUTRE BULLETIN que celui qui atteste `l` : deux bulletins qui impriment deux numeros sont
+    /// deux paies, et aucun n'efface l'autre, meme aux memes dates. Le numero d'un contrat atteste est celui de son
+    /// bulletin, ou du bulletin qui a confirme son AEM (`Registre::confirmer`). Un numero qu'un bulletin n'imprime pas ne
+    /// les distingue pas ; le meme bulletin relu, ou sa copie, porte le meme.
+    pub fn d_un_autre_bulletin(&self, l: &ContratAtteste) -> bool {
+        let c = self.contrat();
+        let le_sien = match c.atteste_par {
+            Attestation::Bulletin => c.numero_bulletin.as_deref(),
+            Attestation::Aem | Attestation::Certificat => self.confirme_par.as_deref(),
+        };
+        l.atteste_par == Attestation::Bulletin && matches!((le_sien, l.numero_bulletin.as_deref()), (Some(a), Some(b)) if a != b)
     }
 
     /// Sa ligne, a ses dates, telle qu'elle s'ecrit.
@@ -117,7 +139,8 @@ fn lu(nir: &Nir, ligne: &ContratLu, periode: Periode, source: Attestant) -> Atte
         periode,
         source,
         ligne: ContratLu { periode: None, ..ligne.clone() },
-        historique:(source == Attestant::Historique).then(|| ligne.clone()),
+        historique: (source == Attestant::Historique).then(|| ligne.clone()),
+        confirme_par: None,
     }
 }
 
@@ -262,7 +285,21 @@ impl Registre {
                 continue;
             };
             if let (false, Some(periode)) = (permanent, fermee) {
-                tous.push(lu(nir, &c, periode, Attestant::Historique));
+                let mut a = lu(nir, &c, periode, Attestant::Historique);
+                // Le bulletin qui a paye ce contrat (le seul numero de bulletin de ses paies) : celui d'une AEM qu'il a
+                // confirmee (`confirmer`).
+                let numeros: BTreeSet<&str> = i
+                    .paies()
+                    .values()
+                    .filter_map(|p| match &p.contrat {
+                        engagement::importe::CleDePaieVersee::Bulletin(n) => Some(n.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                if let [n] = numeros.into_iter().collect::<Vec<_>>().as_slice() {
+                    a.confirme_par = Some(n.to_string());
+                }
+                tous.push(a);
                 continue;
             }
             // Le contrat d'un permanent s'atteste mois par mois (`Importe::mois_par_mois`) ; un mois verse hors de ses dates
@@ -299,10 +336,68 @@ impl Registre {
             .collect()
     }
 
+    /// LE CONTRAT ATTESTE `deja` QUE LE BULLETIN QUI ATTESTE `l` CONFIRME (le meme compte) : il est le sien ; un bulletin
+    /// d'un autre numero ne le remplace pas (`Atteste::d_un_autre_bulletin`). Une piece ne remplace jamais celle d'un autre
+    /// contrat.
+    pub fn confirmer(&mut self, deja: &Atteste, l: &ContratAtteste) {
+        // Un bulletin qui n'imprime pas son numero ne distingue rien.
+        let (Attestation::Bulletin, Some(n)) = (l.atteste_par, &l.numero_bulletin) else { return };
+        for x in self.tous.iter_mut().filter(|x| x.nir == deja.nir && x.periode == deja.periode && x.ligne == deja.ligne && x.contrat().atteste_par != Attestation::Bulletin) {
+            if x.confirme_par.is_none() {
+                x.confirme_par = Some(n.clone());
+            }
+        }
+    }
+
     /// Ce qu'un certificat atteste seul aux dates `periode`, une fois retires les mois que les contrats `pareils` (ni des
     /// certificats, ni vides) attestent : `reste_du_certificat`.
     pub fn reste_du_certificat(&self, nir: &Nir, ligne: &ContratLu, periode: Periode, pareils: &[Atteste]) -> R<Reste> {
         reste_du_certificat(&lu(nir, ligne, periode, Attestant::Piece(Source::Certificat)), &pareils.iter().collect::<Vec<_>>())
+    }
+
+    /// LE CERTIFICAT DEJA REPRIS, RELU (« un logiciel amélioré les relit et en tire davantage ») : le contrat de
+    /// l'historique que ce certificat (sa copie, sa page : `frais`) a fait entrer se reecrit comme il se lit maintenant,
+    /// quand ce qu'il compte a change : ses heures, ses cachets, ses jours, son brut tels que le certificat les dit, moins
+    /// les mois que d'autres pieces attestent (`reste_du_certificat`). Rend la phrase qui le dit ; `None` : aucun contrat
+    /// de l'historique ne vient de ce certificat, ou il se lit comme il est ecrit.
+    pub fn relire_le_certificat(&mut self, nir: &Nir, frais: &ContratLu, periode: Periode) -> R<Option<String>> {
+        let f = &frais.contrat;
+        let Some(i) = self.tous.iter().position(|x| {
+            x.source == Attestant::Historique && x.de_certificat() && x.nir == *nir && x.periode.croise(&periode).is_some() && x.contrat().fichier == f.fichier && x.contrat().page == f.page
+        }) else {
+            return Ok(None);
+        };
+        let x = &self.tous[i];
+        // Le contrat tel qu'il est ecrit, avec ce que le certificat compte maintenant.
+        let mut entier = x.ligne.clone();
+        (entier.contrat.heures, entier.contrat.cachets, entier.contrat.jours, entier.contrat.brut, entier.contrat.base_conge) = (f.heures, f.cachets, f.jours, f.brut, f.base_conge);
+        let autres: Vec<&Atteste> = self.tous.iter().filter(|a| !a.de_certificat() && a.chevauche(nir, &periode, f.numero_objet.as_ref(), f.nature)).collect();
+        let (nouvelle, pourquoi) = match autres.is_empty() {
+            true => (Some((entier, periode)), None),
+            false => match reste_du_certificat(&lu(nir, &entier, periode, Attestant::Historique), &autres)? {
+                Reste::Rien => (None, None),
+                Reste::Seul(l, p) => (Some((l, p)), None),
+                Reste::NeSeComptePas(m) => (None, Some(m)),
+            },
+        };
+        if nouvelle.as_ref().is_some_and(|(l, p)| *p == x.periode && (l.contrat.heures, l.contrat.cachets, l.contrat.jours, l.contrat.brut) == x.compte()) {
+            return Ok(None);
+        }
+        let x = self.tous.remove(i);
+        let phrase = match (&nouvelle, pourquoi) {
+            (Some((l, p)), _) => format!(
+                "le contrat que ce certificat a fait entrer ({}, {}) se relit : du {} au {}, {}",
+                x.periode,
+                x.en_mots(),
+                p.debut().jj_mm_aaaa(),
+                p.fin().jj_mm_aaaa(),
+                en_mots(l.contrat.heures, l.contrat.cachets, l.contrat.jours, l.contrat.brut)
+            ),
+            (None, Some(m)) => format!("le contrat que ce certificat a fait entrer ({}, {}) se relit et se retire : {}", x.periode, x.en_mots(), m),
+            (None, None) => format!("le contrat que ce certificat a fait entrer ({}, {}) se relit et se retire : d'autres pièces attestent tous ses mois", x.periode, x.en_mots()),
+        };
+        self.changer(x, nouvelle);
+        Ok(Some(phrase))
     }
 
     /// Retient le contrat `ligne` de la piece `source`, aux dates `periode`, compte au bloc `bloc`. Il remplace, du meme
@@ -316,7 +411,10 @@ impl Registre {
             let remplaces: Vec<usize> = (0..self.tous.len())
                 .filter(|i| {
                     let x = &self.tous[*i];
-                    x.chevauche(nir, &periode, objet, nature) && (x.de_certificat() || (source == Source::Bulletin && x.contrat().atteste_par == Attestation::Aem))
+                    // Une piece ne remplace jamais celle d'un autre contrat : l'AEM qu'un autre bulletin a confirmee reste.
+                    x.chevauche(nir, &periode, objet, nature)
+                        && !x.d_un_autre_bulletin(a.contrat())
+                        && (x.de_certificat() || (source == Source::Bulletin && x.contrat().atteste_par == Attestation::Aem))
                 })
                 .collect();
             for i in remplaces.into_iter().rev() {

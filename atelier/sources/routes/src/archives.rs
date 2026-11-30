@@ -1337,8 +1337,13 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         Some(m) => m,
         None => ctx.aujourdhui.mois_civil(),
     };
-    let engs = engagement::cumul::lire_engagements(ctx, None, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
-    let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).collect();
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let passe = engagement::cumul::Passe::lire(ctx, None, None, &departs);
+    let engs = passe.engagements(None)?;
+    // Un contrat importe dont la piece ne dit pas ses heures, ses cachets ou son brut ne compte pas, et se dit dans les
+    // notes de son salarie, qui se choisit meme quand c'est son seul contrat.
+    let non_comptes = passe.non_comptes()?;
+    let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).chain(non_comptes.iter().map(|(s, _)| s)).collect();
     // Un engagement dont la fiche n'est plus la se dit par sa cle.
     let nom_de = |cle: &droit::contexte::IdSalarie| match ctx.salaries.get(cle) {
         Some(f) => crate::nom_a_l_ecran(f, cle),
@@ -1357,6 +1362,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         use socle::grandeurs::ecrit::sans_zero::dit;
         let h = |n: socle::grandeurs::Heures| format!("{} h", dit(n));
         let (mut lignes, mut notes) = comptes_de_la_position(&a, "de la fiche")?;
+        notes.extend(non_comptes.iter().filter(|(s, _)| s == cle).map(|(_, phrase)| phrase.clone()));
         // Le reexamen se fait au lendemain de la date anniversaire (annexes VIII et X, art. 9 §1 c).
         if let Some(anniversaire) = anniv {
             let jours = socle::date::Duree::ecoulee(&ctx.aujourdhui, &anniversaire);

@@ -597,6 +597,31 @@ impl CarteValide {
     /// Le refus nomme chaque case a remplir (`A_REMPLIR`), ou chaque case a retirer ; `qui` : le salarie qu'il nomme. Ce
     /// que la vue deduit (`Groupe::Deduit`) et ce qu'elle dit de l'engagement ecrit (`Groupe::Vue`) ne sont pas des cases.
     pub fn depuis(c: &Carte, qui: &str) -> R<CarteValide> {
+        let nature = CarteValide::verifiee(c, qui, None)?;
+        let nat = nature.proprietes()?;
+        let manquante = || crate::a_finir(format!("{}{}({})", qui, A_REMPLIR, nat.libelle));
+        Ok(match nature {
+            NatureDeContrat::CdduSpectacle => CarteValide::CdduSpectacle(Cddu::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Cdi => CarteValide::Cdi(Cdi::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Cdd => {
+                let v = Cdd::tiree(c).ok_or_else(manquante)?;
+                if v.personne_remplacee.is_some() && !nat.motif_de_remplacement(v.motif_recours) {
+                    return Err(socle::refus!(
+                        "{} : {} n'est pas une case d'un CDD conclu pour ce motif ({}) ; retirez-la de sa carte. Rien n'est écrit.",
+                        qui,
+                        guillemets(&[libelle(Champ::PersonneRemplacee)]),
+                        v.motif_recours
+                    ));
+                }
+                CarteValide::Cdd(v)
+            }
+        })
+    }
+
+    /// LA NATURE DE LA CARTE `c`, CONTROLEE : sa nature dite, son motif de recours un de ceux qu'elle offre, aucune case
+    /// que sa nature n'a pas, chaque case obligatoire remplie, sauf `sauf` (la seule que la comparaison d'une paie
+    /// importee laisse vide : `CarteLue::depuis`). Le refus nomme chaque case a remplir ou a retirer.
+    fn verifiee(c: &Carte, qui: &str, sauf: Option<Champ>) -> R<NatureDeContrat> {
         let Some(nature) = c.nature else {
             return Err(crate::a_finir(format!("{}{}", qui, crate::PAS_DE_NATURE)));
         };
@@ -626,27 +651,11 @@ impl CarteValide {
                 if de_trop.len() > 1 { "les" } else { "la" }
             ));
         }
-        let manques: Vec<&str> = cases.iter().filter(|(x, e)| *e == Exige::Obligatoire && !remplie(c, *x)).map(|(x, _)| libelle(*x)).collect();
+        let manques: Vec<&str> = cases.iter().filter(|(x, e)| *e == Exige::Obligatoire && Some(*x) != sauf && !remplie(c, *x)).map(|(x, _)| libelle(*x)).collect();
         if !manques.is_empty() {
             return Err(crate::a_finir(format!("{}{}{} ({}).", qui, A_REMPLIR, guillemets(&manques), libelle_nature)));
         }
-        let manquante = || crate::a_finir(format!("{}{}({})", qui, A_REMPLIR, libelle_nature));
-        Ok(match nature {
-            NatureDeContrat::CdduSpectacle => CarteValide::CdduSpectacle(Cddu::tiree(c).ok_or_else(manquante)?),
-            NatureDeContrat::Cdi => CarteValide::Cdi(Cdi::tiree(c).ok_or_else(manquante)?),
-            NatureDeContrat::Cdd => {
-                let v = Cdd::tiree(c).ok_or_else(manquante)?;
-                if v.personne_remplacee.is_some() && !nat.motif_de_remplacement(v.motif_recours) {
-                    return Err(socle::refus!(
-                        "{} : {} n'est pas une case d'un CDD conclu pour ce motif ({}) ; retirez-la de sa carte. Rien n'est écrit.",
-                        qui,
-                        guillemets(&[libelle(Champ::PersonneRemplacee)]),
-                        v.motif_recours
-                    ));
-                }
-                CarteValide::Cdd(v)
-            }
-        })
+        Ok(nature)
     }
 
     /// Sa nature.
@@ -655,6 +664,38 @@ impl CarteValide {
             CarteValide::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
+        }
+    }
+}
+
+/// LA CARTE QUE LE CALCUL LIT (`crate::engagements`). Ce qui se saisit, se valide, se montre ou se declare ne lit qu'une
+/// carte valide (`CarteValide`, `crate::LectureDesCartes::Saisie`) : un CDDU y joue toujours son spectacle. La comparaison d'une
+/// paie importee (`crate::LectureDesCartes::Comparaison`, que seule `ecarts::refaire` fabrique) refait la paie que ses pieces
+/// disent, pour l'historique et non pour declarer (Leandre, 30/11/2026 : « L'import, ça ne sert pas à faire des DSN, ça
+/// sert à l'historique ») : un CDDU dont les pieces ne designent aucun spectacle (`importe::spectacle_de_la_paie` rend
+/// `None`) s'y lit sans lui, ses autres cases obligatoires remplies.
+pub(crate) enum CarteLue {
+    Valide(CarteValide),
+    CdduSansSpectacle(crate::ecarts::PourLaComparaison),
+}
+
+impl CarteLue {
+    /// La carte `c` telle que `lecture` la lit ; `qui` : le salarie que le refus nomme.
+    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes) -> R<CarteLue> {
+        match lecture {
+            crate::LectureDesCartes::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
+                CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
+                Ok(CarteLue::CdduSansSpectacle(preuve))
+            }
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie => Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+        }
+    }
+
+    /// Sa nature.
+    pub(crate) fn nature(&self) -> NatureDeContrat {
+        match self {
+            CarteLue::Valide(v) => v.nature(),
+            CarteLue::CdduSansSpectacle(_) => NatureDeContrat::CdduSpectacle,
         }
     }
 }
@@ -878,6 +919,67 @@ impl Brouillon {
             }
         }
     }
+
+    /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE (`proposees::de_la_carte`,
+    /// `par_defaut`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
+    /// changements, et le brouillon, telle qu'elle est apres. Une carte s'ouvre avec la ligne de la rubrique qu'elle
+    /// propose alors, avant que son salarie ou son metier soient dits (`Changements::d_une_ligne`) ; quand ce qu'elle
+    /// propose change (un metier dit : sa convention prevoit d'autres rubriques en tete, `minima::rubriques_prevues`),
+    /// une ligne qui porte encore la rubrique proposee avant, et rien d'autre que ses jours, prend la rubrique proposee
+    /// apres, avec ses jours. Une ligne dont on a choisi la rubrique (une autre que celle proposee), ou dans laquelle on a
+    /// saisi autre chose que ses jours, ne bouge pas. `qui` : le salarie que le refus nomme.
+    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, qui: &str) -> R<Brouillon> {
+        let jour = mois.premier_jour();
+        let mut carte = self.en_carte();
+        let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
+        let ancienne = crate::proposees::de_la_carte(ctx, avant, &jour)?.par_defaut;
+        let nouvelle = crate::proposees::de_la_carte(ctx, &carte, &jour)?.par_defaut;
+        let (Some(ancienne), Some(nouvelle)) = (ancienne, nouvelle) else { return Ok(self.clone()) };
+        if ancienne == nouvelle {
+            return Ok(self.clone());
+        }
+        let mut suivies = Vec::new();
+        for l in lignes {
+            suivies.push(match ligne_qui_suit(&ctx.racine, mois, &l, &ancienne, &nouvelle, qui)? {
+                Some(suivie) => suivie,
+                None => l,
+            });
+        }
+        carte.lignes = Some(suivies);
+        Brouillon::de_la_carte(&carte, qui)
+    }
+}
+
+/// LA LIGNE `l` D'UNE CARTE DE `mois`, QUAND PERSONNE N'EN A CHOISI LA RUBRIQUE (`Brouillon::avec_les_lignes_qui_suivent`)
+/// : celle de la rubrique `nouvelle`, avec les jours de `l`. Personne ne l'a choisie quand `l` est la ligne neuve de la
+/// rubrique `ancienne` (`LigneDonnee::neuve`) portant ses seuls jours, sans quantite (rangee comme toute ligne,
+/// `ligne::ranger`) ; sinon `None`, et `l` reste telle qu'elle est. Une rubrique `nouvelle` qui ne compte pas de jours ne
+/// prend pas une ligne qui en a : `None`.
+fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePaie, ancienne: &droit::catalogue::CodeDeRubrique, nouvelle: &droit::catalogue::CodeDeRubrique, qui: &str) -> R<Option<LignePaie>> {
+    if l.rubrique() != ancienne {
+        return Ok(None);
+    }
+    let Some(donnee) = l.donnee() else { return Ok(None) };
+    let jour = donnee.jour(mois);
+    let sans_quantite = |x: &Option<Vec<crate::ligne::DateDeLigne>>| x.iter().flatten().map(|d| d.portant(None)).collect::<Vec<_>>();
+    let (dates, planning) = (sans_quantite(&donnee.dates), sans_quantite(&donnee.planning));
+    // La ligne neuve de la rubrique `code`, avec ces jours ; `None` : sa forme ne compte pas de jours, et il y en a.
+    let neuve_avec_les_jours = |code: &droit::catalogue::CodeDeRubrique| -> R<Option<LigneDonnee>> {
+        let mut x = LigneDonnee::neuve(&droit::catalogue::rubrique_a_saisir(racine, code, &jour)?)?;
+        match (x.dates.is_some(), x.planning.is_some()) {
+            (true, true) => (x.dates, x.planning) = (Some(dates.clone()), Some(planning.clone())),
+            (true, false) if planning.is_empty() => x.dates = Some(dates.clone()),
+            _ if dates.is_empty() && planning.is_empty() => {}
+            _ => return Ok(None),
+        }
+        Ok(Some(x))
+    };
+    let Some(telle_qu_elle_s_ouvre) = neuve_avec_les_jours(ancienne)? else { return Ok(None) };
+    if crate::ligne::ranger(racine, mois, vec![telle_qu_elle_s_ouvre], qui)?.first() != Some(l) {
+        return Ok(None);
+    }
+    let Some(suivie) = neuve_avec_les_jours(nouvelle)? else { return Ok(None) };
+    Ok(crate::ligne::ranger(racine, mois, vec![suivie], qui)?.into_iter().next())
 }
 
 /// LE METIER DU DERNIER CONTRAT DU SALARIE `s`, d'ici ou repris d'un ancien logiciel (l'historique du salarie est d'un
@@ -1115,6 +1217,13 @@ impl Changements {
     /// Aucun changement : la charge de « Modifier l'engagement » telle que sa carte s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
         Changements(Vec::new())
+    }
+
+    /// LA LIGNE D'UNE CARTE NEUVE : une ligne de la rubrique `rubrique`, ses autres cles vides (Leandre, 30/11/2026 :
+    /// « on n'ouvre jamais une carte si c'est pas pour ouvrir une ligne »). La carte neuve s'ouvre avec elle, comme si
+    /// l'on avait demande « + une ligne ».
+    pub fn d_une_ligne(rubrique: &droit::catalogue::Rubrique) -> R<Changements> {
+        Ok(Changements(vec![Changement::Lignes(Some(vec![LigneDonnee::neuve(rubrique)?]))]))
     }
 
     /// Un de ses changements nomme-t-il le salarie de la carte ?

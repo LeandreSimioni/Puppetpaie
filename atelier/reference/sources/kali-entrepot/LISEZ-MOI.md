@@ -3,15 +3,15 @@
 **Ce que ce dossier tient** : tous les articles des conventions collectives que cite `logiciel/donnees/sources.json`,
 tels que la base KALI de la DILA les publie (open data, `https://echanges.dila.gouv.fr/OPENDATA/KALI/`) : le texte de
 base, **toutes les annexes**, les avenants et les accords (salaires année par année, prévoyance, frais de santé,
-formation…), **toutes leurs versions** (en vigueur, étendues ou non, abrogées), avec leurs dates. 7 118 articles, à jour
-au 13/11/2026 (`etat.json`, `mis_a_jour_le`).
+formation…), **toutes leurs versions** (en vigueur, étendues ou non, abrogées), avec leurs dates. 7 141 articles, à jour
+au 30/11/2026 (`etat.json`, `mis_a_jour_le`).
 
 | IDCC | convention | articles |
 |---|---|---|
-| 1285 | entreprises artistiques et culturelles (1er janvier 1984) | 1 358 |
+| 1285 | entreprises artistiques et culturelles (1er janvier 1984) | 1 364 |
 | 3090 | entreprises du secteur privé du spectacle vivant (3 février 2012) | 871 |
 | 3097 | production cinématographique (19 janvier 2012) | 697 |
-| 1790 | espaces de loisirs, d'attractions et culturels (5 janvier 1994) | 683 |
+| 1790 | espaces de loisirs, d'attractions et culturels (5 janvier 1994) | 700 |
 | 2121 | édition (14 janvier 2000) | 616 |
 | 3252 | entreprises au service de la création et de l'événement (27 juin 2024) | 546 |
 | 3241 | télédiffusion (2 juillet 2021) | 439 |
@@ -54,9 +54,25 @@ par ligne), ni l'ordre des articles ni le plan. Le fichier qu'une compagnie gard
 écrit `<dossier>/<IDCC>.json` (`atelier/sources/atelier/src/releve/texte_kali.rs`).
 
 **Où le moteur s'en sert** : les sources qui le citent article par article (`…/articles.jsonl.gz#<IDCC>`, avec le
-KALIARTI) : ce que `minima-conventionnels.json` relève pour un métier de la 3090 (`metiers` : le marionnettiste et le
-musicien, chaque minimum et chaque règle avec son passage, celui que la route `convention` surligne), et quelques
-valeurs des grilles. Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
+KALIARTI) : ce que `minima-conventionnels.json` relève pour un métier de la 3090 et de la 1285 (`metiers` : chaque minimum
+et chaque règle avec son passage, celui que la route `convention` surligne ; pour la 1285, chaque minimum cite le
+passage de chaque accord de salaires qui le date), ce que leurs clauses générales fixent à tout un personnel
+(`a_tout_un_personnel`), l'abattement que l'art. 1.1.1 des accords de salaires de la 1285 fixe à l'artiste stagiaire
+(`abattements` de sa partie), les groupes A, B, C1 et C2 de la nomenclature des emplois artistiques de la 1285 (XI.2.2,
+les parties où ses métiers sans minimum sont relevés), les emplois autres qu'artistiques de la 1285 (leur partie, XI.3.1
+et X.4 ; X.4.1, X.4.2 et X.4.5 dans ce qu'elle fixe à tout son personnel ; chaque minimum d'un échelon d'un groupe cite
+la ligne de son groupe dans l'art. 1.2 de chaque accord de salaires, KALIARTI000049949398 et KALIARTI000055108378), et
+quelques valeurs des grilles ; dans les barèmes (`baremes/<an>.json`), les tarifs de la
+1285 (`tarifs_conventionnels` de sa couche : le repas, la nuitée, le petit déjeuner seul, le panier, l'équipement, le
+feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires ; la prime de feux, art. 1.1.3 de l'accord de
+2024 et art. 3 de celui de 2026, que le relevé du chœur reprend en minimum, XVI.5), dont l'aide d'une ligne cite le
+passage ;
+et, dans `rubriques-base.json`, le passage qui fonde chaque
+rubrique d'une convention (`d_une_convention` : la majoration des heures de nuit de la 3090 ; les activités connexes, la
+représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et
+l'indemnité spéciale CDII, la prime de feux, le feu parlé, la partie soliste, le dépassement du temps d'un service,
+l'intéressement à la recette, la majoration de service supplémentaire et l'indemnité de rupture pendant l'essai de la
+1285). Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
 au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent que la 1285 et la 3090 (ticket #437
 du privé).
 

@@ -335,7 +335,13 @@ pub struct Rubrique {
     pub soumis: bool,
     pub imposable: bool,
     pub conges_spectacles: bool,
+    /// Ce que la rubrique est, et le pourquoi de ses cases, en mots.
     pub source: String,
+    /// LE TEXTE DEPOSE QUI LA FONDE, de la forme du fondement d'un taux (`source::Fondement`) : une rubrique livree
+    /// l'ecrit dans `fondement` de `rubriques-base.json` quand il est releve, et le test des sources le lit dans le
+    /// texte depose ; vide pour une rubrique livree dont le texte n'est pas releve, et pour une rubrique de la
+    /// compagnie, qui ne l'ecrit pas (`ChampsRubrique` n'a pas cette case).
+    pub fondement: Option<crate::source::Fondement>,
     pub sens: socle::grandeurs::Signe,
     pub heures_forfait: Option<socle::grandeurs::HeuresParUnite>,
     pub plafond: Option<Unite>,
@@ -361,9 +367,6 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
-    /// ELLE EST D'UNE CONVENTION : une rubrique livree rangee dans `d_une_convention` de `rubriques-base.json`
-    /// (`DUneConvention`). Elle ne se propose qu'a une compagnie dont la convention la regle (`engagement::proposees`).
-    pub d_une_convention: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -512,11 +515,11 @@ struct Base {
     _note: String,
     annexes: Annexes,
     #[serde(deserialize_with = "socle::forme::en_ordre")]
-    rubriques: Vec<(CodeDeRubrique, ChampsRubrique)>,
+    rubriques: Vec<(CodeDeRubrique, RubriqueLivree)>,
     /// LA PIECE D'UN SALARIE AU MOIS (`fiche::Piece::Permanent`) : les rubriques que seul le calcul d'un contrat paye au
     /// mois paie, rangees a part. Leur place dit leur piece ; aucune case ne la dit.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
-    au_mois: Vec<(CodeDeRubrique, ChampsRubrique)>,
+    au_mois: Vec<(CodeDeRubrique, RubriqueLivree)>,
     /// LES RUBRIQUES QUI NE CHANGENT PAS LE CONTRAT (`HorsDuContrat`), chacune avec le texte qui le fonde : leur place le
     /// dit, aucune case de la rubrique (une case, la compagnie pourrait la poser, et datee : ce que le contrat compare
     /// dependrait du jour). Lues par un seul chemin, `ne_change_pas_le_contrat`.
@@ -527,10 +530,6 @@ struct Base {
     /// chemin, `Rubrique::heures_par_unite`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
-    /// LES RUBRIQUES D'UNE CONVENTION (`DUneConvention`), chacune avec le texte qui le fonde : leur place le dit. Lues par
-    /// un seul chemin, `Rubrique::d_une_convention`.
-    #[serde(deserialize_with = "socle::forme::en_ordre")]
-    d_une_convention: Vec<(CodeDeRubrique, DUneConvention)>,
     /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
     /// dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
@@ -539,6 +538,16 @@ struct Base {
     /// place le dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     representations: Vec<(CodeDeRubrique, CachetDeRepresentation)>,
+}
+
+/// UNE RUBRIQUE LIVREE (`rubriques` et `au_mois` de `rubriques-base.json`) : ses cases, celles qu'une compagnie peut
+/// ajuster (`ChampsRubrique`), et le texte depose qui la fonde (`fondement`), que seule la livraison ecrit.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RubriqueLivree {
+    #[serde(flatten)]
+    cases: ChampsRubrique,
+    fondement: Option<crate::source::Fondement>,
 }
 
 /// UNE RUBRIQUE DU CACHET DE REPRESENTATION (`representations` de `rubriques-base.json`) : une de ses lignes dit que le
@@ -555,16 +564,6 @@ pub struct CachetDeRepresentation {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PaieUneRepetition {
-    pub source: crate::source::Fondement,
-}
-
-/// UNE RUBRIQUE D'UNE CONVENTION (`d_une_convention` de `rubriques-base.json`) : un droit que seule une convention fonde,
-/// et que le catalogue livre pour elle. Elle ne se propose qu'a une compagnie dont la convention la regle dans sa donnee
-/// (`minima::Convention::regle_la_rubrique`, `engagement::proposees`) ; une ligne qui la porte se lit et se calcule.
-/// `source` : le texte de convention qui fonde ce droit.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DUneConvention {
     pub source: crate::source::Fondement,
 }
 
@@ -591,37 +590,35 @@ pub struct HorsDuContrat {
 }
 
 impl Base {
-    /// Chaque rubrique livree avec ce que sa place dit d'elle : sa piece (la sienne pour celles qui sont rangees dans
-    /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et si elle est d'une convention
-    /// (`d_une_convention`).
+    /// Chaque rubrique livree avec ce que la livraison dit d'elle : sa piece (la sienne pour celles qui sont rangees dans
+    /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et son fondement.
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
-        let conventionnelles: Vec<CodeDeRubrique> = self.d_une_convention.into_iter().map(|(c, _)| c).collect();
-        let place = |c: &CodeDeRubrique, piece: Option<Piece>| Place {
+        let place = |c: &CodeDeRubrique, piece: Option<Piece>, fondement: Option<crate::source::Fondement>| Place {
             piece,
             heures_deja_comptees: comptees.contains(c),
-            d_une_convention: conventionnelles.contains(c),
+            fondement,
         };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
-            let p = place(&c, None);
-            (c, v, p)
+            let p = place(&c, None, v.fondement);
+            (c, v.cases, p)
         });
         let au_mois = self.au_mois.into_iter().map(|(c, v)| {
-            let p = place(&c, Some(Piece::Permanent));
-            (c, v, p)
+            let p = place(&c, Some(Piece::Permanent), v.fondement);
+            (c, v.cases, p)
         });
         communes.chain(au_mois).collect()
     }
 }
 
-/// CE QUE LA PLACE D'UNE RUBRIQUE LIVREE DIT D'ELLE dans `rubriques-base.json` : sa piece (`au_mois`), et si ses heures
-/// sont deja comptees (`heures_deja_comptees`), si elle est d'une convention (`d_une_convention`). Une rubrique de la
-/// compagnie n'a rien de cela.
-#[derive(Debug, Clone, Copy, Default)]
+/// CE QUE LA LIVRAISON DIT D'UNE RUBRIQUE LIVREE dans `rubriques-base.json`, hors de ses cases : sa piece (`au_mois`), si
+/// ses heures sont deja comptees (`heures_deja_comptees`), et le texte qui la fonde (`fondement`). Une rubrique de la
+/// compagnie n'a rien de cela ; celle qu'elle ajuste le garde.
+#[derive(Debug, Clone, Default)]
 struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
-    d_une_convention: bool,
+    fondement: Option<crate::source::Fondement>,
 }
 
 /// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
@@ -665,7 +662,6 @@ fn verifiee(b: Base) -> R<Base> {
     for (cle, codes) in [
         ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
-        ("d_une_convention", b.d_une_convention.iter().map(|(c, _)| c).collect()),
         ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
@@ -816,6 +812,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         imposable: dite(f.imposable, "imposable", &faute)?,
         conges_spectacles: dite(f.conges_spectacles, "conges_spectacles", &faute)?,
         source: dite(f.source, "source", &faute)?,
+        fondement: place.fondement,
         sens: dite(f.sens, "sens", &faute)?,
         // Dans sa forme la plus courte, une decimale au moins (`12.0`), comme une paie garde ses heures (`courte`).
         heures_forfait: f.heures_forfait.map(socle::grandeurs::courte),
@@ -835,7 +832,6 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
-        d_une_convention: place.d_une_convention,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),

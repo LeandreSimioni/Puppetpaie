@@ -428,7 +428,7 @@ impl ValeurLue {
             },
             CleDeLecture::Moteur if !texte.is_empty() => ValeurLue::Moteur(texte),
             CleDeLecture::Date | CleDeLecture::Aujourdhui => ValeurLue::Jour(crate::date::Jour::lire(&texte).map_err(|_| refus())?),
-            CleDeLecture::Fiches { .. } | CleDeLecture::Imprevus { .. } | CleDeLecture::Datee(LectureDatee::Mensuels { .. } | LectureDatee::Paies { .. } | LectureDatee::PaiesAuMois { .. } | LectureDatee::PaiesIntermittentes { .. } | LectureDatee::PaiesRegularisees { .. } | LectureDatee::Reprises { .. }) => ValeurLue::Empreinte(empreinte(&texte)?),
+            CleDeLecture::Fiches { .. } | CleDeLecture::Imprevus { .. } | CleDeLecture::Datee(LectureDatee::Mensuels { .. } | LectureDatee::Paies { .. } | LectureDatee::PaiesAuMois { .. } | LectureDatee::PaiesIntermittentes { .. } | LectureDatee::PaiesRegularisees { .. } | LectureDatee::Reprises { .. } | LectureDatee::Affectations { .. }) => ValeurLue::Empreinte(empreinte(&texte)?),
             CleDeLecture::Datee(LectureDatee::Saisie { .. }) => ValeurLue::Saisie(EmpreinteDeSaisie::lire(&texte).map_err(|_| refus())?),
             CleDeLecture::Datee(LectureDatee::Pas { .. } | LectureDatee::Mission { .. }) if !texte.is_empty() => ValeurLue::Composee(texte),
             CleDeLecture::Moteur | CleDeLecture::Datee(_) => return Err(refus()),
@@ -508,6 +508,9 @@ pub enum LectureDatee<S, L> {
     PaiesRegularisees { mois: crate::mois::Mois, salarie: S },
     /// `reprises <mois> <salarie>` : les paies d'un salarie au mois reprises d'un ancien logiciel.
     Reprises { mois: crate::mois::Mois, salarie: S },
+    /// `affectations <mois> <salarie>` : les jours de ses engagements valides sur chaque lieu ecrit au contrat, jusqu'au
+    /// mois (`engagement::affectation`).
+    Affectations { mois: crate::mois::Mois, salarie: S },
     /// `saisie <mois> [<salarie>]` : la saisie du mois, ou celle d'un salarie.
     Saisie { mois: crate::mois::Mois, salarie: Option<S> },
 }
@@ -525,6 +528,7 @@ impl<S: std::fmt::Display, L: std::fmt::Display> std::fmt::Display for LectureDa
             LectureDatee::PaiesIntermittentes { mois, salarie } => write!(f, "paies-intermittentes {} {}", mois, salarie),
             LectureDatee::PaiesRegularisees { mois, salarie } => write!(f, "paies-regularisees {} {}", mois, salarie),
             LectureDatee::Reprises { mois, salarie } => write!(f, "reprises {} {}", mois, salarie),
+            LectureDatee::Affectations { mois, salarie } => write!(f, "affectations {} {}", mois, salarie),
             LectureDatee::Saisie { mois, salarie: Some(s) } => write!(f, "saisie {} {}", mois, s),
             LectureDatee::Saisie { mois, salarie: None } => write!(f, "saisie {}", mois),
         }
@@ -563,6 +567,9 @@ impl<S: TryFrom<String, Error = crate::echec::Echec>, L: TryFrom<String, Error =
         }
         if let Some((mois, salarie)) = cle.strip_prefix("reprises ").and_then(|r| r.split_once(' ')) {
             return Some((|| Ok(LectureDatee::Reprises { mois: Mois::lire(mois)?, salarie: sal(salarie)? }))());
+        }
+        if let Some((mois, salarie)) = cle.strip_prefix("affectations ").and_then(|r| r.split_once(' ')) {
+            return Some((|| Ok(LectureDatee::Affectations { mois: Mois::lire(mois)?, salarie: sal(salarie)? }))());
         }
         let reste = cle.strip_prefix("saisie ")?;
         let (mois, salarie) = match reste.split_once(' ') {

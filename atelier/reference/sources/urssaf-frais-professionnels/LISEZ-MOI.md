@@ -21,12 +21,16 @@ les revalorise chaque 1er janvier (art. 10) ; cette page publie les montants rev
   39,80 €). L. 761-769 : les montants valent pour trois mois de déplacement, continus ou discontinus ; réduits de 15 % à
   compter du 4e mois, de 30 % à compter du 25e, et rien au-delà de six ans. **L'arrêté du 4 septembre 2025 dit autre
   chose au-delà de deux ans** (art. 5, II : 70 % « jusqu'au soixantième mois », rien au-delà) : la page reprend la durée
-  de l'arrêté de 2002 (quatre années supplémentaires). Le moteur n'applique aucune des deux réductions (il ne compte pas
-  la durée d'affectation sur un même lieu).
+  de l'arrêté de 2002 (quatre années supplémentaires). Le moteur suit l'arrêté (rien d'exonéré au-delà du 60e mois) et
+  calcule les montants réduits depuis la limite des trois premiers mois (85 % puis 70 %, à la dizaine de centimes la plus
+  proche, `engagement::ligne::PalierDAffectation::limite`) : il ne les recopie pas. Ceux de cette page en sont le
+  contrôle, et ils tombent juste (76,60 → 65,10 et 53,60 ; 56,80 → 48,30 et 39,80 ; 21,40 → 18,20 et 15,00).
 - **Outre-mer, montants depuis le 22 septembre 2023** (l. 827-887) : Martinique, Guadeloupe, Guyane, La Réunion, Mayotte,
   Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin : hébergement 120 € (102 €, 84 €), repas 20 € (17 €, 14 €) ;
   Nouvelle-Calédonie, Wallis-et-Futuna, Polynésie française : hébergement 120 € (102 €, 84 €), repas 24 € (20,40 €,
-  16,80 €). Le moteur ne les applique pas : il ne sait pas qu'une ligne est outre-mer.
+  16,80 €). Le moteur lit ceux des trois premiers mois au barème (`frais_hors_metropole`, l'arrêté du 3 juillet 2006),
+  pour une ligne qui dit son territoire, et en calcule les réduits comme en métropole ; ils tombent juste (120 → 102 et
+  84 ; 20 → 17 et 14 ; 24 → 20,40 et 16,80).
 - **Étranger** (l. 899-921) : l'indemnité de mission du pays, « consultables sur le site du ministère de l'Économie »
   (les taux de chancellerie), réduite de 65 % si le salarié est logé, de 17,5 % ou 35 % s'il est nourri. Le moteur ne les
   applique pas.
@@ -34,7 +38,9 @@ les revalorise chaque 1er janvier (art. 10) ; cette page publie les montants rev
 ## Où le moteur s'en sert
 
 Les limites de 2026 du barème : `logiciel/donnees/baremes/2026.json`, `repas_deplacement` et `logement_grand_deplacement`
-(`engagement::frais_au_dela`).
+(`engagement::frais_au_dela`). Les montants réduits au-delà de trois mois sur un même lieu : aucun n'est recopié, ils
+servent de contrôle du calcul (`engagement::ligne::PalierDAffectation::limite`, et le palier que le moteur compte,
+`engagement::affectation`).
 
 ## Empreintes
 

@@ -227,6 +227,7 @@ forme! {
         pub logement_grand_deplacement: Option<FraisParZone>,
         pub repas_deplacement: Option<FraisDeRepas>,
         pub restauration_sur_le_lieu_de_travail: Option<FraisDeRestauration>,
+        pub hebergement_provisoire: Option<HebergementProvisoire>,
         pub frais_hors_metropole: Option<FraisHorsMetropole>,
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
         pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
@@ -402,6 +403,15 @@ forme! {
     /// 2°).
     pub struct FraisDeRestauration {
         pub par_repas: MontantUnitaire,
+    }
+}
+
+forme! {
+    /// La limite d'exoneration, par jour, de l'hebergement provisoire et de la nourriture d'un salarie en mobilite
+    /// professionnelle, dans l'attente d'un logement definitif (arrete du 4 septembre 2025, art. 8 ; BOSS, Frais
+    /// professionnels, § 1580).
+    pub struct HebergementProvisoire {
+        pub par_jour: MontantUnitaire,
     }
 }
 
@@ -1616,10 +1626,53 @@ pub enum TauxParPopulation {
 }
 
 forme! {
-    /// Les tarifs des indemnites de deplacement que la convention fixe, a la date (nuls : aucun).
+    /// Les tarifs que la convention fixe a une rubrique, a la date (nuls : aucun) : ceux des indemnites de deplacement
+    /// (le repas, la nuitee, le petit dejeuner seul) et de ses primes et indemnites d'un montant fixe (le panier,
+    /// l'equipement, le feu habille, la participation au jeu, la prime de feux), chacun sous le code de sa rubrique ;
+    /// leur seule place, que l'aide, l'avertissement et le calcul lisent (`engagement::tarif_et_passages`, par
+    /// `TarifDeLaConvention`). La prime de feux n'est pas un tarif qu'une ligne prend : c'est le minimum que le releve
+    /// du choeur reprend (`minima::TarifRepris`), dans les tarifs du jour (`engagement::minima::tarifs_repris`,
+    /// `minima::Convention::montant_du`).
     pub struct Tarifs {
         pub repas: Option<TarifDate>,
         pub nuitee: Option<TarifDate>,
+        pub petit_dejeuner: Option<TarifDate>,
+        pub restauration: Option<TarifDate>,
+        pub indemnite_equipement: Option<TarifDate>,
+        pub feu_habille: Option<TarifDate>,
+        pub feu_participation_jeu: Option<TarifDate>,
+        pub prime_feux: Option<TarifDate>,
+    }
+}
+
+socle::noms_fermes! {
+    /// UN TARIF QUE LA CONVENTION FIXE (`Tarifs`), par le nom de son champ : ce que la rubrique d'une ligne prend quand
+    /// son taux est vide (`engagement::AU_TARIF`), ou ce qu'un minimum releve reprend (`minima::TarifRepris`).
+    TarifDeLaConvention, "Tarif de la convention" {
+        Repas = "repas",
+        Nuitee = "nuitee",
+        PetitDejeuner = "petit_dejeuner",
+        Restauration = "restauration",
+        IndemniteEquipement = "indemnite_equipement",
+        FeuHabille = "feu_habille",
+        FeuParticipationJeu = "feu_participation_jeu",
+        PrimeFeux = "prime_feux",
+    }
+}
+
+impl Tarifs {
+    /// Le tarif `t`, tel que le bareme le date : la seule lecture d'un champ par son nom.
+    pub fn du(&self, t: TarifDeLaConvention) -> Option<TarifDate> {
+        match t {
+            TarifDeLaConvention::Repas => self.repas,
+            TarifDeLaConvention::Nuitee => self.nuitee,
+            TarifDeLaConvention::PetitDejeuner => self.petit_dejeuner,
+            TarifDeLaConvention::Restauration => self.restauration,
+            TarifDeLaConvention::IndemniteEquipement => self.indemnite_equipement,
+            TarifDeLaConvention::FeuHabille => self.feu_habille,
+            TarifDeLaConvention::FeuParticipationJeu => self.feu_participation_jeu,
+            TarifDeLaConvention::PrimeFeux => self.prime_feux,
+        }
     }
 }
 

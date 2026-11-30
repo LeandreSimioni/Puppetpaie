@@ -148,9 +148,9 @@ fn bulletin_lu_coolpaie_cachets_et_services_de_repetition_chaque_champ() {
     assert_eq!(attendu.len(), 14);
     assert!(v["cotisations"].as_array().unwrap().iter().all(|c| c["hors_total"] == json!(false)));
 
-    // La masterclass : l'enseignement du catalogue.
+    // La masterclass / action culturelle : des heures de travail (CCN 3090, annexe V, art. 3.3.2 : du travail effectif).
     let m = socle::ecriture::en_valeur(lu(&l[1]));
-    assert_eq!(m["lignes"][1], json!({"quantite": "3", "libelle": "Masterclass / Action Culturelle", "taux": "85.00", "montant": "255.00", "soumis": true, "rubrique": "enseignement", "heures": null}));
+    assert_eq!(m["lignes"][1], json!({"quantite": "3", "libelle": "Masterclass / Action Culturelle", "taux": "85.00", "montant": "255.00", "soumis": true, "rubrique": "heure", "heures": null}));
     assert_eq!(m["brut"], json!("660.00"));
     assert_eq!(m["net_imposable"], json!("560.00"));
     assert_eq!(m["cumuls"]["cout_employeur"], json!({"periode": "915.53", "cumul": "1761.06"}));
@@ -273,7 +273,7 @@ fn bulletin_lu_un_ecart_est_un_avertissement_pas_une_correction() {
     assert!(b.avertissements.iter().all(|a| matches!(a, import::bulletin_lu::Avertissement::Incoherence(_))), "{:?}", b.avertissements);
     // Rien n'est corrige : les montants sont ceux de la page.
     assert_eq!(socle::grandeurs::ecrit::norme::montant(b.brut), "600.00");
-    assert_eq!(socle::grandeurs::ecrit::norme::montant(b.net_a_payer), "487.80");
+    assert_eq!(b.net_a_payer.map(socle::grandeurs::ecrit::norme::montant).as_deref(), Some("487.80"));
 
     // La somme versee non imprimee (un impot nul) : le net avant impot moins l'impot preleve, imprimes l'un et l'autre
     // (R. 3243-1, 9° et 10°, `code-du-travail/xml/R3243-1.xml` ; le modele de l'arrete du 25/02/2016), et le compte rendu
@@ -284,7 +284,7 @@ fn bulletin_lu_un_ecart_est_un_avertissement_pas_une_correction() {
     pdf(vec![page], &sans_net);
     let l = lire(&sans_net).unwrap();
     let b = lu(&l[0]);
-    assert_eq!(socle::grandeurs::ecrit::norme::montant(b.net_a_payer), "477.82");
+    assert_eq!(b.net_a_payer.map(socle::grandeurs::ecrit::norme::montant).as_deref(), Some("477.82"));
     assert!(
         b.avertissements.iter().any(|a| matches!(a, import::bulletin_lu::Avertissement::Lecture(t) if t.starts_with("le net à payer n'est pas imprimé"))),
         "{:?}",
