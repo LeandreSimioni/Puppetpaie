@@ -293,6 +293,16 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     if let Some(n) = sp.numero_objet.dite() {
         poser(Marqueur::SpectacleNumeroObjet, n.to_string());
     }
+    // LA PREMIERE REPRESENTATION PREVUE se lit, comme le titre, dans la fiche du spectacle au jour ou le contrat se
+    // fabrique ; elle ne s'imprime que pour un engagement a qui elle se dit (`engagement::premiere::se_dit_pour`, ce qui
+    // montre sa case sur la carte). Le contrat parti et le contrat a jour la lisent de la meme fiche
+    // (`valeurs_de_la_paie`, appele avec le meme contexte des deux cotes) : une date changee dans la fiche ne les fait
+    // pas differer, et ne demande donc aucun avenant. Sans elle, pas de valeur : l'alinea qui la dit ne s'ecrit pas.
+    if let Some(j) = sp.premiere_representation.dite() {
+        if engagement::premiere::se_dit_pour(racine, &sp.cle, &e.lignes, e.contrat().debut())? {
+            poser(Marqueur::SpectaclePremiere, j.jj_mm_aaaa());
+        }
+    }
     Ok(m)
 }
 

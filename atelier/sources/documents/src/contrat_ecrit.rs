@@ -320,7 +320,7 @@ pub struct ModeleDuContrat {
 pub const EN_FRANCAIS: &str = "Le contrat de travail écrit est rédigé en français (code du travail, L. 1221-3) : une traduction peut s'ajouter au texte français, jamais le remplacer.";
 
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
-const PEUVENT_ETRE_VIDES: [Marqueur; 5] = [Marqueur::SpectacleNumeroObjet, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
+const PEUVENT_ETRE_VIDES: [Marqueur; 6] = [Marqueur::SpectacleNumeroObjet, Marqueur::SpectaclePremiere, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];
 
 /// Les mentions que la loi exige d'un contrat de cette nature (`Nature::mentions_obligatoires`), chacune par son
 /// marqueur, le texte qui l'exige, et si elle n'est due que dite.
@@ -494,6 +494,7 @@ pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
     (Marqueur::RemunerationTauxCachet, "le taux du cachet, quand le contrat paie des cachets", CDDU),
     (Marqueur::SpectacleTitre, "le titre du spectacle", CDDU),
     (Marqueur::SpectacleNumeroObjet, "son numéro d'objet France Travail ; vide sans numéro", CDDU),
+    (Marqueur::SpectaclePremiere, "la date de sa première représentation prévue, quand le contrat n'a que des répétitions et que le spectacle n'a pas encore été joué ; vide sinon", CDDU),
     (Marqueur::OrganismesRetraite, "le nom et l'adresse de la caisse de retraite complémentaire", TOUS),
     (Marqueur::OrganismesPrevoyance, "le nom et l'adresse de l'organisme de prévoyance, ou « aucun »", TOUS),
     (Marqueur::MentionsFormation, "le droit à la formation (un renvoi au code du travail)", TOUS),

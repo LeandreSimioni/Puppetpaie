@@ -65,6 +65,7 @@ marqueurs! {
     RemunerationNetEstime = "remuneration.net_estime",
     SpectacleTitre = "spectacle.titre",
     SpectacleNumeroObjet = "spectacle.numero_objet",
+    SpectaclePremiere = "spectacle.premiere",
     CertificatDate = "certificat.date",
     CertificatPortabilite = "certificat.portabilite",
     ContratClausesParticulieres = "contrat.clauses_particulieres",
