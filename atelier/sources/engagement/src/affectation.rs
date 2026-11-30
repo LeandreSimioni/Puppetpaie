@@ -54,6 +54,89 @@ fn cle_du_lieu(ecrit: &str) -> Option<String> {
     (!c.is_empty()).then_some(c)
 }
 
+/// LES LIEUX QUE LA COMPAGNIE A DEJA ECRITS, une fois chacun (une cle du lieu, une ecriture) : ceux de toutes ses cartes
+/// (`stock::objets` : la carte de leur premier mois, les faits de leurs mois d'apres, leurs avenants), le lieu de la
+/// carte, celui de chaque ligne, celui de chaque jour. Proposer les lieux deja ecrits pendant qu'on en tape un evite
+/// d'ecrire le meme lieu de deux facons, qui feraient deux lieux et deux comptes d'affectation (Leandre, 30/11/2026 :
+/// « si le lieu qu'on est en train d'écrire il ressemble à un autre, on nous le propose »). DE DEUX ECRITURES D'UN MEME
+/// LIEU, LA PLUS FREQUENTE, a egalite la derniere lue : celle que la compagnie ecrit d'habitude, donc celle qui garde ses
+/// comptes ensemble ; une ecriture neuve ne la remplace qu'en devenant la plus frequente. Dans l'ordre de leur cle.
+fn lieux_ecrits(racine: &std::path::Path) -> R<Vec<String>> {
+    // Sous la cle de chaque lieu, chaque ecriture : combien de fois, et la derniere fois lue (son rang de lecture).
+    let mut par_cle: BTreeMap<String, BTreeMap<String, (usize, usize)>> = BTreeMap::new();
+    let mut rang = 0;
+    let mut noter = |ecrit: &str| {
+        let ecrit = ecrit.trim();
+        if let Some(k) = cle_du_lieu(ecrit) {
+            rang += 1;
+            let vu = par_cle.entry(k).or_default().entry(ecrit.to_string()).or_insert((0, 0));
+            *vu = (vu.0 + 1, rang);
+        }
+    };
+    for o in crate::stock::objets(racine)?.iter() {
+        let s = &o.brut.saisie;
+        let cartes = std::iter::once(&s.carte).chain(s.faits.values()).chain(s.avenants.iter().map(|a| &a.termes));
+        for carte in cartes {
+            if let Some(l) = &carte.lieu {
+                noter(l);
+            }
+            for l in carte.lignes() {
+                if let Some(x) = l.lieu() {
+                    noter(x);
+                }
+                for d in l.dates().iter().chain(l.planning()) {
+                    if let Some(x) = d.lieu() {
+                        noter(&x);
+                    }
+                }
+            }
+        }
+    }
+    Ok(par_cle.into_values().filter_map(|ecritures| ecritures.into_iter().max_by_key(|(_, vu)| *vu).map(|(e, _)| e)).collect())
+}
+
+/// UN LIEU DEJA ECRIT QUI RESSEMBLE A CE QU'ON TAPE (`lieux_qui_ressemblent`) : le lieu tel que la compagnie l'a ecrit
+/// (`ecrit`), qu'un clic ecrit tel quel, coupe autour de la partie qui ressemble a ce qu'on tape (`avant`, `tape`,
+/// `apres`, qui le refont bout a bout : la liste met `tape` en gras).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LieuQuiRessemble {
+    pub ecrit: String,
+    pub avant: String,
+    pub tape: String,
+    pub apres: String,
+}
+
+/// LES LIEUX DEJA ECRITS QUI RESSEMBLENT A `tape` (`lieux_ecrits`) : ceux dont la cle du lieu contient la cle de ce qu'on
+/// tape (`cle_du_lieu` : sans majuscules, accents ni ponctuation ; « théâtre des f » trouve « Théâtre des Feuillants,
+/// 21000 Dijon »). Ce qu'on tape sans lettre ni chiffre ne ressemble a rien : aucun.
+pub fn lieux_qui_ressemblent(racine: &std::path::Path, tape: &str) -> R<Vec<LieuQuiRessemble>> {
+    let Some(cherche) = cle_du_lieu(tape) else { return Ok(Vec::new()) };
+    Ok(lieux_ecrits(racine)?.into_iter().filter_map(|lieu| coupe_autour(&lieu, &cherche)).collect())
+}
+
+/// LE LIEU `lieu` COUPE AUTOUR DE LA PREMIERE PARTIE DONT LA CLE EST `cherche` ; `None` : sa cle ne la contient pas. La
+/// partie se retrouve dans le lieu ecrit par la cle de ses debuts (`cle_du_lieu` de chaque debut du lieu, la meme regle,
+/// sans la recopier) : elle commence au caractere qui fait passer la cle au-dela du debut de `cherche` dans la cle du
+/// lieu, et finit a celui qui l'atteint, accents qui le suivent compris.
+fn coupe_autour(lieu: &str, cherche: &str) -> Option<LieuQuiRessemble> {
+    let cle = cle_du_lieu(lieu)?;
+    let debut = cle.find(cherche)?;
+    let fin = debut + cherche.len();
+    let longueur = |jusqu_a: usize| cle_du_lieu(&lieu[..jusqu_a]).map(|c| c.len());
+    let bornes: Vec<usize> = lieu.char_indices().map(|(i, c)| i + c.len_utf8()).collect();
+    let premier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n > debut))?;
+    let de = if premier == 0 { 0 } else { bornes[premier - 1] };
+    let dernier = bornes.iter().position(|b| longueur(*b).is_some_and(|n| n >= fin))?;
+    let mut a = bornes[dernier];
+    for c in lieu[a..].chars() {
+        if !('\u{300}'..='\u{36f}').contains(&c) {
+            break;
+        }
+        a += c.len_utf8();
+    }
+    Some(LieuQuiRessemble { ecrit: lieu.to_string(), avant: lieu[..de].to_string(), tape: lieu[de..a].to_string(), apres: lieu[a..].to_string() })
+}
+
 /// Les lieux que les lignes de travail d'une carte ecrivent, jour par jour (le lieu du jour, sinon celui de sa ligne :
 /// `crate::jours_des_lignes`).
 fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {

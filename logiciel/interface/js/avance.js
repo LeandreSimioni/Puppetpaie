@@ -219,6 +219,105 @@ new MutationObserver((ms) => {
   if (LISTE_OUVERTE && vus.has(LISTE_OUVERTE.select)) ouvrirLaListe(LISTE_OUVERTE.tape, LISTE_OUVERTE.filtre);
 }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "disabled"] });
 
+/** UN TEXTE LIBRE QUI SE PROPOSE PENDANT QU'ON TAPE (la forme `texte_propose`, `data-propose` : la clé de sa case) : à
+ *  chaque frappe, la route `propositions` dit ce que la compagnie a déjà écrit qui ressemble à ce qu'on tape (elle juge la
+ *  ressemblance, la page ne la refait pas), et la liste s'ouvre sous la case, son titre puis chaque proposition, la partie
+ *  qui ressemble en gras ; rien ne s'ouvre tant qu'on ne tape pas, ni quand rien ne ressemble. Les flèches parcourent,
+ *  Entrée ou un clic écrit la proposition telle qu'elle est écrite et le dit (`change`), Échap referme ; la case reste un
+ *  texte libre. Une liste à la fois. */
+let PROPOSITIONS_OUVERTES = null;
+let FRAPPE_PROPOSEE = 0;
+
+/** Referme la liste des propositions. */
+function fermerLesPropositions() {
+  const l = PROPOSITIONS_OUVERTES;
+  if (!l) return;
+  PROPOSITIONS_OUVERTES = null;
+  l.el.remove();
+  l.x.setAttribute("aria-expanded", "false");
+}
+
+/** Écrit la proposition `p` dans sa case, et le dit. */
+function prendreLaProposition(p) {
+  const x = PROPOSITIONS_OUVERTES.x;
+  fermerLesPropositions();
+  if (x.value === p.ecrit) return;
+  x.value = p.ecrit;
+  x.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** Le rang actif de la liste des propositions, marqué. */
+function marquerLaProposition() {
+  const l = PROPOSITIONS_OUVERTES;
+  l.el.querySelectorAll(".liste-rang").forEach((r, i) => r.classList.toggle("actif", i === l.actif));
+}
+
+/** Ouvre sous la case `x` ce que la route propose (`r` : son titre, ses propositions), ou la referme quand rien ne se
+ *  propose. */
+function montrerLesPropositions(x, r) {
+  if (!r.propositions.length) { fermerLesPropositions(); return; }
+  if (!PROPOSITIONS_OUVERTES || PROPOSITIONS_OUVERTES.x !== x) {
+    fermerLesPropositions();
+    const el = document.createElement("div");
+    el.className = "liste-ouverte";
+    el.setAttribute("role", "listbox");
+    el.onmousedown = (ev) => ev.preventDefault();
+    el.onclick = (ev) => {
+      ev.preventDefault();
+      const rang = ev.target.closest("[data-rang]");
+      if (rang && PROPOSITIONS_OUVERTES) prendreLaProposition(PROPOSITIONS_OUVERTES.propositions[+rang.dataset.rang]);
+    };
+    x.after(el);
+    PROPOSITIONS_OUVERTES = { x, el };
+    x.setAttribute("aria-expanded", "true");
+  }
+  const l = PROPOSITIONS_OUVERTES;
+  l.propositions = r.propositions;
+  l.actif = null;
+  l.el.innerHTML = `<div class="liste-groupe liste-titre">${echapper(r.titre)}</div>${r.propositions.map((p, i) => `<div class="liste-rang" data-rang="${i}" role="option">${
+    echapper(p.avant)}<b>${echapper(p.tape)}</b>${echapper(p.apres)}</div>`).join("")}`;
+  const b = x.getBoundingClientRect();
+  l.el.style.left = `${b.left}px`;
+  l.el.style.minWidth = `${b.width}px`;
+  l.el.style.top = `${b.bottom + 2}px`;
+  const h = l.el.offsetHeight;
+  if (b.bottom + 2 + h > window.innerHeight && b.top - 2 - h >= 0) l.el.style.top = `${b.top - 2 - h}px`;
+}
+
+window.addEventListener("input", async (ev) => {
+  const x = ev.target;
+  if (!x.dataset || x.dataset.propose == null) return;
+  const frappe = ++FRAPPE_PROPOSEE;
+  const t = x.value.trim();
+  if (!t) { fermerLesPropositions(); return; }
+  let r;
+  try { r = await api("propositions", { cle: x.dataset.propose, tape: t }); } catch (e) { dire(e.message, "erreur"); return; }
+  // Seule la réponse à la dernière frappe se montre, et seulement si la case a encore le curseur.
+  if (frappe !== FRAPPE_PROPOSEE || document.activeElement !== x) return;
+  montrerLesPropositions(x, r);
+}, true);
+window.addEventListener("keydown", (ev) => {
+  const l = PROPOSITIONS_OUVERTES;
+  if (!l || ev.target !== l.x) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    const n = l.propositions.length;
+    l.actif = l.actif == null ? (ev.key === "ArrowDown" ? 0 : n - 1) : Math.min(n - 1, Math.max(0, l.actif + (ev.key === "ArrowDown" ? 1 : -1)));
+    marquerLaProposition();
+  } else if (ev.key === "Enter" && l.actif != null) {
+    prendreLaProposition(l.propositions[l.actif]);
+  } else if (ev.key === "Escape") {
+    fermerLesPropositions();
+  } else return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+}, true);
+window.addEventListener("focusout", (ev) => {
+  if (PROPOSITIONS_OUVERTES && PROPOSITIONS_OUVERTES.x === ev.target) fermerLesPropositions();
+}, true);
+window.addEventListener("scroll", (ev) => {
+  if (PROPOSITIONS_OUVERTES && ev.target !== PROPOSITIONS_OUVERTES.el) fermerLesPropositions();
+}, true);
+
 /** Une valeur composée, en lecture : ses parties dites, « clé : valeur », ou une ligne par élément d'une liste. */
 function objetEnClair(v) {
   if (v == null) return "—";
@@ -230,7 +329,7 @@ function objetEnClair(v) {
 }
 
 /** Les formes qui se tapent ou se choisissent d'une valeur simple : une valeur composée ne s'y écrit pas. */
-const FORMES_SIMPLES = new Set(["texte", "texte_long", "nombre", "montant", "oui_non", "mois", "date", "choix", "choix_rendu"]);
+const FORMES_SIMPLES = new Set(["texte", "texte_propose", "texte_long", "nombre", "montant", "oui_non", "mois", "date", "choix", "choix_rendu"]);
 
 /** Ce que le moteur prend pour une case vide (`o.prerempli`), montré dans la case sans y être écrit ; sans lui, l'exemple
  *  que la route donne d'une case vide (`o.exemple`), grisé. */
@@ -305,6 +404,13 @@ function casesACocher(v, choix) {
  *  `data-case`. Un jour et des jours s'ouvrent dans le calendrier (`js/calendrier.js`, `poserLesCalendriers`). */
 const CASES = {
   texte: { html: (v, o) => `<input type="text" data-case${valeurDeDepart(v)}${prerempliDe(o)}>`, lire: tape },
+  // UN TEXTE QUI SE PROPOSE PENDANT QU'ON TAPE (`o.cle` : la clé de sa case, que la route `propositions` lit) : le même
+  // texte, sous lequel s'ouvre ce que la route propose.
+  texte_propose: {
+    html: (v, o) => `<input type="text" data-case data-propose="${echapper(o.cle)}" autocomplete="off" aria-autocomplete="list" aria-expanded="false"${
+      valeurDeDepart(v)}${prerempliDe(o)}>`,
+    lire: tape,
+  },
   // UN TEXTE LONG, sur plusieurs lignes : une zone de texte, lue comme un texte.
   texte_long: { html: (v, o) => `<textarea rows="3" data-case${prerempliDe(o)}>${v == null ? "" : echapper(String(v))}</textarea>`, lire: tape },
   nombre: { html: (v, o) => `<input type="text" inputmode="decimal" data-case${valeurDeDepart(v)}${prerempliDe(o)}>`, lire: tape },
@@ -648,7 +754,7 @@ const LARGEUR_DE_COLONNE = {
 function joursDeLaLigne(p, ouverte, unite) {
   const croix = (j) => `<button type="button" class="lien retirer-jour" data-retirer-jour="${echapper(j.jour)}" title="${
     echapper(j.retirer)}" aria-label="${echapper(j.retirer)}">&times;</button>`;
-  const caseDuJour = (j, c) => (c ? caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli }).replace("data-case", c.de_la_ligne
+  const caseDuJour = (j, c) => (c ? caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle }).replace("data-case", c.de_la_ligne
     ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`) : "");
   const tete = (t) => `<span class="detail-tete">${t ? echapper(t) : ""}</span>`;
@@ -728,7 +834,7 @@ function lignesDePaie(lignes, choixDe, o) {
       const aide = r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : "";
       const [avant, apres] = mots(c.cle);
       const saisie = `<label class="colonne"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
-        unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}</label>`;
+        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}</label>`;
       return ecrit ? `<span class="colonne">${ecrit}${saisie}</span>` : saisie;
     };
     const coches = cles.filter((c) => c.forme === "liste" && c.place !== "avance" && choix[c.cle] && choix[c.cle].length);
@@ -908,7 +1014,7 @@ function caseDeRoute(c) {
   const balise = ["parties", "rangees", "html", "boutons", "plusieurs_choix", "plusieurs_choix_rendus"].includes(forme) ? "div" : "label";
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et le dit au survol.
   const bulle = c.fermee || c.aide;
-  const dessin = caseDeForme(forme, c.valeur, { choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire });
+  const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire });
   return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle">${echapper(c.libelle)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${
     choisi && choisi.dit ? `<small class="case-dit">${echapper(choisi.dit)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${

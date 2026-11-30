@@ -12,7 +12,7 @@
 //! ne lit que les paies ecrites d'un engagement valide.
 #![forbid(unsafe_code)]
 
-mod affectation;
+pub mod affectation;
 pub mod calcul;
 pub mod carte;
 pub mod conges;

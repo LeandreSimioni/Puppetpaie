@@ -61,6 +61,7 @@ routes! {
         ContratsEnCours = "contrats-en-cours",
         ContratsPasses = "contrats-passes",
         ConventionDuMetier = "convention-du-metier",
+        Propositions = "propositions",
         Convention = "convention",
         EnregistrerSaisie = "enregistrer-saisie",
         CopierEngagement = "copier-engagement",
@@ -408,6 +409,10 @@ impl Ecran {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Forme {
     Texte,
+    /// UN TEXTE LIBRE QUI SE PROPOSE PENDANT QU'ON TAPE : il se lit comme un texte ; la route `propositions`, sous la
+    /// cle de la case (`propositions::TexteAPropositions`), dit ce que la compagnie a deja ecrit qui ressemble a ce
+    /// qu'on tape, et l'ecran le montre sous la case, ou un clic l'ecrit tel quel (le lieu).
+    TextePropose,
     /// UN TEXTE LONG, sur plusieurs lignes (un alinea d'un modele de contrat, le motif d'un depot reel sans test) : il se
     /// lit comme un texte ; l'ecran le fait taper dans une zone de texte.
     TexteLong,
@@ -562,6 +567,7 @@ impl Forme {
     pub fn mot(self) -> &'static str {
         match self {
             Forme::Texte => "texte",
+            Forme::TextePropose => "texte_propose",
             Forme::TexteLong => "texte_long",
             Forme::OuiNon => "oui_non",
             Forme::Nombre => "nombre",
@@ -590,7 +596,7 @@ impl Forme {
     fn choix(self) -> R<Option<Vec<ChoixEcrit>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
-            Forme::Texte | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::MotDePasse => Ok(None),
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::MotDePasse => Ok(None),
         }
     }
 
@@ -598,7 +604,7 @@ impl Forme {
     fn admis(self) -> Option<&'static [&'static str]> {
         match self {
             Forme::Fichier(a) => Some(a),
-            Forme::Texte | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::MotDePasse => None,
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::Choix(_) | Forme::PlusieursChoix(_) | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::MotDePasse => None,
         }
     }
 
@@ -626,8 +632,8 @@ impl Forme {
             C::Salarie | C::Spectacle | C::Etablissement | C::Metier | C::Niveau | C::MotifRupture | C::Transaction | C::ModeleContrat | C::Nature | C::MotifRecours => {
                 Forme::ChoixRendu
             }
+            C::Lieu => Forme::TextePropose,
             C::Numero
-            | C::Lieu
             | C::ModaliteTempsTravail
             | C::Emploi
             | C::PcsEse
@@ -657,7 +663,7 @@ impl Forme {
             C::Taux | C::Base | C::Montant => Forme::Montant,
             C::Cases => Forme::Liste,
             C::Rubrique | C::Genre | C::Territoire | C::Affectation | C::Majore => Forme::ChoixRendu,
-            C::Lieu => Forme::Texte,
+            C::Lieu => Forme::TextePropose,
         }
     }
 }
@@ -931,11 +937,12 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 36] = [
+pub const FICHES: [&[Fiche]; 37] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
     crate::convention_du_metier::ROUTES,
+    crate::propositions::ROUTES,
     crate::convention::ROUTES,
     crate::etapes::ROUTES,
     crate::imprevus::ROUTES,
