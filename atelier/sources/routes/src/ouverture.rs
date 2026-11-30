@@ -1207,6 +1207,10 @@ pub(crate) struct Choix {
     dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     groupe: Option<String>,
+    /// Un petit trait le separe des choix d'avant (`apres_un_trait` : la premiere des rubriques que la convention ne
+    /// prevoit pas pour le metier, apres celles qu'elle prevoit, `rubriques_proposees`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trait_avant: Option<bool>,
     /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
     /// geste dont il est une case qui ne valent que pour lui (la nature d'un contrat repris,
     /// `importation::nature::geste_de_la_nature`). Une partie ou une case qu'aucun choix n'ouvre est toujours la ; une
@@ -1249,7 +1253,12 @@ impl DocumentMontre<crate::bulletin::ChargeModele> {
 impl Choix {
     /// Un code et son libelle, sans defaut.
     pub(crate) fn de(code: impl std::fmt::Display, libelle: impl std::fmt::Display) -> Choix {
-        Choix { code: code.to_string(), libelle: libelle.to_string(), defaut: None, dit: None, groupe: None, ouvre: None, exemple: None }
+        Choix { code: code.to_string(), libelle: libelle.to_string(), defaut: None, dit: None, groupe: None, trait_avant: None, ouvre: None, exemple: None }
+    }
+
+    /// Le meme, qu'un petit trait separe des choix d'avant.
+    pub(crate) fn apres_un_trait(self) -> Choix {
+        Choix { trait_avant: Some(true), ..self }
     }
 
     /// Le document qui le montre.

@@ -25,7 +25,7 @@ function optionsDuChoix(v, choix, prerempli) {
   const garde = v != null && v !== "" && !pleins.some((o) => o.code === String(v)) ? [{ code: String(v), libelle: String(v) }] : [];
   const montre = v == null && prerempli != null
     ? (pleins.find((o) => o.code === String(prerempli)) || { libelle: String(prerempli) }).libelle : null;
-  const option = (o) => `<option value="${echapper(o.code)}"${o.code === String(v) ? " selected" : ""}>${echapper(o.libelle)}</option>`;
+  const option = (o) => `<option value="${echapper(o.code)}"${o.code === String(v) ? " selected" : ""}${o.trait_avant ? " data-trait" : ""}>${echapper(o.libelle)}</option>`;
   const groupes = [...new Set(pleins.map((o) => o.groupe))];
   const corps = groupes.map((g) => (g == null ? pleins.filter((o) => o.groupe == null).map(option).join("")
     : `<optgroup label="${echapper(g)}">${pleins.filter((o) => o.groupe === g).map(option).join("")}</optgroup>`)).join("");
@@ -98,17 +98,15 @@ function ouvrirLaListe(tape, filtre) {
   l.rangs = [];
   const rang = (o) => {
     if (q && (o.value === "" || !commeCherche(o.text).includes(q))) return "";
+    // Un choix que la route sépare des précédents (`trait_avant`) : un petit trait, quand quelque chose le précède.
+    const trait = o.dataset.trait != null && l.rangs.length ? `<div class="liste-trait"></div>` : "";
     l.rangs.push(o);
-    return `<div class="liste-rang${o.selected ? " choisi" : ""}" data-rang="${l.rangs.length - 1}" role="option">${echapper(o.text) || "&nbsp;"}</div>`;
+    return `${trait}<div class="liste-rang${o.selected ? " choisi" : ""}" data-rang="${l.rangs.length - 1}" role="option">${echapper(o.text) || "&nbsp;"}</div>`;
   };
-  // Un groupe sans titre se sépare de ce qui précède d'un petit trait, quand quelque chose le précède.
   l.el.innerHTML = [...select.children].map((x) => {
     if (x.tagName !== "OPTGROUP") return rang(x);
-    const avant = l.rangs.length;
     const dedans = [...x.children].map(rang).join("");
-    if (!dedans) return "";
-    if (x.label) return `<div class="liste-groupe">${echapper(x.label)}</div>${dedans}`;
-    return `${avant ? `<div class="liste-trait"></div>` : ""}${dedans}`;
+    return dedans ? `<div class="liste-groupe">${echapper(x.label)}</div>${dedans}` : "";
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
   l.actif = !l.rangs.length ? null : q || choisi < 0 ? 0 : choisi;

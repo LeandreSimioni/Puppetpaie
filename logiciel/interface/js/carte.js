@@ -52,15 +52,14 @@ async function relireLesChoix(div, x, cle) {
   x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
 }
 
-/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte propose
- *  (`propose` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature), et celles que ses lignes portent déjà.
- *  Celles que la convention prévoit pour le métier (les `prevues` premières) se séparent des autres d'un trait : les
- *  autres sont sous un groupe sans titre. */
+/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte propose,
+ *  telles que la route les rend (`propose.rubriques` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature :
+ *  leur libellé, et le trait qui sépare celles que la convention prévoit des autres), puis celles que ses lignes
+ *  portent déjà. */
 function choixDesLignes(div, lignes) {
-  const p = proposeDe(div);
-  const codes = [...new Set([...p.rubriques, ...lignes.map((l) => l.rubrique).filter(Boolean)])];
-  const trait = p.prevues > 0 && p.prevues < codes.length;
-  return { rubrique: codes.map((code, i) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code, groupe: trait && i >= p.prevues ? "" : null })) };
+  const offertes = proposeDe(div).rubriques;
+  const portees = [...new Set(lignes.map((l) => l.rubrique).filter((c) => c && !offertes.some((o) => o.code === c)))];
+  return { rubrique: [...offertes, ...portees.map((code) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code }))] };
 }
 
 /** Ce que la carte propose de rubriques (`propose` : de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature). */
