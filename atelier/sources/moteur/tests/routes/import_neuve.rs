@@ -586,9 +586,61 @@ fn les_aem_en_pdf_seules_et_le_contrat_d_un_certificat_que_le_bulletin_remplace(
     assert_eq!(engagement::importe::tous(&racine).unwrap().len(), 1, "un engagement, pas deux");
 }
 
-/// Le bulletin, piece de paie, remplace le contrat d'une AEM aux memes dates qui compte autre chose.
+/// UN CERTIFICAT SUR DEUX MOIS ET LE BULLETIN D'UN SEUL, d'un technicien (le certificat compte ses jours) : le bulletin
+/// remplace le mois qu'il atteste, et lui seul ; l'autre mois reste atteste par le certificat (ses jours et son brut
+/// moins ceux du bulletin), que le certificat et le bulletin viennent ensemble ou l'un apres l'autre. Et le bulletin,
+/// piece de paie, remplace le contrat d'une AEM aux memes dates qui compte autre chose.
 #[test]
-fn le_bulletin_l_emporte_sur_l_aem() {
+fn le_bulletin_d_un_mois_ne_remplace_que_ce_mois_du_certificat_et_l_emporte_sur_l_aem() {
+    let sur_deux_mois = || {
+        let mut c = certificat("185079999912388", "TARTEMPION", "REGISSEUR", "7", "900", false);
+        c.fin = "05/02/2026";
+        c
+    };
+    // Le bulletin de janvier du meme technicien : ses heures, cinq jours travailles, 590 € de brut.
+    let bulletin = || {
+        let mut b = a_repetitions();
+        b.id.nom = "TARTEMPION";
+        b.id.prenom = "ESSAI";
+        b.id.nir = "185079999912388";
+        b.id.code = "8";
+        b.emploi = "REGISSEUR";
+        b.statut = "non cadre";
+        b.lignes = vec![("40", "Heures", "14,75", "590,00")];
+        b.unite = "Heures:";
+        b.cumuls[0] = ["40,00", "40,00"];
+        b
+    };
+    let attendus = |racine: &Path| {
+        // Les jours tels que le contrat importe les ecrit.
+        let mut contrats: Vec<(String, String, String, String, String)> = contrats_importes(racine)
+            .iter()
+            .map(|c| (c["atteste_par"].as_str().unwrap().into(), c["periode"]["du"].as_str().unwrap().into(), c["periode"]["au"].as_str().unwrap().into(), c["jours"].to_string(), c["brut"].as_str().unwrap().into()))
+            .collect();
+        contrats.sort();
+        assert_eq!(
+            contrats,
+            vec![
+                ("bulletin".into(), "2026-01-14".into(), "2026-01-24".into(), "5".into(), "590.00".into()),
+                ("certificat".into(), "2026-02-01".into(), "2026-02-05".into(), "2".into(), "310.00".into()),
+            ]
+        );
+    };
+    for ensemble in [true, false] {
+        let racine = neuve(if ensemble { "certificat_et_bulletin_ensemble" } else { "certificat_puis_bulletin_d_un_mois" });
+        let import = racine.join("import");
+        std::fs::create_dir_all(&import).unwrap();
+        pdf(vec![page_certificat(&sur_deux_mois())], &import.join("certificat.pdf"));
+        if !ensemble {
+            reussi(&route(&racine, "importer", json!({})));
+        }
+        pdf(vec![page_a(&bulletin())], &import.join("bulletin.pdf"));
+        reussi(&route(&racine, "importer", json!({})));
+        attendus(&racine);
+        reussi(&route(&racine, "importer", json!({})));
+        attendus(&racine);
+    }
+
     let racine = neuve("aem_puis_bulletin");
     let import = racine.join("import");
     std::fs::create_dir_all(&import).unwrap();

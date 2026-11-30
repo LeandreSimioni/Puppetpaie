@@ -387,11 +387,15 @@ impl BaremeAbsent {
     pub fn phrase(&self) -> String {
         let ecrites = |l: &[Annee]| if l.is_empty() { "aucune".to_string() } else { l.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(", ") };
         match self {
-            BaremeAbsent::DeLAnnee { an, livrees } => format!(
-                "Les taux de {} (SMIC, plafond de la Sécurité sociale, cotisations) ne sont pas encore dans le logiciel, qui a ceux de {} : la paie se calculera quand ils y seront.",
-                an,
-                ecrites(livrees)
-            ),
+            BaremeAbsent::DeLAnnee { an, livrees } => {
+                let annees: Vec<String> = livrees.iter().map(|x| x.to_string()).collect();
+                let ceux = match annees.split_last() {
+                    None => "il n'en a d'aucune année".to_string(),
+                    Some((seule, [])) => format!("il a ceux de {}", seule),
+                    Some((derniere, avant)) => format!("il a ceux de {} et {}", avant.join(", "), derniere),
+                };
+                format!("Le logiciel n'a pas les taux de {} ({}) : cette paie ne se calcule pas.", an, ceux)
+            }
             BaremeAbsent::SocleNonLivre { an, surcouche, socle, livrees } => format!(
                 "Bareme {} : {} demande le socle {}, qui n'est pas livre.\n\
 \x20 Socles disponibles : {}. Un socle neuf s'ecrit en janvier, \

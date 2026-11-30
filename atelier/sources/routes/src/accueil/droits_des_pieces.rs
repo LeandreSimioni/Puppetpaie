@@ -1696,12 +1696,6 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                     (id, SourceDuPlafond::DuContrat { contrat: None, paie: periode }, None, None)
                 }
             };
-            // Un certificat Congés Spectacles ne dit pas les heures (`contrat_du_certificat` met a zero celles d'un
-            // technicien pour l'import) : elles ne sont pas dites, et ne comptent pas zero.
-            let heures = match a.atteste_par {
-                Attestation::Certificat => None,
-                _ => a.heures,
-            };
             // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (l'AEM qu'un bulletin a remplacee).
             let dite = siennes()
                 .filter(|x| x.employeur == cle && x.periode == periode)
@@ -1714,7 +1708,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                 debut: Some(periode.debut()),
                 fin: periode.fin(),
                 cachets: a.cachets,
-                heures,
+                heures: a.heures,
                 enseignement: a.heures_enseignement,
                 formation: None,
                 jours: a.jours,

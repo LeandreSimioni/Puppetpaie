@@ -26,11 +26,18 @@ fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures>
 
 // ------------------------------------------------------------------- lecture
 
-/// Les contrats que l'import atteste (`importe::contrats_lus` : une AEM, un bulletin), sauf ceux des permanents, qui
-/// n'ouvrent aucun droit. Vide tant qu'on n'a rien importe. Un contrat dont l'engagement n'a pas de bornes ne se compte
-/// pas : rien ne le situe.
-pub(crate) fn lire_importes(ctx: &Contexte) -> R<Vec<Declare>> {
+/// Ce que les contrats importes declarent, et ceux qui ne se comptent pas, chacun avec son salarie et la phrase qui le dit.
+type Importes = (Vec<Declare>, Vec<(droit::contexte::IdSalarie, String)>);
+
+/// Les contrats que l'import atteste (`importe::contrats_lus` : une AEM, un bulletin, un certificat), sauf ceux des
+/// permanents, qui n'ouvrent aucun droit. Vide tant qu'on n'a rien importe. Un contrat dont l'engagement n'a pas de bornes
+/// ne se compte pas : rien ne le situe. Un contrat dont la piece ne dit pas ses heures, ses cachets ou son brut ne se
+/// compte pas non plus (une valeur non dite ne compte pas zero), et se dit, comme sur la page des droits
+/// (`routes::accueil::droits_des_pieces`) : le certificat Congés Spectacles ne dit pas les heures, ni, d'un artiste, si
+/// son nombre compte des cachets ou des jours (`routes::importation::bulletins::contrat_du_certificat`).
+fn lire_importes(ctx: &Contexte) -> R<Importes> {
     let mut out = Vec::new();
+    let mut non_comptes = Vec::new();
     for i in crate::importe::tous(&ctx.racine)?.into_iter().filter(|i| !i.permanent()) {
         let Some(c) = i.contrat_lu()? else { continue };
         let Some(contrat) = c.periode else { continue };
@@ -44,24 +51,34 @@ pub(crate) fn lire_importes(ctx: &Contexte) -> R<Vec<Declare>> {
         // Une piece d'intermittent atteste ses heures, ses cachets et son brut (l'AEM, le bulletin, le certificat :
         // `import`) ; les heures d'enseignement, seulement celles qu'elle distingue. Ses jours, les droits ne les lisent pas.
         let a = &c.contrat;
-        // Une piece qui ne dit ni ses heures ni ses cachets (le certificat d'un artiste : son « NB JOURS OU CACHETS » ne
-        // dit pas lesquels, `routes::importation::bulletins::contrat_du_certificat`) ne dit pas ce que le contrat apporte
-        // aux droits : il ne se compte pas.
-        if a.heures.is_none() && a.cachets.is_none() {
+        let (Some(heures), Some(cachets), Some(brut)) = (a.heures, a.cachets, a.brut) else {
+            let quoi: Vec<&str> = [(a.heures.is_none(), "ses heures"), (a.cachets.is_none(), "ses cachets"), (a.brut.is_none(), "son brut")]
+                .into_iter()
+                .filter_map(|(manque, quoi)| manque.then_some(quoi))
+                .collect();
+            let piece = match a.atteste_par {
+                crate::importe::Attestation::Aem => "son AEM",
+                crate::importe::Attestation::Bulletin => "son bulletin",
+                crate::importe::Attestation::Certificat => "son certificat Congés Spectacles",
+            };
+            non_comptes.push((
+                c.salarie.clone(),
+                format!("Le contrat du {} au {} ne compte pas : {} ne dit pas {}.", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa(), piece, quoi.join(" ni ")),
+            ));
             continue;
-        }
+        };
         out.push(Declare {
             salarie: c.salarie.clone(),
             debut: Some(periode.debut()),
             fin: periode.fin(),
-            heures: a.heures.ok_or_else(|| socle::fichiers::absent("heures"))?,
-            cachets: a.cachets.ok_or_else(|| socle::fichiers::absent("cachets"))?,
-            brut: Some(a.brut.ok_or_else(|| socle::fichiers::absent("brut"))?),
+            heures,
+            cachets,
+            brut: Some(brut),
             heures_enseignement: a.heures_enseignement.into_iter().sum(),
             heures_formation: Heures::ZERO,
         });
     }
-    Ok(out)
+    Ok((out, non_comptes))
 }
 
 /// Une ligne declaree par paie d'intermittent (les permanents n'ouvrent aucun droit).
@@ -96,7 +113,7 @@ pub struct Passe<'a> {
     jusqu_au: Option<Mois>,
     salaries: Option<std::collections::BTreeSet<droit::contexte::IdSalarie>>,
     departs: &'a crate::departs::Departs,
-    importes: std::cell::RefCell<Option<Vec<Declare>>>,
+    importes: std::cell::RefCell<Option<Importes>>,
     lus: std::cell::RefCell<std::collections::BTreeMap<Mois, Vec<Declare>>>,
 }
 
@@ -116,9 +133,7 @@ impl<'a> Passe<'a> {
     /// (`stock::Objet::couvre`), aucune paie d'ici ne le declare une seconde fois.
     pub fn engagements(&self, paies_courantes: Option<&[Paie]>) -> R<Vec<Declare>> {
         let ctx = self.ctx;
-        if self.importes.borrow().is_none() {
-            *self.importes.borrow_mut() = Some(lire_importes(ctx)?);
-        }
+        self.lire_importes()?;
         let mut groupes: Vec<(Mois, Vec<Declare>)> = Vec::new();
         for p in paies_courantes.into_iter().flatten() {
             let mois = p.engagement.mois;
@@ -153,10 +168,25 @@ impl<'a> Passe<'a> {
             self.lus.borrow_mut().insert(stem, es.clone());
             groupes.push((stem, es));
         }
-        let mut tous: Vec<Declare> = self.importes.borrow().iter().flatten().cloned().collect();
+        let mut tous: Vec<Declare> = self.importes.borrow().iter().flat_map(|(declares, _)| declares).cloned().collect();
         tous.extend(groupes.into_iter().flat_map(|(_, es)| es));
         tous.sort_by(|a, b| (a.debut, a.fin, &a.salarie).cmp(&(b.debut, b.fin, &b.salarie)));
         Ok(tous)
+    }
+
+    /// Les contrats importes qui ne se comptent pas faute d'une valeur que leur piece ne dit pas : le salarie de chacun,
+    /// et sa phrase (`lire_importes`).
+    pub fn non_comptes(&self) -> R<Vec<(droit::contexte::IdSalarie, String)>> {
+        self.lire_importes()?;
+        Ok(self.importes.borrow().iter().flat_map(|(_, non)| non).cloned().collect())
+    }
+
+    /// Les contrats importes, lus une fois.
+    fn lire_importes(&self) -> R<()> {
+        if self.importes.borrow().is_none() {
+            *self.importes.borrow_mut() = Some(lire_importes(self.ctx)?);
+        }
+        Ok(())
     }
 }
 

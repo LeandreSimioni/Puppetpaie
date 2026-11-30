@@ -2532,7 +2532,8 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
 /// service de repetition n'a pas de cachet : le certificat que le logiciel fait y porte ses jours,
 /// `documents::conges_spectacles::NombreDuCertificat::de`) : rien ne dit lesquels, et ni ses cachets, ni ses jours, ni ses
 /// heures ne sont dits. Sans statut, rien ne le dit : pas de contrat. Les heures d'un technicien, que le certificat ne
-/// porte pas, ne s'inventent pas (0) ; le brut est celui du certificat, « arrondi à l'euro le plus proche ».
+/// porte pas, ne sont pas dites (aucun cachet : le cachet est une unite des seuls artistes) ; le brut est celui du
+/// certificat, « arrondi à l'euro le plus proche ».
 pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<Statut>, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
     let (Some(periode), Some(nombre), Some(brut)) = (c.periode, c.nombre, c.brut) else {
         return Err(socle::echec::refus("le certificat ne dit pas tout ce qu'un contrat demande"));
@@ -2552,7 +2553,7 @@ pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statu
         }
     };
     let (heures, cachets, quoi) = match jours {
-        Some(n) => (Some(Heures::ZERO), Some(Cachets::ZERO), format!("{} jour{}", nombre.dit(), if n > Jours::UN { "s" } else { "" })),
+        Some(n) => (None, Some(Cachets::ZERO), format!("{} jour{}", nombre.dit(), if n > Jours::UN { "s" } else { "" })),
         None => (None, None, format!("{} jours ou cachets, sans dire lesquels", nombre.dit())),
     };
     let brut = brut.au_centime();

@@ -3140,7 +3140,11 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
         Err(refus) => refus,
     };
     // Le logiciel n'a pas les taux de l'annee : aucune paie du mois ne se calcule ; chaque carte le dit, et le mois aussi.
-    let sans_taux = ctx.bareme_absent(data.mois.annee())?.map(|absent| absent.phrase());
+    // Une surcouche illisible ne ferme pas l'apercu : chaque carte dit ce qui lui manque (`manques_de_la_saisie`).
+    let sans_taux = match ctx.bareme_absent(data.mois.annee()) {
+        Ok(absent) => absent.map(|absent| absent.phrase()),
+        Err(_illisible) => None,
+    };
     let manques = match &sans_taux {
         Some(phrase) => vec![Some(socle::echec::refus(phrase.clone())); data.engagements.len()],
         None => manques_de_la_saisie(ctx, data),
