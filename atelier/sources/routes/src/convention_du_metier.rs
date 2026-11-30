@@ -36,7 +36,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier, rubrique par rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010"}"#,
-    rend: "phrase : la convention ; manque : ce qui empêche de lire la convention de la carte ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), tete : la convention et les représentations du salarié dans le mois, quand un minimum d'une annexe montrée d'emblée en dépend, et manque : ce qui empêche de les compter (le mois ne se lit pas), l'aide dit alors le plus bas des minimums ; convention : ce que la convention fixe à tout un personnel dont est le métier, une fois, chacun son libellé (à qui) et ses lignes, chaque règle avec lire, l'adresse de la convention au passage ; ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : ce que l'annexe fixe au métier, chaque minimum, son montant de même, et chaque règle, avec lire ; personnel : ce qu'elle fixe à tout un personnel dont est le métier, chacun son libellé et ses lignes ; une rubrique que l'annexe règle sans minimum ni tarif n'a ni dit ni voir_plus, detail et personnel se lisent d'emblée), et autres : les autres annexes, à déplier",
+    rend: "phrase : la convention ; manque : ce qui empêche de lire la convention de la carte ; etiquette : le nom du « i » ; rubriques : pour chacune (rubrique), tete : la convention et les représentations du salarié dans le mois, quand un minimum d'une annexe montrée d'emblée en dépend, et manque : ce qui empêche de les compter (le mois ne se lit pas), l'aide dit alors le plus bas des minimums ; convention : ce que la convention fixe à tout un personnel dont est le métier, une fois, chacun son libellé (à qui) et ses lignes, chaque règle avec lire, l'adresse de la convention au passage ; ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : ce que l'annexe fixe au métier, chaque minimum, son montant de même, et chaque règle, avec lire ; personnel : ce qu'elle fixe à tout un personnel dont est le métier, chacun son libellé et ses lignes ; une rubrique que l'annexe règle sans minimum ni tarif n'a ni dit ni voir_plus, detail et personnel se lisent d'emblée), et autres : les autres annexes, à déplier (libelle ; tete et manque, comme pour celles qui viennent d'emblée, quand un minimum de l'une d'elles dépend des représentations du mois ; annexes)",
     refus: &[
         FORME,
         Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
@@ -100,10 +100,16 @@ struct AideDeLaRubrique {
     autres: Option<AutresAnnexes>,
 }
 
-/// Les annexes qui ne viennent pas d'emblee, et ce qui les deplie.
+/// Les annexes qui ne viennent pas d'emblee, et ce qui les deplie (`libelle`) ; en tete, comme pour celles qui viennent
+/// d'emblee (`AideDeLaRubrique::tete`, `manque`), les representations du salarie dans le mois quand un minimum de
+/// l'une d'elles en depend, et ce qui empeche de les compter.
 #[derive(Debug, Serialize)]
 struct AutresAnnexes {
     libelle: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tete: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    manque: Option<String>,
     annexes: Vec<AideDeLAnnexe>,
 }
 
@@ -327,7 +333,8 @@ pub(crate) fn de_la_carte(
 /// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, toutes ses cartes
 /// comprises, ses modifications en cours avec elles, comme l'apercu les compte
 /// (`crate::mois::mois_designe`, `engagement::minima::compte_du_salarie`), dits dans l'aide de chaque rubrique dont un
-/// minimum en depend, dans une annexe que l'aide montre d'emblee, et la seulement. Le mois qui ne se lit pas ne ferme
+/// minimum en depend, en tete des annexes qui viennent d'emblee ou de celles a deplier, la ou il y en a un, et la
+/// seulement. Le mois qui ne se lit pas ne ferme
 /// pas l'aide : elle y dit ce qui manque (`manque`) et le plus bas des minimums, comme pour une carte sans salarie. Le tarif d'une
 /// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
 fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
@@ -383,18 +390,26 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
                 personnel: Vec::new(),
             })
         };
+        // Un minimum d'une annexe de chaque groupe (d'emblee, a deplier) depend-il des representations du mois ?
+        let (mut comptent_d_emblee, mut comptent_a_deplier) = (false, false);
         for a in &f.releve.annexes {
             let aide = match (a.rubrique(&code), regle_ailleurs) {
                 (Some(r), _) => aide_de_l_annexe(ctx, &f, a, r, compte.as_ref(), &jour, smic)?,
                 (None, Some(r)) => ne_prevoit_pas(a.annexe, &r.nom)?,
                 (None, None) => continue,
             };
+            let compte_les_representations = a.rubrique(&code).is_some_and(RubriqueDeLAnnexe::compte_les_representations);
             if f.annexe.is_none_or(|x| x == a.annexe) {
                 annexes.push(aide);
+                comptent_d_emblee |= compte_les_representations;
             } else {
                 autres.push(aide);
+                comptent_a_deplier |= compte_les_representations;
             }
         }
+        // Les representations du mois, et ce qui empeche de les compter, en tete d'un groupe d'annexes dont un minimum en
+        // depend, et la seulement : le meme pour les annexes d'emblee et pour celles a deplier.
+        let compte_du_groupe = |comptent: bool| if comptent { (Some(compte_dit.clone()), manque.clone()) } else { (None, None) };
         // L'annexe de la compagnie ne nomme pas ce metier : la convention ne lui fixe pas de minimum, ni la rubrique
         // qu'une autre annexe regle sans minimum. Une rubrique que seules les clauses generales reglent n'a rien a dire
         // par annexe : elles l'ont dit.
@@ -405,14 +420,16 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
                 (None, true) => annexes.push(AideDeLAnnexe { tete: titre_de(x)?, minimum: None, dit: Some(SANS_MINIMUM.to_string()), smic_du: None, voir_plus: None, detail: Vec::new(), personnel: Vec::new() }),
             }
         }
-        let autres = (!autres.is_empty()).then(|| AutresAnnexes {
-            libelle: if autres.len() == 1 { "1 autre annexe nomme ce métier".to_string() } else { format!("{} autres annexes nomment ce métier", autres.len()) },
-            annexes: autres,
+        let autres = (!autres.is_empty()).then(|| {
+            let (tete, manque) = compte_du_groupe(comptent_a_deplier);
+            AutresAnnexes {
+                libelle: if autres.len() == 1 { "1 autre annexe nomme ce métier".to_string() } else { format!("{} autres annexes nomment ce métier", autres.len()) },
+                tete,
+                manque,
+                annexes: autres,
+            }
         });
-        // Les representations du mois ne se disent que la ou un minimum en depend, dans une annexe que l'aide montre
-        // d'emblee.
-        let compte_les_representations = f.releve.annexes_de(f.annexe).filter_map(|a| a.rubrique(&code)).any(|r| r.compte_les_representations());
-        let (tete, manque_du_compte) = if compte_les_representations { (Some(compte_dit.clone()), manque.clone()) } else { (None, None) };
+        let (tete, manque_du_compte) = compte_du_groupe(comptent_d_emblee);
         rubriques.push(AideDeLaRubrique { rubrique: code, tete, manque: manque_du_compte, convention, annexes, autres });
     }
     Ok(ConventionDuMetier { phrase: socle::phrase!("Ce que la convention {} fixe au métier, rubrique par rubrique.", f.idcc), manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })

@@ -2793,8 +2793,9 @@ datée, vérifiable**.
   métier, puis ce qu'elle fixe à tout un personnel, sous un libellé qui le nomme, chacun avec l'adresse de la
   convention à son passage ; une rubrique que l'annexe règle sans minimum ni tarif (une majoration) n'a que ses règles,
   dites d'emblée sous l'annexe, chacune une fois ; les
-  représentations du mois ne se disent que dans l'aide d'une rubrique dont un minimum en dépend, dans une annexe que
-  l'aide montre d'emblée (`RubriqueDeLAnnexe::compte_les_representations`) ; l'annexe de la fiche Entreprise vient
+  représentations du mois ne se disent que dans l'aide d'une rubrique dont un minimum en dépend
+  (`RubriqueDeLAnnexe::compte_les_representations`), en tête des annexes qui viennent d'emblée, ou de celles à
+  déplier, là où il y en a un, de la même façon ; l'annexe de la fiche Entreprise vient
   seule, les autres se déplient (sans annexe dite, toutes). Ce que le relevé note d'une règle (une inférence, ce que
   le texte tait : `RegleDeLAnnexe::note`) ne se dit pas dans l'aide, qui dit le texte. Le relevé
   écrit chaque minimum tel que son texte le dit, même sous le SMIC ; l'aide met par-dessus le SMIC horaire du jour de
