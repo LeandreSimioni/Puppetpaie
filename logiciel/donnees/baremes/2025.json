@@ -55,6 +55,16 @@
     },
     "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail."
   },
+  "hebergement_provisoire": {
+    "par_jour": 84,
+    "source": {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 8, 1°",
+      "citation": "utilisées conformément à leur objet pour la partie qui n'excède pas 84 euros par jour"
+    },
+    "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour neuf mois au plus."
+  },
   "frais_hors_metropole": {
     "dom": {
       "logement": 120,

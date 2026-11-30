@@ -1847,10 +1847,10 @@ impl Cle {
 pub enum FormeSaisie {
     Unites,
     UnitesEtHeures,
-    /// Un repas ou une nuitee en deplacement : sa limite d'exoneration se choisit par le lieu et les cases
-    /// (`frais_au_dela`, `crate::a_un_lieu`).
+    /// Un frais de deplacement (repas, nuitee, double residence) : sa limite d'exoneration se choisit par le lieu et les
+    /// cases (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
-    /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, `frais_au_dela`) : ni lieu ni case
+    /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, l'installation, `frais_au_dela`) : ni lieu ni case
     /// qui choisisse sa limite, la seule case du justificatif conserve.
     FraisALimiteSeule,
     /// Les autres frais au forfait : ni lieu, ni limite, ni case.

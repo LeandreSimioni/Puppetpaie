@@ -718,7 +718,7 @@ fn refaire<'a>(
         if mensuelle && !crate::a_une_limite(&lue.code) {
             if lue.code != droit::catalogue::HEURE && lue.code != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(
-                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais à limite (repas, nuitées, restauration)",
+                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais à limite (repas, nuitées, restauration, double résidence, installation)",
                     libelle
                 ));
             }

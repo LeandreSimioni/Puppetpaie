@@ -14,7 +14,7 @@ texte ajouté, `_completer`) ; ce que l'outil ne garde pas (les annexes sans num
 
 | dossier | ce que c'est |
 |---|---|
-| `arrete-2025-frais-professionnels/` | relevé de l'outil (`moteur-atelier releve-codes`) : art. 1, 2, 3, 5, 9 et 10 de l'arrêté du 4 septembre 2025 (art. 3, 5 et 10 relevés le 03/11/2026, `articles-20261103.md`) (`releve.json`, `xml/`, `articles-*.md`) |
+| `arrete-2025-frais-professionnels/` | relevé de l'outil (`moteur-atelier releve-codes`) : art. 1, 2, 3, 5, 9 et 10 de l'arrêté du 4 septembre 2025 (art. 3, 5 et 10 relevés le 03/11/2026, `articles-20261103.md`) (`releve.json`, `xml/`, `articles-*.md`) ; et le texte entier, version initiale, tel que Légifrance le sert (https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte, remis par Léandre le 30/11/2026 : `legifrance-arrete-frais-professionnels-20250904-20261130.pdf`, sa transcription `.txt`) |
 | `annexes-2025/` | ses deux annexes, brutes (LEGIARTI000052206429 et …431, en vigueur depuis le 07/09/2025), et leur transcription |
 | `arrete-2019-reduction-generale/` | relevé de l'outil : art. 1 et 2 de l'arrêté du 4 décembre 2019 (art. 1er dans la rédaction du 07/09/2025) |
 | `cgi-annexe4-art5/` | l'article 5 de l'annexe IV du CGI **dans sa rédaction du 31/03/2000 au 31/03/2002** (LEGIARTI000006300240, état « PERIME ») : celle « en vigueur au 31 décembre 2000 » que l'arrêté cite |
@@ -82,17 +82,21 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   « justificatif conservé » ;
 - l'indemnité de double résidence d'une convention (`indemnite_double_residence`) : un grand déplacement, dont l'employeur
   justifie que le salarié « engage des frais de double résidence » (BOSS § 1270) ; l'arrêté fixe une limite à chaque
-  objet, et la double résidence est un logement → la limite du logement et du petit déjeuner (art. 5, I, 1°), comme la
+  objet, et [INFÉRÉ] la double résidence est un logement (aucun texte ne le dit en toutes lettres) → la limite du logement et du petit déjeuner (art. 5, I, 1°), comme la
   nuitée, sa part au-delà en `indemnite_double_residence_au_dela`.
 
-**Arrêté du 4 septembre 2025, art. 8** — **non déposé** (il n'est pas dans `arrete-2025-frais-professionnels/`) : la
+**Arrêté du 4 septembre 2025, art. 8** — dans `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.pdf`
+(le texte entier, version initiale, tel que Légifrance le sert, remis par Léandre le 30/11/2026 ; sa transcription
+`….txt` par `pdftotext -layout`) : la limite de 2025, 84 € par jour (art. 8, 1°, « hébergement provisoire et les frais
+supplémentaires de nourriture »), au barème `hebergement_provisoire` de 2025 ; la
 mobilité professionnelle, ce que le BOSS en dit (`../boss/boss-frais-professionnels-20261013.txt`, § 1530-1600, qui le
 cite) et l'Urssaf (`../urssaf-frais-professionnels/`, « Mobilité - Hébergement provisoire - Montants pour 2026 » : 85,10 €)
 → le barème `hebergement_provisoire` de 2026 (BOSS § 1580 : « dans la limite de 85,10 euros (valeur au 1er janvier 2026)
 par jour, pour une durée maximale de 9 mois »), la limite de l'indemnité d'installation d'une convention
-(`indemnite_installation`, `engagement::frais_au_dela`) : son salarié n'a pas de double résidence, ce n'est pas un grand
-déplacement (§ 1270) mais une mobilité (§ 1550) ; sa part au-delà en `indemnite_installation_au_dela`. Le barème de 2025
-ne la porte pas : la valeur que l'arrêté écrit n'est pas déposée.
+(`indemnite_installation`, `engagement::frais_au_dela`) : [INFÉRÉ] son salarié n'a pas de double résidence (la
+convention ne la lui verse que s'il « ne peut justifier d'une double résidence », ou « élisant domicile »), ce n'est donc
+pas un grand déplacement (§ 1270) mais une mobilité (§ 1550) ; aucun texte ne le dit en toutes lettres. Sa part au-delà
+en `indemnite_installation_au_dela`.
 
 **Annexe 1** (« Principales professions concernées par la DFS ») : « Musiciens, choristes, chefs d'orchestre, régisseurs
 de théâtre 20 % » ; « Personnel de création de l'industrie cinématographique 20 % » ; « Artistes dramatiques, lyriques,

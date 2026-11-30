@@ -402,7 +402,7 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     match &fondement {
                         Ok(f) if !f.passages_du_montant(montant).is_empty() => {}
                         Ok(_) => fautes.push(format!("{} : aucune citation de la source du tarif, avec son article, ne porte {}", ou, socle::texte::chiffres_en_euros(montant))),
-                        Err(_) => fautes.push(format!("{} : le tarif n'a pas de source", ou)),
+                        Err(e) => fautes.push(format!("{} : la source du tarif ne se lit pas ({:?})", ou, e)),
                     }
                 }
             }

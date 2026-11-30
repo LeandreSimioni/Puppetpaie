@@ -1712,9 +1712,9 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
     let sal = fiche_du_salarie(ctx, salarie.ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
     let cochee = |l: &ligne::Frais, k: CaseDeFrais| l.cochee(k);
     let territoire = |l: &ligne::Frais| l.territoire.clone();
-    // Les nuits payees en nuitee : le salarie y est en grand deplacement.
+    // Les nuits dont une ligne paie le logement (la nuitee, la double residence) : le salarie y est en grand deplacement.
     let mut nuits: Vec<Jour> = Vec::new();
-    for l in lignes.iter().filter(|l| *l.rubrique() == NUITEE) {
+    for l in lignes.iter().filter(|l| FRAIS_LIMITES.iter().any(|x| x.logement && x.rubrique == *l.rubrique())) {
         nuits.extend(l.jours());
     }
     let (mut out, mut au_dela) = (Vec::new(), Vec::new());
@@ -2053,7 +2053,8 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
         }
         let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
         return Err(socle::refus!(
-            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne qu'un repas, une nuitée ou une restauration ; son \
+            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais à limite (repas, nuitée, restauration, double \
+             résidence, installation) ; son \
              salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
