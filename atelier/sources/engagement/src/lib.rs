@@ -1462,18 +1462,13 @@ pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<
 
 /// LE TARIF DE LA CONVENTION d'une rubrique a ce jour (`tarif_lu`), et les passages de la source des tarifs qui
 /// portent ce montant (`droit::forme_bareme::Tarifs::source`, `droit::source::Fondement::passages_du_montant`, la
-/// lecture que le test des sources verifie), ceux que l'aide d'une ligne cite pour lui.
+/// lecture que le test des sources verifie), ceux que l'aide d'une ligne cite pour lui. Les tarifs se lisent tels que
+/// le bareme les date (`Contexte::tarifs_conventionnels`, lu aussi par `minima::tarifs_repris`), chacun par son nom
+/// (`droit::forme_bareme::Tarifs::du`). `None` : la convention ne le fixe pas, ou pas encore a ce jour, ou le logiciel
+/// n'a pas le bareme de l'annee.
 pub fn tarif_et_passages(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
     let Some((_, tarif)) = AU_TARIF.iter().find(|(c, _)| c == code) else { return Ok(Ok(None)) };
-    tarif_du_bareme(ctx, *tarif, jour)
-}
-
-/// LE TARIF `tarif` DE LA CONVENTION A CE JOUR, tel que le bareme le date (`Contexte::tarifs_conventionnels`), et les
-/// passages de sa source qui portent ce montant : la seule lecture d'un tarif, celle d'une rubrique au tarif
-/// (`tarif_et_passages`) comme celle d'un minimum qui le reprend (`minima::tarifs_repris`). `None` : la convention ne le
-/// fixe pas, ou pas encore a ce jour, ou le logiciel n'a pas le bareme de l'annee. `Ok(Err)` : ce que la compagnie a
-/// pose empeche de lire les tarifs.
-pub fn tarif_du_bareme(ctx: &Contexte, tarif: TarifDeLaConvention, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
+    let tarif = *tarif;
     let tarifs = match ctx.tarifs_conventionnels(jour)? {
         Ok(Some(t)) => t,
         Ok(None) => return Ok(Ok(None)),

@@ -1629,9 +1629,10 @@ forme! {
     /// Les tarifs que la convention fixe a une rubrique, a la date (nuls : aucun) : ceux des indemnites de deplacement
     /// (le repas, la nuitee, le petit dejeuner seul) et de ses primes et indemnites d'un montant fixe (le panier,
     /// l'equipement, le feu habille, la participation au jeu, la prime de feux), chacun sous le code de sa rubrique ;
-    /// leur seule place, que l'aide, l'avertissement et le calcul lisent (`engagement::tarif_du_bareme`, par
+    /// leur seule place, que l'aide, l'avertissement et le calcul lisent (`engagement::tarif_et_passages`, par
     /// `TarifDeLaConvention`). La prime de feux n'est pas un tarif qu'une ligne prend : c'est le minimum que le releve
-    /// du choeur reprend (`minima::TarifRepris`).
+    /// du choeur reprend (`minima::TarifRepris`), dans les tarifs du jour (`engagement::minima::tarifs_repris`,
+    /// `minima::Convention::montant_du`).
     pub struct Tarifs {
         pub repas: Option<TarifDate>,
         pub nuitee: Option<TarifDate>,

@@ -267,8 +267,9 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
     // compagnie a pose empeche de lire n'a pas de montant, et la ligne de son minimum dit pourquoi.
     let (tarifs, tarif_illisible) = match engagement::minima::tarifs_repris(ctx, &r.minima, Some(jour))? {
         Ok(t) => (t, None),
-        Err(e) => (droit::minima::TarifsDuJour::lus(Vec::new()), Some(e.phrase)),
+        Err(e) => (None, Some(e.phrase)),
     };
+    let tarifs = tarifs.as_ref();
     // Pourquoi un minimum n'a pas de montant qui se lise : le texte n'en donne pas, ou le tarif qu'il reprend ne se lit
     // pas ce jour-la.
     let sans_montant = |m: &droit::minima::MinimumDeLAnnexe| -> String {
@@ -292,7 +293,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         // Des minimums, dont aucun ne vaut pour les representations du salarie dans le mois : sans compte, chacun
         // peut valoir, et le plus bas est la. Ou l'un de ceux qui peuvent valoir n'a pas de montant qui se lise : le
         // plus bas ne se sait pas, l'aide n'en annonce aucun (`RubriqueDeLAnnexe::minimum_pour`).
-        (None, None) => match r.sans_montant_qui_peut_valoir(compte, convention, &tarifs)? {
+        (None, None) => match r.sans_montant_qui_peut_valoir(compte, convention, tarifs)? {
             Some(m) => (titre, Some(format!("{} : {} : {}", r.nom, m.dit(), sans_montant(m)))),
             None => {
                 let n = compte.map(|x| x.representations);
@@ -307,7 +308,7 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
     };
     let mut detail = Vec::new();
     for m in &r.minima {
-        let ligne = match convention.montant_du(m, &tarifs)? {
+        let ligne = match convention.montant_du(m, tarifs)? {
             Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
             None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, &m.source)? },
         };
