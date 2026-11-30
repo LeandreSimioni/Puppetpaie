@@ -2667,7 +2667,12 @@ Ce que ça impose au moteur :
   4 · 3 · 3 · vide, 10) ; quand elle en diffère, elle a été tapée et se répartit sur tous les jours (5 · 3 · 2 avec 12 :
   4 · 4 · 4), ce que disaient les jours étant remplacé sans refus (on change de rubrique en tapant la quantité). Quand
   les jours comptent, une quantité de jour dans une autre unité que la ligne, sur une ligne qui ne se compte pas jour par
-  jour, ou sur un jour d'un mois suivant se refuse en le nommant. **Une seule forme écrite** : des
+  jour, ou sur un jour d'un mois suivant se refuse en le nommant. **En cachets, en journées ou en services, une par
+  jour coché** (Léandre, 30/11/2026, #753) : sur une ligne dont l'unité se compte une par date
+  (`QuantiteDeLigne::par_dates`, la même que pour les lignes du planning), la quantité que personne ne dit s'écrit avec
+  la carte, une par jour coché, et un jour qui n'en dit pas en prend une (16 jours cochés : 16 cachets ; un 17e : 17).
+  Aucun texte ne fixe un cachet par jour : c'est une proposition de saisie, qu'une quantité tapée remplace, et le calcul
+  ne lit que la quantité écrite. **Une seule forme écrite** : des
   dates nues et un total veulent dire « le total réparti ainsi » ; une ligne ne porte la quantité de ses jours que
   quand ils en diffèrent (un jour modifié, un jour vide), et dès qu'un jour dit la sienne, un jour qui n'en dit pas est
   vide (`LignePaie::quantites_des_jours`, que lisent la route et le contrôle des 10 heures par jour,

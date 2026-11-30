@@ -1477,6 +1477,16 @@ impl LignePaie {
     ///   avec 12 : 4 · 4 · 4) ; ce que disaient ses jours est remplace, et rien ne s'en refuse (on change de rubrique en
     ///   tapant la quantite).
     ///
+    /// UN CACHET, UNE JOURNEE OU UN SERVICE PAR JOUR COCHE (Leandre, 30/11/2026, #753 : « quand je mets les jours, il
+    /// devrait automatiquement mettre le bon nombre de cachets, 1 par jour ») : sur une ligne dont l'unite se compte une
+    /// par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes du planning, `lignes_du_planning`), la
+    /// quantite que personne n'a dite se propose et s'ecrit avec la carte, comme son metier : des dates nues sans quantite
+    /// en prennent une par date, et un jour qui n'en dit pas, parmi des jours qui disent la leur, en prend une (16 jours
+    /// coches : 16 cachets ; un 17e coche : 17). Aucun texte ne fixe un cachet par jour (l'annexe I de la 3090 ne le dit
+    /// qu'au-dela du 50e jour de repetition) : c'est une proposition de saisie, qu'une quantite tapee remplace (la ligne
+    /// ou un jour), et le calcul ne lit que la quantite ecrite. Des heures ne se deduisent pas d'un nombre de jours : un
+    /// jour ajoute a une ligne d'heures arrive vide, comme dit plus haut.
+    ///
     /// Quand ses jours comptent (les deux premiers cas), un jour qui dit sa quantite dans une autre unite que la ligne, sur
     /// une ligne qui ne se compte pas jour par jour, ou un jour d'un mois suivant (il la dit dans la carte de son mois, ou
     /// sa ligne vient, `lignes_du_planning`) se refuse en le nommant.
@@ -1528,16 +1538,31 @@ impl LignePaie {
             return Ok(self.avec_les_jours(dates, planning));
         }
         let n = self.dates().len();
+        // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, un forfait.
+        let une_par_jour = QuantiteDeLigne::par_dates(unite, 1);
         let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
-            let q = self.quantite_dite().flatten();
+            let q = match self.quantite_dite().flatten() {
+                Some(q) => Some(q),
+                // Personne ne l'a dite (une quantite videe a la main, `tapee`, reste vide) : une par jour coche.
+                None if !tapee && n > 0 => QuantiteDeLigne::par_dates(unite, n),
+                None => None,
+            };
             let parts = match q {
                 Some(q) => q.repartie(n).into_iter().map(Some).collect(),
                 None => vec![None; n],
             };
             (q, parts)
         } else {
-            let parts: Vec<Option<QuantiteDeLigne>> = self.dates().iter().map(DateDeLigne::quantite).collect();
-            (somme.flatten(), parts)
+            let parts: Vec<Option<QuantiteDeLigne>> = self.dates().iter().map(|d| d.quantite().or(une_par_jour)).collect();
+            // Leur somme, les jours qui n'en disaient pas compris (ils sont tous de l'unite de la ligne : verifie plus haut).
+            let mut somme: Option<QuantiteDeLigne> = None;
+            for q in parts.iter().flatten() {
+                somme = match somme {
+                    None => Some(*q),
+                    Some(s) => s.plus(*q),
+                };
+            }
+            (somme, parts)
         };
         let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n).into_iter().map(Some).collect());
         let parts = if repartie.as_ref() == Some(&parts) { vec![None; n] } else { parts };
