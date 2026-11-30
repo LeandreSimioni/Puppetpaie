@@ -358,6 +358,41 @@ impl Fondement {
             Fondement::Texte(sources) | Fondement::Convergence { sources, .. } => sources.iter().collect(),
         }
     }
+
+    /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
+    /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
+    /// sans ses centimes, « 135 € »), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,
+    /// ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin d'un
+    /// autre montant separe des milliers). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux. La seule
+    /// lecture : l'aide d'une ligne cite ces passages pour un tarif (`engagement::tarif_et_passages`), et le test des
+    /// sources verifie qu'il y en a un pour chaque montant livre.
+    pub fn passages_du_montant(&self, montant: socle::grandeurs::MontantUnitaire) -> Vec<&Source> {
+        let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
+        let rond = ecrit.strip_suffix(",00").map(str::to_string);
+        let porte = |citation: &str, ecrit: &str| {
+            citation.match_indices(ecrit).any(|(i, _)| {
+                let mut avant = citation[..i].chars().rev().peekable();
+                let juste_avant = avant.next();
+                let apres = citation[i + ecrit.len()..].chars().next();
+                let colle = juste_avant.is_some_and(|c| c.is_ascii_digit() || c == ',');
+                // Le groupe de chiffres avant l'espace, et ce qui le precede.
+                let mut groupe: usize = 0;
+                while avant.next_if(char::is_ascii_digit).is_some() {
+                    groupe += 1;
+                }
+                let millier = juste_avant == Some(' ') && (1..=3).contains(&groupe) && !avant.peek().is_some_and(|c| *c == ',' || *c == '.');
+                !colle && !millier && !apres.is_some_and(|c| c.is_ascii_digit())
+            })
+        };
+        self.sources()
+            .into_iter()
+            .filter(|s| s.article_dit().is_some())
+            .filter(|s| {
+                let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
+                porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
+            })
+            .collect()
+    }
 }
 
 /// UN OBJET D'UN FICHIER LIVRE ET SES NOTES (atelier/AGENTS.md : `source`, `note`, `quoi`) : elles ne se lisent pas au

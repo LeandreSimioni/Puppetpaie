@@ -249,7 +249,7 @@ impl<'a> Cx<'a> {
         for a in releve.annexes_de(self.annexe.as_ref()) {
             let Some(r) = a.rubrique(code) else { continue };
             match minimum_de_la_rubrique(self.ctx, self.grille, r, Some(&self.compte), jour, Some(&est))? {
-                Ok(Some((montant, quoi))) => trouves.push((&a.annexe, r, montant, quoi)),
+                Ok(Some((montant, quoi, _))) => trouves.push((&a.annexe, r, montant, quoi)),
                 Ok(None) => {}
                 Err(e) => {
                     illisible.get_or_insert(e);
@@ -1603,17 +1603,26 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// sans fermer le calcul du mois (`minimum_dans`, `avertissements`). Pour un salarie dont la fiche se lit (`salarie`,
 /// l'avertissement), le minimum moins l'abattement que sa partie fixe a la categorie dont il est
 /// (`droit::minima::Convention::abattement_pour`), et ce qu'il paie le dit ; sans salarie (l'aide), le minimum entier.
-pub fn minimum_de_la_rubrique(ctx: &Contexte, c: &Convention, r: &droit::minima::RubriqueDeLAnnexe, compte: Option<&droit::minima::CompteDuMois>, jour: Option<&Jour>, salarie: Option<&dyn Fn(&droit::minima::SiSalarie) -> bool>) -> R<Result<Option<(MontantUnitaire, String)>, Echec>> {
+/// Le tarif vient avec les passages de la source des tarifs qui le portent (`crate::tarif_et_passages`, la meme
+/// lecture), que l'aide cite ; un minimum releve porte les siens (`MinimumDeLAnnexe::source`) : aucun ici.
+pub fn minimum_de_la_rubrique(
+    ctx: &Contexte,
+    c: &Convention,
+    r: &droit::minima::RubriqueDeLAnnexe,
+    compte: Option<&droit::minima::CompteDuMois>,
+    jour: Option<&Jour>,
+    salarie: Option<&dyn Fn(&droit::minima::SiSalarie) -> bool>,
+) -> R<Result<Option<(MontantUnitaire, String, Vec<droit::source::Source>)>, Echec>> {
     if r.minima.is_empty() {
         let Some(jour) = jour else { return Ok(Ok(None)) };
-        return Ok(crate::tarif_lu(ctx, &r.rubrique, jour)?.map(|t| t.map(|t| (t, LE_TARIF.to_string()))));
+        return Ok(crate::tarif_et_passages(ctx, &r.rubrique, jour)?.map(|t| t.map(|(t, passages)| (t, LE_TARIF.to_string(), passages))));
     }
     Ok(Ok(r.minimum_pour(compte, c, salarie)?.map(|(m, montant, abattement)| {
         let dit = match abattement {
             Some(a) => format!("{} ({} : moins {})", m.dit(), a.quoi, socle::texte::pourcent(a.taux)),
             None => m.dit(),
         };
-        (montant, dit)
+        (montant, dit, Vec::new())
     })))
 }
 

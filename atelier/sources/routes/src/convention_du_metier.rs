@@ -259,12 +259,12 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
-    let le_plus_bas = minimum.as_ref().map(|(montant, _)| montant_dit(*montant, None)).transpose()?;
+    let le_plus_bas = minimum.as_ref().map(|(montant, _, _)| montant_dit(*montant, None)).transpose()?;
     // Une rubrique que le texte regle sans minimum ni tarif (une mention, une majoration d'heures) : l'aide n'a que ses
     // regles, chacune une fois, a son niveau et a son passage, sans rien a deplier.
     let que_des_regles = r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique) && r.toutes_les_regles().next().is_some();
     let (tete, dit) = match (&minimum, illisible) {
-        (Some((_, quoi)), _) => (format!("{} · à partir de", titre), Some(format!("{}, {}", r.nom, quoi))),
+        (Some((_, quoi, _)), _) => (format!("{} · à partir de", titre), Some(format!("{}, {}", r.nom, quoi))),
         (None, Some(phrase)) => (titre, Some(format!("{} : {}", r.nom, phrase))),
         (None, None) if que_des_regles => (titre, None),
         // Une rubrique sans minimum dont la convention ne fixe pas le tarif.
@@ -303,14 +303,12 @@ fn aide_de_l_annexe(ctx: &Contexte, f: &CeQueFixeAuMetier, convention: &Conventi
         }
     }
     for x in abattements {
-        detail.push(LigneDuDetail { dit: format!("Pour un {} : chaque minimum ci-dessus moins {}.", x.quoi, socle::texte::pourcent(x.taux)), minimum: None, lire: passages(idcc, &x.source)? });
+        detail.push(LigneDuDetail { dit: format!("{} : chaque minimum ci-dessus moins {}.", socle::texte::capitaliser(&x.quoi), socle::texte::pourcent(x.taux)), minimum: None, lire: passages(idcc, &x.source)? });
     }
-    // Le tarif d'une rubrique sans minimums, avec les passages de la source des tarifs qui le portent : il s'est lu
-    // juste au-dessus (`minimum`), et la meme lecture le rend.
-    if let (true, Some((montant, quoi))) = (r.minima.is_empty(), &minimum) {
-        if let Ok(Some((_, sources))) = engagement::tarif_et_passages(ctx, &r.rubrique, jour)? {
-            detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, &Fondement::Texte(sources))? });
-        }
+    // Le tarif d'une rubrique sans minimums, avec les passages de la source des tarifs qui le portent : la lecture du
+    // dessus (`minimum`) les rend.
+    if let (true, Some((montant, quoi, sources))) = (r.minima.is_empty(), &minimum) {
+        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, &Fondement::Texte(sources.clone()))? });
     }
     detail.extend(lignes_des_regles(idcc, &r.regles)?);
     let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;

@@ -1449,7 +1449,8 @@ pub fn tarif_lu(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<
 }
 
 /// LE TARIF DE LA CONVENTION d'une rubrique a ce jour (`tarif_lu`), et les passages de la source des tarifs qui
-/// portent ce montant (`droit::forme_bareme::Tarifs::source`), ceux que l'aide d'une ligne cite pour lui.
+/// portent ce montant (`droit::forme_bareme::Tarifs::source`, `droit::source::Fondement::passages_du_montant`, la
+/// lecture que le test des sources verifie), ceux que l'aide d'une ligne cite pour lui.
 pub fn tarif_et_passages(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
     let Some((_, champ)) = AU_TARIF.iter().find(|(c, _)| c == code) else { return Ok(Ok(None)) };
     let tarifs = match ctx.tarifs_conventionnels(jour)? {
@@ -1458,8 +1459,7 @@ pub fn tarif_et_passages(ctx: &Contexte, code: &CodeDeRubrique, jour: &Jour) -> 
         Err(e) => return Ok(Err(e)),
     };
     let Some(montant) = champ(&tarifs).and_then(|n| n.0) else { return Ok(Ok(None)) };
-    let ecrit = socle::texte::chiffres_en_euros(montant);
-    let passages = tarifs.source.iter().flat_map(|f| f.sources()).filter(|s| s.citation.replace(['\u{a0}', '\u{202f}'], " ").contains(&ecrit)).cloned().collect();
+    let passages = tarifs.source.iter().flat_map(|f| f.passages_du_montant(montant)).cloned().collect();
     Ok(Ok(Some((montant, passages))))
 }
 
@@ -1701,9 +1701,12 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, salarie: Option<&IdSalarie>, lignes:
         // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
         let mut aides: Vec<String> = Vec::new();
         if let (Some(t), Some(idcc)) = (taux, ent.idcc.dite()) {
-            // Une aide ne refuse pas le calcul : un barème illisible la tait (`tarif_lu`, comme `minimum_de_la_rubrique`).
-            if matches!(tarif_lu(ctx, &lim.rubrique, &jour_du_tarif(&dates, mois))?, Ok(Some(lu)) if lu == t) {
-                aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
+            // Une aide ne refuse pas le calcul : ce qui empeche de lire les tarifs, elle le dit (`tarif_lu`, comme
+            // `minimum_de_la_rubrique`).
+            match tarif_lu(ctx, &lim.rubrique, &jour_du_tarif(&dates, mois))? {
+                Ok(Some(lu)) if lu == t => aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc)),
+                Ok(_) => {}
+                Err(e) => aides.push(e.phrase),
             }
         }
         // Les deux limites de la metropole d'un frais de deplacement, quand le bareme les porte : les cases et leurs aides
