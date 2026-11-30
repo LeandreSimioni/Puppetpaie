@@ -2450,7 +2450,7 @@
       "rubrique": "cachet",
       "nom": "Rémunération par représentation",
       "regles": [
-       {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "source": {"sources": [
+       {"dit": "Une rémunération globale ne descend pas sous celle de la colonne qui précède : 16 représentations sont payées plus que 15.", "note": "La phrase est placée après la grille des artistes musiciens en création-production, avant celle des comédies musicales et spectacles de variétés (encore en création-production), puis viennent les grilles en tournée : sa place ne borne rien. Ses mots visent « un artiste-interprète » et « les tarifs de chaque colonne (à l'exception de la colonne mensuelle) », sans nommer une grille : elle vaut pour toutes les grilles de cachets des artistes de l'annexe, en tournée comprises.", "source": {"sources": [
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Par exemple, 16 représentations ne pourront pas donner lieu à une rémunération globale inférieure ou égale à 15 représentations."},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "un artiste-interprète ne pourra percevoir un salaire global minimum inférieur ou égal à la rémunération globale maximum prévue par la colonne qui précède"}]}}
       ]
