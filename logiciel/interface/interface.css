@@ -245,7 +245,7 @@ select[data-cherchee] { display: none; }
 .liste-titre { font-weight: normal; }
 /* Un choix que la route sépare des précédents (`trait_avant` : les rubriques que la convention ne prévoit pas pour le
    métier, après celles qu'elle prévoit) : un petit trait centré. */
-.liste-trait { width: 40px; margin: 5px auto; border-top: 1px solid var(--discret); }
+.liste-trait { width: 80px; margin: 5px auto; border-top: 1px solid var(--discret); }
 /* Un acte en cours : le bouton reste lisible et dit ce qui se passe. */
 button.occupe:disabled { opacity: .8; cursor: progress; }
 button.occupe::before { content: ""; display: inline-block; width: .8em; height: .8em;
