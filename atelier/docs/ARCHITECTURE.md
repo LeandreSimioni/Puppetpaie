@@ -3247,7 +3247,7 @@ leur mois. Les conseils (`routes/src/gestes/conseils.rs`) et la position des dro
 `routes/src/accueil/droits_des_pieces.rs`) : la personne pose les pièces de tous ses employeurs (bulletins, AEM en PDF
 ou déposées, certificats Congés Spectacles) dans `mes-pieces/` de l'installation ; les lecteurs de l'import les lisent, par NIR, et le registre de
 l'import (`import::attestes::Registre::vide`, un par employeur : deux employeurs ne font jamais un contrat) ne garde
-chaque contrat qu'une fois, et deux bulletins qui impriment deux numéros (de bulletin ou de contrat) y sont deux paies,
+chaque contrat qu'une fois, et deux bulletins qui impriment deux numéros y sont deux paies,
 même aux mêmes dates (`import::attestes::Atteste::d_un_autre_bulletin`) ; la charge peut y ajouter des contrats prévus, qui se comptent pareil et ne s'écrivent pas
 (une ligne prévue ne dit que sa fin : une ligne déclarée, `droit::cumul::Declare`, se situe par sa fin ; sa nature,
 `NatureDUneLigne`, dit si ses heures sont d'artiste, de technicien, d'enseignement ou de formation). La formation compte pour les 507 heures, pas pour le
@@ -3535,8 +3535,10 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   contredisant rien ; la même règle (`engagement::importe::deux_contrats`) tient le registre des contrats attestés
   (`import::attestes` : un contrat du même salarié aux dates qui chevauchent celles de la pièce l'atteste déjà, sauf
   celui d'un autre spectacle ou d'une autre nature, ou celui d'un autre bulletin : deux bulletins qui impriment deux
-  numéros sont deux paies, `Atteste::d_un_autre_bulletin_a_l_import`, sauf au contrat de l'historique aux mêmes dates,
-  dont l'import complète la paie) ; un contrat qu'une paie déclarée dit
+  numéros sont deux paies, `Atteste::d_un_autre_bulletin`, et l'AEM qu'un bulletin confirme est celle de son contrat,
+  qu'un bulletin d'un autre numéro ne remplace pas, `Registre::confirmer`) ; une page de bulletin qui imprime son numéro
+  se reconnaît par lui : elle ne complète pas la paie d'un autre numéro aux mêmes dates, dans un même import comme d'un
+  import à l'autre (`importation::bulletins`), et sa paie va au contrat de son numéro (`engagements_importes`) ; un contrat qu'une paie déclarée dit
   par ses dates ou son numéro ne se prend pas par une ressemblance plus faible ; une paie d'un autre mois ne se
   complète qu'aux mêmes dates (`ecrite::les_plus_proches`). La règle est `importation::ecrite::meme_contrat`, que
   lisent la paie qu'une page de bulletin complète à l'aperçu (`importation::bulletins`, DSN de l'aperçu et de

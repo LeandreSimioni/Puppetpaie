@@ -1016,11 +1016,12 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             index.entry((nir, p)).or_default().push((mois, contrat, Cible::Historique(cle)));
         }
     }
-    /// La paie qu'une page de bulletin dit : une paie declaree (son mois, sa cle), ou, rattachee a aucune, ses dates.
+    /// La paie qu'une page de bulletin dit : une paie declaree (son mois, sa cle), ou, rattachee a aucune, ses dates et le
+    /// numero que le bulletin imprime (deux numeros, deux paies ; sans numero, les dates seules).
     #[derive(PartialEq, Eq, Hash)]
     enum PaieDeLaPage {
         Declaree(Mois, CleDePaieVersee),
-        Datee(socle::date::Periode),
+        Datee(socle::date::Periode, Option<String>),
     }
     // Deux pages qui disent la meme paie du meme salarie : la copie et la page de la premiere, ses montants.
     let mut prises: HashMap<(Nir, PaieDeLaPage), (CheminRelatif, usize, Montant, Option<Montant>)> = HashMap::new();
@@ -1058,8 +1059,11 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             .filter(|(nir, _, _)| *nir == l.nir)
             .filter_map(|(_, x, cible)| meme_contrat(piece, Reperes::de_la_paie(x)).map(|p| (p, x.mois, (x.mois, x.paie.contrat.clone(), cible.clone()))))
             .collect();
+        // Un bulletin qui imprime son numero se reconnait par lui : la paie d'un autre numero est une autre paie, meme aux
+        // memes dates.
+        let d_un_autre_numero = |cle: &CleDePaieVersee| matches!((cle, &l.b.numero), (CleDePaieVersee::Bulletin(a), Some(b)) if a != b);
         if proches.is_empty() {
-            proches = index.get(&(l.nir.clone(), l.b.periode)).into_iter().flatten().map(|c| (Proximite::MemesDates, c.0, c.clone())).collect();
+            proches = index.get(&(l.nir.clone(), l.b.periode)).into_iter().flatten().filter(|c| !d_un_autre_numero(&c.1)).map(|c| (Proximite::MemesDates, c.0, c.clone())).collect();
         }
         let mois_lus: Vec<String> = proches.iter().map(|c| c.1.to_string()).collect();
         let candidats = les_plus_proches(proches, l.mois);
@@ -1073,7 +1077,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             l.nir.clone(),
             match &cible {
                 Some((mois, contrat, _)) => PaieDeLaPage::Declaree(*mois, contrat.clone()),
-                None => PaieDeLaPage::Datee(l.b.periode),
+                None => PaieDeLaPage::Datee(l.b.periode, l.b.numero.clone()),
             },
         );
         if let Some((autre, page, brut, net)) = prises.get(&ident) {
@@ -1172,16 +1176,17 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             Ok((compte, ligne_contrat)) => {
                 // LE BULLETIN EST LA PIECE DE PAIE : un contrat d'AEM aux memes dates qui compte autre chose
                 // s'efface devant le sien (`import::attestes`) ; un autre contrat atteste reste, et l'ecart se dit.
-                // Un autre bulletin est une autre paie : il ne l'atteste pas (`Atteste::d_un_autre_bulletin_a_l_import`).
+                // Un autre bulletin est une autre paie : il ne l'atteste pas (`Atteste::d_un_autre_bulletin`).
                 let pareils: Vec<_> = registre
                     .pareils(&l.nir, &l.b.periode, ligne_contrat.contrat.numero_objet.as_ref(), ligne_contrat.contrat.nature, Source::Bulletin)
                     .into_iter()
-                    .filter(|a| !a.d_un_autre_bulletin_a_l_import(&ligne_contrat.contrat, &l.b.periode))
+                    .filter(|a| !a.d_un_autre_bulletin(&ligne_contrat.contrat))
                     .collect();
                 // Le brut que le bulletin lu dit (un nombre de sa lecture) : sa porte.
                 let le_sien = (Some(compte.heures), Some(compte.cachets), Some(compte.jours), Some(compte.brut));
                 let en_mots = import::attestes::en_mots(le_sien.0, le_sien.1, le_sien.2, le_sien.3);
-                if pareils.iter().any(|a| a.compte() == le_sien) {
+                if let Some(a) = pareils.iter().find(|a| a.compte() == le_sien) {
+                    registre.confirmer(a, &ligne_contrat.contrat);
                     phrases.push("contrat déjà attesté".into());
                     EtatContrat::Deja
                 } else if let Some(a) = pareils.iter().find(|a| a.contrat().atteste_par != Attestation::Aem) {
