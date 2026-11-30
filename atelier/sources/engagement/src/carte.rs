@@ -597,6 +597,31 @@ impl CarteValide {
     /// Le refus nomme chaque case a remplir (`A_REMPLIR`), ou chaque case a retirer ; `qui` : le salarie qu'il nomme. Ce
     /// que la vue deduit (`Groupe::Deduit`) et ce qu'elle dit de l'engagement ecrit (`Groupe::Vue`) ne sont pas des cases.
     pub fn depuis(c: &Carte, qui: &str) -> R<CarteValide> {
+        let nature = CarteValide::verifiee(c, qui, None)?;
+        let nat = nature.proprietes()?;
+        let manquante = || crate::a_finir(format!("{}{}({})", qui, A_REMPLIR, nat.libelle));
+        Ok(match nature {
+            NatureDeContrat::CdduSpectacle => CarteValide::CdduSpectacle(Cddu::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Cdi => CarteValide::Cdi(Cdi::tiree(c).ok_or_else(manquante)?),
+            NatureDeContrat::Cdd => {
+                let v = Cdd::tiree(c).ok_or_else(manquante)?;
+                if v.personne_remplacee.is_some() && !nat.motif_de_remplacement(v.motif_recours) {
+                    return Err(socle::refus!(
+                        "{} : {} n'est pas une case d'un CDD conclu pour ce motif ({}) ; retirez-la de sa carte. Rien n'est écrit.",
+                        qui,
+                        guillemets(&[libelle(Champ::PersonneRemplacee)]),
+                        v.motif_recours
+                    ));
+                }
+                CarteValide::Cdd(v)
+            }
+        })
+    }
+
+    /// LA NATURE DE LA CARTE `c`, CONTROLEE : sa nature dite, son motif de recours un de ceux qu'elle offre, aucune case
+    /// que sa nature n'a pas, chaque case obligatoire remplie, sauf `sauf` (la seule que la comparaison d'une paie
+    /// importee laisse vide : `CarteLue::depuis`). Le refus nomme chaque case a remplir ou a retirer.
+    fn verifiee(c: &Carte, qui: &str, sauf: Option<Champ>) -> R<NatureDeContrat> {
         let Some(nature) = c.nature else {
             return Err(crate::a_finir(format!("{}{}", qui, crate::PAS_DE_NATURE)));
         };
@@ -626,27 +651,11 @@ impl CarteValide {
                 if de_trop.len() > 1 { "les" } else { "la" }
             ));
         }
-        let manques: Vec<&str> = cases.iter().filter(|(x, e)| *e == Exige::Obligatoire && !remplie(c, *x)).map(|(x, _)| libelle(*x)).collect();
+        let manques: Vec<&str> = cases.iter().filter(|(x, e)| *e == Exige::Obligatoire && Some(*x) != sauf && !remplie(c, *x)).map(|(x, _)| libelle(*x)).collect();
         if !manques.is_empty() {
             return Err(crate::a_finir(format!("{}{}{} ({}).", qui, A_REMPLIR, guillemets(&manques), libelle_nature)));
         }
-        let manquante = || crate::a_finir(format!("{}{}({})", qui, A_REMPLIR, libelle_nature));
-        Ok(match nature {
-            NatureDeContrat::CdduSpectacle => CarteValide::CdduSpectacle(Cddu::tiree(c).ok_or_else(manquante)?),
-            NatureDeContrat::Cdi => CarteValide::Cdi(Cdi::tiree(c).ok_or_else(manquante)?),
-            NatureDeContrat::Cdd => {
-                let v = Cdd::tiree(c).ok_or_else(manquante)?;
-                if v.personne_remplacee.is_some() && !nat.motif_de_remplacement(v.motif_recours) {
-                    return Err(socle::refus!(
-                        "{} : {} n'est pas une case d'un CDD conclu pour ce motif ({}) ; retirez-la de sa carte. Rien n'est écrit.",
-                        qui,
-                        guillemets(&[libelle(Champ::PersonneRemplacee)]),
-                        v.motif_recours
-                    ));
-                }
-                CarteValide::Cdd(v)
-            }
-        })
+        Ok(nature)
     }
 
     /// Sa nature.
@@ -655,6 +664,38 @@ impl CarteValide {
             CarteValide::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
+        }
+    }
+}
+
+/// LA CARTE QUE LE CALCUL LIT (`crate::engagements`). Ce qui se saisit, se valide, se montre ou se declare ne lit qu'une
+/// carte valide (`CarteValide`, `crate::LectureDesCartes::Saisie`) : un CDDU y joue toujours son spectacle. La comparaison d'une
+/// paie importee (`crate::LectureDesCartes::Comparaison`, que seule `ecarts::refaire` fabrique) refait la paie que ses pieces
+/// disent, pour l'historique et non pour declarer (Leandre, 30/11/2026 : « L'import, ça ne sert pas à faire des DSN, ça
+/// sert à l'historique ») : un CDDU dont les pieces ne designent aucun spectacle (`importe::spectacle_de_la_paie` rend
+/// `None`) s'y lit sans lui, ses autres cases obligatoires remplies.
+pub(crate) enum CarteLue {
+    Valide(CarteValide),
+    CdduSansSpectacle(crate::ecarts::PourLaComparaison),
+}
+
+impl CarteLue {
+    /// La carte `c` telle que `lecture` la lit ; `qui` : le salarie que le refus nomme.
+    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes) -> R<CarteLue> {
+        match lecture {
+            crate::LectureDesCartes::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
+                CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
+                Ok(CarteLue::CdduSansSpectacle(preuve))
+            }
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie => Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+        }
+    }
+
+    /// Sa nature.
+    pub(crate) fn nature(&self) -> NatureDeContrat {
+        match self {
+            CarteLue::Valide(v) => v.nature(),
+            CarteLue::CdduSansSpectacle(_) => NatureDeContrat::CdduSpectacle,
         }
     }
 }

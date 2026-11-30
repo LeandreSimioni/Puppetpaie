@@ -1164,6 +1164,8 @@ impl Importe {
             metier: None,
             niveau: None,
             ecrit: crate::ContratEcrit::default(),
+            // Ses montants sont ceux des pieces (`remuneration`) : il ne se calcule pas.
+            sans_spectacle: None,
         };
         // Chaque ligne imprimee, avec sa ligne de remuneration quand elle est rattachee (`rattachee`).
         let mut remuneration = Vec::new();

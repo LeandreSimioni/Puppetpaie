@@ -150,6 +150,19 @@ pub struct Engagement {
     /// d'essai (L1242-12, 6° ; R1221-34, 7°), la personne remplacee (L1242-12, 1°), la repartition des horaires d'un
     /// temps partiel (L3123-6, 1°), les clauses particulieres de ce contrat. Vide : rien n'est dit.
     pub ecrit: ContratEcrit,
+    /// UNE PAIE IMPORTEE QUE LA COMPARAISON REFAIT SANS SPECTACLE (`carte::CarteLue::CdduSansSpectacle`) : ses pieces
+    /// n'en designent aucun, et elle se calcule sans lui (`calcul::calculer_periode`). `None` : tout autre engagement,
+    /// dont un CDDU joue toujours son spectacle (`carte::Cddu`).
+    pub(crate) sans_spectacle: Option<ecarts::PourLaComparaison>,
+}
+
+/// QUI LIT LES CARTES D'UNE SAISIE (`engagements`, `charger_donnees`) : ce qui se saisit, se valide, se montre ou se
+/// declare (`Saisie`), qui ne lit qu'une carte valide ; ou la comparaison d'une paie importee (`Comparaison`, que seule
+/// `ecarts::refaire` fabrique), qui lit aussi un CDDU dont les pieces ne disent pas le spectacle (`carte::CarteLue`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum LectureDesCartes {
+    Saisie,
+    Comparaison(ecarts::PourLaComparaison),
 }
 
 /// CE QUE LA SAISIE DIT DU CONTRAT ECRIT et que seul le contrat ecrit lit (`Engagement::ecrit`), chaque champ seulement
@@ -568,6 +581,7 @@ impl Engagement {
                 clauses_particulieres: v.clauses_particulieres.clone().filter(|t| !t.is_empty()),
                 modele_contrat: v.modele_contrat.clone(),
             },
+            sans_spectacle: None,
         })
     }
 
@@ -903,6 +917,7 @@ impl Engagement {
                 Some(c) => c.clone(),
                 None => ContratEcrit::default(),
             },
+            sans_spectacle: None,
         }
     }
 }
@@ -1088,23 +1103,28 @@ struct Termes {
 impl Termes {
     /// `ecrit` : le `taux_cachet` que la carte ecrite porte (`saisie::Carte`, cle gardee), qu'aucune case ne saisit plus
     /// mais qu'une carte ecrite avant peut dire : il passe avant celui du mois.
-    fn de(v: &carte::CarteValide, ecrit: Option<MontantUnitaire>, cachet_du_mois: Option<MontantUnitaire>) -> Termes {
-        match v {
-            carte::CarteValide::CdduSpectacle(c) => Termes {
-                spectacle: Some(c.spectacle.clone()),
-                // Le taux d'un cachet est celui de sa ligne (`Engagement::nouveau`) ; sans ligne de cachet, celui que la
-                // carte ecrit, sinon celui du mois.
-                taux_cachet: match ecrit {
-                    Some(t) => Some(t),
-                    None => cachet_du_mois,
-                },
-                quotite_contrat: None,
-                quotite_reference: None,
-                modalite_temps_travail: None,
-                motif_recours: None,
-                personne_remplacee: None,
-                repartition_horaire: None,
+    fn de(v: &carte::CarteLue, ecrit: Option<MontantUnitaire>, cachet_du_mois: Option<MontantUnitaire>) -> Termes {
+        // Le taux d'un cachet est celui de sa ligne (`Engagement::nouveau`) ; sans ligne de cachet, celui que la carte
+        // ecrit, sinon celui du mois.
+        let cddu = |spectacle: Option<IdSpectacle>| Termes {
+            spectacle,
+            taux_cachet: match ecrit {
+                Some(t) => Some(t),
+                None => cachet_du_mois,
             },
+            quotite_contrat: None,
+            quotite_reference: None,
+            modalite_temps_travail: None,
+            motif_recours: None,
+            personne_remplacee: None,
+            repartition_horaire: None,
+        };
+        let v = match v {
+            carte::CarteLue::CdduSansSpectacle(_) => return cddu(None),
+            carte::CarteLue::Valide(v) => v,
+        };
+        match v {
+            carte::CarteValide::CdduSpectacle(c) => cddu(Some(c.spectacle.clone())),
             // Un contrat payé au mois ne prend pas le cachet par défaut du mois : son calcul ne le lit pas, et sa paie ne
             // se recalcule pas quand il change.
             carte::CarteValide::Cdi(c) => Termes {
@@ -1197,11 +1217,12 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
 /// Les engagements d'un fichier de mois,
 /// construits avant tout calcul. `lignes_permanent` fournit les lignes d'un
 /// engagement paye au mois ; les avertissements rendus vont avec, un jeu par
-/// engagement (vide hors des permanents).
+/// engagement (vide hors des permanents). `lecture` : qui lit les cartes (`LectureDesCartes`).
 pub(crate) fn engagements(
     ctx: &Contexte,
     data: &saisie::VueDuMois,
     lignes_permanent: LignesPermanent,
+    lecture: LectureDesCartes,
 ) -> R<(Vec<Engagement>, Vec<Vec<Avis>>)> {
     let mois_dit = data.mois;
     // Le taux du mois, s'il en ecrit un ; sinon rien (regle 1).
@@ -1210,8 +1231,9 @@ pub(crate) fn engagements(
     for carte in &data.engagements {
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
-        // sa nature n'a pas (`carte::CarteValide::depuis`). Ce qui depend de la nature se lit de sa variante.
-        let valide = carte::CarteValide::depuis(carte, &qui)?;
+        // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
+        // spectacle (`carte::CarteLue`). Ce qui depend de la nature se lit de sa variante.
+        let valide = carte::CarteLue::depuis(carte, &qui, lecture)?;
         let nat = valide.nature().proprietes().map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         let termes = Termes::de(&valide, carte.taux_cachet, defaut_taux);
         let tarifee;
@@ -1324,6 +1346,10 @@ pub(crate) fn engagements(
         };
         let mut eng = Engagement::nouveau(&ctx.racine, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
+        eng.sans_spectacle = match valide {
+            carte::CarteLue::CdduSansSpectacle(preuve) => Some(preuve),
+            carte::CarteLue::Valide(_) => None,
+        };
         eng.metier = carte.metier.clone();
         eng.niveau = carte.niveau.clone();
         // Ce que l'ancien logiciel a verse est un fait : seul ce que la compagnie va verser se juge.
@@ -2415,8 +2441,9 @@ fn un_numero_un_salarie(paies: &[crate::calcul::Paie], mois: Mois) -> R<()> {
 }
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
-/// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui.
-pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
+/// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
+/// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
+pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
     // Une derivation pour tout le mois : le brut d'un mois anterieur se
     // recalcule une fois, pas une fois par salarie (meme resultat).
     let _derivation = crate::conges::Derivation::ouvrir();
@@ -2425,7 +2452,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
     let salaries: Vec<&IdSalarie> = data.engagements.iter().filter_map(|e| e.salarie.as_ref()).collect();
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, mois, &salaries)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
-    let (engs, dits) = engagements(ctx, data, lignes)?;
+    let (engs, dits) = engagements(ctx, data, lignes, lecture)?;
     let mut paies = Vec::new();
     for e in &engs {
         let p = crate::calcul::calculer_apres(ctx, e, &paies)?;
@@ -2533,7 +2560,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Sai
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
-    let mut s = charger_donnees(ctx, data)?;
+    let mut s = charger_donnees(ctx, data, LectureDesCartes::Saisie)?;
     for p in s.paies.iter_mut() {
         let pas = etats::prelevement(ctx, p)?;
         p.ecrire().pas = pas;
@@ -2545,14 +2572,14 @@ pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
 /// conges et de sa fin de contrat), sans paie.
 pub fn engagements_de_la_saisie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<Engagement>> {
     let _derivation = conges::Derivation::ouvrir();
-    Ok(engagements(ctx, data, &conges::lignes_du_mois)?.0)
+    Ok(engagements(ctx, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
 }
 
 /// Le refus que donne la lecture de la saisie `data` quand elle est encore incomplete (`saisie_incomplete`), lignes
 /// d'un permanent mises a part ; `None` si elle se lit, ou si elle refuse pour une autre raison.
 pub fn refus_de_saisie_incomplete(ctx: &Contexte, data: &saisie::VueDuMois) -> Option<Echec> {
     let vide: LignesPermanent = &|_, _, _| Ok((Vec::new(), Vec::new(), None, None));
-    match engagements(ctx, data, vide) {
+    match engagements(ctx, data, vide, LectureDesCartes::Saisie) {
         Err(m) if saisie_incomplete(&m) => Some(m),
         _ => None,
     }

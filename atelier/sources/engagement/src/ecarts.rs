@@ -4,7 +4,8 @@
 //! ici ne s'ecrit nulle part dans la compagnie (l'atelier la lit, `calculee`, pour les bulletins d'une fictive).
 //!
 //! LA SAISIE REFAITE : le salarie (sa fiche, a la date de la periode ; le statut, la qualite de cadre et l'emploi que
-//! le bulletin imprime passent devant les siens), le spectacle que le bulletin nomme, la nature du contrat importe (`importe::Importe::nature`), les lignes de remuneration que le
+//! le bulletin imprime passent devant les siens), le spectacle que le bulletin nomme (aucun, quand ses pieces n'en
+//! designent pas : `PourLaComparaison`), la nature du contrat importe (`importe::Importe::nature`), les lignes de remuneration que le
 //! bulletin imprime, par leur rubrique du catalogue (quantite, taux, heures), aux jours qu'il dit travailles (a defaut,
 //! autant de jours de sa periode qu'il en compte : `refaire`), payee le
 //! jour du versement. UN CONTRAT PAYE AU MOIS a ses dates (`Importe::contrat_de_la_paie`), son motif de recours
@@ -558,6 +559,12 @@ struct Suivi {
     appliques: Vec<droit::contexte::TauxApplique>,
 }
 
+/// LA PREUVE QU'UNE SAISIE SE LIT POUR LA COMPARAISON D'UNE PAIE IMPORTEE (`crate::LectureDesCartes::Comparaison`) : seule
+/// `refaire` la fabrique (son champ est prive a ce module). Elle seule laisse un CDDU se calculer sans spectacle
+/// (`carte::CarteLue::CdduSansSpectacle`) ; aucune validation, aucun ecran ni aucune declaration ne l'a.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PourLaComparaison(());
+
 /// La paie refaite (`refaire`), et ce que la comparaison en lit.
 struct Refaite<'a> {
     paie: crate::calcul::Paie,
@@ -765,11 +772,18 @@ fn refaire<'a>(
         saisies.push(donnee.ranger(&lue).map_err(|m| refusee(c, m))?);
     }
     // LE SPECTACLE DE LA PAIE, par la seule regle (`importe::spectacle_de_la_paie`) ; quand aucune fiche ne le porte
-    // encore, la paie se compare de nouveau quand elle existe (`introuvable`).
+    // encore, la paie se compare de nouveau quand elle existe (`introuvable`). Une paie dont les pieces ne designent aucun
+    // spectacle se refait sans lui (`carte::CarteLue::CdduSansSpectacle`) : le calcul n'en lit alors que la convention
+    // de la compagnie (`minima::idcc_du_contrat`). Sauf dans une compagnie de la 2642 ou de la 3241, ou le spectacle dit
+    // si l'artiste passe a la 1734 (une emission de television) : sans lui, la paie ne se refait pas.
     let spectacle = match mensuelle {
         true => None,
         false => imp.spectacle_de(&ctx, p).map_err(|m| non_reconnu(c, m))?,
     };
+    let idcc = ctx.entreprise.idcc.dite();
+    if !mensuelle && spectacle.is_none() && (idcc == Some(&droit::fiche::IDCC_2642) || idcc == Some(&droit::fiche::IDCC_3241)) {
+        return Err(a_refaire(c, refus("les pièces ne disent pas le spectacle de ce contrat, et dans cette convention il dit si l'artiste relève de la convention des émissions de télévision : sa paie ne se refait pas")));
+    }
     // LE CONTRAT : celui d'un contrat d'usage, la periode de la paie ; celui d'un contrat paye au mois, ses dates
     // (`Importe::contrat_de_la_paie` : sa fin, dite ou declaree, n'est jamais celle du mois que paie un bulletin), son
     // salaire et ses heures (`contrat_au_mois`).
@@ -814,7 +828,8 @@ fn refaire<'a>(
         }
     }
     let data = crate::saisie::VueDuMois { mois, taux_cachet: None, engagements: vec![e] };
-    let mut saisie = crate::charger_donnees(&ctx, &data).map_err(|m| a_refaire(c, m))?;
+    let lecture = crate::LectureDesCartes::Comparaison(PourLaComparaison(()));
+    let mut saisie = crate::charger_donnees(&ctx, &data, lecture).map_err(|m| a_refaire(c, m))?;
     if let Some((taux, montant, base)) = atmp_imprime {
         // Calcule au taux notifie de 1 %, la ligne AT/MP porte le facteur du contrat, et son assiette.
         let ligne = saisie.paies.first().and_then(|p| p.lignes.iter().find(|l| l.est(&droit::forme_bareme::ATMP)));
@@ -828,7 +843,7 @@ fn refaire<'a>(
         if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapport(f)) {
             let notifie = (TAUX_ATMP_D_ESSAI * rapport).a_deux_decimales();
             ctx = ctx.avec_le_taux_atmp_lu(an, notifie);
-            saisie = crate::charger_donnees(&ctx, &data).map_err(|m| a_refaire(c, m))?;
+            saisie = crate::charger_donnees(&ctx, &data, lecture).map_err(|m| a_refaire(c, m))?;
         }
     }
     let paie = saisie.paies.into_iter().next().ok_or_else(|| refusee(c, refus("le calcul ne rend aucune paie")))?;
