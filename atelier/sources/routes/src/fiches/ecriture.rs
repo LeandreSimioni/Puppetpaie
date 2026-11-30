@@ -974,9 +974,16 @@ fn avait_une_valeur(avant: Option<&ValeurDeCase>) -> bool {
 /// partir d'un jour. La date de la premiere embauche de la compagnie (CSS L. 130-1, II, l'effectif d'une entreprise de
 /// moins de cinq ans) : la changer la corrige, elle ne change pas a une date. De meme l'anciennete d'un salarie, le jour
 /// ou il est entre dans l'entreprise (« Dans la compagnie depuis », d'ou se compte S21.G00.86.003 a la fin de chaque mois
-/// declare : `norme-dsn/texte-2027/bloc-S21.G00.86.txt`, l. 91-95). Elles s'ecrivent sans date d'effet.
-fn faits_sans_date() -> [(NomDeFiche, CaseDeFiche); 2] {
-    [(NomDeFiche::Entreprise, CaseEntreprise::PremiereEmbauche.into()), (NomDeFiche::Salarie, droit::fiche::CaseSalarie::DateAnciennete.into())]
+/// declare : `norme-dsn/texte-2027/bloc-S21.G00.86.txt`, l. 91-95). De meme une date prevue, la premiere representation
+/// d'un spectacle (« la date de la première représentation publique, avec un battement de 20 jours », KALIARTI000028157526) :
+/// la changer la corrige, et la carte (lue au jour de la route) comme le contrat (lu a la fin de sa periode) disent la
+/// meme. Elles s'ecrivent sans date d'effet.
+fn faits_sans_date() -> [(NomDeFiche, CaseDeFiche); 3] {
+    [
+        (NomDeFiche::Entreprise, CaseEntreprise::PremiereEmbauche.into()),
+        (NomDeFiche::Salarie, droit::fiche::CaseSalarie::DateAnciennete.into()),
+        (NomDeFiche::Spectacle, droit::fiche::CaseSpectacle::PremiereRepresentation.into()),
+    ]
 }
 
 /// LES CASES `cles` QUI CHANGENT LA FICHE `avant` (telle que l'ecran l'a montree) en `apres` ET DEMANDENT LEUR DATE
