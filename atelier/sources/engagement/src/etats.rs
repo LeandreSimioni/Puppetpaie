@@ -218,6 +218,12 @@ impl Valide {
         &self.objet
     }
 
+    /// Le mois ou se lit sa paie presente pour ce qui est parti en `mois` (`mois_de_la_version`, sur sa validation).
+    pub fn mois_de_sa_paie(&self, mois: Mois) -> R<Mois> {
+        let v = self.objet.brut.valide.as_ref().ok_or_else(|| socle::echec::paie_illisible("valide"))?;
+        mois_de_la_version(&self.objet, stock::Version::Presente(v), mois)
+    }
+
     /// Quand il a ete valide.
     pub fn le(&self) -> Moment {
         self.le
@@ -383,6 +389,12 @@ fn etat(o: Objet, mois: Mois, departs: &Departs) -> Etat {
             None => Etat::Valide(v),
         },
     }
+}
+
+/// L'ENGAGEMENT VALIDE DU CONTRAT `numero` DE `salarie`, ou qu'il soit ecrit (`stock::du_contrat`) ; `None` : aucun
+/// engagement ne porte ce contrat, ou il n'est pas valide (en saisie, non actif).
+pub fn valide_du_contrat(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Valide>> {
+    Ok(stock::du_contrat(&ctx.racine, salarie, numero)?.and_then(Valide::de))
 }
 
 /// L'etat de chaque engagement que `mois` montre, tel qu'il est ecrit, sans le recalcul de lui-meme, d'apres ce qui est
@@ -1322,17 +1334,17 @@ fn empreinte_des_paies(valides: &[(RangDansLeMois, Valide)], mois: Mois) -> R<so
 }
 
 thread_local! {
-    /// Les engagements en cours de validation (`fichier`, `rang`) et les paies deja calculees de leurs mois.
-    static EN_VALIDATION: RefCell<Option<Vec<(Mois, usize, BTreeMap<Mois, Arc<PaieEcrite>>)>>> = const { RefCell::new(None) };
+    /// Les engagements en cours de validation (leur place) et les paies deja calculees de leurs mois.
+    static EN_VALIDATION: RefCell<Option<Vec<(stock::PlaceEcrite, BTreeMap<Mois, Arc<PaieEcrite>>)>>> = const { RefCell::new(None) };
 }
 
 /// UNE VALIDATION EN COURS : les mois d'un engagement se calculent du premier au dernier, et chacun lit ceux d'avant
 /// (`paies_validees`) tels qu'elle vient de les calculer. Elle se ferme quand elle tombe.
-struct EnValidation(Option<Vec<(Mois, usize, BTreeMap<Mois, Arc<PaieEcrite>>)>>);
+struct EnValidation(Option<Vec<(stock::PlaceEcrite, BTreeMap<Mois, Arc<PaieEcrite>>)>>);
 
 impl EnValidation {
     fn ouvrir(o: &Objet) -> EnValidation {
-        EnValidation(EN_VALIDATION.with(|e| e.replace(Some(vec![(o.fichier, o.rang, BTreeMap::new())]))))
+        EnValidation(EN_VALIDATION.with(|e| e.replace(Some(vec![(o.place, BTreeMap::new())]))))
     }
 
     fn calculee(&self, mois: Mois, paie: &PaieEcrite) {
@@ -1343,7 +1355,7 @@ impl EnValidation {
 /// La paie de `mois` que le dernier engagement ouvert dans la validation en cours vient de calculer.
 fn noter_calculee(mois: Mois, paie: &PaieEcrite) {
     EN_VALIDATION.with(|e| {
-        if let Some((_, _, paies)) = e.borrow_mut().as_mut().and_then(|v| v.last_mut()) {
+        if let Some((_, paies)) = e.borrow_mut().as_mut().and_then(|v| v.last_mut()) {
             paies.insert(mois, Arc::new(paie.clone()));
         }
     });
@@ -1385,7 +1397,7 @@ impl CommeALaValidation {
         for o in &a_calculer {
             EN_VALIDATION.with(|e| {
                 if let Some(v) = e.borrow_mut().as_mut() {
-                    v.push((o.fichier, o.rang, BTreeMap::new()));
+                    v.push((o.place, BTreeMap::new()));
                 }
             });
             for m in o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois) {
@@ -1403,7 +1415,7 @@ impl CommeALaValidation {
 /// Ce qui distingue l'etat de la validation en cours (les engagements et les mois deja calcules) : ce que lit
 /// `paies_validees` en depend.
 pub(crate) fn marque_de_validation() -> String {
-    EN_VALIDATION.with(|e| e.borrow().iter().map(|v| v.iter().map(|(f, r, paies)| format!("{}#{}#{}", f, r, paies.len())).collect::<Vec<_>>().join(";")).collect())
+    EN_VALIDATION.with(|e| e.borrow().iter().map(|v| v.iter().map(|(p, paies)| format!("{}#{}#{}", p.fichier, p.rang, paies.len())).collect::<Vec<_>>().join(";")).collect())
 }
 
 /// Les engagements valides de `mois` (de `salarie`, la cle de sa fiche, s'il est dit) et leur paie de ce mois, avec leur
@@ -1421,8 +1433,8 @@ fn valides_lues(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>, garder:
         if salarie.is_some_and(|s| o.carte().salarie.as_ref() != Some(s)) {
             continue;
         }
-        let v = match en_cours.iter().find(|(f, r, paies)| o.fichier == *f && o.rang == *r && (paies.contains_key(&mois) || !o.est_valide())) {
-            Some((_, _, paies)) => {
+        let v = match en_cours.iter().find(|(p, paies)| o.place == *p && (paies.contains_key(&mois) || !o.est_valide())) {
+            Some((_, paies)) => {
                 let Some(p) = paies.get(&mois) else { continue };
                 let mut lue = o.clone();
                 lue.brut_mut().valide = Some(stock::Validation { le: maintenant(), version: None, saisie: None });
@@ -1479,7 +1491,7 @@ pub struct NumerosEcrits {
 
 /// Le rang de l'engagement `o` parmi ceux que `mois` montre.
 fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
-    RangDansLeMois::du_premier(&stock::objets_du_mois(&ctx.racine, mois)?, |x| x.fichier == o.fichier && x.rang == o.rang)
+    RangDansLeMois::du_premier(&stock::objets_du_mois(&ctx.racine, mois)?, |x| x.place == o.place)
         .ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
 }
 
@@ -2635,6 +2647,16 @@ fn version_de_la_dsn<'a>(ctx: &Contexte, o: &'a Objet, departs: &Departs, mois: 
 fn vue_de_la_version(o: &Objet, version: stock::Version, mois: Mois) -> R<Option<crate::saisie::Carte>> {
     let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
     o.d_apres_la_saisie(saisie).vue(mois)
+}
+
+/// LE MOIS OU SE LIT LA PAIE DE LA VERSION `version` DE `o` QUE NOMME CE QUI EST PARTI EN `mois` (un contrat, un
+/// avenant) : `mois` si cette version le touche ; sinon le premier mois de cette version. Ses dates ont pu faire passer le
+/// contrat dans un autre mois (`stock::ou_s_ecrit`) : la piece partie en `mois` le nomme par son numero, et ses termes
+/// d'aujourd'hui se lisent au mois de ses dates. Refus : une version qui ne garde pas sa saisie.
+pub fn mois_de_la_version(o: &Objet, version: stock::Version, mois: Mois) -> R<Mois> {
+    let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
+    let elle = o.d_apres_la_saisie(saisie);
+    Ok(if elle.vue(mois)?.is_some() { mois } else { elle.premier_mois() })
 }
 
 /// LA PAIE ECRITE DE `mois` DE LA VERSION `version` de l'engagement `o` (une validation, celle qu'une modification va

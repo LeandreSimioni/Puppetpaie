@@ -408,7 +408,7 @@ pub(crate) fn cloturer(ctx: &Contexte, annee: Annee, forcer: bool, qui: &str) ->
     for &m in &mois {
         fichiers_engagements.insert(m);
         for o in engagement::stock::objets_du_mois(&ctx.racine, m).map_err(|e| e.reclasser(Classe::Refuse))? {
-            fichiers_engagements.insert(o.fichier);
+            fichiers_engagements.insert(o.place.fichier);
         }
     }
     for &f in &fichiers_engagements {

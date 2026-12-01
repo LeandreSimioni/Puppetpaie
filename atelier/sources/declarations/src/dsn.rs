@@ -4723,7 +4723,7 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
             let mut autres = Vec::new();
             for e in engagement::etats::tels_qu_ecrits(ctx, m, departs)? {
                 let Some(w) = e.valide() else { continue };
-                if w.objet().fichier == v.objet().fichier && w.objet().rang == v.objet().rang {
+                if w.objet().place == v.objet().place {
                     continue;
                 }
                 if let Some(q) = engagement::etats::paie_declaree(&ctx_m, w.objet(), departs, m)? {

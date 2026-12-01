@@ -308,6 +308,9 @@ struct SaisieDuMois {
 #[derive(Debug, Serialize)]
 struct CarteEcrite {
     phrase: Phrase,
+    /// L'ecran qui montre la carte, et ou `engagement` la designe : celui de la carte, ou celui ou ses dates l'ont fait
+    /// passer (`engagement::stock::ecran_qui_le_montre`).
+    mois: Mois,
     engagement: Identite,
     /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
     brouillon: Brouillon,
@@ -1172,6 +1175,9 @@ fn metier_a_preremplir(ctx: &Contexte, mois: Mois, id: Option<&Identite>, s: &Id
 fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
     let _verrou = avant_d_ecrire(ctx, mois)?;
+    // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
+    // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
+    let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     let (mut brouillon, id) = match c.carte {
         CarteVisee::Neuve(n) => (Brouillon::neuf(n), None),
         CarteVisee::Ecrite(id) => (brouillon_ecrit(ctx, mois, &id)?, Some(id)),
@@ -1197,11 +1203,18 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     if let Ok(b) = brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())) {
         brouillon = b;
     }
-    let id = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
-    let brouillon = brouillon_ecrit(ctx, mois, &id)?;
-    let (k, _) = engagement::stock::designe(&ctx.racine, mois, &id)?;
-    let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
+    // La carte se relit sur l'ecran qui la montre : celui du mois, ou celui ou ses dates l'ont fait passer.
+    let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
+    let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
+    let (k, _) = engagement::stock::designe(&ctx.racine, ecran, &id)?;
+    let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
     let a_completer = manque_de(ctx, &vue, k).map(|m| m.phrase);
+    fichiers.ecrire()?;
+    // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`),
+    // celui de la carte comme celui qui recoit l'engagement.
+    for m in [mois, fichier] {
+        crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
+    }
     // « Enregistré à HH:MM » : l'heure du moteur (`temps.rs`), pas celle du navigateur (au banc, le temps est simule).
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
@@ -1209,6 +1222,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
             Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
             None => Phrase::fixe("Carte enregistrée."),
         },
+        mois: ecran,
         engagement: id,
         brouillon,
         a_completer,
@@ -1329,23 +1343,35 @@ pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<std::sync::MutexGu
 /// LA CARTE D'UN ENGAGEMENT EN SAISIE, ECRITE (`engagement::stock::ecrire_la_carte`) : `saisie`, et `id`, son identite
 /// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut (`squelette` : le cachet et
 /// la date de paiement du mois). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
-/// l'identite de l'engagement ecrit. L'appelant tient le verrou (`avant_d_ecrire`).
-pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<Identite> {
-    // UN ENGAGEMENT NEUF, OU LE BROUILLON QUI DEMENAGE, S'ECRIT DANS SON PREMIER MOIS (`engagement::stock::ou_s_ecrit`) : ce
-    // mois-la passe les memes refus que celui de la carte, et donne ce qu'il dit par defaut.
+/// l'ecran qui montre l'engagement ecrit et son identite (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
+/// le porte. L'appelant tient le verrou (`avant_d_ecrire`) et le brouillon de fichiers (`engagement::stock::Brouillon`).
+pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
+    // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::ou_s_ecrit`) : ce mois-la passe les memes
+    // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.
     let fichier = engagement::stock::ou_s_ecrit(&ctx.racine, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ecrit_dans = match id {
-        Some(id) => Some(engagement::stock::designe(&ctx.racine, lu, id).map_err(|m| m.reclasser(Classe::Refuse))?.1.fichier),
+        Some(id) => Some(engagement::stock::designe(&ctx.racine, lu, id).map_err(|m| m.reclasser(Classe::Refuse))?.1.place.fichier),
         None => None,
     };
+    refuser_au_mois_qui_le_recoit(ctx, lu, ecrit_dans, fichier)?;
+    let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie, &squelette(ctx, fichier)?).map_err(|m| m.reclasser(Classe::Refuse))?;
+    Ok((ecran, id, fichier))
+}
+
+/// UN ENGAGEMENT QUI PASSE AU MOIS `fichier` QUE SES DATES DISENT (depuis le fichier `ecrit_dans`, ou neuf : `None`), que
+/// la carte de `lu` ecrit : le mois qui le recoit passe les refus du mois de la carte (`avant_d_ecrire` : des paies
+/// importees, un exercice clos, un mois d'avant la premiere embauche), et le mois qu'il quitte celui d'un exercice clos
+/// (il y perdrait sa paie). Rien n'est ecrit.
+pub(crate) fn refuser_au_mois_qui_le_recoit(ctx: &Contexte, lu: Mois, ecrit_dans: Option<Mois>, fichier: Mois) -> R<()> {
     if fichier != lu && ecrit_dans != Some(fichier) {
         refuser_si_importe(ctx, fichier)?;
         refuser_si_clos(ctx, fichier)?;
+        refuser_si_avant_la_premiere_embauche(ctx, fichier)?;
     }
-    let id = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie, &squelette(ctx, fichier)?).map_err(|m| m.reclasser(Classe::Refuse))?;
-    // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`).
-    crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, lu).map_err(|m| m.reclasser(Classe::Disque))?;
-    Ok(id)
+    if let Some(quitte) = ecrit_dans.filter(|q| *q != fichier && *q != lu) {
+        refuser_si_clos(ctx, quitte)?;
+    }
+    Ok(())
 }
 
 /// CE QUI MANQUE A CHAQUE ENGAGEMENT DE LA SAISIE `data` pour se calculer, dans son ordre (`None` : rien). Une saisie

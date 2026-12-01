@@ -285,15 +285,10 @@ fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, n
     Ok((declarations::dsn::en_latin1(&f.texte).map_err(|e| e.reclasser(Classe::Illisible))? == octets).then_some(f))
 }
 
-/// L'engagement de `mois` du salarie `cle` au contrat `numero`, actif ou non.
+/// L'engagement du salarie `cle` au contrat `numero` qu'une piece partie en `mois` nomme, actif ou non, ou qu'il soit
+/// ecrit maintenant (`engagement::stock::du_contrat`).
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
-    engagement::stock::objets_du_mois(&ctx.racine, mois)?
-        .into_iter()
-        .chain(engagement::stock::non_actifs_du_mois(&ctx.racine, mois)?)
-        .find(|o| {
-            let b = &*o.brut;
-            b.saisie.carte.salarie.as_ref() == Some(cle) && b.saisie.carte.numero.as_ref() == Some(numero)
-        })
+    engagement::stock::du_contrat(&ctx.racine, cle, numero)?
         .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
 }
 
@@ -1522,7 +1517,11 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
             .map(|v| v.version)
             .ok_or_else(|| erreur(Classe::Illisible, format!("journal : le contrat {} est parti sans sa version", numero)))?;
         let o = engagement_de(&ctx_j, mois_c, &cle, &numero)?;
-        paies.push(paie_de_la_version(&ctx_j.du_mois(mois_c)?, &o, &cle, &numero, mois_c, version)?);
+        // Un avenant part au mois du contrat qu'il modifie ; la version qu'il emporte se lit au mois de ses dates
+        // (`engagement::etats::mois_de_la_version`), comme a son ecriture (`signature::avenant_ecrit`).
+        let v = o.brut.version(version).ok_or_else(|| erreur(Classe::Illisible, format!("{} : la version {} du contrat {} n'a pas de paie de {}.", cle, version, numero, mois_c.libelle(Graphie::Accentuee))))?;
+        let mois_v = engagement::etats::mois_de_la_version(&o, v, mois_c)?;
+        paies.push(paie_de_la_version(&ctx_j.du_mois(mois_v)?, &o, &cle, &numero, mois_v, version)?);
     }
     let (Some(premier), Some(p0)) = (contrats.first(), paies.first()) else {
         return Err(erreur(Classe::Illisible, format!("journal : aucun contrat ne part dans {}", nom)));

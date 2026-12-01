@@ -1019,7 +1019,7 @@ impl Importe {
                 format!(
                     "{} (rang {}) : la nature de ce contrat repris reste à dire (Configuration, « Reprendre l'historique ») ; \
                      ce qu'il a versé ne se range pas sans elle.",
-                    self.objet.fichier, self.objet.rang
+                    self.objet.place.fichier, self.objet.place.rang
                 ),
                 "nature",
             )
@@ -1139,7 +1139,7 @@ impl Importe {
     /// La cle de la fiche de son salarie, ecrite ; un engagement importe qui ne la dit pas se refuse.
     pub(crate) fn cle_ecrite(&self) -> R<droit::contexte::IdSalarie> {
         let o = &self.objet;
-        o.carte().salarie.clone().ok_or_else(|| socle::refus!("l'engagement importé {} (rang {}) ne dit pas son salarié", o.fichier, o.rang))
+        o.carte().salarie.clone().ok_or_else(|| socle::refus!("l'engagement importé {} (rang {}) ne dit pas son salarié", o.place.fichier, o.place.rang))
     }
 }
 
@@ -1210,7 +1210,7 @@ impl Importe {
     ///
     /// Ce que les pieces ne disent pas est vide.
     pub fn paie(&self, ctx: &Contexte, mois: Mois) -> R<PaieImportee> {
-        let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importee en {}", self.objet.fichier, self.objet.rang, mois))?;
+        let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importee en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
         let nature = self.nature_rangee()?;
         let nat = nature.proprietes()?;
         let ctx = ctx.du_mois(mois)?;
@@ -1238,7 +1238,7 @@ impl Importe {
             None => droit::emplois::EmploiEngagement::default(),
         };
         let Some(contrat) = self.contrat_de_la_paie(p)? else {
-            return Err(socle::refus!("{} (rang {}) : ni l'engagement ni la paie de {} ne disent le début du contrat", self.objet.fichier, self.objet.rang, mois));
+            return Err(socle::refus!("{} (rang {}) : ni l'engagement ni la paie de {} ne disent le début du contrat", self.objet.place.fichier, self.objet.place.rang, mois));
         };
         let dates_travail: Vec<Jour> = p.dates.iter().flat_map(|d| d.jours()).collect();
         // Le brut que les pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`).
@@ -1774,7 +1774,7 @@ pub fn dire_le_brut(racine: &Path, salarie: &IdSalarie, mois: Mois, cle: &CleDeP
         None if p.brut_dit == Some(brut) => return Ok(SortDuBrut::DejaDit),
         None => {}
     }
-    let (fichier, rang) = (i.objet.fichier, i.objet.rang);
+    let stock::PlaceEcrite { fichier, rang } = i.objet.place;
     let mut contenu = stock::lire_fichier(racine, fichier)?.ok_or_else(|| socle::fichiers::absent("engagements"))?;
     let paie = contenu
         .engagements
@@ -1812,7 +1812,7 @@ pub fn completer(racine: &Path, mut completer: impl FnMut(&mut Carte, &Pieces) -
             ecrit.numero_pour = None;
         }
         ecrit.saisie.carte = carte;
-        changes.push((i.objet.fichier, i.objet.rang, mois, ecrit));
+        changes.push((i.objet.place.fichier, i.objet.place.rang, mois, ecrit));
     }
     let mut fichiers: Vec<Mois> = changes.iter().flat_map(|(f, _, m, _)| [*f, *m]).collect();
     fichiers.sort();

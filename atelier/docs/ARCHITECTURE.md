@@ -525,6 +525,7 @@ un libellé, chacun sa forme.
 | numéro d'un avenant au contrat | `NumeroDAvenant` | `engagement/src/numeros.rs` |
 | rang d'une ligne parmi celles de sa carte | `RangDeLigne` | `engagement/src/ligne.rs` |
 | rang d'un engagement dans l'écran de son mois (dit à partir de un) | `RangDansLeMois` | `engagement/src/saisie.rs` |
+| place où un engagement est écrit (le mois du fichier qui le porte, son rang dans ce fichier ; celle d'un engagement qu'un moteur d'avant laissait dans le fichier de son ancien mois n'est pas son premier mois : il se lit au mois de ses dates et y passe au premier enregistrement) | `PlaceEcrite` | `engagement/src/stock.rs` |
 | rang d'une ligne dans son état (dit à partir de un : le numéro d'ordre du registre du personnel) | `RangDansLEtat` | `documents/src/tableaux_export.rs` |
 | numéro d'une écriture comptable (le rang de son mois, sa pièce, parmi les mois de la période exportée, partagé par les lignes du mois ; seuls l'écrivent le FEC, `EcritureNum`, et XIMPORT) | `NumeroDEcriture` | `documents/src/etats_compta.rs` |
 | version d'un engagement (la première à sa validation, la suivante quand ce qui est parti change) | `VersionDeLEngagement` | `engagement/src/stock.rs` |

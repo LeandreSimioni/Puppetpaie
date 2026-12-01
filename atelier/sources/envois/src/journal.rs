@@ -670,18 +670,22 @@ pub fn versions_du_mois(ctx: &droit::contexte::Contexte, mois: Mois, departs: &e
     Ok(out)
 }
 
-/// `versions_du_mois` des contrats qui partent, chacun lu dans le mois qu'il nomme.
-pub fn versions_des_contrats(ctx: &droit::contexte::Contexte, contrats: &[ContratParti], departs: &engagement::departs::Departs) -> R<Vec<Version>> {
-    let mut mois: Vec<Mois> = contrats.iter().map(|c| c.mois).collect();
-    mois.sort();
-    mois.dedup();
+/// LES VERSIONS QUE DES CONTRATS (OU DES AVENANTS) EMPORTENT : chacun retrouve son engagement valide par son numero, ou
+/// qu'il soit ecrit maintenant (`etats::valide_du_contrat`) : l'avenant d'un contrat passe a un autre mois part du mois du
+/// contrat parti, sur la version de l'engagement qui vit ailleurs. Comme `versions_du_mois`, elles se lisent AVANT l'envoi.
+pub fn versions_des_contrats(ctx: &droit::contexte::Contexte, contrats: &[ContratParti]) -> R<Vec<Version>> {
     let mut out: Vec<Version> = Vec::new();
-    for m in mois {
-        let siens = |cle: &droit::contexte::IdSalarie, n: &engagement::numeros::NumeroContrat, _: &engagement::stock::Ecrit| contrats.iter().any(|c| c.mois == m && c.salarie == *cle && c.numero.as_ref() == Some(n));
-        for x in versions_du_mois(ctx, m, departs, siens)? {
-            if !out.contains(&x) {
-                out.push(x);
-            }
+    for c in contrats {
+        // Un contrat sans numero, ou dont l'engagement n'est pas valide, n'emporte aucune version.
+        let Some(numero) = &c.numero else { continue };
+        let Some(v) = engagement::etats::valide_du_contrat(ctx, &c.salarie, numero)? else { continue };
+        if let Some(phrase) = v.a_revalider(ctx) {
+            return Err(refus(phrase));
+        }
+        let version = v.version().ok_or_else(|| socle::echec::paie_illisible("version"))?;
+        let x = Version { salarie: c.salarie.clone(), numero: numero.clone(), version, mois: None };
+        if !out.contains(&x) {
+            out.push(x);
         }
     }
     Ok(out)

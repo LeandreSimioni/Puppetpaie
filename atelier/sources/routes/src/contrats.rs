@@ -716,11 +716,26 @@ pub(crate) struct ParCourriel {
 /// datee de la SIGNATURE, pas du releve, et porte ce qui la prouve.
 pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: Option<&ParCourriel>) -> R<NoteRecue> {
     let (salarie, debut) = (&c.salarie, c.debut.iso());
-    // Les paies telles que la DSN les a declarees, sans rien ecrire.
-    let paies = documents::ecrire_documents::paies_aux_numeros_declares(ctx, c.mois, None, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?.1;
     // LE CONTRAT, pas le salarie : son numero, celui que l'ecran affiche (ou que la releve a lu) ; sans numero, l'engagement
     // de ce salarie qui commence ce jour-la.
     let numero = c.numero.as_ref();
+    let aucun = || {
+        refus(format!(
+            "Aucun engagement de {} commençant le {}{} dans la saisie enregistrée de {}.",
+            salarie,
+            debut,
+            numero.map(|n| format!(" (n° {})", n)).into_iter().collect::<String>(),
+            c.mois
+        ))
+    };
+    // Le mois de sa paie : un contrat numerote retrouve son engagement valide par son numero, ou qu'il soit ecrit
+    // maintenant (l'avenant d'un contrat passe a un autre mois revient au mois du contrat parti) ; sans numero, le mois dit.
+    let mois_paie = match numero {
+        Some(n) => engagement::etats::valide_du_contrat(ctx, salarie, n)?.ok_or_else(aucun)?.mois_de_sa_paie(c.mois)?,
+        None => c.mois,
+    };
+    // Les paies telles que la DSN les a declarees, sans rien ecrire.
+    let paies = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?.1;
     let trouvee = paies.iter().position(|p| {
         p.salarie.id == *salarie
             && match numero {
@@ -729,13 +744,7 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
             }
     });
     let Some(rang) = trouvee else {
-        return Err(refus(format!(
-            "Aucun engagement de {} commençant le {}{} dans la saisie enregistrée de {}.",
-            salarie,
-            debut,
-            numero.map(|n| format!(" (n° {})", n)).into_iter().collect::<String>(),
-            c.mois
-        )));
+        return Err(aucun());
     };
     let p = &paies[rang];
     let numero_note = p.engagement.numero.clone();
@@ -1496,26 +1505,25 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, c: &ChargeAvenant) -> R<Option<Ave
     let Some(parti) = envois::etats::contrat_parti(&lignes, salarie, Some(numero_voulu)) else { return Ok(None) };
     let mois_parti = parti.mois;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_parti, None, &departs)?;
-    // La paie de CE contrat : celle qui porte son numero.
     let Some(numero_parti) = parti.numero.as_ref() else {
         return Err(erreur(Classe::Refuse, format!("Le contrat parti de {} du {} ne porte pas de numéro : il ne se compare pas à l'engagement.", salarie, c.debut.jj_mm_aaaa())));
     };
-    let Some(i) = etats::paie_du_contrat(&paies, salarie, numero_parti)? else {
-        return Err(erreur(
-            Classe::Refuse,
-            format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, c.debut.jj_mm_aaaa(), mois_parti),
-        ));
-    };
+    let aucun = || erreur(Classe::Refuse, format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, c.debut.jj_mm_aaaa(), mois_parti));
+    // L'ENGAGEMENT DE CE CONTRAT, par son numero, ou qu'il soit ecrit maintenant ; sa paie presente se lit au mois de ses
+    // dates (`mois_de_sa_paie`) : le mois parti, ou celui ou un report de ses dates l'a fait passer.
+    let siens = engagement::etats::valide_du_contrat(ctx, salarie, numero_parti)?.ok_or_else(aucun)?;
+    let mois_paie = siens.mois_de_sa_paie(mois_parti)?;
+    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, &departs)?;
+    // La paie de CE contrat : celle qui porte son numero.
+    let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(aucun)?;
     // L'ANCIEN TEXTE : celui que le contrat disait sur la version de l'engagement sur laquelle il (ou son dernier avenant)
     // est parti. Ce qui change se compare au mois ou le contrat change (`engagement::etats::mois_du_changement`) : un
-    // contrat au mois qui change a partir d'un mois d'apres celui ou il est parti se compare ce mois-la, et l'avenant
+    // contrat au mois qui change a partir d'un mois d'apres celui de sa paie se compare ce mois-la, et l'avenant
     // prend effet le premier jour de ce mois (ou a la date de l'avenant que la saisie de ce mois dit).
-    let siens = version_validee(ctx, mois_parti, salarie, paies[i].engagement.numero.as_ref(), &departs)?;
-    let passee = siens.as_ref().and_then(|v| engagement::etats::version_au_depart(v, &departs, engagement::departs::Envoi::Contrat));
-    let mois_effet = match (siens.as_ref(), passee) {
-        (Some(v), Some(x)) => engagement::etats::mois_du_changement(v, x)?.filter(|m| *m > mois_parti),
-        _ => None,
+    let passee = engagement::etats::version_au_depart(&siens, &departs, engagement::departs::Envoi::Contrat);
+    let mois_effet = match passee {
+        Some(x) => engagement::etats::mois_du_changement(&siens, x)?.filter(|m| *m > mois_paie),
+        None => None,
     };
     let (paies, i, mois_compare) = match mois_effet {
         Some(me) => {
@@ -1524,17 +1532,17 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, c: &ChargeAvenant) -> R<Option<Ave
                 .ok_or_else(|| erreur(Classe::Refuse, format!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
             (ps, j, me)
         }
-        None => (paies, i, mois_parti),
+        None => (paies, i, mois_paie),
     };
-    let effet = match (mois_effet, siens.as_ref()) {
-        (Some(me), Some(v)) => {
+    let effet = match mois_effet {
+        Some(me) => {
             // La date de la modification dite, sinon le premier jour du mois ou elle prend effet.
-            match v.objet().vue(me)?.and_then(|x| x.date_modification) {
+            match siens.objet().vue(me)?.and_then(|x| x.date_modification) {
                 Some(dite) => dite,
                 None => me.premier_jour(),
             }
         }
-        _ => c.debut,
+        None => c.debut,
     };
     let p = &paies[i];
     let g = m.globales()?;
@@ -1546,9 +1554,9 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, c: &ChargeAvenant) -> R<Option<Ave
     let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte)?;
     // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
-    let ancienne = match (siens.as_ref(), passee) {
-        (Some(v), Some(x)) => {
-            let o = v.objet();
+    let ancienne = match passee {
+        Some(x) => {
+            let o = siens.objet();
             let mut mois = engagement::paies::mois_ecrits(o)?;
             mois.retain(|m| *m <= mois_compare);
             let mut trouvee = None;
@@ -1560,7 +1568,7 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, c: &ChargeAvenant) -> R<Option<Ave
             }
             trouvee
         }
-        _ => None,
+        None => None,
     };
     let ancienne = ancienne.ok_or_else(|| {
         erreur(Classe::Refuse, format!("Le journal ne dit pas sur quelle version de l'engagement le contrat n° {} est parti : l'avenant ne peut pas citer son ancien texte.", numero_parti))
@@ -1597,15 +1605,6 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, c: &ChargeAvenant) -> R<Option<Ave
     }))
 }
 
-/// La version validee de l'engagement de `salarie` qui porte le numero `numero`, parmi ceux de `mois`.
-fn version_validee(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, numero: Option<&NumeroContrat>, departs: &engagement::departs::Departs) -> R<Option<engagement::etats::Valide>> {
-    Ok(engagement::etats::du_mois(ctx, mois, departs)?.into_iter().find_map(|e| {
-        let v = e.valide()?.clone();
-        let b = &*v.objet().brut;
-        (b.saisie.carte.salarie.as_ref() == Some(salarie) && b.saisie.carte.numero.as_ref() == numero).then_some(v)
-    }))
-}
-
 /// L'AVENANT D'UN CONTRAT SIGNE HORS DU LOGICIEL (`engagement::signe_ailleurs`) : le contrat n'est pas parti d'ici, le
 /// logiciel ne connait pas son texte. Ce qu'il disait est ce que disait l'engagement sur la version de son dernier avenant
 /// parti, ou, sans avenant, son premier mois ; ce qui change, chaque terme date depuis (`engagement::versions::termes_changes`),
@@ -1627,7 +1626,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, c: &ChargeAvenant) -> R<O
         return Ok(None);
     }
     let debut = p.engagement.contrat().debut();
-    let Some(v) = version_validee(ctx, mois, salarie, Some(numero), &departs)? else { return Ok(None) };
+    let Some(v) = engagement::etats::valide_du_contrat(ctx, salarie, numero)? else { return Ok(None) };
     // Une version qui ne garde pas sa saisie ne se compare pas : l'avenant se refuse.
     let saisie_de = |s: Option<&engagement::stock::Saisie>| {
         s.cloned().ok_or_else(|| erreur(Classe::Illisible, format!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero)))

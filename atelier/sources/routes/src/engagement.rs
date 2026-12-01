@@ -203,7 +203,9 @@ pub(crate) struct Validation {
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum Modification {
-    Faite { change: bool, phrase: Phrase },
+    /// `mois` : l'ecran qui montre l'engagement, celui de la carte ou celui ou ses dates l'ont fait passer
+    /// (`engagement::stock::ecran_qui_le_montre`).
+    Faite { change: bool, mois: Mois, phrase: Phrase },
     Avertie { avertissement: Avertissement, phrase: Phrase, phrases: Vec<String> },
 }
 
@@ -363,27 +365,30 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     // LA MODIFICATION SE FAIT DANS UN BROUILLON (`engagement::stock::Brouillon`) : calculee en memoire, elle ne s'ecrit
     // sur le disque que quand elle est faite ; rien n'a change, un avertissement a confirmer, un refus : rien n'est ecrit.
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    let depuis = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
-        Issue::Ecrite(depuis) => depuis,
-        Issue::Rien => return Ok(Modification::Faite { change: false, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }),
+    let (depuis, ecran, k, fichier) = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
+        Issue::Ecrite { depuis, ecran, rang, fichier } => (depuis, ecran, rang, fichier),
+        Issue::Rien => return Ok(Modification::Faite { change: false, mois, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }),
         Issue::Avertir(a) => {
             let phrases = avertissement_en_phrases(&a);
             return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
         }
     };
     brouillon.ecrire()?;
-    let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?;
-    if let Some(e) = vue.as_ref().and_then(|d| i.dans(&d.engagements)) {
+    let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?;
+    if let Some(e) = vue.as_ref().and_then(|d| k.dans(&d.engagements)) {
         if let Some(cle) = &e.salarie {
             crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
         }
     }
-    crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, mois).map_err(|m| m.reclasser(Classe::Disque))?;
+    // Le mois de la carte et celui qui recoit l'engagement, s'il change de fichier, sortent de la demo.
+    for m in [mois, fichier] {
+        crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
+    }
     let phrase = match depuis {
         Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
         None => Phrase::fixe("Engagement modifié."),
     };
-    Ok(Modification::Faite { change: true, phrase })
+    Ok(Modification::Faite { change: true, mois: ecran, phrase })
 }
 
 /// Ce que la modification a donne.
@@ -392,8 +397,10 @@ enum Issue {
     Rien,
     /// Ce qui est parti le demande : l'avertissement, a confirmer.
     Avertir(Avertissement),
-    /// Ecrite : l'engagement revalide ; le jour d'ou vaut un terme qu'elle change dans un mois d'apres le premier.
-    Ecrite(Option<socle::date::Jour>),
+    /// Ecrite : l'engagement revalide ; le jour d'ou vaut un terme qu'elle change dans un mois d'apres le premier
+    /// (`depuis`) ; l'ecran qui le montre et son rang (`engagement::stock::poser_la_saisie`) ; le mois du fichier qui le
+    /// porte (`fichier`).
+    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois },
 }
 
 /// « Ce qui change vaut à partir du 01/09/2026… » : un terme change du jour `j` au changement suivant ; un montant d'un
@@ -427,25 +434,31 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
     let vue = o.vue(lu)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let mut carte = Brouillon::de_la_carte(&vue, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
     changements.appliquer(ctx, lu, &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    // L'engagement vit au mois que ses dates disent (`engagement::stock::ou_vit`) : le mois qui le recoit passe les refus
+    // du mois de la carte avant que rien ne s'ecrive (`refuser_au_mois_qui_le_recoit`) ; il se relit et se revalide sur
+    // l'ecran qui le montre, celui de la carte ou celui ou ses dates l'ont fait passer. Il passe dans le fichier d'un
+    // autre mois quand ses dates ont change de mois, ou qu'un moteur d'avant l'avait laisse dans le fichier de son ancien
+    // mois (`engagement::stock::PlaceEcrite`).
+    let vers = engagement::stock::ou_vit(&ctx.racine, o, lu, &carte.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    if vers != o.place.fichier {
+        crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
+    }
     engagement::etats::modifier(ctx, lu, i)?;
-    engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
-    if !engagement::etats::a_revalider_rouvert(ctx, lu, i)? {
+    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let devenu = engagement::stock::objet_du_mois(&ctx.racine, ecran, k)?
+        .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
+    let passe = devenu.place.fichier != o.place.fichier;
+    if !passe && !engagement::etats::a_revalider_rouvert(ctx, ecran, k)? {
         return Ok(Issue::Rien);
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let devenu = engagement::stock::objets(&ctx.racine)?.into_iter().find(|x| x.fichier == o.fichier && x.rang == o.rang);
-    let depuis = match devenu.as_ref() {
-        Some(d) => a_partir_de(o, d, lu)?,
-        None => None,
-    };
-    if let Some(devenu) = devenu {
-        let mut m = crate::etapes::Moteur::nouveau(ctx);
-        if let Some(texte) = crate::regularisation::refus_non_declarable(&mut m, ctx, o, &devenu, &departs)? {
-            return Err(erreur(Classe::ModificationNonDeclarable, texte));
-        }
+    let depuis = a_partir_de(o, &devenu, lu)?;
+    let mut m = crate::etapes::Moteur::nouveau(ctx);
+    if let Some(texte) = crate::regularisation::refus_non_declarable(&mut m, ctx, o, &devenu, &departs)? {
+        return Err(erreur(Classe::ModificationNonDeclarable, texte));
     }
-    let v = engagement::etats::valider(ctx, lu, i, &departs).map_err(|m| {
-        match engagement::stock::vue_du_mois(&ctx.racine, lu) {
+    let v = engagement::etats::valider(ctx, ecran, k, &departs).map_err(|m| {
+        match engagement::stock::vue_du_mois(&ctx.racine, ecran) {
             Ok(Some(data)) => crate::mois::refus_du_calcul(ctx, &data, m),
             Ok(None) => m,
             Err(lu) => lu,
@@ -458,7 +471,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
         return Ok(Issue::Avertir(Avertissement::de(vec![touche], depuis)));
     }
-    Ok(Issue::Ecrite(depuis))
+    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier })
 }
 
 /// L'avertissement d'une modification en phrases : ce que le changement entraine pour chaque engagement touche, puis
