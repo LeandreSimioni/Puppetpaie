@@ -557,23 +557,38 @@ pub(crate) fn lire_dans<T: FichierDuStock>(racine: &Path, mois: Mois) -> R<Optio
 /// saisie : il se lit. Un fichier sans engagement n'est pas de l'import ; un fichier illisible se refuse.
 fn importes_seuls(racine: &Path, mois: Mois) -> R<bool> {
     let (_, t) = tous(racine)?;
-    let mut es = t.objets.iter().filter(|o| o.fichier == mois).peekable();
+    let mut es = t.objets.iter().filter(|o| o.place.fichier == mois).peekable();
     Ok(es.peek().is_some() && es.all(Objet::importe_seul))
 }
 
 // ------------------------------------------------------------------ l'objet
 
-/// Un engagement tel qu'il est ecrit : la compagnie, le mois de son fichier (son premier mois), son rang dans le
-/// fichier, et l'engagement lui-meme, partage : le copier ne recopie pas ce qu'il porte (ses versions) ; on ne recopie
-/// que ce qu'on change (`brut_mut`).
+/// LA PLACE OU UN ENGAGEMENT EST ECRIT : le mois du fichier qui le porte, et son rang dans ce fichier. Elle le designe le
+/// temps d'un geste. C'est le fichier de son premier mois (`Objet::fichier`), sauf pour l'engagement qu'un moteur d'avant
+/// laissait dans le fichier de son ancien mois quand ses dates le faisaient commencer plus tard : il se lit au mois de
+/// ses dates (`tous`), et y passe au premier enregistrement de sa carte (`ecrire_a_sa_place`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct PlaceEcrite {
+    pub fichier: Mois,
+    pub rang: usize,
+}
+
+/// Un engagement tel qu'il est ecrit : la compagnie, son premier mois, la place ou il est ecrit, et l'engagement
+/// lui-meme, partage : le copier ne recopie pas ce qu'il porte (ses versions) ; on ne recopie que ce qu'on change
+/// (`brut_mut`).
 #[derive(Debug, Clone)]
 pub struct Objet {
     pub racine: PathBuf,
+    /// Son premier mois, celui de ses dates : le mois du fichier qui le porte (`place`), ou celui ou il se lit
+    /// (`PlaceEcrite`).
     pub fichier: Mois,
-    pub rang: usize,
+    pub place: PlaceEcrite,
     /// L'engagement ecrit. TRAVAIL A FAIRE (chaine A) : il se nomme `ecrit` quand `conges.rs` (l. 468-469) ne le lit
     /// plus sous ce nom.
     pub brut: std::sync::Arc<Ecrit>,
+    /// L'engagement tel que sa place le porte, lu : ce qu'un retrait de cette place verifie (`effacer`,
+    /// `ecrire_a_sa_place`).
+    lu: std::sync::Arc<Ecrit>,
 }
 
 impl Objet {
@@ -946,17 +961,41 @@ fn tous(racine: &Path) -> R<(Lus, std::sync::Arc<Tires>)> {
         // Les engagements d'un fichier qui n'a pas change depuis la lecture gardee sont ceux qu'elle a tires.
         let inchange = avant.as_ref().filter(|(vus, _)| vus.iter().any(|(n, y)| n == f && std::sync::Arc::ptr_eq(m, y)));
         if let Some((_, v)) = inchange {
-            objets.extend(v.objets.iter().filter(|o| o.fichier == *f).cloned());
+            objets.extend(v.objets.iter().filter(|o| o.place.fichier == *f).cloned());
             continue;
         }
         for (rang, e) in m.engagements.iter().enumerate() {
-            objets.push(Objet { racine: racine.to_path_buf(), fichier: *f, rang, brut: std::sync::Arc::new(e.clone()) });
+            let e = std::sync::Arc::new(e.clone());
+            objets.push(Objet { racine: racine.to_path_buf(), fichier: *f, place: PlaceEcrite { fichier: *f, rang }, brut: e.clone(), lu: e });
         }
     }
-    let derniers = objets.iter().map(Objet::dernier_mois).collect();
+    // Un engagement se lit au mois de ses dates (`au_mois_de_ses_dates`) ; ce qui l'en empeche est le refus de ses
+    // bornes, a lui seul.
+    let lus: Vec<R<()>> = objets.iter_mut().map(au_mois_de_ses_dates).collect();
+    let mut tires: Vec<(Objet, R<()>)> = objets.into_iter().zip(lus).collect();
+    tires.sort_by_key(|(o, _)| (o.fichier, o.place));
+    let derniers = tires.iter().map(|(o, lu)| lu.clone().and_then(|()| o.dernier_mois())).collect();
+    let objets = tires.into_iter().map(|(o, _)| o).collect();
     let out = std::sync::Arc::new(Tires { objets, derniers });
     socle::fichiers::ranger(gardes, racine.to_path_buf(), (fichiers.clone(), out.clone()));
     Ok((fichiers, out))
+}
+
+/// UN ENGAGEMENT SE LIT AU MOIS DE SES DATES (`ou_s_ecrit`) : celui qu'un moteur d'avant laissait dans le fichier de son
+/// ancien mois quand ses dates le faisaient commencer plus tard (un engagement valide ne quittait pas son fichier) se lit
+/// comme s'il etait passe au mois de son debut (`demenager`), et garde sa place (`PlaceEcrite`) : le premier
+/// enregistrement de sa carte l'ecrit au fichier de ce mois (`ecrire_a_sa_place`). Seul un debut plus tard se regarde ;
+/// un engagement importe vit apres ses mois verses (`Objet::importe_seul`) et ne bouge pas. Refus, et il se lit ou il
+/// est ecrit : des dates qui ne le placent dans aucun mois (`demenager`).
+fn au_mois_de_ses_dates(o: &mut Objet) -> R<()> {
+    if o.fichier != o.place.fichier || o.est_importe() {
+        return Ok(());
+    }
+    let Some(d) = o.carte().debut_lu().map(|j| j.mois_civil()).filter(|d| *d > o.fichier) else { return Ok(()) };
+    let mut lu = o.clone();
+    demenager(&mut lu, d)?;
+    *o = lu;
+    Ok(())
 }
 
 /// Les engagements qui touchent `mois`, dans l'ordre de l'ecran : ceux des fichiers d'avant qui courent encore, puis
@@ -1010,19 +1049,25 @@ pub fn non_actifs_du_mois(racine: &Path, mois: Mois) -> R<Vec<Objet>> {
     Ok(out)
 }
 
-/// Le fichier de l'objet `o`, relu ; refus s'il a disparu.
+/// Le fichier ou l'objet `o` est ecrit (`PlaceEcrite`), relu ; refus s'il a disparu.
 fn fichier_de(racine: &Path, o: &Objet) -> R<FichierDuMois> {
-    lire_fichier(racine, o.fichier)?.ok_or_else(|| socle::refus!("{} : le fichier de l'engagement a disparu", o.fichier))
+    lire_fichier(racine, o.place.fichier)?.ok_or_else(|| socle::refus!("{} : le fichier de l'engagement a disparu", o.place.fichier))
 }
 
-/// Efface l'objet `o` de son fichier (meme fichier, meme rang).
-pub fn effacer(racine: &Path, o: &Objet) -> R<()> {
+/// LE FICHIER OU L'OBJET `o` EST ECRIT, SANS LUI, en memoire : refus si sa place ne porte plus l'engagement tel qu'il y a
+/// ete lu (un autre geste l'a change).
+fn sans_lui(racine: &Path, o: &Objet) -> R<FichierDuMois> {
     let mut contenu = fichier_de(racine, o)?;
-    if contenu.engagements.get(o.rang) != Some(&*o.brut) {
-        return Err(socle::refus!("{} : l'engagement {} a change sur le disque ; rien n'est efface", o.fichier, o.rang + 1));
+    if contenu.engagements.get(o.place.rang) != Some(&*o.lu) {
+        return Err(socle::refus!("{} : l'engagement {} a change sur le disque ; rien n'est ecrit", o.place.fichier, o.place.rang + 1));
     }
-    contenu.engagements.remove(o.rang);
-    poser(racine, &contenu)?;
+    contenu.engagements.remove(o.place.rang);
+    Ok(contenu)
+}
+
+/// Efface l'objet `o` de sa place (`sans_lui`).
+pub fn effacer(racine: &Path, o: &Objet) -> R<()> {
+    poser(racine, &sans_lui(racine, o)?)?;
     Ok(())
 }
 
@@ -1234,7 +1279,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
         }
     }
     // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
-    let (fichier, rang) = match id.map(|id| designe(racine, mois, id)).transpose()? {
+    let place = match id.map(|id| designe(racine, mois, id)).transpose()? {
         Some((_, mut o)) => {
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
@@ -1243,10 +1288,8 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             if mois == o.fichier || vers != o.fichier {
                 refuser_un_second_contrat_au_mois(ctx, saisie, Some(&o))?;
             }
-            let depuis = o.fichier;
             poser_a_sa_place(&mut o, mois, saisie, None, vers)?;
-            ecrire_a_sa_place(racine, &mut o, depuis)?;
-            (o.fichier, o.rang)
+            ecrire_a_sa_place(racine, &o)?
         }
         None => {
             refuser_un_second_contrat_au_mois(ctx, saisie, None)?;
@@ -1262,25 +1305,25 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             let rang = contenu.engagements.len();
             contenu.engagements.push(neuf);
             poser(racine, &contenu)?;
-            (fichier, rang)
+            PlaceEcrite { fichier, rang }
         }
     };
-    let (ecran, k, objets) = ecran_qui_le_montre(racine, mois, fichier, rang)?;
+    let (ecran, k, objets) = ecran_qui_le_montre(racine, mois, place)?;
     let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.libelle(Graphie::Accentuee)))?;
     Ok((ecran, id))
 }
 
-/// L'ECRAN QUI MONTRE L'ENGAGEMENT ECRIT au rang `rang` du fichier de `fichier` : celui de `mois` s'il le montre encore,
-/// sinon celui de son fichier, ou ses dates l'ont place (`ou_s_ecrit`). Rend ce mois, son rang dans cet ecran, et les
-/// engagements que cet ecran montre.
-pub fn ecran_qui_le_montre(racine: &Path, mois: Mois, fichier: Mois, rang: usize) -> R<(Mois, RangDansLeMois, Vec<Objet>)> {
-    for ecran in [mois, fichier] {
+/// L'ECRAN QUI MONTRE L'ENGAGEMENT ECRIT a la place `place` : celui de `mois` s'il le montre encore, sinon celui de son
+/// fichier, ou ses dates l'ont place (`ou_s_ecrit`). Rend ce mois, son rang dans cet ecran, et les engagements que cet
+/// ecran montre.
+pub fn ecran_qui_le_montre(racine: &Path, mois: Mois, place: PlaceEcrite) -> R<(Mois, RangDansLeMois, Vec<Objet>)> {
+    for ecran in [mois, place.fichier] {
         let objets = objets_du_mois(racine, ecran)?;
-        if let Some(k) = RangDansLeMois::du_premier(&objets, |o| o.fichier == fichier && o.rang == rang) {
+        if let Some(k) = RangDansLeMois::du_premier(&objets, |o| o.place == place) {
             return Ok((ecran, k, objets));
         }
     }
-    Err(socle::refus!("{} : l'engagement écrit ne s'y lit pas.", fichier.libelle(Graphie::Accentuee)))
+    Err(socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.libelle(Graphie::Accentuee)))
 }
 
 /// LE MOIS DU FICHIER OU S'ECRIT LA CARTE `saisie` de l'ecran de `mois` : celui que ses dates disent (`mois_de_ses_dates`),
@@ -1298,7 +1341,7 @@ pub fn ou_s_ecrit(racine: &Path, mois: Mois, id: Option<&Identite>, saisie: &Car
 /// Le mois que disent les dates de l'engagement `o` quand la carte de `mois` lui pose `saisie` (`mois_de_ses_dates`) :
 /// son debut est celui de la carte (le debut et la fin vont a l'engagement, `Groupe::Partage`), ou, sans debut dit, son
 /// premier jour joue, sur la carte de son premier mois.
-fn ou_vit(racine: &Path, o: &Objet, mois: Mois, saisie: &Carte) -> R<Mois> {
+pub fn ou_vit(racine: &Path, o: &Objet, mois: Mois, saisie: &Carte) -> R<Mois> {
     let debut = if mois == o.fichier { saisie.debut_lu() } else { crate::debut_de(saisie.debut, o.carte().lignes()) };
     mois_de_ses_dates(racine, debut, o.est_importe(), o.fichier)
 }
@@ -1314,19 +1357,14 @@ fn mois_de_ses_dates(racine: &Path, debut: Option<Jour>, importe: bool, sinon: M
     })
 }
 
-/// LA CARTE DE `mois` POSEE SUR L'ENGAGEMENT `o`, QUI VIT AU MOIS `vers` QUE SES DATES DISENT (`ou_vit`), en memoire. La
-/// carte de son premier mois devient celle du premier mois que ses dates disent ; la carte d'un autre mois se pose sur
-/// lui, puis il passe a ce mois (`demenager`). Les bornes ne laissent pas hors du contrat un mois ou il a des jours payes.
+/// LA CARTE DE `mois` POSEE SUR L'ENGAGEMENT `o`, QUI VIT AU MOIS `vers` QUE SES DATES DISENT (`ou_vit`), en memoire : la
+/// carte se pose sur lui, quel que soit son mois, puis il passe a ce mois (`demenager`). Les bornes ne laissent pas hors
+/// du contrat un mois ou il a des jours payes.
 fn poser_a_sa_place(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>, vers: Mois) -> R<()> {
-    if vers == o.fichier {
-        return poser_sur(o, mois, saisie, le);
-    }
-    if mois == o.fichier {
-        o.fichier = vers;
-        o.brut_mut().saisie.faits.remove(&vers);
-        return poser_sur(o, vers, saisie, le);
-    }
     poser_sur(o, mois, saisie, le)?;
+    if vers == o.fichier {
+        return Ok(());
+    }
     demenager(o, vers)
 }
 
@@ -1361,27 +1399,25 @@ fn demenager(o: &mut Objet, vers: Mois) -> R<()> {
     garder_les_bornes(o)
 }
 
-/// ECRIT L'ENGAGEMENT `o` A SA PLACE : dans son fichier, au meme rang, s'il y etait (`depuis`) ; sinon il quitte le
-/// fichier de `depuis` et s'ajoute au fichier de son mois (`o.fichier`), qui se cree avec le cachet du mois qu'il quitte.
-/// Son numero, sa validation, ses versions le suivent : ce qui est parti se lit par son numero (`departs`, `paies`).
-fn ecrire_a_sa_place(racine: &Path, o: &mut Objet, depuis: Mois) -> R<()> {
-    if o.fichier == depuis {
-        return reecrire(racine, o);
+/// ECRIT L'ENGAGEMENT `o` A SA PLACE, celle du fichier de son premier mois (`o.fichier`) : a la meme place s'il y est
+/// ecrit ; sinon il quitte sa place (`sans_lui` : refus s'il y a change) et s'ajoute au fichier de son mois, qui se cree
+/// avec le cachet du fichier qu'il quitte. Son numero, sa validation, ses versions le suivent : ce qui est parti se lit
+/// par son numero (`departs`, `paies`). Rend la place ou il est ecrit.
+fn ecrire_a_sa_place(racine: &Path, o: &Objet) -> R<PlaceEcrite> {
+    if o.fichier == o.place.fichier {
+        reecrire(racine, o)?;
+        return Ok(o.place);
     }
-    let mut ancien = lire_fichier(racine, depuis)?.ok_or_else(|| socle::refus!("{} : le fichier de l'engagement a disparu", depuis))?;
-    if o.rang >= ancien.engagements.len() {
-        return Err(socle::refus!("{} : l'engagement {} a disparu", depuis, o.rang + 1));
-    }
-    ancien.engagements.remove(o.rang);
+    let ancien = sans_lui(racine, o)?;
     poser(racine, &ancien)?;
     let mut contenu = match lire_fichier(racine, o.fichier)? {
         Some(c) => c,
         None => FichierDuMois { mois: o.fichier, taux_cachet: ancien.taux_cachet.clone(), engagements: Vec::new() },
     };
-    o.rang = contenu.engagements.len();
+    let place = PlaceEcrite { fichier: o.fichier, rang: contenu.engagements.len() };
     contenu.engagements.push((*o.brut).clone());
     poser(racine, &contenu)?;
-    Ok(())
+    Ok(place)
 }
 
 /// UN CONTRAT AU MOIS N'A QU'UN ENGAGEMENT : la carte d'un contrat paye au mois (CDI, CDD), neuve ou en saisie dans son
@@ -1398,7 +1434,7 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, e: &Carte, soi: Option<&Obj
     let tires = tous(&ctx.racine)?.1;
     let mut second = None;
     for o in &tires.objets {
-        if !soi.is_some_and(|s| s.fichier == o.fichier && s.rang == o.rang)
+        if !soi.is_some_and(|s| s.place == o.place)
             && !o.est_non_actif()
             && !o.importe_seul()
             && o.mensuel()?
@@ -1465,7 +1501,6 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
         }
     };
     let vers = ou_vit(&ctx.racine, &o, mois, saisie)?;
-    let depuis = o.fichier;
     poser_a_sa_place(&mut o, mois, saisie, le, vers)?;
     // UN AVENANT QUI FAIT PASSER LE CONTRAT AU MOIS est un contrat paye au mois qui commence ce jour-la : il se refuse
     // quand la compagnie ne dit pas employer des permanents ce jour-la, comme une premiere carte (`engagements`).
@@ -1483,8 +1518,8 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
             }
         }
     }
-    ecrire_a_sa_place(&ctx.racine, &mut o, depuis)?;
-    let (ecran, k, _) = ecran_qui_le_montre(&ctx.racine, mois, o.fichier, o.rang)?;
+    let place = ecrire_a_sa_place(&ctx.racine, &o)?;
+    let (ecran, k, _) = ecran_qui_le_montre(&ctx.racine, mois, place)?;
     Ok((ecran, k))
 }
 
@@ -1672,7 +1707,7 @@ impl Objet {
     /// qui vit au mois de son debut (`ou_s_ecrit`) vivait alors au mois du debut que cette saisie disait ; sinon (un
     /// contrat commence avant le logiciel, ou importe), au meme fichier.
     pub fn d_apres_la_saisie(&self, saisie: &Saisie) -> Objet {
-        let a_ses_dates = crate::debut_brut(&self.brut).map(|d| d.mois_civil()) == Some(self.fichier);
+        let a_ses_dates = !self.est_importe() && crate::debut_brut(&self.brut).map(|d| d.mois_civil()) == Some(self.fichier);
         let fichier = match saisie.carte.debut_lu() {
             Some(d) if a_ses_dates => d.mois_civil(),
             _ => self.fichier,
@@ -1680,8 +1715,9 @@ impl Objet {
         Objet {
             racine: self.racine.clone(),
             fichier,
-            rang: self.rang,
+            place: self.place,
             brut: std::sync::Arc::new(Ecrit { saisie: saisie.clone(), ..Ecrit::default() }),
+            lu: self.lu.clone(),
         }
     }
 }
@@ -1691,10 +1727,10 @@ pub fn objet_du_mois(racine: &Path, mois: Mois, rang: RangDansLeMois) -> R<Optio
     Ok(rang.pris(objets_du_mois(racine, mois)?))
 }
 
-/// Remplace l'objet `o` dans son fichier (meme fichier, meme rang), tel qu'il est maintenant.
+/// Remplace l'objet `o` a sa place (`PlaceEcrite`), tel qu'il est maintenant.
 pub fn reecrire(racine: &Path, o: &Objet) -> R<()> {
     let mut contenu = fichier_de(racine, o)?;
-    let place = contenu.engagements.get_mut(o.rang).ok_or_else(|| socle::refus!("{} : l'engagement {} a disparu", o.fichier, o.rang + 1))?;
+    let place = contenu.engagements.get_mut(o.place.rang).ok_or_else(|| socle::refus!("{} : l'engagement {} a disparu", o.place.fichier, o.place.rang + 1))?;
     *place = (*o.brut).clone();
     poser(racine, &contenu)?;
     Ok(())

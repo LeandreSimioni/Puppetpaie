@@ -995,17 +995,17 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
 /// dernier contrat dont le metier ne se lit pas arrete la recherche : un contrat plus ancien n'est pas le dernier, et
 /// l'erreur dit pourquoi rien ne se pre-remplit (l'appelant ne refuse rien pour elle).
 pub fn metier_du_dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<droit::emplois::CodeEmploi>> {
-    let mut dernier: Option<((Jour, socle::mois::Mois, usize), crate::stock::Objet)> = None;
+    let mut dernier: Option<((Jour, socle::mois::Mois, crate::stock::PlaceEcrite), crate::stock::Objet)> = None;
     for o in crate::stock::objets(racine)? {
         let c = o.carte();
         if c.salarie.as_ref() != Some(s) || o.est_non_actif() {
             continue;
         }
-        if sauf.is_some_and(|x| x.premier_mois() == o.premier_mois() && x.rang == o.rang) {
+        if sauf.is_some_and(|x| x.place == o.place) {
             continue;
         }
         let Some(debut) = c.debut_lu() else { continue };
-        let cle = (debut, o.premier_mois(), o.rang);
+        let cle = (debut, o.premier_mois(), o.place);
         if dernier.as_ref().is_some_and(|(d, _)| cle <= *d) {
             continue;
         }

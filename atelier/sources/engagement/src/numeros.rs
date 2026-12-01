@@ -303,8 +303,8 @@ fn derniers_pris(ctx: &Contexte, annee: Annee, departs: &Departs) -> R<Pris> {
     derniers_pris_sauf(ctx, annee, None, departs)
 }
 
-/// La meme, sans l'engagement `sauf` (son fichier et son rang) : celui qui recoit un nouveau numero.
-fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<(socle::mois::Mois, usize)>, departs: &Departs) -> R<Pris> {
+/// La meme, sans l'engagement `sauf` (sa place) : celui qui recoit un nouveau numero.
+fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<stock::PlaceEcrite>, departs: &Departs) -> R<Pris> {
     let mut pris = Pris { annee, derniers: HashMap::new(), tous: HashSet::new() };
     let mut noter = |cle: Option<IdSalarie>, numero: &NumeroContrat| {
         pris.tous.insert(numero.clone());
@@ -314,7 +314,7 @@ fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<(socle::mois::M
         }
     };
     for o in stock::objets(&ctx.racine)? {
-        if sauf == Some((o.fichier, o.rang)) {
+        if sauf == Some(o.place) {
             continue;
         }
         if let Some(n) = &o.carte().numero {
@@ -367,10 +367,10 @@ fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &D
 /// Le contrat importe que `o` continue porte le sien : c'est le meme contrat, pas une copie -- le contrat d'usage qui
 /// continue ici (`importe::continue_par`).
 fn porte_par_un_autre(ctx: &Contexte, o: &Objet, n: &NumeroContrat) -> R<bool> {
-    let continue_ = crate::importe::continue_par(&ctx.racine, o.carte())?.map(|i| (i.objet().fichier, i.objet().rang));
+    let continue_ = crate::importe::continue_par(&ctx.racine, o.carte())?.map(|i| i.objet().place);
     Ok(stock::objets(&ctx.racine)?.into_iter().any(|x| {
-        (x.fichier, x.rang) < (o.fichier, o.rang)
-            && continue_ != Some((x.fichier, x.rang))
+        x.place < o.place
+            && continue_ != Some(x.place)
             && x.carte().numero.as_ref() == Some(n)
     }))
 }
@@ -415,7 +415,7 @@ pub(crate) fn a_la_validation(ctx: &Contexte, o: &mut Objet, le: socle::paris::M
         }
     }
     let annee = debut.annee();
-    let mut pris = derniers_pris_sauf(ctx, annee, Some((o.fichier, o.rang)), departs)?;
+    let mut pris = derniers_pris_sauf(ctx, annee, Some(o.place), departs)?;
     let numero = former(&fiche, &cle, &mut pris)?;
     let e = o.brut_mut();
     e.saisie.carte.numero = Some(numero);
