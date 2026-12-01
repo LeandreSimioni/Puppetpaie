@@ -117,7 +117,8 @@ impl DateDeLigne {
 
 /// UNE CASE D'UNE LIGNE DE FRAIS, cochee : la compagnie garde le justificatif de la depense ; la nuit est a Paris ou en
 /// petite couronne ; le salarie est contraint de prendre son repas au restaurant ; la compagnie a paye l'hotel d'un repas
-/// a l'etranger (`crate::frais_au_dela`).
+/// a l'etranger ; le salarie a ete nourri gratuitement le midi, le soir, un jour a l'etranger (arrete du 3 juillet 2006,
+/// art. 2 : « nourri à l'un des repas du midi ou du soir » ; `droit::missions::RepasOfferts`) (`crate::frais_au_dela`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaseDeFrais {
@@ -125,6 +126,8 @@ pub enum CaseDeFrais {
     Paris,
     Restaurant,
     Loge,
+    MidiOffert,
+    SoirOffert,
 }
 
 impl CaseDeFrais {
@@ -135,6 +138,8 @@ impl CaseDeFrais {
             CaseDeFrais::Paris => "paris",
             CaseDeFrais::Restaurant => "restaurant",
             CaseDeFrais::Loge => "loge",
+            CaseDeFrais::MidiOffert => "midi_offert",
+            CaseDeFrais::SoirOffert => "soir_offert",
         }
     }
 }

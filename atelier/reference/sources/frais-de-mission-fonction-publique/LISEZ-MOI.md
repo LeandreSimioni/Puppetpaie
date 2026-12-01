@@ -14,8 +14,9 @@ ce sont des guides d'administrations qui appliquent le décret n° 2006-781 et l
   la procédure d'un établissement pour ses agents, et un seul émetteur : il ne fonde pas la règle (une convergence demande
   deux émetteurs distincts). Il la rend vraisemblable ; l'inférence reste une inférence.
 - Il découpe l'indemnité journalière en 65 % pour la nuitée et 35 % pour deux repas : la même chose que les réductions de
-  l'art. 2 de l'arrêté du 3 juillet 2006 (65 %, 17,5 %, 35 %, `../arrete-2006-indemnites-de-mission/`), qui se comptent
-  donc toutes sur l'indemnité du pays et s'ajoutent (logé et nourri aux deux repas : rien ne reste exonéré par elle).
+  l'art. 2 de l'arrêté du 3 juillet 2006 (65 %, 17,5 %, 35 %, `../arrete-2006-indemnites-de-mission/`). INFÉRENCE : l'art. 2
+  ne dit pas comment ces réductions se combinent ; le moteur les compte toutes sur l'indemnité du pays et les ajoute
+  (logé et nourri aux deux repas : rien ne reste exonéré par elle), sur ce seul découpage, un émetteur : pas un fondement.
 - Une recherche a fait voir un arrêté du 12 septembre 2019 (juridictions financières, `JORFTEXT000039095422`) qui
   convertirait des montants en dollars « aux taux de chancellerie en vigueur au jour du départ en mission » : non lu
   (Légifrance refuse le conteneur), il vise d'autres montants et un autre jour que le guide de l'UBFC ; il ne converge pas.

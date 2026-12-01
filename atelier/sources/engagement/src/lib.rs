@@ -1570,7 +1570,7 @@ const DOUBLE_RESIDENCE: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_do
 const DOUBLE_RESIDENCE_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_double_residence_au_dela");
 const INSTALLATION: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_installation");
 const INSTALLATION_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_installation_au_dela");
-use ligne::CaseDeFrais::{Justificatif as JUSTIFICATIF, Loge as LOGE, Paris as PARIS, Restaurant as RESTAURANT};
+use ligne::CaseDeFrais::{Justificatif as JUSTIFICATIF, Loge as LOGE, MidiOffert as MIDI_OFFERT, Paris as PARIS, Restaurant as RESTAURANT, SoirOffert as SOIR_OFFERT};
 pub use ligne::CaseDeFrais;
 
 pub use ligne::{LieuDeFrais, PalierDAffectation, TerritoireHorsMetropole};
@@ -1710,6 +1710,8 @@ fn aide_de_case(case: CaseDeFrais, limites: Option<(MontantUnitaire, MontantUnit
         )),
         (JUSTIFICATIF, _) => Some("La compagnie garde la facture : tout le montant est exonéré.".to_string()),
         (LOGE, _) => Some("La compagnie a payé l'hôtel : la limite du jour est réduite de 65 %.".to_string()),
+        (MIDI_OFFERT, _) => Some("Cochez si le salarié a été nourri gratuitement à midi ce jour-là.".to_string()),
+        (SOIR_OFFERT, _) => Some("Cochez si le salarié a été nourri gratuitement le soir ce jour-là.".to_string()),
         _ => None,
     }
 }
@@ -1737,8 +1739,8 @@ fn aide_de_case(case: CaseDeFrais, limites: Option<(MontantUnitaire, MontantUnit
 ///   BOSS § 1340-1360 et 1400 ; bareme `frais_hors_metropole`), par nuit et par repas ; dans les Terres australes, aucun
 ///   forfait (§ 1370) : seule la depense justifiee s'exonere.
 /// - A L'ETRANGER : une seule limite par jour pour le logement et les repas, l'indemnite journaliere de mission du lieu
-///   (§ 1380-1390, `droit::missions`), reduite de 65 % quand la compagnie paie l'hotel (`LOGE`, art. 2 de l'arrete de
-///   2006, `droit::missions::reduite`) ; ce qui la depasse s'impute d'abord sur la nuitee du jour, puis sur ses repas.
+///   (§ 1380-1390, `droit::missions`), reduite de 65 % quand la compagnie paie l'hotel (`LOGE`), de 17,5 % par repas
+///   offert (`MIDI_OFFERT`, `SOIR_OFFERT` ; art. 2 de l'arrete de 2006, `droit::missions::reduite`) ; ce qui la depasse s'impute d'abord sur la nuitee du jour, puis sur ses repas.
 /// - Sous deduction forfaitaire specifique, les frais que l'annexe 2 de l'arrete de 2025 met hors assiette pour la
 ///   profession (I, 2° et 5°, `atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`
 ///   l. 8 et 11 ; bareme, `frais_hors_assiette`) le sont entiers : « en cas de déduction forfaitaire spécifique » (l. 5).
@@ -2024,7 +2026,8 @@ const SANS_UNITES: &str = "un écart de frais à l'étranger sur une ligne sans 
 /// LES LIGNES A L'ETRANGER (`etrangeres`, leurs rangs dans `lignes`, leurs lieux et leurs limites), jour par jour : le
 /// montant du jour de chaque ligne (son taux par sa quantite d'un jour), leur somme, et l'indemnite de mission du lieu du
 /// jour (celui de son logement, nuitee ou double residence, sinon du premier repas), reduite de 65 % un jour sans nuitee
-/// dont un repas dit que la compagnie a paye l'hotel (`LOGE`). Ce qui depasse s'impute sur le logement du jour, puis sur
+/// dont un repas dit que la compagnie a paye l'hotel (`LOGE`), et des repas offerts que dit une ligne du jour
+/// (`MIDI_OFFERT`, `SOIR_OFFERT` : 17,5 % pour un, 35 % pour les deux, `droit::missions::reduite`). Ce qui depasse s'impute sur le logement du jour, puis sur
 /// les repas, hors des lignes au justificatif conserve : une part soumise par ecart d'un jour, dans la rubrique au-dela
 /// de la ligne (`Limites::au_dela`), et la ligne garde ce qui reste exonere sur toute sa quantite. Rend les parts
 /// soumises ; chaque ligne coupee le dit dans son aide. Au-dela de trois mois sur un meme lieu, l'indemnite du jour suit le
@@ -2098,7 +2101,10 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         socle::fichiers::noter_lecture(&droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mission { lieu: lieu.clone(), jour: *j }), indemnite.empreinte());
         let loge = nuitee.is_none() && !nuits.contains(j) && du_jour.iter().any(|(k, _)| cochee(&lignes[es[*k].rang], LOGE));
         let du_palier = es[*k].paliers[*p].limite_du_jour(indemnite.euros);
-        let limite = if loge { droit::missions::reduite(du_palier, &[droit::missions::Gratuite::Logement]) } else { du_palier };
+        // Les repas offerts du jour : une ligne du jour qui coche le midi, le soir (une case vide : il n'a pas ete offert).
+        let offert = |case: CaseDeFrais| du_jour.iter().any(|(k, _)| cochee(&lignes[es[*k].rang], case));
+        let repas = droit::missions::RepasOfferts::de(offert(MIDI_OFFERT), offert(SOIR_OFFERT));
+        let limite = droit::missions::reduite(du_palier, droit::missions::Gratuites { loge, repas });
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
         let mut reste = (total - limite).max(Montant::ZERO);
         let mut ordre = du_jour.clone();
@@ -2126,6 +2132,8 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         if !e.nuitee && e.jours.iter().any(|(j, _)| !nuits.contains(j)) || cochee(&lignes[e.rang], LOGE) {
             cases.push(LOGE);
         }
+        // Les repas offerts, sur toute ligne a l'etranger.
+        cases.extend([MIDI_OFFERT, SOIR_OFFERT]);
         if depasse_un_jour || cochee(&lignes[e.rang], JUSTIFICATIF) {
             cases.push(JUSTIFICATIF);
         }

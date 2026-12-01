@@ -555,6 +555,8 @@ fn libelle_de_case(case: engagement::CaseDeFrais) -> &'static str {
         engagement::CaseDeFrais::Restaurant => "au restaurant",
         engagement::CaseDeFrais::Loge => "hôtel payé par la compagnie",
         engagement::CaseDeFrais::Justificatif => "justificatif conservé",
+        engagement::CaseDeFrais::MidiOffert => "repas du midi offert",
+        engagement::CaseDeFrais::SoirOffert => "repas du soir offert",
     }
 }
 

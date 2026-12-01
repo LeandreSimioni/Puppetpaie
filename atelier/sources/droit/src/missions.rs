@@ -22,9 +22,13 @@
 //!
 //! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
 //! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
-//! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »). Chaque
-//! reduction est une part de l'indemnite du pays (« les taux […] sont réduits de »), et elles s'ajoutent : 65 % et deux
-//! repas a 17,5 % font l'indemnite entiere (`reduite`).
+//! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
+//! INFERENCE : l'art. 2 ne dit pas comment les reductions se combinent (65 % et 35 % font-ils tout, ou 35 % de ce qui
+//! reste ?). Le moteur les ajoute, chacune une part de l'indemnite du pays : loge et nourri aux deux repas, il ne reste
+//! rien (`reduite`). Ce qui le soutient : un guide d'etablissement public decompose l'indemnite en « une nuitée (65 %
+//! IJM) et deux repas (35 % IJM) »,
+//! `atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356 :
+//! un emetteur, pas un fondement.
 //!
 //! UNE PAIE NE DEPEND QUE DE LA VALEUR DE SES JOURS (`Indemnite::empreinte`) : une table qui grossit de lignes nouvelles
 //! ne change rien a une paie passee. Les tables se lisent hors du registre du calcul, et l'engagement note la valeur
@@ -283,10 +287,9 @@ pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
 }
 
 /// LES REPAS DU MIDI ET DU SOIR QUE LE SALARIE A EU GRATUITEMENT un jour a l'etranger (arrete du 3 juillet 2006, art. 2 :
-/// « nourri à l'un des repas du midi ou du soir », « nourri gratuitement aux repas du midi et du soir »). Il s'ecrit par
-/// son code (`aucun`, `un`, `deux`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
+/// « nourri à l'un des repas du midi ou du soir », « nourri gratuitement aux repas du midi et du soir ») : aucun, un, ou
+/// les deux.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RepasOfferts {
     Aucun,
     Un,
@@ -294,6 +297,15 @@ pub enum RepasOfferts {
 }
 
 impl RepasOfferts {
+    /// Ceux d'un jour dont le repas du midi (`midi`) et celui du soir (`soir`) sont dits offerts ou non.
+    pub fn de(midi: bool, soir: bool) -> RepasOfferts {
+        match (midi, soir) {
+            (false, false) => RepasOfferts::Aucun,
+            (true, true) => RepasOfferts::Deux,
+            (true, false) | (false, true) => RepasOfferts::Un,
+        }
+    }
+
     /// La part de l'indemnite du pays qu'ils retirent : 17,5 % pour un repas, 35 % pour les deux (art. 2).
     pub fn reduction(self) -> Coefficient {
         match self {
@@ -305,32 +317,28 @@ impl RepasOfferts {
 }
 
 /// CE QUE LE SALARIE A EU GRATUITEMENT un jour a l'etranger, et qui reduit l'indemnite de mission (arrete du 3 juillet
-/// 2006, art. 2) : le logement, ou des repas.
+/// 2006, art. 2) : chaque fait une fois, le logement et les repas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Gratuite {
+pub struct Gratuites {
     /// « logé gratuitement » : l'employeur fournit le logement ou regle directement l'hotelier (BOSS § 1390).
-    Logement,
-    Repas(RepasOfferts),
+    pub loge: bool,
+    pub repas: RepasOfferts,
 }
 
-impl Gratuite {
-    /// La part de l'indemnite du pays qu'elle retire : 65 % pour le logement (art. 2), celle des repas sinon.
-    pub fn reduction(self) -> Coefficient {
-        match self {
-            Gratuite::Logement => Coefficient::centiemes(65),
-            Gratuite::Repas(r) => r.reduction(),
-        }
+impl Gratuites {
+    /// La part de l'indemnite du pays qu'elles retirent : 65 % pour le logement (art. 2), plus celle des repas
+    /// (INFERENCE, voir le module) ; au plus 65 % et 35 %, l'indemnite entiere.
+    fn reduction(self) -> Coefficient {
+        let logement = if self.loge { Coefficient::centiemes(65) } else { Coefficient::ZERO };
+        logement + self.repas.reduction()
     }
 }
 
-/// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`, les
-/// seuls faits que la ligne dit), au centime. Chaque reduction est une part de l'indemnite du pays (« les taux des
-/// indemnités de mission sont réduits de 65 % […], de 17,5 % […] et de 35 % […] ») : elles s'ajoutent, et loge et nourri
-/// aux deux repas, il ne reste rien.
-pub fn reduite(limite: Montant, gratuites: &[Gratuite]) -> Montant {
-    let retiree = gratuites.iter().fold(Coefficient::ZERO, |somme, g| somme + g.reduction());
-    let gardee = if retiree >= Coefficient::UN { Coefficient::ZERO } else { Coefficient::UN - retiree };
-    (limite * gardee).au_centime()
+/// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`), au
+/// centime (« les taux des indemnités de mission sont réduits de 65 % […], de 17,5 % […] et de 35 % […] ») ; les
+/// reductions s'ajoutent (INFERENCE, voir le module) : loge et nourri aux deux repas, il ne reste rien.
+pub fn reduite(limite: Montant, gratuites: Gratuites) -> Montant {
+    (limite * (Coefficient::UN - gratuites.reduction())).au_centime()
 }
 
 fn pas_un_lieu(code: &str) -> socle::echec::Echec {
