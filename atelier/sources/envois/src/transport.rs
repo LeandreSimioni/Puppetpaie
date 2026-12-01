@@ -734,10 +734,11 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
         if !r.sans_gzip {
             b = b.header("Accept-Encoding", "gzip");
         }
-        // Les en-tetes de l'appelant (la cle du poste, le jeton du Drive) et le jeton ne suivent une
-        // redirection que vers le meme hote : un autre hote ne recoit rien qui authentifie ou identifie le poste.
-        let meme_hote_que_l_appel = sauts == 0 || meme_hote(r.url.texte(), url.texte());
-        if meme_hote_que_l_appel {
+        // Les en-tetes de l'appelant (la cle du poste, le jeton du Drive) et le jeton ne suivent une redirection que vers
+        // la meme origine (`meme_origine`) : un autre hote, ou le meme en clair, ne recoit rien qui authentifie ou
+        // identifie le poste.
+        let meme_origine_que_l_appel = sauts == 0 || meme_origine(r.url.texte(), url.texte());
+        if meme_origine_que_l_appel {
             for (nom, valeur) in r.entetes {
                 b = b.header(*nom, *valeur);
             }
@@ -754,7 +755,7 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
             }
         }
         if let Some(j) = r.jeton {
-            if meme_hote_que_l_appel {
+            if meme_origine_que_l_appel {
                 b = b.header("Authorization", format!("DSNLogin jeton={}", j.devoiler()));
             }
         }
@@ -807,9 +808,11 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
     Ok((brut, entetes))
 }
 
-fn meme_hote(a: &str, b: &str) -> bool {
-    let hote = |u: &str| u.split_once("://").map(|(_, r)| avant(r, &['/', '?', '#']).to_string());
-    hote(a) == hote(b)
+/// `a` et `b` ont-elles la meme origine : le meme schema et le meme hote (port compris) ? Une redirection de https vers
+/// http sur le meme hote enverrait en clair ce que l'appel chiffrait.
+fn meme_origine(a: &str, b: &str) -> bool {
+    let origine = |u: &str| u.split_once("://").map(|(schema, r)| (schema.to_ascii_lowercase(), avant(r, &['/', '?', '#']).to_ascii_lowercase()));
+    origine(a) == origine(b)
 }
 
 // ------------------------------------------------- l'API des organismes
