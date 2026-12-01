@@ -2117,7 +2117,9 @@ pub(crate) struct Prerempli {
 impl Prerempli {
     /// LA FIN QUE LE MOTEUR ECRIT OU PREND POUR LA CARTE `e`, dont les cases ouvertes sont `cases`, quand sa case est dans
     /// la rupture et que la carte ne la dit pas : avant qu'un motif soit dit, celle qu'il ecrira avec lui, le dernier jour
-    /// joue (`Carte::fin_de_la_rupture`, ecrite par `engagement::carte::Changements::appliquer`).
+    /// joue (`Carte::fin_de_la_rupture`, ecrite par `engagement::carte::Changements::appliquer`) ; un motif deja dit sans
+    /// fin (une rupture ecrite avant que le motif ecrive sa fin), celle que le contrat prend (`Carte::fin_lue`) : rien ne
+    /// s'ecrit de soi-meme a l'ouverture ni a un enregistrement sans changement.
     fn avec_la_fin_de_la_rupture(self, e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> Prerempli {
         use engagement::carte::PlaceDeLaCase;
         use engagement::saisie::Champ;
@@ -2125,7 +2127,8 @@ impl Prerempli {
         if !dans_la_rupture || e.fin.is_some() {
             return self;
         }
-        Prerempli { fin: e.fin_de_la_rupture(), ..self }
+        let fin = if e.motif_rupture.is_some() { e.fin_lue() } else { e.fin_de_la_rupture() };
+        Prerempli { fin, ..self }
     }
 }
 
