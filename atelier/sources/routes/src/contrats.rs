@@ -716,11 +716,26 @@ pub(crate) struct ParCourriel {
 /// datee de la SIGNATURE, pas du releve, et porte ce qui la prouve.
 pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: Option<&ParCourriel>) -> R<NoteRecue> {
     let (salarie, debut) = (&c.salarie, c.debut.iso());
-    // Les paies telles que la DSN les a declarees, sans rien ecrire.
-    let paies = documents::ecrire_documents::paies_aux_numeros_declares(ctx, c.mois, None, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?.1;
     // LE CONTRAT, pas le salarie : son numero, celui que l'ecran affiche (ou que la releve a lu) ; sans numero, l'engagement
     // de ce salarie qui commence ce jour-la.
     let numero = c.numero.as_ref();
+    let aucun = || {
+        refus(format!(
+            "Aucun engagement de {} commençant le {}{} dans la saisie enregistrée de {}.",
+            salarie,
+            debut,
+            numero.map(|n| format!(" (n° {})", n)).into_iter().collect::<String>(),
+            c.mois
+        ))
+    };
+    // Le mois de sa paie : un contrat numerote retrouve son engagement valide par son numero, ou qu'il soit ecrit
+    // maintenant (l'avenant d'un contrat passe a un autre mois revient au mois du contrat parti) ; sans numero, le mois dit.
+    let mois_paie = match numero {
+        Some(n) => engagement::etats::valide_du_contrat(ctx, salarie, n)?.ok_or_else(aucun)?.mois_de_sa_paie(c.mois)?,
+        None => c.mois,
+    };
+    // Les paies telles que la DSN les a declarees, sans rien ecrire.
+    let paies = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?.1;
     let trouvee = paies.iter().position(|p| {
         p.salarie.id == *salarie
             && match numero {
@@ -729,13 +744,7 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
             }
     });
     let Some(rang) = trouvee else {
-        return Err(refus(format!(
-            "Aucun engagement de {} commençant le {}{} dans la saisie enregistrée de {}.",
-            salarie,
-            debut,
-            numero.map(|n| format!(" (n° {})", n)).into_iter().collect::<String>(),
-            c.mois
-        )));
+        return Err(aucun());
     };
     let p = &paies[rang];
     let numero_note = p.engagement.numero.clone();
