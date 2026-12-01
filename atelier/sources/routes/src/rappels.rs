@@ -1403,9 +1403,10 @@ fn dsn_deposable(st: &Etat, mois: Mois) -> R<Option<(String, std::path::PathBuf)
         }
         let c = sorties.fichier_liste(dossier, &n)?;
         // LA MENSUELLE, PAS UN SIGNALEMENT : un signalement d'arret ou de fin ecrit apres la DSN du mois, dans le meme
-        // dossier, n'est pas « la DSN a deposer » du rappel.
-        let ordre = crate::etapes::ordre_de_depot(&nom, &c)?;
-        if ordre.0 == 0 {
+        // dossier, n'est pas « la DSN a deposer » du rappel ; une DSN dont l'en-tete ne dit pas tout non plus : elle ne
+        // part pas.
+        let ordre = crate::etapes::ordre_de_depot(st.racine(), &nom, &c)?;
+        if ordre.0 == crate::etapes::RangDeDepot::Mensuelle {
             fichiers.push((ordre, nom, c));
         }
     }

@@ -16,6 +16,7 @@ use std::collections::{HashMap, HashSet};
 use serde::Serialize;
 
 use declarations::dsn::MesureDActivite;
+use declarations::dsn_ecrite::TraceDeLaDsn;
 use declarations::dsn_lue::{ContratDeclare, DsnLue, Mesures, VersementLu};
 use documents::ecrire_documents::paies_aux_numeros_declares;
 use droit::contexte::Contexte;
@@ -24,7 +25,7 @@ use droit::natures::{Fraction, IdentifiantDeDeclaration, NumeroDOrdre, TypeDActi
 use engagement::calcul::Paie;
 use envois::etats;
 use socle::date::{Jour, PeriodeOuverte};
-use socle::echec::{erreur, refus, Classe, Echec, R};
+use socle::echec::{refus, Echec, R};
 use socle::mode::Mode;
 use socle::mois::Mois;
 use socle::grandeurs::{Cachets, Heures, Jours, Montant};
@@ -374,13 +375,10 @@ pub(crate) struct RemplacementDuFichier {
 
 /// L'annule-et-remplace du mois de l'etablissement du fichier. Le fichier remplace la DSN partie quand il est un
 /// annule-et-remplace (type 03 ou 05) d'un ordre plus grand que le dernier depose.
-fn remplacement_du_fichier(m: &mut Moteur, a: &DsnLue, mois: Mois) -> R<RemplacementDuFichier> {
-    let r = m.etat_remplacement(mois, a.etablissement())?;
-    let remplace = match (a.type_declaration, a.ordre) {
-        (Some(t), Some(ordre)) if t.remplace() && r.deposee => r.dernier_ordre.is_none_or(|d| ordre > d),
-        // Une declaration qui ne remplace pas, sans ordre, ou rien de depose : le fichier ne remplace rien.
-        (Some(_) | None, Some(_) | None) => false,
-    };
+fn remplacement_du_fichier(m: &mut Moteur, trace: &TraceDeLaDsn) -> R<RemplacementDuFichier> {
+    let r = m.etat_remplacement(trace.mois(), Some(&trace.etablissement))?;
+    // Une declaration qui ne remplace pas, ou rien de depose : le fichier ne remplace rien.
+    let remplace = trace.type_declaration.remplace() && r.deposee && r.dernier_ordre.is_none_or(|d| trace.ordre > d);
     Ok(RemplacementDuFichier { etat: r, fichier_remplace: remplace })
 }
 
@@ -425,12 +423,13 @@ pub(crate) struct ApercuDsn {
 
 /// La description du fichier en une phrase : son nom, son type, son ordre, sa fraction, sa constitution, ses salaries,
 /// ses lignes, son SIREN ; ce qu'il ne dit pas ne se dit pas.
-fn description(nom: &str, a: &DsnLue) -> String {
-    let mut d = nom.to_string();
-    if let Some(t) = a.type_declaration {
-        d += &format!(" — {} (type {})", t.libelle(), t);
-    }
-    for (quoi, v) in [("ordre", a.ordre.map(|o| o.to_string())), ("fraction", a.fraction.map(|f| f.to_string())), ("constituée le", a.depot.map(|j| j.jj_mm_aaaa()))] {
+fn description(nom: &str, trace: &TraceDeLaDsn, a: &DsnLue) -> String {
+    let mut d = format!("{} — {} (type {})", nom, trace.type_declaration.libelle(), trace.type_declaration);
+    for (quoi, v) in [
+        ("ordre", Some(trace.ordre.to_string())),
+        ("fraction", a.fraction.map(|f| f.to_string())),
+        ("constituée le", Some(trace.constitution.jj_mm_aaaa())),
+    ] {
         if let Some(v) = v {
             d += &format!(", {} {}", quoi, v);
         }
@@ -444,9 +443,12 @@ fn description(nom: &str, a: &DsnLue) -> String {
 }
 
 /// `apercu_depot_dsn` : ce qui partirait, en clair, sans rien envoyer ni demander. `fichier` est deja resolu
-/// (`depots::designee`).
+/// (`depots::designee`). Son en-tete (nature, mois, evenement, type, ordre, constitution, etablissement) est ce que le
+/// moteur y a mis, lu comme au depot (`depot_acte::trace_a_deposer`) ; le fichier lu (`dsn_lue`) ne dit que son contenu :
+/// le mode qu'il code, l'emetteur, la fraction, les salaries, les versements, le recapitulatif.
 pub(crate) fn apercu_depot_dsn(ctx: &Contexte, fichier: &std::path::Path) -> R<ApercuDsn> {
     let chemin = fichier.to_path_buf();
+    let trace = crate::gestes::depot_acte::trace_a_deposer(ctx, &chemin)?;
     let contenu = lire_octets(&chemin)?;
     let a = declarations::dsn_lue::lire(&contenu, None)?;
     let mut m = Moteur::nouveau(ctx);
@@ -454,13 +456,14 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, fichier: &std::path::Path) -> R<A
     let empreinte = socle::fichiers::Empreinte::des_octets(&contenu).courte();
     let deja = etats::deja_depose(&lignes, documents::Acte::Dsn, &empreinte);
     let nom = NomDeFichier::du(std::path::Path::new(&chemin))?;
-    let signalement = a.est_signalement();
-    let mois = a.mois_declare().ok_or_else(|| erreur(Classe::Refuse, format!("Ce fichier ne dit pas le mois qu'il déclare ({}).", declarations::dsn_lue::SANS_MOIS)))?;
-    let remplacement = if signalement { None } else { Some(remplacement_du_fichier(&mut m, &a, mois)?) };
+    let signalement = trace.est_signalement();
+    let mois = trace.mois();
+    let nic = Some(&trace.etablissement);
+    let remplacement = if signalement { None } else { Some(remplacement_du_fichier(&mut m, &trace)?) };
     let recapitulatif = if signalement {
         None
     } else {
-        Some(match recapitulatif_dsn(ctx, &a, mois, a.etablissement()) {
+        Some(match recapitulatif_dsn(ctx, &a, mois, nic) {
             Ok(v) => Recapitulatif::Lu(v),
             Err(e) => Recapitulatif::Illisible { erreur: e.phrase },
         })
@@ -472,27 +475,27 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, fichier: &std::path::Path) -> R<A
     let (ordres, ordres_erreur) = if signalement {
         (Vec::new(), None)
     } else {
-        match crate::gestes::depart::refabriquer(ctx, std::path::Path::new(&chemin), mois, a.etablissement())? {
+        match crate::gestes::depart::refabriquer(ctx, std::path::Path::new(&chemin), mois, nic)? {
             Some(f) => (declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?)?, None),
             None => (Vec::new(), Some("Ce fichier ne dit plus ce que disent les paies du mois : le refaire (Produire la DSN) avant de le déposer.")),
         }
     };
     Ok(ApercuDsn {
-        description: description(nom.texte(), &a),
+        description: description(nom.texte(), &trace, &a),
         fichier: std::path::PathBuf::from(&chemin),
         nom: nom.into(),
         mois,
         mode: a.nature_envoi,
         signalement,
-        nature_declaration: a.nature()?,
-        libelle_nature: a.nature_lisible().ok_or_else(|| erreur(Classe::Refuse, "La DSN ne porte pas sa nature (S20.G00.05.001)."))?,
-        evenement: if signalement { a.evenement() } else { None },
-        type_declaration: a.type_declaration,
-        libelle_type: a.type_declaration.map(droit::type_declaration::TypeDeLaDeclaration::libelle),
-        ordre: a.ordre,
+        nature_declaration: trace.nature,
+        libelle_nature: trace.nature.libelle().to_string(),
+        evenement: trace.evenement(),
+        type_declaration: Some(trace.type_declaration),
+        libelle_type: Some(trace.type_declaration.libelle()),
+        ordre: Some(trace.ordre),
         fraction: a.fraction,
         remplace: a.remplace,
-        constitution: a.depot.map(|j| j.jj_mm_aaaa()),
+        constitution: Some(trace.constitution.jj_mm_aaaa()),
         siren: a.emetteur.clone(),
         salaries: a.individus.len(),
         lignes: a.lignes,

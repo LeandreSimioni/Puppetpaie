@@ -408,9 +408,10 @@ impl Options {
 
 /// Le fichier d'un FCTU, pret a deposer : les suspensions de l'engagement de la paie (bloc 65) ;
 /// `arrets` : les arrets a reporter (bloc 60) ; `departs` : ce qui est parti, pour lire les engagements valides du mois.
+/// Avec ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` : l'evenement, la fin du contrat, S21.G00.62.001).
 pub fn generer(
     ctx: &Contexte, paie: &engagement::calcul::Paie, fin: &FinDeContrat, o: &Options, arrets: &[Arret], departs: &engagement::departs::Departs,
-) -> Result<String, Echec> {
+) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
     let type_declaration = o.type_declaration;
     let remplace = o.remplace;
     if matches!(type_declaration, TypeDeLaDeclaration::AnnuleEtRemplace | TypeDeLaDeclaration::Annule) && remplace.is_none() {
@@ -567,7 +568,16 @@ ou un annule.",
     let texte = f.texte();
     crate::usages::verifier_fichier(&texte)?;
     crate::formats::verifier_fichier(&texte)?;
-    Ok(texte)
+    let trace = crate::dsn_ecrite::TraceDeLaDsn {
+        nature: NATURE,
+        envoi: o.mode,
+        type_declaration,
+        ordre: o.ordre,
+        declare: socle::mois::MoisOuJour::Jour(fin_jour),
+        constitution,
+        etablissement: etab.nic.exigee("nic")?.clone(),
+    };
+    Ok((texte, trace))
 }
 
 /// Les deux controles que la nature 07 ajoute : CCH-14 (la base 31 est

@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use engagement::calcul::Paie;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::nature_declaration::NatureDEvenementDeclencheur;
+use declarations::dsn_ecrite::TraceDeLaDsn;
 use droit::type_declaration::TypeDeLaDeclaration;
 use socle::date::Jour;
 use socle::echec::{erreur, R};
@@ -166,7 +167,7 @@ pub fn a_combler(ctx: &Contexte, paies: &[Paie], motif: NatureDEvenementDeclench
 /// suite de tous les signalements deja partis : la sequence ne se remet jamais a zero (cahier technique DSN, p. 136), et
 /// deux signalements au meme ordre ne passent pas (p. 14) ; ecrits ensemble, ils se suivent. Ils se notent au journal
 /// des pieces ecrites une fois ranges (`noter`), hors de l'ecriture des sorties du mois.
-pub fn ecrire(ctx: &Contexte, paies: &[Paie], retenues: &[Ligne], motif: NatureDEvenementDeclencheur, dossier: &std::path::Path, constitution: Jour, mode: Mode) -> R<Vec<PathBuf>> {
+pub fn ecrire(ctx: &Contexte, paies: &[Paie], retenues: &[Ligne], motif: NatureDEvenementDeclencheur, dossier: &std::path::Path, constitution: Jour, mode: Mode) -> R<Vec<(PathBuf, TraceDeLaDsn)>> {
     use declarations::amorcage as am;
     let premier = droit::natures::NumeroDOrdre::suivant(envois::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|e| e.reclasser(Classe::Refuse))?)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).map_err(|e| e.reclasser(Classe::Disque))?;
@@ -186,20 +187,20 @@ pub fn ecrire(ctx: &Contexte, paies: &[Paie], retenues: &[Ligne], motif: NatureD
             mode,
             date_constitution: Some(constitution),
         };
-        let texte = am::generer(ctx, &paies[l.indice], &options, &departs).map_err(|e| e.en_classe(Classe::Refuse))?;
+        let (texte, trace) = am::generer(ctx, &paies[l.indice], &options, &departs).map_err(|e| e.en_classe(Classe::Refuse))?;
         let cible = dossier.join(format!("{}{}_{}_{}.dsn", documents::SorteDePieceProduite::Amorcage.prefixe(), motif, l.salarie, constitution.aaaammjj()));
         crate::pieces_ecrites::refuser_si_partie(&ctx.racine, &cible)?;
         declarations::dsn::ecrire(&texte, &cible).map_err(|e| e.reclasser(Classe::Disque))?;
-        fichiers.push(cible);
+        fichiers.push((cible, trace));
     }
     Ok(fichiers)
 }
 
-/// NOTE AU JOURNAL DES PIECES ECRITES les signalements `fichiers` qu'`ecrire` a poses, une fois ranges dans les sorties
-/// de leur mois (en vrac, ou dans l'archive de l'exercice d'une annee close).
-pub fn noter(ctx: &Contexte, fichiers: &[PathBuf]) -> R<()> {
-    for f in fichiers {
-        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None)?;
+/// NOTE AU JOURNAL DES PIECES ECRITES les signalements `fichiers` qu'`ecrire` a poses, chacun avec ce que son en-tete
+/// porte, une fois ranges dans les sorties de leur mois (en vrac, ou dans l'archive de l'exercice d'une annee close).
+pub fn noter(ctx: &Contexte, fichiers: &[(PathBuf, TraceDeLaDsn)]) -> R<()> {
+    for (f, trace) in fichiers {
+        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, Some(trace.clone()))?;
     }
     Ok(())
 }
@@ -238,7 +239,8 @@ pub fn produire(ctx: &Contexte, paies: &[Paie], d: &Demande, ecrits: &mut Vec<Pa
     // l'exercice d'une annee close).
     let lot = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|sorties| {
     let dossier = documents::PieceDuMois::Amorcage.dossier().sous(sorties);
-    let fichiers = ecrire(ctx, paies, &retenus, d.motif, &dossier, d.constitution, d.mode)?;
+    let ecrites = ecrire(ctx, paies, &retenus, d.motif, &dossier, d.constitution, d.mode)?;
+    let fichiers: Vec<PathBuf> = ecrites.iter().map(|(f, _)| f.clone()).collect();
     ecrits.extend(fichiers.iter().cloned());
     // Le recapitulatif : ce qu'on lit avant de deposer -- et apres, pour savoir ce qu'on attend.
     let jour = d.constitution.aaaammjj();
@@ -266,8 +268,9 @@ pub fn produire(ctx: &Contexte, paies: &[Paie], d: &Demande, ecrits: &mut Vec<Pa
     }
     let recap = dossier.join(format!("{}{}_{}_recapitulatif.txt", documents::SorteDePieceProduite::Amorcage.prefixe(), d.motif, jour));
     std::fs::write(&recap, format!("{}\n", out.join("\n"))).map_err(|e| socle::echec::du_disque(&recap, &e).reclasser(Classe::Disque))?;
-    Ok(Lot { motif: d.motif, dossier, fichiers, lignes: retenus, ecartes, recapitulatif: recap })
+    Ok((Lot { motif: d.motif, dossier, fichiers, lignes: retenus, ecartes, recapitulatif: recap }, ecrites))
     })?;
-    noter(ctx, &lot.fichiers)?;
+    let (lot, ecrites) = lot;
+    noter(ctx, &ecrites)?;
     Ok(lot)
 }
