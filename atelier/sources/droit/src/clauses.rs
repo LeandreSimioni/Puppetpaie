@@ -9,12 +9,12 @@
 use crate::emplois;
 use crate::fiche::{AnnexeConvention, CategorieConventionnelle, ChampsSalarie, CodeEmploiFt, Idcc, JaugeAnnexe1, Lue, Statut};
 use crate::minima::CleDeGrille;
-use crate::natures::{AuMois, MotifDeRupture};
+use crate::natures::MotifDeRupture;
 use crate::permanents::PartDuContrat;
 use crate::source::forme_notee as forme;
 use serde::Deserialize;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour};
-use socle::fichiers::{forme_en_cache, repr, FormeGardee};
+use socle::fichiers::{forme_en_cache, FormeGardee};
 use socle::forme::en_ordre;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Jours, JoursParSemaine, MoisDeSalaire, Montant, Taux};
@@ -638,11 +638,12 @@ fn non_relevees(idcc: Option<&Idcc>) -> String {
 /// quand l'engagement le dit ; `Default` : il ne dit rien.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DitParLEngagement {
-    pub categorie_conventionnelle: Option<CategorieConventionnelle>,
     pub statut: Option<Statut>,
     /// Le metier qu'il choisit, lu (`emplois::CodeEmploi::metier`).
     pub metier: Option<emplois::Metier>,
-    /// La cle gardee `cadre` d'une carte ecrite avant que le cadre ne se lise que du metier (`saisie::Carte.cadre`).
+    /// Cadre ou non, quand l'engagement le dit : la cle gardee `cadre` d'une carte ecrite avant que le cadre ne se lise
+    /// que du metier (`saisie::Carte.cadre`), ou le statut categoriel (S21.G00.40.003) que son emploi ecrit
+    /// (`emplois::EmploiEcrit::cadre`) ; sinon son metier le dit (`profil`).
     pub cadre: Option<bool>,
     pub debut: Option<Jour>,
     /// Le niveau de son metier dans la grille de fonctions, que sa carte dit quand le catalogue ne le sait pas
@@ -659,7 +660,7 @@ impl DitParLEngagement {
 }
 
 /// La categorie conventionnelle d'un salarie pour CET engagement : `categorie` vaut `None` quand rien ne permet de la
-/// lire sans deviner, et `source` dit alors pourquoi ; `grille` est celle du niveau 3090 du metier.
+/// lire sans deviner, et `source` dit alors a la personne quoi faire ; `grille` est celle du niveau 3090 du metier.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Profil {
     pub categorie: Option<CategorieConventionnelle>,
@@ -667,79 +668,88 @@ pub struct Profil {
     pub source: String,
 }
 
-/// `au_mois` : la cle de la piece d'un permanent, quand l'engagement lu est paye au mois ; sans elle, la categorie que
-/// la fiche dit ne se lit pas (elle n'est demandee qu'a un salarie au mois).
-pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, au_mois: Option<&AuMois>, e: &DitParLEngagement) -> R<Profil> {
+/// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION, POUR UN ENGAGEMENT : l'engagement et son metier seuls la disent (le
+/// metier appartient a l'engagement ; la fiche du salarie ne la dit pas). Le statut artiste ; cadre ou non, par la cle
+/// gardee `cadre` d'une carte ecrite avant, sinon par le metier au niveau que la carte dit (`Metier::cadre_par_defaut`) ;
+/// non cadre, la categorie que la convention donne au niveau du metier, et, pour un niveau qu'elle range chez ses
+/// cadres, le classement non cadre du metier, celui que la DSN declare (`Metier::statut_non_cadre`, S21.G00.40.002 :
+/// `categorie_du_classement`). Le metier est celui de la paie (`emplois::metier_paye`) : celui que la carte choisit,
+/// sinon celui que nomme le code emploi que la fiche porte telle que l'engagement la voit (`emplois::emploi_de`).
+pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement) -> R<Profil> {
     let t = table()?;
     let sec = t.convention(idcc).and_then(|c| c.categories.as_ref());
     let m = e.metier_lu(fiche)?;
-    // Le code que les phrases citent, a cote du niveau de ce metier : celui du metier de la paie (son code propre, pas le
-    // voisin qu'il declare), sinon le code de la fiche qu'aucun metier ne lit.
-    let code = match &m {
-        Some(m) => Some(m.code.to_string()),
-        None => fiche.code_emploi_ft.dite().map(|c| c.as_ref().to_string()),
-    };
     let c3090 = m.as_ref().and_then(|m| m.classification_3090());
     let grille = c3090.map(|c| c.grille.clone());
     let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source };
 
-    let de_la_fiche = au_mois.and_then(|a| fiche.permanent.ouvrir(a).categorie_conventionnelle.dite().copied());
-    if let Some(dit) = e.categorie_conventionnelle.or(de_la_fiche) {
-        if let Some(valeurs) = sec.map(|s| &s.valeurs).filter(|v| !v.is_empty() && !v.iter().any(|(k, _)| *k == dit)) {
-            return Ok(profil(None, format!(
-                "la catégorie dans la convention de la fiche ({}) est inconnue de {} (catégories : {})",
-                repr(dit.as_str()),
-                nom(idcc),
-                valeurs.iter().map(|(c, _)| categorie_en_mots(c)).collect::<Vec<_>>().join(", ")
-            )));
-        }
-        return Ok(profil(Some(dit), "la fiche du salarié (« Catégorie dans la convention »)".into()));
-    }
-
-    let statut = match (e.statut, &e.metier, &m) {
-        (Some(s), _, _) => Some(s),
-        (None, Some(_), Some(m)) => Some(m.statut()),
-        _ => fiche.statut.dite().copied(),
+    let statut = match (e.statut, &m) {
+        (Some(s), _) => Some(s),
+        (None, Some(m)) => Some(m.statut()),
+        (None, None) => None,
     };
     if statut == Some(Statut::Artiste) {
         return Ok(profil(Some(CategorieConventionnelle::Artiste), "le statut artiste".into()));
     }
-    // Cadre : l'engagement le dit, sinon la fiche (son statut categoriel, S21.G00.40.003) ; ni l'un ni l'autre, la
-    // categorie ne se lit pas.
-    let (est_cadre, dit_par) = match (e.cadre, fiche.statut_categoriel_rc.dite()) {
-        (Some(c), _) => (c, "l'engagement"),
-        (None, Some(rc)) => (*rc == crate::fiche::StatutCategorielRc::Cadre, "le statut catégoriel de la fiche"),
-        (None, None) => return Ok(profil(None, "ni l'engagement ni la fiche (statut catégoriel) ne disent si le salarié est cadre".into())),
+    let Some(m) = m.as_ref() else {
+        return Ok(profil(None, "l'engagement n'a pas de métier : choisissez-le sur sa carte".into()));
+    };
+    // Le code que les phrases citent : celui du metier de la paie (son code propre, pas le voisin qu'il declare).
+    let code = &m.code;
+    let est_cadre = match e.cadre {
+        Some(c) => Some(c),
+        None => m.cadre_par_defaut(idcc, e.niveau.as_ref())?,
+    };
+    let Some(est_cadre) = est_cadre else {
+        return Ok(profil(None, format!(
+            "le métier {} ne dit pas s'il est cadre : choisissez sur la carte un métier qui le dit, ou créez-le dans Configuration › Métiers",
+            code
+        )));
     };
     // Le niveau de son metier : celui que l'engagement dit quand il est a dire, comme la prime le lit
     // (`Metier::niveau_paye`), et, l'engagement ne le disant pas, celui du catalogue, le plus bas quand la grille hesite
     // (`Metier::niveau_de_l_aide`) ; sinon celui du catalogue, dans sa grille.
-    let niveau = match &m {
-        Some(m) if m.niveau_a_dire() => m.niveau_de_l_aide(e.niveau.as_ref()).cloned(),
-        _ => c3090.map(|c| c.niveau.clone()),
+    let niveau = match m.niveau_a_dire() {
+        true => m.niveau_de_l_aide(e.niveau.as_ref()).cloned(),
+        false => c3090.map(|c| c.niveau.clone()),
     };
     let selon_niveau = sec.and_then(|s| s.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(m, n)| m.get(n)));
     if est_cadre {
-        return Ok(profil(Some(CategorieConventionnelle::Cadre), format!("cadre selon {}", dit_par)));
+        return Ok(profil(Some(CategorieConventionnelle::Cadre), format!("le métier {} est cadre", code)));
     }
     if sec.is_some_and(|s| s.cadre_ou_non_cadre == Some(true)) {
-        return Ok(profil(Some(CategorieConventionnelle::NonCadre), format!("non cadre selon {}", dit_par)));
+        return Ok(profil(Some(CategorieConventionnelle::NonCadre), format!("le métier {} n'est pas cadre", code)));
     }
-    if let (Some(c), Some(code), Some(niveau)) = (selon_niveau, code.as_deref(), niveau.as_ref()) {
-        if *c == CategorieConventionnelle::Cadre {
-            return Ok(profil(None, format!(
-                "le métier {} est de niveau {} dans la grille 3090, et la fiche le \
-                    déclare non cadre : agent de maîtrise ou employé, le logiciel ne le devine pas",
-                code, niveau
-            )));
+    if let (Some(c), Some(niveau)) = (selon_niveau, niveau.as_ref()) {
+        if *c != CategorieConventionnelle::Cadre {
+            return Ok(profil(Some(*c), format!("le niveau 3090 du métier {} ({})", code, niveau)));
         }
-        return Ok(profil(Some(*c), format!("le niveau 3090 du métier {} ({})", code, niveau)));
+        return Ok(match m.statut_non_cadre(idcc, e.niveau.as_ref())?.and_then(categorie_du_classement) {
+            Some(c) => profil(Some(c), format!("le classement conventionnel du métier {}", code)),
+            None => profil(None, format!(
+                "le métier {} est de niveau {} dans la grille 3090 sans être cadre : choisissez sur la carte un métier dont le classement conventionnel dit agent de maîtrise ou employé, ou créez-le dans Configuration › Métiers",
+                code, niveau
+            )),
+        });
     }
-    let code_dit = match &code {
-        Some(c) => c.as_str(),
-        None => "aucun code métier",
-    };
-    Ok(profil(None, format!("ni la fiche, ni le métier ({}) ne disent la catégorie", code_dit)))
+    Ok(profil(None, format!("le métier {} ne dit pas la catégorie du salarié dans {}", code, nom(idcc))))
+}
+
+/// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
+/// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 145-147 : « le classement s'entend au sens de la
+/// convention collective applicable dans l'entreprise ») : 05, « profession intermédiaire (technicien, contremaître,
+/// agent de maîtrise, clergé) », agent de maitrise ; 06, « employé administratif d'entreprise, de commerce, agent de
+/// service », employe ; 07, « ouvriers qualifiés et non qualifiés », employe, par INFERENCE : les « Employés » de la
+/// grille de fonctions technique de la 3090 (art. 6.3, KALIARTI000028157356) se declarent 07 (`statut_conventionnel`
+/// dans la `note` de `emplois-base.json`), et c'est cette lecture, a rebours, qui les rend. Un classement de cadre
+/// (03, 04) n'en dit aucune.
+fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<CategorieConventionnelle> {
+    use crate::fiche::StatutConventionnel as S;
+    match s {
+        S::AgentDeMaitrise => Some(CategorieConventionnelle::AgentDeMaitrise),
+        S::Employe06 | S::Employe07 => Some(CategorieConventionnelle::Employe),
+        S::Cadre03 | S::Cadre04 => None,
+    }
 }
 
 // --------------------------------------------------------------- le preavis

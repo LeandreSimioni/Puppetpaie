@@ -1088,6 +1088,12 @@ pub struct EmploiEcrit {
 }
 
 impl EmploiEcrit {
+    /// Cadre ou non, tel que son statut categoriel (S21.G00.40.003) le dit : cadre (01), ou non (02, 04) ; rien quand
+    /// il ne le dit pas.
+    pub fn cadre(&self) -> Option<bool> {
+        self.statut_categoriel_rc.map(|rc| rc == StatutCategorielRc::Cadre)
+    }
+
     /// La case d'un emploi ecrit, lue (`deserialize_with`) : `null`, absente, ou un objet qui ne dit aucun champ, elle
     /// est vide.
     pub fn dit<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<EmploiEcrit>, D::Error> {

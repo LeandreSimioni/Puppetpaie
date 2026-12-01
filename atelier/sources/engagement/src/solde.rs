@@ -93,15 +93,16 @@ fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
     let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
     let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
     let fiche = droit::emplois::emploi_de(&fiche, &emploi)?.champs;
-    clauses::profil(idcc(ctx), &fiche, e.nature_lue()?.au_mois().as_ref(), &dit_par_l_engagement(ctx, e)?)
+    clauses::profil(idcc(ctx), &fiche, &dit_par_l_engagement(ctx, e)?)
 }
 
 /// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`) : son statut, son
 /// metier (lu tel que l'engagement l'a choisi, `Carte::metier_lu`) et son niveau, la cle gardee cadre d'une carte ecrite avant, son debut. Une case vide ne
-/// dit rien ; la carte n'a pas de case pour la categorie dans la convention, que seule la fiche dit.
+/// dit rien ; la categorie dans la convention, son metier la dit (`clauses::profil`).
 pub(crate) fn dit_par_l_engagement(ctx: &Contexte, e: &Carte) -> R<clauses::DitParLEngagement> {
     let metier = e.metier_lu(&ctx.racine)?;
-    Ok(clauses::DitParLEngagement { categorie_conventionnelle: None, statut: e.emploi.as_ref().and_then(|x| x.statut), metier, cadre: e.cadre, debut: e.debut, niveau: e.niveau.clone() })
+    let cadre = e.cadre.or_else(|| e.emploi.as_ref().and_then(droit::emplois::EmploiEcrit::cadre));
+    Ok(clauses::DitParLEngagement { statut: e.emploi.as_ref().and_then(|x| x.statut), metier, cadre, debut: e.debut, niveau: e.niveau.clone() })
 }
 
 /// L'age du salarie de `e` au dernier jour ecrit du contrat (ou aujourd'hui), en annees revolues ; `None` quand sa
@@ -208,9 +209,8 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, anciennete: Anciennete
         let article = rel.as_ref().and_then(|r| r.preavis.as_ref()).map(|p| p.article.clone()).ok_or_else(|| socle::echec::livree(&droit::clauses::FICHIER, "preavis.article"))?;
         out.pourquoi = Some(format!(
             "la durée du préavis dépend de la catégorie du salarié dans {} \
-             (art. {}), et {}. Dites-la sur la fiche du salarié \
-             (« Catégorie dans la convention » : artiste, employé, \
-             agent de maîtrise, cadre).",
+             (art. {}), et {}. Ou dites sa durée sur la carte \
+             (« durée du préavis, en mois »).",
             clauses::nom(idcc),
             article,
             prof.source
