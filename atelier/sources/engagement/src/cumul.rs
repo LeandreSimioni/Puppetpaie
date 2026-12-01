@@ -77,6 +77,8 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
             heures_enseignement: a.heures_enseignement.into_iter().sum(),
             heures_formation: Heures::ZERO,
             employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
+            // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas.
+            annexe: crate::carte::metier_de(i.objet())?.map(|m| m.metier(&ctx.racine)).transpose()?.map(|m| m.annexe()),
         });
     }
     Ok((out, non_comptes))
@@ -101,6 +103,8 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
         heures_enseignement: heures_enseignement(ctx, &e.lignes)?.min(heures),
         heures_formation: Heures::ZERO,
         employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
+        // L'annexe du metier que sa carte choisit ; aucune si elle n'en choisit pas.
+        annexe: crate::calcul::metier_de_la_carte(ctx, e)?.map(|m| m.annexe()),
     }))
 }
 

@@ -1787,8 +1787,9 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
 /// LA LIGNE DECLAREE D'UNE PAIE COMPTEE (`droit::cumul::Declare`), sous la cle `cle` de la personne ; aucune quand sa
 /// piece ne dit pas ses heures, ses cachets et son brut. Un contrat prevu
 /// declare ce qu'on y saisit : sans heures, il n'en declare aucune, sans cachets aucun, comme une paie de ce logiciel
-/// (`engagement::cumul`) ; son brut, s'il le dit.
-fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie) -> Option<Declare> {
+/// (`engagement::cumul`) ; son brut, s'il le dit. Son annexe : la sienne, sinon celle de base (`annexe_de_base`, `base`),
+/// comme le tableau des paies la dit.
+fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<AnnexeChomage>) -> Option<Declare> {
     let (heures, cachets) = match (p.heures, p.cachets, p.prevue) {
         (Some(h), Some(c), _) => (h, c),
         (h, c, Some(_)) => (h.into_iter().sum(), c.into_iter().sum()),
@@ -1807,6 +1808,7 @@ fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie) -> Option<Declare
         heures_enseignement: p.heures_d_enseignement(),
         heures_formation: p.formation.into_iter().sum(),
         employeur: p.employeur_de_la_ligne.clone(),
+        annexe: p.annexe_ou(base),
     })
 }
 
@@ -2412,8 +2414,9 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // UNE PAIE LUE QUI MANQUE D'UNE VALEUR ne compte pas, et la reponse le dit en tete (avec les pieces qui ne se lisent
     // pas, `non_lues`) : laquelle, ce qui manque, et le geste qui la fait compter.
     let mut manquent = Vec::new();
+    let base = annexe_de_base(&comptees);
     for (i, p) in comptees.iter().enumerate() {
-        match declaree(p, &cle) {
+        match declaree(p, &cle, base) {
             Some(d) => declarees.push((d, i)),
             None => {
                 let quoi: Vec<&str> = [(p.heures.is_none(), "ses heures"), (p.cachets.is_none(), "ses cachets"), (p.brut.is_none(), "son brut")]
@@ -2554,7 +2557,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             ReponseDite {
                 nom,
                 couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Fait),
-                heures: format!("Vous avez vos heures : {} h sur {}", dit(aff.position.heures_ouverture()?), exigees),
+                heures: format!("Vous avez vos heures : {} h sur {}", dit(aff.position.heures_ouverture()?.au_centieme()), exigees),
                 jusqu_a: None,
                 allocation: Some(allocation),
                 annee: annee.as_ref().map(|(_, phrase)| phrase.clone()),
@@ -2571,12 +2574,12 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             ReponseDite {
                 nom,
                 couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Information),
-                heures: format!("Il vous manque {} h", dit(a_partir.manque)),
+                heures: format!("Il vous manque {} h", dit(a_partir.manque.au_centieme())),
                 jusqu_a,
                 allocation: None,
                 annee: None,
                 non_lues,
-                sous: format!("{} h sur {} {}", dit(a_partir.position.heures_ouverture()?), exigees, fenetre),
+                sous: format!("{} h sur {} {}", dit(a_partir.position.heures_ouverture()?.au_centieme()), exigees, fenetre),
             }
         }
     };
@@ -2630,22 +2633,28 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let pos = &a_partir.position;
     // Le travail sans l'enseignement (`heures_montant`), puis, s'il y en a, avec l'enseignement et la formation retenus
     // (`heures_ouverture`, plafonnes).
-    let (cachets, heures) = (pos.cachets_retenus(), pos.heures_de_travail_retenues());
+    // Des heures au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
+    let (cachets, heures, au_dela) = (pos.cachets_retenus(), pos.heures_de_travail_retenues(), pos.heures_d_un_artiste_au_dela());
     let des_cachets = format!("{} cachet{} × {} h", dit(cachets), if socle::texte::au_pluriel(cachets) { "s" } else { "" }, dit(pos.constantes.heures_par_cachet));
+    let moins = match au_dela.est_nul() {
+        true => String::new(),
+        false => format!(" − {} h (limite d'un artiste)", dit(au_dela.au_centieme())),
+    };
+    let montant = dit(pos.heures_montant().au_centieme());
     let somme = match (cachets.est_nul(), heures.est_nul()) {
-        (false, false) => format!("{} + {} h = {} h", des_cachets, dit(heures), dit(pos.heures_montant())),
-        (false, true) => format!("{} = {} h", des_cachets, dit(pos.heures_montant())),
-        (true, _) => format!("{} h", dit(pos.heures_montant())),
+        (false, false) => format!("{} + {} h{} = {} h", des_cachets, dit(heures.au_centieme()), moins, montant),
+        (false, true) => format!("{}{} = {} h", des_cachets, moins, montant),
+        (true, _) => format!("{} h", montant),
     };
     let ouverture = pos.heures_ouverture()?;
     let somme = match ouverture == pos.heures_montant() {
         true => somme,
-        false => format!("{}, et {} h avec l'enseignement et la formation retenus", somme, dit(ouverture)),
+        false => format!("{}, et {} h avec l'enseignement et la formation retenus", somme, dit(ouverture.au_centieme())),
     };
     let mut resume = vec![match (atteintes, appliquee) {
         (true, AnnexeAppliquee::Une(a)) => format!("{}. Il en faut {} : vos droits s'ouvrent à l'{}.", somme, exigees, annexe_en_petit(a)),
         (true, AnnexeAppliquee::Egales | AnnexeAppliquee::NonDite) => format!("{}. Il en faut {}.", somme, exigees),
-        (false, _) => format!("{}. Il en faut {} : il en manque {}.", somme, exigees, dit(a_partir.manque)),
+        (false, _) => format!("{}. Il en faut {} : il en manque {}.", somme, exigees, dit(a_partir.manque.au_centieme())),
     }];
     if atteintes && !matches!(appliquee, AnnexeAppliquee::Une(_)) {
         resume.push(annexes.pourquoi());
@@ -2687,16 +2696,21 @@ fn annexe_en_petit(annexe: AnnexeChomage) -> &'static str {
     }
 }
 
+/// L'ANNEXE DE BASE des paies `comptees` : celle qu'elles disent quand elles n'en disent qu'une ; aucune sinon.
+fn annexe_de_base(comptees: &[PaieComptee]) -> Option<AnnexeChomage> {
+    let dites: Vec<AnnexeChomage> = comptees.iter().filter_map(|p| p.annexe.as_ref().map(|(a, _)| *a)).collect();
+    match dites.first() {
+        Some(a) if dites.iter().all(|b| b == a) => Some(*a),
+        _ => None,
+    }
+}
+
 /// LES ANNEXES DES PAIES DE LA PERSONNE (`AnnexesDesPaies`) : l'annexe de base, celle que ses paies `comptees` disent
 /// quand elles n'en disent qu'une (Léandre, 27/11/2026 : « celui de base pour ceux qui sont uniques ») ; puis, sur les
 /// paies de la fenetre (`fenetre`, chacune avec sa ligne declaree), les heures d'activite de chaque annexe, chaque paie
 /// sous la sienne, sinon sous celle de base, sinon parmi celles dont l'annexe ne se dit pas.
 fn annexes_des_paies(comptees: &[PaieComptee], fenetre: &[(&Declare, &PaieComptee)], c: &Constantes) -> AnnexesDesPaies {
-    let dites: Vec<AnnexeChomage> = comptees.iter().filter_map(|p| p.annexe.as_ref().map(|(a, _)| *a)).collect();
-    let base = match dites.first() {
-        Some(a) if dites.iter().all(|b| b == a) => Some(*a),
-        _ => None,
-    };
+    let base = annexe_de_base(comptees);
     let mut out = AnnexesDesPaies { base, viii: Heures::ZERO, x: Heures::ZERO, sans: Heures::ZERO, non_dites: Vec::new(), pieces_non_dites: Vec::new(), sources: Vec::new() };
     for (d, p) in fenetre {
         let heures = d.heures_montant(c);
@@ -2778,7 +2792,7 @@ fn pourquoi_le_butoir(b: &droit::allocation::Butoir, aff: &Affiliation) -> Strin
         dit(heures),
         if fins.len() > 1 { "des paies qui finissent" } else { "de la paie qui finit" },
         fins.join(" et le "),
-        dit(b.lendemain.manque)
+        dit(b.lendemain.manque.au_centieme())
     )
 }
 
@@ -2926,7 +2940,7 @@ fn estimer(
         euros(e.a),
         euros(sr),
         euros(e.b),
-        dit(nht),
+        dit(nht.au_centieme()),
         euros(e.c),
         borne,
         limitee

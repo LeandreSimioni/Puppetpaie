@@ -8,6 +8,7 @@ use std::path::Path;
 use crate::catalogue::{annexes, rubrique};
 use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
+use crate::emplois::AnnexeChomage;
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, NonNul};
@@ -91,6 +92,9 @@ pub struct Declare {
     pub heures_formation: Heures,
     /// Son employeur, pour la limite mensuelle des heures (`EmployeursDuMois`).
     pub employeur: EmployeurDeLaLigne,
+    /// Son annexe, pour la limite d'un artiste (`MoisCompte::limite_d_un_artiste`) ; aucune : elle ne se dit pas, et ses
+    /// heures se comptent sous cette limite, la plus basse.
+    pub annexe: Option<AnnexeChomage>,
 }
 
 /// L'EMPLOYEUR D'UNE LIGNE DECLAREE, tel qu'il compte pour la limite mensuelle des heures : elle est majoree « lorsque le
@@ -178,9 +182,41 @@ pub struct MoisCompte {
     pub limite_heures_plusieurs_employeurs: Heures,
     pub cachets: Cachets,
     pub limite_cachets: Cachets,
+    /// Les heures de travail (sans l'enseignement) de ses lignes de l'annexe X, et celles de ses lignes dont l'annexe ne
+    /// se dit pas (`Declare::annexe`), pour la limite d'un artiste (`heures_d_un_artiste_au_dela`).
+    pub heures_d_artiste: Heures,
+    pub heures_d_annexe_non_dite: Heures,
+    pub heures_par_cachet: HeuresParUnite,
 }
 
 impl MoisCompte {
+    /// LA LIMITE D'UN ARTISTE payé en heures et en cachets, en heures : sa limite des cachets convertie (circulaire Unedic
+    /// 2016-25, `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1, 2.1.2.2 : « lorsque l'artiste a été rémunéré pour partie en heures et pour partie en cachets, le
+    /// total mensuel des heures ainsi obtenu ne peut pas conduire à retenir un nombre d'heures supérieur à la conversion
+    /// de 28 cachets » ; proratisee comme elle).
+    pub fn limite_d_un_artiste(&self) -> Heures {
+        self.limite_cachets * self.heures_par_cachet
+    }
+
+    /// CE QUE LES HEURES ET LES CACHETS D'UN ARTISTE RETENUS (chacun sous sa limite) DEPASSENT DE LA LIMITE D'UN ARTISTE.
+    /// Ses heures sont celles des lignes de l'annexe X et celles dont l'annexe ne se dit pas, comptees comme d'artiste :
+    /// la limite la plus basse, la seule sure (la note le dit) ; quand la limite des heures du mois en retranche, elle
+    /// se suppose prise d'abord sur les autres (le texte ne dit pas lesquelles : c'est encore la plus basse).
+    pub fn heures_d_un_artiste_au_dela(&self) -> Heures {
+        (self.heures_d_artiste_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.limite_d_un_artiste()).max(Heures::ZERO)
+    }
+
+    /// Les heures d'artiste (celles dont l'annexe ne se dit pas comprises) sous la limite des heures du mois.
+    pub fn heures_d_artiste_retenues(&self) -> Heures {
+        (self.heures_d_artiste + self.heures_d_annexe_non_dite).min(self.heures_retenues())
+    }
+
+    /// Ce que le mois retient, en heures : ses heures et ses cachets convertis, chacun sous sa limite, sous la limite
+    /// d'un artiste.
+    pub fn heures_equivalentes_retenues(&self) -> Heures {
+        self.heures_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.heures_d_un_artiste_au_dela()
+    }
+
     pub fn heures_retenues(&self) -> Heures {
         self.heures.min(self.limite_heures)
     }
@@ -245,9 +281,10 @@ impl Position {
 
     /// LES MOIS DE SES LIGNES, chacun avec ce qu'il declare et ses limites (`MoisCompte`) : 28 cachets (annexe X, art. 3
     /// §1) ; 208 heures de travail, 250 quand le salarie a travaille pour plusieurs employeurs au cours du mois (annexe
-    /// VIII, art. 3 §1 ; la circulaire Unedic 2016-25 compte de meme les heures d'un artiste) ; un mois que la periode de
+    /// VIII, art. 3 §1 ; la circulaire Unedic 2016-25 compte de meme les heures d'un artiste) ; les heures et les cachets
+    /// d'un artiste ensemble, la conversion de 28 cachets (`MoisCompte::limite_d_un_artiste`) ; un mois que la periode de
     /// reference ne couvre qu'en partie a ses limites proratisees, divisees par 20,8 puis multipliees par ses jours dans la
-    /// periode (`Cachets::au_prorata_superieur`, `Heures::au_prorata_superieur`).
+    /// periode (`Cachets::au_prorata_superieur`, `Heures::au_prorata`).
     pub fn mois(&self) -> Vec<MoisCompte> {
         let c = &self.constantes;
         let mut par_mois: BTreeMap<Mois, Vec<&Declare>> = BTreeMap::new();
@@ -264,7 +301,7 @@ impl Position {
                 let jours_dans_la_periode = partie.map(|p| p.duree());
                 let jours = partie.map(|p| Jours::de_dates(p.jours().count()));
                 let au_prorata_h = |h: Heures| match jours {
-                    Some(j) => h.au_prorata_superieur(j, c.jours_du_prorata),
+                    Some(j) => h.au_prorata(j, c.jours_du_prorata),
                     None => h,
                 };
                 let (limite_heures, limite_heures_plusieurs_employeurs) = (
@@ -287,6 +324,9 @@ impl Position {
                     limite_heures_plusieurs_employeurs,
                     cachets: lignes.iter().map(|l| l.cachets).sum(),
                     limite_cachets,
+                    heures_d_artiste: lignes.iter().filter(|l| l.annexe == Some(AnnexeChomage::X)).map(|l| l.heures - l.heures_enseignement).sum(),
+                    heures_d_annexe_non_dite: lignes.iter().filter(|l| l.annexe.is_none()).map(|l| l.heures - l.heures_enseignement).sum(),
+                    heures_par_cachet: c.heures_par_cachet,
                 }
             })
             .collect()
@@ -302,9 +342,15 @@ impl Position {
         self.mois().iter().map(MoisCompte::heures_retenues).sum()
     }
 
-    /// Le total retenu : les heures de travail sous leur limite, l'enseignement, les cachets retenus convertis.
+    /// Ce qui depasse la limite d'un artiste, sur tous les mois (`MoisCompte::heures_d_un_artiste_au_dela`).
+    pub fn heures_d_un_artiste_au_dela(&self) -> Heures {
+        self.mois().iter().map(MoisCompte::heures_d_un_artiste_au_dela).sum()
+    }
+
+    /// Le total retenu : chaque mois, ses heures de travail et ses cachets convertis sous leurs limites
+    /// (`MoisCompte::heures_equivalentes_retenues`) ; et l'enseignement.
     pub fn heures_retenues(&self) -> Heures {
-        self.heures_de_travail_retenues() + self.heures_enseignement() + self.cachets_retenus() * self.constantes.heures_par_cachet
+        self.mois().iter().map(MoisCompte::heures_equivalentes_retenues).sum::<Heures>() + self.heures_enseignement()
     }
 
     pub fn heures_enseignement(&self) -> Heures {

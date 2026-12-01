@@ -941,15 +941,12 @@ impl Heures {
         (!u.is_zero()).then(|| HeuresParUnite(num::div(self.0, u)))
     }
 
-    /// CES HEURES AU PRORATA DE `part` SUR `tout`, A L'HEURE ENTIERE SUPERIEURE : la limite mensuelle d'un mois que la
-    /// periode de reference des droits ne couvre qu'en partie (annexe VIII, art. 3 §1 : « (Durée de travail mensuelle
-    /// maximale / 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré »). Les
-    /// heures d'une ligne declaree sont entieres (`droit::cumul::Declare`) ; l'entier superieur est celui que la circulaire
-    /// Unedic 2016-25 donne aux cachets (`Cachets::au_prorata_superieur`) : aucun texte depose ne le dit des heures.
-    pub fn au_prorata_superieur(self, part: Jours, tout: NonNul<Jours>) -> Heures {
-        let mut e = num::div(num::mul(self.0, part.0), tout.0 .0).ceil();
-        e.rescale(0);
-        Heures(e)
+    /// CES HEURES AU PRORATA DE `part` SUR `tout`, sans arrondi : la limite mensuelle d'un mois que la periode de
+    /// reference des droits ne couvre qu'en partie (annexe VIII, art. 3 §1 : « (Durée de travail mensuelle maximale /
+    /// 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré »). Aucun texte depose
+    /// n'arrondit ces heures (la circulaire Unedic 2016-25 n'arrondit que les cachets : `Cachets::au_prorata_superieur`).
+    pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Heures {
+        Heures(num::div(num::mul(self.0, part.0), tout.0 .0))
     }
 
     /// Leur partie entiere, vers le bas (`13.9` h : `13`) : les heures entieres qu'une somme couvre.

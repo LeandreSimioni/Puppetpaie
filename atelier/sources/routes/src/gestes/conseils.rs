@@ -1088,7 +1088,8 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
                     ("mois", val_texte(nom)),
                     ("heures", val_grandeur(m.heures)),
                     ("plafond", val_grandeur(m.limite_heures)),
-                    ("plafond_majore", val_grandeur(m.limite_heures_plusieurs_employeurs)),
+                    // Au centieme : la limite majoree proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
+                    ("plafond_majore", val_grandeur(m.limite_heures_plusieurs_employeurs.au_centieme())),
                     ("perdues", val_grandeur(m.heures_au_dela())),
                 ]),
             ));

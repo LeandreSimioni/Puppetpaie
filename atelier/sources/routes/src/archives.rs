@@ -1414,7 +1414,9 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
     use socle::grandeurs::ecrit::sans_zero::dit;
     let p = &a.position;
     let c = &p.constantes;
-    let h = |n: socle::grandeurs::Heures| format!("{} h", dit(n));
+    // Au centieme : une limite proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
+    let dh = |n: socle::grandeurs::Heures| dit(n.au_centieme());
+    let h = |n: socle::grandeurs::Heures| format!("{} h", dh(n));
     let mois = p.mois();
     let cachets_au_dela = mois.iter().any(|m| !m.cachets_au_dela().est_nul());
     let heures_au_dela = mois.iter().any(|m| !m.heures_au_dela().est_nul());
@@ -1426,6 +1428,9 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
     lignes.push(("Heures déclarées".into(), h(p.heures())));
     if heures_au_dela {
         lignes.push(("Heures retenues (limite mensuelle)".into(), h(p.heures_de_travail_retenues() + p.heures_enseignement())));
+    }
+    if !p.heures_d_un_artiste_au_dela().est_nul() {
+        lignes.push((format!("Au-delà de la limite d'un artiste ({} cachets convertis par mois)", dit(c.cachets_par_mois)), format!("− {}", h(p.heures_d_un_artiste_au_dela()))));
     }
     lignes.push(("Total d'heures équivalentes".into(), h(p.heures_retenues())));
     if !p.heures_enseignement().est_nul() {
@@ -1474,17 +1479,38 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
                 false => format!(" (limite {})", precisions.join(", ")),
             };
             let sauf = match m.employeurs {
-                droit::cumul::EmployeursDuMois::NonDits => format!(", sauf jusqu'à {} h s'il y a eu plusieurs employeurs ce mois-là", dit(m.limite_heures_plusieurs_employeurs)),
+                droit::cumul::EmployeursDuMois::NonDits => format!(", sauf jusqu'à {} h s'il y a eu plusieurs employeurs ce mois-là", dh(m.limite_heures_plusieurs_employeurs)),
                 droit::cumul::EmployeursDuMois::Un | droit::cumul::EmployeursDuMois::Plusieurs => String::new(),
             };
             notes.push(format!(
                 "En {}, {} h de travail : {} h au-delà des {} h du mois{}, travaillées, payées et déclarées, mais sans effet sur les droits{}.",
                 nom,
-                dit(m.heures),
-                dit(m.heures_au_dela()),
-                dit(m.limite_heures),
+                dh(m.heures),
+                dh(m.heures_au_dela()),
+                dh(m.limite_heures),
                 limite,
                 sauf
+            ));
+        }
+        // La limite d'un artiste paye en heures et en cachets (circulaire Unedic 2016-25, fiche 1, 2.1.2.2).
+        if !m.heures_d_un_artiste_au_dela().est_nul() {
+            let limite = match &proratisee {
+                Some(p) => format!("{} cachets convertis, limite {}", dit(m.limite_cachets), p),
+                None => format!("{} cachets convertis", dit(m.limite_cachets)),
+            };
+            let non_dites = match m.heures_d_annexe_non_dite.est_nul() {
+                true => String::new(),
+                false => format!(" ; {} h de ce mois ne disent pas leur annexe, et se comptent comme d'artiste", dh(m.heures_d_annexe_non_dite)),
+            };
+            notes.push(format!(
+                "En {}, {} cachets et {} h de travail d'artiste retenus : {} h au-delà des {} h du mois ({}), travaillées, payées et déclarées, mais sans effet sur les droits{}.",
+                nom,
+                dit(m.cachets_retenus()),
+                dh(m.heures_d_artiste_retenues()),
+                dh(m.heures_d_un_artiste_au_dela()),
+                dh(m.limite_d_un_artiste()),
+                limite,
+                non_dites
             ));
         }
     }

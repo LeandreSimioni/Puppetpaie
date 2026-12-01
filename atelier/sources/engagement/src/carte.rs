@@ -1014,7 +1014,7 @@ pub fn metier_du_dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: 
 
 /// Le metier du contrat `o` a son dernier avenant (`metier_du_dernier_contrat`) : le metier et l'emploi sont des termes
 /// du contrat (`saisie::Groupe::Terme`), qui valent jusqu'a ce qu'un avenant les change (`stock::Objet::derniers_termes`).
-fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
+pub(crate) fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
     let v = o.derniers_termes();
     Ok(match (v.metier, v.emploi.and_then(|e| e.code_emploi_ft)) {
         (Some(m), _) => Some(m),
