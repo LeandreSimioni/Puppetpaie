@@ -513,12 +513,9 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
     if (!fiche.cle && r.cle) { CLE_ACTIVE = r.cle; FICHE_NEUVE = false; }
     dire(r.phrase);
     oublierLEcran(casesDeLaFicheOuverte());
-    // ENREGISTRER REFERME LA FICHE. Elle se redessinait ouverte,
-    // identique : rien ne distinguait une fiche enregistree d'une fiche qui
-    // ne l'etait pas, et l'editeur attendait qu'elle se ferme. Un salarie ou un
-    // spectacle revient a la liste, sa ligne marquee un instant ; la fiche
-    // fiche sans liste (la route le dit : pas d'« Annuler »), reste et dit l'heure du moteur (`enregistre_dit`), pas
-    // celle du navigateur : au banc, le temps est simulé.
+    // ENREGISTRER REFERME LA FICHE : un salarié ou un spectacle revient à la liste, sa ligne marquée un instant ; la
+    // fiche sans liste (la route le dit : pas d'« Annuler ») reste, et montre telle quelle la note de la route
+    // (`enregistre_dit` : l'heure du moteur, ou que rien n'a changé).
     const enregistree = CLE_ACTIVE;
     const resteOuverte = FICHE_SANS_LISTE;
     if (!resteOuverte) { CLE_ACTIVE = null; FICHE_NEUVE = false; }

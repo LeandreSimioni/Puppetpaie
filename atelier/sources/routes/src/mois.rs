@@ -318,7 +318,7 @@ struct CarteEcrite {
     /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     enregistre_a: Option<socle::paris::Moment>,
-    /// La note que la page montre telle quelle : « Enregistré à HH:MM », ou que rien n'a change.
+    /// La note que la page montre telle quelle (`enveloppe::enregistre_dit`).
     enregistre_dit: String,
 }
 
@@ -1152,14 +1152,13 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         if ecrit.as_ref().is_some_and(|o| o.est_valide()) || verrou.is_err() {
             let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
             let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
-            const RIEN: &str = "Rien n'a changé : rien n'est écrit.";
             return Ok(CarteEcrite {
-                phrase: Phrase::fixe(RIEN),
+                phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
                 mois,
                 engagement: i.clone(),
                 brouillon: brouillon_ecrit(ctx, mois, i)?,
                 a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
-                enregistre_dit: RIEN.to_string(),
+                enregistre_dit: crate::enveloppe::enregistre_dit(None),
                 enregistre_a: None,
             });
         }
@@ -1195,7 +1194,6 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
-    // « Enregistré à HH:MM » : l'heure du moteur (`temps.rs`), pas celle du navigateur (au banc, le temps est simule).
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
         phrase: match &a_completer {
@@ -1206,7 +1204,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         engagement: id,
         brouillon,
         a_completer,
-        enregistre_dit: format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")),
+        enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
         enregistre_a: Some(a),
     })
 }
