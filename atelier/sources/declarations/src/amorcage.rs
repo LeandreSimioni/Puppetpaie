@@ -234,8 +234,9 @@ fn pile_sans_taux(annee: socle::mois::Annee) ->droit::forme_bareme::Pile {
     }
 }
 
-/// Le fichier d'un signalement d'amorcage, pret a deposer.
-pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::departs::Departs) -> Result<String, Echec> {
+/// Le fichier d'un signalement d'amorcage, pret a deposer, et ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` :
+/// l'evenement, le debut du contrat ; au changement de logiciel, qui ne declare aucun contrat, sa constitution).
+pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::departs::Departs) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
     verifier(paie, o.motif, o.type_declaration, o.remplace)?;
     let ctx = &ctx.au(&paie.engagement.contrat().debut())?;
     let e = &paie.engagement;
@@ -364,5 +365,14 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     crate::usages::verifier_fichier(&texte)?;
     crate::formats::verifier_fichier(&texte)?;
     crate::ntt::verifier_fichier(&texte)?;
-    Ok(texte)
+    let trace = crate::dsn_ecrite::TraceDeLaDsn {
+        nature: NATURE,
+        envoi: o.mode,
+        type_declaration: o.type_declaration,
+        ordre: o.ordre,
+        declare: socle::mois::MoisOuJour::Jour(if changement { constitution } else { e.contrat().debut() }),
+        constitution,
+        etablissement: etab.nic.exigee("nic")?.clone(),
+    };
+    Ok((texte, trace))
 }

@@ -1,6 +1,7 @@
 //! LE JOURNAL DES PIECES ECRITES (`journal/dsn-ecrites.json`) : quand le moteur a ecrit chaque piece, ce qu'elle
-//! declare, et le refus de recrire une piece partie.
+//! declare, ce qu'une DSN porte dans son en-tete (`trace_de_la_dsn`), et le refus de recrire une piece partie.
 
+use declarations::dsn_ecrite::TraceDeLaDsn;
 use socle::echec::Classe;
 use std::path::Path;
 
@@ -23,15 +24,48 @@ const DSN_ECRITES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelat
 /// `empreinte_saisie` : la paie que la piece declare -- pour une DSN, celle de ses paies validees ; pour l'export compta
 /// de l'annee, celles de ses saisies (`exercice_ecrit::empreintes_des_saisies`) ; `versions_portees` : pour une DSN
 /// mensuelle, la version de chaque engagement d'un mois passe dont elle porte la correction
-/// (`produire_regularisations::versions_portees`), que la ligne du journal de son depot emporte (`versions_portees_de`).
-pub fn noter_piece_ecrite(racine: &Path, cle: &str, empreinte_saisie: Option<EmpreinteNotee>, versions_portees: Option<Vec<envois::journal::Version>>) -> R<()> {
-    let p = DSN_ECRITES.dans(racine);
+/// (`produire_regularisations::versions_portees`), que la ligne du journal de son depot emporte (`versions_portees_de`) ;
+/// `dsn` : pour une DSN, ce que sa fabrication a mis dans son en-tete (`declarations::dsn_ecrite::TraceDeLaDsn`).
+pub fn noter_piece_ecrite(
+    racine: &Path,
+    cle: &str,
+    empreinte_saisie: Option<EmpreinteNotee>,
+    versions_portees: Option<Vec<envois::journal::Version>>,
+    dsn: Option<TraceDeLaDsn>,
+) -> R<()> {
     let mut d = journal_des_ecritures(racine)?;
-    d.insert(cle.to_string(), PieceNotee { quand: socle::temps::secondes().a_la_seconde(), empreinte_saisie, versions_portees });
+    d.insert(cle.to_string(), PieceNotee { quand: socle::temps::secondes().a_la_seconde(), empreinte_saisie, versions_portees, dsn });
+    ecrire_le_journal(racine, &d)
+}
+
+fn ecrire_le_journal(racine: &Path, d: &std::collections::BTreeMap<String, PieceNotee>) -> R<()> {
+    let p = DSN_ECRITES.dans(racine);
     if let Some(parent) = p.parent() {
         std::fs::create_dir_all(parent).map_err(|e| os(parent, e))?;
     }
-    ecrire_json(&p, &d, 2).map_err(|e| e.reclasser(Classe::Disque))
+    ecrire_json(&p, d, 2).map_err(|e| e.reclasser(Classe::Disque))
+}
+
+/// CE QUE LE MOTEUR A MIS DANS LA DSN `fichier` (`TraceDeLaDsn`), tel que sa fabrication l'a note. Le seul endroit ou
+/// une DSN des sorties se relit pour cela, en deux cas :
+/// - une DSN que le moteur a ecrite avant de noter sa trace (une compagnie mise a jour) : son en-tete se lit une fois
+///   (`dsn_lue::lire`), et sa trace s'ecrit a sa note, ou elle se lira desormais ;
+/// - une DSN que le moteur n'a pas ecrite (posee a la main dans les sorties, ou designee pour un essai) : venue
+///   d'ailleurs, son en-tete se lit, et rien ne s'ecrit.
+/// `None` : un en-tete qui ne dit pas tout ce qu'une trace porte. Un fichier qui ne se lit pas se refuse.
+pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>> {
+    let cle = cle_de_piece(fichier);
+    let mut d = journal_des_ecritures(racine)?;
+    if let Some(t) = d.get(&cle).and_then(|n| n.dsn.clone()) {
+        return Ok(Some(t));
+    }
+    let octets = std::fs::read(fichier).map_err(|e| os(fichier, e))?;
+    let trace = TraceDeLaDsn::de_l_en_tete(&declarations::dsn_lue::lire(&octets, Some(&socle::fichiers::NomDeFichier::du(fichier)?))?);
+    if let (Some(t), Some(n)) = (&trace, d.get_mut(&cle)) {
+        n.dsn = Some(t.clone());
+        ecrire_le_journal(racine, &d)?;
+    }
+    Ok(trace)
 }
 
 /// UNE PIECE PARTIE NE SE RECRIT JAMAIS (regle 4 de `atelier/AGENTS.md` : ce qui est depose ne se regenere pas) : le
@@ -101,6 +135,10 @@ pub struct PieceNotee {
     pub empreinte_saisie: Option<EmpreinteNotee>,
     #[serde(skip_serializing_if = "Option::is_none")]
     versions_portees: Option<Vec<envois::journal::Version>>,
+    /// Pour une DSN : ce que sa fabrication a mis dans son en-tete (`trace_de_la_dsn`). Absente d'une note ecrite avant
+    /// qu'elle se note, et d'une piece qui n'est pas une DSN.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dsn: Option<TraceDeLaDsn>,
 }
 
 /// La paie qu'une piece declare : celle d'une DSN (l'empreinte de ses paies validees), ou celles des saisies d'une annee

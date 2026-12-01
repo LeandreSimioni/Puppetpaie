@@ -260,12 +260,12 @@ fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, n
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(os(chemin, e)),
     };
-    let entete = declarations::dsn_lue::lire(&octets, None)?;
-    // Une DSN dont l'en-tete ne dit pas sa constitution, son type ou son ordre (ou l'ecrit hors de sa forme) n'est pas
-    // celle du moteur : elle se refait.
-    let (Some(constitution), Some(type_dsn), Some(ordre)) = (entete.depot, entete.type_declaration, entete.ordre) else {
+    // Sa constitution, son type et son ordre : ce que sa fabrication a note (`pieces_ecrites::trace_de_la_dsn`). Une DSN
+    // dont l'en-tete ne les dit pas n'est pas celle du moteur : elle se refait.
+    let Some(trace) = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, chemin)? else {
         return Ok(None);
     };
+    let (constitution, type_dsn, ordre) = (trace.constitution, trace.type_declaration, trace.ordre);
     let plusieurs = !ctx.entreprise_du_mois(mois).secondaires().is_empty();
     let nic = match nic {
         Some(n) => n.clone(),
@@ -631,7 +631,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     // UNE DSN PAR ETABLISSEMENT : chacun avec ses salaries, ses corrections et ses arrets ; celle du principal garde
     // son nom de toujours, les autres portent leur NIC. Un etablissement sans salarie ce mois-ci depose quand meme la
     // sienne, sans individu : une DSN est due chaque mois, par SIRET.
-    let mut a_ecrire: Vec<(PathBuf, String, Vec<envois::journal::Version>)> = Vec::new();
+    let mut a_ecrire: Vec<(PathBuf, declarations::dsn::Fabriquee, Vec<envois::journal::Version>)> = Vec::new();
     let mut fichiers: Vec<PathBuf> = Vec::new();
     for nic in &nics {
         let n = nic.clone();
@@ -666,7 +666,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
                 .map(|p| envois::journal::Version { salarie: p.salarie.clone(), numero: p.numero.clone(), version: p.version, mois: Some(p.mois) })
                 .collect();
             let forme = Forme { type_dsn, ordre, etablissement: n, constitution: ctx.aujourdhui, remplacee_versait_pas };
-            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, &lu, mois, &forme)?.texte, portees));
+            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, &lu, mois, &forme)?, portees));
         }
         fichiers.push(f_dsn);
     }
@@ -675,13 +675,13 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     }
     if !a_ecrire.is_empty() {
         std::fs::create_dir_all(&sortie).map_err(|e| os(&sortie, e))?;
-        for (f, texte, _) in &a_ecrire {
-            declarations::dsn::ecrire(texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
+        for (f, fabriquee, _) in &a_ecrire {
+            declarations::dsn::ecrire(&fabriquee.texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
         }
-        // La paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi.
+        // La paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete porte.
         let empreinte = m.empreinte_saisie_avec(le_mois, || Ok(Moteur::portees(&lu.regs)))?;
-        for (f, _, portees) in a_ecrire {
-            noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees))?;
+        for (f, fabriquee, portees) in a_ecrire {
+            noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees), Some(fabriquee.trace))?;
         }
     }
     Ok(DsnFabriquee { fichiers, avertissements })
@@ -1408,7 +1408,9 @@ fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne
                     mode: Mode::Reel,
                     date_constitution: Some(jour),
                 };
-                let texte = declarations::amorcage::generer(&ctx_j, paie, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(|e| e.en_classe(Classe::Illisible))?;
+                // Refait a l'identique de ce qui est parti : sa note au journal des ecritures, trace comprise, reste celle
+                // de sa premiere ecriture.
+                let (texte, _) = declarations::amorcage::generer(&ctx_j, paie, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(|e| e.en_classe(Classe::Illisible))?;
                 declarations::dsn::ecrire(&texte, cible).map_err(|e| e.reclasser(Classe::Illisible))
             }
             declarations::fctu::NATURE => {

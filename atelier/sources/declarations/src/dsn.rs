@@ -4663,11 +4663,13 @@ pub struct BordereauEcrit {
     pub lignes: Vec<LigneBordereau>,
 }
 
-/// Une DSN fabriquee : son texte, ses ordres de paiement dans l'ordre du fichier, et ses bordereaux Urssaf.
+/// Une DSN fabriquee : son texte, ses ordres de paiement dans l'ordre du fichier, ses bordereaux Urssaf, et ce que son
+/// en-tete porte, que le journal des pieces ecrites note avec elle (`dsn_ecrite::TraceDeLaDsn`).
 pub struct Fabriquee {
     pub texte: String,
     pub ordres: Vec<OrdreDePaiement>,
     pub bordereaux: Vec<BordereauEcrit>,
+    pub trace: crate::dsn_ecrite::TraceDeLaDsn,
 }
 
 /// Le texte de la DSN (`fabriquer`).
@@ -5626,7 +5628,16 @@ contrats, le vérifier sur le certificat d'adhésion. Rien n'est écrit.",
     crate::ntt::verifier_fichier(&texte)?;
     crate::usages::verifier_fichier(&texte)?;
     crate::formats::verifier_fichier(&texte)?;
-    Ok(Fabriquee { texte, ordres: ordres.into_iter().flatten().collect(), bordereaux })
+    let trace = crate::dsn_ecrite::TraceDeLaDsn {
+        nature: NatureDeLaDeclaration::Mensuelle,
+        envoi: o.mode,
+        type_declaration,
+        ordre: o.ordre,
+        declare: socle::mois::MoisOuJour::Mois(mois),
+        constitution,
+        etablissement: nic,
+    };
+    Ok(Fabriquee { texte, ordres: ordres.into_iter().flatten().collect(), bordereaux, trace })
 }
 
 /// Le texte en latin-1, comme `dsn.ecrire` l'ecrit.

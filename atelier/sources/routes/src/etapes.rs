@@ -1130,15 +1130,16 @@ struct SaisieEtCorrections<'a> {
 ///   le moteur les a produits (`ordre_signalements`, cahier technique DSN 2026.1 p. 136), et chacun part a son tour.
 /// - Les DPAE : la plus recemment produite d'abord, lue dans son nom (`DPAE_<Mois>_<AAAAMMJJ-HHMM>.txt` apres
 ///   `DPAE_<Mois>.txt` : l'ordre inverse des noms).
-/// Une DSN qui ne se lit pas se refuse ; un numero d'ordre hors de sa forme, la lecture de la DSN le laisse vide.
-pub(crate) fn ordre_de_depot(nom: &str, chemin: &Path) -> R<OrdreDeDepot> {
+/// La nature et l'ordre d'une DSN se lisent dans ce que sa fabrication a note (`pieces_ecrites::trace_de_la_dsn`) ; une
+/// DSN dont l'en-tete ne dit pas tout se range en mensuelle, par son nom. Une DSN qui ne se lit pas se refuse.
+pub(crate) fn ordre_de_depot(racine: &Path, nom: &str, chemin: &Path) -> R<OrdreDeDepot> {
     use std::cmp::Reverse;
     if !a_l_extension(nom, ".dsn") {
         return Ok((0, None, String::new(), Reverse(None), Reverse(nom.to_string())));
     }
-    let apercu = declarations::dsn_lue::lire(&crate::depots::lire_octets(chemin)?, Some(&NomDeFichier::du(chemin)?))?;
-    let lu = apercu.ordre;
-    if apercu.est_signalement() {
+    let trace = compagnie::pieces_ecrites::trace_de_la_dsn(racine, chemin)?;
+    let lu = trace.as_ref().map(|t| t.ordre);
+    if trace.as_ref().is_some_and(|t| t.est_signalement()) {
         return Ok((1, lu, nom.to_string(), Reverse(None), Reverse(String::new())));
     }
     let (etablissement, du_nom) = sans_annule_et_remplace(nom);
@@ -2093,7 +2094,7 @@ impl<'a> Moteur<'a> {
             // L'ORDRE NE DEPEND PAS DE L'HEURE D'UN FICHIER (deux rejeux, deux machines, le meme ordre) : il se lit
             // dans ce que le moteur sait de chacun (`ordre_de_depot`).
             let ranger = |v: Vec<&(String, PathBuf)>| -> R<Vec<Deposable>> {
-                let mut ranges = v.into_iter().map(|f| Ok((ordre_de_depot(&f.0, &f.1)?, f))).collect::<R<Vec<_>>>()?;
+                let mut ranges = v.into_iter().map(|f| Ok((ordre_de_depot(self.racine(), &f.0, &f.1)?, f))).collect::<R<Vec<_>>>()?;
                 ranges.sort_by(|a, b| a.0.cmp(&b.0));
                 Ok(ranges.into_iter().map(|(_, (_, chemin))| Deposable { chemin: chemin.clone() }).collect())
             };
@@ -2314,8 +2315,8 @@ impl<'a> Moteur<'a> {
 
     /// LE CHEMIN DU FICHIER A DEPOSER (`quoi` : DPAE ou DSN) : ou il en est (ecrite, en test, testee, test refuse,
     /// paie changee), le fichier, et ce qu'un test refuse a dit ; `None` sans fichier a deposer, ou s'il est deja parti.
-    /// `nic` : pour la DSN d'une compagnie a plusieurs etablissements, celle de cet etablissement (son en-tete,
-    /// S21.G00.11.001) ; aucun : le premier fichier, quel qu'il soit.
+    /// `nic` : pour la DSN d'une compagnie a plusieurs etablissements, celle de cet etablissement (S21.G00.11.001, tel
+    /// que sa fabrication l'a note : `pieces_ecrites::trace_de_la_dsn`) ; aucun : le premier fichier, quel qu'il soit.
     fn chemin_de_depot(&mut self, le_mois: Mois, quoi: &str, nic: Option<&Nic>) -> R<Option<(EtapeDuDepot, Deposable, Option<String>)>> {
         // « Ecrite » pour une DSN : le meme critere que l'horloge, l'accueil et les rappels (`depart::mois_ecrit`,
         // la DSN mensuelle notee au journal des ecritures), pas un fichier pose dans `sorties/<mois>/`. Un mois passe lu a
@@ -2327,7 +2328,7 @@ impl<'a> Moteur<'a> {
         let mut trouve = None;
         for f in fichiers.de(quoi) {
             let de_l_etablissement = match (quoi == DSN, nic) {
-                (true, Some(n)) => declarations::dsn_lue::lire(&crate::depots::lire_octets(&f.chemin)?, None)?.etablissement() == Some(n),
+                (true, Some(n)) => compagnie::pieces_ecrites::trace_de_la_dsn(self.racine(), &f.chemin)?.is_some_and(|t| t.etablissement == *n),
                 // Une DPAE, ou une DSN sans etablissement demande : le premier fichier, quel qu'il soit.
                 (true, None) | (false, Some(_)) | (false, None) => true,
             };
