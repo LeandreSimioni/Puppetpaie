@@ -508,6 +508,7 @@ un libellé, chacun sa forme.
 | NIR | `droit::fiche::Nir` | `droit/src/fiche.rs` |
 | NTT | `Ntt` | `declarations/src/ntt.rs` |
 | identifiant d'un individu | `IdentifiantDIndividu` | `declarations/src/ntt.rs` |
+| individu que les DSN lues déclarent, d'une DSN à l'autre (par son NIR, à défaut son NTT ; sans l'un ni l'autre, à part : sa DSN et son rang dans elle, deux individus sans identifiant ne se fondent jamais ; dans une seule DSN, un individu est son rang, `DsnLue::contrats_de`) | `import::dsn_aem::IndividuDesDsn` | `import/src/dsn_aem.rs` |
 | identité déclarée d'une personne (nom, prénoms, naissance, NIR ou NTT) | `IdentiteDeclaree` | `declarations/src/identite.rs` |
 | date de naissance déclarée (un jour, ou le jour ou le mois inconnus) | `NaissanceDeclaree` | `declarations/src/identite.rs` |
 | employeur lu d'une pièce (sa raison sociale, son SIRET) | `EmployeurLu` | `declarations/src/identite.rs` |

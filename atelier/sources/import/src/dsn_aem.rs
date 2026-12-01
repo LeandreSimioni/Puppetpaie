@@ -10,6 +10,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use declarations::dsn_lue::{Adhesion, ContratDeclare, DsnLue, EmploiDeclare, EntrepriseDeclaree, IndividuDeclare, PaieDuContrat};
+use declarations::ntt::IdentifiantDIndividu;
 use droit::fiche::{ChampsEntreprise, ChampsSalarie, FauteDeCase, Nir, NumeroObjetSpectacle};
 use crate::reponse::Sort;
 use socle::date::Jour;
@@ -23,8 +24,44 @@ use socle::texte::{blanc, lignes_du_texte, texte_latin1};
 
 // ------------------------------------------------------------------ toutes les DSN d'un dossier
 
+/// QUI LES DSN DECLARENT, D'UNE DSN A L'AUTRE (`lire_dsn`) : un individu par son identifiant (`IdentifiantDIndividu` :
+/// son NIR, a defaut son NTT, « En l'absence de NIR ou de NIA, il est obligatoire de remplir la rubrique »,
+/// `norme-dsn/texte/bloc-S21.G00.30.txt` l. 348-354) ; sans l'un ni l'autre (un NIR que la DSN ecrit hors de sa forme,
+/// et pas de NTT), il reste a part, a sa place : sa DSN (son rang parmi celles lues) et son rang dans elle. Deux
+/// individus sans identifiant ne se fondent jamais : deux pieces justes ne s'effacent pas l'une l'autre.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum IndividuDesDsn {
+    Identifie(IdentifiantDIndividu),
+    APart { dsn: usize, rang: usize },
+}
+
+impl IndividuDesDsn {
+    /// L'individu de rang `rang` dans `info`, la DSN de rang `dsn` parmi celles lues.
+    fn de(info: &DsnLue, dsn: usize, rang: usize) -> IndividuDesDsn {
+        match info.individus.get(rang).and_then(|i| i.identite.identifiant()) {
+            Some(id) => IndividuDesDsn::Identifie(id),
+            None => IndividuDesDsn::APart { dsn, rang },
+        }
+    }
+
+    /// Celui que les DSN declarent sous ce NIR.
+    pub fn du_nir(nir: Nir) -> IndividuDesDsn {
+        IndividuDesDsn::Identifie(IdentifiantDIndividu::Nir(nir))
+    }
+
+    /// Son NIR ; aucun pour un individu que les DSN declarent sans lui.
+    pub fn nir(&self) -> Option<&Nir> {
+        match self {
+            IndividuDesDsn::Identifie(IdentifiantDIndividu::Nir(n)) => Some(n),
+            _ => None,
+        }
+    }
+}
+
 /// Ce qu'une DSN dit d'un salarie.
 pub struct SalarieDeclare {
+    /// Qui il est d'une DSN a l'autre.
+    pub qui: IndividuDesDsn,
     /// Son identite : aucun NIR pour un individu que la DSN declare sans lui.
     pub individu: IndividuDeclare,
     /// L'emploi de son dernier contrat de la DSN ; rien quand la DSN ne lui declare aucun contrat.
@@ -103,8 +140,8 @@ pub struct LectureDsn {
     /// Les etablissements declares (S21.G00.11.001), et le NIC du siege (S21.G00.06.002), d'une DSN a l'autre.
     pub etablissements: BTreeSet<droit::fiche::Nic>,
     pub nics_siege: BTreeSet<droit::fiche::Nic>,
-    /// Par (mois, NIR s'il est declare, numero du contrat).
-    pub paies: BTreeMap<(Mois, Option<Nir>, engagement::numeros::NumeroContrat), PaieDeclaree>,
+    /// Par (mois, individu, numero du contrat).
+    pub paies: BTreeMap<(Mois, IndividuDesDsn, engagement::numeros::NumeroContrat), PaieDeclaree>,
     /// Le code risque et le taux AT/MP que les contrats declarent (S21.G00.40.040, .043), par annee : ceux de la derniere DSN
     /// de l'annee (son mois, le code, le taux ; aucun taux pour 999ZZ), quand tous ses contrats disent le meme.
     pub atmp: BTreeMap<socle::mois::Annee, (Mois, droit::bareme::CodeRisqueAt, Option<socle::grandeurs::Taux>)>,
@@ -143,6 +180,11 @@ impl LectureDsn {
             adhesions: Vec::new(),
             conventions: Vec::new(),
         }
+    }
+
+    /// La paie que les DSN declarent pour le mois `mois`, le contrat `numero` de l'individu du NIR `nir`.
+    pub fn paie_de(&self, mois: Mois, nir: &Nir, numero: &engagement::numeros::NumeroContrat) -> Option<&PaieDeclaree> {
+        self.paies.get(&(mois, IndividuDesDsn::du_nir(nir.clone()), numero.clone()))
     }
 
     /// LES CONVENTIONS QUI DIVERGENT, dites : des contrats d'une meme DSN qui declarent d'autres conventions que
@@ -210,11 +252,11 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
     lues.sort_by(|(ma, a), (mb, b)| (ma, a.depot, &a.fichier).cmp(&(mb, b.depot, &b.fichier)));
     out.fichiers = lues.len();
     (out.premier_mois, out.dernier_mois) = (lues.first().map(|p| p.0), lues.last().map(|d| d.0));
-    let mut index_salaries: HashMap<Option<Nir>, usize> = HashMap::new();
+    let mut index_salaries: HashMap<IndividuDesDsn, usize> = HashMap::new();
     let mut index_objets: HashMap<droit::fiche::NumeroObjetSpectacle, usize> = HashMap::new();
     // La fin de chaque contrat (son salarie, son numero, son debut), telle que la plus recente DSN qui le declare la dit.
-    let mut fins: BTreeMap<(Option<Nir>, Option<engagement::numeros::NumeroContrat>, Jour), Option<Jour>> = BTreeMap::new();
-    for &(mois, ref info) in &lues {
+    let mut fins: BTreeMap<(IndividuDesDsn, Option<engagement::numeros::NumeroContrat>, Jour), Option<Jour>> = BTreeMap::new();
+    for (dsn, &(mois, ref info)) in lues.iter().enumerate() {
         out.etablissements.extend(info.etablissements.iter().cloned());
         out.nics_siege.extend(info.nic_siege.clone());
         out.entreprise.suivre(&info.entreprise);
@@ -244,13 +286,14 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
         if !info.adhesions.is_empty() {
             out.adhesions = info.adhesions.clone();
         }
-        let mut dernier_contrat: HashMap<Option<&Nir>, &ContratDeclare> = HashMap::new();
+        // Le dernier contrat de chaque individu de la DSN, par son rang.
+        let mut dernier_contrat: HashMap<usize, &ContratDeclare> = HashMap::new();
         for c in &info.contrats {
-            dernier_contrat.insert(c.nir.as_ref(), c);
+            dernier_contrat.insert(c.individu, c);
             // La fin d'un contrat qu'une DSN a dite reste dite : une DSN suivante qui le redeclare sans sa fin (un rappel
             // apres la rupture) ne le fait pas courir de nouveau.
             let fin = c.fin_declaree.or(c.periode.fin());
-            let dite = fins.entry((c.nir.clone(), c.numero.clone(), c.periode.debut())).or_insert(fin);
+            let dite = fins.entry((IndividuDesDsn::de(info, dsn, c.individu), c.numero.clone(), c.periode.debut())).or_insert(fin);
             if fin.is_some() {
                 *dite = fin;
             }
@@ -270,19 +313,20 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
             }
         }
         for paie in info.paies() {
-            let contrat = info.contrats_de(paie.nir.as_ref()).filter(|x| x.numero.as_ref() == Some(&paie.numero)).last().cloned();
-            let cle = (mois, paie.nir.clone(), paie.numero.clone());
+            let contrat = info.contrats_de(paie.individu).filter(|x| x.numero.as_ref() == Some(&paie.numero)).last().cloned();
+            let cle = (mois, IndividuDesDsn::de(info, dsn, paie.individu), paie.numero.clone());
             out.paies.insert(cle, PaieDeclaree { paie, contrat, depot: info.depot, fichier: info.fichier.clone(), etablissement: info.etablissement().cloned() });
         }
-        for ind in &info.individus {
-            let nir = ind.identite.nir.clone();
-            let c = dernier_contrat.get(&nir.as_ref()).copied();
+        for (rang, ind) in info.individus.iter().enumerate() {
+            let qui = IndividuDesDsn::de(info, dsn, rang);
+            let c = dernier_contrat.get(&rang).copied();
             // Les initiales du numero de son dernier contrat (avant le premier point) ; aucune sans numero.
             let initiales: String =
                 c.and_then(|c| c.numero.as_ref()).map(engagement::numeros::NumeroContrat::as_str).and_then(|n| n.split('.').next()).into_iter().flat_map(str::chars).filter(|ch| ch.is_alphabetic()).take(2).collect();
-            let avant = index_salaries.get(&nir).and_then(|&i| out.salaries[i].premier_contrat);
-            let premier = info.contrats.iter().filter(|x| x.nir == nir).map(|x| x.periode.debut()).chain(avant).min();
+            let avant = index_salaries.get(&qui).and_then(|&i| out.salaries[i].premier_contrat);
+            let premier = info.contrats_de(rang).map(|x| x.periode.debut()).chain(avant).min();
             let decl = SalarieDeclare {
+                qui: qui.clone(),
                 individu: ind.clone(),
                 emploi: c.map(|c| c.emploi.du_salarie()).transpose()?,
                 mois,
@@ -290,17 +334,17 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
                 premier_contrat: premier,
                 derniere_piece: crate::derniere_piece::DernierePiece::Aucune,
             };
-            match index_salaries.get(&nir) {
+            match index_salaries.get(&qui) {
                 Some(&i) => out.salaries[i] = decl,
                 None => {
                     out.salaries.push(decl);
-                    index_salaries.insert(nir, out.salaries.len() - 1);
+                    index_salaries.insert(qui, out.salaries.len() - 1);
                 }
             }
         }
     }
-    for ((nir, _, _), fin) in fins {
-        if let Some(&i) = index_salaries.get(&nir) {
+    for ((qui, _, _), fin) in fins {
+        if let Some(&i) = index_salaries.get(&qui) {
             if let Some(f) = fin {
                 out.salaries[i].derniere_piece.contrat(f);
             }

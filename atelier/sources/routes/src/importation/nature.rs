@@ -85,7 +85,7 @@ fn natures_permises(ctx: &Contexte, importes: &[Importe], salarie: &IdSalarie, d
             }
             let (Some(nir), Some(numero)) = (&nir, p.contrat.numero_declare()) else { continue };
             let Ok(lecture) = dsn.lue()? else { continue };
-            let Some(c) = lecture.paies.get(&(*mois, Some(nir.clone()), numero.clone())).and_then(|d| d.contrat.as_ref()) else { continue };
+            let Some(c) = lecture.paie_de(*mois, nir, numero).and_then(|d| d.contrat.as_ref()) else { continue };
             if let Some(code) = c.nature_dsn.as_deref() {
                 permises.retain(|n| n.code(droit::rubrique!("S21.G00.40.007")).as_deref() == Some(code) && (c.motif_recours.is_none() || n.declaree_par(code, c.motif_recours)));
             }
@@ -201,7 +201,7 @@ impl DeclareParLaDsn {
             Ok(l) => l,
             Err(p) => return Ok(Err(p.clone())),
         };
-        let Some(p) = lecture.paies.get(&(mois, Some(nir), numero.clone())) else { return Ok(Ok(None)) };
+        let Some(p) = lecture.paie_de(mois, &nir, numero) else { return Ok(Ok(None)) };
         let Some(c) = p.contrat.as_ref() else { return Ok(Ok(None)) };
         // La nature et le motif de recours que la DSN declare ensemble (`Nature::declaree_par`) : un contrat d'usage, de
         // nature 02 comme un CDD, n'en recoit pas la nature.
@@ -956,7 +956,7 @@ pub(crate) fn la_dsn_fait_foi(
         if lecture.is_none() {
             lecture = Some(import::dsn_aem::lire_dsn(&import::mois::dossier_des_bulletins(racine))?);
         }
-        let declare = lecture.as_ref().and_then(|l| l.paies.get(&(mois, paie.nir.clone(), numero.clone()))).and_then(|d| d.contrat.as_ref());
+        let declare = lecture.as_ref().zip(paie.nir.as_ref()).and_then(|(l, nir)| l.paie_de(mois, nir, &numero)).and_then(|d| d.contrat.as_ref());
         // Le code et le motif de recours declares ensemble designent la nature (`Nature::declaree_par`).
         if let Some((code, motif)) = declare.and_then(|c| Some((c.nature_dsn.clone()?, c.motif_recours))) {
             let dite = permises.iter().find(|n| n.cle == nature);

@@ -650,7 +650,8 @@ pub(crate) fn apercu_lu(
     let cle_de = |nir: &Option<Nir>| nir.as_ref().and_then(|n| par_nir.get(n)).cloned();
     let a_une_fiche = |nir: &Option<Nir>| nir.as_ref().is_some_and(|n| par_nir.contains_key(n)) || cles_a_venir.contains(nir);
     let mut paies_nouvelles = 0usize;
-    for (mois, nir, contrat) in lecture.paies.keys() {
+    for (mois, qui, contrat) in lecture.paies.keys() {
+        let nir = &qui.nir().cloned();
         if !a_une_fiche(nir) {
             continue;
         }
@@ -667,14 +668,15 @@ pub(crate) fn apercu_lu(
     let mut sans_nets: Vec<SansNets> = Vec::new();
     // Les versements d'un individu mis de cote, par DSN : ils attendent la reponse (le sort de leur DSN le dit).
     let mut paies_en_question: HashMap<String, usize> = HashMap::new();
-    for ((_, nir, _), v) in &lecture.paies {
-        if let (Some(n), Some(f)) = (nir, &v.fichier) {
+    for ((_, qui, _), v) in &lecture.paies {
+        if let (Some(n), Some(f)) = (qui.nir(), &v.fichier) {
             if en_question.contains(n) {
                 *paies_en_question.entry(f.texte().to_string()).or_default() += 1;
             }
         }
     }
-    for ((mois, nir, contrat), v) in &lecture.paies {
+    for ((mois, qui, contrat), v) in &lecture.paies {
+        let nir = &qui.nir().cloned();
         if !a_une_fiche(nir) {
             continue;
         }
@@ -685,7 +687,7 @@ pub(crate) fn apercu_lu(
         let objet = c.and_then(|c| c.objet.clone()).or_else(|| objets_aem.get(&(nir.clone()?, periode?.fermee()?)).cloned());
         if v.paie.nets.is_none() {
             // Chaque paie lue est celle d'un individu de sa DSN, que `lecture.salaries` porte.
-            let qui = match (lecture.salaries.iter().find(|s| s.individu.identite.nir == *nir), nir) {
+            let qui = match (lecture.salaries.iter().find(|s| s.qui == *qui), nir) {
                 (Some(s), _) => libelle_de(&s.individu),
                 (None, Some(n)) => n.to_string(),
                 (None, None) => format!("Le salarié du contrat {}", contrat),

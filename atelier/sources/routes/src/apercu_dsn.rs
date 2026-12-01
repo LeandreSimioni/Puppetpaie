@@ -55,7 +55,7 @@ struct MesuresDuContrat<'a> {
 impl<'a> MesuresDuContrat<'a> {
     fn de(d: &DsnLue, c: &'a ContratDeclare) -> R<MesuresDuContrat<'a>> {
         let numero = c.numero.clone().ok_or_else(|| refus("Un contrat du fichier ne porte pas son numéro (S21.G00.40.009)."))?;
-        Ok(MesuresDuContrat { mois: d.mesures(c.nir.as_ref(), &numero, false), rappel: d.mesures(c.nir.as_ref(), &numero, true), contrat: c, numero })
+        Ok(MesuresDuContrat { mois: d.mesures(c.individu, &numero, false), rappel: d.mesures(c.individu, &numero, true), contrat: c, numero })
     }
 }
 
@@ -165,8 +165,8 @@ fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit:
     let mut vus: HashSet<engagement::numeros::NumeroContrat> = HashSet::new();
     let mut salaries = Vec::new();
     let (mut n_contrats, mut n_ecarts, mut n_corrections) = (0usize, 0usize, 0usize);
-    for sal in &d.individus {
-        let lus = d.contrats_de(sal.identite.nir.as_ref()).map(|c| MesuresDuContrat::de(d, c)).collect::<R<Vec<MesuresDuContrat>>>()?;
+    for (individu, sal) in d.individus.iter().enumerate() {
+        let lus = d.contrats_de(individu).map(|c| MesuresDuContrat::de(d, c)).collect::<R<Vec<MesuresDuContrat>>>()?;
         let mut contrats = Vec::new();
         // Un contrat se dit par ce qu'il declare pour le mois, comparé a la paie du mois, et par ses rappels d'un mois deja
         // declare (`dsn_lue::Remuneration::rappel`), qui ne se comparent pas a la paie du mois. Un contrat qui n'a que des rappels
@@ -225,7 +225,7 @@ fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit:
                 ecarts,
             });
         }
-        let versements = d.versements_de(sal.identite.nir.as_ref()).map(VersementDuFichier::de).collect();
+        let versements = d.versements_de(individu).map(VersementDuFichier::de).collect();
         salaries.push(SalarieDuFichier { identite: sal.identite.clone(), contrats, versements });
     }
     let mut absents = Vec::new();

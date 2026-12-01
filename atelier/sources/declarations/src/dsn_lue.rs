@@ -427,6 +427,8 @@ impl Remuneration {
 #[derive(Clone, Debug)]
 pub struct VersementLu {
     pub nir: Option<Nir>,
+    /// Le rang de son individu dans `DsnLue::individus` : un individu sans NIR n'a que lui.
+    pub individu: usize,
     /// .001.
     pub verse_le: Option<Jour>,
     /// .002 a .009.
@@ -521,9 +523,10 @@ impl ContratDeclare {
 
 impl VersementLu {
     /// Un versement de l'individu a sa date (S21.G00.50.001), le reste dit par les rubriques qui le suivent.
-    fn de(nir: Option<Nir>, verse_le: Option<Jour>) -> VersementLu {
+    fn de(nir: Option<Nir>, individu: usize, verse_le: Option<Jour>) -> VersementLu {
         VersementLu {
             nir,
+            individu,
             verse_le,
             nets: Nets::default(),
             remunerations: Vec::new(),
@@ -551,6 +554,8 @@ impl VersementLu {
 #[derive(Clone, Debug)]
 pub struct PaieDuContrat {
     pub nir: Option<Nir>,
+    /// Le rang de son individu dans `DsnLue::individus` : deux individus sans NIR ne se fondent pas.
+    pub individu: usize,
     /// Le contrat (S21.G00.51.010).
     pub numero: NumeroContrat,
     /// Le jour du dernier versement qui le paie (S21.G00.50.001).
@@ -702,17 +707,25 @@ impl DsnLue {
         self.versements.iter().filter(|v| v.nets.type_pas.is_some_and(|t| !t.transmis())).count()
     }
 
-    /// Les contrats de l'individu `nir` (aucun : ceux des individus sans NIR).
-    pub fn contrats_de<'a>(&'a self, nir: Option<&'a Nir>) -> impl Iterator<Item = &'a ContratDeclare> + 'a {
-        self.contrats.iter().filter(move |c| c.nir.as_ref() == nir)
+    /// LES CONTRATS DE L'INDIVIDU de rang `individu` dans `individus` : dans une DSN, un individu est son bloc
+    /// (S21.G00.30), et ce qui le suit est a lui ; deux individus sans NIR ne se fondent pas (deux pieces justes ne
+    /// s'effacent jamais l'une l'autre).
+    pub fn contrats_de(&self, individu: usize) -> impl Iterator<Item = &ContratDeclare> + '_ {
+        self.contrats.iter().filter(move |c| c.individu == individu)
     }
 
-    /// Les versements de l'individu `nir` (aucun : ceux des individus sans NIR).
-    pub fn versements_de<'a>(&'a self, nir: Option<&'a Nir>) -> impl Iterator<Item = &'a VersementLu> + 'a {
-        self.versements.iter().filter(move |v| v.nir.as_ref() == nir)
+    /// Les versements de l'individu de rang `individu` (`contrats_de`).
+    pub fn versements_de(&self, individu: usize) -> impl Iterator<Item = &VersementLu> + '_ {
+        self.versements.iter().filter(move |v| v.individu == individu)
     }
 
-    /// CE QUE LE CONTRAT `numero` DE L'INDIVIDU `nir` DECLARE, pour le mois (`rappel` faux) ou en rappel d'un mois deja
+    /// LE RANG, DANS CETTE DSN, DE L'INDIVIDU qu'une autre piece identifie (`IdentiteDeclaree::identifiant` : son NIR, a
+    /// defaut son NTT) ; aucun s'il n'y est pas. Un individu sans l'un ni l'autre ne se retrouve d'une DSN a l'autre.
+    pub fn rang_de(&self, identifiant: &crate::ntt::IdentifiantDIndividu) -> Option<usize> {
+        self.individus.iter().position(|i| i.identite.identifiant().as_ref() == Some(identifiant))
+    }
+
+    /// CE QUE LE CONTRAT `numero` DE L'INDIVIDU de rang `individu` DECLARE, pour le mois (`rappel` faux) ou en rappel d'un mois deja
     /// declare : ses remunerations (S21.G00.51.010 le nomme) dans tous ses versements, le brut de type 001, les lignes de
     /// salaire de base de type 010, et le travail remunere (S21.G00.53 de type 01 : en heures, unites 10 et 35 ; en
     /// jours, 12 ; en cachets, 36, 37 et 39 : « le nombre de cachets sous un bloc "Activité - S21.G00.53" avec les valeurs
@@ -720,13 +733,13 @@ impl DsnLue {
     /// `norme-dsn/netentreprises-fiche-intermittents-contrat-remunerations-20251113.txt`, « Point d'attention »).
     /// Un versement de l'individu dont une somme ne se lit pas (`VersementLu::sommes_non_lues`) : rien ne se compte, le
     /// brut reste vide (une remuneration non lue, ou que sa rubrique 51.010 n'attribue plus, en manquerait).
-    pub fn mesures(&self, nir: Option<&Nir>, numero: &NumeroContrat, rappel: bool) -> Mesures {
+    pub fn mesures(&self, individu: usize, numero: &NumeroContrat, rappel: bool) -> Mesures {
         // Les sommes du contrat, a zero avant sa premiere remuneration.
         let mut m = Mesures { brut: None, salaires_de_base: Vec::new(), jours: Jours::ZERO, cachets: Cachets::ZERO, heures: Heures::ZERO, remunere: false };
-        if self.sommes_non_lues(nir) {
+        if self.sommes_non_lues(individu) {
             return m;
         }
-        for r in self.versements_de(nir).flat_map(|v| v.remunerations.iter()) {
+        for r in self.versements_de(individu).flat_map(|v| v.remunerations.iter()) {
             if r.contrat.as_ref() != Some(numero) || self.mois.is_some_and(|m| r.rappel(m)) != rappel {
                 continue;
             }
@@ -755,20 +768,20 @@ impl DsnLue {
     /// LES PAIES DU MOIS QUE LA DSN DECLARE, une par contrat qu'un versement paie (S21.G00.51.010), dans l'ordre ou
     /// elles paraissent, chacune avec ce que la DSN lui attribue (`PaieDuContrat`).
     pub fn paies(&self) -> Vec<PaieDuContrat> {
-        let mut contrats: Vec<(Option<&Nir>, &NumeroContrat)> = Vec::new();
+        let mut contrats: Vec<(usize, &NumeroContrat)> = Vec::new();
         for v in &self.versements {
             for c in v.contrats() {
-                if !contrats.iter().any(|(nir, numero)| *nir == v.nir.as_ref() && *numero == c) {
-                    contrats.push((v.nir.as_ref(), c));
+                if !contrats.iter().any(|(individu, numero)| *individu == v.individu && *numero == c) {
+                    contrats.push((v.individu, c));
                 }
             }
         }
-        contrats.into_iter().map(|(nir, numero)| self.paie_du_contrat(nir, numero)).collect()
+        contrats.into_iter().map(|(individu, numero)| self.paie_du_contrat(individu, numero)).collect()
     }
 
-    /// Ce que la DSN attribue au contrat `numero` de l'individu `nir` (`paies`).
-    fn paie_du_contrat(&self, nir: Option<&Nir>, numero: &NumeroContrat) -> PaieDuContrat {
-        let payeurs: Vec<&VersementLu> = self.versements_de(nir).filter(|v| v.contrats().contains(&numero)).collect();
+    /// Ce que la DSN attribue au contrat `numero` de l'individu de rang `individu` (`paies`).
+    fn paie_du_contrat(&self, individu: usize, numero: &NumeroContrat) -> PaieDuContrat {
+        let payeurs: Vec<&VersementLu> = self.versements_de(individu).filter(|v| v.contrats().contains(&numero)).collect();
         let seul = match payeurs.as_slice() {
             [v] if v.contrats().len() == 1 => Some(*v),
             _ => None,
@@ -782,7 +795,7 @@ impl DsnLue {
         let mut bases: BTreeMap<BaseAssujettie, Montant> = BTreeMap::new();
         let mut taxe_apprentissage: Option<Montant> = None;
         // Une base ou une cotisation non lue : aucune base ne se compte (`sommes_non_lues`).
-        let lues: Vec<&VersementLu> = if self.sommes_non_lues(nir) { Vec::new() } else { self.versements_de(nir).collect() };
+        let lues: Vec<&VersementLu> = if self.sommes_non_lues(individu) { Vec::new() } else { self.versements_de(individu).collect() };
         for v in lues {
             let sans_numero = seul.is_some_and(|s| std::ptr::eq(s, v));
             let a_lui = |b: &&BaseLue| match b.contrat.as_ref() {
@@ -797,10 +810,11 @@ impl DsnLue {
             }
         }
         PaieDuContrat {
-            nir: nir.cloned(),
+            nir: self.individus.get(individu).and_then(|i| i.identite.nir.clone()),
+            individu,
             numero: numero.clone(),
             verse_le: payeurs.last().and_then(|v| v.verse_le),
-            mesures: self.mesures(nir, numero, false),
+            mesures: self.mesures(individu, numero, false),
             bases,
             taxe_apprentissage,
             nets: seul.map(|v| v.nets.clone()),
@@ -808,9 +822,9 @@ impl DsnLue {
         }
     }
 
-    /// Un versement de l'individu `nir` porte une somme qui ne se lit pas (`VersementLu::sommes_non_lues`).
-    fn sommes_non_lues(&self, nir: Option<&Nir>) -> bool {
-        self.versements_de(nir).any(|v| v.sommes_non_lues)
+    /// Un versement de l'individu de rang `individu` porte une somme qui ne se lit pas (`VersementLu::sommes_non_lues`).
+    fn sommes_non_lues(&self, individu: usize) -> bool {
+        self.versements_de(individu).any(|v| v.sommes_non_lues)
     }
 
     /// LA DSN DECLARE-T-ELLE `valeur` EN `rubrique` ? La rubrique est celle que la table des champs donne a une case
@@ -1557,7 +1571,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             S21_50_001 => {
                 let Some(i) = individu else { continue };
                 let verse_le = non_lues.jour(rub, &v);
-                versements.push(VersementLu::de(individus[i].identite.nir.clone(), verse_le));
+                versements.push(VersementLu::de(individus[i].identite.nir.clone(), i, verse_le));
                 non_lues.versement = Some(versements.len() - 1);
                 base = false;
                 taxe_apprentissage = false;
@@ -1761,8 +1775,7 @@ mod tests {
                  S21.G00.53.001,'01'\nS21.G00.53.002,'1'\nS21.G00.53.003,'37'\n";
         let d = lire(f.as_bytes(), None).unwrap();
         let numero = NumeroContrat::lire("FA1.26.13").unwrap();
-        let nir = Nir::lire("1850575123456").unwrap();
-        let (mois, rappel) = (d.mesures(Some(&nir), &numero, false), d.mesures(Some(&nir), &numero, true));
+        let (mois, rappel) = (d.mesures(0, &numero, false), d.mesures(0, &numero, true));
         let dit = socle::grandeurs::ecrit::sans_zero::dit::<socle::grandeurs::Cachets>;
         assert_eq!((socle::grandeurs::ecrit::norme::montant(mois.brut.unwrap()), dit(mois.cachets), mois.remunere), ("200.00".to_string(), "2".to_string(), true));
         assert_eq!((socle::grandeurs::ecrit::norme::montant(rappel.brut.unwrap()), dit(rappel.cachets)), ("30.00".to_string(), "1".to_string()));

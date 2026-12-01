@@ -35,9 +35,8 @@ use std::io::Write;
 use fabrique_pdf::forme::{AjoutDeChamps, Alignement, Bloc, ChampAjoute, Description, Document, Marges, Mesure, Page, Police, PoliceFixe, TexteFixe, Trait};
 use fabrique_pdf::mesure as m;
 
-use declarations::dsn_lue::{ContratDeclare, DsnLue, IndividuDeclare, Mesures};
+use declarations::dsn_lue::{ContratDeclare, DsnLue, Mesures};
 use droit::contexte::Contexte;
-use droit::fiche::Nir;
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
 use socle::grandeurs::{Cachets, Heures, Jours};
@@ -145,9 +144,9 @@ fn dsn_deposee(ctx: &Contexte, lignes: &[crate::journal::Ligne], m: socle::mois:
     declarations::dsn_lue::lire_une_dsn(&chemin)
 }
 
-/// Le jour du premier versement de l'individu `nir` dans la DSN `d`.
-fn paiement_de(d: &DsnLue, nir: Option<&Nir>) -> Option<Jour> {
-    d.versements_de(nir).next().and_then(|v| v.verse_le)
+/// Le jour du premier versement de l'individu de rang `individu` dans la DSN `d`.
+fn paiement_de(d: &DsnLue, individu: usize) -> Option<Jour> {
+    d.versements_de(individu).next().and_then(|v| v.verse_le)
 }
 
 /// Les periodes d'un contrat de la DSN `d` qui finit ce mois-ci : une par mois du contrat dont la DSN reelle le porte.
@@ -155,19 +154,21 @@ fn periodes(ctx: &Contexte, lignes: &[crate::journal::Ligne], d: &DsnLue, le_moi
     let numero = c.numero.as_ref().ok_or_else(|| socle::echec::cle("La DSN ne dit pas le numéro d'un contrat.", "S21.G00.40.009"))?;
     let du_contrat = c.periode.fermee().ok_or_else(|| socle::refus!("contrat {} : la DSN ne dit pas sa fin", numero))?;
     let mut out = Vec::new();
-    // Les mois du contrat avant celui-ci.
+    // Les mois du contrat avant celui-ci : son individu s'y retrouve par son NIR, a defaut son NTT (`DsnLue::rang_de`).
+    let identifiant = d.individus.get(c.individu).and_then(|i| i.identite.identifiant());
     for m in du_contrat.debut().mois_civil().jusqu_a(le_mois.precedent()) {
         let Some(lue) = dsn_deposee(ctx, lignes, m)? else { continue };
-        if lue.contrats_de(c.nir.as_ref()).any(|x| x.numero == c.numero) {
-            let mesures = lue.mesures(c.nir.as_ref(), numero, false);
-            out.push(colonne(c, numero, &mesures, &du_contrat, m, paiement_de(&lue, c.nir.as_ref()), out.is_empty())?);
+        let Some(rang) = identifiant.as_ref().and_then(|i| lue.rang_de(i)) else { continue };
+        if lue.contrats_de(rang).any(|x| x.numero == c.numero) {
+            let mesures = lue.mesures(rang, numero, false);
+            out.push(colonne(c, numero, &mesures, &du_contrat, m, paiement_de(&lue, rang), out.is_empty())?);
         }
     }
     // Un contrat que ce fichier ne porte que pour le rappel d'un mois deja declare (`dsn_lue::Remuneration::rappel`) n'a
     // pas de periode ce mois-ci.
-    let mesures = d.mesures(c.nir.as_ref(), numero, false);
+    let mesures = d.mesures(c.individu, numero, false);
     if mesures.remunere || out.is_empty() {
-        out.push(colonne(c, numero, &mesures, &du_contrat, le_mois, paiement_de(d, c.nir.as_ref()), out.is_empty())?);
+        out.push(colonne(c, numero, &mesures, &du_contrat, le_mois, paiement_de(d, c.individu), out.is_empty())?);
     }
     Ok(out)
 }
@@ -297,13 +298,14 @@ fn quantite<G: socle::grandeurs::Grandeur + PartialEq>(g: G, zero: G) -> String 
     }
 }
 
-/// Le PDF d'une attestation : le salarie `ind` (et ce que la DSN dit de plus, `plus`), ses periodes (cinq au plus),
-/// l'emploi et le motif de rupture de son contrat, l'employeur `ent`, edite le `edite_le`.
-fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, ind: &IndividuDeclare, periodes: &[&ColonneDuCadre4], emploi: Option<&str>, motif: droit::natures::MotifDeRupture, idcc: Option<&droit::fiche::Idcc>, edite_le: Jour, remplace: Option<droit::natures::NumeroDOrdre>) -> R<Vec<u8>> {
+/// Le PDF d'une attestation : le salarie de rang `individu` dans `d` (et ce que la DSN dit de plus, `plus`), ses
+/// periodes (cinq au plus), l'emploi et le motif de rupture de son contrat, l'employeur `ent`, edite le `edite_le`.
+fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, individu: usize, periodes: &[&ColonneDuCadre4], emploi: Option<&str>, motif: droit::natures::MotifDeRupture, idcc: Option<&droit::fiche::Idcc>, edite_le: Jour, remplace: Option<droit::natures::NumeroDOrdre>) -> R<Vec<u8>> {
     if periodes.is_empty() || periodes.len() > COLONNES {
         return Err(socle::refus!("une attestation porte de 1 a {} periodes ({} donnees)", COLONNES, periodes.len()));
     }
-    let premier_contrat = d.contrats_de(ind.identite.nir.as_ref()).find(|c| cinema_spectacle(c));
+    let ind = &d.individus[individu];
+    let premier_contrat = d.contrats_de(individu).find(|c| cinema_spectacle(c));
     let (nom, prenoms) = (exigee(&ind.identite.nom, "le nom d'un salarié", droit::rubrique!("S21.G00.30.002"))?, exigee(&ind.identite.prenoms,"le prénom d'un salarié", droit::rubrique!("S21.G00.30.004"))?);
     let mut f = Champs::default();
     let (mut p1, mut p2, mut p3): (Vec<Bloc>, Vec<Bloc>, Vec<Bloc>) = (Vec::new(), Vec::new(), Vec::new());
@@ -452,7 +454,7 @@ fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, ind: &IndividuD
             f.imprime(2, &format!("CON_NUM_DT_DEB_{}", n), r(m!("105"), m!("120")), deb, m!("8.5"), Alignement::Centre);
             f.imprime(2, &format!("CON_NUM_DT_FIN_{}", n), r(m!("125"), m!("140")), fin, m!("8.5"), Alignement::Centre);
             f.imprime_dite(2, &format!("CON_OBJET_{}", n), r(m!("145"), m!("172")), objet.as_deref(), m!("8"), Alignement::Centre);
-            let idcc_contrat = d.contrats_de(ind.identite.nir.as_ref()).find(|c| c.numero.as_ref() == Some(numero)).and_then(|c| c.idcc.as_deref()).filter(|i| !i.is_empty());
+            let idcc_contrat = d.contrats_de(individu).find(|c| c.numero.as_ref() == Some(numero)).and_then(|c| c.idcc.as_deref()).filter(|i| !i.is_empty());
             if let Some(idcc_contrat) = idcc_contrat.filter(|i| Some(*i) != idcc.map(|j| &**j)) {
                 f.imprime(2, &format!("CON_IDCC_{}", n), r(m!("184"), m!("206")), idcc_contrat, m!("8.5"), Alignement::Centre);
             }
@@ -593,9 +595,9 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
     let siret = ent.siret.ecrite("siret")?;
     let idcc = ent.idcc.dite();
     let mut pdfs: Vec<(String, Vec<u8>)> = Vec::new();
-    for ind in &d.individus {
+    for (individu, ind) in d.individus.iter().enumerate() {
         let mut finis: Vec<&ContratDeclare> = Vec::new();
-        for c in d.contrats_de(ind.identite.nir.as_ref()).filter(|c| cinema_spectacle(c) && c.fin_declaree.is_some()) {
+        for c in d.contrats_de(individu).filter(|c| cinema_spectacle(c) && c.fin_declaree.is_some()) {
             if !a_son_terme_hors_du_circuit(c)? {
                 finis.push(c);
             }
@@ -611,7 +613,7 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
         let (nom, prenoms) = (exigee(&ind.identite.nom, "le nom d'un salarié", droit::rubrique!("S21.G00.30.002"))?, exigee(&ind.identite.prenoms,"le prénom d'un salarié", droit::rubrique!("S21.G00.30.004"))?);
         let refs: Vec<&ColonneDuCadre4> = toutes.iter().collect();
         for (rang, lot) in refs.chunks(COLONNES).enumerate() {
-            let pdf = attestation(ent, &d, ind, lot, emploi, motif, idcc, edite_le, remplace)?;
+            let pdf = attestation(ent, &d, individu, lot, emploi, motif, idcc, edite_le, remplace)?;
             let id = 900_001 + pdfs.len();
             pdfs.push((nom_dans_l_archive(siret, mois, edite_le, nom, prenoms, rang + 1, id), pdf));
         }
