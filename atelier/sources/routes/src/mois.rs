@@ -1676,8 +1676,10 @@ impl FinDuContrat {
 }
 
 /// LA RUPTURE de cet engagement : `None` quand elle n'a pas de sens ici -- une nature sans motif de rupture
-/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`). Les motifs et ce que chacun demande viennent de `natures`.
-fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Option<Rupture>> {
+/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat aux cachets qui n'en dit pas et qui a des jours
+/// joues apres ce mois (`joue_apres` : `engagement::stock::joue_apres_le_mois`). Les motifs et ce que chacun demande
+/// viennent de `natures`.
+fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, joue_apres: bool) -> R<Option<Rupture>> {
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
@@ -1686,9 +1688,13 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Opt
     if nat.duree_indeterminee || nat.mensuelle() {
         return Ok(Some(rupture_pour(nat, connu, e.contrat().fin(), e.motif_rupture)));
     }
-    // Un contrat aux cachets se rompt le mois ou l'on est, qu'il continue apres ou non : sa fin se dit dans sa rupture
-    // (`Champ::Fin`, a la place « Imprévu… »), et le bloc 62 s'ecrit le mois de cette fin (fiche n° 3344,
-    // `fin_de_contrat` de `contrats-base.json`).
+    // Un contrat aux cachets se rompt le mois de son dernier jour joue, que son planning continue apres ou non : sa fin se
+    // dit dans sa rupture (`Champ::Fin`, a la place « Imprévu… »), son motif est un fait de ce mois, et le bloc 62 s'ecrit
+    // le mois de cette fin (fiche n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Un
+    // motif deja dit se montre toujours.
+    if joue_apres && e.motif_rupture.is_none() {
+        return Ok(None);
+    }
     let fin = match e.contrat().fin() {
         Some(f) => f,
         None => e.periode_payee()?.fin(),
@@ -1699,12 +1705,16 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Opt
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
 /// fin se dessine avant que la paie se calcule, pour que ce qui lui manque (une date de notification, un preavis) se tape
 /// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et sa fin lue
-/// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), ou pour une nature
-/// sans motif de rupture.
-fn rupture_en_saisie(e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
+/// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
+/// sans motif de rupture, ou pour un contrat aux cachets qui n'en dit pas et qui a des jours joues apres ce mois
+/// (`engagement::stock::joue_apres_le_mois`).
+fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
     let (Some(_), Some(debut)) = (e.nature, e.debut_lu()) else { return Ok(None) };
     let nat = e.nature_lue()?;
     if nat.motifs_rupture().is_empty() {
+        return Ok(None);
+    }
+    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && engagement::stock::joue_apres_le_mois(&ctx.racine, mois, e)? {
         return Ok(None);
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
@@ -2763,7 +2773,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         t
     };
     let trop_courte = || socle::echec::refus(socle::fichiers::trop_courte("les mois du contrat"));
-    let rupture = rupture_de(e, &nat);
+    let rupture = engagement::stock::joue_apres_le_mois(&ctx.racine, data.mois, brut).and_then(|joue_apres| rupture_de(e, &nat, joue_apres));
     let temps = || -> R<Option<droit::natures::ModaliteDuTempsDeTravail>> {
         if !nat.mensuelle() {
             return Ok(None);
@@ -3182,7 +3192,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
                 r.blocs.push(calcules.next().flatten());
             }
             Some(m) => {
-                let rupture = rupture_en_saisie(e, mois);
+                let rupture = rupture_en_saisie(ctx, e, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
                 // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme.
                 let mut ne_se_preremplit = Vec::new();

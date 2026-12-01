@@ -2341,8 +2341,9 @@ de sa paie, son état et ses gestes. Aucune case n'y est écrite à la main, auc
 place** (`si Ouverture => PlaceDeLaCase` : une case qui ne le dit pas ne compile pas). La route rend, pour chaque
 engagement, les seules cases ouvertes pour lui et leur place (`carte.cases` de chaque paie de l'aperçu,
 `CarteValide::cases_ouvertes`, les faits lus du moteur par `routes::mois::carte_rendue`) : de base, sous « Avancé »,
-derrière « Imprévu… » (la fin d'un contrat qui finit ce mois, ou d'un contrat aux cachets qui se rompt, quel que soit
-le mois du contrat : son motif, puis ce que le motif appelle), ou rendue (le
+derrière « Imprévu… » (la fin d'un contrat qui finit ce mois, ou d'un contrat aux cachets qui se rompt, le dernier
+mois où il est joué, que son planning continue ou non : une fin de rupture après le mois de la carte, ou avant les
+jours joués d'un autre mois, se refuse ; son motif, puis ce que le motif appelle), ou rendue (le
 début, la fin et les jours travaillés d'un CDDU, tirés des jours cochés : montrés, pas saisis, et lus une seule fois,
 sous les lignes, dans la phrase du contrat : `contrat_dit`, « Du 04/12/2026 au 05/12/2026 · 2 jours travaillés »,
 composée par `routes::mois::bornes_dites`). Une case passe à une autre place quand un fait le dit

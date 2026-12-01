@@ -152,7 +152,8 @@ pub enum FaitQuiOuvre {
     /// Le contrat a commence avant le logiciel, et aucune DSN importee ne dit deja son numero (regle 4).
     NumeroADire,
     /// La fin du contrat se dit ce mois (la porte « Imprévu… ») : un contrat paye au mois, le mois ou elle a lieu ; un
-    /// contrat aux cachets, tout mois du contrat (une rupture avant terme se dit le mois ou l'on est).
+    /// contrat aux cachets, le dernier mois ou il est joue, que son planning continue apres ou non (son motif et le bloc
+    /// S21.G00.62 sont de ce mois).
     FinCeMois,
     /// Le contrat finit ce mois sur un motif autre que celui d'une fin a son terme (le motif par defaut de la nature).
     MotifAvantTerme,
@@ -1332,6 +1333,7 @@ impl Changements {
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
         la_fin_que_le_motif_ecrit(&mut essai, &avant, &qui)?;
+        la_rupture_se_dit_le_mois_de_sa_fin(&essai, &avant, mois, &qui)?;
         sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
@@ -1356,6 +1358,33 @@ fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Br
     c.fin = Some(fin);
     *b = Brouillon::de_la_carte(&c, &qui(b))?;
     Ok(())
+}
+
+/// LA RUPTURE D'UN CONTRAT AUX CACHETS OU A L'HEURE SE DIT LE MOIS DE SA FIN : son motif est un fait du mois de la carte
+/// (`saisie::Groupe::Fin`), et le bloc S21.G00.62 s'ecrit le mois ou le contrat se termine, et lui seul (fiche
+/// net-entreprises n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Une fin de rupture
+/// que ce changement ecrit (la fin ou le motif changent, `avant` : la carte avant lui) apres le mois `mois` de la carte se
+/// refuse en la nommant, et rien n'est ecrit. Les jours joues d'un autre mois apres elle se refusent a l'ecriture de
+/// l'engagement (`stock::refuser_une_rupture_avant_des_jours_joues`).
+fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let nat = b.nature().proprietes()?;
+    if nat.duree_indeterminee || nat.mensuelle() {
+        return Ok(());
+    }
+    let c = b.en_carte();
+    let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
+    if (c.fin == avant.fin && c.motif_rupture == avant.motif_rupture) || fin <= mois.dernier_jour() {
+        return Ok(());
+    }
+    use socle::mois::Graphie;
+    Err(socle::refus!(
+        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte de {}. Rien n'est écrit.",
+        qui(b),
+        fin.jj_mm_aaaa(),
+        fin.mois_civil().libelle(Graphie::Accentuee),
+        mois.libelle(Graphie::Accentuee),
+        fin.mois_civil().libelle(Graphie::Accentuee)
+    ))
 }
 
 /// UNE RUPTURE AVANT TERME ARRETE LE CONTRAT : les jours au planning apres la fin qu'elle ecrit ne sont plus du contrat,
