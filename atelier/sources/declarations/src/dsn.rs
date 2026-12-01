@@ -5574,9 +5574,8 @@ retirer la ligne. Rien n'est ecrit.",
     }
     if !suspendus_absents.is_empty() {
         return Err(refus!(
-            "Suspension a declarer dans la DSN de {}, mais son contrat n'est pas declare ce mois-ci : {}. Le bloc « Autre \
-suspension de l'execution du contrat - S21.G00.65 » se declare SOUS le contrat suspendu, dans chaque mois qu'elle \
-traverse. Reprendre le contrat dans la saisie du mois, ou corriger les dates de la suspension. Rien n'est ecrit.",
+            "Une absence se déclare dans la DSN de {}, mais son contrat n'y est pas : {}. Reprenez le contrat dans la saisie \
+du mois, ou corrigez les dates de l'absence. Rien n'est écrit.",
             mois,
             suspendus_absents.join(", ")
         ));

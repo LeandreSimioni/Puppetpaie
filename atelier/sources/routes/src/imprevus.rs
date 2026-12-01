@@ -2218,8 +2218,8 @@ fn suspension_oublier(ctx: &Contexte, c: &ChargeSuspensionOublier) -> R<ReponseS
     let envois = ses_envois(ctx, &liste[i])?.len();
     if envois > 0 {
         return Err(refus(format!(
-            "Cette suspension a deja ete declaree ({} DSN). La retirer du magasin n'annule rien aupres des organismes : la \
-reprendre (une fin plus tot), ou corriger les DSN deposees.",
+            "Cette absence est déjà déclarée ({} DSN) : la retirer ici n'annulerait rien auprès des organismes. Changez sa \
+fin, ou corrigez les DSN déposées. Rien n'est écrit.",
             envois
         )));
     }
