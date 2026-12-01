@@ -655,8 +655,20 @@ const PREMIER_IDENTIFIANT: usize = 202;
 
 /// L'IDENTIFIANT DE L'AFFILIATION a la place `place` du contrat de rang `rang` sous l'individu (S21.G00.70.012, que cite
 /// 78.005) : « 202 » et suivants, chaque contrat se reservant `places` identifiants (`places_par_contrat`), dans l'ordre
-/// de ses rangs. Le seul endroit ou il se compose.
+/// de ses rangs. Le seul endroit ou il se compose. Une place au-dela des `places` serait celle du contrat suivant : un
+/// defaut du logiciel.
 fn identifiant_d_affiliation(rang: RangDuContrat, place: PlaceDAffiliation, places: usize) -> R<IdentifiantDAffiliation> {
+    if place.0 >= places {
+        return Err(socle::echec::erreur(
+            socle::echec::Classe::DefautDuLogiciel,
+            format!(
+                "L'affiliation a la place {} d'un contrat qui se reserve {} identifiants (S21.G00.70.012) prendrait celui du \
+contrat suivant : le signaler au developpeur.",
+                place.0 + 1,
+                places
+            ),
+        ));
+    }
     IdentifiantDAffiliation::lire(&(PREMIER_IDENTIFIANT + places * rang.0 + place.0).to_string())
 }
 
@@ -1958,25 +1970,38 @@ profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : 
     Ok((sc, rc))
 }
 
-/// CE QUE LE BLOC D'UN CONTRAT LIT DE LA COMPAGNIE : sa fiche (l'Alsace-Moselle du salarie, ses affiliations), et le
-/// bareme du mois (`bar_du`) la ou la declaration ecrit ce qu'il porte : le taux AT/MP (40.040, 40.043), les
-/// contributions du mois et la place d'une affiliation (70.012). `bareme` : `None` pour une declaration ou ni 40.043 ni
-/// 70.012 ne sont admis (l'amorcage, nature 08 : `usages-dsn-base.json`), qui ne lit pas le bareme ; une telle
-/// declaration ne declare pas les contributions du mois, assises sur les paies d'un mois qu'elle ne declare pas.
+/// CE QUE LE BLOC D'UN CONTRAT LIT DE LA COMPAGNIE : sa fiche (l'Alsace-Moselle du salarie, ses affiliations), les
+/// contributions du mois que son bloc 70 rattache (`affiliations`), et le bareme du mois (`bar_du`) la ou la declaration
+/// ecrit ce qu'il porte : le taux AT/MP (40.040, 40.043) et la place d'une affiliation (70.012). `bareme` : `None` pour
+/// une declaration ou ni 40.043 ni 70.012 ne sont admis (l'amorcage, nature 08 : `usages-dsn-base.json`), qui ne lit pas
+/// le bareme. `contributions` : celles du bareme du mois du contrat (`du_mois`) ; l'amorcage dit lui-meme qu'il n'en
+/// rattache aucune (`amorcage::generer`).
 pub struct CompagnieDuContrat<'a> {
     pub fiche: &'a ChampsEntreprise,
-    pub bareme: Option<&'a BaremeDuMois>,
+    pub bareme: Option<BaremeDuContrat<'a>>,
+    pub contributions: &'a [ContributionDuMois],
+}
+
+/// LE BAREME QUE LIT LE BLOC D'UN CONTRAT (`CompagnieDuContrat`) : celui du mois du contrat (`bar_du`), et les `places`
+/// d'affiliation qu'un contrat se reserve sous l'individu (`places_par_contrat`). Les places sont celles du mois declare,
+/// les memes pour tous les contrats de l'individu, payes ce mois ou ajoutes par une regularisation : l'identifiant d'une
+/// affiliation (70.012) est « unique pour chacune des affiliations du salarié » (`texte/bloc-S21.G00.70.txt`, l. 77-80),
+/// et deux contrats lus a deux nombres de places se chevaucheraient.
+pub struct BaremeDuContrat<'a> {
+    pub du_mois: &'a BaremeDuMois,
+    pub places: usize,
 }
 
 impl<'a> CompagnieDuContrat<'a> {
-    /// La compagnie telle que le bareme du mois `bar` la lit, et ce bareme.
-    pub fn du_mois(bar: &'a BaremeDuMois) -> CompagnieDuContrat<'a> {
-        CompagnieDuContrat { fiche: &bar.entreprise.fiche, bareme: Some(bar) }
+    /// La compagnie telle que le bareme du mois `bar` du contrat la lit, ce bareme, ses contributions du mois, et les
+    /// `places` du mois declare (`places_par_contrat` de son bareme).
+    pub fn du_mois(bar: &'a BaremeDuMois, places: usize) -> CompagnieDuContrat<'a> {
+        CompagnieDuContrat { fiche: &bar.entreprise.fiche, bareme: Some(BaremeDuContrat { du_mois: bar, places }), contributions: &bar.contributions_du_mois }
     }
 
     /// Le bareme, que la rubrique `rubrique` admise dans cette declaration lit : sans lui, un defaut du logiciel.
-    fn bareme_pour(&self, rubrique: RubriqueDeLaNorme) -> R<&'a BaremeDuMois> {
-        self.bareme.ok_or_else(|| {
+    fn bareme_pour(&self, rubrique: RubriqueDeLaNorme) -> R<&BaremeDuContrat<'a>> {
+        self.bareme.as_ref().ok_or_else(|| {
             socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!("La declaration admet {} et son contrat s'ecrit sans le bareme du mois : le signaler au developpeur.", rubrique),
@@ -2005,7 +2030,7 @@ pub fn bloc_contrat_fctu(
     let s = &p.salarie;
     let nat = e.nat()?;
     let ecrit_atmp = usage_admet(f, droit::rubrique!("S21.G00.40.043"), nature_dsn)?;
-    let bar_atmp = if ecrit_atmp { Some(compagnie.bareme_pour(droit::rubrique!("S21.G00.40.043"))?) } else { None };
+    let bar_atmp = if ecrit_atmp { Some(compagnie.bareme_pour(droit::rubrique!("S21.G00.40.043"))?.du_mois) } else { None };
     let atmp = bar_atmp.and_then(|b| b.taux_atmp.as_ref());
     // SIG-11 : sous le code risque 999ZZ (pas encore de notification), le taux (40.043) est interdit ; sous tout autre
     // code, il est obligatoire (`norme-dsn/texte/bloc-S21.G00.40.txt`, l. 1309-1313).
@@ -2195,20 +2220,15 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
 /// bareme que la ou elle s'ecrit.
 fn bloc_70(f: &mut Fichier, p: &Paie, orgs: &Organismes, rang: RangDuContrat, compagnie: &CompagnieDuContrat, nature_dsn: NatureDeLaDeclaration) -> R<()> {
     let e = &p.engagement;
-    let places = if usage_admet(f, droit::rubrique!("S21.G00.70.012"), nature_dsn)? {
-        let bar = compagnie.bareme_pour(droit::rubrique!("S21.G00.70.012"))?;
-        Some((bar, places_par_contrat(bar)?))
+    let bar = if usage_admet(f, droit::rubrique!("S21.G00.70.012"), nature_dsn)? {
+        Some(compagnie.bareme_pour(droit::rubrique!("S21.G00.70.012"))?)
     } else {
         None
     };
-    let contributions = match compagnie.bareme {
-        Some(bar) => &bar.contributions_du_mois[..],
-        None => &[],
-    };
-    let refs = affiliations(orgs, &*e.nat()?, contributions, &e.periode_payee()?)?;
+    let refs = affiliations(orgs, &*e.nat()?, compagnie.contributions, &e.periode_payee()?)?;
     for a in rattachements(p, orgs, compagnie.fiche, refs)? {
-        let id = match places {
-            Some((bar, places)) => Some(identifiant_d_affiliation(rang, place_de_la_reference(p, bar, orgs, &a.reference)?, places)?),
+        let id = match bar {
+            Some(b) => Some(identifiant_d_affiliation(rang, place_de_la_reference(p, b.du_mois, orgs, &a.reference)?, b.places)?),
             None => None,
         };
         ecrire_affiliation(f, a, id, nature_dsn)?;
@@ -3083,7 +3103,7 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
     if let Some(numero) = &p.engagement.numero {
         f.add(droit::rubrique!("S21.G00.40.009"), numero);
-        bloc_70(&mut f, p, &orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar), NatureDeLaDeclaration::Mensuelle)?;
+        bloc_70(&mut f, p, &orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), NatureDeLaDeclaration::Mensuelle)?;
     }
     let debut_versement = f.lignes.len();
     bloc_versement(&mut f, p, &bar, &orgs, NumeroDeVersement::PREMIER, None)?;
@@ -5079,7 +5099,7 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
             let ent_e = bareme::fiche_de_l_etablissement(&ent, &nic)?;
             let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(m)?);
             let refs: Vec<&Paie> = autres.iter().collect();
-            bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar), true, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs))?;
+            bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), true, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs))?;
             let bloc: Vec<(RubriqueDeLaNorme, String)> =
                 f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect();
             return Ok(Some(crate::changements_contrat::Declare { mois: m, siret: droit::fiche::Siret::de(ctx_m.entreprise.siren.exigee("siren")?, &nic), nic, bloc }));
@@ -5811,10 +5831,13 @@ certificat de conformite du depot precedent.",
             rangs_du_lot.push(prochain_rang);
             prochain_rang = prochain_rang.suivant();
         }
+        // Les places de chaque contrat sous l'individu, au bareme du mois declare (`BaremeDuContrat`) : les memes pour
+        // ceux qu'une regularisation ajoute, lus a leur propre bareme.
+        let places = places_par_contrat(&bar)?;
         for (p, rang) in lot.iter().zip(&rangs_du_lot) {
             let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, p)?;
             let debut_bloc = f.lignes.len();
-            bloc_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar), true, &siens, NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &periode))?;
+            bloc_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), true, &siens, NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &periode))?;
             // Ce qui a change depuis la derniere DSN deposee du contrat : le bloc S21.G00.41, sous son bloc 40.
             let declare = bloc_40_declare(ctx, p, mois, &etats_du_mois, departs, &orgs)?;
             crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref())?;
@@ -5822,7 +5845,7 @@ certificat de conformite du depot precedent.",
             let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
             if !siennes.is_empty() {
                 let des_mois = affiliations_des_mois_regularises(&siennes, &orgs, &mut bar_de)?;
-                affilier_aux_mois_regularises(&mut f, p.engagement.numero_declare()?, *rang, places_par_contrat(&bar)?, des_mois)?;
+                affilier_aux_mois_regularises(&mut f, p.engagement.numero_declare()?, *rang, places, des_mois)?;
             }
         }
         // Une regularisation d'un contrat paye ce mois cite les affiliations de son bloc 40 ; un contrat que seule une
@@ -5859,7 +5882,7 @@ certificat de conformite du depot precedent.",
                     let fin = groupe.iter().any(|x| ajoute(x) || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
                     let debut_bloc = f.lignes.len();
                     let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, &dernier.apres)?;
-                    bloc_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&b), fin, &siens, NatureDeLaDeclaration::Mensuelle, emplois_multiples(&dernier.apres, &autres))?;
+                    bloc_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&b, places), fin, &siens, NatureDeLaDeclaration::Mensuelle, emplois_multiples(&dernier.apres, &autres))?;
                     // UNE DATE DE DEBUT CORRIGEE : l'ancienne, lue dans ce qui a ete declare, sous le bloc 40 (fiche 1952) --
                     // une fois, depuis la correction du dernier mois qui a declare le contrat.
                     let declarant = groupe.iter().copied().filter(|x| !ajoute(x)).fold(None, |a: Option<&Regularisation>, x| match a {
@@ -5871,7 +5894,7 @@ certificat de conformite du depot precedent.",
                     }
                     // Les adhesions de ses autres mois corriges, que le bareme du dernier ne rattache plus au contrat.
                     let des_mois = affiliations_des_mois_regularises(&groupe, &orgs, &mut bar_de)?;
-                    affilier_aux_mois_regularises(&mut f, dernier.apres.engagement.numero_declare()?, rg, places_par_contrat(&b)?, des_mois)?;
+                    affilier_aux_mois_regularises(&mut f, dernier.apres.engagement.numero_declare()?, rg, places, des_mois)?;
                 }
             }
         }

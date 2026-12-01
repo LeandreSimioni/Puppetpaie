@@ -178,7 +178,11 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     };
     // Le bareme ne se lit pas ici : le taux AT/MP et la place d'une affiliation (70.012) sont interdits en nature 08 ;
     // le bloc 70 n'y porte que la reference de l'adhesion (70.013), que les organismes disent (`dsn::affiliations`).
-    let compagnie = crate::dsn::CompagnieDuContrat { fiche: ent, bareme: None };
+    // Aucune contribution du mois (la CASC-SVP, une contribution de branche) : elles se rattachent aux paies d'un mois
+    // que l'amorcage ne declare pas, et aucun texte depose ne dit qu'un amorcage les attend (la fiche de codification
+    // de la CASC-SVP, `casc-svp-fiche-codification-dsn-202606.txt`, ne parle que de la mensuelle). Les blocs 15 et 70
+    // lisent ce meme fait.
+    let compagnie = crate::dsn::CompagnieDuContrat { fiche: ent, bareme: None, contributions: &[] };
     let remplace = o.remplace;
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
@@ -257,9 +261,8 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
         HashSet::new()
     } else {
         // Celles auxquelles le salarie est affilie a l'embauche (`dsn::rattachements`) : un bloc 15 que nul bloc 70 ne
-        // cite n'aurait personne de couvert. Aucune contribution du mois : l'amorcage ne lit pas le bareme
-        // (`dsn::CompagnieDuContrat`), comme son bloc 70.
-        let refs = affiliations(&orgs, &*e.nat()?, &[], &e.periode_payee()?)?;
+        // cite n'aurait personne de couvert ; les contributions du mois sont celles que lit son bloc 70 (`compagnie`).
+        let refs = affiliations(&orgs, &*e.nat()?, compagnie.contributions, &e.periode_payee()?)?;
         crate::dsn::rattachements(paie, &orgs, ent, refs)?.into_iter().map(|a| a.reference).collect()
     };
     for a in &orgs.adhesions_prevoyance {
