@@ -1315,9 +1315,42 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
+        sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// UNE RUPTURE AVANT TERME ARRETE LE CONTRAT : les jours au planning apres la fin qu'elle ecrit ne sont plus du contrat,
+/// et quittent ses lignes dans la meme ecriture (une ligne qui n'avait que ceux-la s'en va). Vaut quand la carte dit un
+/// motif de rupture et une fin, et que ce changement ecrit l'un ou l'autre (`avant` : la carte avant lui) ; une fin tapee
+/// sans motif garde le planning, et l'engagement refuse un planning qui depasse sa fin. Les jours joues ne bougent
+/// jamais : une fin avant un jour joue se refuse en le nommant (`Engagement::nouveau`).
+fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let mut c = b.en_carte();
+    let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
+    if c.fin == avant.fin && c.motif_rupture == avant.motif_rupture {
+        return Ok(());
+    }
+    let Some(lignes) = &c.lignes else { return Ok(()) };
+    let mut gardees = Vec::with_capacity(lignes.len());
+    let mut coupe = false;
+    for l in lignes {
+        let planning: Vec<crate::DateDeLigne> = l.planning().iter().filter(|j| j.jour() <= fin).cloned().collect();
+        if planning.len() == l.planning().len() {
+            gardees.push(l.clone());
+            continue;
+        }
+        coupe = true;
+        if !(l.dates().is_empty() && planning.is_empty()) {
+            gardees.push(l.avec_les_jours(l.dates().to_vec(), planning));
+        }
+    }
+    if coupe {
+        c.lignes = Some(gardees);
+        *b = Brouillon::de_la_carte(&c, &qui(b))?;
+    }
+    Ok(())
 }
 
 /// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
