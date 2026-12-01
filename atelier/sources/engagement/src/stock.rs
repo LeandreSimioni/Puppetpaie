@@ -102,6 +102,69 @@ pub struct Saisie {
     pub avenants: Vec<Avenant>,
     /// Ce que chaque mois d'apres le premier dit de lui seul (`Groupe::Fait`, `Groupe::Fin`).
     pub faits: BTreeMap<Mois, Carte>,
+    /// LES METIERS CREES QUE SES CARTES CHOISISSENT, TELS QU'ELLES LES ONT CHOISIS (Leandre, 01/12/2026 : « le métier
+    /// appartient à l'engagement ») : la ligne de Configuration › Métiers de chaque code cree que nomment sa carte et
+    /// ses avenants, prise quand sa carte choisit le code (`figer_les_metiers`), et gardee tant qu'elle le nomme ; une
+    /// ligne modifiee dans la liste ne change que les cartes qui la choisissent ensuite. Une validation garde la saisie
+    /// telle qu'elle est, ses lignes comprises, et rien ne les reecrit ensuite. Vide, il ne s'ecrit pas : une saisie
+    /// ecrite avant lit la liste telle qu'elle est pour un code qu'elle nommait deja.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metiers_crees: Vec<droit::emplois::MetierCree>,
+}
+
+impl Saisie {
+    /// LA LIGNE CHOISIE DU METIER `code`, s'il est un metier cree que cette saisie porte.
+    pub fn ligne_choisie(&self, code: &droit::emplois::CodeEmploi) -> Option<&droit::emplois::MetierCree> {
+        self.metiers_crees.iter().find(|m| m.code == *code)
+    }
+
+    /// Les codes des metiers crees que nomment sa carte et ses avenants, chacun une fois, dans leur ordre.
+    fn codes_crees(&self) -> Vec<droit::emplois::CodeEmploi> {
+        let mut codes: Vec<droit::emplois::CodeEmploi> = Vec::new();
+        for c in std::iter::once(&self.carte).chain(self.avenants.iter().map(|a| &a.termes)).filter_map(|c| c.metier.as_ref()) {
+            if c.numero_cree().is_some() && !codes.contains(c) {
+                codes.push(c.clone());
+            }
+        }
+        codes
+    }
+}
+
+/// LA LIGNE D'UN METIER CREE SE PREND QUAND LA CARTE LE CHOISIT, ET SE GARDE TANT QU'ELLE LE NOMME (`Saisie::metiers_crees`) :
+/// a l'ecriture de sa carte (`poser_sur`, `ecrire_la_carte`), la saisie `s` de l'engagement qui etait `avant` garde la
+/// ligne de chaque code cree qu'elle nomme encore ; un code qu'elle nomme et que l'engagement nomme deja (sa saisie
+/// d'avant, sa validation mise de cote `precedente`, sa validation `valide`) reprend la ligne de la premiere qui le nomme :
+/// revenir au metier signe ne change rien ; seul un code que rien de l'engagement ne nomme prend la ligne de la liste
+/// telle qu'elle est ; une ligne qu'elle ne nomme plus s'en va. Rien d'autre ne touche ces lignes : ni l'ecriture d'un
+/// autre engagement du fichier, ni une validation, qui garde la saisie telle qu'elle est, ni une version passee. Un code
+/// que l'engagement nommait sans sa ligne (une carte ecrite avant qu'elles s'ecrivent) n'est pas choisi a l'instant : il
+/// reste sans ligne et se lit dans la liste (`CodeEmploi::metier_tel_que_choisi`) ; de meme un code que la liste n'a pas,
+/// que sa lecture refuse en disant ou le creer. La liste ne se lit que pour un code choisi a l'instant : si elle ne se
+/// lit pas, c'est cette carte seule qui ne s'ecrit pas.
+fn figer_les_metiers(s: &mut Saisie, avant: &Ecrit, racine: &Path) -> R<()> {
+    let nommees: Vec<&Saisie> = std::iter::once(&avant.saisie)
+        .chain([&avant.precedente, &avant.valide].into_iter().flatten().filter_map(|v| v.saisie.as_ref()))
+        .collect();
+    let mut liste = None;
+    let mut figes = Vec::new();
+    for code in s.codes_crees() {
+        if let Some(m) = s.ligne_choisie(&code) {
+            figes.push(m.clone());
+            continue;
+        }
+        if let Some(n) = nommees.iter().find(|n| n.codes_crees().contains(&code)) {
+            figes.extend(n.ligne_choisie(&code).cloned());
+            continue;
+        }
+        if liste.is_none() {
+            liste = Some(droit::emplois::metiers_crees(racine)?);
+        }
+        if let Some(m) = liste.iter().flatten().find(|m| m.code == code) {
+            figes.push(m.clone());
+        }
+    }
+    s.metiers_crees = figes;
+    Ok(())
 }
 
 /// UN AVENANT : les termes qui changent a partir du jour `depuis`, et ceux qui se retirent. Ecrit par sa forme
@@ -444,7 +507,8 @@ impl Drop for Brouillon {
     }
 }
 
-/// LA SEULE ECRITURE D'UN FICHIER D'ENGAGEMENTS : `contenu` devient le fichier de son mois (`poser_dans`).
+/// LA SEULE ECRITURE D'UN FICHIER D'ENGAGEMENTS : `contenu` devient le fichier de son mois (`poser_dans`), tel qu'il
+/// est.
 pub(crate) fn poser(racine: &Path, contenu: &FichierDuMois) -> R<PathBuf> {
     poser_dans(racine, contenu.mois, contenu)
 }
@@ -521,6 +585,12 @@ impl Objet {
     /// L'engagement a changer : recopie s'il est partage.
     pub fn brut_mut(&mut self) -> &mut Ecrit {
         std::sync::Arc::make_mut(&mut self.brut)
+    }
+
+    /// LE METIER `code` QUE CET ENGAGEMENT CHOISIT, lu tel qu'il l'a choisi (`CodeEmploi::metier_tel_que_choisi`,
+    /// `Saisie::metiers_crees`).
+    pub fn metier_choisi(&self, code: &droit::emplois::CodeEmploi) -> R<droit::emplois::Metier> {
+        code.metier_tel_que_choisi(self.brut.saisie.ligne_choisie(code), &self.racine)
     }
 
     /// Ce que l'import a lu de lui, s'il est importe.
@@ -638,6 +708,7 @@ impl Objet {
         };
         self.termes_au(&mut v, &mois.dernier_jour());
         v.cadre = self.cadre_garde(&mois.dernier_jour());
+        v.metier_cree = v.metier.as_ref().and_then(|c| self.brut.saisie.ligne_choisie(c)).cloned();
         if mois > self.fichier && mensuel {
             self.avenant_du_mois(&mut v, mois)?;
         }
@@ -1094,11 +1165,21 @@ pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> Empr
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         taux_cachet: &'a Option<MontantUnitaire>,
     }
-    let engagements: Vec<Carte> = vue
+    /// Une carte telle que l'empreinte la lit : ce qu'elle ecrit, et la ligne du metier cree qu'elle porte
+    /// (`Carte::metier_cree`, une cle portee qui ne s'ecrit pas avec elle), que le calcul lit ; sans ligne, rien de plus :
+    /// une carte sans metier cree se lit de meme empreinte.
+    #[derive(Serialize)]
+    struct Lue {
+        #[serde(flatten)]
+        carte: Carte,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        metier_cree: Option<droit::emplois::MetierCree>,
+    }
+    let engagements: Vec<Lue> = vue
         .engagements
         .iter()
         .filter(|e| e.valide.is_some() && salarie.is_none_or(|s| e.salarie.as_ref() == Some(s)))
-        .map(|e| Carte { valide: None, numero: None, ..e.clone() })
+        .map(|e| Lue { metier_cree: e.metier_cree.clone(), carte: Carte { valide: None, numero: None, ..e.clone() } })
         .collect();
     let tete = Tete { mois: &vue.mois, taux_cachet: &vue.taux_cachet };
     let h = |x: String| socle::fichiers::Empreinte::des_octets(x.as_bytes());
@@ -1167,14 +1248,21 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
         }
         soi => {
             refuser_un_second_contrat_au_mois(ctx, saisie, soi.as_ref().map(|(_, o)| o))?;
-            if let Some((_, o)) = &soi {
-                effacer(racine, o)?;
-            }
             let mut carte = en_forme(saisie)?;
             if let Some((_, o)) = &soi {
                 carte.reprendre_le_cadre(o.carte());
             }
-            let neuf = Ecrit { saisie: Saisie { carte, ..Saisie::default() }, ..Ecrit::default() };
+            // Le brouillon qui demenage garde les metiers crees tels qu'il les a choisis.
+            let avant = match &soi {
+                Some((_, o)) => o.brut.clone(),
+                None => std::sync::Arc::new(Ecrit::default()),
+            };
+            let mut saisie = Saisie { carte, metiers_crees: avant.saisie.metiers_crees.clone(), ..Saisie::default() };
+            figer_les_metiers(&mut saisie, &avant, racine)?;
+            if let Some((_, o)) = &soi {
+                effacer(racine, o)?;
+            }
+            let neuf = Ecrit { saisie, ..Ecrit::default() };
             let mut contenu = match lire_fichier(racine, fichier)? {
                 Some(c) => c,
                 None => FichierDuMois { mois: fichier, taux_cachet: defauts.taux_cachet.clone(), engagements: Vec::new() },
@@ -1327,7 +1415,10 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) -> R<(
     if mois != o.fichier && o.carte().debut.is_none() && saisie.debut.is_some() && vue.as_ref().is_some_and(|v| v.debut == saisie.debut) {
         saisie.debut = None;
     }
-    poser_le_mois(o, mois, &saisie, le)
+    let avant = o.brut.clone();
+    poser_le_mois(o, mois, &saisie, le)?;
+    let racine = o.racine.clone();
+    figer_les_metiers(&mut o.brut_mut().saisie, &avant, &racine)
 }
 
 /// CE QU'UNE CARTE ECRIT, DANS LA FORME ECRITE : ni ce que le moteur tient seul ni ce qu'il deduit ; sa nature, toujours.
@@ -1336,6 +1427,8 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) -> R<(
 pub fn en_forme(saisie: &Carte) -> R<Carte> {
     // Ce que le moteur deduit, ou tient seul.
     let mut saisie = saisie.sans(&[Groupe::Deduit, Groupe::Vue]);
+    // Sa cle portee non plus : la ligne du metier cree s'ecrit dans la saisie (`Saisie::metiers_crees`).
+    saisie.metier_cree = None;
     if !saisie.nature_lue()?.mensuelle() && saisie.lignes.is_none() && saisie.debut.is_some() && saisie.fin.is_some() {
         // UN MOIS DU CONTRAT SANS CACHET : un contrat aux bornes dites, sans ligne, s'ecrit `lignes: []` -- la DSN porte
         // le contrat avec un versement a zero, sans bulletin.

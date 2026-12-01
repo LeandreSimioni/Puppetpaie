@@ -1343,6 +1343,20 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
         .collect())
 }
 
+/// LES METIERS QUE LA CASE « Métier » D'UNE CARTE ECRITE OFFRE (`choix_des_metiers`), son metier cree dit tel que
+/// l'engagement l'a choisi (`gardee`, `engagement::stock::Saisie::metiers_crees`) : sous le libelle de sa ligne, celui que
+/// sa paie, sa DSN et son contrat disent, meme renomme ou retire de la liste depuis. `None` : la liste dit deja ce libelle.
+pub(crate) fn choix_avec_le_metier_garde(mut choix: Vec<Choix>, gardee: &droit::emplois::MetierCree, feminin: bool) -> Option<Vec<Choix>> {
+    let libelle = if feminin { &gardee.fiche.feminin } else { &gardee.fiche.libelle };
+    let code = gardee.code.to_string();
+    match choix.iter_mut().find(|c| c.code == code) {
+        Some(c) if c.libelle == *libelle => return None,
+        Some(c) => c.libelle = libelle.clone(),
+        None => choix.push(Choix::de(&gardee.code, libelle).sous(Some(gardee.fiche.famille.to_string()))),
+    }
+    Some(choix)
+}
+
 /// LES PARTIES DES CASES D'UNE CARTE FAITES DE PARTIES, sous la cle de leur case, tirees de leur forme
 /// (`catalogue::Forme::de_la_case`).
 fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>> {

@@ -230,6 +230,10 @@ macro_rules! nature {
             $( $( #[serde(serialize_with = $eoo)] )? pub $o: Option<$to>, )*
             $( $( #[serde(serialize_with = $ef)] )? $( #[serde(default, deserialize_with = $lf)] )? pub $f: Option<$tf>, )*
             $( pub $m: Option<$tm>, )*
+            /// La cle portee de sa carte (`saisie::Carte::metier_cree`) : la ligne du metier cree que l'engagement ecrit
+            /// garde, que le brouillon rend a sa carte (`Brouillon::en_carte`) ; ni case, ni ecrite, ni rendue.
+            #[serde(skip)]
+            pub metier_cree: Option<droit::emplois::MetierCree>,
         }
 
         impl $brouillon {
@@ -238,19 +242,20 @@ macro_rules! nature {
 
             /// Aucune case remplie.
             fn vide() -> $brouillon {
-                $brouillon { $( $o: None, )* $( $f: None, )* $( $m: None, )* }
+                $brouillon { $( $o: None, )* $( $f: None, )* $( $m: None, )* metier_cree: None }
             }
 
-            /// Ses cases, telles que la carte `c` les dit.
+            /// Ses cases, telles que la carte `c` les dit, et sa cle portee.
             fn de_la_carte(c: &Carte) -> $brouillon {
-                $brouillon { $( $o: c.$o.clone(), )* $( $f: c.$f.clone(), )* $( $m: c.$m.clone(), )* }
+                $brouillon { $( $o: c.$o.clone(), )* $( $f: c.$f.clone(), )* $( $m: c.$m.clone(), )* metier_cree: c.metier_cree.clone() }
             }
 
-            /// Ses cases posees sur la carte `c`.
+            /// Ses cases, et sa cle portee, posees sur la carte `c`.
             fn sur_la_carte(&self, c: &mut Carte) {
                 $( c.$o = self.$o.clone(); )*
                 $( c.$f = self.$f.clone(); )*
                 $( c.$m = self.$m.clone(); )*
+                c.metier_cree = self.metier_cree.clone();
             }
         }
 
@@ -789,7 +794,7 @@ impl Brouillon {
     pub fn changer(&mut self, ch: Changement, qui: &str) -> R<()> {
         let mut c = self.en_carte();
         if let Changement::Nature(n) = ch {
-            let mut neuve = Carte { nature: Some(n), ..Carte::default() };
+            let mut neuve = Carte { nature: Some(n), metier_cree: c.metier_cree.clone(), ..Carte::default() };
             for x in Brouillon::cases(n) {
                 neuve.prendre(&c, *x);
             }
@@ -1242,10 +1247,19 @@ impl Changements {
     /// de notification posee sous un 034, puis le motif devient 031 : elle s'en va).
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
-    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
+    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter ; celui que la carte porte deja ne se refuse pas,
+    /// meme retire depuis de la liste (enregistrer sans rien changer n'est jamais une faute). UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
-    /// un (le metier, le salarie, le spectacle, la nature).
-    pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
+    /// un (le metier, le salarie, le spectacle, la nature) ; son metier lu tel que l'engagement l'a choisi (la cle portee
+    /// du brouillon, `saisie::Carte::metier_cree`).
+    pub fn appliquer(
+        self,
+        ctx: &droit::contexte::Contexte,
+        mois: socle::mois::Mois,
+        b: &mut Brouillon,
+        metiers: &[droit::emplois::CodeEmploi],
+        qui: impl Fn(&Brouillon) -> String,
+    ) -> R<()> {
         let mut essai = b.clone();
         let avant = b.en_carte();
         let nature_avant = b.nature();
@@ -1253,7 +1267,7 @@ impl Changements {
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
-                if !metiers.contains(m) {
+                if avant.metier.as_ref() != Some(m) && !metiers.contains(m) {
                     return Err(socle::refus!(
                         "{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord dans Configuration › Métiers. Rien n'est écrit.",
                         q,
@@ -1291,18 +1305,20 @@ impl Changements {
 fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
     let Some(niveau) = &c.niveau else { return Ok(true) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-    let metier = match (&c.metier, &salarie) {
-        (Some(m), _) => Some(m.clone()),
+    // Le metier de la carte tel que l'engagement l'a choisi (`Carte::metier_lu`), sinon celui que nomme le code declare
+    // de la fiche.
+    let metier = match (c.metier_lu(&ctx.racine)?, &salarie) {
+        (Some(m), _) => Some(m),
         (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
-            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?,
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.racine)).transpose()?,
             None => None,
         },
         (None, None) => None,
     };
     let choix = match &metier {
-        Some(code) => {
+        Some(m) => {
             let spectacle = c.spectacle.as_ref().map(|s| crate::fiche_du_spectacle(ctx, s)).transpose()?;
-            crate::minima::niveaux_a_dire(ctx, code, nature, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
+            crate::minima::niveaux_a_dire(ctx, m, nature, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
         }
         None => Vec::new(),
     };

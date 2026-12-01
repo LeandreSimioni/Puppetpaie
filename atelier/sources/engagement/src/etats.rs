@@ -2287,7 +2287,7 @@ fn saisie_du_contrat(s: &stock::Saisie) -> R<stock::Saisie> {
     for (m, f) in &s.faits {
         faits.insert(*m, carte_du_contrat(f)?);
     }
-    Ok(stock::Saisie { carte: carte_du_contrat(&s.carte)?, avenants: s.avenants.clone(), faits })
+    Ok(stock::Saisie { carte: carte_du_contrat(&s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
 }
 
 /// Les clauses d'une carte (`CLAUSES`), sans les lignes d'un contrat paye au mois.
@@ -2312,7 +2312,12 @@ fn clauses_de_la_saisie(s: &stock::Saisie, mensuel: bool) -> stock::Saisie {
         .map(|a| stock::Avenant { depuis: a.depuis, termes: clauses_de(&a.termes, mensuel), retires: a.retires.iter().copied().filter(|c| CLAUSES.contains(c)).collect(), retire_le_cadre: false })
         .filter(|a| !a.retires.is_empty() || !a.termes.muette())
         .collect();
-    stock::Saisie { carte: clauses_de(&s.carte, mensuel), avenants, faits: s.faits.iter().map(|(m, f)| (*m, clauses_de(f, mensuel))).collect() }
+    stock::Saisie {
+        carte: clauses_de(&s.carte, mensuel),
+        avenants,
+        faits: s.faits.iter().map(|(m, f)| (*m, clauses_de(f, mensuel))).collect(),
+        metiers_crees: s.metiers_crees.clone(),
+    }
 }
 
 /// Ce qu'un envoi parti sur une version passee demande de refaire, le present ayant change.

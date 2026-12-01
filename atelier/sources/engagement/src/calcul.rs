@@ -1168,7 +1168,9 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
     let emploi = &eng.emploi;
-    let metier = metier_de_la_carte(ctx, eng)?;
+    // Le metier que la carte choisit, tel que l'engagement l'a choisi (`Engagement::metier`) : celui que la fiche de sa
+    // paie porte (`droit::fiche::SalarieDuContrat::metier_de_la_paie`).
+    let metier = eng.metier.clone();
     let fiche = if let Some(au_mois) = nat.au_mois() {
         // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
         // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere. La dispense de
@@ -1188,13 +1190,6 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
     Ok(fiche)
-}
-
-/// LE METIER QUE LA CARTE DE L'ENGAGEMENT `eng` CHOISIT, lu (`Engagement::metier`, `CodeEmploi::metier` : un metier
-/// cree se lit dans les fichiers de la compagnie) : celui que la fiche de sa paie porte
-/// (`droit::fiche::SalarieDuContrat::metier_de_la_paie`). `None` : la carte n'en choisit pas.
-pub(crate) fn metier_de_la_carte(ctx: &Contexte, eng: &Engagement) -> R<Option<droit::emplois::Metier>> {
-    eng.metier.as_ref().map(|c| c.metier(&ctx.racine)).transpose()
 }
 
 /// LA CONVENTION DE L'EMPLOYEUR sur la fiche que la paie lit (`droit::caisse_conges::IDCC_DE_L_EMPLOYEUR`) : l'IDCC de
@@ -1497,7 +1492,7 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; la
     // fiche porte le code qu'il declare, sauf celui que la carte ecrit a la main, comme l'engagement le resout.
-    let metier = e.metier.as_ref().map(|m| m.metier(&ctx.racine)).transpose()?;
+    let metier = e.metier_lu(&ctx.racine)?;
     let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &metier) {
         (Some(c), _) => Some(c),
         (None, Some(m)) => Some(m.code_emploi_ft()),
