@@ -179,6 +179,7 @@ fn pile_sans_taux(annee: socle::mois::Annee) ->droit::forme_bareme::Pile {
         frais_hors_metropole: None,
         taxe_sur_les_salaires: None,
         solde_taxe_apprentissage: None,
+        taxe_apprentissage_alsace_moselle: None,
         pas_taux_par_defaut: None,
         plafond_securite_sociale: None,
         sante_obligatoire: None,

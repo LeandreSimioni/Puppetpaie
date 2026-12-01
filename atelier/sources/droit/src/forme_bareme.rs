@@ -231,6 +231,7 @@ forme! {
         pub frais_hors_metropole: Option<FraisHorsMetropole>,
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
         pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
+        pub taxe_apprentissage_alsace_moselle: Option<TaxeApprentissageAlsaceMoselle>,
         pub pas_taux_par_defaut: Option<PasParDefaut>,
         pub plafond_securite_sociale: Option<PlafondSecuriteSociale>,
         /// La part minimale de l'employeur a la complementaire sante collective (CSS L. 911-7, III).
@@ -457,6 +458,14 @@ forme! {
 forme! {
     /// Le solde de la taxe d'apprentissage : son taux.
     pub struct SoldeTaxeApprentissage {
+        pub taux: Taux,
+    }
+}
+
+forme! {
+    /// La taxe d'apprentissage d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son taux unique, sans
+    /// solde (C. trav. L. 6241-1-1, II, al. 2 ; `bareme::bareme_taxe_apprentissage_en_zone`).
+    pub struct TaxeApprentissageAlsaceMoselle {
         pub taux: Taux,
     }
 }

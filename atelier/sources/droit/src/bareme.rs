@@ -448,6 +448,45 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
     Ok(bar)
 }
 
+/// LA TAXE D'APPRENTISSAGE EN ALSACE-MOSELLE : « ce taux est fixé à 0,44 % pour les établissements situés dans les
+/// départements du Bas-Rhin, du Haut-Rhin et de la Moselle » (C. trav. L. 6241-1-1, II, al. 2,
+/// atelier/reference/sources/code-du-travail/articles-20261110.md l. 675), et « Le solde de la taxe d’apprentissage
+/// n’est pas dû dans ces départements » (guide Urssaf du 12/03/2026, l. 276). Pour un salarie de l'etablissement de la
+/// zone (`alsace_moselle`), la ligne du bulletin qui porte la taxe (`"taxe_apprentissage": true`, part principale et
+/// solde) et sa cotisation individuelle (81.001 = 130, que le CTP 993 reprend : table d'equivalence Urssaf, l. 1756)
+/// prennent le taux unique du bareme (`taxe_apprentissage_alsace_moselle`). Une pile sans la taxe (non due :
+/// `bareme_taxe_apprentissage`) n'a rien a changer ; une taxe en zone sans taux du bareme refuse (regle 1).
+pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Pile> {
+    if !alsace_moselle(ent, sal) {
+        return Ok(bar);
+    }
+    let est_la_taxe = |c: &CotisationDsn| c.code81 == Some(CodeCotisation81::TaxeDApprentissage);
+    let portee = bar.rubriques_bulletin.iter().any(|r| r.taxe_apprentissage == Some(true)) || bar.cotisations_dsn.iter().any(est_la_taxe);
+    if !portee {
+        return Ok(bar);
+    }
+    let Some(zone) = bar.taxe_apprentissage_alsace_moselle.as_ref().map(|z| z.taux) else {
+        return Err(refus(
+            "Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle : le signaler au développeur.",
+            format!(
+                "Bareme {} : le salarie travaille dans un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle, et le \
+bareme ne porte pas le taux de la taxe d'apprentissage de ces departements (`taxe_apprentissage_alsace_moselle`, C. trav. \
+L. 6241-1-1, II). Rien n'est calcule.",
+                annee(&bar)
+            ),
+        ));
+    };
+    for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
+        r.taux_pat = Some(TauxDate(zone));
+        r.composants = None;
+    }
+    for c in bar.cotisations_dsn.iter_mut().filter(|c| est_la_taxe(c)) {
+        c.taux = Some(TauxDate(zone));
+        c.composants = None;
+    }
+    Ok(bar)
+}
+
 /// Ce qu'une section de surcouche change aux rubriques du bulletin et au reste de la pile (`empiler`).
 struct Couche<'a> {
     retirees: Option<&'a [IdDeCotisation]>,
@@ -1165,6 +1204,7 @@ pub fn bareme_applique(
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
     bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, fin_periode)?;
+    bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
     bar = bareme_sante(bar, fiche, sal, Some(nat), fin_periode)?;
