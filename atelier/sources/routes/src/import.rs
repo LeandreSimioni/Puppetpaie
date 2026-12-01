@@ -376,8 +376,8 @@ pub(crate) fn paies_historique(ctx: &Contexte) -> R<Vec<engagement::importe::Pai
 }
 
 /// UN CONTRAT QU'UN VERSEMENT DE LA DSN PAIE, EN PAIE VERSEE : ses dates, et ce que la DSN lui attribue
-/// (`dsn_aem::PaieDeclaree`), tel qu'elle l'ecrit (`declarations::dsn_lue::lire`, qui refuse une DSN dont un montant ou
-/// une date ne se lit pas). Son activite du mois (S21.G00.53 de type 01, hors rappel : `dsn_lue::Mesures`) y passe telle
+/// (`dsn_aem::PaieDeclaree`), tel qu'elle l'ecrit (`declarations::dsn_lue::lire` : un montant ou une date qui ne se lit
+/// pas reste vide). Son activite du mois (S21.G00.53 de type 01, hors rappel : `dsn_lue::Mesures`) y passe telle
 /// qu'elle est declaree, au centieme pres (`PaieVersee::heures`) ; une mesure nulle ne dit rien. Le contrat d'usage
 /// qu'elle declare (S21.G00.40.007 et .021) y pose sa nature (`droit::natures::d_usage_declaree`).
 fn paie_declaree(p: &dsn_aem::PaieDeclaree, periode: Option<socle::date::PeriodeOuverte>, objet: Option<NumeroObjetSpectacle>) -> R<engagement::importe::PaieVersee> {

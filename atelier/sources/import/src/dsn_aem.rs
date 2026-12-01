@@ -194,8 +194,8 @@ fn noms_tries(dossier: &Path) -> Result<Vec<String>, Echec> {
     Ok(v)
 }
 
-/// Toutes les DSN d'un dossier, la plus recente faisant foi par salarie. Une DSN fautive refuse
-/// (`declarations::dsn_lue::lire`).
+/// Toutes les DSN d'un dossier, la plus recente faisant foi par salarie, chacune lue au mieux
+/// (`declarations::dsn_lue::lire` : une valeur qui ne se lit pas laisse sa case vide).
 pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
     let mut out = LectureDsn::aucune();
     let mut lues: Vec<(Mois, DsnLue)> = Vec::new();
@@ -504,7 +504,7 @@ pub struct Employeur {
 
 /// Une DSN : le Siren de l'ENTREPRISE (`S21.G00.06.001`), pas celui de l'emetteur (`S10.G00.01.001`), qui est celui
 /// du cabinet quand un tiers depose (`EntrepriseDeclaree`), avec sa raison sociale et le SIRET de son etablissement
-/// (`S21.G00.11.001`) quand elle les declare. Une DSN fautive refuse (`declarations::dsn_lue::lire`).
+/// (`S21.G00.11.001`) quand elle les declare et qu'ils se lisent (`declarations::dsn_lue::lire`).
 pub fn employeur_dsn(chemin: &Path) -> Result<Employeur, Echec> {
     let mut sirens = BTreeMap::new();
     if let Some(e) = declarations::dsn_lue::lire_une_dsn(chemin)?.map(|d| d.entreprise) {

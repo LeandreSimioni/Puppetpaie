@@ -109,6 +109,9 @@ pub struct Fichier {
     pub archive: Option<CheminRelatif>,
     /// Le mois qu'une DSN declare.
     pub mois: Option<socle::mois::Mois>,
+    /// Ce qu'une DSN porte et qui ne se lit pas (`dsn_lue::NonLue`) : l'import le porte chez l'editeur
+    /// (`importation::incident`) ; vide pour le reste.
+    pub non_lues: Vec<declarations::dsn_lue::NonLue>,
 }
 
 /// UNE ENTREE MISE DE COTE : un nom qui ne fait pas un chemin sous le dossier trie, ou une entree qui ne se lit pas.
@@ -209,6 +212,7 @@ impl Trieur {
             doublon_de: None,
             archive: archive.cloned(),
             mois: None,
+            non_lues: Vec::new(),
         }
     }
 
@@ -314,17 +318,15 @@ impl Trieur {
         if est_un_pdf(&octets) {
             lire_pdf(&mut f, &self.contrats);
         } else if declarations::dsn_lue::est_une_dsn(&octets) {
-            match declarations::dsn_lue::lire_une_dsn(&f.disque) {
-                Ok(Some(declarations::dsn_lue::DsnLue { mois: Some(m), .. })) => {
+            match declarations::dsn_lue::lire_une_dsn(&f.disque)? {
+                // Ce qu'elle porte et qui ne se lit pas ne la refuse pas : ses cases restent vides, et l'import le porte
+                // chez l'editeur.
+                Some(declarations::dsn_lue::DsnLue { mois: Some(m), non_lues, .. }) => {
                     f.sorte = Sorte::Dsn;
                     f.mois = Some(m);
+                    f.non_lues = non_lues;
                 }
-                // Une DSN fautive reste une DSN : sa lecture refuse l'import, et dit quoi corriger (`dsn_aem::lire_dsn`).
-                Err(e) => {
-                    f.sorte = Sorte::Dsn;
-                    f.raison = Some(e.phrase);
-                }
-                Ok(_) => {
+                _ => {
                     f.sorte = Sorte::Illisible;
                     f.raison = Some("commence comme une DSN, mais ne dit pas son mois (S20.G00.05.005)".into());
                 }

@@ -7,6 +7,10 @@
 //! refuses a l'ecran avec leur raison (`tri`) : ils ne font pas d'incident. Un contrat que PuppetPaie a fait
 //! (`tri::Sorte::Contrat`) se dit tel a l'ecran, sans incident : un contrat n'apprend rien a la table de lecture.
 //!
+//! UNE VALEUR QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) part de meme, une fois par rubrique et par ce
+//! qu'elle attendait : la DSN est lue au mieux, sa case reste vide (et se demande la ou elle manque), et l'editeur voit
+//! ce que l'autre logiciel ecrit, masque.
+//!
 //! UNE FAMILLE, UN INCIDENT : les documents d'un meme producteur et d'une meme mise en page portent les memes mots du
 //! vocabulaire, dans le meme ordre, sur leur premiere page ; cette suite, avec le logiciel reconnu, fait la famille.
 //! Un seul document de reference part par famille, et une famille deja au journal ne se note plus (un import rejoue
@@ -119,7 +123,8 @@ fn tete(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-/// A chaque import : chaque document accepte et pas lu, un par famille, note masque au journal des incidents, puis
+/// A chaque import : chaque document accepte et pas lu, et chaque valeur qu'une DSN porte sans qu'elle se lise, un par
+/// famille, note masque au journal des incidents, puis
 /// l'envoi ordinaire (`incidents::envoyer`, qui ne part que si l'envoi a l'editeur est actif sur ce poste). Un incident
 /// qui ne s'ecrit pas ne change rien a l'import ; une table de lecture qui ne se lit plus (l'import vient de la lire), si.
 /// Rend le nombre d'incidents notes.
@@ -170,6 +175,25 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
             Err(e) => eprintln!("Un document non lu ne se note pas au journal des incidents : {}", e.en_lignes()),
+        }
+    }
+    // CE QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) : une famille par rubrique et ce qu'elle attendait ;
+    // ce qui est ecrit part masque, a sa place.
+    for f in lu.tri.fichiers.iter().filter(|f| f.sorte == Sorte::Dsn) {
+        for n in &f.non_lues {
+            let genre = format!("valeur non lue d'une DSN : {}", n.genre());
+            let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+            if deja.contains(&empreinte) || !vues.insert(empreinte) {
+                continue;
+            }
+            let detail = ValeurNonLue { ecrit: masquer_avec(n.ecrit(), voc), mois: f.mois };
+            let resume = format!("Import : une DSN porte une valeur qui ne se lit pas ({}) ; sa case reste vide.", n.genre());
+            let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: None, sans_contexte: true };
+            match incidents::noter(&ctx.racine, &note) {
+                Ok(Some(_)) => notes += 1,
+                Ok(None) => {}
+                Err(e) => eprintln!("Une valeur non lue d'une DSN ne se note pas au journal des incidents : {}", e.en_lignes()),
+            }
         }
     }
     if notes > 0 && incidents::envoi_actif(&ctx.racine) {
@@ -237,6 +261,13 @@ struct Detail<'a> {
     pages: usize,
     forme: Vec<FormeDePage<'a>>,
     raison: String,
+}
+
+/// Ce que l'incident dit d'une valeur non lue d'une DSN : ce qui est ecrit, masque, et le mois que la DSN declare.
+#[derive(serde::Serialize)]
+struct ValeurNonLue {
+    ecrit: String,
+    mois: Option<socle::mois::Mois>,
 }
 
 /// Une page : son sort, sa raison masquee, et ce que la fabrique en a releve (ses mots, ses polices, ses images, ses
