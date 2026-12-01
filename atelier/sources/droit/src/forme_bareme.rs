@@ -888,10 +888,10 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
         pub composants: Option<Vec<Taux>>,
         pub affectation: Option<crate::code_cotisation::IdentifiantDAffiliation>,
-        /// L'adhesion sous laquelle se declare la base 31 de la cotisation, nommee pour qui lit le bareme : la reference
-        /// du contrat chez l'organisme (S21.G00.15.001 : `INTERBRANCHE`, `TSINTERMITTENTS`) ou son role (`PREVOYANCE`,
-        /// `SANTE`). Ce n'est pas un organisme ; c'est `affectation` (la place de l'adhesion) que la DSN ecrit.
-        pub adhesion: Option<String>,
+        /// L'adhesion sous laquelle se declare la base 31 de la cotisation (`AdhesionDeLaCotisation`) : la DSN y lit la
+        /// reference que son bloc 70 declare, que cite 78.005. `affectation` est la place de cette adhesion dans l'annee
+        /// du bareme.
+        pub adhesion: Option<crate::organismes::AdhesionDeLaCotisation>,
         /// La cotisation n'est due qu'au-dela de ce multiple du SMIC.
         pub seuil_smic: Option<Coefficient>,
         /// Le versement dont le montant la compte ; sans elle, son code (`CleDeTotalisation`).
