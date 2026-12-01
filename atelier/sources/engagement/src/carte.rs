@@ -230,6 +230,10 @@ macro_rules! nature {
             $( $( #[serde(serialize_with = $eoo)] )? pub $o: Option<$to>, )*
             $( $( #[serde(serialize_with = $ef)] )? $( #[serde(default, deserialize_with = $lf)] )? pub $f: Option<$tf>, )*
             $( pub $m: Option<$tm>, )*
+            /// La cle portee de sa carte (`saisie::Carte::metier_cree`) : la ligne du metier cree que l'engagement ecrit
+            /// garde, que le brouillon rend a sa carte (`Brouillon::en_carte`) ; ni case, ni ecrite, ni rendue.
+            #[serde(skip)]
+            pub metier_cree: Option<droit::emplois::MetierCree>,
         }
 
         impl $brouillon {
@@ -238,19 +242,20 @@ macro_rules! nature {
 
             /// Aucune case remplie.
             fn vide() -> $brouillon {
-                $brouillon { $( $o: None, )* $( $f: None, )* $( $m: None, )* }
+                $brouillon { $( $o: None, )* $( $f: None, )* $( $m: None, )* metier_cree: None }
             }
 
-            /// Ses cases, telles que la carte `c` les dit.
+            /// Ses cases, telles que la carte `c` les dit, et sa cle portee.
             fn de_la_carte(c: &Carte) -> $brouillon {
-                $brouillon { $( $o: c.$o.clone(), )* $( $f: c.$f.clone(), )* $( $m: c.$m.clone(), )* }
+                $brouillon { $( $o: c.$o.clone(), )* $( $f: c.$f.clone(), )* $( $m: c.$m.clone(), )* metier_cree: c.metier_cree.clone() }
             }
 
-            /// Ses cases posees sur la carte `c`.
+            /// Ses cases, et sa cle portee, posees sur la carte `c`.
             fn sur_la_carte(&self, c: &mut Carte) {
                 $( c.$o = self.$o.clone(); )*
                 $( c.$f = self.$f.clone(); )*
                 $( c.$m = self.$m.clone(); )*
+                c.metier_cree = self.metier_cree.clone();
             }
         }
 
@@ -789,7 +794,7 @@ impl Brouillon {
     pub fn changer(&mut self, ch: Changement, qui: &str) -> R<()> {
         let mut c = self.en_carte();
         if let Changement::Nature(n) = ch {
-            let mut neuve = Carte { nature: Some(n), ..Carte::default() };
+            let mut neuve = Carte { nature: Some(n), metier_cree: c.metier_cree.clone(), ..Carte::default() };
             for x in Brouillon::cases(n) {
                 neuve.prendre(&c, *x);
             }
@@ -1245,14 +1250,13 @@ impl Changements {
     /// etat rend) : un autre se refuse en disant d'aller l'y ajouter ; celui que la carte porte deja ne se refuse pas,
     /// meme retire depuis de la liste (enregistrer sans rien changer n'est jamais une faute). UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
-    /// un (le metier, le salarie, le spectacle, la nature). `ligne` : la ligne du metier cree que l'engagement ecrit garde
-    /// (`saisie::Carte::metier_cree` de sa vue) ; aucune pour une carte neuve.
+    /// un (le metier, le salarie, le spectacle, la nature) ; son metier lu tel que l'engagement l'a choisi (la cle portee
+    /// du brouillon, `saisie::Carte::metier_cree`).
     pub fn appliquer(
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
         b: &mut Brouillon,
-        ligne: Option<&droit::emplois::MetierCree>,
         metiers: &[droit::emplois::CodeEmploi],
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
@@ -1283,7 +1287,7 @@ impl Changements {
         if niveau_dit || (carte.niveau.is_some() && choix_changes) {
             // Un niveau que la carte, changee, n'ouvre plus n'a plus de case : il s'efface, comme les faits que le motif
             // n'appelle pas ; un niveau dit a l'instant se refuse.
-            if !niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, ligne, &qui(&essai), niveau_dit)? {
+            if !niveau_parmi_les_choix(ctx, mois, essai.nature(), &carte, &qui(&essai), niveau_dit)? {
                 carte.niveau = None;
                 essai = Brouillon::de_la_carte(&carte, &qui(&essai))?;
             }
@@ -1298,13 +1302,13 @@ impl Changements {
 /// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
 /// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme, `nature` : celle de la carte.
 /// `false` : la carte n'ouvre plus la case (aucun choix) et le niveau n'est pas `dit` a l'instant ; il est a effacer.
-fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, ligne: Option<&droit::emplois::MetierCree>, qui: &str, dit: bool) -> R<bool> {
+fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
     let Some(niveau) = &c.niveau else { return Ok(true) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-    // Le metier de la carte tel que l'engagement l'a choisi (`ligne`, `CodeEmploi::metier_tel_que_choisi`), sinon celui
-    // que nomme le code declare de la fiche.
-    let metier = match (&c.metier, &salarie) {
-        (Some(m), _) => Some(m.metier_tel_que_choisi(ligne, &ctx.racine)?),
+    // Le metier de la carte tel que l'engagement l'a choisi (`Carte::metier_lu`), sinon celui que nomme le code declare
+    // de la fiche.
+    let metier = match (c.metier_lu(&ctx.racine)?, &salarie) {
+        (Some(m), _) => Some(m),
         (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
             Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.racine)).transpose()?,
             None => None,

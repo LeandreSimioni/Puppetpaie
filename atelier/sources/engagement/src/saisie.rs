@@ -185,8 +185,8 @@ carte! {
         #[portee]
         /// LA LIGNE DU METIER CREE QUE LA CARTE CHOISIT (`metier`), telle que l'engagement l'a choisie : une cle portee,
         /// que la vue d'un engagement ecrit pose (`stock::Objet::vue`, de `stock::Saisie::metiers_crees`, seul endroit ou
-        /// elle s'ecrit) ; elle ne s'ecrit ni ne se lit avec la carte (la route rend le code du metier, et le libelle de
-        /// la ligne dans les choix de sa case). Le metier de la carte se lit par elle (`metier_lu`) : une ligne de
+        /// elle s'ecrit) et que son brouillon porte (`carte::Brouillon`) ; elle ne s'ecrit ni ne se lit avec la carte (la
+        /// route rend le code du metier, et le libelle de la ligne dans les choix de sa case ; `stock::en_forme` l'ote). Le metier de la carte se lit par elle (`metier_lu`) : une ligne de
         /// Configuration › Métiers modifiee apres ne change pas l'engagement.
         pub metier_cree: Option<droit::emplois::MetierCree>,
         #[champ(Terme, Lieu)]
