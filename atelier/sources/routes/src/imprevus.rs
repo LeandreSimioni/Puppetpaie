@@ -401,8 +401,9 @@ struct ReponseImprevus {
     phrases: Vec<String>,
 }
 
-/// Le mot de la porte, et le titre des imprevus d'un salarie.
-const PORTE_DIT: &str = "Imprévu…";
+/// Le mot de la porte (dans le dossier d'un salarie, et sur la carte d'un engagement valide : `GestesDeLaCarte`), et le
+/// titre des imprevus d'un salarie.
+pub(crate) const PORTE_DIT: &str = "Imprévu…";
 const SES_IMPREVUS: &str = "Ses imprévus";
 
 /// LA PORTE D'UN IMPREVU, sur la carte d'un engagement et dans le dossier d'un salarie : ce qui s'y ouvre, chaque choix

@@ -707,11 +707,12 @@ function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
   if (!cible) return;
   const ligne = div._ligne;
-  const imprevu = salarieDuBloc(div) ? `<button type="button" class="lien e-imprevu-btn">Imprévu…</button>` : "";
   // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte neuve jamais écrite, ceux que la route
   // saisie rend pour elle (`nouvelle_carte.gestes`). Une carte écrite sans ligne : `etat-par-engagement` a refusé, et
-  // sa phrase se dit à la place des gestes ; pas encore lu, rien.
+  // sa phrase se dit à la place des gestes ; pas encore lu, rien. La porte des imprévus (`imprevu`, son mot) : celle
+  // d'un engagement validé.
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
+  const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert (`reduire` rendu) : « Réduire » tant qu'aucune case n'a changé (`_modif` vide), puis « Annuler »
   // et « Modifier l'engagement ».
