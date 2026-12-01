@@ -62,11 +62,6 @@ impl LigneNonComptee {
     pub fn phrase(&self) -> String {
         format!("Le contrat {} ne compte pas : {}", self.dates(), self.pourquoi)
     }
-
-    /// Sa phrase, la ou plusieurs salaries se disent : « Pour Anastasia, le contrat du … ne compte pas : … ».
-    pub fn phrase_de(&self, nom: &str) -> String {
-        format!("Pour {}, le contrat {} ne compte pas : {}", nom, self.dates(), self.pourquoi)
-    }
 }
 
 /// D'ou vient une ligne : ce qui dit son annexe n'est pas le meme (`annexes_dites`).

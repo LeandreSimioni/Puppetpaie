@@ -590,13 +590,6 @@ fn conseil(b: &Banque, d: &Donnees, quand: Quand, vals: &Valeurs, annexes: &[Ann
     Ok(None)
 }
 
-/// UNE LIGNE QUI NE SE COMPTE PAS dans les heures que les conseils disent (`engagement::cumul::LigneNonComptee`), dite a
-/// leur suite, comme eux : sa phrase. Elle ne cite aucune source : ce n'est pas une regle d'un texte, c'est ce que le
-/// compte n'a pas pu lire.
-fn ne_compte_pas(phrase: String) -> ConseilVu {
-    ConseilVu { id: "historique-ne-compte-pas".into(), texte: socle::phrase!("{}", phrase), reference: Phrase::jointes([], ""), detail: None }
-}
-
 /// Le prenom du salarie, tel que sa fiche l'affiche (`prenom_affichage`, sinon `prenom`, en capitales initiales s'il
 /// est tout en majuscules) ; sans prenom, son nom, sinon sa cle.
 fn prenom(sal: &droit::fiche::ChampsSalarie, cle: &droit::contexte::IdSalarie) -> String {
@@ -1028,14 +1021,13 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     let jour = ctx.aujourdhui;
     let d = Donnees::de_l_annee(jour.annee());
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let engagement::cumul::LignesDeclarees { comptees: engs, non_comptees } = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?;
+    // Les lignes qui se comptent ; celles qui ne se comptent pas se disent, avec leur cause, dans les notes du salarie a
+    // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
+    let engs = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?.comptees;
     let (a, anniv) = position(ctx, cle, &engs, jour)?;
     let (pos, seuil) = (&a.position, a.heures_exigees);
-    // Ce qui ne se compte pas dans ses heures de la fenetre se dit apres elles.
-    let non_comptees: Vec<ConseilVu> =
-        non_comptees.iter().filter(|n| n.salarie == *cle && pos.periode.contient(&n.fin)).map(|n| ne_compte_pas(n.phrase())).collect();
     if pos.engagements.is_empty() {
-        return Ok(non_comptees);
+        return Ok(Vec::new());
     }
     let qui = prenom(fiche, cle);
     let fenetre = phrase_fenetre(&b, &pos, anniv);
@@ -1121,7 +1113,6 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
             out.push(x);
         }
     }
-    out.extend(non_comptees);
     Ok(out)
 }
 
@@ -1139,27 +1130,17 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let jour = ctx.aujourdhui;
     let d = Donnees::de_l_annee(jour.annee());
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let engagement::cumul::LignesDeclarees { comptees: engs, non_comptees } = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?;
-    let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).chain(non_comptees.iter().map(|n| &n.salarie)).collect();
+    // Les lignes qui se comptent (`conseils_de`).
+    let engs = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?.comptees;
+    let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).collect();
     // Les salaries par leur prenom (sans fiche, par leur cle) ; deux du meme prenom, par leur prenom et leur nom (sinon
     // on ne saurait lequel).
     // `{seuil}` : les heures exigees de chacun sont au moins `seuil` ; la phrase dit « au moins » le plus petit d'entre eux.
     let mut fiches = Vec::new();
     let mut seuil: Option<Heures> = None;
-    // Ce qui ne se compte pas, pour un salarie que la phrase ne nomme pas, dans sa fenetre : sans cette ligne, il
-    // pourrait manquer a la liste. Celui qu'elle nomme a deja ses heures ; une ligne de plus ne la change pas.
-    let mut non_dites: Vec<ConseilVu> = Vec::new();
     for cle in cles {
         let (a, anniv) = position(ctx, cle, &engs, jour)?;
-        if a.position.heures_ouverture()? < a.heures_exigees {
-            let nom = match ctx.salaries.get(cle) {
-                Some(f) => prenom(&f.champs, cle),
-                None => cle.to_string(),
-            };
-            non_dites.extend(
-                non_comptees.iter().filter(|n| n.salarie == *cle && a.position.periode.contient(&n.fin)).map(|n| ne_compte_pas(n.phrase_de(&nom))),
-            );
-        } else {
+        if a.position.heures_ouverture()? >= a.heures_exigees {
             // Le plus petit des seuils atteints : la phrase dit « au moins {seuil} heures ».
             seuil = Some(match seuil {
                 Some(s) => s.min(a.heures_exigees),
@@ -1174,7 +1155,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
         }
     }
     let Some(seuil) = seuil else {
-        return Ok(non_dites);
+        return Ok(Vec::new());
     };
     // Les annexes de ceux que la phrase nomme : la reference cite X pour un artiste, VIII pour un technicien, les deux
     // quand la liste les mele.
@@ -1213,7 +1194,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
             v.insert(format!("noms_{}", groupe), val_texte(et(&qui)));
         }
     }
-    Ok(conseil(&b, &d, Quand::Resume, &v, &en_jeu)?.into_iter().chain(non_dites).collect())
+    Ok(conseil(&b, &d, Quand::Resume, &v, &en_jeu)?.into_iter().collect())
 }
 
 /// « Anastasia », « Anastasia et Valentin », « Anastasia, Fanchon et Valentin ».
