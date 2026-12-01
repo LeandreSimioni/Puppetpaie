@@ -1308,7 +1308,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             S21_20_005 => versements_organismes.extend(non_lues.euros(rub, &v)),
             crate::ntt::RUBRIQUE => {
                 if let Some(i) = individu {
-                    individus[i].identite.ntt = crate::ntt::Ntt::lu(&v)?;
+                    individus[i].identite.ntt = non_lues.valeur(rub, &v, "un numéro technique temporaire", crate::ntt::Ntt::lu(&v)?);
                 }
             }
             S21_40_012 => {
