@@ -758,6 +758,11 @@ impl Objet {
         })
     }
 
+    /// SON DERNIER JOUR JOUE, tous mois compris (sa premiere carte et les faits de chaque mois d'apres) ; `None` : aucun.
+    pub fn dernier_jour_joue(&self) -> Option<Jour> {
+        std::iter::once(self.carte()).chain(self.brut.saisie.faits.values()).flat_map(|c| c.dates()).map(|d| d.jour()).max()
+    }
+
     /// Les faits que `mois` (apres le premier) dit de lui seul, s'il en dit.
     fn faits_de(&self, mois: Mois) -> Option<&Carte> {
         self.brut.saisie.faits.get(&mois)
@@ -1418,7 +1423,6 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
             }
-            refuser_une_rupture_avant_des_jours_joues(ctx, &o, mois, saisie)?;
             let vers = ou_vit(racine, &o, mois, saisie)?;
             if mois == o.fichier || vers != o.fichier {
                 refuser_un_second_contrat_au_mois(ctx, saisie, Some(&o))?;
@@ -1565,8 +1569,10 @@ pub fn ecrire_a_sa_place(ctx: &Contexte, o: &mut Objet) -> R<()> {
 /// UNE RUPTURE NE FINIT PAS UN CONTRAT AUX CACHETS OU A L'HEURE AVANT LES JOURS JOUES D'UN AUTRE MOIS : la carte `saisie`
 /// de `mois` qui dit un motif de rupture et une fin, sur l'engagement `o` qui ecrit apres ce mois des jours joues
 /// (`Objet::joue_apres`) posterieurs a cette fin, se refuse en les nommant, et rien n'est ecrit. Sa rupture se dit le
-/// mois de ces jours, le dernier ou il est joue (`carte::la_rupture_se_dit_le_mois_de_sa_fin`).
-fn refuser_une_rupture_avant_des_jours_joues(ctx: &Contexte, o: &Objet, mois: Mois, saisie: &Carte) -> R<()> {
+/// mois de ces jours, le dernier ou il est joue (`carte::la_rupture_se_dit_le_mois_de_sa_fin`). Le seul chemin qui
+/// l'appelle est celui de toute carte qui change (`carte::Changements::appliquer`) : l'ecriture et l'apercu des
+/// modifications en cours refusent de meme.
+pub(crate) fn refuser_une_rupture_avant_des_jours_joues(ctx: &Contexte, o: &Objet, mois: Mois, saisie: &Carte) -> R<()> {
     if o.mensuel()? {
         return Ok(());
     }
@@ -1667,7 +1673,6 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
             (j > debut).then_some(j)
         }
     };
-    refuser_une_rupture_avant_des_jours_joues(ctx, &o, mois, saisie)?;
     let vers = ou_vit(&ctx.racine, &o, mois, saisie)?;
     poser_a_sa_place(&mut o, mois, saisie, le, vers)?;
     // UN AVENANT QUI FAIT PASSER LE CONTRAT AU MOIS est un contrat paye au mois qui commence ce jour-la : il se refuse

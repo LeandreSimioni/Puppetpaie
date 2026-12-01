@@ -1129,14 +1129,17 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
     // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    let (mut brouillon, id) = match c.carte {
-        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None),
-        CarteVisee::Ecrite(id) => (brouillon_ecrit(ctx, mois, &id)?, Some(id)),
+    let (mut brouillon, id, ecrit) = match c.carte {
+        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None),
+        CarteVisee::Ecrite(id) => {
+            let (b, _, o) = brouillon_et_qui(ctx, mois, &id)?;
+            (b, Some(id), Some(o))
+        }
     };
     let nomme = c.changements.nomment_le_salarie();
     let metiers = metiers_de_la_compagnie(ctx)?;
     let avant = brouillon.en_carte();
-    c.changements.appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    c.changements.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
     // ne refuse jamais l'ecriture d'une carte : s'il ne se lit pas, la carte s'ecrit sans metier, et sa carte rendue dit
     // pourquoi (`faute`, `carte_lue`).
@@ -1188,14 +1191,14 @@ pub(crate) fn brouillon_ecrit(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Br
     Ok(brouillon_et_qui(ctx, mois, id)?.0)
 }
 
-/// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), et son salarie tel qu'un refus le
-/// nomme.
-fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String)> {
+/// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), son salarie tel qu'un refus le
+/// nomme, et l'engagement lui-meme.
+fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String, engagement::stock::Objet)> {
     let (_, o) = engagement::stock::designe(&ctx.racine, mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
     let vue = o.vue(mois)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
-    Ok((b, qui))
+    Ok((b, qui, o))
 }
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`), tel que la liste de la rubrique d'une
@@ -1237,7 +1240,7 @@ fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option
     };
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
+    changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
     let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements }, None, "Enregistrer".into());
     Ok((brouillon, enregistrer))
 }
@@ -1248,12 +1251,12 @@ fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option
 /// est ce qu'elle montrait, et un refus nomme la carte neuve (`qui_de_la_carte`).
 fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee> {
     let mois = c.mois;
-    let (source, qui) = brouillon_et_qui(ctx, mois, &c.engagement)?;
+    let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
     let n = source.nature();
     let changements = source.proposee_a_un_autre_salarie();
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok(CarteProposee {
         phrase: socle::phrase!("Copie de l'engagement de {}, sans son salarié : choisissez-le. La carte s'écrit à sa première case changée.", qui),
         brouillon,
@@ -1552,7 +1555,8 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
         Some(v) => v,
         None => VueDuMois::vide(mois),
     };
-    let ids = engagement::stock::identites(&engagement::stock::objets_du_mois(&ctx.racine, mois)?);
+    let objets = engagement::stock::objets_du_mois(&ctx.racine, mois)?;
+    let ids = engagement::stock::identites(&objets);
     if ids.len() != v.engagements.len() {
         return Err(socle::refus!("{} : {} identités pour {} engagements.", texte, ids.len(), v.engagements.len()));
     }
@@ -1568,7 +1572,7 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
             )));
         }
         let mut b = Brouillon::de_la_carte(&ecrit, &qui_de_la_carte(ctx, &ecrit)).map_err(|e| e.reclasser(Classe::Refuse))?;
-        m.changements.appliquer(ctx, mois, &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
+        m.changements.appliquer(ctx, mois, Some(i.dans(&objets).ok_or_else(ecran)?), &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
         let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
         // L'avenant du mois se deduit des termes dates de l'engagement ecrit (`stock::Objet::vue`) : le brouillon ne le
         // porte pas ; la ligne du metier cree que l'engagement garde, sa cle portee, ne s'ecrit pas (`stock::en_forme`).
@@ -1679,10 +1683,9 @@ impl FinDuContrat {
 }
 
 /// LA RUPTURE de cet engagement : `None` quand elle n'a pas de sens ici -- une nature sans motif de rupture
-/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat aux cachets qui n'en dit pas et qui a des jours
-/// joues apres ce mois (`joue_apres` : `engagement::stock::joue_apres_le_mois`). Les motifs et ce que chacun demande
-/// viennent de `natures`.
-fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, joue_apres: bool) -> R<Option<Rupture>> {
+/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat aux cachets qui n'en dit pas et dont ce mois n'est
+/// pas le dernier joue (`dernier_joue` : `se_rompt_ce_mois`). Les motifs et ce que chacun demande viennent de `natures`.
+fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
@@ -1695,7 +1698,7 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, joue_apr
     // dit dans sa rupture (`Champ::Fin`, a la place « Imprévu… »), son motif est un fait de ce mois, et le bloc 62 s'ecrit
     // le mois de cette fin (fiche n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Un
     // motif deja dit se montre toujours.
-    if joue_apres && e.motif_rupture.is_none() {
+    if !dernier_joue && e.motif_rupture.is_none() {
         return Ok(None);
     }
     let fin = match e.contrat().fin() {
@@ -1705,19 +1708,27 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, joue_apr
     Ok(Some(rupture_pour(nat, connu, Some(fin), e.motif_rupture)))
 }
 
+/// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
+/// jour joue (`Carte::fin_de_la_rupture`), et l'engagement n'en ecrit aucun apres ce mois
+/// (`engagement::stock::joue_apres_le_mois`). Un mois qui n'a que du planning ne la propose pas : son motif n'y ecrirait
+/// pas de fin (`engagement::carte::Changements::appliquer` le refuse).
+fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte) -> R<bool> {
+    Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::joue_apres_le_mois(&ctx.racine, mois, c)?)
+}
+
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
 /// fin se dessine avant que la paie se calcule, pour que ce qui lui manque (une date de notification, un preavis) se tape
 /// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et sa fin lue
 /// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
-/// sans motif de rupture, ou pour un contrat aux cachets qui n'en dit pas et qui a des jours joues apres ce mois
-/// (`engagement::stock::joue_apres_le_mois`).
+/// sans motif de rupture, ou pour un contrat aux cachets qui n'en dit pas et dont ce mois n'est pas le dernier joue
+/// (`se_rompt_ce_mois`).
 fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
     let (Some(_), Some(debut)) = (e.nature, e.debut_lu()) else { return Ok(None) };
     let nat = e.nature_lue()?;
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
-    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && engagement::stock::joue_apres_le_mois(&ctx.racine, mois, e)? {
+    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e)? {
         return Ok(None);
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
@@ -2779,7 +2790,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         t
     };
     let trop_courte = || socle::echec::refus(socle::fichiers::trop_courte("les mois du contrat"));
-    let rupture = engagement::stock::joue_apres_le_mois(&ctx.racine, data.mois, brut).and_then(|joue_apres| rupture_de(e, &nat, joue_apres));
+    let rupture = se_rompt_ce_mois(ctx, data.mois, brut).and_then(|dernier_joue| rupture_de(e, &nat, dernier_joue));
     let temps = || -> R<Option<droit::natures::ModaliteDuTempsDeTravail>> {
         if !nat.mensuelle() {
             return Ok(None);

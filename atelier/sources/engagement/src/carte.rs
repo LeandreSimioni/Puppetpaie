@@ -1291,10 +1291,14 @@ impl Changements {
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
     /// un (le metier, le salarie, le spectacle, la nature) ; son metier lu tel que l'engagement l'a choisi (la cle portee
     /// du brouillon, `saisie::Carte::metier_cree`).
+    ///
+    /// `ecrit` : l'engagement dont `b` est la carte de `mois` (`None` : une carte neuve) ; ce qu'il ecrit des autres mois
+    /// juge sa rupture (`la_fin_que_le_motif_ecrit`, `stock::refuser_une_rupture_avant_des_jours_joues`).
     pub fn appliquer(
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
         metiers: &[droit::emplois::CodeEmploi],
         qui: impl Fn(&Brouillon) -> String,
@@ -1333,8 +1337,11 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
-        la_fin_que_le_motif_ecrit(&mut essai, &avant, fin_envoyee, &qui)?;
+        la_fin_que_le_motif_ecrit(&mut essai, &avant, fin_envoyee, mois, ecrit, &qui)?;
         la_rupture_se_dit_le_mois_de_sa_fin(&essai, &avant, mois, &qui)?;
+        if let Some(o) = ecrit {
+            crate::stock::refuser_une_rupture_avant_des_jours_joues(ctx, o, mois, &essai.en_carte())?;
+        }
         sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
@@ -1352,7 +1359,18 @@ impl Changements {
 /// (`sans_les_faits_que_le_motif_n_a_pas`) : sa case est dans le bloc de la rupture, qui se ferme ; rien ne reste ecrit
 /// sans se voir. Une fin envoyee dans le meme changement reste. Le planning que la rupture a retire
 /// (`sans_le_planning_d_apres_la_rupture`) ne revient pas.
-fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, fin_envoyee: bool, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+///
+/// UN MOTIF DIT SUR UNE CARTE SANS JOUR JOUE, sans fin, se refuse : la rupture se dit le mois du dernier jour joue
+/// (`la_rupture_se_dit_le_mois_de_sa_fin`) ; le refus nomme ce mois, celui de l'engagement `ecrit`
+/// (`stock::Objet::dernier_jour_joue`), et rien n'est ecrit.
+fn la_fin_que_le_motif_ecrit(
+    b: &mut Brouillon,
+    avant: &Carte,
+    fin_envoyee: bool,
+    mois: socle::mois::Mois,
+    ecrit: Option<&crate::stock::Objet>,
+    qui: &impl Fn(&Brouillon) -> String,
+) -> R<()> {
     let nat = b.nature().proprietes()?;
     if nat.duree_indeterminee || nat.mensuelle() || fin_envoyee {
         return Ok(());
@@ -1366,7 +1384,19 @@ fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, fin_envoyee: bool
     if c.motif_rupture.is_none() || avant.motif_rupture.is_some() || c.fin.is_some() {
         return Ok(());
     }
-    let Some(fin) = c.fin_de_la_rupture() else { return Ok(()) };
+    let Some(fin) = c.fin_de_la_rupture() else {
+        use socle::mois::Graphie;
+        return Err(match ecrit.and_then(crate::stock::Objet::dernier_jour_joue) {
+            Some(dernier) => socle::refus!(
+                "{} : aucun jour joué en {} : dire la rupture sur la carte de {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
+                qui(b),
+                mois.libelle(Graphie::Accentuee),
+                dernier.mois_civil().libelle(Graphie::Accentuee),
+                dernier.jj_mm_aaaa()
+            ),
+            None => socle::refus!("{} : aucun jour joué : cocher d'abord ses jours joués. Rien n'est écrit.", qui(b)),
+        });
+    };
     c.fin = Some(fin);
     *b = Brouillon::de_la_carte(&c, &qui(b))?;
     Ok(())
@@ -1376,8 +1406,8 @@ fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, fin_envoyee: bool
 /// (`saisie::Groupe::Fin`), et le bloc S21.G00.62 s'ecrit le mois ou le contrat se termine, et lui seul (fiche
 /// net-entreprises n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Une fin de rupture
 /// que ce changement ecrit (la fin ou le motif changent, `avant` : la carte avant lui) apres le mois `mois` de la carte se
-/// refuse en la nommant, et rien n'est ecrit. Les jours joues d'un autre mois apres elle se refusent a l'ecriture de
-/// l'engagement (`stock::refuser_une_rupture_avant_des_jours_joues`).
+/// refuse en la nommant, et rien n'est ecrit. Les jours joues d'un autre mois apres elle se refusent juste apres, sur
+/// l'engagement ecrit (`stock::refuser_une_rupture_avant_des_jours_joues`).
 fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
     let nat = b.nature().proprietes()?;
     if nat.duree_indeterminee || nat.mensuelle() {
