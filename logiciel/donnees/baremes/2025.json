@@ -3700,7 +3700,7 @@
             0.12
           ],
           "base": "t1_journaliere",
-          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Thalie (202) inchangee. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas.\nPrevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56. Affectation 202 : la seule affiliation Audiens de 2025."
+          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas.\nPrevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56. Affectation 202 : la seule affiliation Audiens de 2025."
         }
       },
       "source": {
@@ -6027,12 +6027,29 @@
                   }
                 ],
                 "cotisations_dsn": {
-                  "059:203": {
+                  "059:202": {
                     "lignes": [
                       "prevoyance",
                       "prevoyance_tb"
                     ],
-                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres : le tableau Audiens 2026 p. 11 range ce complement dans << Interbranche 2026 -- Entreprises Artistiques et Culturelles >>. Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
+                    "source": {
+                      "sources": [
+                        {
+                          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+                          "emetteur": "audiens",
+                          "article": "Paramètres Audiens 2025, § 3, artistes et techniciens intermittents (et le NB sur la CCN des entreprises artistiques et culturelles)",
+                          "citation": "collectif national interbranches."
+                        },
+                        {
+                          "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                          "emetteur": "audiens",
+                          "article": "fiche 139, contrats des intermittents valables du 01/01/2025 au 31/12/2025",
+                          "citation": "<Contrat LibelleContrat=\"PREVOYANCE INTERBRANCHE INTERMITTENTS\" ReferenceContrat=\"INTERBRANCHE\" />"
+                        }
+                      ],
+                      "raisonnement": "En 2025, la prévoyance et la santé des intermittents relèvent d'un seul accord interbranches (Paramètres 2025, § 3), dont le taux spécifique des cadres de la CCNEAC est une prévoyance (le NB du même paragraphe) ; la fiche de paramétrage de 2025 n'a pour eux qu'un contrat, INTERBRANCHE, la seule affiliation Audiens de l'année : celle que le corps 2025 place à 202."
+                    },
+                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres, a sa place de 2025 (202). Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
                   }
                 }
               }

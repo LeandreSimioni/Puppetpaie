@@ -1871,13 +1871,21 @@ intermittent : ses tranches sont mensuelles"
     if sec.cotisation_prevoyance_retraite_supp.is_some() {
         bar.cotisation_prevoyance_retraite_supp = sec.cotisation_prevoyance_retraite_supp.clone();
     }
+    let an = annee(&bar);
+    // Une modification qui ne nomme aucune cotisation de la pile ne s'appliquerait a rien, sans rien dire : refus.
+    if let Some((cle, _)) = sec.cotisations_dsn.iter().flatten().find(|(cle, _)| !bar.cotisations_dsn.iter().any(|c| cle.nomme(c))) {
+        return Err(socle::echec::a_la_cle(
+            "Le barème de l'année modifie une cotisation de la DSN qu'il ne déclare pas : le signaler au développeur.",
+            &format!("par_categorie.{}.cotisations_dsn", nom),
+            format!("bareme {} : la cotisation {} ne nomme aucune cotisation de la pile de ce contrat", an, cle),
+        ));
+    }
     for c in &mut bar.cotisations_dsn {
         let mods: Vec<&CotisationModifiee> = sec.cotisations_dsn.iter().flatten().filter(|(cle, _)| cle.nomme(c)).map(|(_, m)| m).collect();
         for m in mods {
             modifier_cotisation(c, m);
         }
     }
-    let an = annee(&bar);
     if let Some(ajouts) = &sec.cotisations_ajoutees {
         ajouter_cotisations(&mut bar.cotisations_dsn, ajouts, &nom, &an)?;
     }
