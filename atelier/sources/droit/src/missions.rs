@@ -23,12 +23,13 @@
 //! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
 //! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
 //! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
-//! INFERENCE : l'art. 2 ne dit pas comment les reductions se combinent (65 % et 35 % font-ils tout, ou 35 % de ce qui
-//! reste ?). Le moteur les ajoute, chacune une part de l'indemnite du pays : loge et nourri aux deux repas, il ne reste
-//! rien (`reduite`). Ce qui le soutient : un guide d'etablissement public decompose l'indemnite en « une nuitée (65 %
-//! IJM) et deux repas (35 % IJM) »,
-//! `atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356 :
-//! un emetteur, pas un fondement.
+//! L'art. 2 ne dit pas comment les reductions se combinent ; deux emetteurs distincts decoupent l'indemnite en une part
+//! de logement et une part de repas qui font le tout, et le moteur les ajoute ainsi, chacune une part de l'indemnite du
+//! pays : loge et nourri aux deux repas, il ne reste rien (`reduite`). La DGFiP : les indemnites de mission « recouvrent
+//! les frais d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »
+//! (`atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`) ;
+//! un guide d'etablissement public : « une nuitée (65 % IJM) et deux repas (35 % IJM) »
+//! (`atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356).
 //!
 //! UNE PAIE NE DEPEND QUE DE LA VALEUR DE SES JOURS (`Indemnite::empreinte`) : une table qui grossit de lignes nouvelles
 //! ne change rien a une paie passee. Les tables se lisent hors du registre du calcul, et l'engagement note la valeur
@@ -327,7 +328,7 @@ pub struct Gratuites {
 
 impl Gratuites {
     /// La part de l'indemnite du pays qu'elles retirent : 65 % pour le logement (art. 2), plus celle des repas
-    /// (INFERENCE, voir le module) ; au plus 65 % et 35 %, l'indemnite entiere.
+    /// (le decoupage 65 % / 35 %, voir le module) ; au plus 65 % et 35 %, l'indemnite entiere.
     fn reduction(self) -> Coefficient {
         let logement = if self.loge { Coefficient::centiemes(65) } else { Coefficient::ZERO };
         logement + self.repas.reduction()
@@ -336,7 +337,7 @@ impl Gratuites {
 
 /// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`), au
 /// centime (« les taux des indemnités de mission sont réduits de 65 % […], de 17,5 % […] et de 35 % […] ») ; les
-/// reductions s'ajoutent (INFERENCE, voir le module) : loge et nourri aux deux repas, il ne reste rien.
+/// reductions s'ajoutent (le decoupage 65 % / 35 %, voir le module) : loge et nourri aux deux repas, il ne reste rien.
 pub fn reduite(limite: Montant, gratuites: Gratuites) -> Montant {
     (limite * (Coefficient::UN - gratuites.reduction())).au_centime()
 }

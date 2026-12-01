@@ -44,11 +44,26 @@ ayant pas accès. Elle liste les jeux de données (taux de change, frais de miss
 « Modalités de conversion et d'arrondis » et « Frais de déplacement temporaire (définition) » ; elle ne dit pas le jour
 du taux de change qu'une mission prend.
 
+`dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.pdf` : la page « Frais de déplacement temporaire des
+personnels de l'Etat à l'étranger et en outre-mer » de la DGFiP, enregistrée en PDF par Léandre le 01/12/2026, et la
+transcription du passage utilisé (`.txt`) : l'indemnité de mission « recouvre les frais d'hébergement et de
+restauration, à raison respectivement de 65 et 35 % » du montant. Avec le guide de l'UBFC
+(`../frais-de-mission-fonction-publique/`), c'est le second émetteur qui découpe l'indemnité en 65 % de logement et
+35 % de repas : `droit::missions::reduite` ajoute les réductions de l'art. 2 de l'arrêté du 3 juillet 2006 sur ce
+découpage. Elle ne dit pas le jour du taux de change.
+
+`dgfip-les-arrondis-20261201.pdf` : la page « Les arrondis » de la DGFiP (« Modalités de conversion et d'arrondis »),
+enregistrée en PDF par Léandre le 01/12/2026. Elle porte sur le passage du franc à l'euro (période de transition
+1999-2001) et ne dit pas le jour du taux de change d'une mission ; le moteur ne s'en sert pas.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
 - `dgfip-bareme-frais-de-mission-etranger-20261201.pdf` : `c8ffdd097b52f9e314bc4ddf74594b87b176e34642d6e37ecbe3f54b48fd04eb`
+- `dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.pdf` : `3abf4b32c9ad0124a245bea5224d5c0ce9280f95d7d7ab35c1f49ea4c39fed34`
+- `dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt` : `afd1d99a03ade122c7e55092e9f018dee648599fc3c3cd1f27113e88d20e0a1a`
+- `dgfip-les-arrondis-20261201.pdf` : `3002e44a5a0e02aa5064b7683efb7208c28c7eb92a8159de7fe09fd70f57e813`
 - `dgfip-frais-de-mission-etranger-20261103.csv` : `aed19085ff268e6bb54b84f82bf57e0068884d1a6e1f56ddd9e2b32233ac2331`
 - `dgfip-frais-de-mission-etranger-fiche-20261201.json` : `521385e85820c8ecc4d5f35d465b250e4b031f80ccc1dbae4080bbce4b33bc68`
 - `dgfip-taux-de-change-20261103.csv` : `014055d4673e435af915c3432ad0545fb605cd630b426551b48131c25cef533c`
