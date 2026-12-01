@@ -489,28 +489,35 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
 /// cle de Luhn ; sinon l'AEM passe, avec un avertissement nomme (`AEM_SANS_SIRET`) -- on ne refuse pas au hasard.
 pub(crate) const AEM_SIRET: (usize, usize) = (50, 64);
 
-/// LES SIREN QU'UNE PIECE (DSN, AEM) PORTE, pour trier ce qui est de la compagnie (`siren_de_reference`) : ni sa raison
-/// sociale ni son SIRET entier (l'employeur lu d'une piece, `declarations::identite::EmployeurLu`, est une autre
-/// lecture).
+/// LES SIREN QU'UNE PIECE (DSN, AEM) PORTE, pour trier ce qui est de la compagnie (`siren_de_reference`), chacun avec ce
+/// qu'elle dit de cet employeur (`declarations::identite::EmployeurLu` : sa raison sociale, son SIRET, quand elle les
+/// declare), pour le nommer quand la compagnie dit laquelle elle est.
 #[derive(Clone)]
 pub struct Employeur {
-    /// Les Siren qu'elle porte (un, d'ordinaire ; une AEM en porte un par enregistrement).
-    pub sirens: std::collections::BTreeSet<droit::fiche::Siren>,
+    /// Les Siren qu'elle porte (un, d'ordinaire ; une AEM en porte un par enregistrement), et ce qu'elle en dit.
+    pub sirens: BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>,
     /// Les enregistrements (AEM) ou l'identifiant de l'employeur ne se lit pas.
     pub(crate) illisibles: usize,
 }
 
 /// Une DSN : le Siren de l'ENTREPRISE (`S21.G00.06.001`), pas celui de l'emetteur (`S10.G00.01.001`), qui est celui
-/// du cabinet quand un tiers depose (`EntrepriseDeclaree`). Une DSN fautive refuse (`declarations::dsn_lue::lire`).
+/// du cabinet quand un tiers depose (`EntrepriseDeclaree`), avec sa raison sociale et le SIRET de son etablissement
+/// (`S21.G00.11.001`) quand elle les declare. Une DSN fautive refuse (`declarations::dsn_lue::lire`).
 pub fn employeur_dsn(chemin: &Path) -> Result<Employeur, Echec> {
-    let siren = declarations::dsn_lue::lire_une_dsn(chemin)?.and_then(|d| d.entreprise.siren);
-    Ok(Employeur { sirens: siren.into_iter().collect(), illisibles: 0 })
+    let mut sirens = BTreeMap::new();
+    if let Some(e) = declarations::dsn_lue::lire_une_dsn(chemin)?.map(|d| d.entreprise) {
+        if let Some(siren) = e.siren {
+            let siret = e.nic.as_ref().map(|nic| droit::fiche::Siret::de(&siren, nic));
+            sirens.insert(siren, declarations::identite::EmployeurLu { raison_sociale: e.raison_sociale, siret });
+        }
+    }
+    Ok(Employeur { sirens, illisibles: 0 })
 }
 
 /// Une AEM : le Siret de chaque enregistrement (`AEM_SIRET`), ramene a son Siren. Un fichier que le tri a lu et qui ne
 /// se lit plus se refuse.
 pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
-    let mut e = Employeur { sirens: std::collections::BTreeSet::new(), illisibles: 0 };
+    let mut e = Employeur { sirens: BTreeMap::new(), illisibles: 0 };
     let octets = std::fs::read(chemin).map_err(|x| socle::echec::du_disque(chemin, &x).reclasser(socle::echec::Classe::Disque))?;
     for ligne in lignes_du_texte(&texte_latin1(&octets)) {
         let l: Vec<char> = ligne.chars().collect();
@@ -520,7 +527,7 @@ pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
         }
         match droit::fiche::Siret::lire(&tranche(&l, AEM_SIRET.0, AEM_SIRET.1)) {
             Ok(siret) if siret.cle_juste() => {
-                e.sirens.insert(siret.siren());
+                e.sirens.entry(siret.siren()).or_insert(declarations::identite::EmployeurLu { raison_sociale: None, siret: Some(siret) });
             }
             Ok(_) | Err(_) => e.illisibles += 1,
         }
@@ -546,16 +553,18 @@ pub fn siren_de_reference(
     seul(autres)
 }
 
-/// Une piece dont l'entreprise ne se rapporte a rien : le dossier porte plusieurs entreprises, aucune ne se tranche.
-pub const PLUSIEURS_ENTREPRISES: &str = "le dossier porte plusieurs entreprises (Siren des DSN, Siret des bulletins ou des AEM), et ni la fiche Entreprise ni une seule DSN ne dit laquelle est la compagnie : non repris";
+/// Une piece d'une des entreprises du dossier, quand il en porte plusieurs et que rien ne dit laquelle est la
+/// compagnie : c'est a elle de le dire (le geste « Importer » le demande, `routes::import`), pas un defaut de lecture.
+pub const PLUSIEURS_ENTREPRISES: &str = "les pièces viennent de plusieurs entreprises et la compagnie n'a pas encore dit laquelle elle est : non repris";
 pub(crate) const DSN_AUTRE: &str = "DSN d'une autre entreprise : son Siren n'est pas celui de la compagnie, non reprise";
 pub(crate) const DSN_SANS_SIREN: &str = "DSN sans Siren lisible (S21.G00.06.001) : rien ne dit de quelle entreprise elle vient, non reprise";
 pub(crate) const AEM_AUTRE: &str = "AEM d'une autre entreprise : son Siren n'est pas celui de la compagnie, non reprise";
 pub(crate) const AEM_SANS_SIRET: &str =
     "son Siret ne se lit pas (caractères 51 à 64 de l'enregistrement) : l'entreprise n'est pas contrôlée";
 
-/// Le sort d'une DSN ou d'une AEM devant la reference (`verdict_entreprise`) : ecartee, avec son sort (`autre_entreprise`,
-/// ou `incoherent` quand rien ne dit son entreprise) et sa raison -- elle n'est pas reprise et RIEN n'en est lu --, reprise
+/// Le sort d'une DSN ou d'une AEM devant la reference (`verdict_entreprise`) : ecartee, avec son sort (`autre_entreprise` ;
+/// `entreprise_a_dire` quand la compagnie n'a pas dit laquelle des entreprises du dossier elle est ; `incoherent` quand
+/// rien ne dit son entreprise) et sa raison -- elle n'est pas reprise et RIEN n'en est lu --, reprise
 /// avec un avertissement -- son entreprise ne se controle pas --, ou reprise.
 pub enum Verdict {
     Ecartee(Sort, &'static str),
@@ -570,8 +579,8 @@ pub fn verdict_entreprise(aem: bool, e: &Employeur, reference: Option<&droit::fi
         // Une AEM sans enregistrement lisible ne rend rien a `lire_aem` : rien a controler.
         return if aem { lisible } else { Verdict::Ecartee(Sort::Incoherent, DSN_SANS_SIREN) };
     }
-    let Some(r) = reference else { return Verdict::Ecartee(Sort::Incoherent, PLUSIEURS_ENTREPRISES) };
-    if e.sirens.iter().any(|s| s != r) {
+    let Some(r) = reference else { return Verdict::Ecartee(Sort::EntrepriseADire, PLUSIEURS_ENTREPRISES) };
+    if e.sirens.keys().any(|s| s != r) {
         return Verdict::Ecartee(Sort::AutreEntreprise, if aem { AEM_AUTRE } else { DSN_AUTRE });
     }
     lisible

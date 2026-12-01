@@ -277,7 +277,75 @@ fn idcc_lu(texte: &str) -> Option<droit::fiche::Idcc> {
     droit::fiche::Idcc::lire(&apres).ok()
 }
 
-fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>) -> R<DossierLu> {
+/// LES PIECES DU DOSSIER, LUES, avant de savoir de quelle entreprise chacune est (`trier_et_lire`, etapes 1 et 2) : le
+/// tri, ce que chaque DSN et AEM dit de son employeur, et les bulletins et certificats lus page par page.
+struct PiecesLues {
+    tri: import::tri::Tri,
+    pieces: Vec<(usize, bool, import::dsn_aem::Employeur)>,
+    pages: BTreeMap<usize, Vec<PageCr>>,
+    illisibles: BTreeMap<usize, String>,
+    lus: Vec<Lu>,
+    certificats: Vec<Attestee>,
+    par_logiciel: BTreeMap<String, usize>,
+    lue: Option<Periode>,
+    n_pages: usize,
+}
+
+/// LES ENTREPRISES QUE PORTENT LES PIECES DU DOSSIER, pour la compagnie qui doit dire laquelle elle est (`routes::import`,
+/// le geste « Importer ») : la reference que l'import prendrait (`import::dsn_aem::siren_de_reference`), et chaque Siren
+/// que porte une DSN, une AEM, un bulletin ou un certificat, avec ce qu'une piece en imprime (raison sociale, Siret ; la
+/// premiere qui le dit). Le dossier se lit dans un dossier de travail efface avant de rendre.
+pub(crate) fn entreprises_du_dossier(ctx: &Contexte) -> R<(Option<droit::fiche::Siren>, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
+    let dossier = crate::import::boite_d_import(ctx)?;
+    let travail = ri::dossier_de_travail();
+    match lire_les_pieces(ctx, &dossier, &travail, &HashMap::new()).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
+        Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
+        Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
+    }
+}
+
+/// La reference des pieces lues (`siren_de_reference`) et les entreprises qu'elles portent (`entreprises_du_dossier`).
+fn entreprises_des_pieces(
+    fiche: &ChampsEntreprise,
+    p: &PiecesLues,
+) -> (Option<droit::fiche::Siren>, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) {
+    use declarations::identite::EmployeurLu;
+    let mut dsn: BTreeMap<droit::fiche::Siren, EmployeurLu> = BTreeMap::new();
+    let mut autres: BTreeMap<droit::fiche::Siren, EmployeurLu> = BTreeMap::new();
+    // Ce qu'une piece dit d'un Siren complete ce qu'une autre en a deja dit, sans le remplacer.
+    let ajouter = |table: &mut BTreeMap<droit::fiche::Siren, EmployeurLu>, siren: droit::fiche::Siren, e: &EmployeurLu| {
+        let deja = table.entry(siren).or_default();
+        if deja.raison_sociale.is_none() {
+            deja.raison_sociale = e.raison_sociale.clone();
+        }
+        if deja.siret.is_none() {
+            deja.siret = e.siret.clone();
+        }
+    };
+    for (_, aem, e) in &p.pieces {
+        for (siren, lu) in &e.sirens {
+            ajouter(if *aem { &mut autres } else { &mut dsn }, siren.clone(), lu);
+        }
+    }
+    for l in &p.lus {
+        if let Some(s) = siret_lu(&l.b) {
+            ajouter(&mut autres, s.siren(), &l.b.entreprise.employeur);
+        }
+    }
+    for c in &p.certificats {
+        if let Some(s) = &c.c.employeur.siret {
+            ajouter(&mut autres, s.siren(), &c.c.employeur);
+        }
+    }
+    let cles = |t: &BTreeMap<droit::fiche::Siren, EmployeurLu>| t.keys().cloned().collect::<std::collections::BTreeSet<_>>();
+    let reference = import::dsn_aem::siren_de_reference(fiche, &cles(&dsn), &cles(&autres));
+    for (siren, e) in autres {
+        ajouter(&mut dsn, siren, &e);
+    }
+    (reference, dsn)
+}
+
+fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>) -> R<PiecesLues> {
     let mut tri = import::tri::trier(dossier, travail)?;
     for f in &mut tri.fichiers {
         if let Some(nom) = deposes.get(&f.chemin) {
@@ -426,25 +494,26 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             lus.push(Lu { fichier: i, page: l.page, b, nir, cle_nir, mois, mois_saisi, compteurs: Ok(Compteurs::default()), incoherences });
         }
     }
+    Ok(PiecesLues { tri, pieces, pages, illisibles, lus, certificats, par_logiciel, lue, n_pages })
+}
 
-    // 3. La compagnie : son Siren (`importation::siren_de_reference`, le meme pour l'export) -- la fiche, sinon les DSN
-    // si elles n'en portent qu'un, sinon les bulletins et les AEM s'ils n'en portent qu'un. Une DSN, une AEM ou un
-    // bulletin d'une autre entreprise n'est pas repris ; d'une DSN ou d'une AEM ecartee, RIEN n'est lu.
+fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>) -> R<DossierLu> {
+    let p = lire_les_pieces(ctx, dossier, travail, deposes)?;
+    // 3. La compagnie : son Siren (`import::dsn_aem::siren_de_reference`, le meme pour l'export) -- la fiche, sinon les
+    // DSN si elles n'en portent qu'un, sinon les bulletins et les AEM s'ils n'en portent qu'un. Une DSN, une AEM ou un
+    // bulletin d'une autre entreprise n'est pas repris ; d'une DSN ou d'une AEM ecartee, RIEN n'est lu. Quand rien ne
+    // dit laquelle des entreprises des pieces est la compagnie, leurs pieces attendent qu'elle le dise
+    // (`entreprise_a_dire`) : `importer` le lui demande.
+    let (siren, _) = entreprises_des_pieces(&ctx.entreprise, &p);
+    let PiecesLues { tri, pieces, mut pages, illisibles, lus, certificats, par_logiciel, lue, n_pages } = p;
     let siren_fiche = ctx.entreprise.siren.portee().map(|s| s.trim().to_string());
-    let sirens_dsn: std::collections::BTreeSet<droit::fiche::Siren> =
-        pieces.iter().filter(|(_, aem, _)| !aem).flat_map(|(_, _, e)| e.sirens.iter().cloned()).collect();
-    let mut sirens_autres: std::collections::BTreeSet<droit::fiche::Siren> =
-        pieces.iter().filter(|(_, aem, _)| *aem).flat_map(|(_, _, e)| e.sirens.iter().cloned()).collect();
-    sirens_autres.extend(lus.iter().filter_map(|l| siret_lu(&l.b)).map(|s| s.siren()));
-    sirens_autres.extend(certificats.iter().filter_map(|c| c.c.employeur.siret.as_ref()).map(droit::fiche::Siret::siren));
-    let siren = import::dsn_aem::siren_de_reference(&ctx.entreprise, &sirens_dsn, &sirens_autres);
     let mut gardes_cert: Vec<Attestee> = Vec::new();
     for c in certificats {
         let ecart = match (&c.c.employeur.siret, &siren) {
             (Some(s), Some(r)) if s.siren() != *r => {
                 Some((Sort::AutreEntreprise, format!("{} d'une autre entreprise : son Siren n'est pas celui de la compagnie, non repris", c.nom())))
             }
-            (Some(_), None) => Some((Sort::Incoherent, import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string())),
+            (Some(_), None) => Some((Sort::EntrepriseADire, import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string())),
             _ => None,
         };
         match ecart {
@@ -461,7 +530,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             (Some(s), Some(r)) if s.siren() != *r => {
                 Some((Sort::AutreEntreprise, "bulletin d'une autre entreprise : son Siren n'est pas celui de la compagnie, non repris".to_string()))
             }
-            (Some(_), None) => Some((Sort::Incoherent, import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string())),
+            (Some(_), None) => Some((Sort::EntrepriseADire, import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string())),
             _ => None,
         };
         match ecart {
