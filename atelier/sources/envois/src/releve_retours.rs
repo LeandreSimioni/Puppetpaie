@@ -437,7 +437,7 @@ fn dossier_archive(racine: &Path, canal: CanalDesRetours) -> R<PathBuf> {
     Ok(p)
 }
 
-/// La piece telle quelle, nommee `AAAAMMJJ-hhmmss_natureN_flux.ext` ; l'heure est celle de la publication, ou
+/// La piece telle quelle, nommee `AAAAMMJJ-hhmmss_natureN_flux[~cle].ext` (`nom_d_archive`) ; l'heure est celle de la publication, ou
 /// `maintenant` (`AAAAMMJJ-hhmmss`) quand le retour n'en porte pas ; `sansflux` quand il ne dit pas son flux.
 /// L'extension suit le type de contenu, sinon le contenu (`<` en tete : du XML). Une piece deja archivee sous ce nom
 /// n'est pas reecrite.
@@ -588,11 +588,14 @@ fn hors_de_l_horizon(r: &Annonce, maintenant: Moment) -> bool {
     r.publication.is_some_and(|p| maintenant.depuis(p).is_some_and(|d| d > HORIZON_DU_RELEVE_COMPLET))
 }
 
-/// Le nom de l'archive d'un retour, sans son extension (`archiver_retour`) : ce qui le distingue (`CleDuRetour`), sa
-/// publication, sa nature, son flux, et l'OPS qui l'emet quand il en a un (`_ops` suivi de son identifiant) : deux OPS
-/// publient chacun un retour de meme nature, a la meme seconde, sur le meme flux. Un retour sans OPS garde le nom qu'il a
-/// toujours eu ; celui d'un OPS qu'une version d'avant a archive sous le nom sans OPS, et pas encore note vu, ne s'y
-/// retrouve pas (`archive_deja_la`) : il se retelecharge une fois.
+/// Le nom de l'archive d'un retour, sans son extension (`archiver_retour`) : sa publication, sa nature, son flux
+/// (`AAAAMMJJ-hhmmss_natureN_<flux>`, le radical que lisent les autres : `radical_d_archive`), puis ce qui le distingue
+/// d'un autre retour de meme radical (`CleDuRetour`), apres `~` : son identifiant (`~id<id>`), ou, sans identifiant, l'OPS
+/// qui l'emet (`~ops<OPS>`) ; un retour qui n'a ni l'un ni l'autre n'a que son radical. Le guide ne dit pas les caracteres
+/// d'un identifiant de retour, et celui d'un OPS est de nature `X` : chacun s'ecrit dans le nom par `en_nom_de_fichier`,
+/// qui en fait toujours un nom de fichier, sous Windows comme ailleurs, et ne fait jamais d'un identifiant celui d'un
+/// autre. Une archive qu'une version d'avant a ecrite sous le seul radical, pas encore notee vue, ne se retrouve pas
+/// (`archive_deja_la`) : son retour se retelecharge une fois.
 fn nom_d_archive(retour: &Annonce, maintenant: &str) -> String {
     let horo = match retour.publication {
         Some(p) => horodatage_archive(p),
@@ -602,10 +605,46 @@ fn nom_d_archive(retour: &Annonce, maintenant: &str) -> String {
         Some(f) => f.texte(),
         None => "sansflux",
     };
-    match &retour.ops {
-        Some(ops) => format!("{}_nature{}_{}_ops{}", horo, retour.nature_retour, flux, ops),
-        None => format!("{}_nature{}_{}", horo, retour.nature_retour, flux),
+    let radical = format!("{}_nature{}_{}", horo, retour.nature_retour, flux);
+    match retour.cle() {
+        CleDuRetour::Identifie { id, .. } => format!("{}{}id{}", radical, MARQUE_DE_LA_CLE, en_nom_de_fichier(id.texte())),
+        CleDuRetour::Decrit { ops: Some(ops), .. } => format!("{}{}ops{}", radical, MARQUE_DE_LA_CLE, en_nom_de_fichier(ops.as_str())),
+        CleDuRetour::Decrit { ops: None, .. } => radical,
     }
+}
+
+/// Ce qui separe, dans le nom d'une archive, son radical de ce qui distingue son retour (`nom_d_archive`) : aucun flux
+/// ne le porte (`IdDeFlux` : chiffres, lettres, `.`, `-`, `_`), et `en_nom_de_fichier` ne l'ecrit jamais.
+const MARQUE_DE_LA_CLE: char = '~';
+
+/// Un identifiant ecrit dans un nom de fichier : chiffres, lettres, `-` et `_` tels quels ; tout autre caractere (`.`,
+/// `~`, `%`, un caractere qu'un nom de fichier n'admet pas) s'ecrit `%` suivi de chacun de ses octets en hexadecimal.
+/// Deux identifiants differents s'ecrivent differemment.
+fn en_nom_de_fichier(texte: &str) -> String {
+    let mut out = String::new();
+    for o in texte.bytes() {
+        if o.is_ascii_alphanumeric() || matches!(o, b'-' | b'_') {
+            out.push(o as char);
+        } else {
+            out.push_str(&format!("%{:02X}", o));
+        }
+    }
+    out
+}
+
+/// LE RADICAL DU NOM D'UNE ARCHIVE DE RETOUR (`nom_d_archive`) : `AAAAMMJJ-hhmmss_natureN_<flux>`, sans ce qui distingue
+/// son retour ni son extension.
+pub fn radical_d_archive(nom: &str) -> &str {
+    match nom.split_once(MARQUE_DE_LA_CLE) {
+        Some((radical, _)) => radical,
+        None => nom.rsplit_once('.').map_or(nom, |(radical, _)| radical),
+    }
+}
+
+/// Le flux que porte le nom d'une archive de retour, tel qu'ecrit (`sansflux` pour un retour qui ne le dit pas) ; aucun
+/// pour un nom qui n'a pas la forme d'une archive.
+pub fn flux_de_l_archive(nom: &str) -> Option<&str> {
+    radical_d_archive(nom).splitn(3, '_').nth(2)
 }
 
 /// Les extensions qu'une archive de retour peut porter (`archiver_retour`).
