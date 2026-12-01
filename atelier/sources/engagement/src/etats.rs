@@ -893,7 +893,7 @@ pub fn paies_du_mois_de<T>(
         let mut garder = Vec::new();
         for (i, p) in a_lire {
             let nom = i.objet().carte().salarie.as_ref().map(|s| s.to_string());
-            if est_de(p.etablissement.as_ref(), nom.as_deref())? {
+            if est_de(p.etablissement_dans(&ent).as_ref(), nom.as_deref())? {
                 garder.push((i, p));
             }
         }
