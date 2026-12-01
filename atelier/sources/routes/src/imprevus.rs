@@ -2185,7 +2185,7 @@ fn suspension_enregistrer(ctx: &Contexte, c: &ChargeSuspensionEnregistrer) -> R<
     let mut liste = le_fichier(ctx, &debut)?;
     liste.push(Imprevu::Suspension(s.clone()));
     ecrire(ctx, &debut, liste)?;
-    reponse_suspension(ctx, &s, Phrase::fixe("Absence enregistrée. Chaque mois qu'elle traverse la déclarera."))
+    reponse_suspension(ctx, &s, Phrase::fixe("Absence enregistrée."))
 }
 
 /// `suspension-modifier`. Le debut designe la suspension et ne change pas : une suspension qui commence un autre jour
