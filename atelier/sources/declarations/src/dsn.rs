@@ -1592,9 +1592,14 @@ fn place_de_la_reference(p: &Paie, bar: &BaremeDuMois, orgs: &Organismes, refere
     place_parmi(pile.cotisations_dsn.iter(), orgs, reference, pile.annee)
 }
 
-/// Les cotisations que le bareme du mois peut empiler sur la pile d'une paie, celles qui portent une adhesion : son corps,
-/// ses statuts, ses natures et ce que ses categories ajoutent (`par_categorie`, `cotisations_ajoutees`, et leurs
-/// statuts). Ce que les couches modifient d'une cotisation (`CotisationModifiee`) ne touche ni son adhesion ni son
+/// LES COTISATIONS QUE LE BAREME DU MOIS PEUT EMPILER SUR LA PILE D'UNE PAIE (`bareme::bareme_applique`) : son corps, ses
+/// statuts, ses natures (et la cotisation de leur CPF-CDD, `bareme_cpf_cdd`), ce que ses categories ajoutent
+/// (`par_categorie`, `cotisations_ajoutees`, et leurs statuts) et ce qu'ajoute le chomage hors des annexes
+/// (`bareme_chomage_hors_des_annexes`). La pile du mois est celle que la compagnie lit, la couche de SA convention deja
+/// fondue (`contexte::fondre_la_convention` : ses categories et leurs statuts entrent dans `par_categorie`) ; la section
+/// `par_convention` garde les couches brutes de toutes les conventions, et n'est pas lue. Les autres couches n'ajoutent
+/// aucune cotisation : `par_organisation_patronale` ne porte que la retraite de la tranche 1, `par_caisse_conges` ne fait
+/// que retirer, ou rendre celles du corps (`du_corps`). Ce que les couches modifient d'une cotisation (`CotisationModifiee`) ne touche ni son adhesion ni son
 /// affectation : la pile d'une paie ne porte une adhesion qu'avec l'affectation qu'elle a ici.
 fn cotisations_du_bareme(bar: &Pile) -> impl Iterator<Item = &CotisationDsn> {
     let categories = bar.par_categorie.values().flat_map(|c| {
@@ -1604,7 +1609,9 @@ fn cotisations_du_bareme(bar: &Pile) -> impl Iterator<Item = &CotisationDsn> {
         .iter()
         .chain(bar.par_statut.values().filter_map(|c| c.cotisations_dsn.as_ref()).flatten())
         .chain(bar.par_nature.values().filter_map(|c| c.cotisations_dsn.as_ref()).flatten())
+        .chain(bar.par_nature.values().filter_map(|c| c.cpf_cdd.as_ref()).map(|c| &c.cotisation_dsn))
         .chain(categories)
+        .chain(bar.chomage_hors_des_annexes.iter().flat_map(|c| c.cotisations_dsn_ajoutees.iter()))
 }
 
 /// Les places que les adhesions d'une section prennent pendant le mois : jusqu'a la derniere en vigueur ; une
