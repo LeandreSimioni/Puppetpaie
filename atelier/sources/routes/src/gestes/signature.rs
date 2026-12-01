@@ -970,19 +970,17 @@ fn avenant_ecrit(
     departs: &engagement::departs::Departs,
 ) -> R<(PathBuf, ContratParti, Paie)> {
     let mois_a = a.mois;
-    if !saisies.contains_key(&mois_a) {
-        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_a, None, departs)?;
-        saisies.insert(mois_a, (d, p));
+    let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), mois_a));
+    // Un avenant designe son contrat par son numero : sans numero, il n'en designe aucun. Son engagement se retrouve par
+    // ce numero, ou qu'il soit ecrit ; sa paie presente se lit au mois de ses dates (`mois_de_sa_paie`).
+    let numero = a.contrat.as_ref().ok_or_else(aucun)?;
+    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(mois_a)?;
+    if !saisies.contains_key(&mois_paie) {
+        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, departs)?;
+        saisies.insert(mois_paie, (d, p));
     }
-    let (_, paies) = &saisies[&mois_a];
-    // Un avenant designe son contrat par son numero : sans numero, il n'en designe aucun.
-    let rang = match a.contrat.as_ref() {
-        Some(numero) => envois::etats::paie_du_contrat(paies, salarie, numero)?,
-        None => None,
-    };
-    let Some(rang_p) = rang else {
-        return Err(refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), mois_a)));
-    };
+    let (_, paies) = &saisies[&mois_paie];
+    let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
     let p = &paies[rang_p];
     let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
     let ent = documents::avenant::ent_du_mois(ctx, mois_a);

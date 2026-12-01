@@ -218,6 +218,12 @@ impl Valide {
         &self.objet
     }
 
+    /// Le mois ou se lit sa paie presente pour ce qui est parti en `mois` (`mois_de_la_version`, sur sa validation).
+    pub fn mois_de_sa_paie(&self, mois: Mois) -> R<Mois> {
+        let v = self.objet.brut.valide.as_ref().ok_or_else(|| socle::echec::paie_illisible("valide"))?;
+        mois_de_la_version(&self.objet, stock::Version::Presente(v), mois)
+    }
+
     /// Quand il a ete valide.
     pub fn le(&self) -> Moment {
         self.le
@@ -383,6 +389,12 @@ fn etat(o: Objet, mois: Mois, departs: &Departs) -> Etat {
             None => Etat::Valide(v),
         },
     }
+}
+
+/// L'ENGAGEMENT VALIDE DU CONTRAT `numero` DE `salarie`, ou qu'il soit ecrit (`stock::du_contrat`) ; `None` : aucun
+/// engagement ne porte ce contrat, ou il n'est pas valide (en saisie, non actif).
+pub fn valide_du_contrat(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Valide>> {
+    Ok(stock::du_contrat(&ctx.racine, salarie, numero)?.and_then(Valide::de))
 }
 
 /// L'etat de chaque engagement que `mois` montre, tel qu'il est ecrit, sans le recalcul de lui-meme, d'apres ce qui est
@@ -2635,6 +2647,16 @@ fn version_de_la_dsn<'a>(ctx: &Contexte, o: &'a Objet, departs: &Departs, mois: 
 fn vue_de_la_version(o: &Objet, version: stock::Version, mois: Mois) -> R<Option<crate::saisie::Carte>> {
     let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
     o.d_apres_la_saisie(saisie).vue(mois)
+}
+
+/// LE MOIS OU SE LIT LA PAIE DE LA VERSION `version` DE `o` QUE NOMME CE QUI EST PARTI EN `mois` (un contrat, un
+/// avenant) : `mois` si cette version le touche ; sinon le premier mois de cette version. Ses dates ont pu faire passer le
+/// contrat dans un autre mois (`stock::ou_s_ecrit`) : la piece partie en `mois` le nomme par son numero, et ses termes
+/// d'aujourd'hui se lisent au mois de ses dates. Refus : une version qui ne garde pas sa saisie.
+pub fn mois_de_la_version(o: &Objet, version: stock::Version, mois: Mois) -> R<Mois> {
+    let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
+    let elle = o.d_apres_la_saisie(saisie);
+    Ok(if elle.vue(mois)?.is_some() { mois } else { elle.premier_mois() })
 }
 
 /// LA PAIE ECRITE DE `mois` DE LA VERSION `version` de l'engagement `o` (une validation, celle qu'une modification va

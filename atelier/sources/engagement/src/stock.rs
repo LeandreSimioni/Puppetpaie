@@ -1049,6 +1049,21 @@ pub fn non_actifs_du_mois(racine: &Path, mois: Mois) -> R<Vec<Objet>> {
     Ok(out)
 }
 
+/// L'ENGAGEMENT DU CONTRAT `numero` DE `salarie`, actif ou non, ou qu'il soit ecrit maintenant : ce qui est parti (une
+/// DSN, un contrat, un avenant, un bulletin) le nomme par ce numero (regle 4 : un numero de contrat ne se recalcule pas, il
+/// se lit), et ses dates ont pu le faire passer depuis dans le fichier d'un autre mois (`ou_s_ecrit`). Seul un
+/// engagement qui a une version (valide, en modification, ou non actif) a pu partir : une copie en saisie qui porte
+/// encore le numero de son original n'est pas ce contrat (`numeros::a_la_validation`), un contrat seulement importe
+/// non plus (rien n'en part d'ici). `None` : aucun.
+pub fn du_contrat(racine: &Path, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Objet>> {
+    Ok(tous(racine)?.1.objets.iter().find(|o| {
+        o.carte().salarie.as_ref() == Some(salarie)
+            && o.carte().numero.as_ref() == Some(numero)
+            && !o.importe_seul()
+            && (o.est_non_actif() || o.brut.toutes_les_versions().next().is_some())
+    }).cloned())
+}
+
 /// Le fichier ou l'objet `o` est ecrit (`PlaceEcrite`), relu ; refus s'il a disparu.
 fn fichier_de(racine: &Path, o: &Objet) -> R<FichierDuMois> {
     lire_fichier(racine, o.place.fichier)?.ok_or_else(|| socle::refus!("{} : le fichier de l'engagement a disparu", o.place.fichier))
