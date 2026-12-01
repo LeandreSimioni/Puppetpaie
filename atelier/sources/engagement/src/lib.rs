@@ -1694,10 +1694,6 @@ pub fn a_un_lieu(code: &CodeDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
 }
 
-/// La reduction de l'indemnite de mission a l'etranger quand le salarie est loge gratuitement (arrete du 3 juillet
-/// 2006, art. 2 ; BOSS § 1390).
-const REDUCTION_LOGE: socle::grandeurs::Coefficient = socle::grandeurs::Coefficient::centiemes(65);
-
 /// L'aide d'une case, avec les limites de l'annee (`haute`, `basse`).
 fn aide_de_case(case: CaseDeFrais, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
     let eur = socle::texte::euros;
@@ -1742,7 +1738,7 @@ fn aide_de_case(case: CaseDeFrais, limites: Option<(MontantUnitaire, MontantUnit
 ///   forfait (§ 1370) : seule la depense justifiee s'exonere.
 /// - A L'ETRANGER : une seule limite par jour pour le logement et les repas, l'indemnite journaliere de mission du lieu
 ///   (§ 1380-1390, `droit::missions`), reduite de 65 % quand la compagnie paie l'hotel (`LOGE`, art. 2 de l'arrete de
-///   2006) ; ce qui la depasse s'impute d'abord sur la nuitee du jour, puis sur ses repas.
+///   2006, `droit::missions::reduite`) ; ce qui la depasse s'impute d'abord sur la nuitee du jour, puis sur ses repas.
 /// - Sous deduction forfaitaire specifique, les frais que l'annexe 2 de l'arrete de 2025 met hors assiette pour la
 ///   profession (I, 2° et 5°, `atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`
 ///   l. 8 et 11 ; bareme, `frais_hors_assiette`) le sont entiers : « en cas de déduction forfaitaire spécifique » (l. 5).
@@ -2102,7 +2098,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
         socle::fichiers::noter_lecture(&droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mission { lieu: lieu.clone(), jour: *j }), indemnite.empreinte());
         let loge = nuitee.is_none() && !nuits.contains(j) && du_jour.iter().any(|(k, _)| cochee(&lignes[es[*k].rang], LOGE));
         let du_palier = es[*k].paliers[*p].limite_du_jour(indemnite.euros);
-        let limite = if loge { (du_palier * (socle::grandeurs::Coefficient::UN - REDUCTION_LOGE)).au_centime() } else { du_palier };
+        let limite = if loge { droit::missions::reduite(du_palier, &[droit::missions::Gratuite::Logement]) } else { du_palier };
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
         let mut reste = (total - limite).max(Montant::ZERO);
         let mut ordre = du_jour.clone();
