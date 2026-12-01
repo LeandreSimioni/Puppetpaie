@@ -839,8 +839,8 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
 ///   comme `paies_du_salarie` la refuse : l'import ne reprend pas un bulletin d'un mois que la saisie paie, mais une DSN
 ///   de l'ancien logiciel qui declare un mois que le contrat continue ici se reprend telle qu'elle a ete deposee. La paie
 ///   d'ici fait foi : la reprise mise de cote est rattachee a son etablissement a elle. La garde se fait sur toutes les
-///   paies du mois, AVANT l'etablissement : une reprise est rattachee au siege (`Importe::paie`), la paie d'ici peut etre
-///   d'un autre etablissement.
+///   paies du mois, AVANT l'etablissement : une reprise est de l'etablissement que sa DSN declare
+///   (`PaieVersee::etablissement`), la paie d'ici peut etre d'un autre.
 /// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche entreprise du mois), AVANT tout refus :
 ///   une paie d'un autre etablissement, rangee ou mise de cote, n'y est pas ; `None` : toute la compagnie.
 /// - `lire` : ce que le lecteur tire d'une paie reprise qui reste, APRES la garde et l'etablissement : sa paie rangee
@@ -888,10 +888,16 @@ pub fn paies_du_mois_de<T>(
             }
         }
         validees = garder;
-        // Une paie reprise ne dit pas d'etablissement : elle est rattachee au siege (`Importe::paie`).
-        if !est_de(None, None)? {
-            a_lire.clear();
+        // Une paie reprise est de l'etablissement que sa DSN declare (`PaieVersee::etablissement` ; vide, le siege), comme
+        // sa paie rangee (`Importe::paie`).
+        let mut garder = Vec::new();
+        for (i, p) in a_lire {
+            let nom = i.objet().carte().salarie.as_ref().map(|s| s.to_string());
+            if est_de(p.etablissement.as_ref(), nom.as_deref())? {
+                garder.push((i, p));
+            }
         }
+        a_lire = garder;
         let mut garder = Vec::new();
         for d in de_cote {
             let nom = d.salarie.as_ref().map(|s| s.to_string());

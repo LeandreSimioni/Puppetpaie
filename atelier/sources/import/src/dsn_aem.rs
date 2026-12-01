@@ -84,6 +84,8 @@ pub struct PaieDeclaree {
     pub contrat: Option<ContratDeclare>,
     pub depot: Option<Jour>,
     pub fichier: Option<NomDeFichier>,
+    /// L'etablissement que la DSN declare (S21.G00.11.001 : une DSN par etablissement), dont elle declare la paie.
+    pub etablissement: Option<droit::fiche::Nic>,
 }
 
 /// Les listes gardent l'ordre ou les cles sont apparues.
@@ -265,7 +267,7 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
         for paie in info.paies() {
             let contrat = info.contrats_de(paie.nir.as_ref()).filter(|x| x.numero.as_ref() == Some(&paie.numero)).last().cloned();
             let cle = (mois, paie.nir.clone(), paie.numero.clone());
-            out.paies.insert(cle, PaieDeclaree { paie, contrat, depot: info.depot, fichier: info.fichier.clone() });
+            out.paies.insert(cle, PaieDeclaree { paie, contrat, depot: info.depot, fichier: info.fichier.clone(), etablissement: info.etablissement().cloned() });
         }
         for ind in &info.individus {
             let nir = ind.identite.nir.clone();

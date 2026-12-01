@@ -234,6 +234,12 @@ pub struct PaieVersee {
     /// Le depot de la DSN qui la declare, et la copie de son fichier.
     pub depose_le: Option<Jour>,
     pub fichier: Option<NomDeFichier>,
+    /// L'ETABLISSEMENT QUE LA DSN DEPOSEE DECLARE (S21.G00.11.001, « l'etablissement de rattachement administratif du
+    /// salarie », `norme-dsn/texte/bloc-S21.G00.11.txt` : une DSN par etablissement) : celui de la paie, comme celui
+    /// qu'un engagement d'ici dit (`Engagement::etablissement`). Vide : aucune DSN ne la declare (un bulletin seul), ou
+    /// une paie rangee avant que l'import le garde ; un nouvel import des pieces restees dans `import/` le remplit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub etablissement: Option<droit::fiche::Nic>,
     /// Les bases assujetties que la DSN declare, par code du bloc 78.
     #[serde(with = "bases_en_texte")]
     pub bases: BTreeMap<BaseAssujettie, Montant>,
@@ -541,7 +547,8 @@ struct GraineDuBulletin {
 
 impl PaieVersee {
     /// SA GRAINE (`GraineDUnePaie`) : ce qui la reconnait, champ par champ ; ce que l'import lui ajoute ensuite
-    /// (`abattement`, les heures que ses lignes impriment) et la date de l'import en sont ecartes.
+    /// (`abattement`, les heures que ses lignes impriment, l'`etablissement` de sa DSN, qu'une paie rangee avant ne porte
+    /// pas) et la date de l'import en sont ecartes.
     pub fn graine(&self) -> GraineDUnePaie {
         let PaieVersee {
             contrat,
@@ -562,6 +569,7 @@ impl PaieVersee {
             verse_le,
             depose_le,
             fichier,
+            etablissement: _,
             bases,
             assiette_taxe_apprentissage: _,
             brut_dit: _,
@@ -778,6 +786,7 @@ impl PaieVersee {
             verse_le: None,
             depose_le: None,
             fichier: None,
+            etablissement: None,
             bases: BTreeMap::new(),
             assiette_taxe_apprentissage: None,
             brut_dit: None,
@@ -1196,8 +1205,10 @@ impl Importe {
         let nat = nature.proprietes()?;
         let ctx = ctx.du_mois(mois)?;
         let cle = self.carte().salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-        // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare.
-        let sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
+        // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare, son etablissement celui
+        // que sa DSN declare (`PaieVersee::etablissement` ; vide, le siege, comme un engagement d'ici qui n'en dit pas).
+        let mut sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
+        sal.etablissement = p.etablissement.clone();
         // REGARDER N'EST JAMAIS REFUSE : un spectacle qu'aucune fiche ne porte encore manque a la paie (son spectacle reste
         // vide), il ne ferme pas la lecture du mois, et la carte du mois importe dit ce qui manque
         // (`import::mois::spectacle_de_la_carte`). Chaque refus de la regle dit un manque ; une panne qui en viendrait
@@ -1258,7 +1269,7 @@ impl Importe {
             lieu: String::new(),
             lieux: BTreeMap::new(),
             emploi,
-            etablissement: None,
+            etablissement: p.etablissement.clone(),
             nature,
             quotite_contrat: quotite,
             quotite_reference_saisie: None,
@@ -1471,8 +1482,8 @@ impl Importe {
                 Err(e) if e.dit_un_manque() => None,
                 Err(e) => return Err(e),
             },
-            // Rattachee au siege, comme sa paie rangee (`Importe::paie`).
-            etablissement: None,
+            // L'etablissement que sa DSN declare, comme sa paie rangee (`Importe::paie`).
+            etablissement: p.etablissement.clone(),
             numero: self.numero_de_la_paie(p),
             qui: crate::etats::qui_de(ctx, &self.objet),
             pourquoi,

@@ -398,7 +398,7 @@ fn paie_declaree(p: &dsn_aem::PaieDeclaree, periode: Option<socle::date::Periode
     if let Some(n) = &d.nets {
         x.nets = n.clone();
     }
-    (x.depose_le, x.fichier) = (p.depot, p.fichier.clone());
+    (x.depose_le, x.fichier, x.etablissement) = (p.depot, p.fichier.clone(), p.etablissement.clone());
     Ok(x)
 }
 
