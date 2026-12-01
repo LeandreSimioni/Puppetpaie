@@ -443,7 +443,6 @@ ou un annule.",
     let ctx = &ctx.au(&fin_jour)?;
     let ent0 = &ctx.entreprise;
     let s = &paie.salarie;
-    let bar = crate::dsn::BaremeDuMois::nouveau((*ctx.bareme(&fin_jour)?).clone(), ctx.entreprise_lue(&fin_jour)?);
     let constitution = match o.date_constitution {
         Some(j) => j,
         None => aujourdhui()?,
@@ -519,6 +518,9 @@ ou un annule.",
     // Les adhesions prevoyance, sans S21.G00.15.004 : la rubrique « personnel
     // couvert » est interdite dans un signalement.
     let orgs = ctx.organismes()?;
+    // Le bareme du mois de la fin, celui de l'etablissement du salarie, tel que la mensuelle le lit (`dsn::bar_du`).
+    let nic = droit::bareme::etablissement_de(ent0, &paie.salarie)?;
+    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, fin_jour.mois_civil())?;
     // Le numero de licence EN VIGUEUR a la fin du contrat, pas la liste.
     let mut ent_l = etab.clone();
     ent_l.licence_spectacle = ctx.licence(&fin_jour);
