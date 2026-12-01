@@ -170,7 +170,7 @@ fn cpf_cdd(annee: &[MoisDeLAnnee], an: Annee) -> R<bool> {
     if let Some(r) = nature_a_dire {
         return Err(socle::refus!(
             "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
-l'ouvre, et la nature du contrat {} reste à dire ({}). Rien n'est écrit.",
+l'ouvre, et le contrat {} attend sa nature. Dire la nature de son contrat : {}. Rien n'est écrit.",
             an,
             r.qui,
             engagement::importe::OU_DIRE_LE_CONTRAT

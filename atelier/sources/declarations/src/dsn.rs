@@ -4486,8 +4486,8 @@ Rien n'est écrit.",
     };
     let Some(nature) = r.nature else {
         return Err(refus(format!(
-            "Taxe d'apprentissage de {} : l'assiette de l'année ne se compte pas sans la paie reprise de {} de {}, que sa DSN \
-ne dit pas : elle se tire de son brut selon la nature du contrat, et la nature de son contrat reste à dire ({}). Rien n'est écrit.",
+            "Taxe d'apprentissage de {} : la paie reprise de {} de {} attend la nature de son contrat. Dire la nature de son \
+contrat : {}. Rien n'est écrit.",
             r.mois.annee(),
             mois,
             r.qui,
