@@ -8,9 +8,11 @@ use std::path::Path;
 use crate::catalogue::{annexes, rubrique};
 use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
+use crate::emplois::AnnexeChomage;
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Montant};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, NonNul};
+use socle::mois::Mois;
 
 /// Les constantes du decompte, lues dans les donnees livrees (le catalogue des rubriques et `annexes`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,6 +28,12 @@ pub struct Constantes {
     pub plafond_formation: Heures,
     /// Fenetre des droits, en jours (365).
     pub fenetre_jours: Duree<EnJours>,
+    /// La limite mensuelle des heures de travail (208), et celle d'un mois a plusieurs employeurs (250) : annexe VIII,
+    /// art. 3 §1 (`catalogue::LimiteMensuelle`).
+    pub limite_heures: Heures,
+    pub limite_heures_plusieurs_employeurs: Heures,
+    /// Le diviseur de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie (20,8).
+    pub jours_du_prorata: NonNul<Jours>,
 }
 
 
@@ -33,12 +41,18 @@ impl Constantes {
     pub fn lire(racine: &Path, jour: &Jour) -> R<Constantes> {
         let cachet = rubrique(racine, &crate::catalogue::CACHET, jour)?;
         let a = annexes()?;
+        let l = &a.limite_mensuelle;
         Ok(Constantes {
             heures_par_cachet: cachet.heures_forfait.ok_or_else(|| socle::fichiers::absent("cachet.heures_forfait"))?,
             cachets_par_mois: cachet.plafond_mensuel.ok_or_else(|| socle::fichiers::absent("cachet.plafond_mensuel"))?,
             seuil_heures: a.seuil_heures,
             plafond_formation: a.plafond_formation_heures,
             fenetre_jours: a.fenetre_jours,
+            limite_heures: l.heures,
+            limite_heures_plusieurs_employeurs: l.heures_plusieurs_employeurs,
+            jours_du_prorata: NonNul::de(l.jours_du_prorata).ok_or_else(|| {
+                socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, "annexes.limite_mensuelle.jours_du_prorata")
+            })?,
         })
     }
 }
@@ -76,11 +90,158 @@ pub struct Declare {
     /// comptent que pour les 507 heures, sous leur plafond (`Position::heures_formation_retenues`). Une paie d'une
     /// compagnie n'en porte pas : zero.
     pub heures_formation: Heures,
+    /// Son employeur, pour la limite mensuelle des heures (`EmployeursDuMois`).
+    pub employeur: EmployeurDeLaLigne,
+    /// Son annexe, pour la limite d'un artiste (`MoisCompte::limite_d_un_artiste`) ; aucune : une ligne sans heures de
+    /// travail (des cachets, de l'enseignement, de la formation), a qui elle ne sert pas. Une ligne d'heures de travail
+    /// dont l'annexe ne se dit pas ne se compte pas tant qu'elle n'est pas dite (`engagement::cumul`,
+    /// `routes::accueil::droits_des_pieces`).
+    pub annexe: Option<AnnexeChomage>,
+}
+
+/// L'EMPLOYEUR D'UNE LIGNE DECLAREE, tel qu'il compte pour la limite mensuelle des heures : elle est majoree « lorsque le
+/// salarié a travaillé pour plusieurs employeurs au cours du mois considéré » (annexe VIII, art. 3 §1).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EmployeurDeLaLigne {
+    /// L'employeur que sa piece dit (`routes::accueil::droits_des_pieces`, qui range ses contrats par lui). Les pieces
+    /// d'un intermittent sont celles de tous les employeurs qu'il y pose.
+    Dit(EmployeurDit),
+    /// La compagnie dont c'est une paie : elle ne connait que les siennes, et ne sait pas si son salarie a travaille
+    /// ailleurs ce mois-la.
+    LaCompagnie,
+    /// Un employeur qui ne se dit pas : une ligne prevue, une piece qui ne dit ni Siren ni raison sociale.
+    NonDit,
+}
+
+/// L'EMPLOYEUR QU'UNE PIECE DIT : son Siren (celui de son Siret), sinon sa raison sociale, en capitales. Deux Siren
+/// distincts sont deux employeurs ; une raison sociale n'en identifie pas un : le meme employeur peut etre nomme par son
+/// Siren sur une piece et par sa raison sociale sur une autre, et rien ne les rapproche (le registre des contrats d'une
+/// personne les range a part : `routes::accueil::droits_des_pieces`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EmployeurDit {
+    Siren(crate::fiche::Siren),
+    Nom(String),
+}
+
+impl EmployeurDit {
+    /// En mots : « SIREN 123456789 », ou sa raison sociale.
+    pub fn en_mots(&self) -> String {
+        match self {
+            EmployeurDit::Siren(s) => format!("SIREN {}", &**s),
+            EmployeurDit::Nom(n) => n.clone(),
+        }
+    }
+}
+
+/// LES EMPLOYEURS D'UN MOIS, tels que ses lignes les disent, pour sa limite des heures (annexe VIII, art. 3 §1) : un
+/// seul (la limite, 208 h), plusieurs (la limite majoree, 250 h), ou on ne sait pas. Plusieurs : deux Siren distincts.
+/// On ne sait pas quand une ligne du mois est d'une compagnie ou ne dit pas son employeur, ou que deux employeurs dits
+/// ne sont pas deux Siren (une raison sociale peut etre celle d'un Siren du mois, ou une autre ecriture d'une autre) :
+/// alors seule la limite d'un employeur est sure, et c'est elle qui se compte ; la note le dit
+/// (`routes::archives::comptes_de_la_position`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmployeursDuMois {
+    Un,
+    Plusieurs,
+    NonDits,
+}
+
+impl EmployeursDuMois {
+    /// Ceux de ces lignes, d'un meme mois.
+    fn des_lignes<'a>(lignes: impl Iterator<Item = &'a Declare>) -> EmployeursDuMois {
+        let mut dits = std::collections::BTreeSet::new();
+        let mut non_dits = false;
+        for l in lignes {
+            match &l.employeur {
+                EmployeurDeLaLigne::Dit(e) => {
+                    dits.insert(e);
+                }
+                EmployeurDeLaLigne::LaCompagnie | EmployeurDeLaLigne::NonDit => non_dits = true,
+            }
+        }
+        let sirens = dits.iter().filter(|e| matches!(e, EmployeurDit::Siren(_))).count();
+        match (sirens, dits.len(), non_dits) {
+            (2.., _, _) => EmployeursDuMois::Plusieurs,
+            (_, _, true) | (_, 2.., _) => EmployeursDuMois::NonDits,
+            _ => EmployeursDuMois::Un,
+        }
+    }
+}
+
+/// UN MOIS DE LA FENETRE, ce que ses lignes declarent et ses limites (annexe VIII, art. 3 §1 pour les heures, annexe X,
+/// art. 3 §1 pour les cachets) : ce qui les depasse est travaille, paye et declare, mais sans effet sur les droits. Ses
+/// heures sont celles du travail, sans l'enseignement, qui a son plafond (`Position::plafond_enseignement`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MoisCompte {
+    pub mois: Mois,
+    pub employeurs: EmployeursDuMois,
+    /// Ses jours dans la periode de reference, quand elle ne le couvre qu'en partie : ses limites sont alors
+    /// proratisees ; aucun : le mois entier.
+    pub jours_dans_la_periode: Option<Duree<EnJours>>,
+    pub heures: Heures,
+    pub limite_heures: Heures,
+    /// La limite qu'auraient ses heures avec plusieurs employeurs : celle d'un mois dont on ne sait pas s'il en a eu.
+    pub limite_heures_plusieurs_employeurs: Heures,
+    pub cachets: Cachets,
+    pub limite_cachets: Cachets,
+    /// Les heures de travail (sans l'enseignement) de ses lignes de l'annexe X, pour la limite d'un artiste
+    /// (`heures_d_un_artiste_au_dela`).
+    pub heures_d_artiste: Heures,
+    pub heures_par_cachet: HeuresParUnite,
+}
+
+impl MoisCompte {
+    /// LA LIMITE D'UN ARTISTE payé en heures et en cachets, en heures : sa limite des cachets convertie (circulaire Unedic
+    /// 2016-25, `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1, 2.1.2.2 : « lorsque l'artiste a été rémunéré pour partie en heures et pour partie en cachets, le
+    /// total mensuel des heures ainsi obtenu ne peut pas conduire à retenir un nombre d'heures supérieur à la conversion
+    /// de 28 cachets » ; proratisee comme elle).
+    pub fn limite_d_un_artiste(&self) -> Heures {
+        self.limite_cachets * self.heures_par_cachet
+    }
+
+    /// CE QUE LES HEURES ET LES CACHETS D'UN ARTISTE RETENUS (chacun sous sa limite) DEPASSENT DE LA LIMITE D'UN ARTISTE.
+    /// Ses heures sont celles des lignes de l'annexe X (`heures_d_artiste_retenues`).
+    pub fn heures_d_un_artiste_au_dela(&self) -> Heures {
+        (self.heures_d_artiste_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.limite_d_un_artiste()).max(Heures::ZERO)
+    }
+
+    /// LES HEURES D'ARTISTE SOUS LA LIMITE DES HEURES DU MOIS. INFERENCE : aucun texte depose ne dit sur quelles heures
+    /// d'un mois qui mele les deux annexes la limite des heures (annexe VIII, art. 3 §1 ; circulaire Unedic 2016-25,
+    /// fiche 1) se prend ; elle se prend ici d'abord sur les heures qui ne sont pas d'artiste. Les heures d'artiste
+    /// retenues sont ainsi les plus nombreuses qu'elles puissent etre, ce qui depasse la limite d'un artiste le plus grand,
+    /// et le compte du mois le plus bas : un plancher, que France Travail ne peut pas retenir plus bas.
+    pub fn heures_d_artiste_retenues(&self) -> Heures {
+        self.heures_d_artiste.min(self.heures_retenues())
+    }
+
+    /// Ce que le mois retient, en heures : ses heures et ses cachets convertis, chacun sous sa limite, sous la limite
+    /// d'un artiste.
+    pub fn heures_equivalentes_retenues(&self) -> Heures {
+        self.heures_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.heures_d_un_artiste_au_dela()
+    }
+
+    pub fn heures_retenues(&self) -> Heures {
+        self.heures.min(self.limite_heures)
+    }
+
+    /// Les heures au-dela de sa limite.
+    pub fn heures_au_dela(&self) -> Heures {
+        self.heures - self.heures_retenues()
+    }
+
+    pub fn cachets_retenus(&self) -> Cachets {
+        self.cachets.min(self.limite_cachets)
+    }
+
+    /// Les cachets au-dela de sa limite.
+    pub fn cachets_au_dela(&self) -> Cachets {
+        self.cachets - self.cachets_retenus()
+    }
 }
 
 impl Declare {
-    /// Le mois de la fin, auquel se rattachent les cachets.
-    pub fn mois(&self) -> socle::mois::Mois {
+    /// Le mois de la fin, auquel se rattachent ses cachets et ses heures (une ligne se situe par sa fin).
+    pub fn mois(&self) -> Mois {
         self.fin.mois_civil()
     }
 
@@ -121,35 +282,77 @@ impl Position {
         self.engagements.iter().map(|e| e.heures_equivalentes(&self.constantes)).sum()
     }
 
-    /// `{mois: cachets declares}`.
-    pub fn cachets_par_mois(&self) -> BTreeMap<socle::mois::Mois, Cachets> {
-        let mut out = BTreeMap::new();
+    /// LES MOIS DE SES LIGNES, chacun avec ce qu'il declare et ses limites (`MoisCompte`) : 28 cachets (annexe X, art. 3
+    /// §1) ; 208 heures de travail, 250 quand le salarie a travaille pour plusieurs employeurs au cours du mois (annexe
+    /// VIII, art. 3 §1 ; la circulaire Unedic 2016-25 compte de meme les heures d'un artiste) ; les heures et les cachets
+    /// d'un artiste ensemble, la conversion de 28 cachets (`MoisCompte::limite_d_un_artiste`) ; un mois que la periode de
+    /// reference ne couvre qu'en partie a ses limites proratisees, divisees par 20,8 puis multipliees par ses jours dans la
+    /// periode (`Cachets::au_prorata_superieur`, `Heures::au_prorata`).
+    pub fn mois(&self) -> Vec<MoisCompte> {
+        let c = &self.constantes;
+        let mut par_mois: BTreeMap<Mois, Vec<&Declare>> = BTreeMap::new();
         for e in &self.engagements {
-            *out.entry(e.mois()).or_insert(Cachets::ZERO) += e.cachets;
+            par_mois.entry(e.mois()).or_default().push(e);
         }
-        out
-    }
-
-    /// Les cachets que les annexes convertissent : 28 par mois au plus.
-    pub fn cachets_retenus(&self) -> Cachets {
-        self.cachets_par_mois().values().map(|n| (*n).min(self.constantes.cachets_par_mois)).sum()
-    }
-
-    pub fn cachets_perdus(&self) -> Cachets {
-        self.cachets() - self.cachets_retenus()
-    }
-
-    /// Les mois ou le plafond a mordu.
-    pub fn mois_plafonnes(&self) -> Vec<socle::mois::Mois> {
-        self.cachets_par_mois()
+        par_mois
             .into_iter()
-            .filter(|(_, n)| *n > self.constantes.cachets_par_mois)
-            .map(|(m, _)| m)
+            .map(|(mois, lignes)| {
+                let employeurs = EmployeursDuMois::des_lignes(lignes.iter().copied());
+                let entier = Periode::du_mois(mois);
+                // La part du mois dans la periode, quand elle n'est pas le mois entier.
+                let partie = self.periode.croise(&entier).filter(|p| *p != entier);
+                let jours_dans_la_periode = partie.map(|p| p.duree());
+                let jours = partie.map(|p| Jours::de_dates(p.jours().count()));
+                let au_prorata_h = |h: Heures| match jours {
+                    Some(j) => h.au_prorata(j, c.jours_du_prorata),
+                    None => h,
+                };
+                let (limite_heures, limite_heures_plusieurs_employeurs) = (
+                    au_prorata_h(match employeurs {
+                        EmployeursDuMois::Plusieurs => c.limite_heures_plusieurs_employeurs,
+                        EmployeursDuMois::Un | EmployeursDuMois::NonDits => c.limite_heures,
+                    }),
+                    au_prorata_h(c.limite_heures_plusieurs_employeurs),
+                );
+                let limite_cachets = match jours {
+                    Some(j) => c.cachets_par_mois.au_prorata_superieur(j, c.jours_du_prorata),
+                    None => c.cachets_par_mois,
+                };
+                MoisCompte {
+                    mois,
+                    employeurs,
+                    jours_dans_la_periode,
+                    heures: lignes.iter().map(|l| l.heures - l.heures_enseignement).sum(),
+                    limite_heures,
+                    limite_heures_plusieurs_employeurs,
+                    cachets: lignes.iter().map(|l| l.cachets).sum(),
+                    limite_cachets,
+                    heures_d_artiste: lignes.iter().filter(|l| l.annexe == Some(AnnexeChomage::X)).map(|l| l.heures - l.heures_enseignement).sum(),
+                    heures_par_cachet: c.heures_par_cachet,
+                }
+            })
             .collect()
     }
 
+    /// Les cachets que les annexes convertissent : sous la limite de chaque mois.
+    pub fn cachets_retenus(&self) -> Cachets {
+        self.mois().iter().map(MoisCompte::cachets_retenus).sum()
+    }
+
+    /// Les heures de travail, sans l'enseignement, sous la limite de chaque mois.
+    pub fn heures_de_travail_retenues(&self) -> Heures {
+        self.mois().iter().map(MoisCompte::heures_retenues).sum()
+    }
+
+    /// Ce qui depasse la limite d'un artiste, sur tous les mois (`MoisCompte::heures_d_un_artiste_au_dela`).
+    pub fn heures_d_un_artiste_au_dela(&self) -> Heures {
+        self.mois().iter().map(MoisCompte::heures_d_un_artiste_au_dela).sum()
+    }
+
+    /// Le total retenu : chaque mois, ses heures de travail et ses cachets convertis sous leurs limites
+    /// (`MoisCompte::heures_equivalentes_retenues`) ; et l'enseignement.
     pub fn heures_retenues(&self) -> Heures {
-        self.heures() + self.cachets_retenus() * self.constantes.heures_par_cachet
+        self.mois().iter().map(MoisCompte::heures_equivalentes_retenues).sum::<Heures>() + self.heures_enseignement()
     }
 
     pub fn heures_enseignement(&self) -> Heures {

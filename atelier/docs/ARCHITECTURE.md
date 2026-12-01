@@ -1561,6 +1561,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | annexe du règlement d'assurance chômage | `AnnexeChomage` | `droit/src/emplois.rs` |
 | allocation journalière estimée d'un intermittent (annexes VIII et X, art. 14 et 16 : ses parties A, B et C, son plancher, le plafond, la borne qui la ramène, `Borne`) ; et ce qu'une allocation visée demande au salaire de référence | `Estimation` ; `Visee` | `droit/src/allocation.rs` |
 | affiliation d'un intermittent à une fin de contrat (art. 3, art. 9 §1 a et b : sa position dans la fenêtre de 365 jours, allongée de 30 jours en 30 jours à la réadmission, les heures exigées, ce qui manque ; les valeurs de la réadmission, `Readmission`, et la limite du salaire de référence, `LimiteDuSalaire`, sont des formes de `allocation-intermittents.json`) ; et le jour butoir, le dernier où, sans contrat de plus, aucune ligne ne sort des 365 jours | `Affiliation` ; `Butoir` | `droit/src/allocation.rs` |
+| limite mensuelle d'un mois de la fenêtre des droits (annexe VIII, art. 3 §1 : 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours du mois ; annexe X, art. 3 §1 : 28 cachets ; les heures et les cachets d'un artiste ensemble, la conversion de 28 cachets, circulaire Unédic 2016-25 ; proratisées pour un mois que la période de référence ne couvre qu'en partie, les cachets à l'entier supérieur) : ce qu'un mois déclare et ses limites, `MoisCompte` (`Position::mois`), ce qui les dépasse étant travaillé, payé et déclaré, mais sans effet sur les droits ; l'employeur d'une ligne déclarée, tel qu'il compte pour la limite (celui que sa pièce dit, la compagnie qui ne connaît que ses paies, ou non dit), `EmployeurDeLaLigne` ; l'employeur qu'une pièce dit (son Siren, sinon sa raison sociale), `EmployeurDit` ; les employeurs d'un mois (un, plusieurs, deux Siren distincts, ou on ne sait pas : seule la limite d'un employeur est sûre, et se compte), `EmployeursDuMois` ; la forme livrée de la limite (`rubriques-base.json`, `annexes.limite_mensuelle`), `LimiteMensuelle` (`droit/src/catalogue.rs`) | `MoisCompte` ; `EmployeurDeLaLigne` ; `EmployeurDit` ; `EmployeursDuMois` ; `LimiteMensuelle` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
 | table livrée de l'allocation des intermittents, entière (`allocation-intermittents.json`) | `Allocation` | `droit/src/allocation.rs` |
 | allocation journalière minimale des annexes VIII et X (art. 14) | `AjMinimale` | `droit/src/allocation.rs` |
 | formule d'une annexe : ses seuils, ses parts, ses diviseurs, son plancher (art. 14) | `Formule` | `droit/src/allocation.rs` |
@@ -1570,14 +1571,14 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | activité reprise pendant l'indemnisation (art. 30) : les heures d'un cachet, le plafond du cumul, et par annexe les heures d'un jour de travail (aussi celles du salaire journalier moyen, art. 19), le coefficient, le seuil ; la participation de 0,93 % (art. 19) ; le délai d'attente (art. 22) ; la franchise de congés payés et celle de salaires (art. 21, 23 §2) ; la CSG et la CRDS sur l'allocation (circulaire Unédic 2026-06) : des formes de `allocation-intermittents.json`, que lisent l'année de chômage et les conseils | `ActivitesReprises`, `ActiviteReprise` ; `Participation` ; `DelaiDAttente` ; `FranchiseDeConges`, `FranchiseDeSalaires` ; `ContributionsSurLAllocation` | `droit/src/allocation.rs` |
 | année d'indemnisation d'un intermittent, estimée mois par mois, du lendemain de la fin de contrat à sa date anniversaire (`annee`) : ce que l'ouverture lui donne, le travail d'un mois, l'allocation d'un jour payé (participation, CSG et CRDS), les franchises comptées, un mois (son activité, art. 30, et le plafond du cumul), l'année, et ce qui lui manque pour se compter entière ; le taux de CSG de la personne, une liste fermée | `OuvertureDesDroits` ; `TravailDuMois` ; `AllocationDuJour` ; `FranchiseComptee`, `FranchiseDeSalairesComptee` ; `ActiviteIndemnisee`, `PlafondDuCumul`, `MoisDeChomage` ; `AnneeDeChomage` ; `ManqueDeLAnnee` ; `TauxDeCsg` | `droit/src/annee_de_chomage.rs` |
 | l'année de chômage telle que l'écran de `droits-des-pieces` la dit : sans aucun travail, ce que rapporte un jour de travail et ses exemples (chacun ce qu'il rapporte et son détail), l'année comme la dernière et ses barres, un calcul en lignes | `AnneeDite` ; `SansTravailDit` ; `CeQueRapporteUnJourDit`, `ExempleDit` ; `CommeLaDerniereDite`, `BarreDite` ; `CalculDit` | `routes/src/accueil/droits_des_pieces.rs` |
-| heures retenues par mois d'un technicien pour ses 507 heures (la banque des conseils) | `HeuresRetenuesDesTechniciens` | `routes/src/gestes/conseils.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel (la charge de `droits-des-pieces`) ; sa nature, une liste fermée (artiste, technicien, enseignement, formation) | `LignePrevue` ; `NatureDUneLigne` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas (une ligne prévue ne dit que sa fin) | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
-| les annexes des paies d'un intermittent (l'annexe de base, les heures de chaque annexe dans les 12 mois, celles qui ne se disent pas, d'où chacune se lit) ; l'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), l'égalité, ou ce qui ne se dit pas | `AnnexesDesPaies` ; `AnnexeAppliquee` | `routes/src/accueil/droits_des_pieces.rs` |
+| les annexes des paies d'un intermittent (l'annexe de base, les heures de chaque annexe dans les 12 mois, d'où chacune se lit) ; l'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), ou l'égalité | `AnnexesDesPaies` ; `AnnexeAppliquee` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` (la réponse, la visée, l'annexe de base, le tableau des paies, les dates d'embauche demandées, le détail) ; la réponse elle-même (les heures, en vert quand elles sont là, jusqu'à quand, l'allocation) ; l'allocation visée telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le détail du calcul, replié | `CalculDesDroits` ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits` | `routes/src/accueil/droits_des_pieces.rs` |
-| employeur d'une pièce d'un intermittent, qui range ses contrats (son Siren, sa raison sociale, ou la pièce seule) ; et le compte des pièces seules | `CleDEmployeur` ; `Seules` | `routes/src/accueil/droits_des_pieces.rs` |
+| clé qui range les contrats des pièces d'un intermittent (l'employeur qu'elles disent, `droit::cumul::EmployeurDit`, ou la pièce seule) ; et le compte des pièces seules | `CleDEmployeur` ; `Seules` | `routes/src/accueil/droits_des_pieces.rs` |
 | pièce d'un intermittent lue, avant son registre (de qui, chez quel employeur, son nom, sa naissance, le contrat qu'elle atteste, d'où vient son plafond) ; elle entre dans le registre de son employeur, `import::attestes::Atteste`, qui ne garde ni l'employeur, ni le nom de la pièce, ni le plafond | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
 | d'où vient le plafond d'une paie des pièces (imprimé, calculé du contrat, à calculer du contrat d'un bulletin, ou inconnu d'une ligne prévue qui ne dit que sa fin) ; pourquoi il ne se connaît pas ; une paie dont le plafond ne se connaît pas, qui compte entière (sa plus basse limite possible, au-dessus de laquelle l'estimation la suppose non limitée) | `SourceDuPlafond` ; `PlafondInconnu` ; `PlafondSuppose` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que la compagnie a déclaré pour les droits de ses intermittents : les lignes qui se comptent (`droit::cumul::Declare`) et celles qui ne se comptent pas ; une ligne qui ne se compte pas, son salarié, ses dates et pourquoi (sa pièce importée ne dit pas ses heures, ses cachets ou son brut ; son métier ne se lit pas ; son annexe ne se dit pas), que dit chaque lecteur qui rend un compte | `LignesDeclarees` ; `LigneNonComptee` | `engagement/src/cumul.rs` |
 | paie d'un intermittent comptée depuis ses pièces ou un contrat prévu : ce que sa pièce dit (un compteur qu'elle tait reste vide), son employeur, d'où vient son plafond ; elle devient une ligne déclarée (`droit::cumul::Declare`) quand elle dit ce que la ligne demande | `PaieComptee` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |
 | période des paliers d'une grille de cachets (le mois, trois mois) | `PeriodeDesPaliers` | `droit/src/minima.rs` |
@@ -3226,8 +3227,28 @@ en DSN, et un mois payé en compte au moins un. Un mois du contrat sans paye
 
 `droit/src/cumul.rs` compte les 507 heures sur 12 mois (un cachet = 12 h, les
 heures d'enseignement plafonnées) sur les lignes qu'on lui passe (`Declare`) ; il
-ne sait pas ce qu'est un engagement. Ces lignes, c'est l'engagement qui les lit
-(`engagement/src/cumul.rs`, `lire_engagements`), dans **une seule source, la
+ne sait pas ce qu'est un engagement. Chaque mois a ses limites (`Position::mois`, `MoisCompte` ; annexes VIII et X,
+art. 3 §1) : 28 cachets, et 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours
+du mois (la circulaire Unédic 2016-25 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
+artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.2) : l'annexe de chaque ligne
+(`Declare::annexe`) le dit. Une ligne d'heures de travail dont l'annexe ne se dit pas (une paie ou un contrat importé
+d'une compagnie sans métier, une paie des pièces d'un intermittent qui ne dit ni artiste ni technicien) prend la seule
+annexe que disent les autres lignes de la personne ; s'il n'y en a pas une seule, elle ne compte pas tant qu'elle
+n'est pas dite, et se demande (Léandre, 01/12/2026 : rien ne se devine ; `engagement::cumul::Passe::engagements`, ses
+phrases dans les notes du salarié à la route `droits` et à la suite de ses conseils ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
+limite des heures d'un mois en retranche, elle se prend d'abord sur les heures qui ne sont pas d'artiste
+(`MoisCompte::heures_d_artiste_retenues`) : c'est une INFÉRENCE, aucun texte déposé ne disant lesquelles ; elle fait le
+compte le plus bas, un plancher. Un mois que la période de référence ne couvre qu'en partie a ses limites proratisées (divisées par 20,8,
+fois ses jours dans la période ; les cachets à l'entier supérieur, que la circulaire donne, les heures sans arrondi).
+Une ligne se rattache au mois de sa fin. Les employeurs d'un mois se lisent sur ses lignes
+(`EmployeurDeLaLigne`) : les pièces d'un intermittent disent chacune le sien, et seuls deux Siren distincts font
+plusieurs employeurs sûrs (une raison sociale peut nommer un Siren du mois) ; une compagnie ne connaît que ses paies,
+et ne sait pas si le mois en a eu d'autres (`EmployeursDuMois::NonDits`) : seule la limite d'un employeur est sûre, et
+se compte, la note disant la limite majorée. Ce qui dépasse se dit mois par mois dans les notes des droits
+(`archives::comptes_de_la_position`) et dans les conseils de la compagnie (`historique:cachets-perdus`,
+`historique:heures-perdues`). Ces lignes, c'est l'engagement qui les lit
+(`engagement/src/cumul.rs`, `Passe::engagements`, qui rend aussi celles qui ne se comptent pas, `LignesDeclarees` :
+chaque lecteur qui rend un compte à une personne dit ce qui n'y entre pas), dans **une seule source, la
 compagnie** :
 
 | | quoi |
@@ -3271,8 +3292,9 @@ paie ne sort des 365 jours), dont le détail dit pourquoi. Chaque paie a son ann
 pièce dit (la case d'une AEM, le statut ou l'emploi d'un bulletin), la nature d'une ligne prévue, ou ses cachets ;
 sinon celle de base, quand les paies n'en disent qu'une. Les heures des deux annexes s'additionnent pour les 507 heures,
 et l'annexe qui s'applique est celle qui a le plus d'heures dans les 12 mois, toute l'activité comptant sous elle
-(annexes VIII et X, art. 65 §9 ; `AnnexesDesPaies`, `AnnexeAppliquee`) ; à égalité, ou quand les paies dont l'annexe ne
-se dit pas pourraient faire pencher, l'allocation ne s'estime pas et la réponse dit ce qu'elle attend. Elle s'estime par `allocation-intermittents.json`
+(annexes VIII et X, art. 65 §9 ; `AnnexesDesPaies`, `AnnexeAppliquee`) ; une paie d'heures dont l'annexe ne se dit
+pas, quand les paies n'en disent pas une seule, ne compte pas et se demande ; à égalité, l'allocation ne s'estime pas
+et la réponse dit ce qu'elle attend. Elle s'estime par `allocation-intermittents.json`
 (art. 14 et 16), chaque paie sous quatre fois son plafond (art. 11 §3 ; celui que le bulletin imprime, sinon
 `droit::plafond` ; un plafond qui ne se connaît pas compte entier, et une paie des pièces qui peut passer sa limite et
 dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une
@@ -3372,7 +3394,7 @@ Trois familles, qui parlent à l'employeur :
 |---|---|---|
 | le conseil du jour (`conseil-du-jour`, « un autre » : `decalage`) | l'accueil (`js/conseils.js`) | `quand` = « toujours », hors `suspendu` ; rang = `jour × pas mod N`, `pas` premier avec N : N jours de suite font le tour sans répétition, rien ne s'écrit |
 | le conseil de saisie (champ `conseil` d'une paie de `apercu`) | sous la carte d'engagement, au plus un | `ordre_saisie` : plus de 208 h d'un technicien, plus de 28 cachets, mois sans allocation (art. 30), heures de l'affiliation assurées chez nous, cachet de répétition de la 3090, heures qu'une même somme couvre au minimum horaire, enseignement, suspension, cachets et heures |
-| ce que la compagnie a fait (`conseils-salarie`, `conseils-resume`) | la fiche du salarié ; l'accueil | `cumul::position_droits`, l'affiliation à la dernière fin de contrat (la réadmission quand la fiche porte `anniversaire_droits`, sinon les 12 mois qui précèdent cette fin) : heures comptées chez nous et part des heures exigées (507, davantage quand la fenêtre de la réadmission s'allonge), cachets perdus d'un mois, ce que les conseils de saisie auraient changé |
+| ce que la compagnie a fait (`conseils-salarie`, `conseils-resume`) | la fiche du salarié ; l'accueil | `cumul::position_droits`, l'affiliation à la dernière fin de contrat (la réadmission quand la fiche porte `anniversaire_droits`, sinon les 12 mois qui précèdent cette fin) : heures comptées chez nous et part des heures exigées (507, davantage quand la fenêtre de la réadmission s'allonge), cachets et heures au-delà de la limite d'un mois, ce que les conseils de saisie auraient changé |
 
 Un conseil de saisie n'est **pas un avis** (`engagement::Avis`) : il ne passe ni dans les avertissements de la paie, ni au
 bulletin ; un engagement validé n'en a pas. Il tient en **une phrase** (`texte`) ; son

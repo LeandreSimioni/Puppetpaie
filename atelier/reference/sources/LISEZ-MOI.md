@@ -31,7 +31,13 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
   d'heures s'applique, exemples 7 et 8 ; l'art. 65 §9 des annexes de 2024 dit la même règle), et dans
   `allocation-intermittents.json` (`franchise_salaires`, pour `droit::annee_de_chomage` : fiche 1, § 2.8.1.2, le SMIC
   mensuel sur 35 x 52 / 12 heures et le SMIC journalier sur 35 / 7 heures, au centime, et la franchise de salaires
-  arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b)
+  arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b), et dans `droit::cumul`
+  (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces` et les conseils de la compagnie) :
+  fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`rubriques-base.json`, `annexes.limite_mensuelle`) ;
+  § 2.1.2.2, la limite d'un artiste payé en heures et en cachets, la conversion de 28 cachets par mois
+  (`MoisCompte::limite_d_un_artiste`), et l'arrondi à l'entier supérieur de la limite proratisée des cachets
+  (« 28 cachets / 20,8 x 15 = 21 cachets » : `Cachets::au_prorata_superieur`) ; elle ne dit aucun arrondi des heures,
+  qui se proratisent sans arrondi (`Heures::au_prorata`)
 - `unicode/unicode-norme-18.0.0-chapitre-3-20261015.html` : transcription (extraits) `unicode/unicode-norme-18.0.0-chapitre-3-extraits-20261015.md`
 - `unicode/unicode-politique-de-stabilite-20261015.html` : transcription (extraits) `unicode/unicode-politique-de-stabilite-extraits-20261015.md`
 

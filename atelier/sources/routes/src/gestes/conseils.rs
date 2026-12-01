@@ -114,33 +114,10 @@ struct Banque {
     note: socle::forme::NonLue,
     /// Le titre lisible de chaque texte depose qu'une source cite, par son chemin.
     documents: BTreeMap<droit::source::CheminDepose, String>,
-    annexes: Annexes,
     fenetres: Fenetres,
     /// L'ordre dans lequel les conditions de saisie se demandent : la premiere qui parle donne le conseil de la carte.
     ordre_saisie: Vec<Quand>,
     conseils: Vec<Conseil>,
-}
-
-/// Les heures retenues par mois d'un technicien pour ses 507 heures (208, 250 avec plusieurs employeurs). L'article 30
-/// lui-meme (les heures d'un jour de travail, le coefficient, le seuil) est dans `allocation-intermittents.json`
-/// (`droit::allocation::ActiviteReprise`).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Annexes {
-    #[serde(default, deserialize_with = "socle::forme::non_lue")]
-    quoi: socle::forme::NonLue,
-    #[serde(default, deserialize_with = "socle::forme::non_lue")]
-    note: socle::forme::NonLue,
-    #[serde(rename = "VIII")]
-    viii: HeuresRetenuesDesTechniciens,
-}
-
-/// Les heures retenues par mois d'un technicien pour ses 507 heures.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct HeuresRetenuesDesTechniciens {
-    heures_retenues_par_mois: Heures,
-    heures_retenues_plusieurs_employeurs: Heures,
 }
 
 /// La phrase de la fenetre des droits que la phrase nomme : `{debut}` et `{fin}`.
@@ -187,6 +164,8 @@ enum Quand {
     GainDesConseils,
     #[serde(rename = "historique:cachets-perdus")]
     CachetsPerdus,
+    #[serde(rename = "historique:heures-perdues")]
+    HeuresPerdues,
     #[serde(rename = "historique:enseignement-perdu")]
     EnseignementPerdu,
     #[serde(rename = "historique:resume")]
@@ -798,16 +777,19 @@ struct Declares<'a> {
     ctx: &'a Contexte,
     paies: &'a [Paie],
     departs: &'a engagement::departs::Departs,
-    lus: Option<Vec<Declare>>,
+    lus: Option<engagement::cumul::LignesDeclarees>,
 }
 
 impl<'a> Declares<'a> {
-    fn tous(&mut self) -> R<&[Declare]> {
+    /// Les lignes qui se comptent. Celles qui ne se comptent pas n'ont rien a dire ici : le seul conseil qui lit ce
+    /// compte (`saisie-507-assurees`) ne dit pas d'heures, et ne parle que quand les lignes comptees suffisent, ce
+    /// qu'une ligne de plus ne dementirait pas ; elles se disent sur la fiche du salarie (`conseils-salarie`).
+    fn comptees(&mut self) -> R<&[Declare]> {
         let lus = match self.lus.take() {
             Some(l) => l,
-            None => engagement::cumul::lire_engagements(self.ctx, Some(self.paies), self.departs)?,
+            None => engagement::cumul::Passe::lire(self.ctx, None, None, self.departs).engagements(Some(self.paies))?,
         };
-        Ok(self.lus.insert(lus))
+        Ok(&self.lus.insert(lus).comptees)
     }
 }
 
@@ -896,7 +878,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
         };
         let assure = if (rep.is_some() || hrs.is_some()) && !sature {
             if !assurees.contains_key(&cle) {
-                let (a, anniv) = position(ctx, &p.salarie.id, declares.tous()?, e.periode_payee()?.fin())?;
+                let (a, anniv) = position(ctx, &p.salarie.id, declares.comptees()?,e.periode_payee()?.fin())?;
                 let h = a.position.heures_ouverture()?;
                 let r = (h >= a.heures_exigees).then(|| (h, phrase_fenetre(&b, &a.position, anniv)));
                 assurees.insert(cle.clone(), r);
@@ -907,16 +889,13 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
         };
         for &quand in &b.ordre_saisie {
             let vals: Option<Valeurs> = match quand {
-                Quand::TechnicienPlusDe208Heures => {
-                    let t = &b.annexes.viii;
-                    (annexe == Annexe::Viii && heures_mois > t.heures_retenues_par_mois).then(|| {
-                        base(vec![
-                            ("heures", val_grandeur(heures_mois)),
-                            ("plafond", val_grandeur(t.heures_retenues_par_mois)),
-                            ("plafond_majore", val_grandeur(t.heures_retenues_plusieurs_employeurs)),
-                        ])
-                    })
-                }
+                Quand::TechnicienPlusDe208Heures => (annexe == Annexe::Viii && heures_mois > c.limite_heures).then(|| {
+                    base(vec![
+                        ("heures", val_grandeur(heures_mois)),
+                        ("plafond", val_grandeur(c.limite_heures)),
+                        ("plafond_majore", val_grandeur(c.limite_heures_plusieurs_employeurs)),
+                    ])
+                }),
                 Quand::MoisSature if sature => Some(base(vec![
                     ("heures", val_grandeur(heures_mois)),
                     ("seuil", val_grandeur(seuil_mois)),
@@ -1041,9 +1020,10 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     let b = banque()?;
     let jour = ctx.aujourdhui;
     let d = Donnees::de_l_annee(jour.annee());
-    let c = Constantes::lire(&ctx.racine, &ctx.lue_au)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let engs = engagement::cumul::lire_engagements(ctx, None, &departs)?;
+    // Les lignes qui se comptent ; celles qui ne se comptent pas se disent, avec leur cause, dans les notes du salarie a
+    // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
+    let engs = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?.comptees;
     let (a, anniv) = position(ctx, cle, &engs, jour)?;
     let (pos, seuil) = (&a.position, a.heures_exigees);
     if pos.engagements.is_empty() {
@@ -1089,19 +1069,33 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
             }
         }
     }
-    // Le plafond de 28 cachets est de l'annexe X (art. 3 §1) : rien a dire d'un technicien.
-    if annexe != Some(Annexe::Viii) {
-        let par_mois = pos.cachets_par_mois();
-        for m in pos.mois_plafonnes() {
-            // Un mois plafonne est un mois de `cachets_par_mois`.
-            let Some(&n) = par_mois.get(&m) else { continue };
+    // Ce qui depasse la limite d'un mois (`cumul::Position::mois`, le compte de la route `droits`) : les cachets, limite
+    // de l'annexe X (art. 3 §1), rien a dire d'un technicien ; les heures de travail (annexe VIII, art. 3 §1), dont la
+    // compagnie ne sait pas si le mois a eu d'autres employeurs (`EmployeursDuMois::NonDits`) : la phrase dit les deux
+    // limites.
+    for m in pos.mois() {
+        let nom = m.mois.libelle(socle::mois::Graphie::Accentuee);
+        if annexe != Some(Annexe::Viii) && !m.cachets_au_dela().est_nul() {
             a_dire.push((
                 Quand::CachetsPerdus,
                 base(vec![
-                    ("mois", val_texte(m.libelle(socle::mois::Graphie::Accentuee))),
-                    ("cachets", val_grandeur(n)),
-                    ("plafond", val_grandeur(c.cachets_par_mois)),
-                    ("perdus", val_grandeur(n - c.cachets_par_mois)),
+                    ("mois", val_texte(nom.clone())),
+                    ("cachets", val_grandeur(m.cachets)),
+                    ("plafond", val_grandeur(m.limite_cachets)),
+                    ("perdus", val_grandeur(m.cachets_au_dela())),
+                ]),
+            ));
+        }
+        if !m.heures_au_dela().est_nul() {
+            a_dire.push((
+                Quand::HeuresPerdues,
+                base(vec![
+                    ("mois", val_texte(nom)),
+                    ("heures", val_grandeur(m.heures)),
+                    ("plafond", val_grandeur(m.limite_heures)),
+                    // Au centieme : la limite majoree proratisee ne tombe pas toujours juste (`Heures::au_prorata`).
+                    ("plafond_majore", val_grandeur(m.limite_heures_plusieurs_employeurs.au_centieme())),
+                    ("perdues", val_grandeur(m.heures_au_dela())),
                 ]),
             ));
         }
@@ -1136,7 +1130,8 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let jour = ctx.aujourdhui;
     let d = Donnees::de_l_annee(jour.annee());
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let engs = engagement::cumul::lire_engagements(ctx, None, &departs)?;
+    // Les lignes qui se comptent (`conseils_de`).
+    let engs = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?.comptees;
     let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).collect();
     // Les salaries par leur prenom (sans fiche, par leur cle) ; deux du meme prenom, par leur prenom et leur nom (sinon
     // on ne saurait lequel).

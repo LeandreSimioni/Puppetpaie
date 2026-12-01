@@ -633,8 +633,23 @@ pub struct Annexes {
     /// La fenetre ou elles se comptent, en jours (365).
     #[serde(deserialize_with = "socle::date::Duree::en_jours")]
     pub fenetre_jours: socle::date::Duree<socle::date::EnJours>,
+    /// La limite mensuelle des heures de travail retenues, et le diviseur de son prorata (`LimiteMensuelle`).
+    pub limite_mensuelle: LimiteMensuelle,
     #[serde(rename = "note")]
     _note: String,
+}
+
+crate::source::forme_notee! {
+    /// LA LIMITE MENSUELLE DES HEURES DE TRAVAIL retenues pour les 507 heures (`rubriques-base.json`,
+    /// `annexes.limite_mensuelle`, sa `source` : annexe VIII, art. 3 §1, la circulaire Unedic 2016-25, le guide de France
+    /// Travail) : 208 heures, 250 quand le salarie a travaille pour plusieurs employeurs au cours du mois ; et le diviseur
+    /// (20,8) de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie, celle des heures
+    /// (annexe VIII) comme celle des cachets (annexe X, le `plafond_mensuel` du cachet).
+    pub struct LimiteMensuelle {
+        pub heures: Heures,
+        pub heures_plusieurs_employeurs: Heures,
+        pub jours_du_prorata: socle::grandeurs::Jours,
+    }
 }
 
 /// LA SEULE LECTURE DE `rubriques-base.json` : sa forme. Le refus dit le fichier et le chemin de la valeur fautive (la
