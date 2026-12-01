@@ -307,9 +307,9 @@ function dessinerLaCarte(div) {
   const r = rendueDe(div);
   const rupture = ruptureDuBloc(div);
   const cases = (liste) => liste.map((d) => caseDeLaCarte(div, d, choix)).join("");
-  // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand une de ses cases
-  // est remplie ; « Avancé » s'ouvre de lui-même quand une de ses cases l'est : rien de saisi ne se cache.
-  const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || places.imprevu.some((d) => dite(div._carte[d.cle])));
+  // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand la route le dit
+  // (`fin_ouverte`) ; « Avancé » s'ouvre de lui-même quand une de ses cases l'est : rien de saisi ne se cache.
+  const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || !!(r && r.fin_ouverte));
   const avanceOuvert = div._avance != null ? div._avance : places.avance.some((d) => dite(valeurALEcran(div, d)));
   div.innerHTML = `
     ${r && r.faute ? `<div class="encart attention">${echapper(r.faute)}</div>` : ""}

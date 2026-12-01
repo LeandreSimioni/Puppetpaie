@@ -546,6 +546,15 @@ impl CarteValide {
         }
     }
 
+    /// LE BLOC DE LA FIN S'OUVRE DE LUI-MEME (« Imprévu… », sans qu'on choisisse la porte) quand une de ses cases `cases`
+    /// est dite sur la carte `c` de nature `n` : son motif, ce que le motif appelle, la fin d'un contrat paye au mois.
+    /// Une case qui n'y vient que par un fait (`DEPLACEES` : la fin d'un CDDU) ne l'ouvre pas : une fin ecrite hors de
+    /// toute rupture (un contrat repris d'un ancien logiciel) ne fait pas d'une carte une rupture.
+    pub fn fin_ouverte(n: NatureDeContrat, cases: &[CaseOuverte], c: &Carte) -> bool {
+        let deplacee = |x: Champ| CarteValide::deplacees_de(n).iter().any(|(d, _, _, _)| *d == x);
+        cases.iter().any(|x| x.place == PlaceDeLaCase::Imprevu && !deplacee(x.cle) && c.dit(x.cle))
+    }
+
     /// LES CASES OUVERTES D'UNE CARTE DE NATURE `n`, chacune sa place, dans l'ordre de la nature : celles de toute carte,
     /// et celles dont le fait est vrai pour elle (`vrai`, que la route qui rend la carte lit du moteur). Une case qu'aucun
     /// fait n'ouvre n'est pas rendue. Une case qui passe a une autre place quand un fait est vrai (`DEPLACEES` : la fin
