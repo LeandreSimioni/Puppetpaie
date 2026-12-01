@@ -65,6 +65,27 @@
     },
     "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour neuf mois au plus."
   },
+  "forfait_mobilites_durables": {
+    "par_an": 600,
+    "avec_l_abonnement": 900,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "FTR_FMD_PRIV_CASGEN (2025)",
+          "citation": "FTR_FMD_PRIV_CASGEN;Forfait mobilit … ral;600;01/01/2025;31/12/2025;OK"
+        },
+        {
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "FTR_FMD_CUM (2025)",
+          "citation": "FTR_FMD_CUM;Cumul du remboursement obligatoire de frais de transport en commun et de service public de location de v … los avec le versement du forfait mobilit … s durables;900;01/01/2025;31/12/2025;OK"
+        }
+      ]
+    },
+    "note": "Limites de l'année civile, par salarié, de la prise en charge du forfait mobilités durables hors assiette et non imposable : 600 € seul ; avec la prise en charge obligatoire de l'abonnement de transport, les deux ensemble au plus le plus grand de 900 € et de l'abonnement (BOSS, Frais professionnels, § 1130 et 1140)."
+  },
   "frais_hors_metropole": {
     "dom": {
       "logement": 120,

@@ -534,6 +534,34 @@ Ajoutés à `TEXTES` (domaine `frais_de_transport`, `atelier/src/releve/codes/te
 **Où le moteur s'en sert** : le `fondement` et la `source` de la rubrique `abonnement_transport`
 (`logiciel/donnees/rubriques-base.json`) ; le moteur ne calcule pas les 50 %, la compagnie saisit ce qu'elle rembourse.
 
+## Le forfait mobilités durables : L3261-3-1, L3261-4, R3261-11 à R3261-13-2 (01/12/2026)
+
+R3261-11 à R3261-13-2 ajoutés à `TEXTES` (domaine `frais_de_transport`) ; déjà dans l'entrepot
+(`../legi-entrepot/articles.jsonl.gz`, clés `travail`), où la rubrique les cite en attendant que `moissonner` puis
+`rapport travail` écrivent leur relevé ici.
+
+- **L3261-3-1** (depuis le 01/01/2022) : l'employeur « peut prendre en charge, dans les conditions prévues pour les
+  frais de carburant à l'article L. 3261-4, tout ou partie des frais » du trajet entre la résidence habituelle et le
+  lieu de travail à vélo (ou à vélo à assistance électrique, ou engin de déplacement personnel motorisé du salarié),
+  en covoiturage (conducteur ou passager), en transports publics « à l'exception des frais d'abonnement mentionnés à
+  l'article L. 3261-2 », ou par d'autres services de mobilité partagée, « sous la forme d'un “ forfait mobilités
+  durables ” ».
+- **L3261-4** : montant, modalités et critères par accord d'entreprise ou interentreprises, à défaut de branche ; à
+  défaut, décision unilatérale de l'employeur après consultation du CSE s'il existe.
+- **R3261-13-1** : les autres services de mobilité partagée, la location ou le libre-service d'engins sans moteur
+  thermique, l'autopartage de véhicules à faibles émissions.
+- **R3261-13-2** : l'employeur « en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise
+  remplissant les conditions » ; l'allocation forfaitaire « est réputée utilisée conformément à son objet si
+  l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur
+  l'honneur ». **R3261-11 à R3261-13** : la prise en charge des frais de carburant (L3261-3), à laquelle L3261-3-1
+  renvoie ; le logiciel n'en a pas de rubrique.
+- La limite de l'exonération n'est pas dans le code du travail : CGI art. 81, 19° ter, b (`../code-general-des-impots/`),
+  CSS L. 136-1-1, III, 4°, e (`../code-de-la-securite-sociale/`), BOSS, Frais professionnels, § 1130-1170
+  (`../boss/boss-frais-professionnels-20261013.txt`, l. 1289-1342).
+
+**Où le moteur s'en sert** : le `fondement` et la `source` de la rubrique `forfait_mobilites_durables`
+(`logiciel/donnees/rubriques-base.json`) ; la limite de l'année, `engagement::forfait_mobilites_au_dela`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

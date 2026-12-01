@@ -1229,6 +1229,8 @@ pub(crate) fn engagements(
     // Le taux du mois, s'il en ecrit un ; sinon rien (regle 1).
     let defaut_taux = data.taux_cachet;
     let (mut out, mut dits) = (Vec::new(), Vec::new());
+    // Ce que les cartes du mois ont deja pris en charge des trajets de chaque salarie (`forfait_mobilites_au_dela`).
+    let mut transports: BTreeMap<IdSalarie, TransportsDeLAnnee> = BTreeMap::new();
     for carte in &data.engagements {
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
@@ -1287,7 +1289,10 @@ pub(crate) fn engagements(
         } else {
             dits.push(Vec::new());
             match &carte.lignes {
-                Some(l) => Some(frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?),
+                Some(l) => {
+                    let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
+                    Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports)?)
+                }
                 None => None,
             }
         };
@@ -1692,6 +1697,112 @@ pub fn a_une_limite(code: &CodeDeRubrique) -> bool {
 /// justificatif (`ligne::FormeSaisie::FraisALimiteSeule`).
 pub fn a_un_lieu(code: &CodeDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code && matches!(x.sorte, SorteDeLimite::Deplacement { .. }))
+}
+
+/// Le forfait mobilites durables (`rubriques-base.json`), et sa part au-dela de la limite de l'annee
+/// (`forfait_mobilites_au_dela`).
+pub const FORFAIT_MOBILITES: CodeDeRubrique = CodeDeRubrique::du_moteur("forfait_mobilites_durables");
+const FORFAIT_MOBILITES_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("forfait_mobilites_durables_au_dela");
+/// La prise en charge obligatoire de l'abonnement de transport public (C. trav. L. 3261-2), que la limite du forfait
+/// mobilites durables compte avec lui (CGI art. 81, 19° ter, b).
+pub const ABONNEMENT_TRANSPORT: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport");
+
+/// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS D'UN SALARIE ENTRE SA RESIDENCE ET SON TRAVAIL, pour la limite de
+/// l'annee civile du forfait mobilites durables (`forfait_mobilites_au_dela`) : la part du forfait restee hors assiette
+/// (`forfait`), et la prise en charge obligatoire de son abonnement (`abonnement`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct TransportsDeLAnnee {
+    pub(crate) forfait: Montant,
+    pub(crate) abonnement: Montant,
+}
+
+impl TransportsDeLAnnee {
+    pub(crate) const RIEN: TransportsDeLAnnee = TransportsDeLAnnee { forfait: Montant::ZERO, abonnement: Montant::ZERO };
+
+    pub(crate) fn ajouter(&mut self, autre: TransportsDeLAnnee) {
+        self.forfait += autre.forfait;
+        self.abonnement += autre.abonnement;
+    }
+}
+
+/// Le montant des lignes au montant de la rubrique `code` (le forfait, l'abonnement) ; une ligne qui ne le dit pas se
+/// refuse en le nommant.
+fn montant_des_lignes(lignes: &[LignePaie], code: &CodeDeRubrique) -> R<Montant> {
+    let mut total = Montant::ZERO;
+    for l in lignes {
+        if let LignePaie::Montant(x) = l {
+            if x.rubrique == *code {
+                total += x.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
+            }
+        }
+    }
+    Ok(total)
+}
+
+/// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE. La prise en charge des frais de trajet de L. 3261-3-1
+/// du code du travail est hors de l'assiette des cotisations (BOSS, Frais professionnels, § 1130,
+/// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`), de la CSG et de la CRDS (CSS L. 136-1-1,
+/// III, 4°, e) et de l'impot (CGI art. 81, 19° ter, b ; `legi-entrepot/articles.jsonl.gz`) « dans la limite globale de
+/// 600 € par an », par salarie ; avec la prise en charge obligatoire de l'abonnement (`ABONNEMENT_TRANSPORT`), « l'avantage
+/// résultant de ces deux prises en charge ne peut dépasser le montant maximal entre 900 € par an et le montant de
+/// l'avantage mentionné au a » (§ 1140 : 900 − 465 = 435). Les limites sont au bareme de l'annee
+/// (`forfait_mobilites_durables`). Ce qui reste de la limite pour ce salarie compte ce que la compagnie lui a deja pris en
+/// charge dans l'annee civile : les mois d'avant (`conges::transports_des_mois_anterieurs`), puis les cartes precedentes
+/// du meme mois (`du_mois`, dans l'ordre de la saisie, comme `calcul::dfs_deja_deduite`), puis l'abonnement de cette carte.
+/// Chaque ligne du forfait garde hors assiette ce qui reste, dans l'ordre de la carte ; ce qui depasse est une ligne
+/// soumise que le moteur pose (`FORFAIT_MOBILITES_AU_DELA`), apres les lignes saisies. Ce que la carte prend en charge
+/// s'ajoute a `du_mois`.
+/// INFERENCE, ecrite comme telle : l'abonnement pris en charge plus tard dans l'annee ne se connait pas encore ; le
+/// forfait deja exonere ne se reprend pas quand il vient (aucun texte depose ne dit de regularisation).
+/// Sous deduction forfaitaire specifique, la ligne hors assiette se reintegre dans l'assiette des cotisations avant
+/// l'abattement (BOSS § 1170 ; `calcul::dfs_applicable`) : sa limite reste celle de la CSG et de l'impot.
+pub(crate) fn forfait_mobilites_au_dela(
+    ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, TransportsDeLAnnee>,
+) -> R<Vec<LignePaie>> {
+    let abonnement = montant_des_lignes(&lignes, &ABONNEMENT_TRANSPORT)?;
+    let forfaits = lignes.iter().any(|l| *l.rubrique() == FORFAIT_MOBILITES);
+    if !forfaits && abonnement.est_nul() {
+        return Ok(lignes);
+    }
+    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let mut ici = TransportsDeLAnnee { forfait: Montant::ZERO, abonnement };
+    if forfaits {
+        let bar = ctx.bareme(&mois.premier_jour())?;
+        let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
+            socle::echec::cle(
+                format!("Le barème {} ne porte pas la limite du forfait mobilités durables : le signaler au développeur.", mois.annee()),
+                "forfait_mobilites_durables",
+            )
+        })?;
+        let mut avant = conges::transports_des_mois_anterieurs(ctx, mois, salarie)?;
+        if let Some(d) = du_mois.get(salarie) {
+            avant.ajouter(*d);
+        }
+        let abonnement_de_l_annee = avant.abonnement + abonnement;
+        let seul = limites.par_an - avant.forfait;
+        let avec_l_abonnement = limites.avec_l_abonnement.max(abonnement_de_l_annee) - abonnement_de_l_annee - avant.forfait;
+        let mut reste = seul.min(avec_l_abonnement).max(Montant::ZERO);
+        let mut au_dela = Vec::new();
+        for l in lignes.iter_mut() {
+            let LignePaie::Montant(x) = l else { continue };
+            if x.rubrique != FORFAIT_MOBILITES {
+                continue;
+            }
+            let m = x.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
+            if m <= reste {
+                reste = reste - m;
+                ici.forfait += m;
+                continue;
+            }
+            x.montant = Some(reste);
+            ici.forfait += reste;
+            au_dela.push(LignePaie::composee(FORFAIT_MOBILITES_AU_DELA, ligne::PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, m - reste)));
+            reste = Montant::ZERO;
+        }
+        lignes.extend(au_dela);
+    }
+    du_mois.entry(salarie.clone()).or_insert(TransportsDeLAnnee::RIEN).ajouter(ici);
+    Ok(lignes)
 }
 
 /// La reduction de l'indemnite de mission a l'etranger quand le salarie est loge gratuitement (arrete du 3 juillet

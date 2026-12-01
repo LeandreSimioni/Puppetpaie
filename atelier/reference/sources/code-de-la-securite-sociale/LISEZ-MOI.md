@@ -232,6 +232,17 @@ de remplacement » (`xml/L321-1.xml` … `xml/R433-3.xml`, `xml/L136-1-2.xml`, `
 **Où le moteur s'en sert** : `atelier/sources/engagement/src/maintien.rs` (les jours que la caisse indemnise, la subrogation),
 `logiciel/donnees/permanents-base.json` (section `indemnites_journalieres`).
 
+## Le forfait mobilités durables hors de l'assiette de la CSG : L. 136-1-1, III, 4°, e (lu le 01/12/2026)
+
+Dans l'entrepot (`../legi-entrepot/articles.jsonl.gz`, clé `securite-sociale` / `L136-1-1`, version en vigueur depuis
+le 22/10/2026) : ne sont pas dans l'assiette de la CSG l'avantage de la prise en charge de L. 3261-3 du code du travail
+« et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret ». Le décret n'est pas
+déposé ; la limite que le moteur prend est celle du CGI (art. 81, 19° ter, b) et du BOSS (Frais professionnels,
+§ 1130, 1140), qui convergent (600 € par an ; 900 € avec l'abonnement).
+
+**Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
+(`logiciel/donnees/rubriques-base.json`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

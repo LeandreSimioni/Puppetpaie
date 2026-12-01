@@ -894,6 +894,53 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalari
     cumul_de_l_annee(ctx, mois, cle, Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
 }
 
+/// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS DU SALARIE `cle` DANS LES MOIS DE L'ANNEE CIVILE, strictement avant
+/// `mois`, pour la limite du forfait mobilites durables (`crate::forfait_mobilites_au_dela` ; CGI art. 81, 19° ter, b :
+/// « dans la limite globale de 600 € par an ») : la part du forfait restee hors assiette et l'abonnement, sur chaque paie
+/// versee (`paies_versees`). Une paie validee les porte en lignes de remuneration ; une paie reprise d'un ancien logiciel,
+/// en lignes de son bulletin que l'import rattache a ces rubriques (`importe::LigneImprimee::rubrique`) : sans bulletin,
+/// elle ne dit pas ce qu'elle a verse, et le calcul refuse en nommant son mois. Un mois sans paie n'a rien pris en charge.
+pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<crate::TransportsDeLAnnee> {
+    let _derivation = Derivation::ouvrir();
+    let mut annee = crate::TransportsDeLAnnee::RIEN;
+    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        let paies = paies_versees(ctx, m, cle).map_err(|e| {
+            e.reformuler(|e| format!(
+                "Forfait mobilités durables de {} : les paies de {} ne se lisent pas ({}). Sa limite se compte sur l'année \
+civile : sans ce mois, rien n'est calculé.",
+                cle, m, e
+            ))
+        })?;
+        for p in &paies {
+            let de = |code: &CodeDeRubrique| -> R<Montant> {
+                match p {
+                    PaieAnterieure::Validee(v) => Ok(v.remuneration.iter().filter(|l| l.code == *code).map(|l| l.montant).sum()),
+                    PaieAnterieure::Reprise(r) => {
+                        if r.paie.bulletin.is_none() {
+                            return Err(socle::refus!(
+                                "Forfait mobilités durables de {} : la paie reprise de l'ancien logiciel en {} n'a pas son \
+bulletin, et ce qu'elle a pris en charge des trajets ne se connaît pas. Sa limite se compte sur l'année civile : importer \
+le bulletin de ce mois-là. Rien n'est calculé.",
+                                cle,
+                                m.libelle(socle::mois::Graphie::Accentuee)
+                            ));
+                        }
+                        let mut total = Montant::ZERO;
+                        for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(code)) {
+                            total += l.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
+                        }
+                        Ok(total)
+                    }
+                }
+            };
+            let forfait = de(&crate::FORFAIT_MOBILITES)?;
+            let abonnement = de(&crate::ABONNEMENT_TRANSPORT)?;
+            annee.ajouter(crate::TransportsDeLAnnee { forfait, abonnement });
+        }
+    }
+    Ok(annee)
+}
+
 /// CE QUI PRECEDE LA PAIE DE `mois` DANS L'ANNEE CIVILE, POUR LA REGULARISATION DU PLAFOND (`droit::plafond::
 /// AnneeAnterieure`, CSS R. 242-2, II) : les paies validees du salarie `cle` des mois de la meme annee, strictement avant
 /// `mois`, tous contrats confondus (BOSS, assiette generale, § 1230 : « y compris au titre de plusieurs contrats,

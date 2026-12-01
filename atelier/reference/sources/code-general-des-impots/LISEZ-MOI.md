@@ -89,6 +89,18 @@ du salarié (`droit::fiche::CumulsReprise`, lue par `engagement::conges::exonere
 montant »). Avec le BOFiP BOI-IR-PAS-20-10-10, § 80 à 110 (`../suspension-non-remuneree/`), l'assiette du PAS des
 indemnités qu'un employeur subrogé verse (`engagement::maintien`, `etats::prelevement`).
 
+## Le forfait mobilités durables : 81, 19° ter, b (lu le 01/12/2026)
+
+Dans l'entrepot (`../legi-entrepot/articles.jsonl.gz`, clé `impots` / `81`, version en vigueur depuis le 21/02/2026) :
+sont affranchis de l'impôt l'avantage de la prise en charge de L. 3261-3 et « des frais mentionnés à l'article
+L. 3261-3-1 du même code, dans la limite globale de 600 € par an, dont 300 € au maximum pour les frais de carburant » ;
+cumulée avec la prise en charge obligatoire de l'abonnement (a), « l'avantage résultant de ces deux prises en charge ne
+peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a ».
+
+**Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
+(`logiciel/donnees/rubriques-base.json`), la section `forfait_mobilites_durables` des barèmes, et
+`engagement::forfait_mobilites_au_dela`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

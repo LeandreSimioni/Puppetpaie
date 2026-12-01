@@ -175,3 +175,46 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
     assert_eq!(m(&p["bases"]["brut_dfs"]), grandeur("262.40"), "{}", p);
     assert_eq!((m(&p["bases"]["brut_chomage"]), m(&p["assiette_chomage"])), (grandeur("320"), grandeur("320")), "{}", p);
 }
+
+/// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE : hors assiette « dans la limite de 600 euros par an et
+/// par salarié » (BOSS, Frais professionnels, § 1130, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
+/// l. 1289-1290 ; CGI art. 81, 19° ter, b, `atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots`). FULLER
+/// recoit 600 € en novembre 2026, paie validee ; en decembre, 100 € de plus : la limite de l'annee est prise, les 100 €
+/// entrent dans le brut (1 cachet de 150 + 100 = 250).
+#[test]
+fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_brut() {
+    let d = dossier_de_test("frais_de_deplacement", "forfait_mobilites");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
+    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+
+    let novembre = le_mois("2026-11");
+    let lignes = json!([
+        {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
+        {"rubrique": "forfait_mobilites_durables", "montant": 600},
+    ]);
+    let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
+    reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
+    let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
+    assert!(ligne(&p, "forfait_mobilites_durables_au_dela").is_none(), "{}", p);
+    assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
+
+    let changements = json!([
+        {"case": "salarie", "valeur": "FULLER"},
+        {"case": "spectacle", "valeur": "le-banc-des-menteurs"},
+        {"case": "lignes", "valeur": [
+            {"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-12-10"], "planning": []},
+            {"rubrique": "forfait_mobilites_durables", "montant": 100},
+        ]},
+    ]);
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
+    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
+    assert_eq!(m(&ligne(&p, "forfait_mobilites_durables_au_dela").expect("la part au-delà de la limite")["montant"]), grandeur("100"), "{}", p);
+    assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
+}

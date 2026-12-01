@@ -228,6 +228,7 @@ forme! {
         pub repas_deplacement: Option<FraisDeRepas>,
         pub restauration_sur_le_lieu_de_travail: Option<FraisDeRestauration>,
         pub hebergement_provisoire: Option<HebergementProvisoire>,
+        pub forfait_mobilites_durables: Option<ForfaitMobilitesDurables>,
         pub frais_hors_metropole: Option<FraisHorsMetropole>,
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
         pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
@@ -413,6 +414,17 @@ forme! {
     /// professionnels, § 1580).
     pub struct HebergementProvisoire {
         pub par_jour: MontantUnitaire,
+    }
+}
+
+forme! {
+    /// LES LIMITES DE L'ANNEE CIVILE D'UN FORFAIT MOBILITES DURABLES, par salarie (CGI art. 81, 19° ter, b ; CSS
+    /// L. 136-1-1, III, 4°, e ; BOSS, Frais professionnels, § 1130 et 1140) : la sienne (`par_an`), et celle du forfait
+    /// et de la prise en charge obligatoire de l'abonnement de transport ensemble (`avec_l_abonnement`), quand celle-ci
+    /// ne la depasse pas deja.
+    pub struct ForfaitMobilitesDurables {
+        pub par_an: Montant,
+        pub avec_l_abonnement: Montant,
     }
 }
 

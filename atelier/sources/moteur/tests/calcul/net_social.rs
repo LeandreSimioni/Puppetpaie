@@ -20,6 +20,9 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         ("acompte", HorsAssiette::Mouvement),
         ("defraiement_forfait", HorsAssiette::Frais),
         ("defraiement_reel", HorsAssiette::Frais),
+        // Le forfait mobilites durables : un remboursement de frais de trajet (C. trav. L. 3261-3-1 ; BOSS, Frais
+        // professionnels, § 1080-1170).
+        ("forfait_mobilites_durables", HorsAssiette::Frais),
         // Les indemnites journalieres que la compagnie subrogee reverse : dans le montant net social « pour leur montant net
         // des prelevements sociaux » (BOSS, montant net social, Q 13 bis).
         ("ijss_nettes", HorsAssiette::Revenu),

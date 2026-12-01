@@ -215,7 +215,10 @@ pub static TEXTES: &[Texte] = &[
             // R3261-7), le refus quand d'autres indemnites couvrent deja le trajet (R3261-8), le temps partiel
             // (R3261-9), plusieurs lieux de travail (R3261-10) ; L3261-1, L3261-3 a L3261-5 : le champ et la prise en
             // charge facultative des frais de transport personnels ; R3243-1 (deja releve) : la mention au bulletin.
-            Domaine { cle: "frais_de_transport", titre: "La prise en charge des frais de transport entre la residence et le lieu de travail", numeros: &["L3261-1", "L3261-2", "L3261-3", "L3261-3-1", "L3261-4", "L3261-5", "R3261-1", "R3261-2", "R3261-3", "R3261-4", "R3261-5", "R3261-6", "R3261-7", "R3261-8", "R3261-9", "R3261-10"] },
+            // LE FORFAIT MOBILITES DURABLES (L3261-3-1, la rubrique `forfait_mobilites_durables`) : la prise en charge
+            // facultative des frais de carburant et sa preuve (R3261-11 a R3261-13, auxquels L3261-3-1 renvoie), les
+            // autres services de mobilite partagee (R3261-13-1), le meme forfait pour tous et sa preuve (R3261-13-2).
+            Domaine { cle: "frais_de_transport", titre: "La prise en charge des frais de transport entre la residence et le lieu de travail", numeros: &["L3261-1", "L3261-2", "L3261-3", "L3261-3-1", "L3261-4", "L3261-5", "R3261-1", "R3261-2", "R3261-3", "R3261-4", "R3261-5", "R3261-6", "R3261-7", "R3261-8", "R3261-9", "R3261-10", "R3261-11", "R3261-12", "R3261-13", "R3261-13-1", "R3261-13-2"] },
         ],
     },
     // ------------------------------------------------------------------

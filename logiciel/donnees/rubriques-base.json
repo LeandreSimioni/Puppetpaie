@@ -674,6 +674,89 @@
         "raisonnement": "La loi oblige la prise en charge (C. trav. L. 3261-2), en fixe la part et sa proportion d'un temps partiel (R. 3261-1, R. 3261-9), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot (CGI art. 81, 19° ter, a) ; le BOSS dit l'exoneration de cotisations, meme sous deduction forfaitaire specifique (§ 620), et la limite a la periode couverte par le contrat quand il commence ou finit pendant la validite du titre (§ 660)."
       }
     },
+    "forfait_mobilites_durables": {
+      "libelle": "Forfait mobilités durables",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "19",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "dit": "Vélo, covoiturage, transports publics hors abonnement : à proposer à tous les salariés aux mêmes conditions, contre une attestation chaque année.",
+      "source": "La prise en charge facultative des frais de trajet entre la residence habituelle et le lieu de travail a velo (ou a velo a assistance electrique, ou engin de deplacement personnel motorise du salarie), en covoiturage (conducteur ou passager), en transports publics hors des abonnements que la compagnie prend deja en charge (`abonnement_transport`), ou par d'autres services de mobilite partagee (C. trav. L. 3261-3-1 ; R. 3261-13-1 : location ou libre-service d'engins sans moteur thermique, autopartage de vehicules a faibles emissions ; BOSS, Frais professionnels, § 1080-1115, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1219-1272). Facultative ; mise en place par accord, a defaut par decision de l'employeur apres consultation du CSE s'il existe (L. 3261-4 ; BOSS § 1120) ; la compagnie en fait beneficier selon les memes modalites tous les salaries qui en remplissent les conditions (R. 3261-13-2), CDD compris (§ 1100) ; reputee utilisee conformement a son objet sur un justificatif de paiement ou une attestation sur l'honneur du salarie, pour chaque annee civile (R. 3261-13-2 ; § 1160). La compagnie saisit le montant qu'elle verse. Hors assiette des cotisations, de la CSG et de la CRDS (CSS L. 136-1-1, III, 4°, e) et non imposable (CGI art. 81, 19° ter, b) dans la limite de l'annee civile, par salarie, au bareme (`forfait_mobilites_durables` : 600 € par an, § 1130 ; avec la prise en charge obligatoire de l'abonnement, les deux ensemble au plus le plus grand de 900 € et de l'abonnement, CGI art. 81, 19° ter, b ; § 1140) : le moteur garde hors assiette ce que la limite permet, compte tenu de ce que la compagnie a deja verse dans l'annee a ce salarie, et pose le reste en `forfait_mobilites_durables_au_dela` (engagement::forfait_mobilites_au_dela). Sous deduction forfaitaire specifique, l'exoneration de cotisations ne se cumule pas avec elle (BOSS § 1170) : l'annexe 2 de l'arrete du 4 septembre 2025 ne le nomme pas (atelier/reference/sources/dfs/annexes-2025/), il se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais (`calcul::dfs_applicable`). Le bulletin en porte le montant (C. trav. R. 3243-1, 8°, b : « la prise en charge des frais de transport public ou de frais de transports personnels »). S21.G00.54.001 = 19, « Participation patronale aux frais de transports personnels » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 70) : INFERENCE, ecrite comme telle, la norme ne nomme pas le forfait ; L. 3261-3-1 est dans la section du code du travail « Prise en charge des frais de transports personnels » (LEGISCTA000019950564), et R. 3243-1 range sous ces mots ce qui n'est pas le transport public.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "emetteur": "loi",
+            "article": "L3261-3-1",
+            "citation": "tout ou partie des frais engagés par ses salariés se déplaçant entre leur résidence habituelle et leur lieu de travail avec leur cycle ou cycle à pédalage assisté personnel"
+          },
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "emetteur": "loi",
+            "article": "R3261-13-2",
+            "citation": "il en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise remplissant les conditions prévues à l'article L. 3261-3-1"
+          },
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "emetteur": "loi",
+            "article": "R3261-13-2",
+            "citation": "Elle est réputée utilisée conformément à son objet si l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur l'honneur"
+          },
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "emetteur": "loi",
+            "article": "L136-1-1",
+            "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret"
+          },
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+            "emetteur": "loi",
+            "article": "81",
+            "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an"
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1130",
+            "citation": "est exclue de l'assiette des contributions et des cotisations sociales dans la limite de 600 euros par an et par salarié."
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1170",
+            "citation": "en cas d’application de la déduction forfaitaire spécifique, cette prise en charge des frais de déplacement dans le cadre du forfait mobilités durables sera intégrée dans l’assiette des cotisations et contributions sociales."
+          }
+        ],
+        "raisonnement": "La loi ouvre la prise en charge facultative (C. trav. L. 3261-3-1), l'etend a tous les salaries qui en remplissent les conditions et en dit la preuve (R. 3261-13-2), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot, dans la limite globale de 600 € par an (CGI art. 81, 19° ter, b) ; le BOSS dit l'exoneration de cotisations dans la meme limite (§ 1130), et qu'elle ne se cumule pas avec la deduction forfaitaire specifique (§ 1170)."
+      }
+    },
+    "forfait_mobilites_durables_au_dela": {
+      "libelle": "Forfait mobilités durables au-delà de la limite",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La part d'un forfait mobilites durables (`forfait_mobilites_durables`) au-dela de ce qui reste, pour ce salarie, de la limite de l'annee civile (bareme, `forfait_mobilites_durables` : CGI art. 81, 19° ter, b, « dans la limite globale de 600 € par an », et avec la prise en charge obligatoire de l'abonnement, « ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a » ; BOSS, Frais professionnels, § 1130 et 1140, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1289-1314) : au-dela, ce n'est plus l'avantage exonere, c'est un element de remuneration, dans l'assiette des cotisations (CSS L. 242-1) et imposable. Le moteur la pose (engagement::forfait_mobilites_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : du salaire."
+    },
     "indemnite_kilometrique": {
       "libelle": "Indemnité kilométrique",
       "unite": "forfait",
