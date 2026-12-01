@@ -47,25 +47,18 @@ fn ecrire_le_journal(racine: &Path, d: &std::collections::BTreeMap<String, Piece
 }
 
 /// CE QUE LE MOTEUR A MIS DANS LA DSN `fichier` (`TraceDeLaDsn`), tel que sa fabrication l'a note. Le seul endroit ou
-/// une DSN des sorties se relit pour cela, en deux cas :
-/// - une DSN que le moteur a ecrite avant de noter sa trace (une compagnie mise a jour) : son en-tete se lit une fois
-///   (`dsn_lue::lire`), et sa trace s'ecrit a sa note, ou elle se lira desormais ;
-/// - une DSN que le moteur n'a pas ecrite (posee a la main dans les sorties, ou designee pour un essai) : venue
-///   d'ailleurs, son en-tete se lit, et rien ne s'ecrit.
+/// une DSN des sorties se relit pour cela, quand sa note ne porte pas de trace : une DSN que le moteur a ecrite avant de
+/// noter sa trace (une compagnie mise a jour), ou une DSN qu'il n'a pas ecrite (posee a la main dans les sorties, ou
+/// designee pour un essai). Son en-tete se lit (`dsn_lue::lire`, puis `TraceDeLaDsn::de_l_en_tete`) a chaque appel, et
+/// rien ne s'ecrit : cette fonction sert aussi les routes qui lisent, et une lecture n'ecrit rien. La trace d'une DSN
+/// ancienne s'ecrit quand un geste la refait.
 /// `None` : un en-tete qui ne dit pas tout ce qu'une trace porte. Un fichier qui ne se lit pas se refuse.
 pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>> {
-    let cle = cle_de_piece(fichier);
-    let mut d = journal_des_ecritures(racine)?;
-    if let Some(t) = d.get(&cle).and_then(|n| n.dsn.clone()) {
+    if let Some(t) = piece_notee(racine, fichier)?.and_then(|n| n.dsn) {
         return Ok(Some(t));
     }
     let octets = std::fs::read(fichier).map_err(|e| os(fichier, e))?;
-    let trace = TraceDeLaDsn::de_l_en_tete(&declarations::dsn_lue::lire(&octets, Some(&socle::fichiers::NomDeFichier::du(fichier)?))?);
-    if let (Some(t), Some(n)) = (&trace, d.get_mut(&cle)) {
-        n.dsn = Some(t.clone());
-        ecrire_le_journal(racine, &d)?;
-    }
-    Ok(trace)
+    Ok(TraceDeLaDsn::de_l_en_tete(&declarations::dsn_lue::lire(&octets, Some(&socle::fichiers::NomDeFichier::du(fichier)?))?))
 }
 
 /// UNE PIECE PARTIE NE SE RECRIT JAMAIS (regle 4 de `atelier/AGENTS.md` : ce qui est depose ne se regenere pas) : le
