@@ -665,7 +665,8 @@ pub struct Profil {
 }
 
 /// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION, POUR UN ENGAGEMENT : l'engagement et son metier seuls la disent (le
-/// metier appartient a l'engagement ; la fiche du salarie ne la dit pas). Le statut artiste ; cadre ou non, tel que la
+/// metier appartient a l'engagement ; la fiche du salarie ne la dit pas, sauf, comme pour la DSN, cadre ou non quand la
+/// carte n'a pas de metier). Le statut artiste ; cadre ou non, tel que la
 /// DSN le declare (`emplois::cadre_du_contrat` : le statut categoriel que l'emploi de l'engagement ecrit sur `fiche`, la
 /// fiche telle que l'engagement la voit) ; non cadre, la categorie que la convention donne au niveau du metier, et, pour
 /// un niveau qu'elle range chez ses cadres, le classement non cadre que le metier dit lui-meme
@@ -694,6 +695,9 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement)
     let code = &m.code;
     let est_cadre = emplois::cadre_du_contrat(fiche, Some(m), idcc, e.niveau.as_ref())?.map(|rc| rc == StatutCategorielRc::Cadre);
     let Some(est_cadre) = est_cadre else {
+        if e.metier.is_none() {
+            return Ok(profil(None, "l'engagement n'a pas de métier, et la fiche ne dit pas s'il est cadre : choisissez le métier sur sa carte".into()));
+        }
         return Ok(profil(None, format!(
             "le métier {} ne dit pas s'il est cadre : choisissez sur la carte un métier qui le dit, ou créez-le dans Configuration › Métiers",
             code

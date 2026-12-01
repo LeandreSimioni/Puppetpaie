@@ -882,8 +882,13 @@ impl Metier {
     /// LE CLASSEMENT NON CADRE QUE LE METIER DIT LUI-MEME dans la convention `idcc` (S21.G00.40.002) : celui que porte un
     /// metier cree ou une fiche du catalogue (`FicheDuCatalogue::classement_dans`), quand il n'est pas un classement de
     /// cadre. Ce n'est pas celui que `statut_non_cadre` deduit de la categorie d'un niveau (`non_cadre_de_la_categorie`) :
-    /// celui-la ne dit rien de la categorie du salarie dans la convention. `None` : le metier ne le dit pas.
+    /// celui-la ne dit rien de la categorie du salarie dans la convention. Un metier du catalogue dont le niveau est a dire
+    /// (`niveau_a_dire`) porte un classement ecrit sans niveau : il ne dit rien d'un niveau de cadre que la carte lui donne.
+    /// `None` : le metier ne le dit pas.
     pub fn classement_dit(&self, idcc: Option<&Idcc>) -> Option<StatutConventionnel> {
+        if self.niveau_a_dire() && self.code.numero_cree().is_none() {
+            return None;
+        }
         self.au_catalogue().map(|f| f.classement_dans(idcc)).filter(|s| !s.cadre())
     }
 }

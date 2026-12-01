@@ -18,7 +18,7 @@
       },
       "categories": {
         "quoi": "La convention classe par CATÉGORIE (artistes-interprètes ; employés, employés qualifiés ; agents de maîtrise ; cadres) — et l'annexe I a ses cadres de direction.",
-        "note": "Le moteur la lit du seul métier de l'engagement, dans cet ordre : le statut artiste ; puis cadre ou non ; puis le niveau 3090 du métier (`emplois-base.json`, `classification_3090.niveau`). Un métier de niveau cadre déclaré non cadre prend la catégorie du classement conventionnel (S21.G00.40.002) qu'il dit lui-même, celui d'un métier créé ou du catalogue : 05, agent de maîtrise ; 06 ou 07, employé (des inférences, écrites dans `droit::clauses`). Sans ce classement, rien ne la dit.",
+        "note": "Le moteur la lit du seul métier de l'engagement, dans cet ordre : le statut artiste ; puis cadre ou non (comme la DSN le déclare : la fiche du salarié ne le dit que pour une carte sans métier) ; puis le niveau 3090 du métier (`emplois-base.json`, `classification_3090.niveau`). Un métier de niveau cadre déclaré non cadre prend la catégorie du classement conventionnel (S21.G00.40.002) qu'il dit lui-même, celui d'un métier créé ou du catalogue : 05, agent de maîtrise ; 06 ou 07, employé (des inférences, écrites dans `droit::clauses`). Sans ce classement, rien ne la dit.",
         "valeurs": {
           "artiste": "Artiste-interprète.",
           "employe": "Employé, employé qualifié (groupes 1 et 2).",
