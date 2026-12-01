@@ -440,11 +440,12 @@ async function changer(div, changements) {
   if (r.mois !== mois) {
     await relireLEtat();
     try { await suivreLaCarte(div, r); } catch (e) { dire(e.message, "erreur"); }
-    noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
+    noteSaisie((r.enregistre_dit ?? r.phrase) + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
     return;
   }
   // Un engagement auquel il manque un fait s'enregistre aussi : sa carte dit ce qui manque, et la ligne d'état le rappelle.
-  noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
+  // Rien n'a changé : la route ne dit pas d'heure d'enregistrement, et sa phrase le dit.
+  noteSaisie((r.enregistre_dit ?? r.phrase) + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   redessinerSousLeCurseur(div);
   await apresUneEcriture(mois);
 }
