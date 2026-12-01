@@ -1384,12 +1384,7 @@ impl Changements {
         // remplacerait pas en silence (regle 4). Renvoyer celui que la carte porte ne dit rien.
         if let Some(n) = carte.numero.as_ref().filter(|n| numero_envoye && avant.numero.as_ref() != Some(*n)) {
             if let Some(autre) = crate::numeros::porteur(ctx, ecrit.map(|o| o.place), &carte, n)? {
-                return Err(socle::refus!(
-                    "{} : le n° {} est déjà pris par {}. Saisissez un autre numéro, ou videz la case : le logiciel en donne un. Rien n'est écrit.",
-                    qui(&essai),
-                    n,
-                    crate::etats::qui_de(ctx, &autre)
-                ));
+                return Err(crate::numeros::deja_pris(ctx, &qui(&essai), n, &autre));
             }
         }
         // Un niveau dit a l'instant : envoye, et autre que celui de la carte avant (renvoyer le meme ne dit rien).
