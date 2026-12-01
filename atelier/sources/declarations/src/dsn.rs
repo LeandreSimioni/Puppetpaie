@@ -4377,16 +4377,40 @@ pub fn paies_de_l_annee(
     Ok(out)
 }
 
-/// Les assiettes des CTP `codes` que les DSN de l'annee `annee` declarent pour l'etablissement `nic`, une par code : celles
-/// des paies validees de l'annee (`paies_de_l_annee`). Une paie reprise de l'ancien logiciel n'y entre pas : ses pieces ne
-/// gardent pas l'assiette de sa taxe d'apprentissage (le bloc 81 de sa DSN ne se reprend pas, son bulletin la groupe
-/// d'ordinaire sous les « autres contributions dues par l'employeur »), et elle ne se devine pas (regle 1).
+/// Les assiettes des CTP de la taxe d'apprentissage `codes` (992, 993) que les DSN de l'annee `annee` declarent pour
+/// l'etablissement `nic`, une par code, sur les paies de l'annee (`paies_de_l_annee`) :
+/// - d'une paie validee ici, celle que son bordereau porte (`assiettes_des_ctp`) ;
+/// - d'une paie reprise de l'ancien logiciel, celle que sa DSN deposee declare (81.003 de la cotisation 130 :
+///   `importe::PaieImportee::assiette_taxe_apprentissage`), sous le CTP que la table d'equivalence de l'Urssaf rattache
+///   a la cotisation 130 de la base 03 : 992 hors Alsace-Moselle, 993 pour un etablissement du Bas-Rhin, du Haut-Rhin ou
+///   de la Moselle (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et
+///   1756 ; `bareme::alsace_moselle`). Une reprise dont les pieces ne la disent pas (un bulletin, qui la groupe
+///   d'ordinaire sous les « autres contributions dues par l'employeur », une AEM, une DSN sans cotisation 130) n'y
+///   entre pas : elle ne se devine pas (regle 1).
 pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
     for (mois, paies, _) in paies_de_l_annee(ctx, annee, nic, None, departs)? {
-        let validees: Vec<Paie> = paies.into_iter().filter_map(|p| p.validee().cloned()).collect();
+        let mut validees: Vec<Paie> = Vec::new();
+        let mut reprises: Vec<engagement::importe::PaieImportee> = Vec::new();
+        for p in paies {
+            match p {
+                engagement::etats::PaieDuMois::Validee(v) => validees.push(v),
+                engagement::etats::PaieDuMois::Importee(r) => reprises.push(r),
+            }
+        }
         for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
+        }
+        if reprises.iter().any(|r| r.assiette_taxe_apprentissage.is_some()) {
+            let ent = ctx.du_mois(mois)?.entreprise;
+            for r in &reprises {
+                let Some(a) = r.assiette_taxe_apprentissage else { continue };
+                let [hors_zone, zone] = &crate::assujettissement::CTP_TAXE_APPRENTISSAGE;
+                let ctp = if bareme::alsace_moselle(&ent, &r.salarie) { zone } else { hors_zone };
+                for (t, _) in total.iter_mut().zip(codes).filter(|(_, c)| *c == ctp) {
+                    *t += a;
+                }
+            }
         }
     }
     Ok(total)

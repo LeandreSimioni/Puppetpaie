@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use droit::base_assujettie::BaseAssujettie;
+use droit::code_cotisation::CodeCotisation81;
 use droit::fiche::{CaseDeFiche, CaseDeclarantDsn, CaseEntreprise, CaseSalarie, NomDeCase, NomDeFiche};
 use droit::fiche::{Bic, Civilite, CodeMedecine, CodeNaf, CodeNationalite, CodePostal, Courriel, DepartementNaissance, Iban, Idcc, Nic, Nir, NumeroObjetSpectacle, Sexe, Siren};
 use droit::nature_declaration::NatureDeLaDeclaration;
@@ -144,6 +145,7 @@ const S21_62_001: RubriqueDeLaNorme = droit::rubrique!("S21.G00.62.001");
 const S21_70_013: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.013");
 const S21_78_004: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.004");
 const S21_78_006: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.006");
+const S21_81_003: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.003");
 
 // ------------------------------------------------------------------ la forme
 
@@ -423,6 +425,10 @@ pub struct BaseLue {
     pub code: BaseAssujettie,
     pub montant: Montant,
     pub contrat: Option<NumeroContrat>,
+    /// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE QUE LA BASE PORTE : la somme des « montant d'assiette » (81.003) de ses
+    /// cotisations individuelles « 130 - Part principale de la taxe d'apprentissage » (81.001), que l'Urssaf demande
+    /// « pour une cotisation » (`norme-dsn/texte/bloc-S21.G00.81.txt` l. 286 et 406-434). `None` : elle n'en porte pas.
+    pub taxe_apprentissage: Option<Montant>,
 }
 
 impl Contact {
@@ -529,6 +535,9 @@ pub struct PaieDuContrat {
     pub mesures: Mesures,
     /// Ses bases, par code (78.001), sommees.
     pub bases: BTreeMap<BaseAssujettie, Montant>,
+    /// L'assiette de sa taxe d'apprentissage, celle de ses bases (`BaseLue::taxe_apprentissage`), sommee ; `None` :
+    /// aucune de ses bases n'en porte.
+    pub taxe_apprentissage: Option<Montant>,
     pub nets: Option<Nets>,
     /// Les autres contrats que ses versements paient (vide : ils ne paient que lui).
     pub avec: Vec<NumeroContrat>,
@@ -752,6 +761,7 @@ impl DsnLue {
             }
         }
         let mut bases: BTreeMap<BaseAssujettie, Montant> = BTreeMap::new();
+        let mut taxe_apprentissage: Option<Montant> = None;
         for v in self.versements_de(nir) {
             let sans_numero = seul.is_some_and(|s| std::ptr::eq(s, v));
             let a_lui = |b: &&BaseLue| match b.contrat.as_ref() {
@@ -760,6 +770,9 @@ impl DsnLue {
             };
             for b in v.bases.iter().filter(a_lui) {
                 bases.entry(b.code).and_modify(|m| *m += b.montant).or_insert(b.montant);
+                if let Some(a) = b.taxe_apprentissage {
+                    taxe_apprentissage = Some(taxe_apprentissage.into_iter().sum::<Montant>() + a);
+                }
             }
         }
         PaieDuContrat {
@@ -768,6 +781,7 @@ impl DsnLue {
             verse_le: payeurs.last().and_then(|v| v.verse_le),
             mesures: self.mesures(nir, numero, false),
             bases,
+            taxe_apprentissage,
             nets: seul.map(|v| v.nets.clone()),
             avec,
         }
@@ -1134,6 +1148,8 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     let mut versements: Vec<VersementLu> = Vec::new();
     // Une base (78.001) est ouverte dans le versement en cours.
     let mut base = false;
+    // La cotisation individuelle en cours (81.001) est la part principale de la taxe d'apprentissage (130).
+    let mut taxe_apprentissage = false;
     // Le contrat dont la DSN declare la fin (S21.G00.62.001) : le dernier contrat lu.
     let mut fin_de: Option<usize> = None;
     // L'emetteur, son contact, le siege et l'APET : ce qui ne sert qu'a defaut, ou sous condition (voir
@@ -1433,6 +1449,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 let verse_le = fautes.jour(rub, &v);
                 versements.push(VersementLu::de(individus[i].identite.nir.clone(), verse_le));
                 base = false;
+                taxe_apprentissage = false;
             }
             S21_50_002 => {
                 let m = fautes.euros(rub, &v);
@@ -1508,7 +1525,20 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 base = code.is_some();
                 if let Some(code) = code {
                     // Zero, avant que 78.004 ne le dise : la somme de rien.
-                    x.bases.push(BaseLue { code, montant: std::iter::empty::<Montant>().sum(), contrat: None });
+                    x.bases.push(BaseLue { code, montant: std::iter::empty::<Montant>().sum(), contrat: None, taxe_apprentissage: None });
+                }
+                taxe_apprentissage = false;
+            }
+            // Une cotisation individuelle (bloc 81) de la base en cours : seule la part principale de la taxe
+            // d'apprentissage (130) se garde ; un autre code ne se lit pas, et ne refuse rien.
+            <CodeCotisation81 as ListeDeLaNorme>::RUBRIQUE => {
+                taxe_apprentissage = base && CodeCotisation81::du_code(&v) == Some(CodeCotisation81::TaxeDApprentissage);
+            }
+            S21_81_003 if taxe_apprentissage => {
+                let m = fautes.euros(rub, &v);
+                let Some(b) = versement.filter(|_| base).and_then(|x| x.bases.last_mut()) else { continue };
+                if let Some(m) = m {
+                    b.taxe_apprentissage = Some(b.taxe_apprentissage.into_iter().sum::<Montant>() + m);
                 }
             }
             S21_78_004 | S21_78_006 => {

@@ -376,7 +376,7 @@ fn paie_declaree(p: &dsn_aem::PaieDeclaree, periode: Option<socle::date::Periode
         Some(c) => droit::natures::d_usage_declaree(c.nature_dsn.as_deref(), c.motif_recours)?,
         None => None,
     };
-    (x.brut, x.bases) = (d.mesures.brut, d.bases.clone());
+    (x.brut, x.bases, x.assiette_taxe_apprentissage) = (d.mesures.brut, d.bases.clone(), d.taxe_apprentissage);
     let m = &d.mesures;
     (x.heures, x.cachets, x.jours) = (Some(m.heures).filter(|h| !h.est_nul()), Some(m.cachets).filter(|c| !c.est_nul()), Some(m.jours).filter(|j| !j.est_nul()));
     // Un taux que la DSN n'ecrit pas comme la norme n'en est pas un : vide (`dsn_lue`).
