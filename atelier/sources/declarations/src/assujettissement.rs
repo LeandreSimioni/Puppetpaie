@@ -92,9 +92,10 @@ const CTP_FORMATION: [CodeCtp; 3] = [CodeCtp::du_moteur("983"), CodeCtp::du_mote
 // la CPF-CDD, les titulaires d'un CDD de l'annee, L. 6331-6).
 
 /// Le refus d'un montant de l'annee qu'une paie mise de cote (`etats::PaieDeCote`) changerait : il la nomme, avec le geste
-/// qui la range (sa phrase). `None` : aucune n'est mise de cote, le montant se compte.
+/// qui la range (sa phrase). `None` : aucune n'est mise de cote, le montant se compte. Une reprise que la paie d'ici
+/// paie aussi (`PaieDeCote::comptee_ici`) ne change rien : la paie d'ici fait foi, et les etats la disent.
 fn refus_de_cote(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee, quoi: &str) -> Option<socle::echec::Echec> {
-    let d = annee.iter().flat_map(|(_, _, d)| d).next()?;
+    let d = annee.iter().flat_map(|(_, _, d)| d).find(|d| !d.comptee_ici())?;
     Some(socle::refus!(
         "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : il compte l'année entière, et {} Rien n'est écrit.",
         an,
@@ -128,7 +129,7 @@ fn cpf_cdd(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee) -> R<b
     if let Some(e) = ne_se_juge_pas {
         return Err(e);
     }
-    let a_dire = annee.iter().flat_map(|(_, _, d)| d).find(|d| !matches!(d.pourquoi, engagement::etats::PourquoiDeCote::PayeeDeuxFois));
+    let a_dire = annee.iter().flat_map(|(_, _, d)| d).find(|d| !d.comptee_ici());
     if let Some(d) = a_dire {
         return Err(socle::refus!(
             "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
