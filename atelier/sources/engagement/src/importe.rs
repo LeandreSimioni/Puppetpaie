@@ -900,6 +900,22 @@ pub fn nature_de(carte: &Carte, pieces: &Pieces) -> Option<NatureDeContrat> {
     carte.nature.or_else(|| pieces.paies.values().rev().find_map(|p| p.nature)).or_else(|| pieces.contrat.as_ref().and_then(|c| c.nature))
 }
 
+/// LE MOTIF DE RECOURS D'UN CONTRAT REPRIS : celui que l'engagement dit, sinon celui que la derniere DSN deposee qui
+/// declare une de ses paies declare pour lui (S21.G00.40.021, `PaieVersee::motif_recours`). `None` : personne ne le dit.
+pub fn motif_de(carte: &Carte, pieces: &Pieces) -> Option<droit::natures::MotifDeRecours> {
+    carte.motif_recours.or_else(|| pieces.paies.values().rev().find_map(|p| p.motif_recours))
+}
+
+/// LE MOTIF D'UN CDD REPRIS RESTE-T-IL A DIRE ? Sa nature est dite (`nature_de`), elle exige un motif de recours sans le
+/// fixer (le CDD : SIG-11 de S21.G00.40.021, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt` ;
+/// `Nature::motif_recours_exige`), et personne ne le dit (`motif_de`). Il se dit dans la ligne de sa nature de l'ecran de
+/// l'import (`OU_DIRE_LE_CONTRAT`), comme une nature a dire.
+pub fn motif_a_dire(carte: &Carte, pieces: &Pieces) -> R<bool> {
+    let Some(n) = nature_de(carte, pieces) else { return Ok(false) };
+    let nat = n.proprietes()?;
+    Ok(nat.motif_recours_exige() && nat.motif_recours_fixe().is_none() && motif_de(carte, pieces).is_none())
+}
+
 // ------------------------------------------------------------------ l'engagement importe
 
 /// Un engagement importe : l'engagement tel qu'il est ecrit, ses pieces avec lui.
@@ -1012,7 +1028,12 @@ impl Importe {
     /// une de ses paies declare pour lui (S21.G00.40.021, `PaieVersee::motif_recours`) : une piece propre se prend telle
     /// quelle (regle 1). `None` : personne ne le dit.
     pub fn motif_recours(&self) -> Option<droit::natures::MotifDeRecours> {
-        self.carte().motif_recours.or_else(|| self.paies().values().rev().find_map(|p| p.motif_recours))
+        motif_de(self.carte(), self.pieces())
+    }
+
+    /// Le motif de son CDD reste-t-il a dire (`motif_a_dire`) ?
+    pub fn motif_a_dire(&self) -> R<bool> {
+        motif_a_dire(self.carte(), self.pieces())
     }
 
     /// L'activite que ses pieces disent pour `mois` (`activite_du_mois`, aux bornes de l'engagement).

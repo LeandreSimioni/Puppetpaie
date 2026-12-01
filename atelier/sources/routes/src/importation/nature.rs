@@ -3,7 +3,9 @@
 //! qui porte une marque du spectacle (numero d'objet, cotisation Congés Spectacles) atteste un CDDU
 //! (`engagement::importe::Importe::nature`). Un bulletin qui n'en porte aucune est celui d'un permanent : CDI ou CDD de
 //! droit commun, que rien ne dit. Un contrat que ses seules DSN declarent, sans le motif de recours qui designerait sa
-//! nature (S21.G00.40.021), reste aussi a dire. Son contrat n'a pas de `nature` ; ce module :
+//! nature (S21.G00.40.021), reste aussi a dire. Son contrat n'a pas de `nature`. Un CDD repris dont la nature est dite
+//! mais pas le motif de recours (`engagement::importe::motif_a_dire`) a sa ligne aussi, sa nature seule proposee, qui
+//! demande le motif ; ce module :
 //!
 //! - `a_dire` : les salaries dont un contrat repris attend sa nature, avec les natures que ses pieces permettent
 //!   (`natures_permises` : celles d'un permanent pour un bulletin sans marque du spectacle, celles qui ecrivent ce que
@@ -49,6 +51,7 @@ fn natures_permanentes() -> R<Vec<std::sync::Arc<droit::natures::Nature>>> {
 /// LES NATURES QUE LES CONTRATS A DIRE DU SALARIE `salarie` PEUVENT RECEVOIR : celles que tout ce que leurs pieces en
 /// disent permet, pour chacun d'eux. Une nature se dit, elle ne se devine pas (regle 6) : on ne propose que celles que les
 /// pieces ne contredisent pas, et la compagnie dit la sienne.
+/// - un contrat dont la nature est dite et dont seul le motif reste a dire : sa nature ;
 /// - un bulletin sans marque du spectacle (ni numero d'objet ni Congés Spectacles) atteste le contrat d'un permanent
 ///   (`ContratAtteste::nature` vide) : une nature payee au mois ;
 /// - la DSN deposee declare sa nature du contrat (S21.G00.40.007) : une nature qui ecrit ce code ; avec son motif de
@@ -62,6 +65,16 @@ fn natures_permises(ctx: &Contexte, importes: &[Importe], salarie: &IdSalarie, d
     let toutes = droit::natures::natures().map_err(|m| m.reclasser(Classe::Refuse))?;
     let nir = ctx.salaries.get(salarie).and_then(|f| f.nir.dite().cloned());
     let mut permises: Vec<std::sync::Arc<droit::natures::Nature>> = toutes.iter().cloned().collect();
+    // Un contrat dont la nature est dite et le motif a dire (`Importe::motif_a_dire`) garde la sienne, quand aucun autre
+    // contrat du salarie n'attend sa nature (celui-la se dit d'abord ; le motif, dans la ligne qui suit).
+    let nature_a_dire = importes.iter().any(|i| i.a_dire() && i.objet().carte().salarie.as_ref() == Some(salarie));
+    for i in importes.iter().filter(|i| !nature_a_dire && i.objet().carte().salarie.as_ref() == Some(salarie)) {
+        if let (false, Some(n)) = (i.a_dire(), i.nature()) {
+            if i.motif_a_dire()? {
+                permises.retain(|x| x.cle == n);
+            }
+        }
+    }
     for i in importes.iter().filter(|i| i.a_dire() && i.objet().carte().salarie.as_ref() == Some(salarie)) {
         if i.contrat().is_some() {
             permises.retain(|n| n.mensuelle());
@@ -326,7 +339,10 @@ struct ContratsADire {
     /// Ceux qu'aucune piece n'atteste et dont aucune DSN ne declare une paie : leurs paies viennent de bulletins seuls.
     /// Les autres, leurs DSN les declarent.
     par_bulletin: usize,
+    /// Ceux dont la nature est dite et le motif de recours a dire (`Importe::motif_a_dire`), hors de `nombre`.
+    motif_seul: usize,
     payes: Option<Periode>,
+    /// Un contrat dont la nature reste a dire est paye le dernier mois repris.
     en_cours: bool,
 }
 
@@ -336,7 +352,7 @@ impl ContratsADire {
     /// la nature (sans motif de recours, S21.G00.40.021).
     fn dit(&self) -> String {
         let pluriel = |n: usize| if n > 1 { "s" } else { "" };
-        let periode: String = self.payes.iter().map(|p| format!(" ; payé{} du {} au {}", pluriel(self.nombre), p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa())).collect();
+        let periode: String = self.payes.iter().map(|p| format!(" ; payé{} du {} au {}", pluriel(self.nombre + self.motif_seul), p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa())).collect();
         let par_dsn = self.nombre - self.de_permanent - self.par_bulletin;
         let mut dit = Vec::new();
         if self.de_permanent > 0 {
@@ -352,37 +368,50 @@ impl ContratsADire {
         if par_dsn > 0 {
             dit.push(format!("{} contrat{} repris de ses seules DSN : ce qu'elles en déclarent ne suffit pas à dire sa nature", par_dsn, pluriel(par_dsn)));
         }
+        if self.motif_seul > 0 {
+            dit.push(format!("{} contrat{} repris dont la nature est dite, mais pas le motif de recours", self.motif_seul, pluriel(self.motif_seul)));
+        }
         format!("{}{}.", dit.join(" ; "), periode)
     }
 }
 
-/// Les contrats a dire de chaque salarie.
+/// Les contrats a dire de chaque salarie : ceux dont la nature reste a dire, et ceux dont seul le motif de recours reste a
+/// dire (`Importe::motif_a_dire`), qui se disent dans la meme ligne, par le meme geste.
 fn a_dire_par_salarie(importes: &[Importe]) -> R<BTreeMap<IdSalarie, ContratsADire>> {
     let dernier = dernier_mois(importes);
     let mut par: BTreeMap<IdSalarie, ContratsADire> = BTreeMap::new();
-    for i in importes.iter().filter(|i| i.a_dire()) {
+    for i in importes {
+        let motif_seul = !i.a_dire() && i.motif_a_dire()?;
+        if !i.a_dire() && !motif_seul {
+            continue;
+        }
         // Un engagement importe porte toujours son salarie.
         let Some(salarie) = i.objet().carte().salarie.clone() else { continue };
         let payes = jours_payes(i)?;
-        let x = par.entry(salarie).or_insert(ContratsADire { nombre: 0, de_permanent: 0, par_bulletin: 0, payes: None, en_cours: false });
+        let x = par.entry(salarie).or_insert(ContratsADire { nombre: 0, de_permanent: 0, par_bulletin: 0, motif_seul: 0, payes: None, en_cours: false });
+        x.payes = match (x.payes, payes) {
+            (Some(a), Some(b)) => Some(reunies(a, b)?),
+            (a, b) => a.or(b),
+        };
+        if motif_seul {
+            x.motif_seul += 1;
+            continue;
+        }
         x.nombre += 1;
         // D'ou vient ce qui en a ete repris : la piece qui atteste son contrat, sinon la source de ses paies.
         let de_permanent = i.contrat().is_some();
         x.de_permanent += usize::from(de_permanent);
         x.par_bulletin += usize::from(!de_permanent && i.paies().values().all(|p| p.contrat.d_un_bulletin()));
-        x.payes = match (x.payes, payes) {
-            (Some(a), Some(b)) => Some(reunies(a, b)?),
-            (a, b) => a.or(b),
-        };
         x.en_cours |= dernier.as_ref().is_some_and(|d| i.paies().contains_key(d));
     }
     Ok(par)
 }
 
-/// Les salaries dont des contrats repris (`importes`, le stock deja lu) attendent leur nature, dans l'ordre des cles :
+/// Les salaries dont des contrats repris (`importes`, le stock deja lu) attendent leur nature (pas seulement le motif
+/// d'un CDD), dans l'ordre des cles :
 /// ceux que « Pour demarrer » dit (`declarations::demarrage::CeQueLImportARepris`).
 pub(crate) fn salaries_a_dire(importes: &[Importe]) -> R<Vec<IdSalarie>> {
-    Ok(a_dire_par_salarie(importes)?.into_keys().collect())
+    Ok(a_dire_par_salarie(importes)?.into_iter().filter(|(_, c)| c.nombre > 0).map(|(s, _)| s).collect())
 }
 
 /// Les salaries dont des contrats repris attendent leur nature : `[{salarie, nom, contrats, du, au, en_cours, suite,
@@ -449,7 +478,7 @@ fn a_dire_lu(ctx: &Contexte, dsn: &DsnReprises) -> R<Vec<ADire>> {
             enregistrer: geste_de_la_nature(&salarie, &proposees, numero_ou)?,
             salarie,
             nom,
-            contrats: c.nombre,
+            contrats: c.nombre + c.motif_seul,
             payes: c.payes,
             au_dit,
             en_cours,
@@ -763,8 +792,18 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     // Un contrat a dire est celui dont ni la carte, ni la piece du contrat, ni la DSN ne portent la nature
     // (`engagement::importe::nature_de`) : qu'un bulletin l'atteste, ou ses seules DSN.
     let ecrits = engagement::importe::completer(&ctx.racine, |e, pieces| {
-        if e.salarie.as_ref() != Some(salarie) || engagement::importe::nature_de(e, pieces).is_some() {
+        if e.salarie.as_ref() != Some(salarie) {
             return false;
+        }
+        match engagement::importe::nature_de(e, pieces) {
+            None => {}
+            // Un contrat de cette nature dont le motif reste a dire (`engagement::importe::motif_a_dire`) : le motif dit
+            // s'y ecrit, et rien d'autre.
+            Some(n) if n == nature && motif_dit.is_some() && engagement::importe::motif_de(e, pieces).is_none() => {
+                e.motif_recours = motif_dit;
+                return true;
+            }
+            Some(_) => return false,
         }
         e.nature = Some(nature);
         if motif_dit.is_some() {
@@ -809,7 +848,8 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     // Ce que l'ecran dit du geste, et sa couleur : la nature est ecrite, c'est fait ; ce qui reste a dire pour un
     // permanent est une ligne de « Pour demarrer », qui a la sienne.
     use socle::texte::Phrase;
-    let mut phrases = vec![socle::phrase!("Nature enregistrée sur {} contrat{} repris.", ecrits, if ecrits > 1 { "s" } else { "" })];
+    let quoi = if c.nombre == 0 { "Motif du CDD enregistré" } else { "Nature enregistrée" };
+    let mut phrases = vec![socle::phrase!("{} sur {} contrat{} repris.", quoi, ecrits, if ecrits > 1 { "s" } else { "" })];
     if permanents_declares {
         phrases.push(Phrase::fixe("La compagnie emploie donc des salariés au mois : « Pour démarrer » dit ce que cela demande encore."));
     }

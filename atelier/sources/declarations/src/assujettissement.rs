@@ -140,18 +140,19 @@ fn cpf_cdd(annee: &[MoisDeLAnnee], an: Annee) -> R<bool> {
     let mut nature_a_dire = None;
     let mut ouverte = false;
     for m in annee {
-        let jugements = m.validees.iter().map(|p| (p.engagement.nature, p.engagement.motif_recours, qui(p)));
+        use droit::cpf_cdd::OuSeDitLeMotif;
+        let jugements = m.validees.iter().map(|p| (p.engagement.nature, p.engagement.motif_recours, qui(p), OuSeDitLeMotif::SurLaCarte));
         let mut des_reprises = Vec::new();
         for r in &m.reprises {
             match r.nature {
-                Some(n) => des_reprises.push((n, r.motif_recours, r.qui.clone())),
+                Some(n) => des_reprises.push((n, r.motif_recours, r.qui.clone(), OuSeDitLeMotif::DansLaReprise)),
                 None => {
                     nature_a_dire.get_or_insert(r);
                 }
             }
         }
-        for (nature, motif, qui) in jugements.chain(des_reprises) {
-            match droit::cpf_cdd::juger(nature, motif, &qui)? {
+        for (nature, motif, qui, ou) in jugements.chain(des_reprises) {
+            match droit::cpf_cdd::juger(nature, motif, &qui, ou)? {
                 Jugement::Ouvre => ouverte = true,
                 Jugement::NOuvrePas => {}
                 Jugement::MotifADire(e) => {

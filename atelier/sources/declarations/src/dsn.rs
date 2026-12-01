@@ -824,14 +824,15 @@ fn org_de(pile: &Pile, code: CodeCotisation81, pour: &str) -> R<IdentifiantDOrga
 
 /// La pile de bareme de cette paie, sur le bareme du mois choisi.
 fn bareme_de(p: &Paie, bar: &BaremeDuMois) -> R<std::sync::Arc<Pile>> {
-    bareme_du_contrat(&p.engagement, &p.salarie, bar)
+    bareme_du_contrat(&p.engagement, &p.salarie, bar, droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte)
 }
 
-/// La pile de bareme du contrat `e` de `salarie` (une paie calculee ou importee), sur le bareme du mois choisi.
-fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::SalarieDuContrat, bar: &BaremeDuMois) -> R<std::sync::Arc<Pile>> {
+/// La pile de bareme du contrat `e` de `salarie` (une paie calculee ou importee), sur le bareme du mois choisi. `ou` :
+/// ou se dit le motif d'un CDD qui manque (sur la carte d'ici, ou dans la reprise d'un contrat importe).
+fn bareme_du_contrat(e: &engagement::Engagement, salarie: &droit::fiche::SalarieDuContrat, bar: &BaremeDuMois, ou: droit::cpf_cdd::OuSeDitLeMotif) -> R<std::sync::Arc<Pile>> {
     let nat = e.nat()?;
     let fin = e.periode_payee()?.fin();
-    let cpf_cdd = droit::cpf_cdd::ouvre_cpf_cdd(e.nature, e.motif_recours, &engagement::numeros::le_contrat(e.numero.as_ref(), &e.salarie))?;
+    let cpf_cdd = droit::cpf_cdd::ouvre_cpf_cdd(e.nature, e.motif_recours, &engagement::numeros::le_contrat(e.numero.as_ref(), &e.salarie), ou)?;
     let caisse = droit::caisse_conges::affilie(&nat, salarie, &e.contrat())?;
     let majoration = droit::majoration_chomage::due(&nat, e.motif_recours, &e.contrat())?;
     let cle = format!("{}|{}|{:?}|{}|{}|{}|{}", fin.iso(), nat.cle, salarie, nat.mensuelle(), caisse, cpf_cdd, majoration);
@@ -867,7 +868,7 @@ pub fn base_declaree(p: &Paie, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<
 /// sous ce code (comme `base_declaree`) ; `None` : les pieces ne la disent pas. Zero quand le bareme ne declare rien sous
 /// ce code. Une paie importee n'a pas de deduction forfaitaire specifique : rien ne s'y abat.
 pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<Option<Montant>> {
-    let bar = bareme_du_contrat(&p.engagement, &p.salarie, bar)?;
+    let bar = bareme_du_contrat(&p.engagement, &p.salarie, bar, droit::cpf_cdd::OuSeDitLeMotif::DansLaReprise)?;
     let Some(cle) = bar.cotisations_dsn.iter().filter(|c| c.bloc78 == bloc78).map(|c| c.base78).find(|k| *k != Assiette::Zero) else {
         return Ok(Some(Montant::ZERO));
     };
