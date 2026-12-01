@@ -115,31 +115,38 @@ fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement:
 /// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009) sous le matricule de
 /// son individu (S21.G00.30.019), a sa version (`journal::versions_du_mois`). Le numero seul ne suffit pas : il est unique
 /// pour un individu, pas pour la compagnie (CCH-12, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`) ; le
-/// matricule est celui d'une seule fiche (`fiches::ecriture`), et tout signalement l'ecrit.
+/// matricule est celui d'une seule fiche (`fiches::ecriture`), et tout signalement l'ecrit (`declarations::signalement::generer`). Un
+/// contrat cite que plus aucun engagement valide du mois ne porte refuse : rien ne part, sinon le contrat ne serait pas
+/// note parti (`Departs`) et son numero se perdrait (regle 4).
 fn versions_du_signalement(ctx: &Contexte, mois: Mois, octets: &[u8]) -> R<Vec<Version>> {
-    let texte = String::from_utf8_lossy(octets);
-    let valeur = |v: &str| v.trim().trim_matches('\'').trim().to_string();
-    // Notre signalement : un numero qui ne se lit pas, ou qui vient avant le matricule de son individu, est un defaut du
-    // logiciel, il refuse.
-    let mut cites: Vec<(String, NumeroContrat)> = Vec::new();
-    let mut matricule: Option<String> = None;
-    for l in texte.lines() {
-        if let Some(v) = l.strip_prefix("S21.G00.30.019,") {
-            matricule = Some(valeur(v));
-        } else if let Some(v) = l.strip_prefix("S21.G00.40.009,") {
-            let m = matricule.clone().ok_or_else(|| {
-                erreur(
-                    Classe::DefautDuLogiciel,
-                    format!("Défaut du logiciel : le signalement cite le contrat {} avant le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", valeur(v)),
-                )
-            })?;
-            cites.push((m, NumeroContrat::lire(&valeur(v))?));
-        }
+    let d = declarations::dsn_lue::lire(octets, None)?;
+    // Chaque contrat cite, sous le matricule de son individu : un individu sans matricule est un defaut du logiciel.
+    let mut cites: Vec<(&droit::fiche::Matricule, &NumeroContrat)> = Vec::new();
+    for c in &d.contrats {
+        let Some(numero) = &c.numero else { continue };
+        let m = d.individus.get(c.individu).and_then(|i| i.code_salarie.as_ref()).ok_or_else(|| {
+            erreur(
+                Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
+            )
+        })?;
+        cites.push((m, numero));
     }
-    let cite = |cle: &IdSalarie, numero: &NumeroContrat| {
-        ctx.salaries.get(cle).and_then(|s| s.code_salarie.portee()).is_some_and(|m| cites.iter().any(|(c, n)| n == numero && c == m.trim()))
-    };
-    envois::journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, numero, _| cite(cle, numero))
+    let matricule = |cle: &IdSalarie| ctx.salaries.get(cle).and_then(|s| s.code_salarie.dite());
+    let cite = |cle: &IdSalarie, numero: &NumeroContrat| matricule(cle).is_some_and(|m| cites.iter().any(|(c, n)| *n == numero && *c == m));
+    let versions = envois::journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, numero, _| cite(cle, numero))?;
+    if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && matricule(&v.salarie) == Some(*m))) {
+        return Err(erreur(
+            Classe::Refuse,
+            format!(
+                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : la carte ou la fiche a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
+                n,
+                m,
+                mois.libelle(socle::mois::Graphie::Accentuee)
+            ),
+        ));
+    }
+    Ok(versions)
 }
 
 /// La derniere porte -- une copie de developpement ne declare rien en reel.
