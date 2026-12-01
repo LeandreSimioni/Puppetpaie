@@ -4851,13 +4851,13 @@ fn echeance_mois_suivant(mois: Mois, jour: u32) -> Jour {
     }
 }
 
-/// LE BAREME D'UN MOIS POUR UN ETABLISSEMENT : le bareme empile (`Contexte::bareme`) surcharge par ce que la fiche
-/// entreprise dit de l'etablissement (`bareme::surcharger` : son taux AT/MP, son versement mobilite). Dans la DSN, la
-/// seule facon de l'obtenir (regle 8 : chaque etablissement a son taux AT/MP) : le bordereau courant, le bordereau
-/// regularise et le nominatif (`bar_du`) passent par elle. (La pile
-/// d'un salarie, `bareme::bareme_applique`, surcharge de meme par l'etablissement du salarie.)
-fn bareme_du_nic(ctx: &Contexte, ent: &ChampsEntreprise, nic: &Nic, mois: Mois) -> R<Pile> {
-    let pile = bareme::surcharger((*ctx.bareme(&mois.premier_jour())?).clone(), ent, nic)?;
+/// LE BAREME D'UN MOIS POUR UN ETABLISSEMENT : le bareme empile pour la compagnie `lue` (`Contexte::bareme_lu`)
+/// surcharge par ce que cette meme fiche dit de l'etablissement (`bareme::surcharger` : son taux AT/MP, son versement
+/// mobilite). Dans la DSN, la seule facon de l'obtenir (regle 8 : chaque etablissement a son taux AT/MP) : le bordereau
+/// courant, le bordereau regularise et le nominatif (`bar_du`) passent par elle. (La pile d'un salarie,
+/// `bareme::bareme_applique`, surcharge de meme par l'etablissement du salarie.)
+fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: Mois) -> R<Pile> {
+    let pile = bareme::surcharger((*ctx.bareme_lu(&mois.premier_jour(), lue)?).clone(), &lue.fiche, nic)?;
     // Un etablissement dont la fiche ne dit aucune ligne AT/MP : la DSN ne declare rien sans elle (`surcharger` la note).
     match (&pile.taux_atmp, &pile.taux_atmp_manque) {
         (None, Some(manque)) => Err(manque.clone()),
@@ -4912,11 +4912,13 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
     Ok(None)
 }
 
-/// Le bareme d'un mois pour l'etablissement, avec ses contributions. Une seule fiche : celle que le mois lit
-/// (`Contexte::entreprise_lue`, au premier du mois), que la pile (son etablissement) et la CASC lisent toutes deux.
+/// Le bareme d'un mois pour l'etablissement, avec ses contributions. Une seule fiche : celle du contexte du mois
+/// (`Contexte::du_mois`, lue au dernier jour), que le reste de la DSN de ce mois lit (bloc 11, son NIC, le bordereau) ;
+/// la pile (son empilement, son etablissement) et la CASC la lisent toutes deux. Les taux dates se lisent au premier
+/// du mois.
 pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois) -> R<BaremeDuMois> {
-    let lue = ctx.entreprise_lue(&m.premier_jour())?;
-    let pile = bareme_du_nic(ctx, &lue.fiche, nic, m)?;
+    let lue = ctx.entreprise_lue(&m.dernier_jour())?;
+    let pile = bareme_du_nic(ctx, &lue, nic, m)?;
     let mut bar = BaremeDuMois::nouveau(pile, lue);
     bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
     Ok(bar)

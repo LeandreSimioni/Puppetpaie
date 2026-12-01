@@ -1368,13 +1368,20 @@ pub fn entreprise_du_salarie(ent: &ChampsEntreprise, salarie: &SalarieDuContrat)
     fiche_de_l_etablissement(ent, &etablissement_de(ent, salarie)?)
 }
 
-/// Le taux AT/MP et le versement mobilite de
-/// l'etablissement remplacent ceux du siege.
+/// Le taux AT/MP et le versement mobilite de l'etablissement `nic` remplacent ceux du siege ; le siege garde la pile.
+/// Un NIC que la fiche `fiche` ne porte pas refuse en le nommant : la pile du siege n'est pas la sienne.
 pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile> {
-    let e = if Some(nic) != fiche.nic_principal() { fiche.etablissement(nic) } else { None };
-    let e = match e {
-        Some(e) => e,
-        None => return Ok(bar),
+    if Some(nic) == fiche.nic_principal() {
+        return Ok(bar);
+    }
+    let Some(e) = fiche.etablissement(nic) else {
+        return Err(socle::echec::erreur(
+            socle::echec::Classe::Manque,
+            format!(
+                "L'établissement {} n'est pas dans la fiche entreprise à cette date (Configuration › Entreprise › Avancé, « Autres établissements » : son ouverture).",
+                nic
+            ),
+        ));
     };
     // Le taux de l'etablissement, lu par la meme regle que celui de la compagnie (`taux_atmp_de_l_annee`), en
     // Alsace-Moselle d'apres SON code postal ; ce qui manque, `bareme_atmp` le refuse en le disant (la pile d'une paie
