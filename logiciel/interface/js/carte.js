@@ -95,6 +95,13 @@ function placesDesCases(div) {
     if (d.forme === "lignes") places.lignes.push(d);
     else places[place].push(d);
   });
+  // Les cases de sa nature, dans chaque place, dans l'ordre que la route rend (`carte.cases`) : une case qu'elle fait
+  // passer à une autre place y vient où elle la met.
+  const rang = new Map((r ? r.cases : []).map((x, i) => [x.cle, i]));
+  Object.values(places).forEach((l) => {
+    const rendues = l.filter((d) => rang.has(d.cle)).sort((a, b) => rang.get(a.cle) - rang.get(b.cle));
+    l.forEach((d, i) => { if (rang.has(d.cle)) l[i] = rendues.shift(); });
+  });
   // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
   ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
   return places;
@@ -164,6 +171,17 @@ function ceQuiPreremplit(div) {
   return r ? r.prerempli : NOUVELLE_CARTE.prerempli;
 }
 
+/** CE QUE LA ROUTE PROPOSE DANS LES CASES QUE LA CARTE NE DIT PAS (`propose` de sa carte rendue : la fin d'un contrat aux
+ *  cachets qui se rompt, son dernier jour joué) : la case le montre comme dit, et il s'écrit avec le changement de la
+ *  carte qui le montre (« Enregistrer » le valide) ; une case changée part telle qu'on l'a changée. Rend les changements
+ *  qu'il ajoute à `changements`. */
+function proposeesMontrees(div, changements) {
+  const r = rendueDe(div);
+  return Object.entries((r && r.propose) || {}).filter(([cle, v]) => v != null && !dite(div._carte[cle])
+    && !changements.some((c) => c.case === cle) && div.querySelector(`.case[data-cle="${CSS.escape(cle)}"]`))
+    .map(([cle, v]) => ({ case: cle, valeur: v }));
+}
+
 /** Ce qu'une ligne neuve de la rubrique `code` prend (`prerempli.lignes` : le taux d'un cachet), sous ses clés. */
 function ligneNeuve(div, code) {
   return ceQuiPreremplit(div).lignes[code] || {};
@@ -185,7 +203,9 @@ function caseDeLaCarte(div, d, choix) {
       <button type="button" class="lien ajouter-ligne">+ une ligne</button></div>`;
   }
   const r = rendueDe(div);
-  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
+  // Une case que la carte ne dit pas montre ce que la route y propose (`proposeesMontrees`).
+  const propose = r && r.propose ? r.propose[d.cle] : null;
+  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: dite(v) || propose == null ? v : propose, choix: choix[d.cle],
     prerempli: r ? r.prerempli[d.cle] : null, parties: ETAT.parties[d.cle] });
 }
 
@@ -389,6 +409,7 @@ function caseChangee(div, x) {
  *  l'engagement » écrira, et l'aperçu les calcule avant. */
 async function changer(div, changements) {
   const mois = MOIS_AFFICHE;
+  changements = proposeesMontrees(div, changements).concat(changements);
   // Ce que la boîte du montant visé disait d'où l'on part ne vaut plus.
   fermerLaVisee(div);
   if (div._modif) {
@@ -819,6 +840,8 @@ async function modifierLaCarte(div, geste) {
       if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return;
       div._modifFiches = div._modifFiches.filter((y) => y.x !== x);
     }
+    // Ce que la route propose et que la carte montre se valide ici, avec le reste (`proposeesMontrees`).
+    if (div._modif) div._modif = proposeesMontrees(div, div._modif).concat(div._modif);
     // Une carte qui n'a pas été ouverte pour être modifiée (`_modif`), ou rien de changé : le mois se relit.
     if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return; }
     const charge = { ...geste.charge, changements: div._modif, jour: null };
