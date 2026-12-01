@@ -7,7 +7,7 @@
 //!
 //! | sorte | ce que le contenu dit |
 //! |---|---|
-//! | `dsn` | l'en-tete `S10.G00.00.001,` (`declarations::dsn_lue::est_une_dsn`), et un mois declare (`dsn_lue::lire_une_dsn`) |
+//! | `dsn` | ce que toute DSN porte (`declarations::dsn_lue::reconnaitre` : l'en-tete `S10.G00.00.001,`, la nature, le SIRET), et un mois declare (`dsn_lue::lire`) |
 //! | `aem` | chaque enregistrement fait 1000 caracteres, commence par `AEMEDIC2` et porte ses dates aux positions que `importation::lire_aem` lit |
 //! | `pdf_texte` | un PDF (`%PDF-`) que la fabrique ouvre, et dont au moins une page a des mots |
 //! | `pdf_sans_texte` | un PDF que la fabrique ouvre, sans un seul mot (lettres en traces, ou page scannee : pas d'OCR) |
@@ -318,15 +318,24 @@ impl Trieur {
         if est_un_pdf(&octets) {
             lire_pdf(&mut f, &self.contrats);
         } else if declarations::dsn_lue::est_une_dsn(&octets) {
-            match declarations::dsn_lue::lire_une_dsn(&f.disque)? {
+            let lue = match declarations::dsn_lue::reconnaitre(&octets) {
+                Ok(()) => Ok(declarations::dsn_lue::lire(&octets, Some(&NomDeFichier::du(&f.disque)?))?),
+                Err(pas) => Err(pas),
+            };
+            match lue {
                 // Ce qu'elle porte et qui ne se lit pas ne la refuse pas : ses cases restent vides, et l'import le porte
                 // chez l'editeur.
-                Some(declarations::dsn_lue::DsnLue { mois: Some(m), non_lues, .. }) => {
+                Ok(declarations::dsn_lue::DsnLue { mois: Some(m), non_lues, .. }) => {
                     f.sorte = Sorte::Dsn;
                     f.mois = Some(m);
                     f.non_lues = non_lues;
                 }
-                _ => {
+                // Le seul refus d'une DSN : un fichier qu'on ne reconnait pas comme une DSN.
+                Err(pas) => {
+                    f.sorte = Sorte::Illisible;
+                    f.raison = Some(pas.phrase());
+                }
+                Ok(_) => {
                     f.sorte = Sorte::Illisible;
                     f.raison = Some("commence comme une DSN, mais ne dit pas son mois (S20.G00.05.005)".into());
                 }

@@ -1002,6 +1002,60 @@ pub fn est_une_dsn(tete: &[u8]) -> bool {
     t.starts_with(b"S10.G00.00.001,")
 }
 
+/// CE QUE TOUTE DSN PORTE, ET SANS QUOI UN FICHIER N'EN EST PAS UNE : apres son en-tete (`est_une_dsn` : « Il débute
+/// par une structure de description de l’envoi (S10) […] Il contient ensuite une ou plusieurs déclarations »,
+/// `atelier/reference/norme-dsn/texte/chapitre-3-structuration.txt` l. 12-15), la nature de sa declaration, qui
+/// identifie son modele (S20.G00.05.001, meme chapitre l. 104-106), le SIREN de l'entreprise (S21.G00.06.001) et le NIC
+/// de son etablissement (S21.G00.11.001), qui font son SIRET : quatre rubriques d'usage obligatoire dans tous les
+/// modeles (« O » dans chaque colonne, `tableaux-des-usages.txt` l. 26, 51, 72 et 85 ; Entreprise et Etablissement
+/// « (1,1) » dans chaque declaration, `chapitre-8-arborescences.txt`).
+const INDISPENSABLES: [(RubriqueDeLaNorme, &str); 4] = [
+    (S10_00_001, "le nom du logiciel qui l'a écrite"),
+    (NatureDeLaDeclaration::RUBRIQUE, "la nature de la déclaration"),
+    (S21_06_001, "le SIREN de l'entreprise"),
+    (S21_11_001, "le NIC de l'établissement"),
+];
+
+/// UN FICHIER QU'ON NE RECONNAIT PAS COMME UNE DSN (`reconnaitre`) : il ne se lit pas, et l'import le dit (`phrase`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PasUneDsn {
+    /// Il ne commence pas par l'en-tete d'une DSN (S10.G00.00.001).
+    SansEnTete,
+    /// Il commence comme une DSN, mais il lui manque ce que toute DSN porte (`INDISPENSABLES`) : la rubrique, et ce
+    /// qu'elle dit.
+    Manque(RubriqueDeLaNorme, &'static str),
+}
+
+impl PasUneDsn {
+    /// Ce que l'import dit du fichier, et quoi faire.
+    pub fn phrase(&self) -> String {
+        match self {
+            PasUneDsn::SansEnTete => "ce fichier n'est pas une DSN : il ne commence pas par S10.G00.00.001. Mettez à sa place la DSN telle qu'elle a été déposée.".to_string(),
+            PasUneDsn::Manque(r, quoi) => format!("ce fichier n'est pas une DSN : il ne porte pas {} ({}). Mettez à sa place la DSN telle qu'elle a été déposée.", quoi, r),
+        }
+    }
+}
+
+/// LE SEUL REFUS D'UNE DSN LUE : un fichier qu'on ne reconnait pas comme une DSN, faute de ce que toute DSN porte
+/// (`INDISPENSABLES`), ecrit sur une ligne de sa rubrique avec une valeur. Ce qui est ecrit et ne se lit pas ne compte
+/// pas ici : la lecture le laisse vide (`NonLue`).
+pub fn reconnaitre(octets: &[u8]) -> Result<(), PasUneDsn> {
+    if !est_une_dsn(octets) {
+        return Err(PasUneDsn::SansEnTete);
+    }
+    let contenu = texte_latin1(octets);
+    let ecrites: BTreeSet<RubriqueDeLaNorme> = lignes_du_texte(&contenu)
+        .iter()
+        .filter_map(|l| l.split_once(','))
+        .filter(|(_, v)| !v.trim_matches(blanc).trim_matches('\'').is_empty())
+        .filter_map(|(k, _)| RubriqueDeLaNorme::lue(k.trim_start_matches("\u{ef}\u{bb}\u{bf}")))
+        .collect();
+    match INDISPENSABLES.iter().find(|(r, _)| !ecrites.contains(r)) {
+        Some((r, quoi)) => Err(PasUneDsn::Manque(*r, quoi)),
+        None => Ok(()),
+    }
+}
+
 /// LES DSN D'UN DOSSIER ET DE SES SOUS-DOSSIERS (sans suivre un lien vers un dossier), par leur contenu
 /// (`est_une_dsn`), dans l'ordre des noms. Un dossier qui n'existe pas n'en a aucune ; un disque qui refuse se dit.
 pub fn fichiers(dossier: &Path) -> R<Vec<PathBuf>> {
@@ -1153,10 +1207,11 @@ fn premier<T: Clone>(a: &mut Option<T>, v: &Option<T>) {
     }
 }
 
-/// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` s'il n'est pas une DSN (`est_une_dsn`). Un disque qui refuse se dit.
+/// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` si on ne le reconnait pas comme une DSN (`reconnaitre`). Un disque
+/// qui refuse se dit.
 pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
     let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
-    if !est_une_dsn(&octets) {
+    if reconnaitre(&octets).is_err() {
         return Ok(None);
     }
     lire(&octets, Some(&NomDeFichier::du(chemin)?)).map(Some)
