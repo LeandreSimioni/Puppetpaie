@@ -3147,15 +3147,15 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
 /// Les affiliations que CE fichier a deja ecrites pour le contrat `numero` de l'individu en cours :
 /// (S21.G00.70.013, S21.G00.70.012).
 fn affiliations_ecrites(f: &Fichier, numero: &engagement::numeros::NumeroContrat) -> R<Vec<(ReferenceDAdhesion, IdentifiantDAffiliation)>> {
-    const NIR: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.001");
     const DEBUT_CONTRAT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.40.001");
     const NUMERO_CONTRAT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.40.009");
     const VERSEMENT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.50.001");
     const AFFILIATION: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.012");
     const REFERENCE: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.013");
     let rubriques = &f.lignes;
-    // L'individu en cours commence a son NIR ; sans lui, le fichier entier.
-    let lignes = match rubriques.iter().rposition(|(k, _)| *k == NIR) {
+    // L'individu en cours commence a son nom (S21.G00.30.002), que tout individu ecrit (le NIR, S21.G00.30.001, manque
+    // a un salarie qui n'en a pas : `ntt::poser_nir`) ; un fichier sans individu (le versement seul) se lit entier.
+    let lignes = match rubriques.iter().rposition(|(k, _)| *k == Fichier::NOM) {
         Some(depart) => &rubriques[depart..],
         None => &rubriques[..],
     };
@@ -4414,8 +4414,7 @@ pub fn composants_de_versement(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Vec<
     const LIBELLE_15: RubriqueDeLaNorme = droit::rubrique!("S21.G00.15.001");
     const ORGANISME_15: RubriqueDeLaNorme = droit::rubrique!("S21.G00.15.002");
     const REFERENCE_15: RubriqueDeLaNorme = droit::rubrique!("S21.G00.15.005");
-    const NIR: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.001");
-    const NOM: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.002");
+    const NOM: RubriqueDeLaNorme = Fichier::NOM;
     const AFFILIATION_70: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.012");
     const REFERENCE_70: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.013");
     const CODE_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.001");
@@ -4448,11 +4447,11 @@ pub fn composants_de_versement(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Vec<
                 let org = org15.clone().ok_or_else(|| refus!("S21.G00.15.005 {} sans S21.G00.15.002 : l'adhésion n'a pas d'organisme.", v))?;
                 adhesions.insert(ReferenceDAdhesion::lire(&v)?, (lib15.clone(), org));
             }
-            NIR => {
+            // Un individu commence a son nom, que tout individu ecrit (le NIR manque a qui n'en a pas : `ntt::poser_nir`).
+            NOM => {
                 ids.clear();
-                nom.clear();
+                nom = v;
             }
-            NOM => nom = v,
             AFFILIATION_70 => id70 = Some(IdentifiantDAffiliation::lire(&v)?),
             REFERENCE_70 => {
                 if let Some(i) = id70.take() {
