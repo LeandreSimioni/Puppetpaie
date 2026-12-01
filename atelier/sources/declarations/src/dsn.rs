@@ -881,8 +881,8 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
 /// Les cotisations d'un versement, dans l'ordre du bareme.
 pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let contribs = bar.contributions_du_mois.clone();
-    let fiche = &bar.entreprise.fiche;
-    let exclues = places_non_affiliees(p, fiche)?;
+    let exclues = places_non_affiliees(p, &bar.entreprise.fiche)?;
+    let places = places_par_contrat(bar)?;
     let bar = bareme_de(p, bar)?;
     let bases = bases(p, &bar)?;
     let mut out: Vec<Cotisation> = Vec::new();
@@ -1009,7 +1009,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
         let Some(place) = contrib.natures.get(&nature) else { continue };
         // L'affectation telle que le bareme l'ecrit, au premier contrat (`202 + place`) : la DSN la refait au rang du
         // contrat (`bases_et_cotisations`).
-        let affectation = identifiant_d_affiliation(RangDuContrat::PREMIER, *place, places_par_contrat(&bar, fiche)?)?;
+        let affectation = identifiant_d_affiliation(RangDuContrat::PREMIER, *place, places)?;
         // Apres la derniere cotisation affectee a une adhesion ; sans elle, a la fin.
         let apres = match out.iter().rposition(|l| l.affectation.is_some()) {
             Some(i) => i + 1,
@@ -1542,11 +1542,12 @@ compagnie ; rien n'est declare.",
 }
 
 /// `places_par_contrat` : combien d'identifiants d'affiliation un contrat se reserve -- la prevoyance, la sante, la
-/// CASC-SVP quand la convention de la compagnie `ent` est la sienne (`casc_svp`), et chaque contribution de branche du
-/// bareme ; trois au moins. La CASC compte des que la convention l'applique, meme un mois ou elle ne se declare pas
-/// (avant son premier mois, exemptee, regularisee) : la reservation ne change pas d'un mois a l'autre.
-pub fn places_par_contrat(bar: &Pile, ent: &ChampsEntreprise) -> R<usize> {
-    let casc = usize::from(ent.idcc.dite() == Some(&droit::adhesions::casc_svp_base()?.idcc));
+/// CASC-SVP quand la convention de la compagnie que le bareme du mois lit (`BaremeDuMois::entreprise`) est la sienne
+/// (`casc_svp`), et chaque contribution de branche du bareme ; trois au moins. La CASC compte des que la convention
+/// l'applique, meme un mois ou elle ne se declare pas (avant son premier mois, exemptee, regularisee) : la reservation ne
+/// change pas d'un mois a l'autre.
+pub fn places_par_contrat(bar: &BaremeDuMois) -> R<usize> {
+    let casc = usize::from(bar.entreprise.fiche.idcc.dite() == Some(&droit::adhesions::casc_svp_base()?.idcc));
     Ok(3.max(2 + casc + bar.contributions_dsn.iter().flatten().count()))
 }
 
@@ -1686,7 +1687,9 @@ l'adhesion {} que le logiciel compose pour toute compagnie de la 3090. Rien n'es
 
 /// `contributions_dsn` : les contributions declarees sous une adhesion Audiens, la CASC-SVP d'abord, chacune a sa place
 /// (`placer`).
-fn contributions_dsn(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Mois, bar: &Pile) -> R<Vec<ContributionDuMois>> {
+/// La compagnie est celle que le bareme du mois lit (`BaremeDuMois::entreprise`), comme `places_par_contrat`.
+fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &BaremeDuMois) -> R<Vec<ContributionDuMois>> {
+    let ent = &bar.entreprise.fiche;
     let mut a_placer = Vec::new();
     if let Some(c) = casc_svp(ctx, ent, orgs, mois)? {
         a_placer.push(c);
@@ -1710,7 +1713,7 @@ du mois n'ont pas l'adhesion de cette contribution, que le logiciel compose depu
         };
         a_placer.push(AContribuer { nom: format!("le {}", nom), reference: adh.reference.clone(), libelle: adh.libelle.clone(), lignes: spec.lignes.clone() });
     }
-    placer(bar, orgs, mois, a_placer, places_par_contrat(bar, ent)?)
+    placer(bar, orgs, mois, a_placer, places_par_contrat(bar)?)
 }
 
 // ------------------------------------------------------------ les blocs
@@ -2137,7 +2140,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         f.add(droit::rubrique!("S21.G00.65.002"), s.debut.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.65.003"), s.fin.jjmmaaaa());
     }
-    let places = places_par_contrat(bar, &bar.entreprise.fiche)?;
+    let places = places_par_contrat(bar)?;
     let refs = affiliations(orgs, &nat, bar, &e.periode_payee()?)?;
     for a in rattachements(p, orgs, &bar.entreprise.fiche, refs)? {
         if let Some(o) = a.option {
@@ -2612,7 +2615,7 @@ pub fn bases_et_cotisations(
     let (debut, fin) = (periode.debut(), periode.fin());
     let e = &p.engagement;
     let mut courant: Option<(BaseAssujettie, Option<IdentifiantDAffiliation>, Montant)> = None;
-    let places = places_par_contrat(bar, &bar.entreprise.fiche)?;
+    let places = places_par_contrat(bar)?;
     let composants = usage_admet(f, droit::rubrique!("S21.G00.79.001"), nature_dsn)?;
     // La taxe sur les salaires au taux normal : « déclarées mensuellement au niveau de chaque salarié »
     // (`documents::taxe_sur_les_salaires::base_au_taux_normal`), sous sa base 03, une fois par paie ; une compagnie qui ne
@@ -2795,7 +2798,7 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, rang: RangDuCon
         f.add(droit::rubrique!("S21.G00.58.003"), "03");
         f.add(droit::rubrique!("S21.G00.58.004"), "0.00");
         let mut vues: Vec<Option<IdentifiantDAffiliation>> = Vec::new();
-        let places = places_par_contrat(bar, &bar.entreprise.fiche)?;
+        let places = places_par_contrat(bar)?;
         for c in cotisations(p, bar)? {
             if c.bloc78 != BaseAssujettie::PrevoyanceSanteRetraite || vues.contains(&c.affectation) {
                 continue;
@@ -2853,7 +2856,7 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let e = &p.engagement;
     let refs = affiliations(&orgs, &*e.nat()?, &bar, &e.periode_payee()?)?;
     let mut affiliations = Vec::new();
-    let places = places_par_contrat(&bar, &bar.entreprise.fiche)?;
+    let places = places_par_contrat(&bar)?;
     for a in rattachements(p, &orgs, &bar.entreprise.fiche, refs)? {
         affiliations.push((identifiant_d_affiliation(RangDuContrat::PREMIER, a.place, places)?, a.reference));
     }
@@ -4811,11 +4814,8 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
 
 /// Le bareme d'un mois pour l'etablissement, avec ses contributions.
 pub fn bar_du(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, nic: &Nic, m: Mois) -> R<BaremeDuMois> {
-    let lue = ctx.entreprise_lue(&m.premier_jour())?;
-    let b = bareme_du_nic(ctx, ent, nic, m)?;
-    let c = contributions_dsn(ctx, ent, orgs, m, &b)?;
-    let mut bar = BaremeDuMois::nouveau(b, lue);
-    bar.contributions_du_mois = c;
+    let mut bar = BaremeDuMois::nouveau(bareme_du_nic(ctx, ent, nic, m)?, ctx.entreprise_lue(&m.premier_jour())?);
+    bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
     Ok(bar)
 }
 
