@@ -1123,44 +1123,55 @@ struct SaisieEtCorrections<'a> {
 ///   `DSN_<Mois>_<NIC>.dsn`, par le nom) : c'est « la DSN du mois » que l'ecran et l'echeance attendent. D'un meme
 ///   etablissement, LA DERNIERE ECRITE D'ABORD : un annule-et-remplace s'ecrit a cote de la DSN deja
 ///   partie, sous `DSN_<Mois>_AR<ordre>.dsn` (`depart::fabriquer_dsn`), et c'est lui qui part ; il se reconnait a son numero
-///   d'ordre (S20.G00.05.004, ou `_AR<n>` du nom), le plus grand d'abord. Rangees par le seul nom, la DSN deja deposee
+///   d'ordre (S20.G00.05.004), le plus grand d'abord. Rangees par le seul nom, la DSN deja deposee
 ///   (`DSN_Janvier2025.dsn`) passait avant son annule-et-remplace (`DSN_Janvier2025_AR2.dsn`) : la boite « Deposer » et
 ///   l'etape DSN montraient, testaient et auraient redepose l'ancienne. PUIS LES SIGNALEMENTS (arret, fin de contrat,
 ///   amorcage...), dans l'ordre de leur numero d'ordre (S20.G00.05.004) : unique et jamais remis a zero, il dit l'ordre ou
 ///   le moteur les a produits (`ordre_signalements`, cahier technique DSN 2026.1 p. 136), et chacun part a son tour.
 /// - Les DPAE : la plus recemment produite d'abord, lue dans son nom (`DPAE_<Mois>_<AAAAMMJJ-HHMM>.txt` apres
 ///   `DPAE_<Mois>.txt` : l'ordre inverse des noms).
-/// La nature et l'ordre d'une DSN se lisent dans ce que sa fabrication a note (`pieces_ecrites::trace_de_la_dsn`) ; une
-/// DSN dont l'en-tete ne dit pas tout se range en mensuelle, par son nom. Une DSN qui ne se lit pas se refuse.
+/// La nature et l'ordre d'une DSN se lisent dans ce que sa fabrication a note (`pieces_ecrites::trace_de_la_dsn`). UNE
+/// DSN DONT L'EN-TETE NE DIT PAS TOUT n'est ni la mensuelle ni un signalement : elle ne part pas (le depot la refuse,
+/// « Refaire la DSN », `depot_acte::trace_a_deposer`), se range apres elles, par son nom, et n'est jamais « la DSN a
+/// deposer » du mois (`rappels::dsn_deposable` ne prend que la mensuelle). Une DSN qui ne se lit pas se refuse.
 pub(crate) fn ordre_de_depot(racine: &Path, nom: &str, chemin: &Path) -> R<OrdreDeDepot> {
     use std::cmp::Reverse;
     if !a_l_extension(nom, ".dsn") {
-        return Ok((0, None, String::new(), Reverse(None), Reverse(nom.to_string())));
+        return Ok((RangDeDepot::Mensuelle, None, String::new(), Reverse(None), Reverse(nom.to_string())));
     }
-    let trace = compagnie::pieces_ecrites::trace_de_la_dsn(racine, chemin)?;
-    let lu = trace.as_ref().map(|t| t.ordre);
-    if trace.as_ref().is_some_and(|t| t.est_signalement()) {
-        return Ok((1, lu, nom.to_string(), Reverse(None), Reverse(String::new())));
-    }
-    let (etablissement, du_nom) = sans_annule_et_remplace(nom);
-    Ok((0, None, etablissement, Reverse(lu.or(du_nom)), Reverse(String::new())))
+    Ok(match compagnie::pieces_ecrites::trace_de_la_dsn(racine, chemin)? {
+        None => (RangDeDepot::EnTeteIncomplet, None, nom.to_string(), Reverse(None), Reverse(String::new())),
+        Some(t) if t.est_signalement() => (RangDeDepot::Signalement, Some(t.ordre), nom.to_string(), Reverse(None), Reverse(String::new())),
+        Some(t) => {
+            (RangDeDepot::Mensuelle, None, sans_annule_et_remplace(nom), Reverse(Some(t.ordre)), Reverse(String::new()))
+        }
+    })
 }
 
-/// La cle de rangement d'un fichier deposable (`ordre_de_depot`) : mensuelle ou signalement, l'ordre d'un signalement,
-/// l'etablissement, l'ordre d'une mensuelle (le plus grand d'abord), le nom d'une DPAE (le plus grand d'abord).
-pub(crate) type OrdreDeDepot = (u8, Option<NumeroDOrdre>, String, std::cmp::Reverse<Option<NumeroDOrdre>>, std::cmp::Reverse<String>);
+/// Le rang d'un fichier deposable (`ordre_de_depot`) : la mensuelle (et une DPAE), puis les signalements, puis une DSN
+/// dont l'en-tete ne dit pas tout (elle ne part pas).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum RangDeDepot {
+    Mensuelle,
+    Signalement,
+    EnTeteIncomplet,
+}
 
-/// `DSN_<Mois>[_<NIC>]_AR<n>.dsn` -> (`DSN_<Mois>[_<NIC>].dsn`, Some(n)) ; un autre nom reste tel quel.
-fn sans_annule_et_remplace(nom: &str) -> (String, Option<NumeroDOrdre>) {
+/// La cle de rangement d'un fichier deposable (`ordre_de_depot`) : son rang, l'ordre d'un signalement,
+/// l'etablissement, l'ordre d'une mensuelle (le plus grand d'abord), le nom d'une DPAE (le plus grand d'abord).
+pub(crate) type OrdreDeDepot = (RangDeDepot, Option<NumeroDOrdre>, String, std::cmp::Reverse<Option<NumeroDOrdre>>, std::cmp::Reverse<String>);
+
+/// `DSN_<Mois>[_<NIC>]_AR<n>.dsn` -> `DSN_<Mois>[_<NIC>].dsn` ; un autre nom reste tel quel.
+fn sans_annule_et_remplace(nom: &str) -> String {
     if let Some(corps) = nom.strip_suffix(".dsn").or_else(|| nom.strip_suffix(".DSN")) {
         if let Some(i) = corps.rfind("_AR") {
             // Ce qui suit `_AR` n'est pas un numero d'ordre : le nom n'est pas celui d'un annule-et-remplace.
-            if let Some(n) = NumeroDOrdre::lu(&corps[i + 3..]) {
-                return (format!("{}.dsn", &corps[..i]), Some(n));
+            if NumeroDOrdre::lu(&corps[i + 3..]).is_some() {
+                return format!("{}.dsn", &corps[..i]);
             }
         }
     }
-    (nom.to_string(), None)
+    nom.to_string()
 }
 
 /// Le nom de fichier porte-t-il l'extension `ext` (`.dsn`), a la casse pres ? Un nom sans extension n'en porte aucune.
