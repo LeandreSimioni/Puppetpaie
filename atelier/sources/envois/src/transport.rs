@@ -734,8 +734,13 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
         if !r.sans_gzip {
             b = b.header("Accept-Encoding", "gzip");
         }
-        for (nom, valeur) in r.entetes {
-            b = b.header(*nom, *valeur);
+        // Les en-tetes de l'appelant (la cle du poste, le jeton du Drive) et le jeton ne suivent une
+        // redirection que vers le meme hote : un autre hote ne recoit rien qui authentifie ou identifie le poste.
+        let meme_hote_que_l_appel = sauts == 0 || meme_hote(r.url.texte(), url.texte());
+        if meme_hote_que_l_appel {
+            for (nom, valeur) in r.entetes {
+                b = b.header(*nom, *valeur);
+            }
         }
         if avec_entetes_du_corps {
             // Un POST sans type de contenu part en formulaire.
@@ -748,9 +753,8 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
                 b = b.header("Content-Encoding", "gzip");
             }
         }
-        // Le jeton ne suit une redirection que vers le meme hote.
         if let Some(j) = r.jeton {
-            if sauts == 0 || meme_hote(r.url.texte(), url.texte()) {
+            if meme_hote_que_l_appel {
                 b = b.header("Authorization", format!("DSNLogin jeton={}", j.devoiler()));
             }
         }
