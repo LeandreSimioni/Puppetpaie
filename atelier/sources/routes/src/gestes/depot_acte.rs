@@ -112,14 +112,34 @@ fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement:
 }
 
 /// LES ENGAGEMENTS QU'UN SIGNALEMENT COUVRE : un signalement porte un individu, un contrat, un evenement
-/// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009), a sa version
-/// (`journal::versions_du_mois`).
+/// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009) sous le matricule de
+/// son individu (S21.G00.30.019), a sa version (`journal::versions_du_mois`). Le numero seul ne suffit pas : il est unique
+/// pour un individu, pas pour la compagnie (CCH-12, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`) ; le
+/// matricule est celui d'une seule fiche (`fiches::ecriture`), et tout signalement l'ecrit.
 fn versions_du_signalement(ctx: &Contexte, mois: Mois, octets: &[u8]) -> R<Vec<Version>> {
     let texte = String::from_utf8_lossy(octets);
-    // Notre signalement : un numero qui ne se lit pas est un defaut du logiciel, il refuse.
-    let numeros: Vec<NumeroContrat> =
-        texte.lines().filter_map(|l| l.strip_prefix("S21.G00.40.009,")).map(|v| NumeroContrat::lire(v.trim().trim_matches('\''))).collect::<R<_>>()?;
-    envois::journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |_, numero, _| numeros.contains(numero))
+    let valeur = |v: &str| v.trim().trim_matches('\'').trim().to_string();
+    // Notre signalement : un numero qui ne se lit pas, ou qui vient avant le matricule de son individu, est un defaut du
+    // logiciel, il refuse.
+    let mut cites: Vec<(String, NumeroContrat)> = Vec::new();
+    let mut matricule: Option<String> = None;
+    for l in texte.lines() {
+        if let Some(v) = l.strip_prefix("S21.G00.30.019,") {
+            matricule = Some(valeur(v));
+        } else if let Some(v) = l.strip_prefix("S21.G00.40.009,") {
+            let m = matricule.clone().ok_or_else(|| {
+                erreur(
+                    Classe::DefautDuLogiciel,
+                    format!("Défaut du logiciel : le signalement cite le contrat {} avant le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", valeur(v)),
+                )
+            })?;
+            cites.push((m, NumeroContrat::lire(&valeur(v))?));
+        }
+    }
+    let cite = |cle: &IdSalarie, numero: &NumeroContrat| {
+        ctx.salaries.get(cle).and_then(|s| s.code_salarie.portee()).is_some_and(|m| cites.iter().any(|(c, n)| n == numero && c == m.trim()))
+    };
+    envois::journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, numero, _| cite(cle, numero))
 }
 
 /// La derniere porte -- une copie de developpement ne declare rien en reel.

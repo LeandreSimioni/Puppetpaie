@@ -1399,21 +1399,19 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, data: &VueDuMois) -> Vec<Opti
 }
 
 /// CE QUI MANQUE A L'ENGAGEMENT `i` DE LA SAISIE `data` (`manques_de_la_saisie`), sur ce que son calcul lit : les
-/// engagements de son salarie (une paie ne lit que les siens, `engagement::etats`) et ceux qui portent son numero de
-/// contrat (un numero est celui d'un seul salarie). Les autres salaries du mois ne se calculent pas pour lui.
+/// engagements de son salarie (une paie ne lit que les siens, `engagement::etats`). Les autres salaries du mois ne se
+/// calculent pas pour lui.
 pub(crate) fn manque_de(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois) -> Option<Echec> {
     let e = i.dans(&data.engagements)?;
     let cle = &e.salarie;
-    let numero = e.numero.as_ref();
     let mut rang = 0;
     let mut siens = Vec::new();
     for (j, x) in RangDansLeMois::de_chacun(&data.engagements) {
         let meme_salarie = cle.is_some() && x.salarie == *cle;
-        let meme_numero = numero.is_some() && x.numero.as_ref() == numero;
         if j == i {
             rang = siens.len();
         }
-        if j == i || meme_salarie || meme_numero {
+        if j == i || meme_salarie {
             siens.push(x.clone());
         }
     }
