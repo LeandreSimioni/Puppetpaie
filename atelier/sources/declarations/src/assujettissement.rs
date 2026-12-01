@@ -114,17 +114,24 @@ fn qui(p: &PaieDuMois) -> String {
 /// suffit : ce qu'un autre contrat ne dit pas (son motif, sa nature) ne change plus rien, et ne bloque donc rien. Sans
 /// contrat qui l'ouvre, le premier contrat qui ne se juge pas refuse en le disant ; puis une paie reprise mise de cote dont
 /// la nature reste a dire (son contrat pourrait l'ouvrir). Une reprise mise de cote parce qu'une paie d'ici paie le meme
-/// contrat le meme mois (`PayeeDeuxFois`) ne compte pas : ce contrat est juge par la paie d'ici.
+/// contrat le meme mois (`PayeeDeuxFois`) ne compte pas : ce contrat est juge par la paie d'ici. Seul se tait ce qui
+/// manque a la compagnie (le motif d'un CDD, `cpf_cdd::Jugement::MotifADire`) ; un defaut ou une panne remonte, qu'un
+/// autre contrat ouvre ou non la contribution.
 fn cpf_cdd(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee) -> R<bool> {
+    use droit::cpf_cdd::Jugement;
     let mut ne_se_juge_pas = None;
+    let mut ouverte = false;
     for p in annee.iter().flat_map(|(_, ps, _)| ps) {
-        match droit::cpf_cdd::ouvre_cpf_cdd(p.engagement().nature, p.engagement().motif_recours, &qui(p)) {
-            Ok(true) => return Ok(true),
-            Ok(false) => {}
-            Err(e) => {
+        match droit::cpf_cdd::juger(p.engagement().nature, p.engagement().motif_recours, &qui(p))? {
+            Jugement::Ouvre => ouverte = true,
+            Jugement::NOuvrePas => {}
+            Jugement::MotifADire(e) => {
                 ne_se_juge_pas.get_or_insert(e);
             }
         }
+    }
+    if ouverte {
+        return Ok(true);
     }
     if let Some(e) = ne_se_juge_pas {
         return Err(e);
