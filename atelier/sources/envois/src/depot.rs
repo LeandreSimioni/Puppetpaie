@@ -110,10 +110,19 @@ pub fn renumeroter(octets: &[u8], ordre: droit::natures::NumeroDOrdre) -> R<Vec<
 /// fabrication, les usages et les formats (regle 7 de `atelier/AGENTS.md`), sur ses octets tels qu'ils partent ; puis
 /// elle se lit (`dsn_lue::lire`). La lecture au mieux sert aux DSN venues d'un autre logiciel ; celle qui part reste
 /// stricte.
+/// Un fichier qui ne les passe pas n'est plus celui que le logiciel a ecrit : la phrase dit quoi faire, ce que le controle
+/// a releve va a part (`detail`).
 pub fn lire_ce_qui_part(octets: &[u8]) -> R<DsnLue> {
     let texte = socle::texte::texte_latin1(octets);
-    declarations::usages::verifier_fichier(&texte)?;
-    declarations::formats::verifier_fichier(&texte)?;
+    let abimee = |e: Echec| {
+        socle::echec::refus_avec(
+            "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
+            socle::echec::Lieu { detail: Some(e.en_lignes()), ..socle::echec::Lieu::default() },
+        )
+        .reclasser(Classe::DepotRefuse)
+    };
+    declarations::usages::verifier_fichier(&texte).map_err(abimee)?;
+    declarations::formats::verifier_fichier(&texte).map_err(abimee)?;
     declarations::dsn_lue::lire(octets, None)
 }
 

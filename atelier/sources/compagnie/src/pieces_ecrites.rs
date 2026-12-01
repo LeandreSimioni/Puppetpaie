@@ -63,7 +63,15 @@ pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>>
     let nom = socle::fichiers::NomDeFichier::du(fichier)?;
     let lue = declarations::dsn_lue::lire(&octets, Some(&nom))?;
     if let Some(n) = lue.non_lues.first() {
-        return Err(erreur(Classe::Refuse, format!("La DSN {} ne se lit pas : {} (« {} »). Refaites-la, ou retirez-la des sorties.", nom, n.genre(), n.ecrit())));
+        return Err(socle::echec::refus_avec(
+            "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
+            socle::echec::Lieu {
+                chemin: Some(fichier.to_string_lossy().into_owned()),
+                detail: Some(format!("{} (« {} »)", n.genre(), n.ecrit())),
+                ..socle::echec::Lieu::default()
+            },
+        )
+        .reclasser(Classe::Refuse));
     }
     Ok(TraceDeLaDsn::de_l_en_tete(&lue))
 }
