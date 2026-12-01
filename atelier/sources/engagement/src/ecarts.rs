@@ -581,12 +581,15 @@ fn atmp_du_bulletin(cotisations: &[CotisationImprimee]) -> Option<(Option<Taux>,
 /// code, ou le taux de l'annee qui manque). L'annee du jour a sa propre ligne.
 pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<std::collections::BTreeSet<socle::mois::Annee>> {
     let mut annees = std::collections::BTreeSet::new();
+    // Chaque annee se juge une fois, a sa premiere paie qui demanderait le taux.
+    let mut jugees = std::collections::BTreeSet::new();
     for imp in crate::importe::tous(&ctx.racine)? {
         for (mois, p, ..) in saisies_refaites(&imp) {
             let y = mois.annee();
-            if y >= an || annees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {
+            if y >= an || jugees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {
                 continue;
             }
+            jugees.insert(y);
             if ctx.de_quoi_calculer(&y.dernier_jour())?.is_err() {
                 continue;
             }
