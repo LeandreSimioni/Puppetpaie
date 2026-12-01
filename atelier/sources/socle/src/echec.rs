@@ -235,6 +235,13 @@ impl Echec {
         matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee))
     }
 
+    /// LE DISQUE A-T-IL REFUSE UN FICHIER (ne pas l'ouvrir, ne pas le lire : `fichiers::panne`, `du_disque`) ? Une panne,
+    /// a la difference d'un fichier lu dont le contenu ne se lit pas (abime, sans classe) : une lecture qui met de cote
+    /// ce qui ne se lit pas la laisse remonter.
+    pub fn vient_du_disque(&self) -> bool {
+        matches!(self.classe, Some(Classe::Disque | Classe::FichierAbsent))
+    }
+
     /// CE REFUS DIT-IL UNE CASE QUE LA COMPAGNIE N'A PAS ENCORE DITE (une case d'une fiche, l'effectif, le taux AT/MP,
     /// une saisie pas finie) ? Plus etroit que `dit_un_manque` : un refus ordinaire (sans classe, `Refuse`) peut dire une
     /// donnee livree qui manque ou un bareme incomplet, une panne qu'aucune case ne repare. Ce qui met une chose de cote
@@ -280,6 +287,18 @@ impl Echec {
             Some(APart::Case(c)) => Some(c),
             Some(APart::Lieu(_)) | Some(APart::Forme(_)) | None => None,
         }
+    }
+}
+
+/// CE QUI NE SE LIT PAS NE FERME PAS UNE LECTURE (« Le logiciel est doux » : une route qui lit repond avec ce qu'elle
+/// sait) : une lecture qui refuse rend `None`, et ce qui en a besoin ne se dit pas ; seul le disque qui refuse remonte
+/// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde
+/// (le mois, `routes::ouverture::bilan_des_mois`).
+pub fn de_cote<T>(r: R<T>) -> R<Option<T>> {
+    match r {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.vient_du_disque() => Err(e),
+        Err(_) => Ok(None),
     }
 }
 
@@ -473,7 +492,10 @@ pub struct Lieu {
 
 /// UN FICHIER QUE LE DISQUE REFUSE (absent, interdit, illisible, mal forme) : la phrase dit ce qui arrive, en mots ; le
 /// chemin et la raison du systeme vont a part (`chemin`, `detail`). Un refus du moteur sur ce que le fichier porte (une
-/// phrase, `String`) garde sa phrase, et le chemin va a part.
+/// phrase, `String`) garde sa phrase, et le chemin va a part. LA PORTE DIT CE QUI EST ARRIVE : le disque qui refuse
+/// d'ouvrir ou de lire (une erreur d'entree-sortie) est une panne, de sa classe (`Classe::du_disque` : `FichierAbsent`,
+/// `Disque`), qui ne se deguise pas en manque (`Echec::dit_un_manque`) ; un fichier lu dont le contenu ne se lit pas (un
+/// JSON coupe, un texte qui n'est pas de l'UTF-8) est abime, sans classe, comme une forme que son type refuse.
 #[track_caller]
 pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E) -> Echec {
     let a_part = |detail: Option<String>| Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail, ..Lieu::default() };
@@ -481,14 +503,20 @@ pub fn du_disque<E: std::fmt::Display + 'static>(chemin: &std::path::Path, e: &E
     if let Some(phrase) = e_.downcast_ref::<String>() {
         return refus_avec(phrase.as_str(), a_part(None));
     }
-    let phrase = match e_.downcast_ref::<std::io::Error>().map(std::io::Error::kind) {
+    const ABIME: &str = "Un fichier de la compagnie ne se lit pas : il est abîmé.";
+    let io = e_.downcast_ref::<std::io::Error>().filter(|io| io.kind() != std::io::ErrorKind::InvalidData);
+    let phrase = match io.map(std::io::Error::kind) {
         Some(std::io::ErrorKind::NotFound) => "Un fichier de la compagnie manque.",
         Some(std::io::ErrorKind::PermissionDenied) => "Le poste refuse l'accès à un fichier de la compagnie : un autre programme le tient peut-être ouvert.",
         Some(std::io::ErrorKind::StorageFull) => "Le disque est plein : un fichier de la compagnie ne s'écrit pas.",
         Some(_) => "Le disque refuse un fichier de la compagnie.",
-        None => "Un fichier de la compagnie ne se lit pas : il est abîmé.",
+        None => ABIME,
     };
-    refus_avec(phrase, a_part(Some(e.to_string())))
+    let echec = refus_avec(phrase, a_part(Some(e.to_string())));
+    match io {
+        Some(io) => echec.reclasser(Classe::du_disque(io)),
+        None => echec,
+    }
 }
 
 /// UNE DONNEE QUI NE SE LIT PAS LA OU ELLE DEVRAIT : `quoi` la dit en mots (« Une paie écrite ne se relit pas. ») ; la cle

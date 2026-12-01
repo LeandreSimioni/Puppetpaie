@@ -457,7 +457,7 @@ pub(crate) fn poser_dans<T: FichierDuStock>(racine: &Path, mois: Mois, contenu: 
         return Ok(p);
     }
     if let Some(dir) = p.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| refus(socle::fichiers::panne_fichier(&e, dir)))?;
+        std::fs::create_dir_all(dir).map_err(|e| socle::fichiers::panne(&e, dir))?;
     }
     socle::ecriture::ecrire_json(&p, contenu, 2)?;
     Ok(p)
