@@ -857,12 +857,13 @@ pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> 
             }
         }
         let dsn = crate::gestes::depart::fabriquer_dsn(ctx, le_mois, "interface")?;
-        let chemin = match &d.etablissement {
-            Some(n) => dsn.fichiers.iter().find(|f| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
+        let deposee = match &d.etablissement {
+            Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
         };
-        let chemin = chemin.ok_or_else(|| refus("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti."))?;
-        let (avertissements, informations) = dsn.avis();
+        let (chemin, siens) = deposee.ok_or_else(|| refus("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti."))?;
+        // L'avis nomme ce que la DSN de cet etablissement declare, et ce qui vaut pour le mois.
+        let (avertissements, informations) = dsn.avis(siens);
         return Ok((chemin.clone(), DitALEcriture { phrase: None, avertissements, informations }));
     }
     // Ce qui reste a declarer s'ecrit, et un manque refuse ; quand rien ne reste, c'est la DPAE partie.
