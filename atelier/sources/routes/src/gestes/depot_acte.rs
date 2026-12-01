@@ -112,14 +112,96 @@ fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement:
 }
 
 /// LES ENGAGEMENTS QU'UN SIGNALEMENT COUVRE : un signalement porte un individu, un contrat, un evenement
-/// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009), a sa version
-/// (`journal::versions_du_mois`).
-fn versions_du_signalement(ctx: &Contexte, mois: Mois, octets: &[u8]) -> R<Vec<Version>> {
-    let texte = String::from_utf8_lossy(octets);
-    // Notre signalement : un numero qui ne se lit pas est un defaut du logiciel, il refuse.
-    let numeros: Vec<NumeroContrat> =
-        texte.lines().filter_map(|l| l.strip_prefix("S21.G00.40.009,")).map(|v| NumeroContrat::lire(v.trim().trim_matches('\''))).collect::<R<_>>()?;
-    envois::journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |_, numero, _| numeros.contains(numero))
+/// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009) sous le matricule de
+/// son individu (S21.G00.30.019), a sa version (`journal::versions_du_mois`). Le numero seul ne suffit pas : il est unique
+/// pour un individu, pas pour la compagnie (CCH-12, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`) ; le
+/// matricule est celui d'une seule fiche (`fiches::ecriture`) au jour ou le signalement la lit, et il se relit ici comme
+/// il s'est ecrit (`MatriculesEcrits`). Un contrat cite que plus aucun engagement valide du mois ne porte refuse : rien ne
+/// part, sinon le contrat ne serait pas note parti (`Departs`) et son numero se perdrait (regle 4).
+fn versions_du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, octets: &[u8]) -> R<Vec<Version>> {
+    let mois = trace.mois();
+    let d = declarations::dsn_lue::lire(octets, None)?;
+    // Chaque contrat cite, sous le matricule de son individu : un individu sans matricule est un defaut du logiciel.
+    let mut cites: Vec<(&droit::fiche::Matricule, &NumeroContrat)> = Vec::new();
+    for c in &d.contrats {
+        let Some(numero) = &c.numero else { continue };
+        let m = d.individus.get(c.individu).and_then(|i| i.code_salarie.as_ref()).ok_or_else(|| {
+            erreur(
+                Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
+            )
+        })?;
+        cites.push((m, numero));
+    }
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let ecrits = MatriculesEcrits::du_signalement(ctx, trace, &cites, &departs)?;
+    let cite = |cle: &IdSalarie, numero: &NumeroContrat| ecrits.de(cle, numero).is_some_and(|m| cites.iter().any(|(c, n)| *n == numero && *c == m));
+    let versions = envois::journal::versions_du_mois(ctx, mois, &departs, |cle, numero, _| cite(cle, numero))?;
+    if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && ecrits.de(&v.salarie, &v.numero) == Some(*m))) {
+        return Err(erreur(
+            Classe::Refuse,
+            format!(
+                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
+                n,
+                m,
+                mois.libelle(socle::mois::Graphie::Accentuee)
+            ),
+        ));
+    }
+    Ok(versions)
+}
+
+/// LE MATRICULE (S21.G00.30.019) SOUS LEQUEL UN SIGNALEMENT ECRIT LE SALARIE DE CHAQUE CONTRAT, relu par la meme lecture
+/// que celle qui l'ecrit, et pas sur la fiche d'aujourd'hui : un matricule change apres l'evenement ne fait pas refuser
+/// un signalement qui, refait, l'ecrirait de meme. Un arret et une reprise lisent la fiche au dernier jour travaille
+/// qu'ils declarent (`declarations::signalement::generer`, `ctx.au` ; c'est l'evenement de leur trace, S21.G00.60.002) ;
+/// une fin de contrat et un amorcage, la fiche de la paie validee du contrat (`declarations::fctu::generer`,
+/// `declarations::amorcage::generer` : `paie.salarie`).
+enum MatriculesEcrits {
+    /// Les fiches au jour que le signalement lit.
+    DuJour(Contexte),
+    /// Le matricule de la paie validee de chaque contrat cite : la cle du salarie, le numero du contrat.
+    DesPaies(Vec<(IdSalarie, NumeroContrat, droit::fiche::Matricule)>),
+}
+
+impl MatriculesEcrits {
+    fn du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, cites: &[(&droit::fiche::Matricule, &NumeroContrat)], departs: &engagement::departs::Departs) -> R<MatriculesEcrits> {
+        use droit::nature_declaration::NatureDeLaDeclaration as N;
+        match trace.nature {
+            N::SignalementArret | N::SignalementReprise => {
+                let jour = trace.evenement().ok_or_else(|| {
+                    erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la trace d'un signalement d'arrêt ou de reprise ne dit pas son dernier jour travaillé (S21.G00.60.002) : le signaler au développeur.")
+                })?;
+                Ok(MatriculesEcrits::DuJour(ctx.au(&jour)?))
+            }
+            N::SignalementFinDeContrat | N::SignalementAmorcage => {
+                let numero_cite = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.numero.as_ref().is_some_and(|n| cites.iter().any(|(_, c)| *c == n));
+                // Aucune paie validee : aucun contrat cite ne se retrouve, et le depot le refuse en le nommant.
+                let paies = match engagement::etats::validees_du_mois_parmi(ctx, trace.mois(), departs, &numero_cite)? {
+                    Some((_, p)) => p,
+                    None => Vec::new(),
+                };
+                Ok(MatriculesEcrits::DesPaies(
+                    paies
+                        .into_iter()
+                        .filter_map(|p| Some((p.engagement.salarie.clone(), p.engagement.numero.clone()?, p.salarie.fiche.code_salarie.dite()?.clone())))
+                        .collect(),
+                ))
+            }
+            N::Mensuelle | N::Substitution | N::SignalementDpae => Err(erreur(
+                Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : une déclaration de nature {} se dépose comme un signalement : le signaler au développeur.", trace.nature.code()),
+            )),
+        }
+    }
+
+    /// Le matricule sous lequel le signalement ecrit le salarie `cle` de son contrat `numero`.
+    fn de(&self, cle: &IdSalarie, numero: &NumeroContrat) -> Option<&droit::fiche::Matricule> {
+        match self {
+            MatriculesEcrits::DuJour(au) => au.salaries.get(cle).and_then(|s| s.code_salarie.dite()),
+            MatriculesEcrits::DesPaies(v) => v.iter().find(|(c, n, _)| c == cle && n == numero).map(|(_, _, m)| m),
+        }
+    }
 }
 
 /// La derniere porte -- une copie de developpement ne declare rien en reel.
@@ -379,7 +461,7 @@ pub fn deposer_dsn_dans(
     // `engagement::etats::a_refaire`) ; pour un signalement, celui dont il cite le contrat (S21.G00.40.009) dans le mois
     // de son evenement.
     let versions = if trace.est_signalement() {
-        versions_du_signalement(ctx, le_mois, &octets)?
+        versions_du_signalement(ctx, &trace, &octets)?
     } else {
         let nic = trace.etablissement.clone();
         // Un etablissement qui ne se lit pas refuse le depot : la premiere faute, rendue apres la lecture.

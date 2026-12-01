@@ -141,9 +141,12 @@ fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit:
             Vec::new()
         }
     };
-    // `par_numero` : numero -> paie, dans l'ordre ou les numeros sont apparus (`ordre`).
-    let mut ordre: Vec<engagement::numeros::NumeroContrat> = Vec::new();
-    let mut par_numero: HashMap<engagement::numeros::NumeroContrat, usize> = HashMap::new();
+    // `par_numero` : (matricule, numero) -> paie, dans l'ordre ou les contrats sont apparus (`ordre`). Un numero est
+    // unique pour un individu, pas pour la compagnie (CCH-12, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`) :
+    // le contrat du fichier se retrouve par l'individu qui le porte (`ContratDeclare::individu`), son matricule
+    // (S21.G00.30.019, que toute DSN du logiciel ecrit : `dsn::bloc_individu`), et son numero.
+    let mut ordre: Vec<(Option<droit::fiche::Matricule>, engagement::numeros::NumeroContrat)> = Vec::new();
+    let mut par_numero: HashMap<(Option<droit::fiche::Matricule>, engagement::numeros::NumeroContrat), usize> = HashMap::new();
     for (i, p) in liste.iter().enumerate() {
         if let Some(nic) = nic {
             match droit::bareme::etablissement_de(&ctx.entreprise, &p.salarie) {
@@ -155,14 +158,15 @@ fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit:
                 }
             }
         }
-        let n = p.engagement.numero.as_ref().ok_or_else(|| socle::refus!("La paie du contrat du {} n'a pas de numéro de contrat.", p.engagement.contrat().debut().jj_mm_aaaa()))?.clone();
+        let numero = p.engagement.numero.as_ref().ok_or_else(|| socle::refus!("La paie du contrat du {} n'a pas de numéro de contrat.", p.engagement.contrat().debut().jj_mm_aaaa()))?.clone();
+        let n = (p.salarie.code_salarie.dite().cloned(), numero);
         if !par_numero.contains_key(&n) {
             ordre.push(n.clone());
         }
         par_numero.insert(n, i);
     }
     let compare = sans_comparaison.is_none() && !liste.is_empty();
-    let mut vus: HashSet<engagement::numeros::NumeroContrat> = HashSet::new();
+    let mut vus: HashSet<(Option<droit::fiche::Matricule>, engagement::numeros::NumeroContrat)> = HashSet::new();
     let mut salaries = Vec::new();
     let (mut n_contrats, mut n_ecarts, mut n_corrections) = (0usize, 0usize, 0usize);
     for (individu, sal) in d.individus.iter().enumerate() {
@@ -176,8 +180,9 @@ fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit:
             if (correction || c.rappel.remunere) && !m.remunere {
                 continue;
             }
-            vus.insert(c.numero.clone());
-            let p = par_numero.get(&c.numero).map(|&i| &liste[i]);
+            let cle = (sal.code_salarie.clone(), c.numero.clone());
+            let p = par_numero.get(&cle).map(|&i| &liste[i]);
+            vus.insert(cle);
             let mut ecarts: Vec<String> = Vec::new();
             match p {
                 _ if correction => {}
@@ -229,11 +234,12 @@ fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit:
         salaries.push(SalarieDuFichier { identite: sal.identite.clone(), contrats, versements });
     }
     let mut absents = Vec::new();
-    for n in &ordre {
-        if vus.contains(n) {
+    for cle in &ordre {
+        if vus.contains(cle) {
             continue;
         }
-        let p = &liste[par_numero[n]];
+        let p = &liste[par_numero[cle]];
+        let n = &cle.1;
         let nom = p.salarie.nomme();
         let dit = match &nom {
             Some(x) => format!("{} — contrat {}, du {}", x, n, p.engagement.contrat().debut().jj_mm_aaaa()),

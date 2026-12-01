@@ -2417,33 +2417,6 @@ pub fn vue_requise(racine: &Path, mois: Mois) -> R<saisie::VueDuMois> {
     stock::vue_du_mois(racine, mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
 }
 
-/// UN NUMERO DE CONTRAT EST CELUI D'UN SEUL SALARIE (regle 4) : il se lit, il ne se partage pas. Un salarie
-/// coche en plus dans un bloc deja numerote, ou un numero recopie a la main, le porterait sur deux contrats : la DSN
-/// declarerait deux salaries sous le meme 40.009. Le refus nomme le numero et les deux salaries, quelle que soit la
-/// face qui a ecrit la saisie.
-fn un_numero_un_salarie(paies: &[crate::calcul::Paie], mois: Mois) -> R<()> {
-    let mut vus: BTreeMap<&numeros::NumeroContrat, &IdSalarie> = BTreeMap::new();
-    for p in paies {
-        let Some(n) = p.engagement.numero.as_ref() else { continue };
-        let cle = &p.salarie.id;
-        match vus.get(n) {
-            Some(autre) if *autre != cle => {
-                return Err(socle::refus!(
-                    "Saisie de {} : le numero de contrat {} est porte par deux salaries, {} et {}. Un numero est celui \
-                     d'un seul contrat (il part en DSN, S21.G00.40.009) : retirez-le de l'engagement auquel il \
-                     n'appartient pas ; un contrat neuf recoit le sien a la production.",
-                    mois, n, autre, cle
-                ));
-            }
-            Some(_) => {}
-            None => {
-                vus.insert(n, cle);
-            }
-        }
-    }
-    Ok(())
-}
-
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
 /// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
@@ -2462,7 +2435,6 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
         let p = crate::calcul::calculer_apres(ctx, e, &paies)?;
         paies.push(p);
     }
-    un_numero_un_salarie(&paies, mois)?;
     // Ce que la deduction des lignes d'un permanent a eu a dire, ses suspensions (bloc 65), tirees du magasin des
     // imprevus pour le contrat de chaque paie, et les jours payes pendant un imprevu (`imprevus`).
     let jours_payes = crate::imprevus::avertir_les_jours_payes(ctx, data)?;

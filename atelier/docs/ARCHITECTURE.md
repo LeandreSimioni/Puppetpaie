@@ -1623,6 +1623,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | chômage du CDD d'usage hors des annexes (la section du barème qui paie au règlement général, à l'Urssaf, le CDDU d'un technicien que la liste de l'annexe 8 de sa convention ne nomme pas ; qui en relève : `caisse_conges::cddu_hors_des_annexes`) | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
 | catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
 | rôle d'un contrat d'organisme | `RoleDuContrat` | `droit/src/organismes.rs` |
+| adhésion d'une cotisation (celle sous laquelle sa base 31 se déclare : le rôle du contrat d'un permanent, ou la clé d'un contrat ; le barème la nomme, `CotisationDsn::adhesion`, une contribution du mois porte la clé de la sienne ; elle se résout en référence, `Organismes::est_de`) | `AdhesionDeLaCotisation` | `droit/src/organismes.rs` |
+| compagnie du bloc d'un contrat en DSN (sa fiche, les contributions du mois que son bloc 70 rattache, et le barème du mois là où la déclaration écrit le taux AT/MP ou la place d'une affiliation ; l'amorçage ne le lit pas) | `CompagnieDuContrat` | `declarations/src/dsn.rs` |
+| barème que lit le bloc d'un contrat en DSN (celui du mois du contrat, et les places d'affiliation de chaque contrat de l'individu, au mois déclaré) | `BaremeDuContrat` | `declarations/src/dsn.rs` |
+| barème que la déclaration donne au bloc d'un contrat (celui du mois, avec ses contributions du mois ; aucun dans un amorçage, qui ne rattache aucune contribution) | `BaremeDeLaDeclaration` | `declarations/src/dsn.rs` |
 | contribution de branche | `ContributionDeBranche` | `droit/src/forme_bareme.rs` |
 | niveau de garantie santé | `NiveauDeGarantie` | `droit/src/forme_bareme.rs` |
 | organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
@@ -2167,16 +2171,18 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   `declarations::dsn::identifiant_d_affiliation`), du **rang du contrat** sous l'individu (`RangDuContrat` : l'ordre
   de ses blocs 40, les contrats payés ce mois puis ceux qu'une régularisation ajoute ; le premier, puis le suivant ; son
   nombre ne sert qu'ici, il ne s'écrit dans aucune rubrique) et de la **place d'une
-  affiliation** (`PlaceDAffiliation` : la place de l'adhésion parmi celles de la nature du contrat ; pour un permanent,
-  la première est la prévoyance, la seconde la santé ; une contribution du mois, la CASC-SVP ou une contribution de
-  branche, prend la sienne à un seul endroit, `declarations::dsn::placer`, qui voit les adhésions de la nature et les
-  contributions déjà placées, et que le bloc 70 et la base 31 lisent tous deux), chaque contrat se réservant un nombre
-  de places (`places_par_contrat`, un compte) ; sa relecture (`place_de`) rend une `PlaceDAffiliation`. Le **numéro d'un
+  affiliation** (`PlaceDAffiliation` : l'affectation que la pile de barème de la paie donne à l'adhésion,
+  `declarations::dsn::place_de_la_reference`, lue seulement où 70.012 s'écrit ; une contribution du mois, la CASC-SVP
+  ou une contribution de branche, prend la sienne à un seul endroit, `declarations::dsn::placer`, qui voit les
+  adhésions de la nature et les contributions déjà placées), chaque contrat se réservant un nombre de places
+  (`places_par_contrat`, un compte) ; sa relecture (`place_de`) rend une `PlaceDAffiliation`. La base 31 ne compose pas
+  d'identifiant : elle cite celui que le bloc 70 de son contrat a écrit dans la déclaration pour l'adhésion de sa
+  cotisation (`AdhesionDeLaCotisation`, `affiliation_citee`), une régularisation d'une autre année comprise. Le **numéro d'un
   versement** (`NumeroDeVersement`, S21.G00.50.003, de 01 à 99 : le premier, puis le suivant ; il s'écrit sur deux
   chiffres par son affichage) n'est pas le rang du contrat : une régularisation d'un contrat aussi payé ce mois a le
   rang de ce contrat et un numéro de versement à elle. Le barème nomme l'identifiant pour une cotisation (`affectation`, `202`, `203`)
   quand plusieurs partagent un code 81.001, et il distingue leur clé (`059:203`, `CleDeCotisationDsn`). Que portent la
-  cotisation de la DSN (`dsn::Cotisation`), la contribution d'un mois, les affiliations d'un versement écrit ou déclaré
+  contribution d'un mois, les affiliations d'un versement écrit ou déclaré
   (avec leur référence d'adhésion, 70.013), la ligne 81 d'une DSN relue et les relectures du fichier en cours
   (composants de versement, contrôles CCH-13 et SIG-23).
 

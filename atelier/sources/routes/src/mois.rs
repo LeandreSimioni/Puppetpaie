@@ -121,7 +121,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases du brouillon d'une carte, et l'écrire.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a",
+        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -315,8 +315,10 @@ struct CarteEcrite {
     /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
     brouillon: Brouillon,
     a_completer: Option<String>,
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    enregistre_a: socle::paris::Moment,
+    /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
+    #[serde(with = "socle::paris::ecrit::seconde::option")]
+    enregistre_a: Option<socle::paris::Moment>,
+    /// La note que la page montre telle quelle (`enveloppe::enregistre_dit`).
     enregistre_dit: String,
 }
 
@@ -1125,7 +1127,9 @@ fn metier_a_preremplir(ctx: &Contexte, mois: Mois, id: Option<&Identite>, s: &Id
 
 fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
-    let _verrou = avant_d_ecrire(ctx, mois)?;
+    // Les refus d'avant d'ecrire (un mois importe, un exercice clos) attendent de savoir si la carte change : sans
+    // changement, rien ne se refuse (plus bas).
+    let verrou = avant_d_ecrire(ctx, mois);
     // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
     // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
@@ -1139,7 +1143,28 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let nomme = c.changements.nomment_le_salarie();
     let metiers = metiers_de_la_compagnie(ctx)?;
     let avant = brouillon.en_carte();
-    c.changements.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let applique = c.changements.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()));
+    // ENREGISTRER SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : la carte ecrite que les changements laissent telle qu'elle est
+    // ne s'ecrit pas, et la reponse le dit comme `modifier-engagement`, sans heure d'enregistrement -- celle d'un
+    // engagement valide (un changement s'y fait d'un geste : `engagement::stock::ecrire_la_carte` le refuse), et celle
+    // d'un mois qui refuse toute ecriture (`avant_d_ecrire`). Ailleurs, une carte en saisie se reecrit telle qu'elle est.
+    if let Some(i) = id.as_ref().filter(|_| applique.is_ok() && brouillon.en_carte() == avant) {
+        if ecrit.as_ref().is_some_and(|o| o.est_valide()) || verrou.is_err() {
+            let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
+            let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
+            return Ok(CarteEcrite {
+                phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
+                mois,
+                engagement: i.clone(),
+                brouillon: brouillon_ecrit(ctx, mois, i)?,
+                a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
+                enregistre_dit: crate::enveloppe::enregistre_dit(None),
+                enregistre_a: None,
+            });
+        }
+    }
+    let _verrou = verrou?;
+    applique.map_err(|m| m.reclasser(Classe::Refuse))?;
     // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
     // ne refuse jamais l'ecriture d'une carte : s'il ne se lit pas, la carte s'ecrit sans metier, et sa carte rendue dit
     // pourquoi (`faute`, `carte_lue`).
@@ -1169,7 +1194,6 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
-    // « Enregistré à HH:MM » : l'heure du moteur (`temps.rs`), pas celle du navigateur (au banc, le temps est simule).
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
         phrase: match &a_completer {
@@ -1180,8 +1204,8 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         engagement: id,
         brouillon,
         a_completer,
-        enregistre_dit: format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")),
-        enregistre_a: a,
+        enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
+        enregistre_a: Some(a),
     })
 }
 
@@ -1380,21 +1404,19 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, data: &VueDuMois) -> Vec<Opti
 }
 
 /// CE QUI MANQUE A L'ENGAGEMENT `i` DE LA SAISIE `data` (`manques_de_la_saisie`), sur ce que son calcul lit : les
-/// engagements de son salarie (une paie ne lit que les siens, `engagement::etats`) et ceux qui portent son numero de
-/// contrat (un numero est celui d'un seul salarie). Les autres salaries du mois ne se calculent pas pour lui.
+/// engagements de son salarie (une paie ne lit que les siens, `engagement::etats`). Les autres salaries du mois ne se
+/// calculent pas pour lui.
 pub(crate) fn manque_de(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois) -> Option<Echec> {
     let e = i.dans(&data.engagements)?;
     let cle = &e.salarie;
-    let numero = e.numero.as_ref();
     let mut rang = 0;
     let mut siens = Vec::new();
     for (j, x) in RangDansLeMois::de_chacun(&data.engagements) {
         let meme_salarie = cle.is_some() && x.salarie == *cle;
-        let meme_numero = numero.is_some() && x.numero.as_ref() == numero;
         if j == i {
             rang = siens.len();
         }
-        if j == i || meme_salarie || meme_numero {
+        if j == i || meme_salarie {
             siens.push(x.clone());
         }
     }

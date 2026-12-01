@@ -444,6 +444,7 @@ async function changer(div, changements) {
     return;
   }
   // Un engagement auquel il manque un fait s'enregistre aussi : sa carte dit ce qui manque, et la ligne d'état le rappelle.
+  // La note est celle de la route (`enregistre_dit`), l'heure ou que rien n'a changé.
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   redessinerSousLeCurseur(div);
   await apresUneEcriture(mois);

@@ -14,15 +14,22 @@ fn cch_14_la_base_31_est_interdite() {
 
 #[test]
 fn cch_15_il_faut_les_trois_blocs_51() {
-    let faux = "S21.G00.51.011,'001'\nS21.G00.51.011,'002'\n";
+    let faux = "S21.G00.50.001,'31012026'\nS21.G00.51.011,'001'\nS21.G00.51.011,'002'\n";
     match fctu::verifier_controles_07(faux) {
         Err(Echec::Impossible(m)) => assert!(m.phrase.starts_with("CCH-15") && m.phrase.contains("Manque : 010."), "{}", m.phrase),
         r => panic!("un FCTU sans salaire de base est passe : {:?}", r),
     }
-    let moins = "S21.G00.51.011,'001'\n";
+    let moins = "S21.G00.50.001,'31012026'\nS21.G00.51.011,'001'\n";
     match fctu::verifier_controles_07(moins) {
         Err(Echec::Impossible(m)) => assert!(m.phrase.contains("Manquent : 002, 010."), "{}", m.phrase),
         r => panic!("{:?}", r),
     }
-    fctu::verifier_controles_07("S21.G00.51.011,'001'\nS21.G00.51.011,'002'\nS21.G00.51.011,'010'\n").unwrap();
+    let un = "S21.G00.50.001,'31012026'\nS21.G00.51.011,'001'\nS21.G00.51.011,'002'\nS21.G00.51.011,'010'\n";
+    fctu::verifier_controles_07(un).unwrap();
+    // Par versement : un second bloc 50 sans salaire de base est refuse, meme si le premier l'a.
+    let deux = format!("{un}S21.G00.50.001,'31012026'\nS21.G00.51.011,'001'\nS21.G00.51.011,'002'\n");
+    match fctu::verifier_controles_07(&deux) {
+        Err(Echec::Impossible(m)) => assert!(m.phrase.contains("Versement 2 : Manque : 010."), "{}", m.phrase),
+        r => panic!("un second versement sans salaire de base est passe : {:?}", r),
+    }
 }
