@@ -2035,7 +2035,8 @@ macro_rules! fiche {
             }
         }
 
-        /// A plat, une cle inconnue refusee.
+        /// A plat, une cle inconnue refusee ; une cle non lue (`non_lues`) se lit et ne dit rien, comme dans la fiche
+        /// datee : la fiche a plat qu'une paie validee a ecrite a cote d'elle se relit apres la mise a jour.
         impl<'de> Deserialize<'de> for $plate {
             fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 #[derive(Deserialize)]
@@ -2044,8 +2045,14 @@ macro_rules! fiche {
                     $( #[serde(rename = $ecrit)] $champ: Option<$t>, )*
                     $( $( #[serde(rename = $pecrit)] $pchamp: Option<$pt>, )* )*
                     $( $( $note: Option<String>, )* )?
+                    $( $(
+                        #[serde(rename = $uecrit, default, deserialize_with = "socle::forme::non_lue")]
+                        $non_lue: socle::forme::NonLue,
+                    )* )?
                 }
                 let p = APlat::deserialize(d)?;
+                // Une cle non lue ne dit rien : sa valeur est jetee.
+                $( $( let _: socle::forme::NonLue = p.$non_lue; )* )?
                 Ok($plate {
                     $( $champ: p.$champ, )*
                     $( $piece: PieceFermee::de($cases { $( $pchamp: p.$pchamp, )* }), )*
