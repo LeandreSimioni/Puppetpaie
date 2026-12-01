@@ -29,7 +29,7 @@ use crate::SansCharge;
 use socle::ecran::Pastille;
 use declarations::demarrage::{Manque, Pose};
 use declarations::champs::FicheAJuger;
-use socle::echec::{erreur, Classe};
+use socle::echec::{de_cote, erreur, Classe};
 use crate::catalogue::{Affiche, Ecran, Place};
 use crate::ecran::RangDeLEcran;
 use crate::etapes::ChargeDuGeste;
@@ -326,11 +326,7 @@ fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
     };
     // « Pour démarrer » est une lecture : des engagements repris qui ne se lisent pas ne la ferment pas, tout s'y saisit
     // (`demarrage::route`) ; seul le disque qui refuse remonte.
-    let repris = match crate::importation::parametrage::ce_que_l_import_a_repris(ctx) {
-        Ok(r) => Some(r),
-        Err(e) if e.vient_du_disque() => return Err(e),
-        Err(_) => None,
-    };
+    let repris = de_cote(crate::importation::parametrage::ce_que_l_import_a_repris(ctx))?;
     Ok((declarations::demarrage::route(ctx, proposes, simule, repris)?, pastille_simulee))
 }
 
@@ -1010,21 +1006,25 @@ fn echeancier(ctx: &Contexte) -> socle::echec::R<Echeancier> {
 /// faite ; aucune ne se tait parce qu'on a clique « plus tard ».
 pub(crate) fn echeances(st: &Etat) -> R<Vec<Echeance>> {
     let base = echeancier_base()?;
-    let mut out = rappels_dpae(st)?;
-    out.extend(rappels_obligations(st)?);
-    let reclames = mois_a_declarer(st)?;
-    for m in &reclames {
-        out.push(rappel_dsn(st, *m, &base.dsn)?);
+    // CE QUI NE SE LIT PAS NE FERME PAS LA LISTE (`socle::echec::de_cote`) : une echeance dont les engagements, les
+    // imprevus ou les pieces reprises ne se lisent pas ne se dit pas, les autres oui ; le mois qui ne se lit pas se dit la
+    // ou il se regarde (`ouverture::bilan_des_mois`). Le disque qui refuse remonte.
+    let mut out: Vec<Echeance> = de_cote(rappels_dpae(st))?.into_iter().flatten().collect();
+    out.extend(de_cote(rappels_obligations(st))?.into_iter().flatten());
+    let reclames = de_cote(mois_a_declarer(st))?;
+    for m in reclames.iter().flatten() {
+        out.extend(de_cote(rappel_dsn(st, *m, &base.dsn))?);
     }
-    out.extend(annuelles(st, &base)?);
+    out.extend(de_cote(annuelles(st, &base))?.into_iter().flatten());
     // La DSN du mois passe (quand elle n'est plus reclamee) et des douze qui viennent ; rien avant la premiere embauche.
-    let premier = premier_mois(st.ctx)?;
+    // Sans les mois reclames ni le premier mois, on ne sait pas lesquels viennent : aucune ne se dit.
+    let (Some(reclames), Some(premier)) = (reclames, de_cote(premier_mois(st.ctx))?) else { return Ok(out) };
     let courant = st.aujourdhui.mois_civil();
     for m in courant.precedent().jusqu_a(courant.apres(MOIS_A_VENIR)?.precedent()) {
         if reclames.contains(&m) || premier.is_some_and(|p| m < p) {
             continue;
         }
-        out.push(dsn_a_venir(st, m, &base.dsn)?);
+        out.extend(de_cote(dsn_a_venir(st, m, &base.dsn))?);
     }
     Ok(out)
 }

@@ -48,7 +48,7 @@ use droit::forme_bareme::{
 use crate::ecarts_connus::Constat;
 use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
 use droit::contexte::Contexte;
-use socle::echec::{refus, Echec, R};
+use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
 use socle::grandeurs::{Coefficient, Heures, Montant, MontantUnitaire, Taux};
@@ -590,38 +590,24 @@ pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<s
     if !crate::stock::fichiers(&ctx.racine)?.iter().any(|m| *m < debut) {
         return Ok(annees);
     }
-    let panne = Echec::vient_du_disque;
-    let objets = match crate::stock::objets(&ctx.racine) {
-        Ok(o) => o,
-        Err(e) if panne(&e) => return Err(e),
-        Err(_) => return Ok(annees),
-    };
+    let Some(objets) = de_cote(crate::stock::objets(&ctx.racine))? else { return Ok(annees) };
     // Chaque annee se juge une fois, a sa premiere paie qui demanderait le taux.
     let mut jugees = std::collections::BTreeSet::new();
     for o in objets.into_iter().filter(|o| o.fichier < debut) {
-        let imp = match crate::importe::Importe::de(o) {
-            Ok(Some(i)) => i,
-            Ok(None) => continue,
-            Err(e) if panne(&e) => return Err(e),
-            Err(_) => continue,
-        };
+        let Some(Some(imp)) = de_cote(crate::importe::Importe::de(o))? else { continue };
         for (mois, p, ..) in saisies_refaites(&imp) {
             let y = mois.annee();
             if y >= an || jugees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {
                 continue;
             }
             jugees.insert(y);
-            match ctx.de_quoi_calculer(&y.dernier_jour()) {
-                Ok(Ok(())) => {}
-                Err(e) if panne(&e) => return Err(e),
-                Ok(Err(_)) | Err(_) => continue,
-            }
-            match ctx.taux_atmp_de(y) {
-                Some(Ok(_)) => {}
-                Some(Err(e)) if panne(&e) => return Err(e),
-                None | Some(Err(_)) => {
-                    annees.insert(y);
-                }
+            let Some(Ok(())) = de_cote(ctx.de_quoi_calculer(&y.dernier_jour()))? else { continue };
+            let dit = match ctx.taux_atmp_de(y) {
+                Some(t) => de_cote(t)?.is_some(),
+                None => false,
+            };
+            if !dit {
+                annees.insert(y);
             }
         }
     }
