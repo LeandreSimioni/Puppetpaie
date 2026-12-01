@@ -1345,12 +1345,22 @@ impl Changements {
 /// carte qui ne dit pas de fin, la fin vaut le dernier jour joue (`saisie::Carte::fin_de_la_rupture`, Leandre,
 /// 01/12/2026) ; une fin dite dans le meme changement l'emporte. C'est le seul endroit ou elle s'ecrit d'elle-meme : la
 /// route montre cette fin dans sa case avant qu'un motif soit dit (`prerempli`), et rien d'autre ne l'ecrit.
+///
+/// RETIRER LE MOTIF RETIRE LA FIN QU'IL PORTAIT, comme les faits que le motif n'a pas
+/// (`sans_les_faits_que_le_motif_n_a_pas`) : sa case est dans le bloc de la rupture, qui se ferme ; rien ne reste ecrit
+/// sans se voir. Une fin dite dans le meme changement reste. Le planning que la rupture a retire
+/// (`sans_le_planning_d_apres_la_rupture`) ne revient pas.
 fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
     let nat = b.nature().proprietes()?;
     if nat.duree_indeterminee || nat.mensuelle() {
         return Ok(());
     }
     let mut c = b.en_carte();
+    if avant.motif_rupture.is_some() && c.motif_rupture.is_none() && c.fin.is_some() && c.fin == avant.fin {
+        c.fin = None;
+        *b = Brouillon::de_la_carte(&c, &qui(b))?;
+        return Ok(());
+    }
     if c.motif_rupture.is_none() || c.motif_rupture == avant.motif_rupture || c.fin.is_some() {
         return Ok(());
     }
