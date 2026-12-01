@@ -46,11 +46,11 @@ du taux de change qu'une mission prend.
 
 `dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.pdf` : la page « Frais de déplacement temporaire des
 personnels de l'Etat à l'étranger et en outre-mer » de la DGFiP, enregistrée en PDF par Léandre le 01/12/2026, et la
-transcription du passage utilisé (`.txt`) : l'indemnité de mission « recouvre les frais d'hébergement et de
-restauration, à raison respectivement de 65 et 35 % » du montant. Avec le guide de l'UBFC
-(`../frais-de-mission-fonction-publique/`), c'est le second émetteur qui découpe l'indemnité en 65 % de logement et
-35 % de repas : `droit::missions::reduite` ajoute les réductions de l'art. 2 de l'arrêté du 3 juillet 2006 sur ce
-découpage. Elle ne dit pas le jour du taux de change.
+transcription d'un passage (`.txt`) : l'indemnité des **DOM** « recouvre les frais d'hébergement et de
+restauration, à raison respectivement de 65 et 35 % » du montant. La partie du même PDF sur l'étranger ne découpe pas
+l'indemnité : elle ne fonde donc pas, pour l'étranger, l'addition des réductions de l'art. 2 de l'arrêté du 3 juillet
+2006 que fait `droit::missions::reduite`, qui reste une inférence (son commentaire le dit). Elle ne dit pas le jour du
+taux de change.
 
 `dgfip-les-arrondis-20261201.pdf` : la page « Les arrondis » de la DGFiP (« Modalités de conversion et d'arrondis »),
 enregistrée en PDF par Léandre le 01/12/2026. Elle porte sur le passage du franc à l'euro (période de transition

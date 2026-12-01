@@ -23,13 +23,14 @@
 //! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
 //! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
 //! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
-//! L'art. 2 ne dit pas comment les reductions se combinent ; deux emetteurs distincts decoupent l'indemnite en une part
-//! de logement et une part de repas qui font le tout, et le moteur les ajoute ainsi, chacune une part de l'indemnite du
-//! pays : loge et nourri aux deux repas, il ne reste rien (`reduite`). La DGFiP : les indemnites de mission « recouvrent
-//! les frais d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »
-//! (`atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`) ;
-//! un guide d'etablissement public : « une nuitée (65 % IJM) et deux repas (35 % IJM) »
-//! (`atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356).
+//! INFERENCE, ecrite comme telle : l'art. 2 ne dit pas comment les reductions se combinent ; le moteur les ajoute, chacune
+//! une part de l'indemnite du pays, parce que ses propres taux font le tout (65 % + 17,5 % + 17,5 % = 100 %) : loge et
+//! nourri aux deux repas, il ne reste rien (`reduite`). Un seul emetteur le dit de l'etranger, un guide d'etablissement
+//! public : « une nuitée (65 % IJM) et deux repas (35 % IJM) »
+//! (`atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356) ;
+//! la DGFiP dit le meme decoupage, mais de l'indemnite des DOM, pas de celle de l'etranger (« recouvrent les frais
+//! d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »,
+//! `atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
 //!
 //! UNE PAIE NE DEPEND QUE DE LA VALEUR DE SES JOURS (`Indemnite::empreinte`) : une table qui grossit de lignes nouvelles
 //! ne change rien a une paie passee. Les tables se lisent hors du registre du calcul, et l'engagement note la valeur

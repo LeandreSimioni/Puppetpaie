@@ -1710,8 +1710,8 @@ fn aide_de_case(case: CaseDeFrais, limites: Option<(MontantUnitaire, MontantUnit
         )),
         (JUSTIFICATIF, _) => Some("La compagnie garde la facture : tout le montant est exonéré.".to_string()),
         (LOGE, _) => Some("La compagnie a payé l'hôtel : la limite du jour est réduite de 65 %.".to_string()),
-        (MIDI_OFFERT, _) => Some("Cochez si le salarié a été nourri gratuitement à midi ce jour-là.".to_string()),
-        (SOIR_OFFERT, _) => Some("Cochez si le salarié a été nourri gratuitement le soir ce jour-là.".to_string()),
+        (MIDI_OFFERT, _) => Some("Cochez si le salarié a été nourri gratuitement à midi, chacun des jours de cette ligne.".to_string()),
+        (SOIR_OFFERT, _) => Some("Cochez si le salarié a été nourri gratuitement le soir, chacun des jours de cette ligne.".to_string()),
         _ => None,
     }
 }

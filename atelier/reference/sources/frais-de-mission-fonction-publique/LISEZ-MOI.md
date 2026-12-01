@@ -16,9 +16,9 @@ ce sont des guides d'administrations qui appliquent le décret n° 2006-781 et l
 - Il découpe l'indemnité journalière en 65 % pour la nuitée et 35 % pour deux repas : la même chose que les réductions de
   l'art. 2 de l'arrêté du 3 juillet 2006 (65 %, 17,5 %, 35 %, `../arrete-2006-indemnites-de-mission/`). L'art. 2
   ne dit pas comment ces réductions se combinent ; le moteur les compte toutes sur l'indemnité du pays et les ajoute
-  (logé et nourri aux deux repas : rien ne reste exonéré par elle), sur ce découpage, que la DGFiP dit aussi
-  (`../dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt` : « à raison
-  respectivement de 65 et 35 % ») : deux émetteurs distincts.
+  (logé et nourri aux deux repas : rien ne reste exonéré par elle). INFÉRENCE : ce guide est le seul émetteur à le dire
+  de l'étranger ; la DGFiP dit le même découpage de l'indemnité des DOM, pas de celle de l'étranger
+  (`../dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
 - Une recherche a fait voir un arrêté du 12 septembre 2019 (juridictions financières, `JORFTEXT000039095422`) qui
   convertirait des montants en dollars « aux taux de chancellerie en vigueur au jour du départ en mission » : non lu
   (Légifrance refuse le conteneur), il vise d'autres montants et un autre jour que le guide de l'UBFC ; il ne converge pas.
