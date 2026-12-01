@@ -1841,7 +1841,16 @@
     ],
     "journal/dsn-ecrites.json": {
       "2026-11/Amorcage01_FULLER_20261120.dsn": {
-        "quand": "2026-11-20T07:00:00"
+        "quand": "2026-11-20T07:00:00",
+        "dsn": {
+          "nature": "08",
+          "envoi": "reel",
+          "type": "01",
+          "ordre": "1",
+          "declare": "2026-11-20",
+          "constitution": "2026-11-20",
+          "etablissement": "00011"
+        }
       },
       "2026-11/DPAE_Novembre2026_20261120-0700.txt": {
         "quand": "2026-11-20T07:00:00"
@@ -1849,7 +1858,16 @@
       "2026-11/DSN_Novembre2026.dsn": {
         "quand": "2026-12-15T10:00:00",
         "empreinte_saisie": "67ea1095d9ca580c",
-        "versions_portees": []
+        "versions_portees": [],
+        "dsn": {
+          "nature": "01",
+          "envoi": "reel",
+          "type": "01",
+          "ordre": "1",
+          "declare": "2026-11",
+          "constitution": "2026-12-15",
+          "etablissement": "00011"
+        }
       }
     },
     "paies/2026-11.json": {
