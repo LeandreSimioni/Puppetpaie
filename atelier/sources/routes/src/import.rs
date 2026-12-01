@@ -69,8 +69,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Reprendre les pièces du dossier d'import : fiches, engagements importés.",
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), mots (les titres du compte rendu), cloture (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : son Siren s'écrit sur la fiche Entreprise, les pièces des autres sont « autre entreprise » ; sans elle, leurs pièces attendent (« compagnie à dire »)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme, ou la compagnie, qui doit être une entreprise des pièces et celle que dit la fiche Entreprise ; rien n'est écrit" }, FORME],
+        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), mots (les titres du compte rendu), cloture (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Entreprise s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -112,8 +112,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         // La boite aux lettres `import/` entiere, bulletins compris (`import::bulletins`).
         Route::ImportationApercu => {
             let super::SansCharge {} = charge.lire()?;
-            let lu = crate::importation::bulletins::apercu_dossier(ctx)?;
-            en_json(CompteRenduDeLImport::de(lu, &entreprises_a_dire(ctx)?)?)
+            let (lu, a_dire) = crate::importation::bulletins::apercu_dossier(ctx)?;
+            en_json(CompteRenduDeLImport::de(lu, &a_dire)?)
         }
         Route::ImportationEtat => {
             let _: super::SansCharge = charge.lire()?;
@@ -121,7 +121,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Importer => {
             let c: ChargeImporter = charge.lire()?;
-            en_json(CompteRenduDeLImport::de(importer_la_compagnie(ctx, c.compagnie.as_ref())?, &BTreeMap::new())?)
+            en_json(CompteRenduDeLImport::de(crate::importation::ecrite::importer(ctx, c.compagnie.as_ref())?, &BTreeMap::new())?)
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
         Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
@@ -758,12 +758,18 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     let attend_editeur = editeur.iter().filter(|x| !x.repondu).count();
     let reprises = reprises_faites(racine, &contrats, &paies)?;
     // LE GESTE QUI IMPORTE demande la compagnie quand les pieces portent plusieurs entreprises (`entreprises_a_dire`).
-    // Regarder n'est jamais refuse : des pieces qui ne se lisent pas, le geste le dit dans sa boite, et `importer`, qui
-    // les relit, le refusera de meme ; une panne remonte.
-    let importer = match entreprises_a_dire(ctx) {
-        Ok(a_dire) => geste_importer(IMPORTER, &a_dire),
-        Err(e) if e.dit_un_manque() => geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.clone()]),
-        Err(e) => return Err(e),
+    // La question ne se pose qu'avant la premiere reprise : une entreprise choisie, l'import ecrit la fiche Entreprise
+    // avec son Siren, qui fait ensuite la reference ; les pieces ne se relisent donc que pour une compagnie qui n'a rien
+    // repris. Regarder n'est jamais refuse : des pieces qui ne se lisent pas, le geste le dit dans sa boite, et
+    // `importer`, qui les relit, le refusera de meme ; une panne remonte.
+    let rien_de_repris = contrats.is_empty() && paies.is_empty() && reprises.is_empty();
+    let importer = match rien_de_repris {
+        false => geste_importer(IMPORTER, &BTreeMap::new()),
+        true => match entreprises_a_dire(ctx) {
+            Ok(a_dire) => geste_importer(IMPORTER, &a_dire),
+            Err(e) if e.dit_un_manque() => geste_importer(IMPORTER, &BTreeMap::new()).disant(vec![e.phrase.clone()]),
+            Err(e) => return Err(e),
+        },
     };
     // L'historique repris en une ligne (`repris_dit`), et son titre : le jour de la derniere reprise.
     let nombre = |source: Source| -> usize { reprises.iter().filter(|r| r.source == source).map(|r| r.nombre).sum() };
@@ -912,55 +918,52 @@ crate::declaration::charge! {
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeImporter {
         #[serde(skip_serializing_if = "Option::is_none")]
-        compagnie: Option<droit::fiche::Siren> = crate::declaration::dit("La compagnie", "le Siren de l'entreprise qu'est la compagnie, parmi celles des pièces, quand elles en portent plusieurs"),
+        compagnie: Option<EntrepriseChoisie> = crate::declaration::dit("La compagnie", "l'entreprise des pièces qu'est la compagnie, parmi celles que le geste propose, quand elles en portent plusieurs"),
     }
 }
 
-/// Dans une charge, le Siren de la compagnie se choisit parmi les entreprises que la route rend a cote (`ChoixDeLImport`).
-impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for droit::fiche::Siren {
+/// L'ENTREPRISE DES PIECES CHOISIE : celle, parmi les entreprises que portent les pieces du dossier d'import, que la
+/// compagnie dit etre quand rien d'autre ne le dit (le geste « Importer », `ChoixDeLImport`) ; elle se dit par son Siren
+/// et fait la reference de l'import (`importation::bulletins::lire_dossier`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub(crate) struct EntrepriseChoisie(droit::fiche::Siren);
+
+impl EntrepriseChoisie {
+    pub(crate) fn siren(&self) -> &droit::fiche::Siren {
+        &self.0
+    }
+}
+
+/// Dans une charge, l'entreprise des pieces se choisit parmi celles que la route rend a cote (`ChoixDeLImport`).
+impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for EntrepriseChoisie {
     const FORME: crate::catalogue::Forme = crate::catalogue::Forme::ChoixRendu;
 }
 
-/// `importer`, la compagnie dite (`compagnie`) : elle doit etre l'une des entreprises des pieces ; son Siren s'ecrit sur
-/// la fiche Entreprise, par le chemin des fiches de l'import (`importation::fiches::completer_fiche` : la case est vide),
-/// puis l'import se fait, la fiche relue : les pieces des autres entreprises sont « autre entreprise ». Une fiche qui dit
-/// deja ce Siren n'a rien a recevoir ; qui en dit un autre, c'est elle qui dit la compagnie : refus, rien n'est ecrit.
-fn importer_la_compagnie(ctx: &Contexte, compagnie: Option<&droit::fiche::Siren>) -> R<Importation> {
-    let Some(choisie) = compagnie else {
-        // Des pieces de plusieurs entreprises, rien ne dit laquelle est la compagnie : la case se remplit d'abord.
-        let a_dire = entreprises_a_dire(ctx)?;
-        if !a_dire.is_empty() {
-            let lues: Vec<String> = a_dire.iter().map(|(s, e)| nom_de_l_entreprise(s, e)).collect();
-            return Err(socle::echec::erreur(
-                Classe::Refuse,
-                format!("La compagnie : à choisir parmi les entreprises des pièces ({}). Rien n'a été écrit.", lues.join(", ")),
-            ));
-        }
-        return crate::importation::ecrite::importer(ctx);
+/// LA COMPAGNIE DITE, devant les pieces lues (`importation::ecrite::importer`, avant d'ecrire) : la reference des pieces
+/// (`reference`, celle de la fiche Entreprise ou des pieces) et les entreprises a departager quand rien ne tranche
+/// (`a_dire`). Sans choix, des entreprises a departager se nomment, et rien ne s'ecrit. Un choix n'est admis que parmi
+/// ce que le geste propose ; redire la reference ne change rien ; une reference deja tranchee ne se renverse pas.
+pub(crate) fn la_compagnie_dite(
+    ctx: &Contexte,
+    reference: Option<&droit::fiche::Siren>,
+    a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>,
+    choisie: Option<&EntrepriseChoisie>,
+) -> R<()> {
+    let lues = || a_dire.iter().map(|(s, e)| nom_de_l_entreprise(s, e)).collect::<Vec<String>>().join(", ");
+    let phrase = match (choisie, reference) {
+        (None, _) if a_dire.is_empty() => return Ok(()),
+        (None, _) => format!("La compagnie : à choisir parmi les entreprises des pièces ({}). Rien n'a été écrit.", lues()),
+        (Some(c), _) if a_dire.contains_key(c.siren()) => return Ok(()),
+        (Some(c), Some(r)) if r == c.siren() => return Ok(()),
+        (Some(c), Some(r)) => match ctx.entreprise.siren.is_some() {
+            true => format!("La fiche Entreprise dit déjà le Siren {} : c'est lui qui dit la compagnie, pas {}. Rien n'a été écrit.", r, c.siren()),
+            false => format!("Les pièces disent déjà la compagnie, Siren {} : pas {}. Rien n'a été écrit.", r, c.siren()),
+        },
+        (Some(c), None) if a_dire.is_empty() => format!("Aucune pièce du dossier d'import ne porte de Siren à choisir, pas même {} : rien n'a été écrit.", c.siren()),
+        (Some(c), None) => format!("Le Siren {} n'est pas celui d'une entreprise des pièces ({}) : rien n'a été écrit.", c.siren(), lues()),
     };
-    match &ctx.entreprise.siren {
-        Some(s) if s == choisie => return crate::importation::ecrite::importer(ctx),
-        Some(s) => {
-            return Err(socle::echec::erreur(
-                Classe::Refuse,
-                format!("La fiche Entreprise dit déjà le Siren {} : c'est lui qui dit la compagnie, pas {}. Rien n'a été écrit.", s, choisie),
-            ))
-        }
-        None => {}
-    }
-    let (_, entreprises) = crate::importation::bulletins::entreprises_du_dossier(ctx)?;
-    if !entreprises.contains_key(choisie) {
-        let lues: Vec<String> = entreprises.iter().map(|(s, e)| nom_de_l_entreprise(s, e)).collect();
-        let phrase = match lues.is_empty() {
-            true => format!("Aucune pièce du dossier d'import ne porte le Siren {} : rien n'a été écrit.", choisie),
-            false => format!("Le Siren {} n'est pas celui d'une entreprise des pièces ({}) : rien n'a été écrit.", choisie, lues.join(", ")),
-        };
-        return Err(socle::echec::erreur(Classe::Refuse, phrase));
-    }
-    let siren = ChampsEntreprise { siren: Some(choisie.clone()), ..ChampsEntreprise::default() };
-    crate::importation::fiches::completer_fiche(ctx, &droit::fiche::FicheNommee::Entreprise, &FicheProposee::Entreprise(siren))?;
-    let frais = Contexte::nouveau(&ctx.racine, Some(ctx.date))?;
-    crate::importation::ecrite::importer(&frais)
+    Err(socle::echec::erreur(Classe::Refuse, phrase))
 }
 
 // Le libelle du geste qui reprend ce que l'apercu a lu.

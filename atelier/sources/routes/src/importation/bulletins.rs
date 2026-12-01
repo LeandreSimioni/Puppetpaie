@@ -121,38 +121,51 @@ struct Lu {
 }
 
 /// Ce que la lecture d'un dossier rend : l'apercu, le tri (les fichiers sur le disque, a lire avant d'effacer le dossier
-/// de travail), et le nom de la copie de chaque fichier repris (par rang dans le tri).
+/// de travail), et le nom de la copie de chaque fichier repris (par rang dans le tri) ; et la compagnie devant les
+/// pieces, sans le choix de la charge : la reference que les pieces et la fiche donnent (`siren_de_reference`) et, quand
+/// rien ne tranche, les entreprises que la compagnie doit departager (`a_dire`, vide sinon).
 pub(crate) struct DossierLu {
     pub(crate) ap: Apercu,
     pub(crate) tri: import::tri::Tri,
     pub(crate) copies: BTreeMap<usize, NomDeFichier>,
+    pub(crate) reference: Option<droit::fiche::Siren>,
+    pub(crate) a_dire: BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>,
 }
 
-/// `importation-apercu` sur la boite aux lettres `import/` (`crate::import::boite_d_import`).
-pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<Importation> {
+/// `importation-apercu` sur la boite aux lettres `import/` (`crate::import::boite_d_import`) ; avec, quand rien ne dit
+/// laquelle des entreprises des pieces est la compagnie, celles qu'elle doit departager (« Reprendre » le lui demande).
+pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
     let dossier = &crate::import::boite_d_import(ctx)?;
     // Ce que l'import ferait des matricules (`importation::matricules`), face a ce qui est parti d'ici (le journal, lu
     // une fois) : chaque ligne, et les fiches neuves dont le matricule ne se poserait pas.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let (mut ap, matricules) = lire_dossier(ctx, dossier, &HashMap::new(), |lu| {
+    let (mut ap, matricules, a_dire) = lire_dossier(ctx, dossier, &HashMap::new(), None, |lu| {
         let m = crate::importation::matricules::prevoir(ctx, &lu.ap, &departs)?;
-        Ok((lu.ap, m))
+        Ok((lu.ap, m, lu.a_dire))
     })?;
     matricules.poser(&mut ap.a_creer, &mut ap.a_completer)?;
     let mut r = ap.reponse;
     matricules.montrer(&mut r, &ap.a_creer);
     r.dire_l_apercu();
     r.phrase = socle::phrase!("{}{}", r.phrase, matricules.dire(false));
-    Ok(r)
+    Ok((r, a_dire))
 }
 
 /// Lit le dossier, et passe ce qui a ete lu a `suite` AVANT d'effacer le dossier de travail (les zip ouverts) : la
 /// copie de l'import et le texte des pages refusees s'y lisent encore. `deposes` : le nom que la personne a donne a un
 /// fichier du dossier, par son chemin dans le dossier, quand le dossier lu est fait de copies (`import::ecrite`) ; tout
-/// ce que l'import dit d'un fichier (« lu dans… », le compte rendu) le nomme ainsi.
-pub(crate) fn lire_dossier<T>(ctx: &Contexte, dossier: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>, suite: impl FnOnce(DossierLu) -> R<T>) -> R<T> {
+/// ce que l'import dit d'un fichier (« lu dans… », le compte rendu) le nomme ainsi. `choisie` : l'entreprise des pieces
+/// que la compagnie a dite (`importer`), la reference quand ni la fiche ni les pieces n'en donnent une ; `suite` la
+/// controle (`import::la_compagnie_dite`) avant d'ecrire.
+pub(crate) fn lire_dossier<T>(
+    ctx: &Contexte,
+    dossier: &Path,
+    deposes: &HashMap<CheminRelatif, CheminRelatif>,
+    choisie: Option<&crate::import::EntrepriseChoisie>,
+    suite: impl FnOnce(DossierLu) -> R<T>,
+) -> R<T> {
     let travail = ri::dossier_de_travail();
-    match trier_et_lire(ctx, dossier, &travail, deposes).and_then(suite) {
+    match trier_et_lire(ctx, dossier, &travail, deposes, choisie).and_then(suite) {
         Ok(t) => socle::fichiers::effacer(&travail).map(|()| t),
         Err(e) => Err(socle::fichiers::effacer_apres(e, &travail)),
     }
@@ -497,14 +510,25 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
     Ok(PiecesLues { tri, pieces, pages, illisibles, lus, certificats, par_logiciel, lue, n_pages })
 }
 
-fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>) -> R<DossierLu> {
+fn trier_et_lire(
+    ctx: &Contexte,
+    dossier: &Path,
+    travail: &Path,
+    deposes: &HashMap<CheminRelatif, CheminRelatif>,
+    choisie: Option<&crate::import::EntrepriseChoisie>,
+) -> R<DossierLu> {
     let p = lire_les_pieces(ctx, dossier, travail, deposes)?;
     // 3. La compagnie : son Siren (`import::dsn_aem::siren_de_reference`, le meme pour l'export) -- la fiche, sinon les
-    // DSN si elles n'en portent qu'un, sinon les bulletins et les AEM s'ils n'en portent qu'un. Une DSN, une AEM ou un
-    // bulletin d'une autre entreprise n'est pas repris ; d'une DSN ou d'une AEM ecartee, RIEN n'est lu. Quand rien ne
-    // dit laquelle des entreprises des pieces est la compagnie, leurs pieces attendent qu'elle le dise
-    // (`entreprise_a_dire`) : `importer` le lui demande.
-    let (siren, _) = entreprises_des_pieces(&ctx.entreprise, &p);
+    // DSN si elles n'en portent qu'un, sinon les bulletins et les AEM s'ils n'en portent qu'un, sinon l'entreprise des
+    // pieces que la compagnie a choisie (`choisie`). Une DSN, une AEM ou un bulletin d'une autre entreprise n'est pas
+    // repris ; d'une DSN ou d'une AEM ecartee, RIEN n'est lu. Quand rien ne dit laquelle des entreprises des pieces est
+    // la compagnie, leurs pieces attendent qu'elle le dise (`entreprise_a_dire`) : `importer` le lui demande.
+    let (reference, entreprises) = entreprises_des_pieces(&ctx.entreprise, &p);
+    let a_dire = match reference {
+        Some(_) => BTreeMap::new(),
+        None => entreprises,
+    };
+    let siren = reference.clone().or_else(|| choisie.map(|c| c.siren().clone()));
     let PiecesLues { tri, pieces, mut pages, illisibles, lus, certificats, par_logiciel, lue, n_pages } = p;
     let siren_fiche = ctx.entreprise.siren.portee().map(|s| s.trim().to_string());
     let mut gardes_cert: Vec<Attestee> = Vec::new();
@@ -1665,7 +1689,7 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
     ap.contrats_attestes = registre.retenus;
     ap.contrats_changes = registre.changes;
     ap.reponse = reponse;
-    Ok(DossierLu { ap, tri, copies })
+    Ok(DossierLu { ap, tri, copies, reference, a_dire })
 }
 
 /// Ce que la page dit d'elle-meme dans le compte rendu.
