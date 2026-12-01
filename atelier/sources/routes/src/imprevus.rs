@@ -2067,13 +2067,10 @@ plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale
     }
     let mut a = avant.clone();
     a.fin_previsionnelle = f;
-    // Une subrogation qui dure tant que la caisse indemnise (1285, X.4.7) suit la fin de l'arret ; les autres vont deja
-    // jusqu'au maximum du maintien (`engagement::maintien::subrogation`).
-    if signalement_subroge(&a)? {
-        if let Some(sub) = subrogation_tiree(ctx, &a)? {
-            a.periode_de_subrogation = Some(sub);
-        }
-    }
+    // La subrogation se tire de nouveau du droit, comme a l'enregistrement (`poser_la_subrogation`) : une subrogation
+    // qui dure tant que la caisse indemnise (1285, X.4.7) suit la fin de l'arret, et un arret sans jour d'absence (prescrit
+    // le jour meme d'un jour travaille, sans subrogation faute de jour a indemniser) la prend des que ses jours s'ajoutent.
+    poser_la_subrogation(ctx, &mut a)?;
     verifier(&a)?;
     sans_chevauchement(ctx, &Imprevu::Arret(a.clone()), Some(&Imprevu::Arret(avant.clone())))?;
 
@@ -2110,18 +2107,13 @@ tombent, est à corriger.",
             ));
         }
     }
-    if a.periode_de_subrogation != avant.periode_de_subrogation && envoye(ctx, &avant, NatureSignalement::Arret)? {
+    if (a.subrogation, a.periode_de_subrogation) != (avant.subrogation, avant.periode_de_subrogation) && envoye(ctx, &avant, NatureSignalement::Arret)? {
         avertissements.push(Phrase::fixe(
-            "Le signalement d'arrêt est déjà parti avec l'ancienne fin de subrogation : un signalement d'arrêt annule et \
+            "Le signalement d'arrêt est déjà parti avec l'ancienne subrogation : un signalement d'arrêt annule et \
 remplace porte la nouvelle, le plus vite possible (fiche net-entreprises 1983). Il paraît dans ce qui est dû.",
         ));
     }
     reponse_arret(ctx, &a, Phrase::jointes(avertissements, "  ·  "))
-}
-
-/// L'arret est-il subroge (S21.G00.60.004 = oui) ?
-fn signalement_subroge(a: &ArretSaisi) -> R<bool> {
-    declarations::signalement::avec_subrogation(&declarations::dsn::Arret { saisi: a.clone() }).map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 // ------------------------------------------------------------------ les suspensions
