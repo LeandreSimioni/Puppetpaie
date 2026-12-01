@@ -1039,7 +1039,9 @@ impl PasUneDsn {
 
 /// LE SEUL REFUS D'UNE DSN LUE : un fichier qu'on ne reconnait pas comme une DSN, faute de ce que toute DSN porte
 /// (`INDISPENSABLES`), ecrit sur une ligne de sa rubrique avec une valeur. Ce qui est ecrit et ne se lit pas ne compte
-/// pas ici : la lecture le laisse vide (`NonLue`).
+/// pas ici : la lecture le laisse vide (`NonLue`). Le tableau des usages 2026 vaut aussi pour une DSN d'avant 2026 parce
+/// que ces quatre rubriques n'ont pas change d'une norme a l'autre : c'est une inference, aucun texte depose d'une norme
+/// plus ancienne ne le dit.
 pub fn reconnaitre(octets: &[u8]) -> Result<(), PasUneDsn> {
     if !est_une_dsn(octets) {
         return Err(PasUneDsn::SansEnTete);
@@ -1769,6 +1771,28 @@ mod tests {
         let faux = lire(faux.as_bytes(), None).unwrap();
         assert_eq!(faux.versements[0].remunerations[0].montant, None);
         assert_eq!(faux.non_lues, vec![NonLue::Valeur { rubrique: S21_51_013, valeur: "12,5".to_string(), quoi: "un montant" }]);
+    }
+
+    /// CE QUI FAIT RECONNAITRE UNE DSN (`reconnaitre`) : l'en-tete (S10.G00.00.001), la nature (S20.G00.05.001), le
+    /// SIREN (S21.G00.06.001) et le NIC (S21.G00.11.001), d'usage obligatoire dans tous les modeles
+    /// (`norme-dsn/texte/tableaux-des-usages.txt` l. 26, 51, 72, 85), chacun ecrit avec une valeur ; une marque d'ordre
+    /// d'octets en tete n'y change rien, et une valeur ecrite qui ne se lit pas ne fait pas « pas une DSN ».
+    #[test]
+    fn une_dsn_se_reconnait_a_son_en_tete_sa_nature_son_siren_et_son_nic() {
+        let dsn = |nature: &str, siren: &str| format!("S10.G00.00.001,'LOGICIEL'\n{}S21.G00.06.001,{}\nS21.G00.11.001,'00012'\n", nature, siren);
+        let nature = "S20.G00.05.001,'01'\n";
+        assert_eq!(reconnaitre(dsn(nature, "'123456789'").as_bytes()), Ok(()));
+        assert_eq!(reconnaitre(dsn(nature, "'ABC'").as_bytes()), Ok(()));
+        let avec_marque = [b"\xef\xbb\xbf".as_slice(), dsn(nature, "'123456789'").as_bytes()].concat();
+        assert_eq!(reconnaitre(&avec_marque), Ok(()));
+        let manque = |octets: &[u8]| match reconnaitre(octets) {
+            Err(PasUneDsn::Manque(r, _)) => Some(r),
+            _ => None,
+        };
+        assert_eq!(manque(dsn(nature, "''").as_bytes()), Some(S21_06_001));
+        assert_eq!(manque(dsn(nature, "'123456789'").replace("S21.G00.06.001,'123456789'\n", "").as_bytes()), Some(S21_06_001));
+        assert_eq!(manque(dsn("", "'123456789'").as_bytes()), Some(NatureDeLaDeclaration::RUBRIQUE));
+        assert_eq!(reconnaitre(b"S20.G00.05.001,'01'\n"), Err(PasUneDsn::SansEnTete));
     }
 
     /// UN VERSEMENT DE DEUX CONTRATS attribue a chacun ce que la norme rattache a son numero : ses remunerations
