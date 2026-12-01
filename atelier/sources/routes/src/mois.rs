@@ -1140,6 +1140,25 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let metiers = metiers_de_la_compagnie(ctx)?;
     let avant = brouillon.en_carte();
     c.changements.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    // ENREGISTRER SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : la carte d'un engagement valide que les changements laissent
+    // telle qu'elle est ne s'ecrit pas, et la reponse le dit comme `modifier-engagement` ; un changement, lui, se fait
+    // d'un geste (`engagement::stock::ecrire_la_carte` le refuse).
+    if let Some(i) = id.as_ref().filter(|_| ecrit.as_ref().is_some_and(|o| o.est_valide())) {
+        if brouillon.en_carte() == avant {
+            let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
+            let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
+            let a = socle::temps::secondes().a_la_seconde();
+            return Ok(CarteEcrite {
+                phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit."),
+                mois,
+                engagement: i.clone(),
+                brouillon: brouillon_ecrit(ctx, mois, i)?,
+                a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
+                enregistre_dit: format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")),
+                enregistre_a: a,
+            });
+        }
+    }
     // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
     // ne refuse jamais l'ecriture d'une carte : s'il ne se lit pas, la carte s'ecrit sans metier, et sa carte rendue dit
     // pourquoi (`faute`, `carte_lue`).
