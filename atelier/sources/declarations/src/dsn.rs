@@ -78,11 +78,16 @@ pub struct Fichier {
     /// Pose par `generer` individu par individu ; faux ailleurs (la rubrique s'ecrit).
     pub contrat_unique: bool,
     /// Chaque base 31 ecrite, l'affiliation qu'elle cite (78.005) et l'adhesion sous laquelle elle se declare :
-    /// (contrat, 70.012 cite, reference de l'adhesion), que `verifier_affiliations` retrouve dans le texte.
-    citees: Vec<(Option<NumeroContrat>, IdentifiantDAffiliation, ReferenceDAdhesion)>,
+    /// (rang de l'individu, contrat, 70.012 cite, reference de l'adhesion), que `verifier_affiliations` retrouve dans
+    /// le texte. Le rang est le nombre de S21.G00.30.002 ecrits jusque-la : le numero de contrat est celui d'un salarie
+    /// et le 70.012 se compte par individu (CCH-12), deux individus peuvent donc porter les memes.
+    citees: Vec<(usize, Option<NumeroContrat>, IdentifiantDAffiliation, ReferenceDAdhesion)>,
 }
 
 impl Fichier {
+    /// S21.G00.30.002, le nom de l'individu, obligatoire : chaque individu l'ecrit une fois (`bloc_individu`).
+    const NOM: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.002");
+
     /// Un morceau de fichier sans version (un bloc qu'on insere, un essai) : il ne decide d'aucune rubrique.
     pub fn nouveau() -> Fichier {
         Fichier { lignes: Vec::new(), norme: None, contrat_unique: false, citees: Vec::new() }
@@ -98,7 +103,8 @@ impl Fichier {
     /// `reference`, notee pour `verifier_affiliations`.
     fn citer(&mut self, contrat: Option<NumeroContrat>, id: IdentifiantDAffiliation, reference: ReferenceDAdhesion) {
         self.add(droit::rubrique!("S21.G00.78.005"), &id);
-        self.citees.push((contrat, id, reference));
+        let individu = self.lignes.iter().filter(|(r, _)| *r == Fichier::NOM).count();
+        self.citees.push((individu, contrat, id, reference));
     }
 
     /// La version de la norme de ce fichier ; un morceau sans version refuse de decider.
@@ -4890,21 +4896,25 @@ fn solde_taxe_apprentissage(ctx: &Contexte, mois: Mois, orgs: &Organismes, bar: 
 /// S21.G00.40.009" est présent » (`atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt`, l. 419-422), et cet
 /// identifiant est celui de l'adhesion sous laquelle sa cotisation se declare (`citees` : ce que `Fichier::citer` a
 /// note de chaque base 31 ecrite).
-fn verifier_affiliations(texte: &str, citees: &[(Option<NumeroContrat>, IdentifiantDAffiliation, ReferenceDAdhesion)]) -> R<()> {
-    // Le contrat : `None` avant le premier 40.009 du fichier.
-    let mut affiliations: BTreeSet<(Option<NumeroContrat>, IdentifiantDAffiliation)> = BTreeSet::new();
+fn verifier_affiliations(texte: &str, citees: &[(usize, Option<NumeroContrat>, IdentifiantDAffiliation, ReferenceDAdhesion)]) -> R<()> {
+    // Un contrat du fichier : (le rang de son individu, son 40.009). Le numero est celui d'un salarie (CCH-12) et le
+    // 70.012 se compte par individu : deux individus peuvent porter le meme numero et le meme identifiant. Le rang
+    // compte les S21.G00.30.002 lus jusque-la, comme `Fichier::citer` ceux qu'il a ecrits ; le numero est `None` avant
+    // le premier 40.009 de l'individu.
+    let mut affiliations: BTreeSet<((usize, Option<NumeroContrat>), IdentifiantDAffiliation)> = BTreeSet::new();
     // L'adhesion (70.013) de chaque affiliation (contrat, 70.012), et l'affiliation dont on attend la reference.
-    let mut references: HashMap<(Option<NumeroContrat>, IdentifiantDAffiliation), ReferenceDAdhesion> = HashMap::new();
-    let mut en_cours: Option<(Option<NumeroContrat>, IdentifiantDAffiliation)> = None;
+    let mut references: HashMap<((usize, Option<NumeroContrat>), IdentifiantDAffiliation), ReferenceDAdhesion> = HashMap::new();
+    let mut en_cours: Option<((usize, Option<NumeroContrat>), IdentifiantDAffiliation)> = None;
     const REFERENCE_70: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.013");
     // La base 31 qui ne cite aucune affiliation (sans 78.005) : `None`.
-    let mut bases: BTreeSet<(Option<NumeroContrat>, Option<IdentifiantDAffiliation>)> = BTreeSet::new();
+    let mut bases: BTreeSet<((usize, Option<NumeroContrat>), Option<IdentifiantDAffiliation>)> = BTreeSet::new();
     let mut vus: HashSet<(Option<IdentifiantDAffiliation>, String, String, String)> = HashSet::new();
     let mut doublons: BTreeSet<Option<IdentifiantDAffiliation>> = BTreeSet::new();
+    let mut individu: usize = 0;
     let mut contrat: Option<NumeroContrat> = None;
     // La base 31 en cours : 78.002, 78.003, 78.005, et son contrat (78.006, sinon le dernier 40.009).
     let mut courant: Option<(String, String, Option<IdentifiantDAffiliation>, Option<NumeroContrat>)> = None;
-    const NOM: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.002");
+    const NOM: RubriqueDeLaNorme = Fichier::NOM;
     const NUMERO_CONTRAT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.40.009");
     const AFFILIATION_70: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.012");
     const CODE_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.001");
@@ -4916,10 +4926,14 @@ fn verifier_affiliations(texte: &str, citees: &[(Option<NumeroContrat>, Identifi
     for ligne in texte.lines() {
         let (rubrique, valeur) = ligne_ecrite(ligne);
         match rubrique {
-            Some(NOM) => vus.clear(),
+            Some(NOM) => {
+                vus.clear();
+                individu += 1;
+                contrat = None;
+            }
             Some(NUMERO_CONTRAT) => contrat = Some(NumeroContrat::lire(&valeur)?),
             Some(AFFILIATION_70) => {
-                let cle = (contrat.clone(), IdentifiantDAffiliation::lire(&valeur)?);
+                let cle = ((individu, contrat.clone()), IdentifiantDAffiliation::lire(&valeur)?);
                 affiliations.insert(cle.clone());
                 en_cours = Some(cle);
             }
@@ -4940,7 +4954,7 @@ fn verifier_affiliations(texte: &str, citees: &[(Option<NumeroContrat>, Identifi
                         Some(AFFILIATION_78) => c.2 = Some(IdentifiantDAffiliation::lire(&valeur)?),
                         Some(CONTRAT_78) => c.3 = Some(NumeroContrat::lire(&valeur)?),
                         Some(MONTANT_81) => {
-                            bases.insert((c.3.clone(), c.2.clone()));
+                            bases.insert(((individu, c.3.clone()), c.2.clone()));
                             let signe = if valeur.starts_with('-') { "-" } else { "+" };
                             let cle = (c.2.clone(), c.0.clone(), c.1.clone(), signe.to_string());
                             if vus.contains(&cle) {
@@ -4964,11 +4978,12 @@ fn verifier_affiliations(texte: &str, citees: &[(Option<NumeroContrat>, Identifi
             return Err(defaut(format!(
                 "Une base 31 cite l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 du contrat {} ne declare (S21.G00.70.012, CCH-12).",
                 id,
-                contrat.iter().map(NumeroContrat::to_string).collect::<String>()
+                contrat_dit(&contrat)
             )));
         }
     }
-    for (contrat, id, attendue) in citees {
+    for (individu, contrat, id, attendue) in citees {
+        let contrat = (*individu, contrat.clone());
         let ecrite = references.get(&(contrat.clone(), id.clone()));
         if ecrite != Some(attendue) {
             let dit = match ecrite {
@@ -4977,7 +4992,7 @@ fn verifier_affiliations(texte: &str, citees: &[(Option<NumeroContrat>, Identifi
             };
             return Err(defaut(format!(
                 "Une base 31 du contrat {} se declare sous l'adhesion {} et cite l'affiliation {} (S21.G00.78.005), {}.",
-                contrat.iter().map(NumeroContrat::to_string).collect::<String>(),
+                contrat_dit(&contrat),
                 attendue,
                 id,
                 dit
@@ -4995,7 +5010,7 @@ signe : {} (S21.G00.78.001/SIG-23).\n  Ce n'est admis que sur un contrat de miss
     let mut manquantes: Vec<String> = affiliations
         .iter()
         .filter(|(c, a)| !bases.contains(&(c.clone(), Some(a.clone()))))
-        .map(|(c, a)| format!("{} (contrat {})", a, c.iter().map(NumeroContrat::to_string).collect::<String>()))
+        .map(|(c, a)| format!("{} (contrat {})", a, contrat_dit(c)))
         .collect();
     manquantes.sort();
     if !manquantes.is_empty() {
@@ -5012,6 +5027,12 @@ entiere.\n  Une base 31 par affiliation, meme a 0.00, et sous chacune une et une
         )), ..Lieu::default() }));
     }
     Ok(())
+}
+
+/// Un contrat du fichier tel que le detail d'un refus le nomme : son 40.009 (rien avant le premier) et le rang de son
+/// individu, puisque deux individus peuvent porter le meme numero.
+fn contrat_dit((individu, numero): &(usize, Option<NumeroContrat>)) -> String {
+    format!("{} de l'individu n° {}", numero.iter().map(NumeroContrat::to_string).collect::<String>(), individu)
 }
 
 /// L'affiliation qu'une base 31 cite, telle que le fichier l'ecrit en 78.005 : une base qui n'en cite aucune (78.005
