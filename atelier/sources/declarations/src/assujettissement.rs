@@ -236,7 +236,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
 /// securite sociale, la base 03 de chaque contrat (celle que la DSN de chaque mois a declaree ou declare ; d'une paie
 /// reprise, rangee ou dont la nature reste a dire, celle de ses chiffres, `ChiffresDUneReprise::assiette_securite_sociale`).
 /// Une reprise qui ne la dit pas, ni son brut, fait refuser le bloc en nommant la paie et le geste qui donne son brut.
-fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, nic: &Nic, annee: &[MoisDeLAnnee], an: Annee) -> R<Montant> {
+fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic, annee: &[MoisDeLAnnee], an: Annee) -> R<Montant> {
     const PEEC: &str = "participation des employeurs à l'effort de construction";
     let deplafonnee = droit::base_assujettie::BaseAssujettie::BruteDeplafonnee;
     let mut total = Montant::ZERO;
@@ -247,7 +247,7 @@ fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &dr
         if m.validees.is_empty() {
             continue;
         }
-        let bar = crate::dsn::bar_du(ctx, ent, orgs, nic, m.mois)?;
+        let bar = crate::dsn::bar_du(ctx, orgs, nic, m.mois)?;
         // Les periodes elementaires d'un mois decoupe : chacune a sa base 03.
         for p in m.validees.iter().flat_map(|v| v.elementaires()) {
             if let Some(c) = crate::dsn::cotisations(p, &bar)?.into_iter().find(|c| c.bloc78 == deplafonnee) {
@@ -365,7 +365,7 @@ pas son assiette. Rien n'est ecrit.",
         if let Some(refus) = refus_de_cote(&annee, an, "participation des employeurs à l'effort de construction") {
             return Err(refus);
         }
-        Bloc44 { code: CodeTaxe::Peec, montant: Some(assiette_peec(ctx, ent, orgs, nic, &annee, an)?), motif: None }
+        Bloc44 { code: CodeTaxe::Peec, montant: Some(assiette_peec(ctx, orgs, nic, &annee, an)?), motif: None }
     } else {
         Bloc44 { code: CodeTaxe::NonPeec, montant: None, motif: None }
     });

@@ -527,7 +527,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut ta = Montant::ZERO;
         for q in &paies {
             let nic = droit::bareme::etablissement_de(&ctx.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
-            let bar = crate::dsn::bar_du(&ctx.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))?, &ctx.entreprise, &orgs, &nic, m).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let bar = crate::dsn::bar_du(&ctx.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))?, &orgs, &nic, m).map_err(|e| e.reclasser(Classe::Refuse))?;
             let plafonnee = droit::base_assujettie::BaseAssujettie::BrutePlafonnee;
             match q {
                 engagement::etats::PaieDuMois::Validee(v) => {

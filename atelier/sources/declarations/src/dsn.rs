@@ -2852,7 +2852,7 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let ent = &ctx.entreprise;
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
     let orgs = ctx.organismes()?;
-    let bar = bar_du(ctx, ent, &orgs, &nic, mois)?;
+    let bar = bar_du(ctx, &orgs, &nic, mois)?;
     let e = &p.engagement;
     let refs = affiliations(&orgs, &*e.nat()?, &bar, &e.periode_payee()?)?;
     let mut affiliations = Vec::new();
@@ -4419,7 +4419,7 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
     let ctx = &ctx.du_mois(mois)?;
     let ent = &ctx.entreprise;
     let orgs = ctx.organismes()?;
-    let bar = bar_du(ctx, ent, &orgs, nic, mois)?;
+    let bar = bar_du(ctx, &orgs, nic, mois)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
     let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
@@ -4796,7 +4796,7 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
                 }
             }
             let nic = bareme::etablissement_de(&ctx_m.entreprise, &declaree.salarie)?;
-            let bar = bar_du(&ctx_m, &ctx_m.entreprise, orgs, &nic, m)?;
+            let bar = bar_du(&ctx_m, orgs, &nic, m)?;
             let mut ent = ctx_m.entreprise.clone();
             ent.licence_spectacle = ctx.licence(&m.premier_jour());
             let ent_e = bareme::fiche_de_l_etablissement(&ent, &nic)?;
@@ -4812,9 +4812,12 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
     Ok(None)
 }
 
-/// Le bareme d'un mois pour l'etablissement, avec ses contributions.
-pub fn bar_du(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, nic: &Nic, m: Mois) -> R<BaremeDuMois> {
-    let mut bar = BaremeDuMois::nouveau(bareme_du_nic(ctx, ent, nic, m)?, ctx.entreprise_lue(&m.premier_jour())?);
+/// Le bareme d'un mois pour l'etablissement, avec ses contributions. Une seule fiche : celle que le mois lit
+/// (`Contexte::entreprise_lue`, au premier du mois), que la pile (son etablissement) et la CASC lisent toutes deux.
+pub fn bar_du(ctx: &Contexte, orgs: &Organismes, nic: &Nic, m: Mois) -> R<BaremeDuMois> {
+    let lue = ctx.entreprise_lue(&m.premier_jour())?;
+    let pile = bareme_du_nic(ctx, &lue.fiche, nic, m)?;
+    let mut bar = BaremeDuMois::nouveau(pile, lue);
     bar.contributions_du_mois = contributions_dsn(ctx, orgs, m, &bar)?;
     Ok(bar)
 }
@@ -5047,7 +5050,7 @@ par periode, n'est pas faite par le logiciel. Rien n'est ecrit.",
         if let Some(b) = bars.get(&m) {
             return Ok(b.clone());
         }
-        let b = std::sync::Arc::new(bar_du(ctx, ent0, &orgs, &nic, m)?);
+        let b = std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?);
         bars.insert(m, b.clone());
         Ok(b)
     };
