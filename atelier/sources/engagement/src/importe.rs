@@ -47,7 +47,7 @@ use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{sans_zero, Cachets, Heures, Jours, Montant, Taux};
 
 /// Dans un engagement importe : ce que l'import a lu de lui (`Pieces`).
 pub const IMPORTE: &str = "importe";
@@ -716,7 +716,8 @@ impl PaieVersee {
 
 /// L'ACTIVITE D'UN MOIS REPRIS (`activite_du_mois`) : ses cachets, ses heures et ses jours de travail remunere, chacun
 /// vide quand les pieces le taisent (vide n'est pas zero). Des cachets entiers ; des heures et des jours tels que les
-/// pieces les disent (la DSN : `151.67`), en texte.
+/// pieces les disent (la DSN : `151.67`), en texte. Chacun sans zero inutile (`3.00` de la DSN : `3`), comme ceux d'une
+/// paie calculee : une valeur, une ecriture.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct ActiviteDuMois {
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
@@ -756,12 +757,13 @@ pub fn activite_du_mois(
 ) -> ActiviteDuMois {
     let tient = [debut, fin].iter().all(|j| j.is_some_and(|j| j.mois_civil() == mois));
     let atteste = contrat.filter(|_| tient).map(|c| ActiviteDuMois { cachets: c.cachets, heures: c.heures, jours: c.jours }).filter(|a| !a.est_muette());
-    match (paie, atteste) {
+    let a = match (paie, atteste) {
         (Some(p), Some(a)) if !p.contrat.d_un_bulletin() => ActiviteDuMois { cachets: p.cachets.or(a.cachets), heures: p.heures.or(a.heures), jours: p.jours.or(a.jours) },
         (_, Some(a)) => a,
         (Some(p), None) => ActiviteDuMois { cachets: p.cachets, heures: p.heures, jours: p.jours },
         (None, None) => ActiviteDuMois::default(),
-    }
+    };
+    ActiviteDuMois { cachets: a.cachets.map(sans_zero), heures: a.heures.map(sans_zero), jours: a.jours.map(sans_zero) }
 }
 
 /// DEUX CONTRATS, QUELLES QUE SOIENT LEURS DATES : deux pieces du meme salarie qui disent chacune un numero d'objet, et
@@ -1031,7 +1033,7 @@ pub struct PaieImportee {
     /// avec sa ligne de remuneration quand l'import l'a rattachee (`LigneImprimee::rattachee`).
     pub remuneration: Vec<(LigneImprimee, Option<crate::calcul::LigneRattachee>)>,
     /// Les heures pour les annexes 8 et 10 (un cachet compte pour les heures que sa rubrique declare) : la somme de celles
-    /// des lignes rattachees, dans sa forme la plus courte ; `None` : aucune ligne n'est rattachee.
+    /// des lignes rattachees, sans zero inutile comme celles d'une paie calculee ; `None` : aucune ligne n'est rattachee.
     pub heures_annexes: Option<Heures>,
     /// Ses cachets, ses heures et ses jours du mois (`Importe::activite_du_mois`) ; une mesure que les pieces taisent
     /// est vide.
@@ -1174,7 +1176,7 @@ impl Importe {
             remuneration.push((l, rattachee));
         }
         let rattachees: Vec<&crate::calcul::LigneRattachee> = remuneration.iter().filter_map(|(_, r)| r.as_ref()).collect();
-        let heures_annexes = (!rattachees.is_empty()).then(|| socle::grandeurs::courte(rattachees.iter().map(|r| r.heures_annexes).sum()));
+        let heures_annexes = (!rattachees.is_empty()).then(|| sans_zero(rattachees.iter().map(|r| r.heures_annexes).sum()));
         // SON ACTIVITE DU MOIS, par la seule regle (`activite_du_mois`) : ce qui la lit lit `PaieImportee::activite`, ou
         // une mesure tue reste vide. L'engagement, qui n'a pas de case vide pour elle, porte ce qu'elle dit ; ce qu'elle
         // tait y reste a zero, et ne s'y lit pas.
