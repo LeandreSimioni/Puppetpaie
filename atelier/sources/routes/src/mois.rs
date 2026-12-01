@@ -1172,14 +1172,17 @@ fn metier_a_preremplir(ctx: &Contexte, mois: Mois, id: Option<&Identite>, s: &Id
 fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
     let _verrou = avant_d_ecrire(ctx, mois)?;
-    let (mut brouillon, id) = match c.carte {
-        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None),
-        CarteVisee::Ecrite(id) => (brouillon_ecrit(ctx, mois, &id)?, Some(id)),
+    let (mut brouillon, id, ligne) = match c.carte {
+        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None),
+        CarteVisee::Ecrite(id) => {
+            let (b, _, ligne) = brouillon_qui_et_ligne(ctx, mois, &id)?;
+            (b, Some(id), ligne)
+        }
     };
     let nomme = c.changements.nomment_le_salarie();
     let metiers = metiers_de_la_compagnie(ctx)?;
     let avant = brouillon.en_carte();
-    c.changements.appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    c.changements.appliquer(ctx, mois, &mut brouillon, ligne.as_ref(), &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
     // ne refuse jamais l'ecriture d'une carte : s'il ne se lit pas, la carte s'ecrit sans metier, et sa carte rendue dit
     // pourquoi (`faute`, `carte_lue`).
@@ -1226,11 +1229,18 @@ pub(crate) fn brouillon_ecrit(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Br
 /// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), et son salarie tel qu'un refus le
 /// nomme.
 fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String)> {
+    let (b, qui, _) = brouillon_qui_et_ligne(ctx, mois, id)?;
+    Ok((b, qui))
+}
+
+/// `brouillon_et_qui`, et la ligne du metier cree que l'engagement garde (`saisie::Carte::metier_cree` de sa vue), que
+/// lisent les niveaux de son metier (`Changements::appliquer`).
+fn brouillon_qui_et_ligne(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String, Option<emplois::MetierCree>)> {
     let (_, o) = engagement::stock::designe(&ctx.racine, mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
     let vue = o.vue(mois)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
-    Ok((b, qui))
+    Ok((b, qui, vue.metier_cree))
 }
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`), tel que la liste de la rubrique d'une
@@ -1272,7 +1282,7 @@ fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option
     };
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
+    changements.clone().appliquer(ctx, mois, &mut brouillon, None, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
     let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements }, None, "Enregistrer".into());
     Ok((brouillon, enregistrer))
 }
@@ -1288,7 +1298,7 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
     let changements = source.proposee_a_un_autre_salarie();
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    changements.clone().appliquer(ctx, mois, &mut brouillon, None, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok(CarteProposee {
         phrase: socle::phrase!("Copie de l'engagement de {}, sans son salarié : choisissez-le. La carte s'écrit à sa première case changée.", qui),
         brouillon,
@@ -1589,7 +1599,7 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
             )));
         }
         let mut b = Brouillon::de_la_carte(&ecrit, &qui_de_la_carte(ctx, &ecrit)).map_err(|e| e.reclasser(Classe::Refuse))?;
-        m.changements.appliquer(ctx, mois, &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
+        m.changements.appliquer(ctx, mois, &mut b, ecrit.metier_cree.as_ref(), &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
         let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
         // L'avenant du mois se deduit des termes dates de l'engagement ecrit (`stock::Objet::vue`) : le brouillon ne le
         // porte pas ; ni la ligne du metier cree telle que l'engagement l'a choisie, qui ne vaut que pour son code
@@ -2296,8 +2306,9 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
         }
     };
     // Le metier d'une salariee se dit au feminin (Leandre, 29/11/2026 : « C'est un homme Loïe ? ») : ses choix, sous la
-    // cle de sa case, remplacent ceux de l'ecran du mois. Une fiche qui ne se lit pas ne ferme pas la carte.
-    let au_feminin = match metiers_au_feminin(ctx, e) {
+    // cle de sa case, remplacent ceux de l'ecran du mois ; de meme le metier cree que l'engagement garde, sous le libelle
+    // de sa ligne. Une fiche qui ne se lit pas ne ferme pas la carte.
+    let metiers = match metiers_de_la_carte(ctx, e) {
         Ok(m) => m,
         Err(m) => {
             ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Metier), m.phrase));
@@ -2310,7 +2321,7 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     };
     let titre = |cases: &[engagement::carte::CaseOuverte]| engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place)));
     let avec_les_metiers = |mut choix: ChoixDeLaCarte| {
-        if let Some(m) = au_feminin.clone() {
+        if let Some(m) = metiers.clone() {
             choix.insert(engagement::saisie::Champ::Metier.nom(), m);
         }
         choix
@@ -2332,24 +2343,39 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
 /// Les choix des cases d'une carte qui dependent d'elle, sous la cle de leur case.
 type ChoixDeLaCarte = BTreeMap<&'static str, Vec<crate::ouverture::Choix>>;
 
-/// LES METIERS QUE LA CARTE `e` OFFRE A UNE SALARIEE, au feminin (`ouverture::choix_des_metiers`), quand la fiche de
-/// son salarie dit son sexe feminin (`droit::fiche::FicheSalarie::sexe`). `None` : la carte ne nomme pas de salarie, ou
-/// sa fiche ne le dit pas : la case offre ceux de l'ecran du mois (`ouverture::choix_des_fiches`).
-fn metiers_au_feminin(ctx: &Contexte, e: &SaisieCarte) -> R<Option<Vec<crate::ouverture::Choix>>> {
-    let Some(s) = e.salarie.as_ref() else { return Ok(None) };
-    if ctx.fiche_de(s)?.sexe() != Some(droit::fiche::Sexe::Feminin) {
+/// LES METIERS QUE LA CARTE `e` OFFRE quand ce ne sont pas ceux de l'ecran du mois (`ouverture::choix_des_fiches`) : au
+/// feminin a une salariee (`ouverture::choix_des_metiers`), quand la fiche de son salarie dit son sexe feminin
+/// (`droit::fiche::FicheSalarie::sexe`) ; et le metier cree que l'engagement ecrit garde (`saisie::Carte::metier_cree`)
+/// sous le libelle de sa ligne, quand la liste en dit un autre ou ne l'a plus (`ouverture::choix_avec_le_metier_garde`).
+/// `None` : la case offre ceux de l'ecran du mois.
+fn metiers_de_la_carte(ctx: &Contexte, e: &SaisieCarte) -> R<Option<Vec<crate::ouverture::Choix>>> {
+    let feminin = match e.salarie.as_ref() {
+        Some(s) => ctx.fiche_de(s)?.sexe() == Some(droit::fiche::Sexe::Feminin),
+        None => false,
+    };
+    let gardee = e.metier_cree.as_ref().filter(|m| e.metier.as_ref() == Some(&m.code));
+    if !feminin && gardee.is_none() {
         return Ok(None);
     }
-    Ok(Some(crate::ouverture::choix_des_metiers(ctx, true)?))
+    let choix = crate::ouverture::choix_des_metiers(ctx, feminin)?;
+    Ok(match gardee {
+        Some(m) => match crate::ouverture::choix_avec_le_metier_garde(choix.clone(), m, feminin) {
+            Some(c) => Some(c),
+            None => feminin.then_some(choix),
+        },
+        None => Some(choix),
+    })
 }
 
-/// Les niveaux que la carte `e` du mois `mois` peut dire pour son metier `metier`, comme l'aide de ses lignes lit la
-/// convention : celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
+/// Les niveaux que la carte `e` du mois `mois` peut dire pour son metier `metier`, lu tel que l'engagement l'a choisi
+/// (`CodeEmploi::metier_tel_que_choisi`, la ligne que sa vue porte), comme l'aide de ses lignes lit la convention :
+/// celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
 fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, n: NatureDeContrat, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
     let Some(code) = metier else { return Ok(Vec::new()) };
+    let metier = code.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.racine)?;
     let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-    engagement::minima::niveaux_a_dire(ctx, code, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
+    engagement::minima::niveaux_a_dire(ctx, &metier, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
 }
 
 /// Les cases ouvertes de la carte `e` de nature `n`, lues des faits que le moteur sait d'elle

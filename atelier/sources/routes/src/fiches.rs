@@ -578,8 +578,9 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
                 let emploi = t.emploi.as_ref();
                 // Une carte dont le metier ne se lit pas (un metier cree absent, son fichier illisible) ne demande rien a
                 // la fiche : sa faute reste sur elle, que son calcul dit ; la fiche se lit (« le logiciel est doux »).
+                // Le metier tel que l'engagement l'a choisi (`Saisie::metiers_crees`), comme la paie le lit.
                 let du_metier = match &t.metier {
-                    Some(m) => match m.metier(&ctx.racine) {
+                    Some(m) => match m.metier_tel_que_choisi(s.ligne_choisie(m), &ctx.racine) {
                         Ok(lu) => Some(lu),
                         // Un metier cree absent (`Manque`), ou le fichier des metiers crees illisible (`Illisible`) ; une
                         // autre panne (le disque, une donnee livree) remonte.
