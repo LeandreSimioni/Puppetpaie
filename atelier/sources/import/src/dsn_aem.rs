@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use declarations::dsn_lue::{Adhesion, ContratDeclare, DsnLue, EmploiDeclare, EntrepriseDeclaree, IndividuDeclare, PaieDuContrat};
 use droit::fiche::{ChampsEntreprise, ChampsSalarie, FauteDeCase, Nir, NumeroObjetSpectacle};
+use crate::reponse::Sort;
 use socle::date::Jour;
 use socle::echec::Echec;
 use socle::fichiers::NomDeFichier;
@@ -549,14 +550,15 @@ pub fn siren_de_reference(
 pub const PLUSIEURS_ENTREPRISES: &str = "le dossier porte plusieurs entreprises (Siren des DSN, Siret des bulletins ou des AEM), et ni la fiche Entreprise ni une seule DSN ne dit laquelle est la compagnie : non repris";
 pub(crate) const DSN_AUTRE: &str = "DSN d'une autre entreprise : son Siren n'est pas celui de la compagnie, non reprise";
 pub(crate) const DSN_SANS_SIREN: &str = "DSN sans Siren lisible (S21.G00.06.001) : rien ne dit de quelle entreprise elle vient, non reprise";
-pub(crate) const AEM_AUTRE: &str = "AEM d'une autre entreprise : son Siret n'est pas celui de la compagnie, non reprise";
+pub(crate) const AEM_AUTRE: &str = "AEM d'une autre entreprise : son Siren n'est pas celui de la compagnie, non reprise";
 pub(crate) const AEM_SANS_SIRET: &str =
     "son Siret ne se lit pas (caractères 51 à 64 de l'enregistrement) : l'entreprise n'est pas contrôlée";
 
-/// Le sort d'une DSN ou d'une AEM devant la reference (`verdict_entreprise`) : ecartee, avec sa raison -- elle n'est pas
-/// reprise et RIEN n'en est lu --, reprise avec un avertissement -- son entreprise ne se controle pas --, ou reprise.
+/// Le sort d'une DSN ou d'une AEM devant la reference (`verdict_entreprise`) : ecartee, avec son sort (`autre_entreprise`,
+/// ou `incoherent` quand rien ne dit son entreprise) et sa raison -- elle n'est pas reprise et RIEN n'en est lu --, reprise
+/// avec un avertissement -- son entreprise ne se controle pas --, ou reprise.
 pub enum Verdict {
-    Ecartee(&'static str),
+    Ecartee(Sort, &'static str),
     Avertie(&'static str),
     Reprise,
 }
@@ -566,11 +568,11 @@ pub fn verdict_entreprise(aem: bool, e: &Employeur, reference: Option<&droit::fi
     let lisible = if e.illisibles > 0 { Verdict::Avertie(AEM_SANS_SIRET) } else { Verdict::Reprise };
     if e.sirens.is_empty() {
         // Une AEM sans enregistrement lisible ne rend rien a `lire_aem` : rien a controler.
-        return if aem { lisible } else { Verdict::Ecartee(DSN_SANS_SIREN) };
+        return if aem { lisible } else { Verdict::Ecartee(Sort::Incoherent, DSN_SANS_SIREN) };
     }
-    let Some(r) = reference else { return Verdict::Ecartee(PLUSIEURS_ENTREPRISES) };
+    let Some(r) = reference else { return Verdict::Ecartee(Sort::Incoherent, PLUSIEURS_ENTREPRISES) };
     if e.sirens.iter().any(|s| s != r) {
-        return Verdict::Ecartee(if aem { AEM_AUTRE } else { DSN_AUTRE });
+        return Verdict::Ecartee(Sort::AutreEntreprise, if aem { AEM_AUTRE } else { DSN_AUTRE });
     }
     lisible
 }

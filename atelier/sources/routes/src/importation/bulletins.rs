@@ -5,7 +5,7 @@
 //! 2. Les DSN et AEM trouvees, ou qu'elles soient (sous-dossier, zip), sont copiees dans un dossier de travail
 //!    (temporaire, efface avant de rendre) et passent par `crate::import::apercu_lu`, qui lit leurs
 //!    sous-dossiers `DSN/` et `AEM_EDI/` -- celles d'une autre entreprise exceptees : devant le Siren de
-//!    la compagnie (`importation::siren_de_reference`, etape 3), elles prennent le sort `incoherent` et rien n'en est lu.
+//!    la compagnie (`importation::siren_de_reference`, etape 3), elles prennent le sort `autre_entreprise` et rien n'en est lu.
 //! 3. Les bulletins (`bulletin_lu`), page par page, completent cet apercu : les fiches qu'ils creent (salaries par NIR,
 //!    spectacles par numero d'objet avec leur titre, l'entreprise) et leurs ecarts avec les fiches existantes (signales,
 //!    jamais appliques) ; un contrat atteste par bulletin (`atteste_par: "bulletin"`), que le registre de l'import retient s'il
@@ -25,7 +25,7 @@
 //!
 //! RIEN NE SE DEVINE (regle 1). Une page n'est pas reprise quand : elle n'a pas de texte, le rang d'en-tetes de son
 //! tableau ne se trouve pas, elle se lit de deux facons, ce qui l'identifie ne se lit pas (le lecteur), son NIR ne se lit pas ou contredit sa cle, son
-//! Siret n'est pas celui de la compagnie (« bulletin d'une autre entreprise »), plusieurs paies declarees pourraient
+//! Siren n'est pas celui de la compagnie (« bulletin d'une autre entreprise », laisse expres : `autre_entreprise`), plusieurs paies declarees pourraient
 //! etre la sienne, ou un autre bulletin donne d'autres montants pour la meme paie. LE BULLETIN FAIT FOI : une
 //! page qui se contredit elle-meme (`incohérent : ...` du lecteur : le brut n'est pas la somme des lignes, le net ne
 //! se retrouve pas -- un centime sur le net avant impot chez CoolPaie) est REPRISE avec les montants qu'elle imprime,
@@ -440,13 +440,15 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
     let siren = import::dsn_aem::siren_de_reference(&ctx.entreprise, &sirens_dsn, &sirens_autres);
     let mut gardes_cert: Vec<Attestee> = Vec::new();
     for c in certificats {
-        let raison = match (&c.c.employeur.siret, &siren) {
-            (Some(s), Some(r)) if s.siren() != *r => Some(format!("{} d'une autre entreprise : son Siret n'est pas celui de la compagnie, non repris", c.nom())),
-            (Some(_), None) => Some(import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string()),
+        let ecart = match (&c.c.employeur.siret, &siren) {
+            (Some(s), Some(r)) if s.siren() != *r => {
+                Some((Sort::AutreEntreprise, format!("{} d'une autre entreprise : son Siren n'est pas celui de la compagnie, non repris", c.nom())))
+            }
+            (Some(_), None) => Some((Sort::Incoherent, import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string())),
             _ => None,
         };
-        match raison {
-            Some(raison) => pages.entry(c.fichier).or_default().push(PageCr { page: c.c.page, sort: Sort::Incoherent, raison, infos: InfosPage::default() }),
+        match ecart {
+            Some((sort, raison)) => pages.entry(c.fichier).or_default().push(PageCr { page: c.c.page, sort, raison, infos: InfosPage::default() }),
             None => gardes_cert.push(c),
         }
     }
@@ -457,15 +459,15 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
     for l in lus {
         let ecart = match (siret_lu(&l.b), &siren) {
             (Some(s), Some(r)) if s.siren() != *r => {
-                Some("bulletin d'une autre entreprise : son Siret n'est pas celui de la compagnie, non repris".to_string())
+                Some((Sort::AutreEntreprise, "bulletin d'une autre entreprise : son Siren n'est pas celui de la compagnie, non repris".to_string()))
             }
-            (Some(_), None) => Some(import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string()),
+            (Some(_), None) => Some((Sort::Incoherent, import::dsn_aem::PLUSIEURS_ENTREPRISES.to_string())),
             _ => None,
         };
         match ecart {
-            Some(raison) => {
+            Some((sort, raison)) => {
                 let infos = infos_de(&l, None);
-                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incoherent, raison, infos });
+                pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos });
             }
             None => gardes.push(l),
         }
@@ -480,13 +482,13 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
     let mut noms: BTreeMap<usize, String> = BTreeMap::new();
     let (mut dsn_dir, mut aem_dir): (Option<PathBuf>, Option<PathBuf>) = (None, None);
     let mut pris: HashSet<String> = HashSet::new();
-    let mut ecartes: BTreeMap<usize, String> = BTreeMap::new();
+    let mut ecartes: BTreeMap<usize, (Sort, String)> = BTreeMap::new();
     let mut avertis: BTreeMap<usize, String> = BTreeMap::new();
     for (i, aem, e) in &pieces {
         let f = &tri.fichiers[*i];
         match import::dsn_aem::verdict_entreprise(*aem, e, siren.as_ref()) {
-            import::dsn_aem::Verdict::Ecartee(raison) => {
-                ecartes.insert(*i, raison.to_string());
+            import::dsn_aem::Verdict::Ecartee(sort, raison) => {
+                ecartes.insert(*i, (sort, raison.to_string()));
                 continue;
             }
             import::dsn_aem::Verdict::Avertie(a) => {
@@ -656,10 +658,9 @@ fn trier_et_lire(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashM
             });
         }
     }
-    // Les DSN et AEM d'une autre entreprise : rien n'en a ete lu. Une AEM dont le Siret ne se lit pas passe, et le dit.
-    for (i, raison) in ecartes {
-        sorts_export.insert(i, (Sort::Incoherent, raison));
-    }
+    // Les DSN et AEM ecartees (une autre entreprise, ou rien ne dit laquelle) : rien n'en a ete lu. Une AEM dont le Siret
+    // ne se lit pas passe, et le dit.
+    sorts_export.extend(ecartes);
     let mut avertissements_aem: Vec<String> = Vec::new();
     for (i, a) in &avertis {
         if let Some((_, raison)) = sorts_export.get_mut(i) {
