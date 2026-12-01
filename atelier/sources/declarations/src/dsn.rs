@@ -3350,7 +3350,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
         CleCtp::Assiette(A::CfpPermanent) => si(mensuelle, &|| Ok(somme_81(CODE81_CFP, &|x| x.base))),
         CleCtp::Assiette(A::BrutIntermittent) => si(!mensuelle, &|| Ok(brut)),
         CleCtp::Assiette(A::CsgIntermittent) => si(!mensuelle, &|| base(Assiette::Csg)),
-        CleCtp::Assiette(A::TaPrincipale) => if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) },
+        CleCtp::Assiette(A::TaPrincipale) => si(!zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
+        CleCtp::Assiette(A::TaAlsaceMoselle) => si(zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
         CleCtp::Assiette(A::BrutTechnicien) => si(tech, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutX115Technicien) => si(tech, &|| base(Assiette::BrutX115)),
         CleCtp::Assiette(A::BrutArtiste) => si(art, &|| Ok(brut)),
@@ -3626,9 +3627,6 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Montant(MontantDuBordereau::ReductionGeneralePermanent), rg_perm);
     out.insert(CleCtp::Assiette(A::BrutIntermittent), somme(&inter, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::CsgIntermittent), somme(&inter, &|i| assiette(&b[i], Assiette::Csg)));
-    // La taxe d'apprentissage sur l'assiette majoree de chaque contrat declare a la caisse (D. 243-0-2), le brut des
-    // autres (une majoration de 1,0) : intermittents et permanents ensemble.
-    out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&tous, &|i| assiette(&b[i], Assiette::BrutX110)));
     // Le FNAL plafonne des permanents (CTP 332 sous 921) : la tranche 1, majoree pour un contrat declare a la caisse
     // (`calcul::calculer`, `t1_mensuelle_x115`). Le 100 sous 921 garde `t1_permanent`.
     out.insert(CleCtp::Assiette(A::T1X115Permanent), t1_x115);
@@ -3649,6 +3647,16 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Assiette(A::BrutArtisteHorsAlsaceMoselle), somme(&art_hors_zone, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutArtisteAlsaceMoselle), somme(&art_zone, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutRegimeLocal), somme(&regime_local, &|i| assiette(&b[i], Assiette::Brut)));
+    // La taxe d'apprentissage sur l'assiette majoree de chaque contrat declare a la caisse (D. 243-0-2), le brut des
+    // autres (une majoration de 1,0) : intermittents et permanents ensemble, au CTP de leur etablissement. La table
+    // d'equivalence de l'Urssaf rattache la cotisation 130 de la base 03 au 992 « TA PRINCIPALE HORS ALSACE-MOSELLE » et
+    // au 993 « TA ALSACE-MOSELLE », celle « des établissements des départements du Haut-Rhin, du Bas-Rhin et de la
+    // Moselle » (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et 1756) ;
+    // L. 6241-1-1, II (`atelier/reference/sources/code-du-travail/articles-20261110.md`) : son taux y est de 0,44 %.
+    let hors_zone = |i: usize| !zone[i];
+    let en_zone = |i: usize| zone[i];
+    out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&hors_zone, &|i| assiette(&b[i], Assiette::BrutX110)));
+    out.insert(CleCtp::Assiette(A::TaAlsaceMoselle), somme(&en_zone, &|i| assiette(&b[i], Assiette::BrutX110)));
     out.insert(CleCtp::Montant(MontantDuBordereau::ReductionGeneraleUrssaf), rg_tech);
     // Sous le qualifiant 921 (« Assiette plafonnee », cahier technique 2026.1, p. 168), une population porte son assiette
     // PLAFONNEE : celle du bulletin et de la base 02 de chaque contrat (point 22). La cle de la table des CTP reste
