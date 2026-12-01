@@ -635,8 +635,10 @@ pub struct PaieDeCote {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PourquoiDeCote {
     /// Une paie reprise d'un contrat dont la nature reste a dire (`importe::Importe::a_dire`) : une nature ne se devine
-    /// pas (regle 6), ce qui a ete verse ne se range sous aucune.
-    NatureADire,
+    /// pas (regle 6), ce qui a ete verse ne se range sous aucune. `assiette_taxe_apprentissage` : l'assiette de la taxe
+    /// d'apprentissage que sa DSN deposee declare (`importe::PaieVersee::assiette_taxe_apprentissage`) ; la nature n'y
+    /// change rien (`PaieDeCote::assiette_taxe_apprentissage`).
+    NatureADire { assiette_taxe_apprentissage: Option<socle::grandeurs::Montant> },
     /// Une paie d'un engagement valide qui ne se calcule pas faute d'une case : la phrase du refus du calcul, qui nomme la
     /// case et ou elle se dit.
     Calcul(String),
@@ -653,10 +655,22 @@ impl PaieDeCote {
         matches!(self.pourquoi, PourquoiDeCote::PayeeDeuxFois)
     }
 
+    /// L'assiette de la taxe d'apprentissage qu'elle porte et qui compte : celle d'une reprise dont seule la nature reste
+    /// a dire. La taxe est assise sur les revenus d'activite (C. trav. L. 6241-1-1, I), quelle que soit la nature du
+    /// contrat : le solde d'avril et la contribution supplementaire la comptent comme celle d'une reprise rangee
+    /// (`dsn::assiettes_de_l_annee`). Aucune autre : une reprise que la paie d'ici paie aussi ne compte pas, et une paie
+    /// d'ici qui ne se calcule pas n'a pas d'assiette.
+    pub fn assiette_taxe_apprentissage(&self) -> Option<socle::grandeurs::Montant> {
+        match self.pourquoi {
+            PourquoiDeCote::NatureADire { assiette_taxe_apprentissage } => assiette_taxe_apprentissage,
+            PourquoiDeCote::Calcul(_) | PourquoiDeCote::PayeeDeuxFois => None,
+        }
+    }
+
     /// Ce qui lui manque, en une phrase courte, sans nommer le contrat : ce que la ligne de son salarie en dit.
     pub fn manque(&self) -> String {
         match &self.pourquoi {
-            PourquoiDeCote::NatureADire => "la nature de son contrat reste à dire (Configuration, « Reprendre l'historique »)".to_string(),
+            PourquoiDeCote::NatureADire { .. } => "la nature de son contrat reste à dire (Configuration, « Reprendre l'historique »)".to_string(),
             PourquoiDeCote::Calcul(phrase) => format!("elle ne se calcule pas : {}", phrase.trim_end_matches('.')),
             PourquoiDeCote::PayeeDeuxFois => "une paie validée ici paie aussi ce contrat ce mois-là ; un mois que l'ancien logiciel a payé ne se paie pas ici : modifier l'engagement d'ici pour qu'il commence après ce mois".to_string(),
         }
@@ -665,7 +679,7 @@ impl PaieDeCote {
     /// Ce que la lecture en dit, sans nommer le contrat : « sa paie de juillet 2026 n'est pas comptée, … ».
     pub fn non_comptee(&self) -> String {
         let quelle = match self.pourquoi {
-            PourquoiDeCote::NatureADire | PourquoiDeCote::PayeeDeuxFois => "sa paie reprise",
+            PourquoiDeCote::NatureADire { .. } | PourquoiDeCote::PayeeDeuxFois => "sa paie reprise",
             PourquoiDeCote::Calcul(_) => "sa paie",
         };
         format!("{} de {} n'est pas comptée, {}", quelle, self.mois.libelle(Graphie::Accentuee), self.manque())

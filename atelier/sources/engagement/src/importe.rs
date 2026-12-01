@@ -1390,7 +1390,9 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, compte: &dyn Fn(&PaieVersee) ->
                 etablissement: None,
                 numero: i.paies().get(&mois).and_then(|p| i.numero_de_la_paie(p)),
                 qui: crate::etats::qui_de(ctx, &i.objet),
-                pourquoi: crate::etats::PourquoiDeCote::NatureADire,
+                pourquoi: crate::etats::PourquoiDeCote::NatureADire {
+                    assiette_taxe_apprentissage: i.paies().get(&mois).and_then(|p| p.assiette_taxe_apprentissage),
+                },
             }),
             false => rangees.push(i.paie(ctx, mois)?),
         }
