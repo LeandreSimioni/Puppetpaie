@@ -1393,8 +1393,9 @@ pub fn jeux_et_description(
         Some(toutes) if !toutes.is_empty() => toutes,
         _ => paies,
     };
-    // Ce qui ne se compte pas se dit dans les notes du salarie, a la route `droits` : le bulletin n'a pas de notes.
-    let (mut engagements, _) = passe.engagements(Some(courantes))?;
+    // Ce qui ne se compte pas (`non_comptees`) se dit dans les notes du salarie, a la route `droits`, et dans ses
+    // conseils ; le bulletin n'a pas encore de place ou le dire.
+    let engagement::cumul::LignesDeclarees { comptees: mut engagements, non_comptees: _ } = passe.engagements(Some(courantes))?;
     if borne_au_mois {
         let fin = mois.dernier_jour();
         // Une ligne qui ne dit pas son debut ne vient que d'un contrat prevu, qu'une compagnie ne declare pas.

@@ -1578,6 +1578,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé qui range les contrats des pièces d'un intermittent (l'employeur qu'elles disent, `droit::cumul::EmployeurDit`, ou la pièce seule) ; et le compte des pièces seules | `CleDEmployeur` ; `Seules` | `routes/src/accueil/droits_des_pieces.rs` |
 | pièce d'un intermittent lue, avant son registre (de qui, chez quel employeur, son nom, sa naissance, le contrat qu'elle atteste, d'où vient son plafond) ; elle entre dans le registre de son employeur, `import::attestes::Atteste`, qui ne garde ni l'employeur, ni le nom de la pièce, ni le plafond | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
 | d'où vient le plafond d'une paie des pièces (imprimé, calculé du contrat, à calculer du contrat d'un bulletin, ou inconnu d'une ligne prévue qui ne dit que sa fin) ; pourquoi il ne se connaît pas ; une paie dont le plafond ne se connaît pas, qui compte entière (sa plus basse limite possible, au-dessus de laquelle l'estimation la suppose non limitée) | `SourceDuPlafond` ; `PlafondInconnu` ; `PlafondSuppose` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que la compagnie a déclaré pour les droits de ses intermittents : les lignes qui se comptent (`droit::cumul::Declare`) et celles qui ne se comptent pas ; une ligne qui ne se compte pas, son salarié, ses dates et pourquoi (sa pièce importée ne dit pas ses heures, ses cachets ou son brut ; son métier ne se lit pas ; son annexe ne se dit pas), que dit chaque lecteur qui rend un compte | `LignesDeclarees` ; `LigneNonComptee` | `engagement/src/cumul.rs` |
 | paie d'un intermittent comptée depuis ses pièces ou un contrat prévu : ce que sa pièce dit (un compteur qu'elle tait reste vide), son employeur, d'où vient son plafond ; elle devient une ligne déclarée (`droit::cumul::Declare`) quand elle dit ce que la ligne demande | `PaieComptee` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |
 | période des paliers d'une grille de cachets (le mois, trois mois) | `PeriodeDesPaliers` | `droit/src/minima.rs` |
@@ -3234,7 +3235,7 @@ artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.
 d'une compagnie sans métier, une paie des pièces d'un intermittent qui ne dit ni artiste ni technicien) prend la seule
 annexe que disent les autres lignes de la personne ; s'il n'y en a pas une seule, elle ne compte pas tant qu'elle
 n'est pas dite, et se demande (Léandre, 01/12/2026 : rien ne se devine ; `engagement::cumul::Passe::engagements`, ses
-phrases dans les notes du salarié à la route `droits` ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
+phrases dans les notes du salarié à la route `droits` et à la suite de ses conseils ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
 limite des heures d'un mois en retranche, elle se prend d'abord sur les heures qui ne sont pas d'artiste
 (`MoisCompte::heures_d_artiste_retenues`) : c'est une INFÉRENCE, aucun texte déposé ne disant lesquelles ; elle fait le
 compte le plus bas, un plancher. Un mois que la période de référence ne couvre qu'en partie a ses limites proratisées (divisées par 20,8,
@@ -3246,7 +3247,8 @@ et ne sait pas si le mois en a eu d'autres (`EmployeursDuMois::NonDits`) : seule
 se compte, la note disant la limite majorée. Ce qui dépasse se dit mois par mois dans les notes des droits
 (`archives::comptes_de_la_position`) et dans les conseils de la compagnie (`historique:cachets-perdus`,
 `historique:heures-perdues`). Ces lignes, c'est l'engagement qui les lit
-(`engagement/src/cumul.rs`, `lire_engagements`), dans **une seule source, la
+(`engagement/src/cumul.rs`, `Passe::engagements`, qui rend aussi celles qui ne se comptent pas, `LignesDeclarees` :
+chaque lecteur qui rend un compte à une personne dit ce qui n'y entre pas), dans **une seule source, la
 compagnie** :
 
 | | quoi |
