@@ -1033,23 +1033,24 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
     let journal = envois::journal::lu(&ctx.racine).map_err(|m| m.reclasser(Classe::Disque))?;
     let (lignes, departs) = (journal.lignes, journal.departs);
     let salarie = lu.salarie();
-    // Seul un arret a un dernier jour travaille, un jour declare et des mois traverses.
+    // Seul un arret a un dernier jour travaille et un jour declare (ses signalements).
     let dj = lu.arret().map(|a| a.dernier_jour_travaille);
-    let arret = lu.arret().map(|saisi| declarations::dsn::Arret { saisi: saisi.clone() });
     let declare_lu = lu.arret().map(engagement::imprevus::dernier_jour_declare).transpose().map_err(|m| m.reclasser(Classe::Illisible))?;
-    // Les mois qu'un arret traverse ; une suspension, ou un arret repris avant son jour declare, n'en traverse aucun.
-    let declares = lu.arret().map(engagement::imprevus::jours_declares).transpose().map_err(|m| m.reclasser(Classe::Illisible))?.flatten();
+    // Les jours que la DSN porte de l'imprevu : d'un arret, ses jours declares (un arret repris avant son jour declare n'en
+    // a aucun) ; d'une suspension, ses jours d'absence (bloc 65, du debut a la fin).
+    let declares = match lu {
+        Imprevu::Arret(a) => engagement::imprevus::jours_declares(a),
+        Imprevu::Suspension(_) => engagement::imprevus::absence(lu),
+    }
+    .map_err(|m| m.reclasser(Classe::Illisible))?;
     let traverses: Vec<socle::mois::Mois> = match declares {
         Some(p) => p.mois(),
         None => Vec::new(),
     };
-    let saisi = match lu {
-        Imprevu::Arret(a) => a.saisi_le,
-        Imprevu::Suspension(s) => s.saisi_le,
-    };
+    let saisi = lu.saisi_le();
     // Une DSN mensuelle a reporte l'imprevu : celle d'un mois qu'il traverse, partie apres sa saisie (a la minute ; une DSN
-    // datee d'un jour seul, avant toute saisie de ce jour) ; ou, un arret, la DSN suivante qui reporte l'arret saisi apres
-    // le depart de celles de ses mois (`Arret::a_reporter`).
+    // datee d'un jour seul, avant toute saisie de ce jour) ; ou la DSN suivante qui reporte l'imprevu saisi apres le depart
+    // de celles de ses mois (`declarations::dsn::a_reporter`).
     let reporte = |mois: socle::mois::Mois, quand: InstantOuJour| -> R<bool> {
         if traverses.contains(&mois) {
             return Ok(match quand {
@@ -1057,8 +1058,7 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
                 InstantOuJour::Jour(j) => j > saisi.jour_de_paris(),
             });
         }
-        // Sans arret, rien ne se reporte.
-        Ok(arret.as_ref().map(|arret| arret.a_reporter(mois, &departs)).transpose().map_err(|m| m.reclasser(Classe::Illisible))?.is_some_and(|oui| oui))
+        declarations::dsn::a_reporter(lu, mois, &departs).map_err(|m| m.reclasser(Classe::Illisible))
     };
     let mut partis = Vec::new();
     for e in envois::journal::filtrer(&lignes, Some(documents::Acte::Dsn), None, Some(socle::mode::Mode::Reel)).filter(|l| l.accepte() && !envois::etats::refuse_par_un_retour(l)).filter_map(envois::journal::Ligne::dsn) {
