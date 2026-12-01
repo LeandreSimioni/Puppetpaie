@@ -141,7 +141,7 @@ fn versions_du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, octets: &[u8]) 
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été dévalidé, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
+                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
                 n,
                 m,
                 mois.libelle(socle::mois::Graphie::Accentuee)
