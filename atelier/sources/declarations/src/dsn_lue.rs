@@ -626,19 +626,8 @@ pub struct DsnLue {
 pub const MENSUELLE: NatureDeLaDeclaration = NatureDeLaDeclaration::Mensuelle;
 
 impl DsnLue {
-    /// La nature de la declaration (S20.G00.05.001), obligatoire dans toute declaration (tableau des usages) : une DSN
-    /// qui ne la dit pas refuse, en le disant.
-    pub fn nature(&self) -> R<NatureDeLaDeclaration> {
-        self.nature_declaration.ok_or_else(|| erreur(Classe::Refuse, "La DSN ne porte pas sa nature (S20.G00.05.001, obligatoire) : elle ne se lit pas."))
-    }
-
     pub fn est_signalement(&self) -> bool {
         self.nature_declaration.is_some_and(NatureDeLaDeclaration::signalement_envoye)
-    }
-
-    /// La nature en clair ; `None` si la DSN ne la porte pas.
-    pub fn nature_lisible(&self) -> Option<String> {
-        self.nature_declaration.map(|n| n.libelle().to_string())
     }
 
     /// L'etablissement declare (le premier S21.G00.11.001).

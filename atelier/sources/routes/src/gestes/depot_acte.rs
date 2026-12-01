@@ -141,7 +141,7 @@ fn refuser_si_copie(ctx: &Contexte, quoi: &str) -> R<()> {
 /// `atelier/reference/norme-dsn/dsn-note-differentielle-ct-2026.1.2-vers-2027.1.2-20251224.txt`, l. 4838 :
 /// « S20.G00.05.007 Date de constitution du fichier O O O O O O O ») : un fichier dont l'en-tete ne dit pas tout ne part
 /// pas.
-fn trace_a_deposer(ctx: &Contexte, chemin: &Path) -> R<TraceDeLaDsn> {
+pub(crate) fn trace_a_deposer(ctx: &Contexte, chemin: &Path) -> R<TraceDeLaDsn> {
     match compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, chemin)? {
         Some(t) => Ok(t),
         None => Err(erreur(
