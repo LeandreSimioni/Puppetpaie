@@ -465,7 +465,7 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     if !portee {
         return Ok(bar);
     }
-    let Some(zone) = bar.taxe_apprentissage_alsace_moselle.as_ref().map(|z| z.taux) else {
+    let Some(zone) = bar.taxe_apprentissage_alsace_moselle.clone() else {
         return Err(refus(
             "Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle : le signaler au développeur.",
             format!(
@@ -476,13 +476,18 @@ L. 6241-1-1, II). Rien n'est calcule.",
             ),
         ));
     };
+    // La ligne prend le taux de la zone avec son texte : la citation du taux hors zone ne la fonde plus.
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
-        r.taux_pat = Some(TauxDate(zone));
+        r.taux_pat = Some(TauxDate(zone.taux));
         r.composants = None;
+        r.source = zone.source.clone();
+        r.note = zone.note.clone();
     }
     for c in bar.cotisations_dsn.iter_mut().filter(|c| est_la_taxe(c)) {
-        c.taux = Some(TauxDate(zone));
+        c.taux = Some(TauxDate(zone.taux));
         c.composants = None;
+        c.source = zone.source.clone();
+        c.note = zone.note.clone();
     }
     Ok(bar)
 }
@@ -566,18 +571,12 @@ pub fn alsace_moselle(ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> bool {
     etablissement_en_alsace_moselle(ent, sal.etablissement.as_ref())
 }
 
-/// L'etablissement `nic` est-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ? Son code postal, sinon celui de
-/// l'entreprise (le siege, `nic` vide).
+/// L'etablissement `nic` est-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ? Le siege (`nic` vide, ou celui du siege)
+/// se lit a l'adresse de la fiche, meme si la liste des etablissements le porte aussi ; un autre etablissement
+/// (`ChampsEntreprise::etablissement`) a son code postal, sinon celui de l'entreprise.
 pub fn etablissement_en_alsace_moselle(ent: &ChampsEntreprise, nic: Option<&Nic>) -> bool {
-    let mut cp = ent.code_postal.portee();
-    for e in ent.etablissements.dite().into_iter().flatten() {
-        if nic.is_some() && nic == e.nic.dite() {
-            if let Some(c) = e.code_postal.remplie() {
-                cp = Some(c);
-            }
-        }
-    }
-    en_alsace_moselle(cp)
+    let autre = nic.and_then(|n| ent.etablissement(n)).and_then(|e| e.code_postal.remplie());
+    en_alsace_moselle(autre.or(ent.code_postal.portee()))
 }
 
 /// La ligne mutuelle retiree du bulletin.

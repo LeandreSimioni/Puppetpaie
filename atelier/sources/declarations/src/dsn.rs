@@ -4434,16 +4434,16 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[Co
         for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
         }
-        // Les reprises, rangees ou dont seule la nature reste a dire (`PaieDeCote::assiette_taxe_apprentissage`), et
-        // l'etablissement que chacune dit : sa zone choisit le CTP.
-        let rangees = reprises.iter().filter_map(|r| r.assiette_taxe_apprentissage.map(|a| (a, r.salarie.etablissement.as_ref())));
-        let a_dire = de_cote.iter().filter_map(|d| d.assiette_taxe_apprentissage().map(|a| (a, d.etablissement.as_ref())));
-        let assiettes: Vec<(Montant, Option<&Nic>)> = rangees.chain(a_dire).collect();
+        // Les reprises de `nic`, rangees ou dont seule la nature reste a dire (`PaieDeCote::assiette_taxe_apprentissage`) :
+        // la zone de l'etablissement `nic` choisit le CTP, comme son bordereau (`lignes_bordereau`).
+        let rangees = reprises.iter().filter_map(|r| r.assiette_taxe_apprentissage);
+        let a_dire = de_cote.iter().filter_map(|d| d.assiette_taxe_apprentissage());
+        let assiettes: Vec<Montant> = rangees.chain(a_dire).collect();
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;
-            for (a, etablissement) in assiettes {
-                let [hors_zone, zone] = &crate::assujettissement::CTP_TAXE_APPRENTISSAGE;
-                let ctp = if bareme::etablissement_en_alsace_moselle(&ent, etablissement) { zone } else { hors_zone };
+            let [hors_zone, zone] = &crate::assujettissement::CTP_TAXE_APPRENTISSAGE;
+            let ctp = if bareme::etablissement_en_alsace_moselle(&ent, Some(nic)) { zone } else { hors_zone };
+            for a in assiettes {
                 for (t, _) in total.iter_mut().zip(codes).filter(|(_, c)| *c == ctp) {
                     *t += a;
                 }
