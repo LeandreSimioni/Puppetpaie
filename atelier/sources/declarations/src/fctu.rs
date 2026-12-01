@@ -580,9 +580,18 @@ ou un annule.",
     Ok((texte, trace))
 }
 
-/// Les deux controles que la nature 07 ajoute : CCH-14 (la base 31 est
-/// interdite en S21.G00.78.001) et CCH-15 (au moins trois blocs 51, de types
-/// 001, 002 et 010).
+/// Les deux controles que la nature 07 ajoute.
+///
+/// CCH-14 de S21.G00.78.001 (`atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt`, l. 153-155) : « Si la "Nature
+/// de la déclaration - S20.G00.05.001" est "07 - Signalement Fin du contrat de travail Unique", alors la valeur "31 -
+/// Eléments de cotisation Prévoyance, Santé, retraite supplémentaire" est interdite pour la rubrique "Code de base
+/// assujettie - S21.G00.78.001". »
+///
+/// CCH-15 de S21.G00.51 (`atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt`, l. 166-169 ; le meme mot pour mot
+/// dans `texte-2027/bloc-S21.G00.51.txt`, l. 194-197) : « pour un même bloc « Versement individu - S21.G00.50 », au
+/// moins trois blocs « Rémunération - S21.G00.51 » enfants sont requis : un de type (S21.G00.51.011) « 001 », [...] un
+/// de type « 002 » [...] et un de type « 010 » ». Les blocs 51 se comptent donc versement par versement : chaque bloc
+/// 50 s'ouvre par sa rubrique 50.001, et ses blocs 51 sont ceux qui le suivent jusqu'au bloc 50 suivant.
 pub fn verifier_controles_07(texte: &str) -> Result<(), Echec> {
     // Chaque ligne qui ecrit une rubrique, sa rubrique et sa valeur.
     let lignes: Vec<(RubriqueDeLaNorme, &str)> = texte.lines().filter_map(|l| crate::usages::rubrique_valeur(l.trim())).collect();
@@ -595,20 +604,42 @@ bareme declare une base assujettie de prevoyance, qui n'a pas sa place ici -- l'
 l'accompagne (78.005) y est interdit lui aussi.",
         ));
     }
-    let types: Vec<Option<TypeDeRemuneration>> = de(droit::rubrique!("S21.G00.51.011")).map(TypeDeRemuneration::du_code).collect();
-    let manquants: Vec<&str> = [TypeDeRemuneration::Brute, TypeDeRemuneration::AssietteChomage, TypeDeRemuneration::SalaireDeBase]
-        .into_iter()
-        .filter(|t| !types.contains(&Some(*t)))
-        .map(TypeDeRemuneration::code)
-        .collect();
-    if !manquants.is_empty() {
-        return Err(Echec::impossible(format!(
-            "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement -- « 001 » \
+    // Les types des blocs 51 de chaque versement, dans l'ordre du fichier. Les blocs 51 ecrits avant tout bloc 50 n'ont
+    // pas de versement parent : ils se jugent ensemble, comme un versement.
+    let mut versements: Vec<Vec<Option<TypeDeRemuneration>>> = Vec::new();
+    for (r, v) in &lignes {
+        if *r == droit::rubrique!("S21.G00.50.001") {
+            versements.push(Vec::new());
+        } else if *r == droit::rubrique!("S21.G00.51.011") {
+            if versements.is_empty() {
+                versements.push(Vec::new());
+            }
+            if let Some(dernier) = versements.last_mut() {
+                dernier.push(TypeDeRemuneration::du_code(v));
+            }
+        }
+    }
+    // Un signalement sans aucun versement n'a pas les blocs 51 que CCH-15 exige.
+    if versements.is_empty() {
+        versements.push(Vec::new());
+    }
+    let plusieurs = versements.len() > 1;
+    for (i, types) in versements.iter().enumerate() {
+        let manquants: Vec<&str> = [TypeDeRemuneration::Brute, TypeDeRemuneration::AssietteChomage, TypeDeRemuneration::SalaireDeBase]
+            .into_iter()
+            .filter(|t| !types.contains(&Some(*t)))
+            .map(TypeDeRemuneration::code)
+            .collect();
+        if !manquants.is_empty() {
+            return Err(Echec::impossible(format!(
+                "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement -- « 001 » \
 (remuneration brute non plafonnee), « 002 » (salaire brut soumis a contributions chomage) et « 010 » (salaire de \
-base). Manque{} : {}.",
-            if manquants.len() > 1 { "nt" } else { "" },
-            manquants.join(", ")
-        )));
+base). {}Manque{} : {}.",
+                if plusieurs { format!("Versement {} : ", i + 1) } else { String::new() },
+                if manquants.len() > 1 { "nt" } else { "" },
+                manquants.join(", ")
+            )));
+        }
     }
     Ok(())
 }
