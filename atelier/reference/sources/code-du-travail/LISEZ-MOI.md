@@ -507,6 +507,33 @@ tenu exclu tout entier.
 d'après les paies reprises (`engagement/src/effectif_repris.rs`) ne peut pas l'appliquer et le dit dans sa phrase
 (`SANS_L_1111_3`), puisque la compagnie confirme la valeur.
 
+## La prise en charge de l'abonnement de transport : L3261-1 à L3261-5, R3261-1 à R3261-10 (01/12/2026, #349)
+
+Ajoutés à `TEXTES` (domaine `frais_de_transport`, `atelier/src/releve/codes/textes.rs`) ; déjà dans l'entrepot
+(`../legi-entrepot/articles.jsonl.gz`, clés `travail`), où la rubrique les cite en attendant que `moissonner` puis
+`rapport travail` écrivent leur relevé ici (`xml/`, `articles-<date>.md`).
+
+- **L3261-2** : l'employeur prend en charge, « dans une proportion et des conditions déterminées par voie
+  réglementaire », le prix des titres d'abonnement du trajet entre la résidence habituelle et le lieu de travail, en
+  transports publics ou location publique de vélos.
+- **R3261-1** : 50 % du coût des titres pour le salarié ; **R3261-2** : les titres (abonnements à voyages illimités,
+  annuels, mensuels, hebdomadaires ou à renouvellement tacite ; cartes à voyages limités des transporteurs nommés ;
+  location publique de vélos), pas les billets ; **R3261-3** : tarif de deuxième classe, trajet le plus court.
+- **R3261-4** : remboursement « dans les meilleurs délais et, au plus tard, à la fin du mois suivant celui pour lequel
+  ils ont été validés » ; un titre annuel, réparti par mois. **R3261-5** : sur remise ou présentation du titre, qui
+  identifie le titulaire. **R3261-6, R3261-7** : un accord collectif peut changer la preuve et le remboursement, pas
+  allonger le délai ; un mois de prévenance.
+- **R3261-8** : refus possible si le salarié touche déjà des indemnités pour ce trajet au moins égales aux 50 %.
+- **R3261-9** : un temps partiel d'au moins la moitié de la durée légale (ou conventionnelle si moindre) a la prise en
+  charge entière ; en dessous, « à due proportion du nombre d'heures travaillées par rapport à la moitié de la durée
+  du travail à temps complet ». **R3261-10** : plusieurs lieux de travail.
+- Un contrat court : aucun article ne le nomme. Le BOSS (`../boss/boss-frais-professionnels-20261013.txt`, § 660,
+  l. 754-755) : une embauche ou un départ pendant la validité du titre limite la prise en charge « à la période
+  couverte par le contrat de travail » ; § 650 : chaque employeur d'un salarié qui en a plusieurs doit la sienne.
+
+**Où le moteur s'en sert** : le `fondement` et la `source` de la rubrique `abonnement_transport`
+(`logiciel/donnees/rubriques-base.json`) ; le moteur ne calcule pas les 50 %, la compagnie saisit ce qu'elle rembourse.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
