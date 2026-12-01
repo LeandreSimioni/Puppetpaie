@@ -555,6 +555,7 @@ un libellé, chacun sa forme.
 | palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |
 | lieu déjà écrit qui ressemble à ce qu'on tape (le lieu tel que la compagnie l'a écrit, une fois par clé du lieu, la plus fréquente de ses écritures ; coupé autour de la partie qui ressemble, que la liste met en gras ; la ressemblance se juge par la clé du lieu de l'affectation, `engagement::affectation`, la seule) | `LieuQuiRessemble` | `engagement/src/affectation.rs` |
 | monnaie | `CodeMonnaie` | `droit/src/missions.rs` |
+| ce que le salarié a eu gratuitement un jour à l'étranger (le logement, des repas : ce qui réduit l'indemnité de mission, arrêté du 3 juillet 2006, art. 2, `droit::missions::reduite`), chaque fait une fois ; les repas du midi et du soir offerts (aucun, un, deux) | `Gratuites`, `RepasOfferts` | `droit/src/missions.rs` |
 | commune | `CodeInsee` | `droit/src/fiche.rs` |
 | courriel | `Courriel` | `droit/src/fiche.rs` |
 | code de demande | `CodeDeDemande` | `documents/src/fiche_questionnaire.rs` |
