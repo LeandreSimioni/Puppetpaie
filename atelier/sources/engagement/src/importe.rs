@@ -1383,6 +1383,7 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<PaieImportee>, Vec<cr
                 },
                 // Rattachee au siege, comme sa paie rangee (`Importe::paie`).
                 etablissement: None,
+                numero: i.paies().get(&mois).and_then(|p| i.numero_de_la_paie(p)),
                 qui: crate::etats::qui_de(ctx, &i.objet),
                 pourquoi: crate::etats::PourquoiDeCote::NatureADire,
             }),

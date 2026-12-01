@@ -1222,11 +1222,21 @@ pub fn etablissement_de(fiche: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<N
     rattachement(&fiche.nics()?, sal.etablissement.as_ref(), sal.nom.remplie())
 }
 
-/// Le NIC de l'etablissement qu'un contrat dit (`dit` ; `None` : il n'en dit pas, le siege), de la fiche entreprise, pour
-/// un contrat dont on n'a que ce qu'il dit (une paie mise de cote : `engagement::etats::PaieDeCote`). `nom` : le
-/// salarie, tel qu'un refus le nomme.
-pub fn etablissement_dit(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
-    rattachement(&fiche.nics()?, dit, nom)
+/// Le salarie du contrat `sal` est-il de l'etablissement `nic` (`est_de_l_etablissement`) ?
+pub fn salarie_de_l_etablissement(fiche: &ChampsEntreprise, sal: &SalarieDuContrat, nic: &Nic) -> R<bool> {
+    est_de_l_etablissement(fiche, sal.etablissement.as_ref(), sal.nom.remplie(), nic)
+}
+
+/// LE CONTRAT QUI DIT L'ETABLISSEMENT `dit` (`None` : il n'en dit pas, le siege) EST-IL DE L'ETABLISSEMENT `nic` ? Ce
+/// que lisent les paies d'un etablissement (`engagement::etats::paies_du_mois_de`). Un contrat qui dit un etablissement
+/// que la fiche entreprise ne porte pas ne peut etre que celui-la : il n'est d'aucun autre, et ne refuse que la lecture
+/// de cet etablissement-la (`rattachement`). `nom` : le salarie, tel qu'un refus le nomme.
+pub fn est_de_l_etablissement(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&str>, nic: &Nic) -> R<bool> {
+    let nics = fiche.nics()?;
+    match dit {
+        Some(n) if *n != nics[0] && n != nic => Ok(false),
+        _ => Ok(rattachement(&nics, dit, nom)? == *nic),
+    }
 }
 
 /// `nics` : le siege, puis les autres etablissements.

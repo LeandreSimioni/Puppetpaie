@@ -575,6 +575,7 @@ fn validees_lues(
             salarie: v.objet.carte().salarie.clone(),
             spectacle: v.objet.carte().spectacle.clone(),
             etablissement: v.objet.carte().etablissement.clone(),
+            numero: v.objet.carte().numero.clone(),
             qui: qui_de(ctx, &v.objet),
             pourquoi: PourquoiDeCote::Calcul(pourquoi.phrase.clone()),
         };
@@ -619,8 +620,12 @@ pub struct PaieDeCote {
     /// aucune fiche ne porte le spectacle). Le cout de ce spectacle la dit.
     pub spectacle: Option<droit::contexte::IdSpectacle>,
     /// L'etablissement que son contrat dit ; `None` : il n'en dit pas, il est rattache au siege
-    /// (`droit::bareme::etablissement_dit`). Ce qui lit les paies d'un etablissement ne la voit que si elle est des siennes.
+    /// (`droit::bareme::est_de_l_etablissement`). Ce qui lit les paies d'un etablissement ne la voit que si elle est des
+    /// siennes. Une reprise que la paie d'ici paie aussi (`PourquoiDeCote::PayeeDeuxFois`) porte celui de la paie d'ici.
     pub etablissement: Option<droit::fiche::Nic>,
+    /// Le numero du contrat qu'elle paie ; `None` : rien ne le dit. Une reprise du meme salarie et du meme numero le meme
+    /// mois ne se compte pas, cette paie d'ici fait foi (`paies_du_mois_de`, `PourquoiDeCote::PayeeDeuxFois`).
+    pub numero: Option<crate::numeros::NumeroContrat>,
     /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
     pub qui: String,
     pub pourquoi: PourquoiDeCote,
@@ -690,29 +695,68 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
 /// les montants de l'annee d'un etablissement (la DSN de decembre, le solde de la taxe d'apprentissage, la contribution
 /// supplementaire a l'apprentissage).
 ///
-/// - `nic` : seulement l'etablissement `nic` (son rattachement, `droit::bareme::etablissement_de`, la fiche entreprise du
-///   mois), AVANT tout refus : une paie d'un autre etablissement, rangee ou mise de cote, n'y est pas ; `None` : toute
-///   la compagnie.
+/// - `ici` : TOUTES les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes.
 /// - UNE PAIE NE SE COMPTE PAS DEUX FOIS : une paie reprise du meme salarie et du meme numero de contrat qu'une paie
-///   d'ici le meme mois se met de cote (`PourquoiDeCote::PayeeDeuxFois`), comme `paies_du_salarie` la refuse : l'import
-///   ne reprend pas un bulletin d'un mois que la saisie paie, mais une DSN de l'ancien logiciel qui declare un mois que le
-///   contrat continue ici se reprend telle qu'elle a ete deposee.
+///   d'ici le meme mois, comptee ou mise de cote faute d'une case, se met de cote (`PourquoiDeCote::PayeeDeuxFois`),
+///   comme `paies_du_salarie` la refuse : l'import ne reprend pas un bulletin d'un mois que la saisie paie, mais une DSN
+///   de l'ancien logiciel qui declare un mois que le contrat continue ici se reprend telle qu'elle a ete deposee. La paie
+///   d'ici fait foi : la reprise mise de cote est rattachee a son etablissement a elle. La garde se fait sur toutes les
+///   paies du mois, AVANT l'etablissement : une reprise est rattachee au siege (`Importe::paie`), la paie d'ici peut etre
+///   d'un autre etablissement.
+/// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche entreprise du mois), AVANT tout refus :
+///   une paie d'un autre etablissement, rangee ou mise de cote, n'y est pas ; `None` : toute la compagnie.
 pub fn paies_du_mois_de(ctx: &Contexte, mois: Mois, nic: Option<&droit::fiche::Nic>, ici: (Vec<Paie>, Vec<PaieDeCote>)) -> R<(Vec<PaieDuMois>, Vec<PaieDeCote>)> {
     let (mut validees, mut de_cote) = ici;
-    let (mut importees, a_dire) = crate::importe::paies_du_mois(ctx, mois)?;
-    de_cote.extend(a_dire);
-    if let Some(nic) = nic {
+    let (importees, a_dire) = crate::importe::paies_du_mois(ctx, mois)?;
+    // La garde du doublon : l'etablissement de la paie d'ici qui paie le contrat de la reprise, s'il y en a une.
+    let paye_ici = |salarie: Option<&IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>| -> Option<Option<droit::fiche::Nic>> {
+        let (s, n) = (salarie?, numero?);
+        validees
+            .iter()
+            .find(|p| p.salarie.id == *s && p.engagement.numero.as_ref() == Some(n))
+            .map(|p| p.salarie.etablissement.clone())
+            .or_else(|| de_cote.iter().find(|d| d.salarie.as_ref() == Some(s) && d.numero.as_ref() == Some(n)).map(|d| d.etablissement.clone()))
+    };
+    let mut doublons = Vec::new();
+    let mut reprises = Vec::new();
+    // Une reprise dont la nature reste a dire, et que la paie d'ici paie aussi : c'est la paie d'ici qui compte.
+    for mut d in a_dire {
+        if let Some(etablissement) = paye_ici(d.salarie.as_ref(), d.numero.as_ref()) {
+            d.etablissement = etablissement;
+            d.pourquoi = PourquoiDeCote::PayeeDeuxFois;
+        }
+        doublons.push(d);
+    }
+    for r in importees {
+        match paye_ici(Some(&r.salarie.id), r.engagement.numero.as_ref()) {
+            Some(etablissement) => doublons.push(PaieDeCote {
+                mois,
+                salarie: Some(r.salarie.id.clone()),
+                spectacle: r.engagement.spectacle.clone(),
+                etablissement,
+                numero: r.engagement.numero.clone(),
+                qui: crate::numeros::le_contrat(r.engagement.numero.as_ref(), &r.salarie.id),
+                pourquoi: PourquoiDeCote::PayeeDeuxFois,
+            }),
+            None => reprises.push(r),
+        }
+    }
+    let mut importees = reprises;
+    de_cote.extend(doublons);
+    // L'etablissement `nic` : la fiche entreprise du mois ne se lit que s'il y a quelque chose a ranger.
+    if let Some(nic) = nic.filter(|_| !(validees.is_empty() && importees.is_empty() && de_cote.is_empty())) {
         let ent = ctx.du_mois(mois)?.entreprise;
+        let est_de = |dit: Option<&droit::fiche::Nic>, nom: Option<&str>| droit::bareme::est_de_l_etablissement(&ent, dit, nom, nic);
         let mut garder = Vec::new();
         for p in validees {
-            if droit::bareme::etablissement_de(&ent, &p.salarie)? == *nic {
+            if droit::bareme::salarie_de_l_etablissement(&ent, &p.salarie, nic)? {
                 garder.push(p);
             }
         }
         validees = garder;
         let mut garder = Vec::new();
         for p in importees {
-            if droit::bareme::etablissement_de(&ent, &p.salarie)? == *nic {
+            if droit::bareme::salarie_de_l_etablissement(&ent, &p.salarie, nic)? {
                 garder.push(p);
             }
         }
@@ -720,33 +764,14 @@ pub fn paies_du_mois_de(ctx: &Contexte, mois: Mois, nic: Option<&droit::fiche::N
         let mut garder = Vec::new();
         for d in de_cote {
             let nom = d.salarie.as_ref().map(|s| s.to_string());
-            if droit::bareme::etablissement_dit(&ent, d.etablissement.as_ref(), nom.as_deref())? == *nic {
+            if est_de(d.etablissement.as_ref(), nom.as_deref())? {
                 garder.push(d);
             }
         }
         de_cote = garder;
     }
-    let mut paies: Vec<PaieDuMois> = Vec::new();
-    let mut reprises = Vec::new();
-    for r in importees {
-        let paye_ici = r.engagement.numero.as_ref().is_some_and(|n| {
-            validees.iter().any(|p| p.salarie.id == r.salarie.id && p.engagement.numero.as_ref() == Some(n))
-        });
-        if paye_ici {
-            de_cote.push(PaieDeCote {
-                mois,
-                salarie: Some(r.salarie.id.clone()),
-                spectacle: r.engagement.spectacle.clone(),
-                etablissement: r.engagement.etablissement.clone(),
-                qui: crate::numeros::le_contrat(r.engagement.numero.as_ref(), &r.salarie.id),
-                pourquoi: PourquoiDeCote::PayeeDeuxFois,
-            });
-        } else {
-            reprises.push(PaieDuMois::Importee(r));
-        }
-    }
-    paies.extend(validees.into_iter().map(PaieDuMois::Validee));
-    paies.extend(reprises);
+    let mut paies: Vec<PaieDuMois> = validees.into_iter().map(PaieDuMois::Validee).collect();
+    paies.extend(importees.into_iter().map(PaieDuMois::Importee));
     Ok((paies, de_cote))
 }
 

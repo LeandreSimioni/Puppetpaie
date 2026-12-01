@@ -4311,8 +4311,9 @@ pub struct SoldeTa {
 /// CE QUI A ETE DECLARE D'UN MOIS : pour chaque engagement valide de `mois`, dans l'ordre de l'ecran, la paie que la
 /// derniere DSN qui a declare ce mois a portee (`engagement::etats::paie_declaree`, regle 4 : ce qui est declare se lit
 /// dans la version sur laquelle la DSN est partie), ou sa paie ecrite si aucune DSN ne l'a encore declaree. Un
-/// engagement en saisie n'y est pas : rien ne part de lui. `nic` : les seuls salaries de cet etablissement.
-pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, nic: Option<&Nic>, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
+/// engagement en saisie n'y est pas : rien ne part de lui. Tous les etablissements : celui qu'on lit se garde a un seul
+/// endroit, apres la garde du doublon (`engagement::etats::paies_du_mois_de`).
+pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
     // Un mois sans saisie n'a rien declare.
     let declarees = |data: engagement::saisie::VueDuMois| -> R<Vec<Paie>> {
         let ctx_m = ctx.du_mois(mois)?;
@@ -4323,11 +4324,6 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, nic: Option<&Nic>, de
                 Some(p) => p,
                 None => v.paie(ctx, &data, i)?,
             };
-            if let Some(n) = nic {
-                if bareme::etablissement_de(&ctx_m.entreprise, &p.salarie)? != *n {
-                    continue;
-                }
-            }
             out.push(p);
         }
         Ok(out)
@@ -4362,12 +4358,30 @@ pub fn paies_de_l_annee(
 ) -> R<Vec<(Mois, Vec<engagement::etats::PaieDuMois>, Vec<engagement::etats::PaieDeCote>)>> {
     let mut out = Vec::new();
     for m in annee.les_mois() {
-        let ici = match en_cours {
-            Some((mois, paies)) if mois == m => paies.to_vec(),
-            _ if engagement::stock::a_une_saisie(&ctx.racine, m)? => {
-                paies_declarees_du_mois(ctx, m, Some(nic), departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))?
+        // Toutes les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes, puis
+        // `paies_du_mois_de` garde celles de `nic`.
+        let declarees = |m: Mois| -> R<Vec<Paie>> {
+            if !engagement::stock::a_une_saisie(&ctx.racine, m)? {
+                return Ok(Vec::new());
             }
-            _ => Vec::new(),
+            paies_declarees_du_mois(ctx, m, departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))
+        };
+        let ici = match en_cours {
+            // Le mois de la DSN en cours : ce qu'elle declare pour `nic`, et ce que les autres etablissements ont declare.
+            Some((mois, paies)) if mois == m => {
+                let mut ici = paies.to_vec();
+                let autres = declarees(m)?;
+                if !autres.is_empty() {
+                    let ent = ctx.du_mois(m)?.entreprise;
+                    for p in autres {
+                        if !bareme::salarie_de_l_etablissement(&ent, &p.salarie, nic)? {
+                            ici.push(p);
+                        }
+                    }
+                }
+                ici
+            }
+            _ => declarees(m)?,
         };
         let (paies, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()))?;
         if !paies.is_empty() || !de_cote.is_empty() {
