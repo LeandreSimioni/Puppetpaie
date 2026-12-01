@@ -1032,6 +1032,13 @@ pub fn panne_fichier(e: &std::io::Error, chemin: &Path) -> String {
     }
 }
 
+/// LE DISQUE QUI REFUSE `chemin` (`panne_fichier`), une panne de sa classe (`Classe::du_disque` : `FichierAbsent`,
+/// `Disque`) : la porte dit ce qui est arrive, et une panne ne se deguise pas en manque (`Echec::dit_un_manque`).
+#[track_caller]
+pub fn panne(e: &std::io::Error, chemin: &Path) -> crate::echec::Echec {
+    crate::echec::erreur(crate::echec::Classe::du_disque(e), panne_fichier(e, chemin))
+}
+
 /// « fichier introuvable : '<chemin>' ».
 pub fn introuvable(chemin: &Path) -> String {
     format!("fichier introuvable : {}", repr(&chemin.to_string_lossy()))

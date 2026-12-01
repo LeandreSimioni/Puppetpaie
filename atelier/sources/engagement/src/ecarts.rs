@@ -48,7 +48,7 @@ use droit::forme_bareme::{
 use crate::ecarts_connus::Constat;
 use crate::importe::{CotisationImprimee, Importe, LogicielDUnBulletin, PaieVersee};
 use droit::contexte::Contexte;
-use socle::echec::{refus, Echec, R};
+use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
 use socle::grandeurs::{Coefficient, Heures, Montant, MontantUnitaire, Taux};
@@ -415,11 +415,16 @@ impl SorteDeNonComparaison {
     }
 
     /// LA SORTE DU REFUS `raison` d'une saisie refaite, venu de l'endroit `vient` (`Suivi::sorte`, `None` : un refus des
-    /// pieces). Le logiciel qui ne livre rien d'abord, puis une panne ; un manque, sa sorte : celle de sa classe quand elle
-    /// nomme l'effectif ou le taux AT/MP, sinon celle de l'endroit qui l'a note.
+    /// pieces). Le logiciel qui ne livre rien d'abord ; une case d'une fiche que la compagnie ressaisit (une fiche que sa
+    /// verification refuse, une valeur illisible a redire : AGENTS, « Vide et illisible ») est de son cote, comme un
+    /// manque ; puis une panne ; un manque, sa sorte : celle de sa classe quand elle nomme l'effectif ou le taux AT/MP,
+    /// sinon celle de l'endroit qui l'a note.
     fn du_refus(raison: &Echec, rien_de_livre: bool, vient: Option<SorteDeNonComparaison>) -> SorteDeNonComparaison {
         if rien_de_livre {
             return SorteDeNonComparaison::RienDeLivre;
+        }
+        if matches!(raison.classe, Some(socle::echec::Classe::FicheRefusee | socle::echec::Classe::ValeurARedire)) {
+            return SorteDeNonComparaison::CaseDeLaCompagnie;
         }
         if !raison.dit_un_manque() {
             return SorteDeNonComparaison::Panne;
@@ -559,6 +564,56 @@ fn saisies_refaites(imp: &Importe) -> Vec<(Mois, &PaieVersee, NatureDeContrat, O
     imp.nature().into_iter().flat_map(|nature| paies.iter().map(move |(&mois, p)| (mois, p, nature, imp.activite_du_mois(mois).jours))).collect()
 }
 
+/// L'AT/MP QUE LE BULLETIN IMPRIME (son taux employeur, son montant, sa base), quand il en imprime un taux ou un montant
+/// non nul : la comparaison le lit pour une annee dont la compagnie n'a pas dit le taux (`refaire`).
+fn atmp_du_bulletin(cotisations: &[CotisationImprimee]) -> Option<(Option<Taux>, Option<Montant>, Option<Montant>)> {
+    cotisations
+        .iter()
+        .find(|l| l.cotisation == Some(RegroupementDeComparaison::Cotisation(ATMP)))
+        .map(|l| (l.taux_employeur, l.montant_employeur, l.base.and_then(crate::calcul::BaseDeCotisation::montant)))
+        .filter(|(t, m, _)| t.is_some() || m.is_some_and(|m| !m.est_nul()))
+}
+
+/// LES ANNEES D'AVANT `an` DONT LE TAUX AT/MP MANQUE A UNE PAIE IMPORTEE QUI SE COMPARE (« Pour démarrer » les demande,
+/// `declarations::demarrage`) : l'annee d'une paie a comparer (`saisies_refaites`, ses cotisations imprimees) dont le
+/// bulletin n'imprime pas l'AT/MP (`atmp_du_bulletin` : la comparaison le lirait), que le logiciel sait calculer (le
+/// bareme de son annee est livre) et dont la fiche Entreprise ne donne pas le taux (`Contexte::taux_atmp_de` : aucun
+/// code, ou le taux de l'annee qui manque, ou une ligne de taux illisible, a ressaisir). L'annee du jour a sa propre ligne.
+///
+/// Une liste qui se regarde ne se ferme pas sur ce qui ne se lit pas : un engagement importe qui ne se lit pas, ou
+/// l'annee dont le logiciel ne lit pas le bareme, ne se compare pas (la comparaison le dit a l'editeur) et ne demande
+/// rien ici ; seul le disque qui refuse remonte. Les engagements ne se lisent que si un fichier d'engagements est d'une
+/// annee d'avant (son mois est le premier de ses engagements, `stock::Objet::fichier`) : sinon aucune paie n'y est.
+pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<std::collections::BTreeSet<socle::mois::Annee>> {
+    let mut annees = std::collections::BTreeSet::new();
+    let debut = an.janvier();
+    if !crate::stock::fichiers(&ctx.racine)?.iter().any(|m| *m < debut) {
+        return Ok(annees);
+    }
+    let Some(objets) = de_cote(crate::stock::objets(&ctx.racine))? else { return Ok(annees) };
+    // Chaque annee se juge une fois, a sa premiere paie qui demanderait le taux.
+    let mut jugees = std::collections::BTreeSet::new();
+    for o in objets.into_iter().filter(|o| o.fichier < debut) {
+        let Some(Some(imp)) = de_cote(crate::importe::Importe::de(o))? else { continue };
+        for (mois, p, ..) in saisies_refaites(&imp) {
+            let y = mois.annee();
+            if y >= an || jugees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {
+                continue;
+            }
+            jugees.insert(y);
+            let Some(Ok(())) = de_cote(ctx.de_quoi_calculer(&y.dernier_jour()))? else { continue };
+            let dit = match ctx.taux_atmp_de(y) {
+                Some(t) => de_cote(t)?.is_some(),
+                None => false,
+            };
+            if !dit {
+                annees.insert(y);
+            }
+        }
+    }
+    Ok(annees)
+}
+
 /// Ce que la saisie refaite dit de la paie, et ce que la comparaison note en chemin (`Comparaison`).
 #[derive(Default)]
 struct Suivi {
@@ -640,7 +695,9 @@ fn refaire<'a>(
     }
     let brut = imp.objet().carte();
     let salarie = brut.salarie.as_ref().ok_or_else(|| refus("l'engagement importé ne nomme pas son salarié"))?;
-    let fiche = ctx.fiche_de(salarie).map_err(|m| a_refaire(c, m))?;
+    // Une paie importee dont la fiche du salarie manque est un defaut de l'import (il ecrit la fiche avec la paie), que la
+    // compagnie ne peut pas reparer : elle va a l'editeur, pas dans ce qu'on demande a la compagnie.
+    let fiche = ctx.fiche_de(salarie).map_err(|m| refusee(c, m))?;
     // L'ABATTEMENT QUE LE BULLETIN IMPRIME (`PaieVersee::abattement`) : la deduction forfaitaire specifique est un choix de
     // la compagnie, salarie par salarie, que la fiche porte par sa profession (arrete du 4 septembre 2025, art. 9, I).
     // Tant que la fiche ne la dit pas, la paie refaite sans elle ne serait pas celle du bulletin : elle se compare quand
@@ -681,10 +738,7 @@ fn refaire<'a>(
     let an = annee;
     let mut atmp_imprime: Option<(Option<Taux>, Option<Montant>, Option<Montant>)> = None;
     if !ctx.taux_atmp_dit(an) {
-        let ligne = cotisations.iter().find(|l| l.cotisation == Some(RegroupementDeComparaison::Cotisation(ATMP)));
-        atmp_imprime = ligne
-            .map(|l| (l.taux_employeur, l.montant_employeur, l.base.and_then(crate::calcul::BaseDeCotisation::montant)))
-            .filter(|(t, m, _)| t.is_some() || m.is_some_and(|m| !m.est_nul()));
+        atmp_imprime = atmp_du_bulletin(cotisations);
         if atmp_imprime.is_some() {
             ctx = ctx.avec_le_taux_atmp_lu(an, TAUX_ATMP_D_ESSAI);
         }

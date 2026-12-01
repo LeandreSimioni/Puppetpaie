@@ -1166,7 +1166,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 let cible = aem_dir.join(copie.texte());
                 std::fs::copy(&f.disque, &cible).map_err(|e| socle::echec::du_disque(&cible, &e).reclasser(Classe::Disque))?;
                 let e = import::dsn_aem::employeur_aem(&f.disque)?;
-                let siren = (e.sirens.len() == 1).then(|| e.sirens.iter().next().cloned()).flatten();
+                let siren = (e.sirens.len() == 1).then(|| e.sirens.keys().next().cloned()).flatten();
                 aem_employeurs.insert(copie.texte().to_string(), (nom.clone(), cle_d_employeur(siren, None), e.sirens.len()));
                 pieces.dire(&nom, None, "AEM déposée, lue.");
                 pieces.nature(&nom, "AEM déposée");

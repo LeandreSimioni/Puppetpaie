@@ -31,7 +31,8 @@ use std::path::PathBuf;
 /// | `libelle_inconnu` | repris, mais une ligne au moins a un libelle que la table ne connait pas : gardee telle quelle |
 /// | `deja_saisi` | un engagement saisi paie ce salarie ce mois-la, et aucune paie declaree n'est a completer : non repris |
 /// | `autre_entreprise` | une piece (DSN, AEM, bulletin, certificat) dont le Siren n'est pas celui de la compagnie : lue, et laissee expres (rien n'en est repris) |
-/// | `incoherent` | une DSN sans Siren lisible, ou un dossier de plusieurs entreprises dont aucune ne se tranche (rien n'en est lu) ; la page contredit le reste (NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
+/// | `entreprise_a_dire` | une piece d'une des entreprises du dossier, quand il en porte plusieurs et que la compagnie n'a pas dit laquelle elle est (rien n'en est lu) : une question a la compagnie, que le geste « Importer » lui pose, pas un defaut de lecture |
+/// | `incoherent` | une DSN sans Siren lisible (rien n'en est lu) ; la page contredit le reste (NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
 /// | `incomplet` | ce qui identifie le bulletin ne se lit pas : non repris |
 /// | `sans_texte` | aucun mot (lettres en traces, scan) : non repris |
 /// | `sans_entetes` | le rang d'en-tetes de son tableau (« Libellé », « Base », les parts) ne se trouve pas : non repris |
@@ -49,6 +50,7 @@ pub enum Sort {
     LibelleInconnu,
     DejaSaisi,
     AutreEntreprise,
+    EntrepriseADire,
     Incoherent,
     Incomplet,
     SansTexte,
@@ -63,13 +65,16 @@ pub enum Sort {
 
 impl Sort {
     /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave. Une page d'une
-    /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`.
-    pub const GRAVITE: [Sort; 11] = [
+    /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`. Une page
+    /// dont la compagnie doit dire l'entreprise passe apres ce qui n'est pas repris, avant ce qui l'est : le fichier
+    /// attend sa reponse.
+    pub const GRAVITE: [Sort; 12] = [
         Sort::Incoherent,
         Sort::Incomplet,
         Sort::Ambigu,
         Sort::SansEntetes,
         Sort::SansTexte,
+        Sort::EntrepriseADire,
         Sort::LibelleInconnu,
         Sort::Repris,
         Sort::DejaSaisi,
@@ -94,6 +99,7 @@ impl Sort {
             Sort::LibelleInconnu => (EtatDEcran::AFaire, "libellé inconnu"),
             Sort::DejaSaisi => (EtatDEcran::Information, "déjà saisi"),
             Sort::AutreEntreprise => (EtatDEcran::Information, "autre entreprise"),
+            Sort::EntrepriseADire => (EtatDEcran::AFaire, "compagnie à dire"),
             Sort::Incoherent => (EtatDEcran::Refuse, "incohérent"),
             Sort::Incomplet => (EtatDEcran::Refuse, "incomplet"),
             Sort::SansTexte => (EtatDEcran::Refuse, "sans texte"),
@@ -116,6 +122,7 @@ pub struct ParSort<T> {
     pub libelle_inconnu: T,
     pub deja_saisi: T,
     pub autre_entreprise: T,
+    pub entreprise_a_dire: T,
     pub incoherent: T,
     pub incomplet: T,
     pub sans_texte: T,
@@ -136,6 +143,7 @@ impl<T> ParSort<T> {
             Sort::LibelleInconnu => &mut self.libelle_inconnu,
             Sort::DejaSaisi => &mut self.deja_saisi,
             Sort::AutreEntreprise => &mut self.autre_entreprise,
+            Sort::EntrepriseADire => &mut self.entreprise_a_dire,
             Sort::Incoherent => &mut self.incoherent,
             Sort::Incomplet => &mut self.incomplet,
             Sort::SansTexte => &mut self.sans_texte,
@@ -153,7 +161,7 @@ impl<T> ParSort<T> {
 impl ParSort<usize> {
     /// Aucun fichier compte, de chaque sort.
     pub fn a_zero() -> Self {
-        ParSort { repris: 0, deja_repris: 0, libelle_inconnu: 0, deja_saisi: 0, autre_entreprise: 0, incoherent: 0, incomplet: 0, sans_texte: 0, sans_entetes: 0, ambigu: 0, annexe: 0, contrat: 0, non_reconnu: 0, doublon: 0, archive: 0 }
+        ParSort { repris: 0, deja_repris: 0, libelle_inconnu: 0, deja_saisi: 0, autre_entreprise: 0, entreprise_a_dire: 0, incoherent: 0, incomplet: 0, sans_texte: 0, sans_entetes: 0, ambigu: 0, annexe: 0, contrat: 0, non_reconnu: 0, doublon: 0, archive: 0 }
     }
 }
 
@@ -166,6 +174,7 @@ pub fn pastilles_des_sorts() -> ParSort<Pastille> {
         libelle_inconnu: p(Sort::LibelleInconnu),
         deja_saisi: p(Sort::DejaSaisi),
         autre_entreprise: p(Sort::AutreEntreprise),
+        entreprise_a_dire: p(Sort::EntrepriseADire),
         incoherent: p(Sort::Incoherent),
         incomplet: p(Sort::Incomplet),
         sans_texte: p(Sort::SansTexte),

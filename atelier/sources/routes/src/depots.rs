@@ -512,11 +512,11 @@ fn fichiers_partiels(dossier: &Path, etiq: &str) -> R<Vec<PathBuf>> {
     let lecture = match std::fs::read_dir(dossier) {
         Ok(l) => l,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(erreur_io(&e, dossier)),
+        Err(e) => return Err(socle::fichiers::panne(&e, dossier)),
     };
     let mut out = Vec::new();
     for e in lecture {
-        let e = e.map_err(|x| erreur_io(&x, dossier))?;
+        let e = e.map_err(|x| socle::fichiers::panne(&x, dossier))?;
         let Some(nom) = e.file_name().to_str().map(str::to_string) else { continue };
         let Some(reste) = nom.strip_prefix(&debut) else { continue };
         let Some(reste) = reste.strip_suffix(".txt") else { continue };
@@ -1038,11 +1038,6 @@ fn bilan_repetition(ctx: &Contexte, d: Designation) -> R<BilanDuTest> {
     Ok(BilanDuTest { repetition, a_dire })
 }
 
-/// L'erreur du disque, sous sa classe (`FichierAbsent`, `Disque`).
-fn erreur_io(e: &std::io::Error, p: &Path) -> Echec {
-    erreur(Classe::du_disque(e), socle::fichiers::panne_fichier(e, p))
-}
-
 // ------------------------------------------------------------------ les chemins
 
 /// Un chemin POSIX normalisé : les `//` et les `.` intermédiaires s'en vont, un `/`
@@ -1110,7 +1105,7 @@ pub(crate) fn lire_octets(chemin: &Path) -> R<Vec<u8>> {
     if chemin.as_os_str().as_encoded_bytes().contains(&0) {
         return Err(erreur(Classe::Illisible, "embedded null byte"));
     }
-    std::fs::read(chemin).map_err(|e| erreur_io(&e, chemin))
+    std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
 }
 
 /// UNE EMBAUCHE QUE LE FICHIER DPAE DECLARE : le salarie (`?` s'il n'est pas de la configuration), son nom, son contrat

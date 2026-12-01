@@ -869,8 +869,10 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
 }
 
 /// `importer` : la boite aux lettres `import/` de la compagnie -- la copie de ce qui est repris, l'apercu relu dans la
-/// copie, l'ecriture.
-pub(crate) fn importer(ctx: &Contexte) -> R<Importation> {
+/// copie, l'ecriture. `choisie` : l'entreprise des pieces que la compagnie dit etre, quand les pieces en portent
+/// plusieurs et que rien d'autre ne le dit (`import::la_compagnie_dite`, controlee sur le dossier lu avant d'ecrire) ;
+/// elle fait la reference de l'import, et la fiche Entreprise s'ecrit avec le reste, par l'import.
+pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::EntrepriseChoisie>) -> R<Importation> {
     let aujourdhui = ctx.date;
     let dossier = crate::import::boite_d_import(ctx)?;
     // CE QUI EST PARTI D'ICI, que le journal dit, lu une fois pour le geste : il garde les matricules et les valeurs des
@@ -879,7 +881,8 @@ pub(crate) fn importer(ctx: &Contexte) -> R<Importation> {
     // pour un engagement (`envois::journal::departs_des_lignes`).
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // 1. Le dossier tel qu'il est : son compte rendu (pour l'ecran), et la copie de ce qu'il reprend.
-    let (tri, copie, noms, deposes) = crate::importation::bulletins::lire_dossier(ctx, &dossier, &HashMap::new(), |lu| {
+    let (tri, copie, noms, deposes) = crate::importation::bulletins::lire_dossier(ctx, &dossier, &HashMap::new(), choisie, |lu| {
+        crate::import::la_compagnie_dite(ctx, lu.reference.as_ref(), &lu.a_dire, choisie)?;
         let (copie, noms) = copier_repris(ctx, &lu)?;
         crate::importation::incident::noter_les_non_lus(ctx, &lu)?;
         let tri = lu.ap.reponse.tri;
@@ -898,7 +901,7 @@ pub(crate) fn importer(ctx: &Contexte) -> R<Importation> {
             std::fs::copy(copies.join(nom), relu.join(nom)).map_err(|e| en_os(&e, &copies.join(nom)))?;
         }
         let frais_avant = Contexte::nouveau(&ctx.racine, None)?;
-        crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, |lu| Ok(lu.ap))
+        crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, choisie, |lu| Ok(lu.ap))
     };
     let mut imp = match relire() {
         Ok(a) => {
