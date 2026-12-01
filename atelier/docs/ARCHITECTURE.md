@@ -3404,8 +3404,11 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   (`importation::bulletins::entreprises_du_dossier`), l'`EntrepriseChoisie`. Elle fait la référence de l'import, comme
   l'aurait fait une seule entreprise : l'import écrit la fiche Entreprise avec le reste, et les pièces des autres sont
   « autre entreprise ». Sans réponse, `importer` refuse en nommant les entreprises et n'écrit rien ; l'aperçu les montre
-  qui attendent (`entreprise_a_dire`), sans incident. La question ne se pose qu'avant la première reprise : ensuite, la
-  fiche Entreprise dit son Siren.
+  qui attendent (`entreprise_a_dire`), sans incident. « Importer » ne pose la question qu'avant la première reprise
+  (`importation-etat` ne relit les pièces que tant que rien n'est repris et que la fiche Entreprise n'a pas de Siren) :
+  ensuite, la fiche Entreprise dit son Siren dès qu'une pièce reprise le portait. Si aucune ne le portait, un import
+  suivant de pièces de plusieurs entreprises part sans case, `importer` refuse en les nommant, et la case n'est rendue
+  que par « Reprendre » de l'aperçu (`importation-apercu`, qui lit le dossier).
 - **Les DSN et les AEM d'abord** (`import/dsn_aem.rs`) : l'identité, l'emploi, les numéros d'objet, l'entreprise, ce
   qui a été déclaré et versé ; les AEM, les contrats. La dernière DSN où un salarié figure fait foi pour son identité ;
   l'annule-et-remplace d'un mois passe après l'original. Un numéro d'objet sans titre devient `objet-<numéro>`, titre

@@ -653,6 +653,11 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         };
         let an = mois.annee();
         let debut = format!("Un bulletin de l'ancien logiciel ({}) imprime un abattement de {} %", mois.libelle(socle::mois::Graphie::Accentuee), socle::texte::virgule(taux));
+        // La surcouche de la compagnie qui ne se lit pas ne ferme pas la liste : la ligne qui la lirait ne se pose pas (le
+        // calcul de chaque paie la dit). Le socle livre qui ne se lit pas est une panne du logiciel : elle remonte.
+        if lu(ctx.surcouche_de(an))?.is_none() {
+            continue;
+        }
         let professions = match ctx.socle_repris(an)? {
             Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.to_lowercase())).collect::<Vec<_>>()),
             Err(_) => None,
