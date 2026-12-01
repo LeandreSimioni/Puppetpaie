@@ -309,7 +309,7 @@ pub fn deposer_dsn_dans(
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois (route deposer, avec le mois), qui s'écrit ici.",
+                "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois par « Déposer la DSN… » : elle s'écrit alors ici.",
                 NomDeFichier::du(&chemin)?
             ),
         ));
@@ -492,7 +492,7 @@ pub(crate) fn deposer_dpae_avec(
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : déposez le fichier du mois, que la route deposer écrit elle-même.",
+                "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : envoyez les DPAE du mois par « Envoyer les DPAE… », qui écrit leur fichier lui-même.",
                 apercu.indicateur
             ),
         ));
