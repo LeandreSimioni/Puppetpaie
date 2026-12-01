@@ -1331,10 +1331,31 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
+        la_fin_que_le_motif_ecrit(&mut essai, &avant, &qui)?;
         sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// LA FIN D'UNE RUPTURE AVANT TERME S'ECRIT AVEC SON MOTIF, pour un contrat aux cachets ou a l'heure (un contrat paye au
+/// mois dit sa fin dans sa case) : quand ce changement ecrit un motif de rupture (`avant` : la carte avant lui) sur une
+/// carte qui ne dit pas de fin, la fin vaut le dernier jour joue (`saisie::Carte::fin_de_la_rupture`, Leandre,
+/// 01/12/2026) ; une fin dite dans le meme changement l'emporte. C'est le seul endroit ou elle s'ecrit d'elle-meme : la
+/// route montre cette fin dans sa case avant qu'un motif soit dit (`prerempli`), et rien d'autre ne l'ecrit.
+fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let nat = b.nature().proprietes()?;
+    if nat.duree_indeterminee || nat.mensuelle() {
+        return Ok(());
+    }
+    let mut c = b.en_carte();
+    if c.motif_rupture.is_none() || c.motif_rupture == avant.motif_rupture || c.fin.is_some() {
+        return Ok(());
+    }
+    let Some(fin) = c.fin_de_la_rupture() else { return Ok(()) };
+    c.fin = Some(fin);
+    *b = Brouillon::de_la_carte(&c, &qui(b))?;
+    Ok(())
 }
 
 /// UNE RUPTURE AVANT TERME ARRETE LE CONTRAT : les jours au planning apres la fin qu'elle ecrit ne sont plus du contrat,
