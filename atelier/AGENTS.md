@@ -336,7 +336,10 @@ pour ses droits (BOSS, frais professionnels, § 2180-2190 ; le formulaire « Rem
 à l'appui) :
 la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 € comptée par employeur (§ 2160).
 
-**Ce que les gens lisent** : rien ne promet le futur ; le bridé se dit « démo » ; un champ n'apparaît que si un fait
+**Ce que les gens lisent** : une phrase à l'écran dit à la personne ce qu'elle a à faire, jamais comment le moteur
+calcule (Léandre, 01/12/2026 : « écrire 50 000 trucs qui concernent pas la personne, c'est du calcul, ça nous sert à
+nous, ça sert pas à la personne qui utilise le logiciel », « tu es en train de rajouter du bordel pour les gens ») : le
+pourquoi d'un calcul reste dans le code et ses sources ; rien ne promet le futur ; le bridé se dit « démo » ; un champ n'apparaît que si un fait
 l'exige ; le nom le plus court ; la page reste en HTML et JS, sans TypeScript. **On ne coupe jamais un texte : mieux vaut laid que tronqué** ; une phrase trop longue
 alerte le développeur et se raccourcit dans le moteur.
 
