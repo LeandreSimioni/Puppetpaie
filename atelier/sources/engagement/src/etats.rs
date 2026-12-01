@@ -1490,7 +1490,7 @@ pub struct NumerosEcrits {
 // ------------------------------------------------------------------ calculer et ecrire
 
 /// Le rang de l'engagement `o` parmi ceux que `mois` montre.
-fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
+pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
     RangDansLeMois::du_premier(&stock::objets_du_mois(&ctx.racine, mois)?, |x| x.place == o.place)
         .ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
 }
@@ -1831,17 +1831,25 @@ fn nouvelle_version(o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEn
 /// s'efface. La paie d'un mois dont les documents sont partis se reprend de la validation d'avant (`precedente`) si la
 /// saisie de son mois n'a pas change. Une validation qui change ce qu'un envoi a emporte fait une version
 /// (`nouvelle_version`) ; une validation qui ne change rien garde le numero. Refus : un mois qui ne se calcule pas ; rien
-/// n'est ecrit.
+/// n'est ecrit : elle s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
 pub fn valider(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
+    let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
+    let v = valider_dans_le_brouillon(ctx, mois, rang, departs)?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
+    Ok(v)
+}
+
+/// « Valider l'engagement » (`valider`), un brouillon ouvert.
+fn valider_dans_le_brouillon(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
-    // Le numero du contrat d'abord : la paie de chaque mois le porte, et le calcul lit l'engagement ecrit. Un calcul
-    // refuse rend l'engagement tel qu'il etait.
+    // Le numero du contrat d'abord : la paie de chaque mois le porte, et le calcul lit l'engagement ecrit.
     let avant = o.clone();
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
-    let numerote = o.brut != avant.brut;
-    if numerote {
-        stock::reecrire(&ctx.racine, &o)?;
+    if o.brut != avant.brut {
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     let siens = ses_departs(&o, departs).to_vec();
     // Une validation qui ne dit pas sa version ou sa saisie (`a_revalider`) ne se reprend pas : celle-ci s'ecrit entiere,
@@ -1851,15 +1859,7 @@ pub fn valider(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Depar
     // Les paies de la validation d'avant, sous le numero qu'elle portait.
     let anciennes = if deja.is_some() { crate::paies::presentes(&avant)? } else { BTreeMap::new() };
     let gardees = if precedente.is_some() { anciennes.clone() } else { BTreeMap::new() };
-    let paies = match paies_a_valider(ctx, &o, mois, &gardees, &siens) {
-        Ok(p) => p,
-        Err(e) => {
-            if numerote {
-                stock::reecrire(&ctx.racine, &avant)?;
-            }
-            return Err(e);
-        }
-    };
+    let paies = paies_a_valider(ctx, &o, mois, &gardees, &siens)?;
     let saisie = saisie_de(&o);
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
@@ -1883,7 +1883,7 @@ pub fn valider(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Depar
     let e = o.brut_mut();
     e.precedente = None;
     e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie) });
-    stock::reecrire(&ctx.racine, &o)?;
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(premier) = premier_refait {
         reporter(ctx, &o, premier, departs)?;
     }
@@ -2051,7 +2051,7 @@ pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie>
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if let Some(v) = o.brut_mut().valide.take() {
         o.brut_mut().precedente = Some(v);
-        stock::reecrire(&ctx.racine, &o)?;
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     Ok(EnSaisie { objet: o })
 }
@@ -2176,7 +2176,7 @@ pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &De
         crate::paies::poser(&o, m, None)?;
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
-    stock::reecrire(&ctx.racine, &o)?;
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
     NonActif::de(o).ok_or_else(|| refus("desactivation illisible"))
 }
 
@@ -2318,7 +2318,7 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passage: bool) -> R
                     if let Some(v) = o.brut_mut().valide.as_mut() {
                         v.version = Some(suivante);
                     }
-                    stock::reecrire(&ctx.racine, &o)?;
+                    stock::ecrire_a_sa_place(ctx, &mut o)?;
                 }
             }
         }
