@@ -282,6 +282,15 @@ pub(crate) fn tient_dans(a: PeriodeOuverte, d: PeriodeOuverte) -> bool {
         }
 }
 
+/// LE CONTRAT D'UN PERMANENT : sa nature, payee au mois, est dite, ou reste a dire (`import::nature`). Ses dates ne se
+/// comparent pas a la periode d'une piece : le bulletin d'un mois d'entree paie le mois entier.
+pub(crate) fn permanent(nature: Option<droit::natures::NatureDeContrat>) -> R<bool> {
+    Ok(match nature {
+        Some(n) => n.proprietes()?.mensuelle(),
+        None => true,
+    })
+}
+
 /// Une piece (`piece`) qui dit autrement que la DSN les dates du meme contrat (`incident::ContratDitAutrement`), dite
 /// une fois.
 fn dire_autrement(piece: engagement::importe::Attestation, dits: &mut Vec<ContratDitAutrement>) {
@@ -349,11 +358,11 @@ fn engagements_importes(
         contrat: Option<ContratLu>,
         paies: Vec<PaieLue>,
     }
-    // Le contrat d'un permanent : sa nature, payee au mois, est dite, ou reste a dire (`import::nature`).
+    // Le contrat d'un permanent (`permanent`), sa nature lue une fois.
     let mut permanents: HashSet<droit::natures::NatureDeContrat> = HashSet::new();
     for c in &contrats {
         if let Some(n) = c.contrat.nature {
-            if n.proprietes()?.mensuelle() {
+            if permanent(Some(n))? {
                 permanents.insert(n);
             }
         }

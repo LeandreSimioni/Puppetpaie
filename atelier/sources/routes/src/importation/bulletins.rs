@@ -1220,7 +1220,7 @@ fn trier_et_lire(
         // ses jours sont ceux de la paie de ce mois (le contrat entier n'en garde pas : `import::ecrite`).
         let atteste = l.compteurs.as_ref().map_err(|m| m.clone().reformuler(|p| format!("ses compteurs ne se lisent pas ({})", p))).and_then(|c| contrat_du_bulletin(&l.b, l.page, c, &salarie, &copie));
         let remplace = atteste.is_ok() && !marque_d_intermittent(&l.b);
-        ecarts.extend(ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace));
+        ecarts.extend(ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace)?);
         if let (Ok((compte, _)), true) = (&atteste, remplace) {
             (ligne.paie.heures, ligne.paie.cachets, ligne.paie.jours) = (Some(compte.heures), Some(compte.cachets), Some(compte.jours));
         }
@@ -2330,8 +2330,9 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
 /// contrat les compte (`contrat_du_bulletin`). La DSN vaut (AGENTS, « L'import ») : l'ecart est note, sauf quand le
 /// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
 /// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
-/// rien n'y est applique.
-fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> Vec<(&'static str, String, bool, String)> {
+/// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :
+/// le bulletin de son mois d'entree paie le mois entier.
+fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> R<Vec<(&'static str, String, bool, String)>> {
     use socle::grandeurs::ecrit::sans_zero::dit;
     let mut ecarts = Vec::new();
     if let Some(c) = c {
@@ -2351,14 +2352,16 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
             }
         }
     }
-    if let Some(d) = p.periode.filter(|d| !crate::importation::ecrite::tient_dans(b.periode.into(), *d)) {
-        let ecrite = match d.fermee() {
-            Some(f) => f.to_string(),
-            None => format!("depuis le {}", d.debut().dit()),
-        };
-        ecarts.push(("dates", ecrite, false, b.periode.to_string()));
+    if !crate::importation::ecrite::permanent(p.nature)? {
+        if let Some(d) = p.periode.filter(|d| !crate::importation::ecrite::tient_dans(b.periode.into(), *d)) {
+            let ecrite = match d.fermee() {
+                Some(f) => f.to_string(),
+                None => format!("depuis le {}", d.debut().dit()),
+            };
+            ecarts.push(("dates", ecrite, false, b.periode.to_string()));
+        }
     }
-    ecarts
+    Ok(ecarts)
 }
 
 /// LES LIGNES DE REMUNERATION QU'UN BULLETIN IMPRIME, rattachees : chacune prend ce qu'elle paie dans l'unite de sa
