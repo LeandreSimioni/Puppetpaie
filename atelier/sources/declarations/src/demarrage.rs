@@ -487,6 +487,27 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", ENTREPRISE, None, e.phrase)),
         },
     }
+    // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
+    // `engagement::ecarts::annees_du_taux_atmp_a_dire`). La fiche Entreprise le porte, une ligne par annee, datee de
+    // l'effet de sa notification (`droit::bareme::taux_atmp_de_l_annee`). Rien ne se refuse sans lui : la paie reprise
+    // ne se compare pas, et se compare quand il est dit.
+    let annees_atmp = engagement::ecarts::annees_du_taux_atmp_a_dire(ctx, an)?;
+    if !annees_atmp.is_empty() {
+        let dites = annees_atmp.iter().map(socle::mois::Annee::to_string).collect::<Vec<_>>().join(", ");
+        let l = manque_de_la_case(
+            CaseEntreprise::TauxAtmp,
+            format!("Le taux AT/MP de {}", dites),
+            "",
+            format!("Des paies reprises de {} n'impriment pas leur taux AT/MP. Celui de chaque année est sur la notification de la CARSAT de cette année-là (compte AT/MP sur net-entreprises) : inscrivez-le avec la date d'effet de la notification.", dites),
+        )?;
+        out.push(Manque {
+            cle: format!("taux_atmp.{}", dites),
+            bloque: None,
+            utile: Some("comparer ces paies reprises à ce que PuppetPaie calcule".to_string()),
+            sinon: Some("elles ne se comparent pas".to_string()),
+            ..l
+        });
+    }
     // La sante d'un permanent suspendu sans indemnisation tout un mois : hors de la 3090, aucun texte ne la dit, et le mois
     // refuse tant que la fiche ne repond pas (`calcul::sante_de_la_suspension`). Elle ne se demande que si une suspension
     // non remuneree est saisie : un champ n'apparait que parce qu'un fait l'exige.

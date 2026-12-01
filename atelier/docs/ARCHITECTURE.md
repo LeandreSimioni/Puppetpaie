@@ -3469,7 +3469,9 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   DSN pourrait donner se dit à part, au seul endroit que la page lit (`pour-demarrer`, `dsn` : `ParUneDsn`), sous la
   phrase qui dit de l'ajouter au dossier et de relancer l'import ; avec une DSN reprise, ce qui manque encore se saisit.
   Le taux AT/MP de l'année n'y entre que si l'import a repris une paie de cette année (une DSN ne déclare que celui de
-  la sienne) ; la nature d'un contrat de permanent à dire y entre pour le salarié dont la fiche a un NIR, et reste à dire
+  la sienne) ; celui d'une année d'avant se demande quand une paie reprise de cette année, dont le bulletin ne
+  l'imprime pas, ne se compare pas sans lui (`engagement::ecarts::annees_du_taux_atmp_a_dire`), sur une ligne utile,
+  non exigée : la fiche Entreprise le porte, daté de l'effet de sa notification ; la nature d'un contrat de permanent à dire y entre pour le salarié dont la fiche a un NIR, et reste à dire
   à sa place. Le titre compte toutes les cases exigées, où qu'elles soient rangées. Ce qui ne se lit pas est une panne :
   elle remonte.
 - **La nature à dire** (`importation/nature.rs`) : un bulletin sans marque du spectacle est celui d'un permanent ; la page

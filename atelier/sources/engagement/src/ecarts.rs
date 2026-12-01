@@ -564,6 +564,47 @@ fn saisies_refaites(imp: &Importe) -> Vec<(Mois, &PaieVersee, NatureDeContrat, O
     imp.nature().into_iter().flat_map(|nature| paies.iter().map(move |(&mois, p)| (mois, p, nature, imp.activite_du_mois(mois).jours))).collect()
 }
 
+/// L'AT/MP QUE LE BULLETIN IMPRIME (son taux employeur, son montant, sa base), quand il en imprime un taux ou un montant
+/// non nul : la comparaison le lit pour une annee dont la compagnie n'a pas dit le taux (`refaire`).
+fn atmp_du_bulletin(cotisations: &[CotisationImprimee]) -> Option<(Option<Taux>, Option<Montant>, Option<Montant>)> {
+    cotisations
+        .iter()
+        .find(|l| l.cotisation == Some(RegroupementDeComparaison::Cotisation(ATMP)))
+        .map(|l| (l.taux_employeur, l.montant_employeur, l.base.and_then(crate::calcul::BaseDeCotisation::montant)))
+        .filter(|(t, m, _)| t.is_some() || m.is_some_and(|m| !m.est_nul()))
+}
+
+/// LES ANNEES D'AVANT `an` DONT LE TAUX AT/MP MANQUE A UNE PAIE IMPORTEE QUI SE COMPARE (« Pour démarrer » les demande,
+/// `declarations::demarrage`) : l'annee d'une paie a comparer (`saisies_refaites`, ses cotisations imprimees) dont le
+/// bulletin n'imprime pas l'AT/MP (`atmp_du_bulletin` : la comparaison le lirait), que le logiciel sait calculer (le
+/// bareme de son annee est livre) et dont la fiche Entreprise ne donne pas le taux (`Contexte::taux_atmp_de` : aucun
+/// code, ou le taux de l'annee qui manque). L'annee du jour a sa propre ligne.
+pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<std::collections::BTreeSet<socle::mois::Annee>> {
+    let mut annees = std::collections::BTreeSet::new();
+    for imp in crate::importe::tous(&ctx.racine)? {
+        for (mois, p, ..) in saisies_refaites(&imp) {
+            let y = mois.annee();
+            if y >= an || annees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {
+                continue;
+            }
+            if ctx.de_quoi_calculer(&y.dernier_jour())?.is_err() {
+                continue;
+            }
+            match ctx.taux_atmp_de(y) {
+                Some(Ok(_)) => {}
+                None => {
+                    annees.insert(y);
+                }
+                Some(Err(e)) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
+                    annees.insert(y);
+                }
+                Some(Err(e)) => return Err(e),
+            }
+        }
+    }
+    Ok(annees)
+}
+
 /// Ce que la saisie refaite dit de la paie, et ce que la comparaison note en chemin (`Comparaison`).
 #[derive(Default)]
 struct Suivi {
@@ -688,10 +729,7 @@ fn refaire<'a>(
     let an = annee;
     let mut atmp_imprime: Option<(Option<Taux>, Option<Montant>, Option<Montant>)> = None;
     if !ctx.taux_atmp_dit(an) {
-        let ligne = cotisations.iter().find(|l| l.cotisation == Some(RegroupementDeComparaison::Cotisation(ATMP)));
-        atmp_imprime = ligne
-            .map(|l| (l.taux_employeur, l.montant_employeur, l.base.and_then(crate::calcul::BaseDeCotisation::montant)))
-            .filter(|(t, m, _)| t.is_some() || m.is_some_and(|m| !m.est_nul()));
+        atmp_imprime = atmp_du_bulletin(cotisations);
         if atmp_imprime.is_some() {
             ctx = ctx.avec_le_taux_atmp_lu(an, TAUX_ATMP_D_ESSAI);
         }
