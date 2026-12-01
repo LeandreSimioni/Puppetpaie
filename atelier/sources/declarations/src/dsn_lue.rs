@@ -87,7 +87,8 @@ const S10_02_001: RubriqueDeLaNorme = droit::rubrique!("S10.G00.02.001");
 const S10_02_002: RubriqueDeLaNorme = droit::rubrique!("S10.G00.02.002");
 const S20_05_003: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.003");
 const S20_05_004: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.004");
-const S20_05_005: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.005");
+/// Le mois principal declare, qui place une DSN dans l'historique (`DsnLue::mois`).
+pub const S20_05_005: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.005");
 const S20_05_006: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.006");
 const S20_05_007: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.007");
 const S20_07_001: RubriqueDeLaNorme = droit::rubrique!("S20.G00.07.001");

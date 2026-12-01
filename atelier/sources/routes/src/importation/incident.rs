@@ -9,7 +9,9 @@
 //!
 //! UNE VALEUR QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) part de meme, une fois par rubrique et par ce
 //! qu'elle attendait : la DSN est lue au mieux, sa case reste vide (et se demande la ou elle manque), et l'editeur voit
-//! ce que l'autre logiciel ecrit, masque.
+//! ce que l'autre logiciel ecrit, masque. Une DSN dont le mois ne se lit pas (elle n'entre pas dans l'historique) le
+//! fait aussi ; un fichier qui commence comme une DSN sans porter ce que toute DSN porte (`dsn_lue::PasUneDsn::Manque`)
+//! part une fois par rubrique qui manque, son texte masque.
 //!
 //! UNE FAMILLE, UN INCIDENT : les documents d'un meme producteur et d'une meme mise en page portent les memes mots du
 //! vocabulaire, dans le meme ordre, sur leur premiere page ; cette suite, avec le logiciel reconnu, fait la famille.
@@ -177,9 +179,9 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             Err(e) => eprintln!("Un document non lu ne se note pas au journal des incidents : {}", e.en_lignes()),
         }
     }
-    // CE QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) : une famille par rubrique et ce qu'elle attendait ;
-    // ce qui est ecrit part masque, a sa place.
-    for f in lu.tri.fichiers.iter().filter(|f| f.sorte == Sorte::Dsn) {
+    // CE QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`), celle dont le mois ne se lit pas comprise : une
+    // famille par rubrique et ce qu'elle attendait ; ce qui est ecrit part masque, a sa place.
+    for f in &lu.tri.fichiers {
         for n in &f.non_lues {
             let genre = format!("valeur non lue d'une DSN : {}", n.genre());
             let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
@@ -194,6 +196,29 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
                 Ok(None) => {}
                 Err(e) => eprintln!("Une valeur non lue d'une DSN ne se note pas au journal des incidents : {}", e.en_lignes()),
             }
+        }
+    }
+    // UN FICHIER QUI COMMENCE COMME UNE DSN SANS PORTER CE QUE TOUTE DSN PORTE (`PasUneDsn::Manque`) : une famille par
+    // rubrique qui manque ; le fichier part masque, en tete. Celui qui ne commence pas comme une DSN n'en dit rien.
+    for f in &lu.tri.fichiers {
+        let Some(declarations::dsn_lue::PasUneDsn::Manque(rubrique, quoi)) = &f.pas_une_dsn else { continue };
+        let genre = format!("fichier qui commence comme une DSN sans {} ({})", quoi, rubrique);
+        let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+        if deja.contains(&empreinte) || !vues.insert(empreinte) {
+            continue;
+        }
+        let texte = match std::fs::read(&f.disque) {
+            Ok(octets) => masquer_avec(&socle::texte::texte_latin1(&octets), voc),
+            Err(e) => format!("le fichier ne se relit pas : {}", e),
+        };
+        let trace = tete(&texte, TRACE_MAX);
+        let resume = format!("Import : un fichier commence comme une DSN, mais ne porte pas {} ({}) ; il n'est pas lu. Sa forme, masquée.", quoi, rubrique);
+        let detail = PasUneDsnNotee { manque: *rubrique };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: Some(&trace), sans_contexte: true };
+        match incidents::noter(&ctx.racine, &note) {
+            Ok(Some(_)) => notes += 1,
+            Ok(None) => {}
+            Err(e) => eprintln!("Un fichier qui n'est pas une DSN ne se note pas au journal des incidents : {}", e.en_lignes()),
         }
     }
     if notes > 0 && incidents::envoi_actif(&ctx.racine) {
@@ -268,6 +293,12 @@ struct Detail<'a> {
 struct ValeurNonLue {
     ecrit: String,
     mois: Option<socle::mois::Mois>,
+}
+
+/// Ce que l'incident dit d'un fichier qui commence comme une DSN sans en etre une : la rubrique qui lui manque.
+#[derive(serde::Serialize)]
+struct PasUneDsnNotee {
+    manque: droit::natures::RubriqueDeLaNorme,
 }
 
 /// Une page : son sort, sa raison masquee, et ce que la fabrique en a releve (ses mots, ses polices, ses images, ses
