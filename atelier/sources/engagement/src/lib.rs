@@ -2429,10 +2429,9 @@ fn un_numero_un_salarie(paies: &[crate::calcul::Paie], mois: Mois) -> R<()> {
         match vus.get(n) {
             Some(autre) if *autre != cle => {
                 return Err(socle::refus!(
-                    "Saisie de {} : le numero de contrat {} est porte par deux salaries, {} et {}. Un numero est celui \
-                     d'un seul contrat (il part en DSN, S21.G00.40.009) : retirez-le de l'engagement auquel il \
-                     n'appartient pas ; un contrat neuf recoit le sien a la production.",
-                    mois, n, autre, cle
+                    "{} : le n° {} est saisi pour deux salariés, {} et {}. Videz la case de celui qui ne le porte pas : \
+                     le logiciel lui en donne un.",
+                    mois.libelle(socle::mois::Graphie::Accentuee), n, autre, cle
                 ));
             }
             Some(_) => {}
