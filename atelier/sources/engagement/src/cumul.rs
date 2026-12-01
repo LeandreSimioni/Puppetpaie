@@ -34,7 +34,8 @@ type Importes = (Vec<Declare>, Vec<(droit::contexte::IdSalarie, String)>);
 /// ne se compte pas : rien ne le situe. Un contrat dont la piece ne dit pas ses heures, ses cachets ou son brut ne se
 /// compte pas non plus (une valeur non dite ne compte pas zero), et se dit, comme sur la page des droits
 /// (`routes::accueil::droits_des_pieces`) : le certificat Congés Spectacles ne dit pas les heures, ni, d'un artiste, si
-/// son nombre compte des cachets ou des jours (`routes::importation::bulletins::contrat_du_certificat`).
+/// son nombre compte des cachets ou des jours (`routes::importation::bulletins::contrat_du_certificat`). Un contrat dont
+/// le metier ne se lit pas ne se compte pas non plus, et se dit.
 fn lire_importes(ctx: &Contexte) -> R<Importes> {
     let mut out = Vec::new();
     let mut non_comptes = Vec::new();
@@ -67,6 +68,17 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
             ));
             continue;
         };
+        // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas. Un metier qui ne se
+        // lit pas (un metier cree absent des metiers de la compagnie, leur fichier illisible) ne ferme pas les droits de
+        // tous : ce contrat ne compte pas, et sa phrase dit pourquoi, sur son salarie ; une autre panne remonte.
+        let annexe = match crate::carte::metier_de(i.objet())?.map(|m| m.metier(&ctx.racine)).transpose() {
+            Ok(m) => m.map(|m| m.annexe()),
+            Err(e) if matches!(e.classe, Some(socle::echec::Classe::Manque | socle::echec::Classe::Illisible)) => {
+                non_comptes.push((c.salarie.clone(), format!("Le contrat du {} au {} ne compte pas : {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa(), e.phrase)));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         out.push(Declare {
             salarie: c.salarie.clone(),
             debut: Some(periode.debut()),
@@ -77,8 +89,7 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
             heures_enseignement: a.heures_enseignement.into_iter().sum(),
             heures_formation: Heures::ZERO,
             employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
-            // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas.
-            annexe: crate::carte::metier_de(i.objet())?.map(|m| m.metier(&ctx.racine)).transpose()?.map(|m| m.annexe()),
+            annexe,
         });
     }
     Ok((out, non_comptes))
@@ -103,8 +114,9 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
         heures_enseignement: heures_enseignement(ctx, &e.lignes)?.min(heures),
         heures_formation: Heures::ZERO,
         employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
-        // L'annexe du metier que sa carte choisit ; aucune si elle n'en choisit pas.
-        annexe: crate::calcul::metier_de_la_carte(ctx, e)?.map(|m| m.annexe()),
+        // L'annexe du metier de la paie, tel qu'elle l'a lu a son calcul (`SalarieDuContrat::metier_de_la_paie` : celui de
+        // la carte, sinon celui du code declare) : un metier cree retire depuis ne la change pas ; aucune s'il n'y en a pas.
+        annexe: p.salarie.metier_de_la_paie()?.map(|m| m.annexe()),
     }))
 }
 

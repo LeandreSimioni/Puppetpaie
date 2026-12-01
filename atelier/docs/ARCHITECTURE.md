@@ -3229,8 +3229,9 @@ ne sait pas ce qu'est un engagement. Chaque mois a ses limites (`Position::mois`
 art. 3 §1) : 28 cachets, et 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours
 du mois (la circulaire Unédic 2016-25 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
 artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.2) : l'annexe de chaque ligne
-(`Declare::annexe`) le dit, et une ligne dont l'annexe ne se dit pas se compte comme d'artiste, la limite la plus basse,
-la note le disant ; un mois que la période de référence ne couvre qu'en partie les a proratisées (divisées par 20,8,
+(`Declare::annexe`) le dit, et une ligne dont l'annexe ne se dit pas (une paie ou un contrat importé d'une compagnie, sans métier) se compte
+comme d'artiste, la limite la plus basse, la note le disant (les pièces d'un intermittent n'en passent pas : une paie
+d'heures sans annexe, quand ses paies n'en disent pas une seule, se demande et ne compte pas) ; un mois que la période de référence ne couvre qu'en partie les a proratisées (divisées par 20,8,
 fois ses jours dans la période ; les cachets à l'entier supérieur, que la circulaire donne, les heures sans arrondi).
 Une ligne se rattache au mois de sa fin. Les employeurs d'un mois se lisent sur ses lignes
 (`EmployeurDeLaLigne`) : les pièces d'un intermittent disent chacune le sien, et seuls deux Siren distincts font

@@ -51,7 +51,9 @@ sociale, texte `artistes-1975`), et déposés à côté.
   `historique:heures-perdues` (`conseils.json`) ; les valeurs sont dans `rubriques-base.json`
   (`annexes.limite_mensuelle`, et `plafond_mensuel` du cachet). **Art. 12 §2** (annexe X `.txt` l. 513-516) exclut du
   salaire de référence les rémunérations des heures et des cachets au-delà de ces limites, sans dire comment les
-  séparer : le moteur ne l'applique pas encore (l'estimation de l'allocation compte le brut entier). Le moteur s'en sert pour les
+  séparer : l'estimation de l'allocation de `droits-des-pieces` compte le brut entier, et le dit pour chaque mois qui
+  dépasse, avec l'ordre de grandeur de ce qui sortirait, au prorata des heures (`routes/src/accueil/droits_des_pieces.rs`,
+  `estimer`). Le moteur s'en sert pour les
   heures de formation d'une ligne prévue de `droits-des-pieces` (`droit::cumul::Position::heures_formation_retenues`,
   le plafond de 338 h dans `rubriques-base.json`, `annexes`, que le guide de France Travail dit en chiffres :
   `../chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336). **Art. 65 §9** (annexe X

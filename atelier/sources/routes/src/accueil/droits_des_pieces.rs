@@ -19,7 +19,8 @@
 //! L'ANNEXE (artiste, annexe X ; technicien, annexe VIII) : CHAQUE PAIE A LA SIENNE. Une paie des pieces, celle que sa
 //! piece dit (la case d'une AEM, le statut ou l'emploi d'un bulletin) ou ses cachets ; une ligne prevue, sa nature
 //! (`NatureDUneLigne` : artiste, technicien, enseignement, formation). Une paie qui ne la dit pas prend celle de base :
-//! l'annexe de la personne, quand ses paies n'en disent qu'une (`AnnexesDesPaies`). Les heures des deux annexes
+//! l'annexe de la personne, quand ses paies n'en disent qu'une (`AnnexesDesPaies`) ; sinon, quand elle a des heures, elle
+//! ne compte pas, et la reponse demande sa nature (`PaieComptee::annexe_a_demander`). Les heures des deux annexes
 //! s'additionnent pour les 507 heures, et L'ANNEXE APPLIQUEE EST CELLE QUI A LE PLUS D'HEURES dans les 12 mois : toute
 //! l'activite compte sous elle (annexes VIII et X du 15/11/2024, art. 65 §9 :
 //! `plafond-intermittents/unedic-annexe10-convention-20241115.txt` l. 1545-1549, `…annexe8…` l. 1509-1513 ; circulaire
@@ -115,7 +116,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire les droits d'un intermittent depuis ses pièces, et son allocation estimée.",
     charge: &ChargeDroitsDesPieces::CHARGE,
     exemple: r#"{"allocation_visee":80,"previsionnel":[{"fin":"2026-12-12","cachets":1,"nature":"artiste","brut":250}]}"#,
-    rend: "phrase (la réponse : les heures, jusqu'à quand, l'allocation), et ecran : les blocs dans l'ordre où ils se lisent, chacun son `est`. Avec un calcul : la personne (une case, quand elle se choisit), la réponse, l'allocation visée (quand une allocation s'estime), l'année de chômage (quand une allocation s'estime), la date anniversaire (une case), les paies, le dépôt, les dates d'embauche (une case, quand la route en demande pour une paie des pièces), les pièces, le détail ; sans calcul : la personne, la date anniversaire, les paies (vides, quand aucune pièce ne porte de personne), le dépôt, les pièces. case : libelle, forme, valeur (les nombres tels qu'on les lit), choix, parties (chacune sa forme, ses choix, et prerempli : la nature d'une ligne prévue vide prend l'annexe de base, quand les paies n'en disent qu'une), ajouter et retirer d'une rangée, dit. reponse : nom (seulement quand les pièces portent plusieurs personnes), couleur (vert : les heures sont là), heures (les 507 h sur les 12 mois avant la dernière fin de contrat, ou ce qui manque, compté à partir d'aujourd'hui quand cette fin est passée), jusqu_a (quand il en manque : la date anniversaire à venir, sinon le jour où la plus ancienne paie sort des 12 mois), allocation (celle de l'annexe qui s'applique, celle qui a le plus d'heures, ou ce qui l'empêche, en mots : la paie et la valeur qui manque, à saisir dans le tableau des paies), annee (le chômage de l'année qui vient sans aucun travail, « au plus » quand une franchise ou le délai d'attente ne se compte pas, du taux plein à l'exonération quand la CSG peut jouer et que le taux n'est pas dit), non_lues (quand des pièces ne se lisent pas : combien, que le calcul se fait sans elles, et qu'une paie qu'elles seules portent se saisit dans le tableau des paies ; puis chaque paie lue qui ne compte pas faute de ses heures, de ses cachets ou de son brut, à saisir dans le tableau des paies), sous (la fenêtre, et l'annexe qui s'applique avec ses heures contre celles de l'autre). visee : case (« Je voudrais »), unite, reponse (ce qu'il faudrait par cachet ou de l'heure), reinitialiser (vide la case). annee (l'année qui suit la dernière fin de contrat, ou la date anniversaire dite quand elle vient après, jusqu'au terme des douze mois qui suivent cette fin : annexes, art. 9, 19 à 23 et 30 ; absente quand la date anniversaire tombe à ce terme ou après, et une note le dit) : titre, sans_travail (titre, chiffre, sous, calculs [lignes [quoi, valeur], total [quoi, valeur]] : les jours payés, puis le montant ; aide), case (le taux de CSG, une liste fermée, vide par défaut ; seulement quand l'allocation brute passe le plancher de la CSG), rapporte (quand une paie dit le salaire moyen d'un exemple : un cachet au cachet moyen, une journée de 8 heures au salaire moyen de l'heure ; titre, aide : l'art. 30 en une phrase ; exemples [titre, calcul : le salaire brut, le chômage en moins ce mois-là, ce que la personne gagne ; detail : les heures, les jours de chômage en moins, puis le gain]), comme (quand la fenêtre a du travail : le même travail aux mêmes mois ; titre, aide, tableau des mois, barres [mois, chomage, salaire], calcul : le salaire brut de l'année plus le chômage avec ce travail, bilan : ce total de plus que sans travailler, et de plus que sans le chômage, dit : ce qui ne se dit que quand cela arrive), notes (de même), precisions (ce que le calcul suppose toujours, et le détail des formules). paies : tableau (titre, colonnes, rangées de cellules dites ; une ligne par paie que les 12 mois comptent, dans l'ordre des fins : fin, cachets, heures, nature, brut, et le brut visé quand l'allocation visée est remplie ; les lignes prévues s'y saisissent, chacune à sa fin, une ligne vide attendant en bas : saisie [case, retirer, corrige : la case des paies vérifiées et ses boutons ouvrir et retirer, quand une paie se lit sur une image], les parties que tient chaque colonne, le rang de chaque rangée prévue ; une paie lue sur une image, et celle à qui manque une valeur, porte corrige : son rang dans les paies vérifiées quand elle y est, et la rangée qu'ouvrir y pose, ce qui s'en lit), lignes (la case des lignes prévues : ses parties, ses rangées) et corrections (la case des paies vérifiées, quand une paie se lit sur une image : ses parties, la paie se choisissant parmi elles, ses rangées). depot : dossier (mes-pieces/, où poser les pièces), libelle, aide. pieces : pieces [fichier (le nom posé dans mes-pieces/), nature (quand elle est reconnue), employeurs (ceux que ses pièces disent), dit (ce qui en est lu ; d'une page lue sur une image, ce qui en est pris, ce qui reste à vérifier et ce qui ne se lit pas, ou ce que la personne en a corrigé), sur_image (une image, un scan ou une photo : son nombre de pages, dont les mots reconnus se lisent dans lu_sur_image), a_verifier (chaque valeur lue sur l'image qui reste à vérifier : page, lu, pourquoi, boite [x0, y0, x1, y1] en pixels de l'image de la page, où elle se lit, quand elle s'y retrouve, question)], retirer. details (replié ; la personne choisie, ou les lignes prévues seules sans pièce) : libelle, resume (en bref : les heures et le seuil, l'annexe ou ce qui manque, le salaire de référence, l'allocation par jour A + B + C, ce qui la rend approchée), precisions (ce que l'estimation suppose toujours, et sa formule), annexes (les heures de chaque annexe, celle qui s'applique et pourquoi, l'annexe de chaque paie et d'où elle se lit), nir, fenetre, compte [quoi, valeur], heures_exigees, manque, estimation (de l'annexe : a, b, c, calculee, salaire_de_reference, retenue, resume, paies : un tableau avec plafond, limite, ce qui compte), lignes (le jour butoir, l'estimation, ce qui arrête la hausse, les notes)",
+    rend: "phrase (la réponse : les heures, jusqu'à quand, l'allocation), et ecran : les blocs dans l'ordre où ils se lisent, chacun son `est`. Avec un calcul : la personne (une case, quand elle se choisit), la réponse, l'allocation visée (quand une allocation s'estime), l'année de chômage (quand une allocation s'estime), la date anniversaire (une case), les paies, le dépôt, les dates d'embauche (une case, quand la route en demande pour une paie des pièces), les pièces, le détail ; sans calcul : la personne, la date anniversaire, les paies (vides, quand aucune pièce ne porte de personne), le dépôt, les pièces. case : libelle, forme, valeur (les nombres tels qu'on les lit), choix, parties (chacune sa forme, ses choix, et prerempli : la nature d'une ligne prévue vide prend l'annexe de base, quand les paies n'en disent qu'une), ajouter et retirer d'une rangée, dit. reponse : nom (seulement quand les pièces portent plusieurs personnes), couleur (vert : les heures sont là), heures (les 507 h sur les 12 mois avant la dernière fin de contrat, ou ce qui manque, compté à partir d'aujourd'hui quand cette fin est passée), jusqu_a (quand il en manque : la date anniversaire à venir, sinon le jour où la plus ancienne paie sort des 12 mois), allocation (celle de l'annexe qui s'applique, celle qui a le plus d'heures, ou ce qui l'empêche, en mots : la paie et la valeur qui manque, à saisir dans le tableau des paies), annee (le chômage de l'année qui vient sans aucun travail, « au plus » quand une franchise ou le délai d'attente ne se compte pas, du taux plein à l'exonération quand la CSG peut jouer et que le taux n'est pas dit), non_lues (quand des pièces ne se lisent pas : combien, que le calcul se fait sans elles, et qu'une paie qu'elles seules portent se saisit dans le tableau des paies ; puis chaque paie lue qui ne compte pas faute de ses heures, de ses cachets ou de son brut, à saisir dans le tableau des paies ; et chaque paie ou ligne prévue d'heures qui ne compte pas faute de sa nature, artiste ou technicien, quand les paies ne disent pas une seule annexe, à choisir dans le tableau des paies), sous (la fenêtre, et l'annexe qui s'applique avec ses heures contre celles de l'autre). visee : case (« Je voudrais »), unite, reponse (ce qu'il faudrait par cachet ou de l'heure), reinitialiser (vide la case). annee (l'année qui suit la dernière fin de contrat, ou la date anniversaire dite quand elle vient après, jusqu'au terme des douze mois qui suivent cette fin : annexes, art. 9, 19 à 23 et 30 ; absente quand la date anniversaire tombe à ce terme ou après, et une note le dit) : titre, sans_travail (titre, chiffre, sous, calculs [lignes [quoi, valeur], total [quoi, valeur]] : les jours payés, puis le montant ; aide), case (le taux de CSG, une liste fermée, vide par défaut ; seulement quand l'allocation brute passe le plancher de la CSG), rapporte (quand une paie dit le salaire moyen d'un exemple : un cachet au cachet moyen, une journée de 8 heures au salaire moyen de l'heure ; titre, aide : l'art. 30 en une phrase ; exemples [titre, calcul : le salaire brut, le chômage en moins ce mois-là, ce que la personne gagne ; detail : les heures, les jours de chômage en moins, puis le gain]), comme (quand la fenêtre a du travail : le même travail aux mêmes mois ; titre, aide, tableau des mois, barres [mois, chomage, salaire], calcul : le salaire brut de l'année plus le chômage avec ce travail, bilan : ce total de plus que sans travailler, et de plus que sans le chômage, dit : ce qui ne se dit que quand cela arrive), notes (de même), precisions (ce que le calcul suppose toujours, et le détail des formules). paies : tableau (titre, colonnes, rangées de cellules dites ; une ligne par paie que les 12 mois comptent, dans l'ordre des fins : fin, cachets, heures, nature, brut, et le brut visé quand l'allocation visée est remplie ; les lignes prévues s'y saisissent, chacune à sa fin, une ligne vide attendant en bas : saisie [case, retirer, corrige : la case des paies vérifiées et ses boutons ouvrir et retirer, quand une paie se lit sur une image], les parties que tient chaque colonne, le rang de chaque rangée prévue ; une paie lue sur une image, et celle à qui manque une valeur, porte corrige : son rang dans les paies vérifiées quand elle y est, et la rangée qu'ouvrir y pose, ce qui s'en lit), lignes (la case des lignes prévues : ses parties, ses rangées) et corrections (la case des paies vérifiées, quand une paie se lit sur une image : ses parties, la paie se choisissant parmi elles, ses rangées). depot : dossier (mes-pieces/, où poser les pièces), libelle, aide. pieces : pieces [fichier (le nom posé dans mes-pieces/), nature (quand elle est reconnue), employeurs (ceux que ses pièces disent), dit (ce qui en est lu ; d'une page lue sur une image, ce qui en est pris, ce qui reste à vérifier et ce qui ne se lit pas, ou ce que la personne en a corrigé), sur_image (une image, un scan ou une photo : son nombre de pages, dont les mots reconnus se lisent dans lu_sur_image), a_verifier (chaque valeur lue sur l'image qui reste à vérifier : page, lu, pourquoi, boite [x0, y0, x1, y1] en pixels de l'image de la page, où elle se lit, quand elle s'y retrouve, question)], retirer. details (replié ; la personne choisie, ou les lignes prévues seules sans pièce) : libelle, resume (en bref : les heures et le seuil, l'annexe ou ce qui manque, le salaire de référence, l'allocation par jour A + B + C, ce qui la rend approchée), precisions (ce que l'estimation suppose toujours, et sa formule), annexes (les heures de chaque annexe, celle qui s'applique et pourquoi, l'annexe de chaque paie et d'où elle se lit), nir, fenetre, compte [quoi, valeur], heures_exigees, manque, estimation (de l'annexe : a, b, c, calculee, salaire_de_reference, retenue, resume, paies : un tableau avec plafond, limite, ce qui compte), lignes (le jour butoir, l'estimation, la paie d'un mois qui dépasse sa limite, qui compte encore au salaire de référence, ce qui arrête la hausse, les notes)",
     refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; rien n'est écrit" }, OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -1600,6 +1601,16 @@ impl PaieComptee {
         self.annexe.as_ref().map(|(a, _)| *a).or(base)
     }
 
+    /// SON ANNEXE SE DEMANDE-T-ELLE ? Elle a des heures de travail (hors de l'enseignement) et ne dit pas son annexe, et
+    /// les paies de la personne n'en disent pas une seule (`annexe_de_base` : elles disent les deux, ou aucune ; Léandre,
+    /// 01/12/2026 : « uniquement si dans les payes que la personne a importées, il y a les deux. Et si la personne fait
+    /// qu'écrire, il faut demander artiste ou technicien »). Elle ne compte pas tant que ce n'est pas dit (`declaree`) :
+    /// rien ne se devine.
+    fn annexe_a_demander(&self, base: Option<AnnexeChomage>) -> bool {
+        let travail = self.heures.unwrap_or(Heures::ZERO) - self.heures_d_enseignement();
+        self.annexe_ou(base).is_none() && !travail.est_nul()
+    }
+
     /// Sa nature, en mots, dans le tableau des paies : son annexe (celle de base se dit telle), l'enseignement qu'elle
     /// compte ; la formation d'une ligne prevue ; « non dite » quand rien ne la dit.
     fn nature_dite(&self, base: Option<AnnexeChomage>) -> String {
@@ -1788,14 +1799,14 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
 /// piece ne dit pas ses heures, ses cachets et son brut. Un contrat prevu
 /// declare ce qu'on y saisit : sans heures, il n'en declare aucune, sans cachets aucun, comme une paie de ce logiciel
 /// (`engagement::cumul`) ; son brut, s'il le dit. Son annexe : la sienne, sinon celle de base (`annexe_de_base`, `base`),
-/// comme le tableau des paies la dit.
+/// comme le tableau des paies la dit ; aucune ligne quand elle se demande (`PaieComptee::annexe_a_demander`).
 fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<AnnexeChomage>) -> Option<Declare> {
     let (heures, cachets) = match (p.heures, p.cachets, p.prevue) {
         (Some(h), Some(c), _) => (h, c),
         (h, c, Some(_)) => (h.into_iter().sum(), c.into_iter().sum()),
         (_, _, None) => return None,
     };
-    if p.prevue.is_none() && p.brut.is_none() {
+    if p.prevue.is_none() && p.brut.is_none() || p.annexe_a_demander(base) {
         return None;
     }
     Some(Declare {
@@ -1941,7 +1952,8 @@ struct ReponseDite {
     annee: Option<String>,
     /// Les pieces dont rien ne se lit, quand il y en a : le calcul se fait sans elles, et ce qui y manquerait se saisit
     /// dans le tableau des paies (`non_lues_dites`) ; puis chaque paie lue qui ne compte pas faute d'une valeur (ses
-    /// heures, ses cachets, son brut), laquelle et ce qui lui manque, qui se saisit dans le tableau des paies.
+    /// heures, ses cachets, son brut, ou sa nature quand elle se demande : `PaieComptee::annexe_a_demander`), laquelle
+    /// et ce qui lui manque, qui se saisit dans le tableau des paies.
     #[serde(skip_serializing_if = "Option::is_none")]
     non_lues: Option<String>,
     sous: String,
@@ -2104,9 +2116,8 @@ struct CalculDesDroits {
 
 /// LES ANNEXES DES PAIES D'UNE PERSONNE (annexes VIII et X, art. 65 §9 ; voir le module) : l'annexe de base, celle que
 /// ses paies disent quand elles n'en disent qu'une (`base`) ; dans les 12 mois, les heures de chaque annexe, chaque paie
-/// sous la sienne ou celle de base (`viii`, `x`), et celles des paies dont l'annexe ne se dit pas (`sans`, et leur nom,
-/// `non_dites` ; `pieces_non_dites` : celles des pieces, que nulle case ne fait dire) ; d'ou chaque annexe se
-/// lit, paie par paie (`sources`).
+/// sous la sienne ou celle de base (`viii`, `x` ; une paie dont l'annexe ne se dit pas ne compte pas, elle se demande :
+/// `PaieComptee::annexe_a_demander`) ; d'ou chaque annexe se lit, paie par paie (`sources`).
 /// Les heures d'une paie sont celles de son activite : ses cachets a 12 heures et ses heures, sans l'enseignement ni la
 /// formation, que les annexes assimilent a du travail sans en faire l'activite d'une annexe (art. 3 §1 ; INFERENCE :
 /// l'art. 65 §9 compare « les activités », la circulaire 2016-25 des heures de travail, exemple 7).
@@ -2114,34 +2125,26 @@ struct AnnexesDesPaies {
     base: Option<AnnexeChomage>,
     viii: Heures,
     x: Heures,
-    sans: Heures,
-    non_dites: Vec<String>,
-    pieces_non_dites: Vec<String>,
     sources: Vec<String>,
 }
 
-/// L'ANNEXE QUI S'APPLIQUE : celle qui a le plus d'heures (`Une`), meme en donnant aux paies dont l'annexe ne se dit pas
-/// toutes leurs heures a l'autre ; autant d'heures dans l'une que dans l'autre (`Egales` : le texte ne dit que « la plus
-/// importante », rien ne se devine) ; ou elle depend des paies dont l'annexe ne se dit pas (`NonDite`).
+/// L'ANNEXE QUI S'APPLIQUE : celle qui a le plus d'heures (`Une`) ; autant d'heures dans l'une que dans l'autre
+/// (`Egales` : le texte ne dit que « la plus importante », rien ne se devine).
 #[derive(Clone, Copy)]
 enum AnnexeAppliquee {
     Une(AnnexeChomage),
     Egales,
-    NonDite,
 }
 
 impl AnnexesDesPaies {
     /// L'annexe qui s'applique.
     fn appliquee(&self) -> AnnexeAppliquee {
-        let (viii, x, sans) = (self.viii, self.x, self.sans);
-        if viii > x + sans {
+        if self.viii > self.x {
             AnnexeAppliquee::Une(AnnexeChomage::Viii)
-        } else if x > viii + sans {
+        } else if self.x > self.viii {
             AnnexeAppliquee::Une(AnnexeChomage::X)
-        } else if sans.est_nul() && !viii.est_nul() {
-            AnnexeAppliquee::Egales
         } else {
-            AnnexeAppliquee::NonDite
+            AnnexeAppliquee::Egales
         }
     }
 
@@ -2153,14 +2156,11 @@ impl AnnexesDesPaies {
         }
     }
 
-    /// Ce que le detail en dit : les heures de chaque annexe, celles qui ne se disent pas, celle qui s'applique et
-    /// pourquoi, et d'ou chaque annexe se lit.
+    /// Ce que le detail en dit : les heures de chaque annexe, celle qui s'applique et pourquoi, et d'ou chaque annexe se
+    /// lit.
     fn dites(&self) -> Vec<String> {
         let mut out = Vec::new();
-        let mut heures = vec![format!("annexe 8 (technicien) : {} h", dit(self.viii)), format!("annexe 10 (artiste) : {} h", dit(self.x))];
-        if !self.sans.est_nul() {
-            heures.push(format!("annexe non dite : {} h ({})", dit(self.sans), self.non_dites.join(", ")));
-        }
+        let heures = [format!("annexe 8 (technicien) : {} h", dit(self.viii)), format!("annexe 10 (artiste) : {} h", dit(self.x))];
         out.push(format!("{}.", majuscule(&heures.join(" ; "))));
         out.push(self.pourquoi());
         out.extend(self.sources.iter().cloned());
@@ -2172,10 +2172,6 @@ impl AnnexesDesPaies {
         match self.appliquee() {
             AnnexeAppliquee::Une(a) => format!("C'est l'{} qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9).", annexe_en_petit(a)),
             AnnexeAppliquee::Egales => "Les deux annexes ont autant d'heures : le texte applique celle « ayant permis de constater l'affiliation la plus importante » (annexes VIII et X, art. 65 §9) et ne dit rien d'une égalité ; l'allocation ne s'estime pas.".to_string(),
-            AnnexeAppliquee::NonDite => format!(
-                "L'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), dépend des paies dont l'annexe n'est pas dite : {}.",
-                self.non_dites.join(", ")
-            ),
         }
     }
 }
@@ -2419,13 +2415,19 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         match declaree(p, &cle, base) {
             Some(d) => declarees.push((d, i)),
             None => {
+                // Une ligne prevue declare toujours ce qu'on y saisit : seule sa nature peut lui manquer.
                 let quoi: Vec<&str> = [(p.heures.is_none(), "ses heures"), (p.cachets.is_none(), "ses cachets"), (p.brut.is_none(), "son brut")]
                     .into_iter()
-                    .filter_map(|(manque, quoi)| manque.then_some(quoi))
+                    .filter_map(|(manque, quoi)| (manque && p.prevue.is_none()).then_some(quoi))
                     .collect();
-                let mut phrase = match p.sur_image {
-                    Some(_) => format!("{} ne compte pas : son image ne dit pas {} ; complétez-la dans le tableau des paies (« {} »).", p.en_mots(), quoi.join(" ni "), VERIFIER_LA_PAIE.texte()),
-                    None => format!("{} ne compte pas : sa pièce ne dit pas {} ; saisissez-la dans le tableau des paies.", p.en_mots(), quoi.join(" ni ")),
+                // Sa nature se choisit dans le tableau des paies : la case de la ligne prevue, ou, pour une paie des
+                // pieces (sur une image comme a texte : « Vérifier » ne corrige que ses compteurs), sa paie saisie avec
+                // sa nature.
+                let mut phrase = match (quoi.is_empty(), p.prevue, &p.sur_image) {
+                    (true, Some(_), _) => format!("{} ne compte pas : choisissez sa nature, artiste ou technicien, dans le tableau des paies.", p.en_mots()),
+                    (true, None, _) => format!("{} ne compte pas : sa pièce ne dit pas si elle est d'artiste ou de technicien ; saisissez-la dans le tableau des paies, avec sa nature.", p.en_mots()),
+                    (false, _, Some(_)) => format!("{} ne compte pas : son image ne dit pas {} ; complétez-la dans le tableau des paies (« {} »).", p.en_mots(), quoi.join(" ni "), VERIFIER_LA_PAIE.texte()),
+                    (false, _, None) => format!("{} ne compte pas : sa pièce ne dit pas {} ; saisissez-la dans le tableau des paies.", p.en_mots(), quoi.join(" ni ")),
                 };
                 if let Some(c) = phrase.get(..1) {
                     phrase = format!("{}{}", c.to_uppercase(), &phrase[1..]);
@@ -2487,7 +2489,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // `Err` : elle ne s'estime pas, et la reponse dit pourquoi.
     let estimee = match (atteintes, appliquee) {
         (true, AnnexeAppliquee::Une(a)) => Some(estimer(&t, &aff, &dans_la_fenetre, a, annexes.base, c.allocation_visee, fin, &debuts, &mut supposees, &mut notes, &mut precisions)?),
-        (true, AnnexeAppliquee::Egales | AnnexeAppliquee::NonDite) | (false, _) => None,
+        (true, AnnexeAppliquee::Egales) | (false, _) => None,
     };
     // L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (`droit::annee_de_chomage`).
     let annee = match (appliquee, &estimee) {
@@ -2519,17 +2521,6 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                     return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'allocation d'une annexe qui s'applique n'a pas été estimée.".to_string()))
                 }
                 (AnnexeAppliquee::Egales, _) => "L'allocation ne s'estime pas : autant d'heures en annexe 8 qu'en annexe 10, et le texte ne dit que celle qui en a le plus".to_string(),
-                (AnnexeAppliquee::NonDite, _) => match annexes.pieces_non_dites.split_first() {
-                    Some((paie, autres)) => format!(
-                        "L'allocation ne s'estime pas : {}{} ne dit pas son annexe, artiste ou technicien ; retirez sa pièce et saisissez sa paie dans le tableau des paies, avec sa nature",
-                        paie,
-                        match autres.len() {
-                            0 => String::new(),
-                            n => format!(" (et {} autre{})", n, if n > 1 { "s" } else { "" }),
-                        }
-                    ),
-                    None => "Votre allocation attend la nature de vos lignes prévues : artiste ou technicien".to_string(),
-                },
             };
             // L'annexe qui s'applique, et pourquoi, quand les paies en disent deux (la consigne de Léandre, 27/11/2026 :
             // « annexe 10 (artiste) : 260 h, contre 250 h en annexe 8 »).
@@ -2552,7 +2543,6 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                     }
                 }
                 AnnexeAppliquee::Egales => format!("Sur les 12 mois au {} · {} h en annexe 8, autant en annexe 10", fin.jj_mm_aaaa(), dit(annexes.viii)),
-                AnnexeAppliquee::NonDite => format!("Sur les 12 mois au {}", fin.jj_mm_aaaa()),
             };
             ReponseDite {
                 nom,
@@ -2653,7 +2643,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     };
     let mut resume = vec![match (atteintes, appliquee) {
         (true, AnnexeAppliquee::Une(a)) => format!("{}. Il en faut {} : vos droits s'ouvrent à l'{}.", somme, exigees, annexe_en_petit(a)),
-        (true, AnnexeAppliquee::Egales | AnnexeAppliquee::NonDite) => format!("{}. Il en faut {}.", somme, exigees),
+        (true, AnnexeAppliquee::Egales) => format!("{}. Il en faut {}.", somme, exigees),
         (false, _) => format!("{}. Il en faut {} : il en manque {}.", somme, exigees, dit(a_partir.manque.au_centieme())),
     }];
     if atteintes && !matches!(appliquee, AnnexeAppliquee::Une(_)) {
@@ -2708,38 +2698,23 @@ fn annexe_de_base(comptees: &[PaieComptee]) -> Option<AnnexeChomage> {
 /// LES ANNEXES DES PAIES DE LA PERSONNE (`AnnexesDesPaies`) : l'annexe de base, celle que ses paies `comptees` disent
 /// quand elles n'en disent qu'une (Léandre, 27/11/2026 : « celui de base pour ceux qui sont uniques ») ; puis, sur les
 /// paies de la fenetre (`fenetre`, chacune avec sa ligne declaree), les heures d'activite de chaque annexe, chaque paie
-/// sous la sienne, sinon sous celle de base, sinon parmi celles dont l'annexe ne se dit pas.
+/// sous la sienne, sinon sous celle de base. Une paie de la fenetre sans l'une ni l'autre n'a pas d'heures d'activite :
+/// celle qui en a se demande, et ne compte pas (`declaree`).
 fn annexes_des_paies(comptees: &[PaieComptee], fenetre: &[(&Declare, &PaieComptee)], c: &Constantes) -> AnnexesDesPaies {
     let base = annexe_de_base(comptees);
-    let mut out = AnnexesDesPaies { base, viii: Heures::ZERO, x: Heures::ZERO, sans: Heures::ZERO, non_dites: Vec::new(), pieces_non_dites: Vec::new(), sources: Vec::new() };
+    let mut out = AnnexesDesPaies { base, viii: Heures::ZERO, x: Heures::ZERO, sources: Vec::new() };
     for (d, p) in fenetre {
         let heures = d.heures_montant(c);
-        if heures.est_nul() {
-            continue;
-        }
-        match p.annexe_ou(base) {
-            Some(AnnexeChomage::Viii) => out.viii += heures,
-            Some(AnnexeChomage::X) => out.x += heures,
-            None => {
-                out.sans += heures;
-                out.non_dites.push(p.en_mots());
-                if p.prevue.is_none() {
-                    out.pieces_non_dites.push(p.en_mots());
-                }
-            }
+        let (false, Some(annexe)) = (heures.est_nul(), p.annexe_ou(base)) else { continue };
+        match annexe {
+            AnnexeChomage::Viii => out.viii += heures,
+            AnnexeChomage::X => out.x += heures,
         }
         let d_ou = match &p.annexe {
             Some((_, d_ou)) => d_ou.clone(),
-            None if base.is_some() => "l'annexe de vos autres paies".to_string(),
-            None => match p.prevue {
-                Some(_) => "sa nature n'est pas choisie".to_string(),
-                None => "sa pièce ne la dit pas".to_string(),
-            },
+            None => "l'annexe de vos autres paies".to_string(),
         };
-        let annexe = match p.annexe_ou(base) {
-            Some(a) => annexe_en_petit(a),
-            None => "annexe non dite",
-        };
+        let annexe = annexe_en_petit(annexe);
         // Une ligne prevue dont la personne a choisi la nature n'apprend rien que le tableau des paies ne montre deja
         // (Leandre, 28/11/2026 : « beaucoup de redites ») : seule se dit l'annexe que le moteur a lue ou deduite.
         if p.prevue.is_some() && p.annexe.is_some() {
@@ -2883,6 +2858,8 @@ fn estimer(
     let mut a_viser: Vec<(&PaieComptee, Montant, Option<Montant>)> = Vec::new();
     let mut inconnues: Vec<PlafondSuppose> = Vec::new();
     let mut approchees: Vec<bool> = Vec::new();
+    // Ce que chaque mois compte au salaire de reference (le mois de la fin de chaque paie, comme ses heures : `Declare::mois`).
+    let mut du_mois: BTreeMap<socle::mois::Mois, Montant> = BTreeMap::new();
     for (x, source) in du_salaire.iter().zip(&sources) {
         let Some(brut) = x.brut_de_reference() else { continue };
         // Le plafond d'une paie est celui de son emploi : artiste quand son annexe est la X. Une paie dont l'annexe ne se
@@ -2921,9 +2898,39 @@ fn estimer(
             }
         };
         let compte = droit::allocation::salaire_limite(&[(brut, limite)], Coefficient::UN);
+        *du_mois.entry(x.fin.mois_civil()).or_insert(Montant::ZERO) += compte;
         bruts.push((brut, limite));
         a_viser.push((**x, brut, limite));
         lignes.push(vec![Some(x.dates()), x.employeur.clone(), Some(euros(brut)), plafond_paie.map(euros), limite.map(euros), Some(euros(compte)), note]);
+    }
+    // LA PAIE DE CE QUI DEPASSE LA LIMITE D'UN MOIS sort du salaire de reference (annexes VIII et X, art. 12 §2,
+    // `plafond-intermittents/unedic-annexe10-convention-20241115.txt` l. 513-516, `…annexe8…` l. 537 : « Sont également
+    // exclues les rémunérations correspondant aux heures de travail effectuées au-delà des limites […]. Il en est de même
+    // des rémunérations correspondant aux cachets effectués au-delà de 28 par mois. ») ; le texte ne dit pas comment la
+    // separer du reste de la paie. L'estimation ne retire donc rien, et le dit, mois par mois, avec l'ordre de grandeur de
+    // ce qui sortirait : la part du mois au prorata de ses heures (Léandre, 01/12/2026 : « assumer que notre montant,
+    // c'est une estimation, en expliquant exactement d'où ça vient »).
+    for m in p.mois() {
+        let tout = m.heures + m.cachets * m.heures_par_cachet;
+        let au_dela = tout - m.heures_equivalentes_retenues();
+        let brut = du_mois.get(&m.mois).copied().unwrap_or(Montant::ZERO);
+        if au_dela.est_nul() || tout.est_nul() || brut.est_nul() {
+            continue;
+        }
+        let heures = m.heures_au_dela() + m.heures_d_un_artiste_au_dela();
+        let (quoi, de_ces) = match (m.cachets_au_dela().est_nul(), heures.est_nul()) {
+            (true, _) => (format!("{} h dépassent la limite du mois", dit(heures.au_centieme())), "ces heures"),
+            (false, true) => (format!("{} cachets dépassent la limite du mois", dit(m.cachets_au_dela())), "ces cachets"),
+            (false, false) => (format!("{} cachets et {} h dépassent les limites du mois", dit(m.cachets_au_dela()), dit(heures.au_centieme())), "ces cachets et de ces heures"),
+        };
+        notes.push(format!(
+            "En {}, {} : la paie de {} (environ {} sur {}, au prorata des heures) compte encore dans votre salaire de référence. France Travail l'enlèvera (art. 12 §2) : votre allocation sera un peu plus basse que cette estimation.",
+            m.mois.libelle(socle::mois::Graphie::Accentuee),
+            quoi,
+            de_ces,
+            environ(brut.prorata(au_dela, tout)),
+            euros(brut)
+        ));
     }
     let total: Montant = bruts.iter().fold(Montant::ZERO, |a, (b, _)| a + *b);
     let sr = droit::allocation::salaire_limite(&bruts, Coefficient::UN);
