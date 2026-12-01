@@ -85,7 +85,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, avec les modifications en cours.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, et lignes : ce qu'une ligne neuve prend), ce que la route propose dans une case qu'elle ne dit pas, montré comme dit et écrit avec ses changements (propose : fin, le dernier jour joué d'un contrat aux cachets dont la fin se dit dans sa rupture), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases (le lieu, texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape), chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin, la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, celles que la convention prévoit pour le métier en tête, et trait_avant sur la première des autres (un petit trait les sépare) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
+        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases (le lieu, texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape), chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin, la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, celles que la convention prévoit pour le métier en tête, et trait_avant sur la première des autres (un petit trait les sépare) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
         refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -1783,7 +1783,7 @@ fn contrat_appelle_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<C
 /// LA CARTE D'UN ENGAGEMENT TELLE QUE LA ROUTE LA REND : les cases ouvertes pour lui, chacune sa place
 /// (`engagement::carte::CarteValide::cases_ouvertes`), ce qu'offrent celles de ses cases a choix qui dependent de lui
 /// (le motif de la fin, le choix vide dit en tete ; les modeles de contrat), sous la cle de leur case, ce qui
-/// pre-remplit une case qu'il ne dit pas (`Prerempli`) et ce que la route y propose (`ProposeALaCarte`). Un fait qui ne se lit pas pour lui ne ferme ni sa carte ni
+/// pre-remplit une case qu'il ne dit pas (`Prerempli`). Un fait qui ne se lit pas pour lui ne ferme ni sa carte ni
 /// l'apercu des autres (« le logiciel est doux ») : sa carte montre ses cases de toujours et dit ce qui ne se lit pas
 /// (`faute`).
 #[derive(Debug, Clone, Serialize)]
@@ -1793,7 +1793,6 @@ pub(crate) struct CarteRendue {
     avance: Option<String>,
     choix: BTreeMap<&'static str, Vec<crate::ouverture::Choix>>,
     prerempli: Prerempli,
-    propose: ProposeALaCarte,
     /// Le bloc de la fin (les cases `imprevu`) s'ouvre de lui-meme : une de ses cases est dite
     /// (`engagement::carte::CarteValide::fin_ouverte`) ; sinon il s'ouvre par la porte « Imprévu… ».
     fin_ouverte: bool,
@@ -2097,32 +2096,26 @@ pub(crate) struct Prerempli {
     /// salarie (`droit::emplois::CodeEmploi::du_code_declare`, `engagement::lib` : sans metier sur la carte, l'emploi est
     /// celui de la fiche). Montre, il ne s'ecrit que si on le choisit.
     metier: Option<droit::emplois::CodeEmploi>,
+    /// LA FIN D'UN CONTRAT AUX CACHETS OU A L'HEURE, quand sa case est dans la rupture (`Champ::Fin` a la place
+    /// « Imprévu… ») et que la carte ne la dit pas (`avec_la_fin_de_la_rupture`).
+    fin: Option<Jour>,
     /// CE QU'UNE LIGNE NEUVE DE CHAQUE RUBRIQUE PREND, sous son code (`lignes_preremplies`) : une ligne de cachet, le
     /// taux du cachet du mois ou du dossier.
     lignes: LignesPreremplies,
 }
 
-/// CE QUE LA ROUTE PROPOSE DANS UNE CASE QUE LA CARTE NE DIT PAS : la case le montre comme dit, et « Enregistrer » le
-/// valide (il s'ecrit avec le changement de la carte qui le montre) ; tape autrement, c'est ce qu'on tape qui s'ecrit.
-/// A la difference du pre-remplissage (`Prerempli`), le moteur ne le prend pas pour la case vide.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ProposeALaCarte {
-    /// La fin d'un contrat aux cachets qui se rompt, quand la carte ne la dit pas : son dernier jour joue (Leandre,
-    /// 01/12/2026). Sa case est dans la rupture (`Champ::Fin` a la place « Imprévu… », `FaitQuiOuvre::FinCeMois`) : la
-    /// fin que portent l'engagement et la DSN est le dernier jour d'appartenance a l'entreprise (S21.G00.62.001, cahier
-    /// technique DSN 2026.1, `atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt`), qui se dit ;
-    /// vide, le contrat finit au dernier de ses jours joues et de son planning (`Carte::fin_lue`).
-    fin: Option<Jour>,
-}
-
-impl ProposeALaCarte {
-    /// Ce que la route propose a la carte `e`, dont les cases ouvertes sont `cases`.
-    fn de(e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> ProposeALaCarte {
+impl Prerempli {
+    /// LA FIN QUE LE MOTEUR ECRIT OU PREND POUR LA CARTE `e`, dont les cases ouvertes sont `cases`, quand sa case est dans
+    /// la rupture et que la carte ne la dit pas : avant qu'un motif soit dit, celle qu'il ecrira avec lui, le dernier jour
+    /// joue (`Carte::fin_de_la_rupture`, ecrite par `engagement::carte::Changements::appliquer`).
+    fn avec_la_fin_de_la_rupture(self, e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> Prerempli {
         use engagement::carte::PlaceDeLaCase;
         use engagement::saisie::Champ;
-        let fin_dans_la_rupture = cases.iter().any(|c| c.cle == Champ::Fin && c.place == PlaceDeLaCase::Imprevu);
-        let dernier_joue = || e.dates().iter().map(engagement::DateDeLigne::jour).max();
-        ProposeALaCarte { fin: if fin_dans_la_rupture && e.fin.is_none() { dernier_joue() } else { None } }
+        let dans_la_rupture = cases.iter().any(|c| c.cle == Champ::Fin && c.place == PlaceDeLaCase::Imprevu);
+        if !dans_la_rupture || e.fin.is_some() {
+            return self;
+        }
+        Prerempli { fin: e.fin_de_la_rupture(), ..self }
     }
 }
 
@@ -2262,7 +2255,7 @@ fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: 
 /// que les cases de toute carte, et le dit (`faute`), avec ce qui ne se pre-remplit pas. `mois` : celui de la carte.
 fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteurSait) -> CarteRendue {
     let Some(n) = e.nature else {
-        return CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), propose: ProposeALaCarte::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None };
+        return CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None };
     };
     let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
@@ -2315,11 +2308,10 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     match carte_lue(ctx, e, n, niveaux, contrat, rupture, temps) {
         Ok((cases, choix)) => CarteRendue {
             avance: titre(&cases),
-            propose: ProposeALaCarte::de(e, &cases),
+            prerempli: prerempli.avec_la_fin_de_la_rupture(e, &cases),
             fin_ouverte: engagement::carte::CarteValide::fin_ouverte(n, &cases, e),
             cases,
             choix: avec_les_metiers(choix),
-            prerempli,
             lignes,
             d_une_fiche,
             faute: dite(None),
@@ -2329,7 +2321,6 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
             cases: engagement::carte::CarteValide::cases_toujours_ouvertes(n),
             choix: avec_les_metiers(BTreeMap::new()),
             prerempli,
-            propose: ProposeALaCarte::default(),
             fin_ouverte: false,
             lignes,
             d_une_fiche,
@@ -2786,7 +2777,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         debut: brut.debut.is_none().then(|| e.contrat().debut()),
         // Sans metier sur la carte, la paie prend l'emploi de la fiche (`s`, qu'aucune case de la carte ne change).
         metier: if brut.metier.is_none() { ou_vide(metier_de_la_fiche(s.code_emploi_ft.dite()), f) } else { None },
-        lignes: Default::default(),
+        ..Prerempli::default()
     };
     let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
