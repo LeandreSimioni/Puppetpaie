@@ -319,9 +319,9 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
         ?
         .ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", engagement::etats::qui_de(ctx, &o))))?;
     if let Some(manque) = crate::mois::manque_de(ctx, &data, i) {
-        return Err(crate::mois::refus_du_calcul(ctx, &data, manque));
+        return Err(manque);
     }
-    engagement::etats::valider(ctx, mois, i, &departs).map_err(|m| crate::mois::refus_du_calcul(ctx, &data, m))?;
+    engagement::etats::valider(ctx, mois, i, &departs).map_err(|m| crate::mois::refus_du_calcul_de(ctx, &data, i, m))?;
     brouillon.ecrire()?;
     if let Some(e) = i.dans(&data.engagements) {
         if let Some(cle) = &e.salarie {
@@ -464,7 +464,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
     }
     let v = engagement::etats::valider(ctx, ecran, k, &departs).map_err(|m| {
         match engagement::stock::vue_du_mois(&ctx.racine, ecran) {
-            Ok(Some(data)) => crate::mois::refus_du_calcul(ctx, &data, m),
+            Ok(Some(data)) => crate::mois::refus_du_calcul_de(ctx, &data, k, m),
             Ok(None) => m,
             Err(lu) => lu,
         }

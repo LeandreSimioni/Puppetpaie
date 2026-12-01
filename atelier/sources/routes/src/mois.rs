@@ -1437,7 +1437,7 @@ fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
     })?;
     let du_moteur = |r: engagement::viser::RefusVisee| match r {
         engagement::viser::RefusVisee::Refus(m) => m,
-        engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul(ctx, &data, m),
+        engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul_de(ctx, &data, i, m),
     };
     let offertes = engagement::viser::offertes(c.ligne);
     let mut depart = Vec::new();
@@ -1534,6 +1534,19 @@ pub(crate) fn refus_du_calcul(ctx: &Contexte, data: &VueDuMois, e: Echec) -> Ech
         return e;
     }
     match engagement::refus_de_saisie_incomplete(ctx, data) {
+        Some(m) => m,
+        None => e,
+    }
+}
+
+/// LE REFUS DU CALCUL D'UN ACTE SUR L'ENGAGEMENT DE RANG `i` de la saisie `data` (valider, modifier, viser un montant) :
+/// comme `refus_du_calcul`, mais la saisie incomplete qui monte est la sienne (`manque_de`), jamais celle d'un autre
+/// salarie du mois : la case qui manque a une carte ne ferme pas l'acte d'une autre, qui garde son « à compléter ».
+pub(crate) fn refus_du_calcul_de(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, e: Echec) -> Echec {
+    if engagement::saisie_incomplete(&e) {
+        return e;
+    }
+    match manque_de(ctx, data, i) {
         Some(m) => m,
         None => e,
     }
