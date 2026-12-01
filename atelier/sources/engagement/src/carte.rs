@@ -1242,7 +1242,8 @@ impl Changements {
     /// de notification posee sous un 034, puis le motif devient 031 : elle s'en va).
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
-    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
+    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter ; celui que la carte porte deja ne se refuse pas,
+    /// meme retire depuis de la liste (enregistrer sans rien changer n'est jamais une faute). UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
     /// un (le metier, le salarie, le spectacle, la nature). `ligne` : la ligne du metier cree que l'engagement ecrit garde
     /// (`saisie::Carte::metier_cree` de sa vue) ; aucune pour une carte neuve.
@@ -1262,7 +1263,7 @@ impl Changements {
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
-                if !metiers.contains(m) {
+                if avant.metier.as_ref() != Some(m) && !metiers.contains(m) {
                     return Err(socle::refus!(
                         "{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord dans Configuration › Métiers. Rien n'est écrit.",
                         q,
