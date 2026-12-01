@@ -2528,8 +2528,11 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                     Envoi::Dsn => chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit()),
                     _ => chiffres_egaux(a, b),
                 };
+                // Un bulletin se refait sur une paie du mois : sans paie du mois au present (le contrat a quitte ce
+                // mois apres l'envoi de ses documents), aucun bulletin ne se fabrique, et aucun ne s'annonce.
                 let change = match (paie(passee, m)?, presente) {
                     (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !egaux(&a, &b),
+                    (Some(_), None) => d.envoi == Envoi::Dsn,
                     (a, b) => a.is_some() != b.is_some(),
                 };
                 if change {
