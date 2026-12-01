@@ -121,7 +121,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases du brouillon d'une carte, et l'écrire.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé)",
+        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -315,10 +315,11 @@ struct CarteEcrite {
     /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
     brouillon: Brouillon,
     a_completer: Option<String>,
-    /// Quand la carte s'est ecrite, et ce que la page en dit ; `null` quand rien n'a change (rien n'est ecrit).
+    /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     enregistre_a: Option<socle::paris::Moment>,
-    enregistre_dit: Option<String>,
+    /// La note que la page montre telle quelle : « Enregistré à HH:MM », ou que rien n'a change.
+    enregistre_dit: String,
 }
 
 /// LA CARTE PROPOSEE A UN AUTRE SALARIE, copiee d'un engagement du mois (`copier-engagement`,
@@ -1151,13 +1152,14 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         if ecrit.as_ref().is_some_and(|o| o.est_valide()) || verrou.is_err() {
             let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
             let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
+            const RIEN: &str = "Rien n'a changé : rien n'est écrit.";
             return Ok(CarteEcrite {
-                phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit."),
+                phrase: Phrase::fixe(RIEN),
                 mois,
                 engagement: i.clone(),
                 brouillon: brouillon_ecrit(ctx, mois, i)?,
                 a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
-                enregistre_dit: None,
+                enregistre_dit: RIEN.to_string(),
                 enregistre_a: None,
             });
         }
@@ -1204,7 +1206,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         engagement: id,
         brouillon,
         a_completer,
-        enregistre_dit: Some(format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":"))),
+        enregistre_dit: format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")),
         enregistre_a: Some(a),
     })
 }
