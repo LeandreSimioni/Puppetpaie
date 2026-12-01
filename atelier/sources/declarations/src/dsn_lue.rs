@@ -1276,8 +1276,8 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         if ligne.trim_matches(blanc).is_empty() {
             continue;
         }
-        // `k` la rubrique telle que la ligne l'ecrit, `rub` la meme, lue.
-        let Some((k, v, rub)) = ligne.split_once(',').and_then(|(k, v)| Some((k, v, RubriqueDeLaNorme::lue(k)?))) else {
+        // `rub` la rubrique que la ligne ecrit, lue ; `v` sa valeur telle qu'ecrite.
+        let Some((v, rub)) = ligne.split_once(',').and_then(|(k, v)| Some((v, RubriqueDeLaNorme::lue(k)?))) else {
             non_lues.noter(NonLue::Rubrique { ligne: ligne.to_string(), version: None });
             continue;
         };
