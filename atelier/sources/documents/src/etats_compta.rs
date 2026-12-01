@@ -1661,7 +1661,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for m in p.mois.clone() {
         let paies = match engagement::etats::paies_du_mois(ctx, m, &d.departs).map_err(|x| x.reclasser(Classe::Refuse)) {
             Ok((paies, a_dire)) => {
-                // Une paie reprise dont la nature reste a dire ne se compte pas : le total est incomplet, et l'etat la nomme.
+                // Une paie mise de cote (`etats::PaieDeCote` : une reprise dont la nature reste a dire, ou que le meme contrat
+                // paie aussi ici ce mois-la) ne se compte pas : le total est incomplet, et l'etat la nomme.
                 ecartees |= !a_dire.is_empty();
                 avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
                 paies

@@ -367,6 +367,10 @@ pub struct Composee {
     #[serde(with = "texte_option")]
     pub heures: Option<HeuresParUnite>,
     pub precision: Option<String>,
+    /// LE LIBELLE QUE LA COMPAGNIE A SAISI pour la ligne (`saisie::Prime::libelle`) : il la nomme a la place de celui de
+    /// sa rubrique ; vide, celui de sa rubrique. Il ne s'ecrit que s'il est dit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub libelle: Option<String>,
     pub dates: Vec<DateDeLigne>,
 }
 
@@ -528,7 +532,7 @@ impl MajorationDHeures {
         };
         let (_, taux) = ligne_majoree(heures, self.majore)?;
         let paiement = PaiementDeLigne::HeuresMajorees(h, taux, pourcentage.en_coefficient());
-        Ok(LignePaie::Composee(Composee { rubrique: self.rubrique.clone(), paiement, heures: None, precision: None, dates: self.dates.clone() }))
+        Ok(LignePaie::Composee(Composee { rubrique: self.rubrique.clone(), paiement, heures: None, precision: None, libelle: None, dates: self.dates.clone() }))
     }
 }
 
@@ -1260,7 +1264,13 @@ impl LignePaie {
 
     /// La ligne de `rubrique` qui paie `paiement` (sa quantite et son taux, dans l'unite de sa rubrique).
     pub fn composee(rubrique: CodeDeRubrique, paiement: PaiementDeLigne) -> LignePaie {
-        LignePaie::Composee(Composee { rubrique, paiement, heures: None, precision: None, dates: Vec::new() })
+        LignePaie::Composee(Composee { rubrique, paiement, heures: None, precision: None, libelle: None, dates: Vec::new() })
+    }
+
+    /// La ligne de `rubrique` qui paie `paiement`, nommee du libelle que la compagnie a saisi (`Composee::libelle`) :
+    /// une prime de la carte.
+    pub fn composee_nommee(rubrique: CodeDeRubrique, paiement: PaiementDeLigne, libelle: Option<String>) -> LignePaie {
+        LignePaie::Composee(Composee { rubrique, paiement, heures: None, precision: None, libelle, dates: Vec::new() })
     }
 
     /// LA LIGNE QUE LE MOTEUR COMPOSE D'UNE RUBRIQUE EN POURCENTAGE : sa base et son pourcentage (une indemnite de fin de
@@ -1699,6 +1709,14 @@ impl LignePaie {
     pub fn precision(&self) -> Option<&str> {
         match self {
             LignePaie::Composee(l) => l.precision.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// Le libelle que la compagnie a saisi pour la ligne (`Composee::libelle`), quand il est dit.
+    pub fn libelle_saisi(&self) -> Option<&str> {
+        match self {
+            LignePaie::Composee(l) => l.libelle.as_deref(),
             _ => None,
         }
     }

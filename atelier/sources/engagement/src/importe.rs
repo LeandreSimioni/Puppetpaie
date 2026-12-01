@@ -216,6 +216,18 @@ pub struct PaieVersee {
     /// Les bases assujetties que la DSN declare, par code du bloc 78.
     #[serde(with = "bases_en_texte")]
     pub bases: BTreeMap<BaseAssujettie, Montant>,
+    /// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE QUE LA DSN DEPOSEE DECLARE pour le contrat : la somme des 81.003 de ses
+    /// cotisations « 130 - Part principale de la taxe d'apprentissage » (`norme-dsn/texte/bloc-S21.G00.81.txt` l. 286,
+    /// 406-434 ; `declarations::dsn_lue::PaieDuContrat::taxe_apprentissage`). Vide : la DSN n'en declare pas, aucune DSN
+    /// ne declare la paie (un bulletin, une AEM), ou une paie rangee avant que l'import la garde ; un nouvel import des
+    /// pieces restees dans `import/` la remplit.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
+        deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
+    )]
+    pub assiette_taxe_apprentissage: Option<Montant>,
     /// L'ACTIVITE DU MOIS (heures, cachets, jours) : ce que la DSN deposee declare du travail remunere du contrat pour le
     /// mois (S21.G00.53 de type 01, `bloc-S21.G00.53.txt` : le « temps alloue par le salarie a un type d'activite »,
     /// « valorise par periode de paie » et « rattache a un et un seul contrat » ; lu par `declarations::dsn_lue::Mesures`,
@@ -518,6 +530,7 @@ impl PaieVersee {
             depose_le,
             fichier,
             bases,
+            assiette_taxe_apprentissage: _,
             heures,
             duree_du_travail,
             abattement: _,
@@ -697,6 +710,7 @@ impl PaieVersee {
             depose_le: None,
             fichier: None,
             bases: BTreeMap::new(),
+            assiette_taxe_apprentissage: None,
             heures: None,
             duree_du_travail: None,
             abattement: None,
@@ -1044,6 +1058,9 @@ pub struct PaieImportee {
     /// Les bases que les pieces disent, la ou le bareme de la paie les range, chacune dans la grandeur qu'elles disent
     /// (`BaseDeCotisation::imprimee`, une base du bloc 78 en euros).
     pub bases: BTreeMap<Assiette, crate::calcul::BaseDeCotisation>,
+    /// L'assiette de sa taxe d'apprentissage, que sa DSN deposee declare (`PaieVersee::assiette_taxe_apprentissage`) ;
+    /// `None` : ses pieces ne la disent pas, et elle ne se devine pas (regle 1).
+    pub assiette_taxe_apprentissage: Option<Montant>,
     pub brut: Option<Montant>,
     /// Le plafond applique : la base plafonnee que les pieces disent, quand elle est sous le brut.
     pub plafond: Option<Montant>,
@@ -1248,6 +1265,7 @@ impl Importe {
             activite,
             lignes: cotisations,
             bases,
+            assiette_taxe_apprentissage: p.assiette_taxe_apprentissage,
             brut,
             plafond,
             total_sal: p.cotisations_salariales,
@@ -1349,9 +1367,14 @@ pub fn empreinte_de(reprises: &[PaieReprise]) -> socle::fichiers::Empreinte {
 /// celles qui ne s'y rangent pas encore (`etats::PaieDeCote`, `PourquoiDeCote::NatureADire`). REGARDER N'EST JAMAIS
 /// REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas la lecture des autres ;
 /// ce qui lit les paies du mois les range et dit, sur ce contrat-la, ce qui lui manque.
-pub fn paies_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<PaieImportee>, Vec<crate::etats::PaieDeCote>)> {
+///
+/// `compte` : ce que le lecteur lit d'une paie reprise, telle que ses pieces la disent. Une paie qui ne peut rien changer
+/// a ce qu'il calcule (`compte` faux : la reprise ne porte pas l'assiette qu'il somme) ne se range pas ni ne se dit : ce
+/// qui la refuserait (une piece qui ne se range pas, son rattachement) ne refuse pas ce calcul-la. Ce qui lit le disque
+/// remonte toujours.
+pub fn paies_du_mois(ctx: &Contexte, mois: Mois, compte: &dyn Fn(&PaieVersee) -> bool) -> R<(Vec<PaieImportee>, Vec<crate::etats::PaieDeCote>)> {
     let (mut rangees, mut a_dire) = (Vec::new(), Vec::new());
-    for i in du_mois(&ctx.racine, mois)?.iter().filter(|i| i.paies().contains_key(&mois)) {
+    for i in du_mois(&ctx.racine, mois)?.iter().filter(|i| i.paies().get(&mois).is_some_and(compte)) {
         match i.a_dire() {
             true => a_dire.push(crate::etats::PaieDeCote {
                 mois,
@@ -1363,8 +1386,13 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<PaieImportee>, Vec<cr
                     Err(e) if e.dit_un_manque() => None,
                     Err(e) => return Err(e),
                 },
+                // Rattachee au siege, comme sa paie rangee (`Importe::paie`).
+                etablissement: None,
+                numero: i.paies().get(&mois).and_then(|p| i.numero_de_la_paie(p)),
                 qui: crate::etats::qui_de(ctx, &i.objet),
-                pourquoi: crate::etats::PourquoiDeCote::NatureADire,
+                pourquoi: crate::etats::PourquoiDeCote::NatureADire {
+                    assiette_taxe_apprentissage: i.paies().get(&mois).and_then(|p| p.assiette_taxe_apprentissage),
+                },
             }),
             false => rangees.push(i.paie(ctx, mois)?),
         }

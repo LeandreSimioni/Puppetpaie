@@ -1916,6 +1916,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
                             paiement: ligne::PaiementDeLigne::Unites(socle::grandeurs::sans_zero(q), socle::grandeurs::sans_zero(taux - *plafond)),
                             heures: None,
                             precision: None,
+                            libelle: None,
                             dates: jours.clone(),
                         }));
                     }
@@ -1967,6 +1968,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
                 paiement,
                 heures: None,
                 precision: None,
+                libelle: None,
                 dates,
             }));
             // LA LIGNE COUPEE SE DIT, dans son aide : la limite, ce qui entre dans le brut, et la case qui l'eviterait.
@@ -2157,6 +2159,7 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
                 paiement: ligne::PaiementDeLigne::Unites(sans_zero(quantite), sans_zero(ecart_par_unite)),
                 heures: None,
                 precision: None,
+                libelle: None,
                 dates,
             }));
             // LA LIGNE COUPEE SE DIT, dans son aide, comme en France (`frais_au_dela`) : la limite du lieu, ce qui entre

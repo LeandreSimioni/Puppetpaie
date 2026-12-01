@@ -2285,24 +2285,18 @@ impl MesureDActivite {
     /// (CCH-13), « 12 - journee » et « 20 - forfait jour » (CCH-14) : des heures (l'heure des intermittents, l'heure du
     /// dimanche en ESAT comprises), des jours (le jour CRPNPAC et les jours calendaires du plafond compris), des cachets
     /// (isoles ou groupes), et des unites pour la pige, la vacation et la tache. Le nombre `n` est lu une fois, avant son
-    /// unite (`socle::forme::Nombre::de_la_norme`) ; `None` : des cachets a virgule (`attendue`).
-    pub fn lue(unite: UniteDeMesure, n: socle::forme::Nombre) -> Option<MesureDActivite> {
+    /// unite (`socle::forme::Nombre::de_la_norme`). Des cachets a virgule ne se lisent pas : l'erreur dit ce que 53.002
+    /// attend dans cette unite (« un nombre entier de cachets »), et la lecture de la DSN en fait sa faute.
+    pub fn lue(unite: UniteDeMesure, n: socle::forme::Nombre) -> Result<MesureDActivite, &'static str> {
         use UniteDeMesure as U;
         match unite {
-            U::Heure | U::ForfaitHeure | U::HeuresIntermittents | U::HeureDimancheEsat => Some(MesureDActivite::Heures(n.grandeur())),
-            U::Journee | U::ForfaitJour | U::JourCrpnpac | U::JoursCalendairesDuPlafond => Some(MesureDActivite::Jours(n.grandeur())),
-            U::CachetsGroupes | U::CachetsIsoles | U::Cachet => n.cachets().ok().map(MesureDActivite::Cachets),
-            U::ALaPige | U::ALaVacation | U::ALaTache => Some(MesureDActivite::Unites(n.grandeur())),
-        }
-    }
-
-    /// CE QUE 53.002 ATTEND dans l'unite `unite`, tel que la faute d'une mesure qui ne se lit pas le dit (`lue`) : des
-    /// cachets en nombre entier, toute autre mesure un nombre.
-    pub fn attendue(unite: UniteDeMesure) -> &'static str {
-        use UniteDeMesure as U;
-        match unite {
-            U::CachetsGroupes | U::CachetsIsoles | U::Cachet => "un nombre entier de cachets",
-            _ => "un nombre",
+            U::Heure | U::ForfaitHeure | U::HeuresIntermittents | U::HeureDimancheEsat => Ok(MesureDActivite::Heures(n.grandeur())),
+            U::Journee | U::ForfaitJour | U::JourCrpnpac | U::JoursCalendairesDuPlafond => Ok(MesureDActivite::Jours(n.grandeur())),
+            U::CachetsGroupes | U::CachetsIsoles | U::Cachet => match n.cachets() {
+                Ok(c) => Ok(MesureDActivite::Cachets(c)),
+                Err(_) => Err("un nombre entier de cachets"),
+            },
+            U::ALaPige | U::ALaVacation | U::ALaTache => Ok(MesureDActivite::Unites(n.grandeur())),
         }
     }
 
@@ -3356,7 +3350,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
         CleCtp::Assiette(A::CfpPermanent) => si(mensuelle, &|| Ok(somme_81(CODE81_CFP, &|x| x.base))),
         CleCtp::Assiette(A::BrutIntermittent) => si(!mensuelle, &|| Ok(brut)),
         CleCtp::Assiette(A::CsgIntermittent) => si(!mensuelle, &|| base(Assiette::Csg)),
-        CleCtp::Assiette(A::TaPrincipale) => if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) },
+        CleCtp::Assiette(A::TaPrincipale) => si(!zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
+        CleCtp::Assiette(A::TaAlsaceMoselle) => si(zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
         CleCtp::Assiette(A::BrutTechnicien) => si(tech, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutX115Technicien) => si(tech, &|| base(Assiette::BrutX115)),
         CleCtp::Assiette(A::BrutArtiste) => si(art, &|| Ok(brut)),
@@ -3632,9 +3627,6 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Montant(MontantDuBordereau::ReductionGeneralePermanent), rg_perm);
     out.insert(CleCtp::Assiette(A::BrutIntermittent), somme(&inter, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::CsgIntermittent), somme(&inter, &|i| assiette(&b[i], Assiette::Csg)));
-    // La taxe d'apprentissage sur l'assiette majoree de chaque contrat declare a la caisse (D. 243-0-2), le brut des
-    // autres (une majoration de 1,0) : intermittents et permanents ensemble.
-    out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&tous, &|i| assiette(&b[i], Assiette::BrutX110)));
     // Le FNAL plafonne des permanents (CTP 332 sous 921) : la tranche 1, majoree pour un contrat declare a la caisse
     // (`calcul::calculer`, `t1_mensuelle_x115`). Le 100 sous 921 garde `t1_permanent`.
     out.insert(CleCtp::Assiette(A::T1X115Permanent), t1_x115);
@@ -3655,6 +3647,16 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Assiette(A::BrutArtisteHorsAlsaceMoselle), somme(&art_hors_zone, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutArtisteAlsaceMoselle), somme(&art_zone, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutRegimeLocal), somme(&regime_local, &|i| assiette(&b[i], Assiette::Brut)));
+    // La taxe d'apprentissage sur l'assiette majoree de chaque contrat declare a la caisse (D. 243-0-2), le brut des
+    // autres (une majoration de 1,0) : intermittents et permanents ensemble, au CTP de leur etablissement. La table
+    // d'equivalence de l'Urssaf rattache la cotisation 130 de la base 03 au 992 « TA PRINCIPALE HORS ALSACE-MOSELLE » et
+    // au 993 « TA ALSACE-MOSELLE », celle « des établissements des départements du Haut-Rhin, du Bas-Rhin et de la
+    // Moselle » (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et 1756) ;
+    // L. 6241-1-1, II (`atelier/reference/sources/code-du-travail/articles-20261110.md`) : son taux y est de 0,44 %.
+    let hors_zone = |i: usize| !zone[i];
+    let en_zone = |i: usize| zone[i];
+    out.insert(CleCtp::Assiette(A::TaPrincipale), somme(&hors_zone, &|i| assiette(&b[i], Assiette::BrutX110)));
+    out.insert(CleCtp::Assiette(A::TaAlsaceMoselle), somme(&en_zone, &|i| assiette(&b[i], Assiette::BrutX110)));
     out.insert(CleCtp::Montant(MontantDuBordereau::ReductionGeneraleUrssaf), rg_tech);
     // Sous le qualifiant 921 (« Assiette plafonnee », cahier technique 2026.1, p. 168), une population porte son assiette
     // PLAFONNEE : celle du bulletin et de la base 02 de chaque contrat (point 22). La cle de la table des CTP reste
@@ -3796,10 +3798,14 @@ fn taxe_apprentissage_non_due_du_mois(ent: &ChampsEntreprise, m: Mois) -> R<bool
     droit::apprentissage::taxe_apprentissage_non_due_au_mois(ent, m)
 }
 
+/// Le bordereau Urssaf de l'etablissement `nic`. Un CTP hors d'Alsace-Moselle (`AssietteDuBordereau::hors_alsace_moselle` :
+/// le 992 de la taxe d'apprentissage) ne concerne pas un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son
+/// bordereau ne l'ecrit pas, pas meme a zero.
 fn lignes_bordereau(
-    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, bar: &BaremeDuMois, solde_ta: Option<&SoldeTa>, doeth: Option<&crate::oeth::Declaration>,
-    csa: Option<&crate::csa::Csa>, mois: Mois, effectif: &Seuils,
+    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, nic: &Nic, bar: &BaremeDuMois, solde_ta: Option<&SoldeTa>,
+    doeth: Option<&crate::oeth::Declaration>, csa: Option<&crate::csa::Csa>, mois: Mois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
+    let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
     let mut lignes = Vec::new();
     let somme = assiettes_ctp(paies, bar)?;
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)?);
@@ -3816,7 +3822,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         ));
     }
     for ctp in ctps {
-        if !effectif.retient(ctp)? {
+        if !effectif.retient(ctp)? || (en_zone && ctp.assiette.is_some_and(AssietteDuBordereau::hors_alsace_moselle)) {
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
@@ -4317,8 +4323,9 @@ pub struct SoldeTa {
 /// CE QUI A ETE DECLARE D'UN MOIS : pour chaque engagement valide de `mois`, dans l'ordre de l'ecran, la paie que la
 /// derniere DSN qui a declare ce mois a portee (`engagement::etats::paie_declaree`, regle 4 : ce qui est declare se lit
 /// dans la version sur laquelle la DSN est partie), ou sa paie ecrite si aucune DSN ne l'a encore declaree. Un
-/// engagement en saisie n'y est pas : rien ne part de lui. `nic` : les seuls salaries de cet etablissement.
-pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, nic: Option<&Nic>, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
+/// engagement en saisie n'y est pas : rien ne part de lui. Tous les etablissements : celui qu'on lit se garde a un seul
+/// endroit, apres la garde du doublon (`engagement::etats::paies_du_mois_de`).
+pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
     // Un mois sans saisie n'a rien declare.
     let declarees = |data: engagement::saisie::VueDuMois| -> R<Vec<Paie>> {
         let ctx_m = ctx.du_mois(mois)?;
@@ -4329,11 +4336,6 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, nic: Option<&Nic>, de
                 Some(p) => p,
                 None => v.paie(ctx, &data, i)?,
             };
-            if let Some(n) = nic {
-                if bareme::etablissement_de(&ctx_m.entreprise, &p.salarie)? != *n {
-                    continue;
-                }
-            }
             out.push(p);
         }
         Ok(out)
@@ -4353,17 +4355,99 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
     let orgs = ctx.organismes()?;
     let bar = bar_du(ctx, ent, &orgs, nic, mois)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
-    let lignes = lignes_bordereau(&refs, &orgs, ent, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
 }
 
-/// Les assiettes des CTP `codes` que les DSN de l'annee `annee` declarent pour l'etablissement `nic`, une par code.
+/// LES PAIES DE L'ANNEE `annee` DE L'ETABLISSEMENT `nic`, mois par mois, ce que lisent les montants de l'annee d'une DSN
+/// (le bloc 44 de decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire a l'apprentissage
+/// de mars) : d'un mois saisi, ses paies declarees (`paies_declarees_du_mois`, regle 4), ou, pour `en_cours`, les paies
+/// que la DSN en cours declare ; et, de chaque mois, celles que l'ancien logiciel a versees, assemblees par le seul
+/// chemin qui les lit (`engagement::etats::paies_du_mois_de` : une paie jamais comptee deux fois, puis l'etablissement ;
+/// `compte` : ce que le lecteur lit d'une reprise). Chaque mois rend ses paies et celles qui sont mises de cote ; un
+/// mois sans rien n'est pas rendu.
+pub fn paies_de_l_annee(
+    ctx: &Contexte, annee: Annee, nic: &Nic, en_cours: Option<(Mois, &[Paie])>, departs: &engagement::departs::Departs,
+    compte: &dyn Fn(&engagement::importe::PaieVersee) -> bool,
+) -> R<Vec<(Mois, Vec<engagement::etats::PaieDuMois>, Vec<engagement::etats::PaieDeCote>)>> {
+    let mut out = Vec::new();
+    for m in annee.les_mois() {
+        // Toutes les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes, puis
+        // `paies_du_mois_de` garde celles de `nic`.
+        let declarees = |m: Mois| -> R<Vec<Paie>> {
+            if !engagement::stock::a_une_saisie(&ctx.racine, m)? {
+                return Ok(Vec::new());
+            }
+            paies_declarees_du_mois(ctx, m, departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))
+        };
+        let ici = match en_cours {
+            // Le mois de la DSN en cours : ce qu'elle declare pour `nic`, et ce que les autres etablissements ont declare.
+            Some((mois, paies)) if mois == m => {
+                let mut ici = paies.to_vec();
+                let autres = declarees(m)?;
+                if !autres.is_empty() {
+                    let ent = ctx.du_mois(m)?.entreprise;
+                    for p in autres {
+                        if !bareme::salarie_de_l_etablissement(&ent, &p.salarie, nic)? {
+                            ici.push(p);
+                        }
+                    }
+                }
+                ici
+            }
+            _ => declarees(m)?,
+        };
+        let (paies, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()), compte)?;
+        if !paies.is_empty() || !de_cote.is_empty() {
+            out.push((m, paies, de_cote));
+        }
+    }
+    Ok(out)
+}
+
+/// Les assiettes des CTP de la taxe d'apprentissage `codes` (992, 993) que les DSN de l'annee `annee` declarent pour
+/// l'etablissement `nic`, une par code, sur les paies de l'annee (`paies_de_l_annee`) :
+/// - d'une paie validee ici, celle que son bordereau porte (`assiettes_des_ctp`) ;
+/// - d'une paie reprise de l'ancien logiciel, celle que sa DSN deposee declare (81.003 de la cotisation 130 :
+///   `importe::PaieImportee::assiette_taxe_apprentissage`), sous le CTP que la table d'equivalence de l'Urssaf rattache
+///   a la cotisation 130 de la base 03 : 992 hors Alsace-Moselle, 993 pour un etablissement du Bas-Rhin, du Haut-Rhin ou
+///   de la Moselle (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et
+///   1756 ; `bareme::alsace_moselle`). Une reprise dont les pieces ne la disent pas (un bulletin, qui la groupe
+///   d'ordinaire sous les « autres contributions dues par l'employeur », une AEM, une DSN sans cotisation 130) n'y
+///   entre pas : elle ne se devine pas (regle 1). Elle ne change donc pas l'assiette, et ne se lit pas : ce qui la
+///   refuserait (une piece qui ne se range pas, son rattachement) ne refuse ni le solde ni la contribution
+///   supplementaire. Celle qu'une paie d'ici paie aussi ne compte pas, la paie d'ici fait foi ; celle qui la porte et
+///   dont la nature du contrat reste a dire y entre comme une reprise rangee : la nature ne change pas cette taxe
+///   (`PaieDeCote::assiette_taxe_apprentissage`).
 pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
-    for mois in annee.les_mois() {
-        let paies = paies_declarees_du_mois(ctx, mois, Some(nic), departs)?;
-        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &paies, mois, nic, codes)?) {
+    let porte_l_assiette = |p: &engagement::importe::PaieVersee| p.assiette_taxe_apprentissage.is_some();
+    for (mois, paies, de_cote) in paies_de_l_annee(ctx, annee, nic, None, departs, &porte_l_assiette)? {
+        let mut validees: Vec<Paie> = Vec::new();
+        let mut reprises: Vec<engagement::importe::PaieImportee> = Vec::new();
+        for p in paies {
+            match p {
+                engagement::etats::PaieDuMois::Validee(v) => validees.push(v),
+                engagement::etats::PaieDuMois::Importee(r) => reprises.push(r),
+            }
+        }
+        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
+        }
+        // Les reprises de `nic`, rangees ou dont seule la nature reste a dire (`PaieDeCote::assiette_taxe_apprentissage`) :
+        // la zone de l'etablissement `nic` choisit le CTP, comme son bordereau (`lignes_bordereau`).
+        let rangees = reprises.iter().filter_map(|r| r.assiette_taxe_apprentissage);
+        let a_dire = de_cote.iter().filter_map(|d| d.assiette_taxe_apprentissage());
+        let assiettes: Vec<Montant> = rangees.chain(a_dire).collect();
+        if !assiettes.is_empty() {
+            let ent = ctx.du_mois(mois)?.entreprise;
+            let [hors_zone, zone] = &crate::assujettissement::CTP_TAXE_APPRENTISSAGE;
+            let ctp = if bareme::etablissement_en_alsace_moselle(&ent, Some(nic)) { zone } else { hors_zone };
+            for a in assiettes {
+                for (t, _) in total.iter_mut().zip(codes).filter(|(_, c)| *c == ctp) {
+                    *t += a;
+                }
+            }
         }
     }
     Ok(total)
@@ -5148,7 +5232,7 @@ certificat de conformite du depot precedent.",
     .into_iter()
     .collect();
     let urssaf = orgs.urssaf()?;
-    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
     let mut montants_o = Vec::new();
     for &m in &origines {

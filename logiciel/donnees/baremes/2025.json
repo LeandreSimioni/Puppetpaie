@@ -234,6 +234,39 @@
     },
     "note": "Solde de la taxe d'apprentissage : 0,09 % de la masse salariale de l'année précédente, versé une fois l'an dans la DSN d'avril (CTP 995 ; bloc S21.G00.82 code 076), assis sur la somme des assiettes du CTP 992 des douze DSN de l'année."
   },
+  "taxe_apprentissage_alsace_moselle": {
+    "taux": 0.44,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+          "emetteur": "urssaf",
+          "article": "table des CTP, 993 TA Alsace-Moselle, taux depuis le 2022-01-01",
+          "citation": "'993';TA ALSACE MOSELLE;TA ALSACE MOSELLE;E;;0.44;;2022-01-01;;"
+        },
+        {
+          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+          "emetteur": "urssaf",
+          "article": "Guide Urssaf contributions formation apprentissage, la taxe en Alsace-Moselle",
+          "citation": "Le taux déclaré de la taxe d’apprentissage est de 0,44 %."
+        },
+        {
+          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+          "emetteur": "urssaf",
+          "article": "Guide Urssaf contributions formation apprentissage, la part principale",
+          "citation": "Le solde de la taxe d’apprentissage n’est pas dû dans ces départements."
+        },
+        {
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+          "emetteur": "loi",
+          "article": "C. trav. L. 6241-1-1, II, al. 2, en vigueur depuis le 16/02/2025",
+          "citation": "Toutefois, ce taux est fixé à 0,44 % pour les établissements situés dans les départements du Bas-Rhin, du Haut-Rhin et de la Moselle, quel que soit le lieu du siège du principal établissement de l'entreprise."
+        }
+      ],
+      "raisonnement": "L'Urssaf (CTP 993 à 0,44 depuis le 01/01/2022 ; guide : taux déclaré 0,44 % depuis la période d'emploi de janvier 2022, solde non dû) et la loi (L. 6241-1-1, II, al. 2, dans sa rédaction du 16/02/2025 : 0,44 %) ; la rédaction de l'article avant le 16/02/2025 n'est pas déposée, l'Urssaf seule fonde donc janvier et le début de février 2025."
+    },
+    "note": "La taxe d'apprentissage d'un salarié d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`) : 0,44 % en un seul taux, au bulletin (la ligne marquée `taxe_apprentissage`) et au nominatif (81.001 = 130), à la place de 0,59 + 0,09 (`bareme::bareme_taxe_apprentissage_en_zone`) ; le bordereau la porte au CTP 993, et le solde d'avril ne la compte pas."
+  },
   "pas_taux_par_defaut": {
     "abattement_contrats_courts": [
       {

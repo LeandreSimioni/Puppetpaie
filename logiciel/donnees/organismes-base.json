@@ -154,7 +154,14 @@
       {"code": "983", "qualifiant": "920", "assiette": "brut_intermittent", "nature": "intermittent",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'983';CFP INTERMITTENTS DU SPECTACLE;CFP INTERMITTENTS;E;;2.0"}},
       {"code": "992", "qualifiant": "920", "assiette": "ta_principale",
+        "note": "La part principale hors Alsace-Moselle (`ta_principale`) : la ligne s'écrit au bordereau de tout établissement hors de la zone, même nulle ; un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle ne l'écrit pas (`dsn::lignes_bordereau`).",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'992';TA PRINCIPALE HORS ALSACE MOSELLE"}},
+      {"code": "993", "qualifiant": "920", "assiette": "ta_alsace_moselle",
+        "note": "La taxe d'apprentissage des salariés d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`ta_alsace_moselle`) : la ligne ne s'écrit que si elle n'est pas nulle.",
+        "source": {"sources": [
+          {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'993';TA ALSACE MOSELLE"},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "La taxe d’apprentissage des établissements des départements du Haut-Rhin, du Bas-Rhin et de la Moselle est due mensuellement à hauteur de 0,44 % de la masse salariale."}
+        ]}},
       {"code": "100", "qualifiant": "920", "assiette": "brut_technicien", "taux_at": "bareme", "statut": "technicien",
         "note": "Le régime général, cas général, du technicien intermittent, au taux AT/MP plein de la compagnie.",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}},

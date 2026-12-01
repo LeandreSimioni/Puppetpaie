@@ -157,8 +157,8 @@ fn canal_installe() -> Option<Rc<dyn Canal>> {
 // ------------------------------------------------------------------ la demande
 
 /// La phrase de refus quand personne ne peut taper : pourquoi, et quoi faire.
-pub const SANS_HUMAIN: &str = "Rien n'est parti : aucun humain n'est la pour taper le mot de passe du logiciel (ni ecran, ni terminal). \
-Un acte reel ne se fait pas sans lui : le taper dans la case qui le demande, ou lancer l'acte depuis la fenetre PuppetPaie ou un terminal ouvert par vous.";
+pub const SANS_HUMAIN: &str = "Rien n'est parti : aucun humain n'est là pour taper le mot de passe du logiciel (ni écran, ni terminal). \
+Un acte réel ne se fait pas sans lui : le taper dans la case qui le demande, ou lancer l'acte depuis la fenetre PuppetPaie ou un terminal ouvert par vous.";
 
 /// La question que pose la fenetre ou le terminal : la demande, mot pour mot (`DemandeDuMotDePasse`).
 fn question(demande: &DemandeDuMotDePasse, essai: u8, precedent_refuse: bool, seance: bool) -> Question {
@@ -175,7 +175,7 @@ fn obtenir(racine: &Path, canal: &dyn Canal, demande: &DemandeDuMotDePasse, sean
             Reponse::Refus(e) => return Err(e),
             Reponse::Mot(m) => {
                 if m.devoiler().is_empty() {
-                    return Err(refus("Rien n'a ete tape : refuse."));
+                    return Err(refus("Rien n'a été tapé : refusé."));
                 }
                 // Un coffre illisible ne dit rien du mot de passe : son refus est celui du coffre.
                 if coffre.verifier_ouverture(&m)? {
@@ -192,7 +192,7 @@ fn sans_mot_de_passe_pose(racine: &Path) -> Option<Echec> {
     match Coffre::du_poste(racine).ouverture_exigee() {
         Ok(true) => None,
         Ok(false) => Some(refus(
-            "Aucun mot de passe du logiciel n'est pose : rien ne peut partir en reel. Le poser d'abord (la fenetre PuppetPaie le demande a sa premiere ouverture). Rien n'est parti.",
+            "Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord (la fenêtre PuppetPaie le demande à sa première ouverture). Rien n'est parti.",
         )),
         Err(e) => Some(e),
     }
@@ -249,7 +249,7 @@ pub fn ouvrir_seance(racine: &Path, qui: &QuiOuvre) -> Verdict {
 }
 
 /// La phrase de refus quand personne ne peut taper un mot de passe a poser.
-pub const SANS_HUMAIN_SAISIE: &str = "Rien n'a ete pose : aucun humain n'est la pour taper le mot de passe sans l'afficher (ni ecran, ni terminal). \
+pub const SANS_HUMAIN_SAISIE: &str = "Rien n'a été posé : aucun humain n'est là pour taper le mot de passe sans l'afficher (ni écran, ni terminal). \
 Poser un mot de passe est un geste d'humain : le taper dans sa case, ou le faire depuis un terminal ouvert par vous.";
 
 /// La SAISIE d'un secret a POSER (le mot de passe d'un organisme, d'une boite courriel, le nouveau mot de passe du logiciel), par le
@@ -263,7 +263,7 @@ pub fn saisir_secret(titre: &str, lignes: &[String], invite: &str) -> R<Secret> 
     let Some(canal) = canal_installe() else { return Err(refus(SANS_HUMAIN_SAISIE)) };
     let question = Question { titre: titre.into(), lignes: lignes.to_vec(), essai: 1, precedent_refuse: false, seance: false, invite: Some(invite.into()) };
     match canal.demander(&question) {
-        Reponse::Mot(m) if m.devoiler().is_empty() => Err(refus("Rien n'a ete tape : rien n'est pose.")),
+        Reponse::Mot(m) if m.devoiler().is_empty() => Err(refus("Rien n'a été tapé : rien n'est posé.")),
         Reponse::Mot(m) => Ok(m),
         Reponse::Refus(e) if e.phrase == SANS_HUMAIN && e.a_part.is_none() => Err(refus(SANS_HUMAIN_SAISIE)),
         Reponse::Refus(e) => Err(e),
@@ -276,7 +276,7 @@ pub fn saisir_deux_fois(titre: &str, lignes: &[String], invite: &str) -> R<Secre
     let mot = saisir_secret(titre, lignes, invite)?;
     let bis = saisir_secret("PuppetPaie : le retaper", &[], "le retaper (rien ne s'affiche) : ")?;
     if !bis.egal_a(mot.devoiler()) {
-        return Err(refus("Les deux saisies different. Rien n'a ete pose."));
+        return Err(refus("Les deux saisies diffèrent. Rien n'a été posé."));
     }
     Ok(mot)
 }
@@ -323,7 +323,7 @@ impl Canal for Fausse {
         *rang += 1;
         match prochaine {
             Some(m) => Reponse::Mot(Secret::nouveau(m)),
-            None => Reponse::Refus(refus("Fenetre fermee : refuse. Rien n'est parti.")),
+            None => Reponse::Refus(refus("Fenêtre fermée : refusé. Rien n'est parti.")),
         }
     }
 }
@@ -409,7 +409,7 @@ mod fenetre_systeme {
     /// Combien de secondes la boite attend l'humain avant de se fermer (fermee = refus), comme le terminal.
     const ATTENTE_S: u32 = 180;
 
-    const FERMEE: &str = "Fenetre fermee : refuse. Rien n'est parti.";
+    const FERMEE: &str = "Fenêtre fermée : refusé. Rien n'est parti.";
 
     /// L'outil qui ouvre la boite sur ce poste.
     enum Outil {
@@ -447,7 +447,7 @@ mod fenetre_systeme {
     fn texte(q: &Question) -> Vec<String> {
         let mut t = q.lignes.clone();
         if q.precedent_refuse {
-            t.push(format!("Mot de passe refuse (essai {}).", q.essai));
+            t.push(format!("Mot de passe refusé (essai {}).", q.essai));
         }
         t.push(super::invite(q, "Mot de passe du logiciel :").trim().to_string());
         t
@@ -512,7 +512,7 @@ mod fenetre_systeme {
                     Reponse::Mot(socle::secret::Secret::nouveau(sans_fin.to_string()))
                 }
                 Ok(_) => Reponse::Refus(socle::echec::refus(FERMEE)),
-                Err(e) => Reponse::Refus(socle::refus!("La fenetre du mot de passe ne s'ouvre pas ({}) : refuse. Rien n'est parti.", e)),
+                Err(e) => Reponse::Refus(socle::refus!("La fenêtre du mot de passe ne s'ouvre pas ({}) : refusé. Rien n'est parti.", e)),
             }
         }
     }
@@ -613,7 +613,7 @@ mod terminal_windows {
                 invite.push_str(&format!("  {}\n", l));
             }
             if q.precedent_refuse {
-                invite.push_str(&format!("  Mot de passe refuse (essai {}).\n", q.essai));
+                invite.push_str(&format!("  Mot de passe refusé (essai {}).\n", q.essai));
             }
             invite.push_str(super::invite(q, super::INVITE_DU_TERMINAL));
             let (envoi, recu) = mpsc::channel();
@@ -625,8 +625,8 @@ mod terminal_windows {
             });
             match recu.recv_timeout(ATTENTE) {
                 Ok(Ok(m)) => Reponse::Mot(socle::secret::Secret::nouveau(m.trim_end_matches(['\r', '\n']).to_string())),
-                Ok(Err(e)) => Reponse::Refus(socle::refus!("La console ne se lit pas ({}) : refuse. Rien n'est parti.", e)),
-                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::echec::refus("Rien n'a ete tape (delai depasse, ou pas de console) : refuse. Rien n'est parti.")),
+                Ok(Err(e)) => Reponse::Refus(socle::refus!("La console ne se lit pas ({}) : refusé. Rien n'est parti.", e)),
+                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::echec::refus("Rien n'a été tapé (délai dépassé, ou pas de console) : refusé. Rien n'est parti.")),
             }
         }
     }
@@ -685,7 +685,7 @@ mod terminal_unix {
     /// Le refus d'un terminal qui ne masque pas la saisie, et ce qu'il a dit a part.
     #[track_caller]
     fn sans_masque(detail: std::io::Error) -> Reponse {
-        refus_du_terminal("Ce terminal ne sait pas masquer la saisie : rien n'est tape, refuse. Rien n'est parti.", detail)
+        refus_du_terminal("Ce terminal ne sait pas masquer la saisie : rien n'est tapé, refusé. Rien n'est parti.", detail)
     }
 
     impl Canal for Tty {
@@ -707,7 +707,7 @@ mod terminal_unix {
                 invite.push_str(&format!("  {}\n", l));
             }
             if q.precedent_refuse {
-                invite.push_str(&format!("  Mot de passe refuse (essai {}).\n", q.essai));
+                invite.push_str(&format!("  Mot de passe refusé (essai {}).\n", q.essai));
             }
             invite.push_str(super::invite(q, super::INVITE_DU_TERMINAL));
             let posee = write!(tty, "{}", invite).and_then(|()| tty.flush()).and_then(|()| tty.try_clone());
@@ -732,8 +732,8 @@ mod terminal_unix {
             }
             match ligne {
                 Ok(Ok(l)) => Reponse::Mot(socle::secret::Secret::nouveau(l.trim_end_matches(['\r', '\n']).to_string())),
-                Ok(Err(e)) => refus_du_terminal("Le terminal ne se lit pas : refuse. Rien n'est parti.", e),
-                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::echec::refus("Rien n'a ete tape (delai depasse ou terminal ferme) : refuse. Rien n'est parti.")),
+                Ok(Err(e)) => refus_du_terminal("Le terminal ne se lit pas : refusé. Rien n'est parti.", e),
+                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::echec::refus("Rien n'a été tapé (délai dépassé ou terminal fermé) : refusé. Rien n'est parti.")),
             }
         }
     }
@@ -850,7 +850,7 @@ mod tests {
         let fermee = Rc::new(Fausse::ferme());
         {
             let _g = installer(fermee.clone());
-            assert!(proteger_un_acte(&m).contains("Fenetre fermee"));
+            assert!(proteger_un_acte(&m).contains("Fenêtre fermée"));
         }
         assert_eq!(fermee.nombre(), 1);
         // Trois mauvais mots de passe refusent, et la demande s'arrete la.

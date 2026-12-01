@@ -256,7 +256,7 @@ de {}. Rien n'est ecrit.",
     if (assiette + alsace).est_nul() {
         return Err(socle::refus!(
             "DSN de mars {} : la contribution supplementaire a l'apprentissage {} est due (alternants {} % de l'effectif), \
-et aucune paie validee de {} ne porte d'assiette de la taxe d'apprentissage (CTP 992 ou 993) : elle se calcule sur cette \
+et aucune paie de {} (validee ici ou reprise d'une DSN) ne porte d'assiette de la taxe d'apprentissage (CTP 992 ou 993) : elle se calcule sur cette \
 assiette (L. 6242-1, III). Rien n'est ecrit.",
             declaree,
             n,

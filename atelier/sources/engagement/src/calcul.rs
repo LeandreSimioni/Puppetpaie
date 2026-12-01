@@ -207,7 +207,12 @@ pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte) -> R<LigneBrut> {
     let heures_annexes = heures_annexes(&r, &paiement, l.heures())?;
     let heures_faites = heures_faites(&r, &paiement, l.heures())?;
     let montant = r.sens.de(paiement.montant().au_centime());
-    ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())
+    let mut ligne = ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())?;
+    // Le libelle que la compagnie a saisi nomme la ligne (une prime de la carte), a la place de celui de sa rubrique.
+    if let Some(saisi) = l.libelle_saisi() {
+        ligne.libelle = saisi.to_string();
+    }
+    Ok(ligne)
 }
 
 /// LA LIGNE D'UN BULLETIN IMPORTE RATTACHEE A LA RUBRIQUE `code` (`importe::LigneImprimee::rattachee`) : son montant tel

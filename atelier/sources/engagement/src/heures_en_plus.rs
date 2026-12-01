@@ -92,6 +92,7 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
             paiement: crate::ligne::PaiementDeLigne::Heures(courte(p.heures), courte(taux)),
             heures: None,
             precision: Some(format!("majorées de {} %", virgule(p.majoration))),
+            libelle: None,
             dates: Vec::new(),
         }));
     }
@@ -156,10 +157,14 @@ pub(crate) struct Suites {
 ///   1,50 EUR sous vingt salaries, 0,50 EUR a partir de vingt (l'effectif de L130-1), dans la limite des cotisations
 ///   patronales du salarie.
 /// - L'EXONERATION D'IMPOT (CGI 81 quater) : le montant net des heures sort de la remuneration nette fiscale et se declare
-///   a part (fiche net-entreprises 2066, S21.G00.58.003 = 01). INFERENCE, ecrite comme telle : le net est la remuneration
-///   des heures moins la CSG deductible qui la frappe (l'exemple de la fiche : 400 EUR, 373,28 EUR) et moins ce que ses
-///   autres cotisations salariales, a leur taux moyen sur le brut, laissent apres la reduction ; la limite annuelle de
-///   7 500 EUR se compte sur ce net, dans l'annee civile, chez l'employeur (`deja`).
+///   a part (fiche net-entreprises 2066, S21.G00.58.003 = 01). La limite annuelle de 7 500 EUR se compte sur ce net,
+///   dans l'annee civile, chez l'employeur (`deja`) : le cas d'exemple 1c de la fiche 2066
+///   (`atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2066-heures-supplementaires-exonerees-20251021.txt`)
+///   ecrit « le plafond annuel d'exoneration de 8 037 euros brut est atteint » et « 100 euros brut (soit 93.32 euros
+///   net) » : les 7 500 EUR de l'article 81 quater sont un net. Le net est la remuneration des heures moins la CSG
+///   deductible qui la frappe (l'exemple 1a de la fiche : 400 EUR, 373,28 EUR, soit 400 moins 6,8 % de 98,25 %) ;
+///   INFERENCE, ecrite comme telle, ce qu'on en retire de plus : ce que ses autres cotisations salariales, a leur taux
+///   moyen sur le brut, laissent apres la reduction (la fiche n'en montre aucune).
 pub(crate) fn apres_les_cotisations(
     ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
 ) -> R<Option<Suites>> {

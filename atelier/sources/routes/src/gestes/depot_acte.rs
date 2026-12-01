@@ -309,7 +309,7 @@ pub fn deposer_dsn_dans(
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois (route deposer, avec le mois), qui s'écrit ici.",
+                "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois par « Déposer la DSN… » : elle s'écrit alors ici.",
                 NomDeFichier::du(&chemin)?
             ),
         ));
@@ -492,7 +492,7 @@ pub(crate) fn deposer_dpae_avec(
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : déposez le fichier du mois, que la route deposer écrit elle-même.",
+                "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : envoyez les DPAE du mois par « Envoyer les DPAE… », qui écrit leur fichier lui-même.",
                 apercu.indicateur
             ),
         ));
@@ -694,8 +694,14 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     for (raison, qui) in &en_attente {
         dit.push(format!("La demande de taux de prélèvement à la source de {} n'a pas pu partir : {}. Elle reste à faire.", noms(qui), raison));
     }
+    // UN ACCUSE OK N'EST PAS UNE DEMANDE ACCEPTEE (regle 5) : a ce moment, la demande est deposee ; en reel, le taux se
+    // lit dans le compte rendu de la DGFiP (nature 94), au releve des retours. Un depot de test n'en rend aucun.
     if !parties.is_empty() {
-        dit.insert(0, format!("Taux de PAS demandé{}{} pour {}.", en, avec, noms(&parties)));
+        let retour = match mode {
+            Mode::Reel => " : le taux se lit dans le retour de la DGFiP",
+            Mode::Test => "",
+        };
+        dit.insert(0, format!("Demande de taux de PAS déposée{}{} pour {}{}.", en, avec, noms(&parties), retour));
     }
     dit
 }
