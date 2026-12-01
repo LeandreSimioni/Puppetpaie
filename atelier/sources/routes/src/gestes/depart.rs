@@ -1519,7 +1519,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
         let o = engagement_de(&ctx_j, mois_c, &cle, &numero)?;
         // Un avenant part au mois du contrat qu'il modifie ; la version qu'il emporte se lit au mois de ses dates
         // (`engagement::etats::mois_de_la_version`), comme a son ecriture (`signature::avenant_ecrit`).
-        let v = o.brut.version(version).ok_or_else(|| erreur(Classe::Illisible, format!("{} : la version {} du contrat {} n'a pas de paie de {}.", cle, version, numero, mois_c.libelle(Graphie::Accentuee))))?;
+        let v = o.brut.version(version).ok_or_else(|| erreur(Classe::Illisible, format!("{} : le contrat {} n'a pas de version {}.", cle, numero, version)))?;
         let mois_v = engagement::etats::mois_de_la_version(&o, v, mois_c)?;
         paies.push(paie_de_la_version(&ctx_j.du_mois(mois_v)?, &o, &cle, &numero, mois_v, version)?);
     }

@@ -56,7 +56,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Modifier un engagement validé : changer des cases de sa carte, et le revalider.",
         charge: &CHARGE_MODIFIER,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"changements":[{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":160,"lieu":null,"dates":["2026-11-27"],"planning":[]}]}],"confirme":false,"jour":null}"#,
-        rend: "rien n'a changé : change faux ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte)",
+        rend: "rien n'a changé : change faux ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
         refus: &[
             SAISIE_INCOMPLETE,
             OPERATION,
@@ -204,8 +204,8 @@ pub(crate) struct Validation {
 #[serde(untagged)]
 enum Modification {
     /// `mois` : l'ecran qui montre l'engagement, celui de la carte ou celui ou ses dates l'ont fait passer
-    /// (`engagement::stock::ecran_qui_le_montre`).
-    Faite { change: bool, mois: Mois, phrase: Phrase },
+    /// (`engagement::stock::ecran_qui_le_montre`) ; `engagement` : son identite dans cet ecran.
+    Faite { change: bool, mois: Mois, engagement: Identite, phrase: Phrase },
     Avertie { avertissement: Avertissement, phrase: Phrase, phrases: Vec<String> },
 }
 
@@ -367,13 +367,16 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     let (depuis, ecran, k, fichier) = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
         Issue::Ecrite { depuis, ecran, rang, fichier } => (depuis, ecran, rang, fichier),
-        Issue::Rien => return Ok(Modification::Faite { change: false, mois, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }),
+        Issue::Rien => return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }),
         Issue::Avertir(a) => {
             let phrases = avertissement_en_phrases(&a);
             return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
         }
     };
     brouillon.ecrire()?;
+    let id = k
+        .pris(engagement::stock::identites(&engagement::stock::objets_du_mois(&ctx.racine, ecran)?))
+        .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?;
     if let Some(e) = vue.as_ref().and_then(|d| k.dans(&d.engagements)) {
         if let Some(cle) = &e.salarie {
@@ -388,7 +391,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
         Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
         None => Phrase::fixe("Engagement modifié."),
     };
-    Ok(Modification::Faite { change: true, mois: ecran, phrase })
+    Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase })
 }
 
 /// Ce que la modification a donne.
@@ -443,7 +446,9 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
     if vers != o.place.fichier {
         crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
     }
-    engagement::etats::modifier(ctx, lu, i)?;
+    // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`) : son rang dans l'ecran se relit.
+    let rouvert = engagement::etats::modifier(ctx, lu, i)?;
+    let i = engagement::etats::rang_dans(ctx, &rouvert.objet, lu)?;
     let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let devenu = engagement::stock::objet_du_mois(&ctx.racine, ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;

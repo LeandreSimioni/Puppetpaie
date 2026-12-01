@@ -515,55 +515,6 @@ dites!(SaisieDuMois, ContratsEnCours, ContratsPasses, CarteEcrite, CarteProposee
 
 // ============================================================ la saisie
 
-/// Un mois neuf s'ouvre VIDE, avec le
-/// dernier taux saisi -- `null` quand le dossier n'a encore aucun cachet (R12 :
-/// aucun texte ne fixe un taux de cachet, la compagnie le saisit).
-pub(crate) fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
-    Ok(VueDuMois { taux_cachet: dernier_taux(ctx)?.map(socle::grandeurs::courte), ..VueDuMois::vide(mois) })
-}
-
-
-/// Le taux du cachet le plus recemment saisi : une ligne de cachet d'abord, le `taux_cachet` du mois a defaut ; `None` si
-/// aucun mois n'en dit rien -- aucun texte ne fixe un taux de cachet (regle 1, R12), la compagnie saisit le sien.
-/// Il se lit une fois par geste, dans la lecture du geste (`socle::forme::une_fois_par_geste`, sur le dossier de la
-/// compagnie) : le geste qui ecrit une carte le refait.
-pub(crate) fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
-    /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
-    struct DernierTaux(Option<MontantUnitaire>);
-    let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
-        let mut mois = engagement::stock::mois_saisis(&ctx.racine)?;
-        mois.reverse();
-        for m in mois {
-            let Some(data) = engagement::stock::vue_du_mois(&ctx.racine, m)? else { continue };
-            if let Some(t) = taux_du_mois(ctx, &data)? {
-                return Ok(DernierTaux(Some(t)));
-            }
-        }
-        Ok(DernierTaux(None))
-    })?;
-    Ok(lu.0)
-}
-
-/// Le taux du dernier cachet de la saisie `data`, sinon son `taux_cachet` (un taux nul ne dit rien).
-fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
-    for e in data.engagements.iter().rev() {
-        for l in e.lignes().iter().rev() {
-            if let Some(t) = taux_d_une_ligne(ctx, l)? {
-                return Ok(Some(t));
-            }
-        }
-    }
-    Ok(data.taux_cachet.filter(|t| !t.est_nul()))
-}
-
-/// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
-fn taux_d_une_ligne(ctx: &Contexte, l: &LignePaie) -> R<Option<MontantUnitaire>> {
-    if droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
-        return Ok(None);
-    }
-    Ok(l.taux().and_then(engagement::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()))
-}
-
 /// LES ENGAGEMENTS DU MOIS TELS QUE L'ECRAN LES OUVRE, chacun lu seul (`engagement::lue_sans_paie` : une paie ne lit
 /// que son engagement et la fiche de son salarie) : ses lignes telles que le moteur les a comprises (`lignes_affichees`),
 /// et, dans le meme ordre, ce qui lui manque pour se lire (`None` : rien). Un engagement qui ne se lit pas encore (une
@@ -648,7 +599,7 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     let mut ne_se_preremplit = Vec::new();
     let saisie = match engagement::stock::vue_du_mois(&ctx.racine, mois)? {
         Some(vue) => vue,
-        None => match squelette(ctx, mois) {
+        None => match engagement::stock::squelette(ctx, mois) {
             Ok(vue) => vue,
             Err(e) => {
                 ne_se_preremplit.push(e.phrase);
@@ -797,7 +748,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
             });
         let taux = match taux_cachet.filter(|t| !t.est_nul()) {
             Some(t) => Some(t),
-            None => dernier_taux(ctx)?,
+            None => engagement::stock::dernier_taux(ctx)?,
         };
         let engagement = Reprise {
             // Un contrat qui continue ici est un contrat d'usage (`importe::Importe::continue_apres` : jamais un permanent).
@@ -1341,8 +1292,8 @@ pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<std::sync::MutexGu
 }
 
 /// LA CARTE D'UN ENGAGEMENT EN SAISIE, ECRITE (`engagement::stock::ecrire_la_carte`) : `saisie`, et `id`, son identite
-/// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut (`squelette` : le cachet et
-/// la date de paiement du mois). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
+/// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut
+/// (`engagement::stock::squelette`). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
 /// l'ecran qui montre l'engagement ecrit et son identite (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
 /// le porte. L'appelant tient le verrou (`avant_d_ecrire`) et le brouillon de fichiers (`engagement::stock::Brouillon`).
 pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
@@ -1354,7 +1305,7 @@ pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, 
         None => None,
     };
     refuser_au_mois_qui_le_recoit(ctx, lu, ecrit_dans, fichier)?;
-    let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie, &squelette(ctx, fichier)?).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((ecran, id, fichier))
 }
 
@@ -2201,9 +2152,9 @@ fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, 
 /// cachet, la compagnie saisit le sien). Chaque rubrique de cachet du catalogue de la compagnie le prend. Un mois du
 /// dossier qui ne se lit pas fait la faute de chaque carte (`CarteRendue::faute`, par `Prerempli`), pas de l'apercu.
 pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPreremplies> {
-    let taux = match taux_du_mois(ctx, data)? {
+    let taux = match engagement::stock::taux_du_mois(ctx, data)? {
         Some(t) => t,
-        None => match dernier_taux(ctx)? {
+        None => match engagement::stock::dernier_taux(ctx)? {
             Some(t) => t,
             None => return Ok(BTreeMap::new()),
         },

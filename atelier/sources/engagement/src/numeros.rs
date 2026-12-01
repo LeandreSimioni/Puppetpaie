@@ -362,16 +362,18 @@ fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &D
 }
 
 
-/// Un engagement ecrit avant `o` (plus ancien fichier, ou plus haut dans le meme) porte-t-il deja le numero `n` ? Une
-/// copie d'engagement emporte le numero de l'original : il reste a l'original.
+/// Un autre engagement porte-t-il deja en propre le numero `n` (`Objet::porte_son_numero` : il a une version, ou n'est
+/// plus actif ; ou il est importe, ce numero est celui d'un contrat de l'ancien logiciel) ? Une copie d'engagement
+/// emporte le numero de l'original : il reste a l'original, quel que soit le fichier ou ses dates l'ont ecrit.
 /// Le contrat importe que `o` continue porte le sien : c'est le meme contrat, pas une copie -- le contrat d'usage qui
 /// continue ici (`importe::continue_par`).
 fn porte_par_un_autre(ctx: &Contexte, o: &Objet, n: &NumeroContrat) -> R<bool> {
     let continue_ = crate::importe::continue_par(&ctx.racine, o.carte())?.map(|i| i.objet().place);
     Ok(stock::objets(&ctx.racine)?.into_iter().any(|x| {
-        x.place < o.place
+        x.place != o.place
             && continue_ != Some(x.place)
             && x.carte().numero.as_ref() == Some(n)
+            && (x.porte_son_numero() || x.est_importe())
     }))
 }
 
