@@ -324,7 +324,13 @@ fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
         Some((pose, pastille)) => (Some(pose), Some(pastille)),
         None => (None, None),
     };
-    let repris = crate::importation::parametrage::ce_que_l_import_a_repris(ctx)?;
+    // « Pour démarrer » est une lecture : des engagements repris qui ne se lisent pas ne la ferment pas, tout s'y saisit
+    // (`demarrage::route`) ; seule une panne du disque remonte.
+    let repris = match crate::importation::parametrage::ce_que_l_import_a_repris(ctx) {
+        Ok(r) => Some(r),
+        Err(e) if e.classe == Some(Classe::Disque) => return Err(e),
+        Err(_) => None,
+    };
     Ok((declarations::demarrage::route(ctx, proposes, simule, repris)?, pastille_simulee))
 }
 

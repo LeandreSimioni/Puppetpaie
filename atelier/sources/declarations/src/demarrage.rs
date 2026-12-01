@@ -239,16 +239,30 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
     ctx.spectacles.values().any(|s| !s.archivee())
 }
 
-/// Les spectacles (leur cle) que porte un engagement actif, ni importe, dont la nature declare le numero d'objet.
+/// CE QUI NE SE LIT PAS NE FERME PAS LA LISTE (« Le logiciel est doux » : « Pour démarrer » est une lecture) : une
+/// lecture des engagements, des imprevus ou d'un engagement repris qui refuse rend `None`, et la ligne qui en a besoin
+/// ne se pose pas ; seule une panne du disque remonte. Le mois qui ne se lit pas se dit avec sa phrase la ou il se
+/// regarde (sa carte, `routes::ouverture::bilan_des_mois`).
+fn lu<T>(r: R<T>) -> R<Option<T>> {
+    match r {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.classe == Some(Classe::Disque) => Err(e),
+        Err(_) => Ok(None),
+    }
+}
+
+/// Les spectacles (leur cle) que porte un engagement actif, ni importe, dont la nature declare le numero d'objet. Un
+/// engagement dont le spectacle ne se retrouve pas n'en dit aucun : sa carte le dit.
 fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
     let mut out: Vec<droit::contexte::IdSpectacle> = Vec::new();
-    for o in engagement::stock::objets(&ctx.racine)? {
+    let Some(objets) = lu(engagement::stock::objets(&ctx.racine))? else { return Ok(out) };
+    for o in objets {
         if o.est_non_actif() || o.importe_seul() {
             continue;
         }
         let nature = o.carte().nature;
         let Some(sp) = o.carte().spectacle.as_deref().filter(|s| !s.trim().is_empty()) else { continue };
-        let cle = ctx.spectacle(sp)?.cle;
+        let Some(cle) = lu(ctx.spectacle(sp))?.map(|s| s.cle) else { continue };
         let declare = nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_some_and(|n| n.ecrit(droit::rubrique!("S21.G00.40.050")));
         if declare && !out.contains(&cle) {
             out.push(cle);
@@ -262,10 +276,11 @@ fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
 /// `calcul::sante_de_la_suspension`).
 fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMois>> {
     use engagement::imprevus::Suspend;
-    for imp in engagement::imprevus::tous(&ctx.racine)? {
+    let Some(imprevus) = lu(engagement::imprevus::tous(&ctx.racine))? else { return Ok(None) };
+    for imp in imprevus {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !engagement::imprevus::proprietes_du_motif(code, &imp.salarie().to_string())?.remunere {
-            if let Some(cle) = engagement::permanents::cle_du_salarie(ctx, imp.salarie())? {
+            if let Some(cle) = lu(engagement::permanents::cle_du_salarie(ctx, imp.salarie()))?.flatten() {
                 return Ok(Some(cle));
             }
         }
@@ -543,8 +558,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // donnent : `droit::organismes`). Sans eux, le mois d'un permanent se refuse (`dsn::affiliations`).
     // Le mois que « Pour demarrer » prepare : celui du jour.
     let mois = ctx.aujourdhui.mois_civil();
-    let permanents = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois))?;
-    if permanents.ouverts() && ctx.organismes()?.par_nature.permanent.references.is_empty() {
+    let permanents = lu(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois)))?;
+    if permanents.is_some_and(|p| p.ouverts()) &&ctx.organismes()?.par_nature.permanent.references.is_empty() {
         out.push(Manque::bloquante(
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
@@ -583,7 +598,14 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// professions partagent ne choisit rien, et la phrase les nomme. L'accord du salarie ne s'imprime pas non plus. Rien ne
 /// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
-    let importes = engagement::importe::tous(&ctx.racine)?;
+    // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
+    let Some(objets) = lu(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
+    let mut importes = Vec::new();
+    for o in objets {
+        if let Some(Some(i)) = lu(engagement::importe::Importe::de(o))? {
+            importes.push(i);
+        }
+    }
     // Le dernier abattement non nul qu'un bulletin repris imprime, pour chaque salarie actif.
     let imprimes: Vec<_> = ctx
         .salaries
@@ -730,7 +752,8 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
     // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::objets`) : un brouillon
     // n'engage rien, un contrat repris qui continue ici si.
-    for o in engagement::stock::objets(&ctx.racine)? {
+    let Some(objets) = lu(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
+    for o in objets {
         if !(o.est_valide() || o.est_importe()) || o.est_non_actif() || o.importe_seul() {
             continue;
         }
@@ -846,12 +869,13 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 ///
 /// CE QU'UNE DSN DONNERAIT SE DIT A PART (`dsn`) quand l'import a repris des pieces sans aucune DSN (`repris`) : chaque
 /// ligne qu'une DSN deposee porte (`Manque::piece`) y passe, sous la phrase qui dit de l'ajouter au dossier et de
-/// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, ou avec une DSN reprise, tout se saisit.
+/// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, avec une DSN reprise, ou quand ce que l'import
+/// a repris ne se lit pas (`repris` vide), tout se saisit.
 /// Le titre compte toutes les cases exigees, ou qu'elles soient rangees.
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: CeQueLImportARepris) -> R<PourDemarrer> {
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
-    if let CeQueLImportARepris::SansDsn { annees, natures_a_dire } = &repris {
+    if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {
         // Le taux AT/MP de l'annee : une DSN ne declare que celui de sa propre annee (`routes::importation::parametrage::
         // poser_atmp`). Il ne se range sous la DSN que si une DSN de cette annee peut exister : l'import en a repris
         // une paie. Une compagnie qui change de logiciel en janvier n'a que des DSN de l'annee d'avant.
@@ -871,8 +895,12 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
     let premiere_embauche = Some(CaseDeFiche::from(CaseEntreprise::PremiereEmbauche));
     // D'ou vient la date proposee pour la premiere embauche : la ligne de sa case le dit, a la page comme en ligne de commande.
     let mut d_ou_l_embauche: Option<String> = None;
-    if !demandees.is_empty() {
-        let (repris, embauche) = engagement::effectif_repris::effectifs_repris(ctx, &demandees)?;
+    // Des paies reprises qui ne se lisent pas ne proposent rien : la ligne demande l'effectif sans proposition.
+    let des_paies_reprises = match demandees.is_empty() {
+        true => None,
+        false => lu(engagement::effectif_repris::effectifs_repris(ctx, &demandees))?,
+    };
+    if let Some((repris, embauche)) = des_paies_reprises {
         d_ou_l_embauche = embauche.as_ref().map(|e| e.d_ou.clone());
         for l in lignes.iter_mut() {
             l.effectifs = repris.iter().filter(|e| l.annees_d_effectif.contains(&e.annee)).cloned().collect();
@@ -923,8 +951,8 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         });
     }
     let (par_une_dsn, mut lignes): (Vec<Manque>, Vec<Manque>) = match repris {
-        CeQueLImportARepris::SansDsn { .. } => lignes.into_iter().partition(|l| l.piece == Some(PieceQuiLaPorte::Dsn)),
-        CeQueLImportARepris::Rien | CeQueLImportARepris::AvecDsn => (Vec::new(), lignes),
+        Some(CeQueLImportARepris::SansDsn { .. }) => lignes.into_iter().partition(|l| l.piece == Some(PieceQuiLaPorte::Dsn)),
+        Some(CeQueLImportARepris::Rien | CeQueLImportARepris::AvecDsn) | None => (Vec::new(), lignes),
     };
     // La piece ne se dit que dans ce qu'une DSN pourrait donner.
     for l in lignes.iter_mut() {
