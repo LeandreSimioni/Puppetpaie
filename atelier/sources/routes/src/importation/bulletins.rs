@@ -77,7 +77,7 @@ use engagement::numeros::NumeroContrat;
 use crate::import::{self as ri, ACreer, Apercu, SpectacleDesPieces};
 use droit::contexte::IdSalarie;
 use import::reponse::{
-    Attestant, BlocBulletins, BlocPieces, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
+    Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
     Origine, PageVu, ParSort, Sort, Source, TriVu,
 };
 
@@ -1215,11 +1215,13 @@ fn trier_et_lire(
                 (x, Attestant::Piece(Source::Bulletin), avant)
             }
         };
-        let ecarts = completer(&mut ligne.paie, &l.b, lignes, &copie, l.page, convention_des(&[rang]).as_ref())?;
+        let mut ecarts = completer(&mut ligne.paie, &l.b, lignes, &copie, l.page, convention_des(&[rang]).as_ref())?;
         // Le contrat que le bulletin atteste ; celui d'un permanent ne compte que son mois : ses heures, ses cachets et
         // ses jours sont ceux de la paie de ce mois (le contrat entier n'en garde pas : `import::ecrite`).
         let atteste = l.compteurs.as_ref().map_err(|m| m.clone().reformuler(|p| format!("ses compteurs ne se lisent pas ({})", p))).and_then(|c| contrat_du_bulletin(&l.b, l.page, c, &salarie, &copie));
-        if let (Ok((compte, _)), false) = (&atteste, marque_d_intermittent(&l.b)) {
+        let remplace = atteste.is_ok() && !marque_d_intermittent(&l.b);
+        ecarts.extend(ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace)?);
+        if let (Ok((compte, _)), true) = (&atteste, remplace) {
             (ligne.paie.heures, ligne.paie.cachets, ligne.paie.jours) = (Some(compte.heures), Some(compte.cachets), Some(compte.jours));
         }
         let etat_paie = if avant.as_ref().map(PaieLue::sans_date_d_import) == Some(ligne.sans_date_d_import()) {
@@ -1249,13 +1251,13 @@ fn trier_et_lire(
             _ => format!("complète la paie de l'historique ({})", ligne.mois),
         }];
         if !ecarts.is_empty() {
-            let gagnants: Vec<&str> = ecarts.iter().filter(|e| e.2).map(|e| e.0).collect();
-            let notes: Vec<&str> = ecarts.iter().filter(|e| !e.2).map(|e| e.0).collect();
+            let gagnants: Vec<&str> = ecarts.iter().filter(|e| e.2).map(|e| e.0.dit()).collect();
+            let notes: Vec<&str> = ecarts.iter().filter(|e| !e.2).map(|e| e.0.dit()).collect();
             if !gagnants.is_empty() {
-                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.iter().map(|c| libelle_champ(c)).collect::<Vec<_>>().join(", ")));
+                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.join(", ")));
             }
             if !notes.is_empty() {
-                phrases.push(format!("écart noté, non appliqué : {}", notes.iter().map(|c| libelle_champ(c)).collect::<Vec<_>>().join(", ")));
+                phrases.push(format!("écart noté, non appliqué : {}", notes.join(", ")));
             }
             infos.ecarts = ecarts.into_iter().map(|(champ, avant, gagne, apres)| EcartPaie::new(champ, source, avant, gagne, apres)).collect();
         }
@@ -2236,17 +2238,17 @@ fn entreprise_proposee(e: EntrepriseLue) -> R<(ChampsEntreprise, Vec<FauteDeCase
 ///
 /// SES LIGNES (`lignes`, `lignes_imprimees`) ; une ligne de cotisation prend sa base dans la grandeur que sa cotisation
 /// compte (`BaseDeCotisation::imprimee`).
-fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::importe::LigneImprimee>, copie: &NomDeFichier, page: usize, idcc: Option<&droit::fiche::Idcc>) -> R<Vec<(&'static str, String, bool, String)>> {
+fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::importe::LigneImprimee>, copie: &NomDeFichier, page: usize, idcc: Option<&droit::fiche::Idcc>) -> R<Vec<(ChampDEcart, String, bool, String)>> {
     use engagement::calcul::BaseDeCotisation;
     use engagement::ecarts::RegroupementDeComparaison;
     use engagement::importe::{BulletinSource, CotisationImprimee};
     let mut ecarts = Vec::new();
     let pas = b.pas.as_ref().and_then(|p| p.montant);
     for (champ, place, v) in [
-        ("brut", &mut ligne.brut, Some(b.brut)),
-        ("net_imposable", &mut ligne.nets.net_imposable, b.net_imposable),
-        ("net_a_payer", &mut ligne.net_a_payer, b.net_a_payer),
-        ("pas", &mut ligne.nets.pas, pas),
+        (ChampDEcart::Brut, &mut ligne.brut, Some(b.brut)),
+        (ChampDEcart::NetImposable, &mut ligne.nets.net_imposable, b.net_imposable),
+        (ChampDEcart::NetAPayer, &mut ligne.net_a_payer, b.net_a_payer),
+        (ChampDEcart::Pas, &mut ligne.nets.pas, pas),
     ] {
         let Some(v) = v else { continue };
         if let Some(avant) = place.filter(|a| *a != v) {
@@ -2258,7 +2260,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     match (&ligne.numero_objet, objet_imprime(b)) {
         (None, o) => ligne.numero_objet = o,
-        (Some(avant), Some(o)) if !avant.meme(&o) => ecarts.push(("numero_objet", avant.to_string(), false, o.to_string())),
+        (Some(avant), Some(o)) if !avant.meme(&o) => ecarts.push((ChampDEcart::NumeroObjet, avant.to_string(), false, o.to_string())),
         _ => {}
     }
     // Le taux du prelevement que le bulletin imprime, quand la DSN ne l'a pas declare.
@@ -2318,6 +2320,50 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
         ligne.emploi_imprime = Some(imprime);
     }
     ligne.bulletin = Some(BulletinSource { fichier: copie.clone(), page: page as u64, logiciel: b.logiciel.clone(), numero: b.numero.clone(), contrat: b.contrat.as_deref().and_then(NumeroContrat::d_une_piece) });
+    Ok(ecarts)
+}
+
+/// CE QUE LA PAIE ET LE BULLETIN DISENT AUTREMENT DE L'ACTIVITE DU MOIS ET DES DATES DU CONTRAT (Léandre, 01/12/2026 :
+/// dit dans le compte rendu de l'import, et la ; ticket 507). Ne se compare que ce que les deux disent : la paie (la DSN
+/// deposee, ou l'historique) ses cachets, ses heures et ses jours (`PaieVersee::heures`), le bulletin ce que ses lignes
+/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures, exactes, sauf face a une paie deja arrondie a
+/// l'heure (`contrat_du_bulletin` les compte ainsi) : en heures entieres alors. La DSN vaut (AGENTS, « L'import ») : l'ecart est note, sauf quand le
+/// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
+/// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
+/// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :
+/// le bulletin de son mois d'entree paie le mois entier.
+fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> R<Vec<(ChampDEcart, String, bool, String)>> {
+    use socle::grandeurs::ecrit::sans_zero::dit;
+    let mut ecarts = Vec::new();
+    if let Some(c) = c {
+        if let (Some(a), Some(n)) = (p.cachets, c.cachets) {
+            if a != n {
+                ecarts.push((ChampDEcart::Cachets, dit(a), remplace, dit(n)));
+            }
+        }
+        if let (Some(a), Some(n)) = (p.heures, c.heures) {
+            // Une paie deja arrondie a l'heure (152, celle d'un contrat que l'historique compte en heures entieres) face
+            // aux heures exactes du bulletin (151,67) se compare arrondie ; sinon, exacte.
+            let arrondie = socle::grandeurs::entiere(a).is_some() && socle::grandeurs::entiere(n).is_none();
+            if if arrondie { a.entieres() != n.entieres() } else { a != n } {
+                ecarts.push((ChampDEcart::Heures, dit(a), remplace, dit(n)));
+            }
+        }
+        if let (Some(a), Some(n)) = (p.jours, c.jours) {
+            if a != n {
+                ecarts.push((ChampDEcart::Jours, dit(a), remplace, dit(n)));
+            }
+        }
+    }
+    if !crate::importation::ecrite::permanent(p.nature)? {
+        if let Some(d) = p.periode.filter(|d| !crate::importation::ecrite::tient_dans(b.periode.into(), *d)) {
+            let ecrite = match d.fermee() {
+                Some(f) => f.to_string(),
+                None => format!("depuis le {}", d.debut().dit()),
+            };
+            ecarts.push((ChampDEcart::Dates, ecrite, false, b.periode.to_string()));
+        }
+    }
     Ok(ecarts)
 }
 
@@ -2474,17 +2520,6 @@ fn faute_de_l_objet(b: &BulletinLu) -> Option<String> {
 /// celles a creer seulement.
 fn spectacle_du_numero(spectacles: &[FicheImportee], numero: &NumeroObjetSpectacle, a_creer: bool) -> Option<usize> {
     spectacles.iter().position(|e| (!a_creer || e.etat == EtatFiche::ACreer) && e.numero_objet().is_some_and(|n| n.meme(numero)))
-}
-
-/// Le nom d'un champ de paie dans une phrase du compte rendu.
-fn libelle_champ(champ: &str) -> &str {
-    match champ {
-        "net_imposable" => "net imposable",
-        "net_a_payer" => "net à payer",
-        "pas" => "prélèvement à la source",
-        "numero_objet" => "numéro d'objet",
-        autre => autre,
-    }
 }
 
 // --------------------------------------------------------------------------------------------- les certificats et les AEM en PDF
