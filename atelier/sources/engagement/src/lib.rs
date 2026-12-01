@@ -2630,17 +2630,19 @@ pub fn preavis(ctx: &Contexte, e: &saisie::Carte, contrat: &Periode, motif: Opti
 }
 
 /// LES LIGNES `presentes` SONT-ELLES CELLES DE `partie` ARRETEES A LA `fin` (AAAA-MM-JJ) d'un contrat rompu
-/// (`etats::seule_la_rupture`) : une ligne garde ses jours jusqu'a la fin, celle qui n'en a plus disparait, et la quantite
-/// d'une ligne coupee ne croit pas.
+/// (`etats::seule_la_rupture`) : une ligne garde ses jours et son planning jusqu'a la fin (`carte::Changements::appliquer`
+/// retire le planning d'apres), celle qui n'en a plus disparait, et la quantite d'une ligne coupee ne croit pas.
 pub(crate) fn lignes_coupees_a_la_fin(partie: &[LignePaie], presentes: &[LignePaie], fin: Jour) -> bool {
     let mut attendues: Vec<(LignePaie, bool)> = Vec::new();
     for l in partie {
         let gardes: Vec<DateDeLigne> = l.dates().iter().filter(|j| j.jour() <= fin).cloned().collect();
-        if !l.dates().is_empty() && gardes.is_empty() {
+        let planning: Vec<DateDeLigne> = l.planning().iter().filter(|j| j.jour() <= fin).cloned().collect();
+        let avait = !l.dates().is_empty() || !l.planning().is_empty();
+        if avait && gardes.is_empty() && planning.is_empty() {
             continue;
         }
-        let coupee = gardes.len() != l.dates().len();
-        attendues.push((l.avec_les_jours(gardes, l.planning().to_vec()), coupee));
+        let coupee = gardes.len() != l.dates().len() || planning.len() != l.planning().len();
+        attendues.push((l.avec_les_jours(gardes, planning), coupee));
     }
     presentes.len() == attendues.len()
         && presentes.iter().zip(&attendues).all(|(p, (a, coupee))| if *coupee { p.sans_quantite() == a.sans_quantite() && pas_plus(quantite_datee(p), quantite_datee(a)) } else { p == a })

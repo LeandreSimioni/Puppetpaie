@@ -566,11 +566,13 @@ function lireUnJour(x) {
   return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
 }
 
-/** Ce que dit le bouton des jours cochés : « 12, 13 nov. », ou l'invitation. */
+/** Ce que dit le bouton des jours cochés : « 12 · 13 nov. », chaque mois après ses jours (« 17 · 18 déc. · 9 janv. »),
+ *  ou l'invitation. */
 function joursDits(jours) {
   if (!jours.length) return "— jours —";
-  const isos = jours.map(jourDe).sort();
-  return joursEnClair(isos) + " " + MOIS_ABR[+isos[0].slice(5, 7) - 1];
+  const parMois = new Map();
+  jours.map(jourDe).sort().forEach((iso) => parMois.set(iso.slice(0, 7), [...(parMois.get(iso.slice(0, 7)) || []), iso]));
+  return [...parMois.values()].map((isos) => joursEnClair(isos) + " " + MOIS_ABR[+isos[0].slice(5, 7) - 1]).join(" · ");
 }
 
 /** LA CASE d'une forme, sans libellé ; une forme que la table n'a pas est une faute de la page : elle se dit. Une valeur

@@ -151,7 +151,8 @@ pub enum FaitQuiOuvre {
     ModelesAuChoix,
     /// Le contrat a commence avant le logiciel, et aucune DSN importee ne dit deja son numero (regle 4).
     NumeroADire,
-    /// Le contrat finit ce mois-ci : sa fin, avant terme ou non, se dit ce mois (la porte « Imprévu… »).
+    /// La fin du contrat se dit ce mois (la porte « Imprévu… ») : un contrat paye au mois, le mois ou elle a lieu ; un
+    /// contrat aux cachets, tout mois du contrat (une rupture avant terme se dit le mois ou l'on est).
     FinCeMois,
     /// Le contrat finit ce mois sur un motif autre que celui d'une fin a son terme (le motif par defaut de la nature).
     MotifAvantTerme,
@@ -207,7 +208,8 @@ pub enum PlaceDeLaCase {
 /// UNE NATURE DE CONTRAT ET SES CASES, declarees une fois : la structure (chaque case obligatoire une valeur, chaque case
 /// facultative un `Option` present), la liste de ses cases (`CASES`), et sa lecture depuis la carte du mois, case par
 /// case de meme nom. Chaque case dit le fait qui l'ouvre et sa place (`si Ouverture => Place`, `OUVERTES`) : une case
-/// qui ne le dit pas ne compile pas. Ce que porte un motif de recours (`du_motif`, `DU_MOTIF`) est facultatif, et le
+/// qui ne le dit pas ne compile pas ; une case facultative qui passe a une autre place quand un fait est vrai le dit a la
+/// suite, et la case qu'elle y suit (`=> Rendue puis Imprevu apres MotifRupture si F::FinCeMois`, `DEPLACEES`). Ce que porte un motif de recours (`du_motif`, `DU_MOTIF`) est facultatif, et le
 /// motif dit s'il le porte (`Proprietes::motif_de_remplacement`). Une case faite de plusieurs champs de la carte (l'emploi)
 /// les nomme chacun (`emploi: … = Emploi + PcsEse + …`), et tous ont son ouverture et sa place.
 ///
@@ -218,7 +220,7 @@ macro_rules! nature {
         $(#[$a:meta])*
         $nom:ident / $brouillon:ident {
             obligatoire { $( $o:ident : $to:ty = $co:ident $( ecrite($eo:literal, $eoo:literal) )? si $oo:expr => $po:ident ),* $(,)? }
-            facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident ),* $(,)? }
+            facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident $( puis $pd:ident apres $pa:ident si $od:expr )? ),* $(,)? }
             du_motif { $( $m:ident : $tm:ty = $cm:ident ),* $(,)? }
         }
     ) => {
@@ -281,6 +283,10 @@ macro_rules! nature {
             /// Les cases qu'un motif de recours porte en plus des siennes.
             pub const DU_MOTIF: &'static [Champ] = &[ $( Champ::$cm, )* ];
 
+            /// Les cases qui passent a une autre place quand un fait est vrai pour l'engagement, chacune juste apres une
+            /// case de cette place (`puis Place apres Case si fait`).
+            pub const DEPLACEES: &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase, Champ)] = &[ $( $( (Champ::$cf, $od, PlaceDeLaCase::$pd, Champ::$pa), )? )* ];
+
             /// Ce que la carte `c` dit de cette nature ; `None` s'il lui manque une case obligatoire (`manques` les nomme).
             fn tiree(c: &Carte) -> Option<$nom> {
                 Some($nom {
@@ -302,8 +308,9 @@ nature! {
     /// sa fiche, et il se change) ; la PCS-ESE, le code France Travail, les statuts et le cadre se lisent du metier
     /// (`droit::emplois::resoudre`) : la carte n'a pas de case « Cadre », un metier cadre se cree dans Configuration ›
     /// Métiers (`droit::emplois::MetierCree`) ; l'emploi ecrit ne vient que du bulletin d'une paie importee
-    /// (`ecarts::refaire`). La fin d'un contrat qui finit ce mois passe par la porte « Imprévu… » : son motif, puis ce que
-    /// le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
+    /// (`ecarts::refaire`). La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
+    /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; la route propose le dernier jour joue),
+    /// puis ce que le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
     /// taux du cachet (celui de sa ligne), ni primes (une ligne de rubrique `prime`), ni ce que seul le solde de tout
     /// compte d'un contrat paye au mois lit (indemnite de licenciement, preavis non effectue, precarite : L. 1243-10, 1°,
     /// la faute grave qui prive du delai de prevenance d'une fin d'essai : L. 1221-25), ni ce que seule la rupture
@@ -316,7 +323,7 @@ nature! {
         }
         facultatif {
             debut: Jour = Debut si TOUJOURS => Rendue,
-            fin: Jour = Fin si TOUJOURS => Rendue,
+            fin: Jour = Fin si TOUJOURS => Rendue puis Imprevu apres MotifRupture si F::FinCeMois,
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
@@ -530,18 +537,49 @@ impl CarteValide {
         }
     }
 
+    /// Les cases de la nature `n` qui passent a une autre place quand un fait est vrai pour l'engagement.
+    fn deplacees_de(n: NatureDeContrat) -> &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase, Champ)] {
+        match n {
+            NatureDeContrat::CdduSpectacle => Cddu::DEPLACEES,
+            NatureDeContrat::Cdi => Cdi::DEPLACEES,
+            NatureDeContrat::Cdd => Cdd::DEPLACEES,
+        }
+    }
+
+    /// LE BLOC DE LA FIN S'OUVRE DE LUI-MEME (« Imprévu… », sans qu'on choisisse la porte) quand une de ses cases `cases`
+    /// est dite sur la carte `c` de nature `n` : son motif, ce que le motif appelle, la fin d'un contrat paye au mois.
+    /// Une case qui n'y vient que par un fait (`DEPLACEES` : la fin d'un CDDU) ne l'ouvre pas : une fin ecrite hors de
+    /// toute rupture (un contrat repris d'un ancien logiciel) ne fait pas d'une carte une rupture.
+    pub fn fin_ouverte(n: NatureDeContrat, cases: &[CaseOuverte], c: &Carte) -> bool {
+        let deplacee = |x: Champ| CarteValide::deplacees_de(n).iter().any(|(d, _, _, _)| *d == x);
+        cases.iter().any(|x| x.place == PlaceDeLaCase::Imprevu && !deplacee(x.cle) && c.dit(x.cle))
+    }
+
     /// LES CASES OUVERTES D'UNE CARTE DE NATURE `n`, chacune sa place, dans l'ordre de la nature : celles de toute carte,
     /// et celles dont le fait est vrai pour elle (`vrai`, que la route qui rend la carte lit du moteur). Une case qu'aucun
-    /// fait n'ouvre n'est pas rendue.
+    /// fait n'ouvre n'est pas rendue. Une case qui passe a une autre place quand un fait est vrai (`DEPLACEES` : la fin
+    /// d'un CDDU, rendue, se dit dans sa rupture) y est quand il l'est, juste apres la case qu'elle y suit (le motif de la
+    /// fin, avant ce que le motif appelle), ou apres les cases de cette place si celle-la n'est pas ouverte.
     pub fn cases_ouvertes(n: NatureDeContrat, vrai: &dyn Fn(FaitQuiOuvre) -> R<bool>) -> R<Vec<CaseOuverte>> {
-        let mut out = Vec::new();
+        let mut out: Vec<CaseOuverte> = Vec::new();
+        let mut deplacees = Vec::new();
         for (c, o, place) in CarteValide::ouvertures_de(n) {
             let ouverte = match o {
                 Ouverture::Toujours => true,
                 Ouverture::Si(f) => vrai(*f)?,
             };
-            if ouverte {
-                out.push(CaseOuverte { cle: *c, place: *place });
+            if !ouverte {
+                continue;
+            }
+            match CarteValide::deplacees_de(n).iter().find(|(x, _, _, _)| x == c) {
+                Some((_, f, ailleurs, apres)) if vrai(*f)? => deplacees.push((CaseOuverte { cle: *c, place: *ailleurs }, *apres)),
+                _ => out.push(CaseOuverte { cle: *c, place: *place }),
+            }
+        }
+        for (d, apres) in deplacees {
+            match out.iter().position(|x| x.cle == apres && x.place == d.place) {
+                Some(i) => out.insert(i + 1, d),
+                None => out.push(d),
             }
         }
         Ok(out)
@@ -1293,9 +1331,42 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
+        sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// UNE RUPTURE AVANT TERME ARRETE LE CONTRAT : les jours au planning apres la fin qu'elle ecrit ne sont plus du contrat,
+/// et quittent ses lignes dans la meme ecriture (une ligne qui n'avait que ceux-la s'en va). Vaut quand la carte dit un
+/// motif de rupture et une fin, et que ce changement ecrit l'un ou l'autre (`avant` : la carte avant lui) ; une fin tapee
+/// sans motif garde le planning, et l'engagement refuse un planning qui depasse sa fin. Les jours joues ne bougent
+/// jamais : une fin avant un jour joue se refuse en le nommant (`Engagement::nouveau`).
+fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let mut c = b.en_carte();
+    let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
+    if c.fin == avant.fin && c.motif_rupture == avant.motif_rupture {
+        return Ok(());
+    }
+    let Some(lignes) = &c.lignes else { return Ok(()) };
+    let mut gardees = Vec::with_capacity(lignes.len());
+    let mut coupe = false;
+    for l in lignes {
+        let planning: Vec<crate::DateDeLigne> = l.planning().iter().filter(|j| j.jour() <= fin).cloned().collect();
+        if planning.len() == l.planning().len() {
+            gardees.push(l.clone());
+            continue;
+        }
+        coupe = true;
+        if !(l.dates().is_empty() && planning.is_empty()) {
+            gardees.push(l.avec_les_jours(l.dates().to_vec(), planning));
+        }
+    }
+    if coupe {
+        c.lignes = Some(gardees);
+        *b = Brouillon::de_la_carte(&c, &qui(b))?;
+    }
+    Ok(())
 }
 
 /// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
