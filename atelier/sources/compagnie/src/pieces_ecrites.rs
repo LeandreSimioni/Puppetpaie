@@ -130,7 +130,7 @@ pub struct PieceNotee {
     versions_portees: Option<Vec<envois::journal::Version>>,
     /// Pour une DSN : ce que sa fabrication a mis dans son en-tete (`trace_de_la_dsn`). Absente d'une note ecrite avant
     /// qu'elle se note, et d'une piece qui n'est pas une DSN.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     dsn: Option<TraceDeLaDsn>,
 }
 
