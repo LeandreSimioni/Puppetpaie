@@ -176,7 +176,11 @@ impl MatriculesEcrits {
             }
             N::SignalementFinDeContrat | N::SignalementAmorcage => {
                 let numero_cite = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.numero.as_ref().is_some_and(|n| cites.iter().any(|(_, c)| *c == n));
-                let paies = engagement::etats::validees_du_mois_parmi(ctx, trace.mois(), departs, &numero_cite)?.map(|(_, p)| p).unwrap_or_default();
+                // Aucune paie validee : aucun contrat cite ne se retrouve, et le depot le refuse en le nommant.
+                let paies = match engagement::etats::validees_du_mois_parmi(ctx, trace.mois(), departs, &numero_cite)? {
+                    Some((_, p)) => p,
+                    None => Vec::new(),
+                };
                 Ok(MatriculesEcrits::DesPaies(
                     paies
                         .into_iter()
