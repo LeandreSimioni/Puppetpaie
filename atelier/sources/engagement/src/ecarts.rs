@@ -883,6 +883,9 @@ fn refaire<'a>(
         // Le jour ou l'ancien logiciel a verse : un fait (`Carte::importe`).
         date_paiement: p.verse_le,
         importe: Some(true),
+        // L'etablissement de la paie, comme sa paie rangee (`PaieVersee::etablissement_dans`) : son bareme (la zone, la
+        // surcharge de l'etablissement) est celui que la paie importee a eu.
+        etablissement: p.etablissement_dans(&ctx.entreprise),
         ..Default::default()
     };
     // Une case que la nature d'un contrat paye au mois exige, et que ni son bulletin ni l'engagement importe ne disent :

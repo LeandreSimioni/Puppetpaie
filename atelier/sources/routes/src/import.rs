@@ -91,7 +91,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ImportationBrut,
-        geste: "Donner ou changer le salaire brut d'une paie reprise que ses pièces ne disent pas.",
+        geste: "Donner ou changer le salaire brut que les pièces d'une paie reprise taisent.",
         charge: &crate::importation::brut::ChargeBrut::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
         rend: "phrase, a_dire (les paies reprises dont les pièces ne disent pas le brut) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
@@ -434,11 +434,11 @@ pub(crate) fn apercu_lu(
         None => dsn_aem::LectureDsn::aucune(),
     };
     let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignoree : {}", f)).collect();
-    // LA FICHE NE PORTE QU'UN ETABLISSEMENT (celui de son NIC, `champs-base.json`, `etablissements`) : des DSN qui en
-    // declarent plusieurs, ou dont le siege n'est pas l'etablissement declare, le disent.
+    // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Entreprise
+    // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
     if lecture.etablissements.len() > 1 {
         avertissements.push(format!(
-            "les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : la fiche Entreprise n'en porte qu'un, celui de son NIC ; le moteur ne déclare que celui-là",
+            "les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Entreprise ceux qu'elle ne porte pas (Configuration › Entreprise › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège",
             lecture.etablissements.iter().map(|n| &**n).collect::<Vec<_>>().join(", ")
         ));
     }

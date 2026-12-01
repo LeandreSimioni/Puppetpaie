@@ -236,8 +236,8 @@ pub struct PaieVersee {
     pub fichier: Option<NomDeFichier>,
     /// L'ETABLISSEMENT QUE LA DSN DEPOSEE DECLARE (S21.G00.11.001, « l'etablissement de rattachement administratif du
     /// salarie », `norme-dsn/texte/bloc-S21.G00.11.txt` : une DSN par etablissement) : celui de la paie, comme celui
-    /// qu'un engagement d'ici dit (`Engagement::etablissement`). Vide : aucune DSN ne la declare (un bulletin seul), ou
-    /// une paie rangee avant que l'import le garde ; un nouvel import des pieces restees dans `import/` le remplit.
+    /// qu'un engagement d'ici dit (`Engagement::etablissement`). Vide : aucune DSN lue ne la declare (un bulletin seul) ;
+    /// un nouvel import des pieces restees dans `import/` le relit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub etablissement: Option<droit::fiche::Nic>,
     /// Les bases assujetties que la DSN declare, par code du bloc 78.
@@ -550,8 +550,8 @@ impl PaieVersee {
     /// porte parmi ses autres etablissements (`ChampsEntreprise::etablissement`) ; sinon le siege (`None`). Un NIC que la
     /// fiche ne porte pas est celui du siege avant un changement de NIC (un demenagement), que la fiche n'a pas date
     /// (INFERENCE : une compagnie qui reprend son passe a deja ses etablissements dans sa fiche ; l'ancien logiciel
-    /// n'a pas declare pour un etablissement inconnu). La paie compte donc au siege, comme avant que l'import garde
-    /// l'etablissement : rien de ce qu'elle a verse ne disparait des montants de l'annee.
+    /// n'a pas declare pour un etablissement inconnu). La paie compte donc au siege : rien de ce qu'elle a verse ne
+    /// disparait des montants de l'annee ; l'apercu de l'import nomme l'etablissement que la fiche ne porte pas.
     pub fn etablissement_dans(&self, fiche: &droit::fiche::ChampsEntreprise) -> Option<droit::fiche::Nic> {
         self.etablissement.as_ref().filter(|n| fiche.etablissement(n).is_some()).cloned()
     }
