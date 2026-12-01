@@ -9,7 +9,8 @@
 //!
 //! UNE VALEUR QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) part de meme, une fois par rubrique et par ce
 //! qu'elle attendait : la DSN est lue au mieux, sa case reste vide (et se demande la ou elle manque), et l'editeur voit
-//! ce que l'autre logiciel ecrit, masque. Une DSN dont le mois ne se lit pas (elle n'entre pas dans l'historique) le
+//! ce que l'autre logiciel ecrit, masque. Une rubrique que la version declaree ne connait pas part une fois par
+//! rubrique. Une DSN dont le mois ne se lit pas (elle n'entre pas dans l'historique) le
 //! fait aussi ; un fichier qui commence comme une DSN sans porter ce que toute DSN porte (`dsn_lue::PasUneDsn::Manque`)
 //! part une fois par rubrique qui manque, son texte masque.
 //!
@@ -183,13 +184,21 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
     // famille par rubrique et ce qu'elle attendait ; ce qui est ecrit part masque, a sa place.
     for f in &lu.tri.fichiers {
         for n in &f.non_lues {
-            let genre = format!("valeur non lue d'une DSN : {}", n.genre());
+            let (genre, resume) = match n {
+                declarations::dsn_lue::NonLue::Valeur { .. } => (
+                    format!("valeur non lue d'une DSN : {}", n.genre()),
+                    format!("Import : une DSN porte une valeur qui ne se lit pas ({}) ; sa case reste vide.", n.genre()),
+                ),
+                declarations::dsn_lue::NonLue::Rubrique { .. } => (
+                    format!("ligne non lue d'une DSN : {}", n.genre()),
+                    format!("Import : une DSN porte une ligne qui ne se lit pas ({}) ; elle ne dit rien.", n.genre()),
+                ),
+            };
             let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
             if deja.contains(&empreinte) || !vues.insert(empreinte) {
                 continue;
             }
             let detail = ValeurNonLue { ecrit: masquer_avec(n.ecrit(), voc), mois: f.mois };
-            let resume = format!("Import : une DSN porte une valeur qui ne se lit pas ({}) ; sa case reste vide.", n.genre());
             let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: None, sans_contexte: true };
             match incidents::noter(&ctx.racine, &note) {
                 Ok(Some(_)) => notes += 1,

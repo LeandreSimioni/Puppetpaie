@@ -1122,11 +1122,12 @@ pub enum NonLue {
 }
 
 impl NonLue {
-    /// Ce qui n'est pas lu, sans la valeur ecrite : la rubrique et ce qu'elle attend, ou la ligne qui n'en est pas une.
+    /// Ce qui n'est pas lu, sans la valeur ecrite : la rubrique et ce qu'elle attend, la rubrique que la version ne
+    /// connait pas, ou la ligne qui n'en est pas une (son texte peut porter une valeur : il n'y entre pas).
     pub fn genre(&self) -> String {
         match self {
             NonLue::Valeur { rubrique, quoi, .. } => format!("{} n'est pas {}", rubrique, quoi),
-            NonLue::Rubrique { version: Some(v), .. } => format!("une rubrique que la norme DSN {} ne connaît pas", v),
+            NonLue::Rubrique { ligne, version: Some(v) } => format!("{}, une rubrique que la norme DSN {} ne connaît pas", ligne, v),
             NonLue::Rubrique { version: None, .. } => "une ligne qui n'est pas une rubrique de la norme DSN".to_string(),
         }
     }
@@ -1282,7 +1283,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         };
         if let Some(n) = &norme {
             if !crate::usages::rubrique_connue(n, rub)? {
-                non_lues.noter(NonLue::Rubrique { ligne: k.to_string(), version: Some(n.version) });
+                non_lues.noter(NonLue::Rubrique { ligne: rub.to_string(), version: Some(n.version) });
                 continue;
             }
         }
