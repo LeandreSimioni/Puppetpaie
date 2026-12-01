@@ -537,6 +537,25 @@ impl Carte {
         self.fin.or_else(|| self.dates().iter().chain(self.planning().iter()).map(DateDeLigne::jour).max())
     }
 
+    /// LA FIN QU'ECRIT LA RUPTURE AVANT TERME D'UN CONTRAT AUX CACHETS OU A L'HEURE dont la carte ne dit pas de fin : son
+    /// dernier jour joue (Leandre, 01/12/2026), celui des jours joues de la carte (`dates`) ; `None` sans aucun. La fin que
+    /// portent l'engagement et la DSN est le dernier jour d'appartenance a l'entreprise (S21.G00.62.001, cahier technique
+    /// DSN 2026.1, `atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt`).
+    pub fn fin_de_la_rupture(&self) -> Option<Jour> {
+        self.dates().iter().map(DateDeLigne::jour).max()
+    }
+
+    /// LA FIN QUE PREND LA RUPTURE D'UN CONTRAT AUX CACHETS OU A L'HEURE, telle que sa case la montre : la fin dite ;
+    /// sans elle, un motif deja dit prend la fin du contrat (`fin_lue`) ; avant tout motif, celle que le motif ecrira
+    /// (`fin_de_la_rupture`, `carte::Changements::appliquer`).
+    pub fn fin_que_la_rupture_prend(&self) -> Option<Jour> {
+        match (self.fin, self.motif_rupture) {
+            (Some(f), _) => Some(f),
+            (None, Some(_)) => self.fin_lue(),
+            (None, None) => self.fin_de_la_rupture(),
+        }
+    }
+
     /// Les jours joues de ses lignes de travail (`crate::jours_des_lignes`).
     pub fn dates(&self) -> Vec<DateDeLigne> {
         crate::jours_des_lignes(self.lignes(), false)

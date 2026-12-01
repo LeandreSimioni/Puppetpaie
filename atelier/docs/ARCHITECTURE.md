@@ -1347,8 +1347,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | case à cocher fermée pour l'instant, et pourquoi (`fermee` de `champs-base.json` : dans une compagnie réelle, grisée, elle ne se coche pas et le dit au survol, et l'écriture qui la cocherait se refuse avec la même phrase ; une compagnie fictive la garde ouverte) | `declarations::champs::CaseFermee` | `declarations/src/champs.rs` |
 | en-tête d'une fiche rendue (son titre, ce qui le suit, sa note, le coût de l'année qu'elle montre, si « Annuler » ramène à la liste, ce qui se fait depuis la fiche d'un salarié, la demande qui fait remplir celle d'un salarié neuf) | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | coût de l'année qu'une fiche rendue montre en tête (où le lire dans la route `couts` : le côté et la clé de la fiche, un spectacle par son titre, un salarié par sa clé) | `routes::fiches::CoutDeLaFiche` | `routes/src/fiches/rendue.rs` |
-| pré-remplissage d'une carte (ce que le moteur prend pour une case vide ; il ne s'écrit pas) | `routes::mois::Prerempli` | `routes/src/mois.rs` |
-| ce que la route propose dans une case que la carte ne dit pas (la fin d'un contrat aux cachets qui se rompt : son dernier jour joué) ; montré comme dit, il s'écrit avec le changement de la carte qui le montre, et le moteur ne le prend pas pour la case vide | `routes::mois::ProposeALaCarte` | `routes/src/mois.rs` |
+| pré-remplissage d'une carte (ce que le moteur prend pour une case vide ; il ne s'écrit pas, sauf la fin d'un contrat aux cachets qui se rompt, que le moteur écrit avec le motif) | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend (le taux d'un cachet), sous le code de sa rubrique | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
 | fin du contrat telle que la route la rend (aucune, la rupture lue, ou une rupture qui ne se lit pas) | `routes::mois::FinDuContrat` | `routes/src/mois.rs` |
 | ce que le moteur sait d'un engagement pour rendre sa carte (contrat appelé, rupture, modalité du temps de travail d'un contrat payé au mois, `droit::natures::ModaliteDuTempsDeTravail`, pré-remplissage et ce qui ne se pré-remplit pas) | `routes::mois::CeQueLeMoteurSait` | `routes/src/mois.rs` |
@@ -2342,16 +2341,17 @@ de sa paie, son état et ses gestes. Aucune case n'y est écrite à la main, auc
 place** (`si Ouverture => PlaceDeLaCase` : une case qui ne le dit pas ne compile pas). La route rend, pour chaque
 engagement, les seules cases ouvertes pour lui et leur place (`carte.cases` de chaque paie de l'aperçu,
 `CarteValide::cases_ouvertes`, les faits lus du moteur par `routes::mois::carte_rendue`) : de base, sous « Avancé »,
-derrière « Imprévu… » (la fin d'un contrat qui finit ce mois, ou d'un contrat aux cachets qui se rompt, quel que soit
-le mois du contrat : son motif, puis ce que le motif appelle), ou rendue (le
+derrière « Imprévu… » (la fin d'un contrat qui finit ce mois, ou d'un contrat aux cachets qui se rompt, le dernier
+mois où il est joué, que son planning continue ou non : une fin de rupture après le mois de la carte, ou avant les
+jours joués d'un autre mois, se refuse ; son motif, puis ce que le motif appelle), ou rendue (le
 début, la fin et les jours travaillés d'un CDDU, tirés des jours cochés : montrés, pas saisis, et lus une seule fois,
 sous les lignes, dans la phrase du contrat : `contrat_dit`, « Du 04/12/2026 au 05/12/2026 · 2 jours travaillés »,
 composée par `routes::mois::bornes_dites`). Une case passe à une autre place quand un fait le dit
 (`=> Rendue puis Imprevu apres MotifRupture si F::FinCeMois`, `DEPLACEES`) : la fin d'un CDDU se dit dans sa rupture,
 juste après son motif (avant ce que le motif appelle), et
-la route y propose son dernier jour joué (`carte.propose`, `routes::mois::ProposeALaCarte` : montré comme dit, il
-s'écrit avec le changement de la carte qui le montre ; vide, le contrat finit au dernier de ses jours joués et de son
-planning). Avant tout aperçu, la
+le moteur l'écrit quand un changement écrit le motif sur une carte qui ne dit pas de fin : le dernier jour joué
+(`engagement::carte::Changements::appliquer`, le seul endroit où elle s'écrit d'elle-même ; une fin dite dans le même
+changement l'emporte). Avant le motif, la case montre cette fin (`carte.prerempli.fin`). Avant tout aperçu, la
 page montre les cases de toute carte de sa nature (`ouverte` : « toujours », `natures[].carte`). Une case qu'aucun fait
 n'ouvre n'est pas rendue ; ce que rien ne lit pour une nature n'est pas une de ses cases. Un fait qui ne se lit pas
 pour un engagement fait la `faute` de sa carte rendue, et d'elle seule : l'aperçu des autres reste. Ce qu'offrent les
@@ -2361,7 +2361,8 @@ route saisie, relu quand on ouvre la case : les fiches, les métiers sous leur f
 quand elle se choisit, qui est alors une case de `nouvelle_carte.cases`) et de
 la paie (`carte.choix` : le motif de la fin, le choix vide en tête ; les modèles de contrat). **Le seul pré-remplissage**
 est `carte.prerempli` (`routes::mois::Prerempli`) : ce que le moteur prend pour une case que la carte ne dit pas (le
-jour du versement, le début que la porte « Imprévu… » lit, le métier que la paie applique) et ce qu'une
+jour du versement, le début que la porte « Imprévu… » lit, le métier que la paie applique, la fin d'un contrat aux
+cachets qui se rompt) et ce qu'une
 ligne neuve prend (`lignes`, sous le code de sa rubrique : le taux du cachet, celui du dernier cachet du mois, sinon le
 dernier saisi du dossier, lu une fois par geste : `socle::forme::une_fois_par_geste`) ; avant toute paie, une carte
 neuve a celui de `nouvelle_carte.prerempli` (ses lignes). La page le montre, il ne s'écrit pas tant qu'on ne le change

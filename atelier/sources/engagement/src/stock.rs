@@ -748,6 +748,21 @@ impl Objet {
         Ok(Some(v))
     }
 
+    /// LES JOURS JOUES QU'IL ECRIT APRES `mois` : ceux du premier mois d'apres dont les faits ont des lignes qui en ont
+    /// (des jours payes ce mois-la, que `garder_les_bornes` garde), et ce mois ; `None` : apres `mois`, il n'a que son
+    /// planning.
+    pub fn joue_apres(&self, mois: Mois) -> Option<(Mois, Vec<Jour>)> {
+        self.brut.saisie.faits.range(mois.suivant()..).find_map(|(m, f)| {
+            let jours: Vec<Jour> = f.dates().iter().map(crate::DateDeLigne::jour).collect();
+            (!jours.is_empty()).then_some((*m, jours))
+        })
+    }
+
+    /// SON DERNIER JOUR JOUE, tous mois compris (sa premiere carte et les faits de chaque mois d'apres) ; `None` : aucun.
+    pub fn dernier_jour_joue(&self) -> Option<Jour> {
+        std::iter::once(self.carte()).chain(self.brut.saisie.faits.values()).flat_map(|c| c.dates()).map(|d| d.jour()).max()
+    }
+
     /// Les faits que `mois` (apres le premier) dit de lui seul, s'il en dit.
     fn faits_de(&self, mois: Mois) -> Option<&Carte> {
         self.brut.saisie.faits.get(&mois)
@@ -1033,6 +1048,12 @@ fn saisie_au_mois_de_ses_dates(racine: &Path, ecrit_a: Mois, s: &mut Saisie) -> 
 /// ceux du mois.
 pub fn objets_du_mois(racine: &Path, mois: Mois) -> R<Vec<Objet>> {
     Ok(tous(racine)?.1.du_mois(mois)?.into_iter().cloned().collect())
+}
+
+/// L'ENGAGEMENT QUE DESIGNE `id` DANS L'ECRAN DE `mois` (`designe`) ECRIT-IL DES JOURS JOUES APRES CE MOIS
+/// (`Objet::joue_apres`) ?
+pub fn joue_apres_le_mois(racine: &Path, mois: Mois, id: &Identite) -> R<bool> {
+    Ok(designe(racine, mois, id)?.1.joue_apres(mois).is_some())
 }
 
 /// L'IDENTITE D'UN ENGAGEMENT A L'ECRAN, ce par quoi sa carte le designe : son salarie et son premier jour tels que
@@ -1559,6 +1580,33 @@ pub fn ecrire_a_sa_place(ctx: &Contexte, o: &mut Objet) -> R<()> {
     }
     o.lu = o.brut.clone();
     Ok(())
+}
+
+/// UNE RUPTURE NE FINIT PAS UN CONTRAT AUX CACHETS OU A L'HEURE AVANT LES JOURS JOUES D'UN AUTRE MOIS : la carte `saisie`
+/// de `mois` qui dit un motif de rupture et une fin, sur l'engagement `o` qui ecrit apres ce mois des jours joues
+/// (`Objet::joue_apres`) posterieurs a cette fin, se refuse en les nommant, et rien n'est ecrit. Sa rupture se dit le
+/// mois de ces jours, le dernier ou il est joue (`carte::la_rupture_se_dit_le_mois_de_sa_fin`). Le seul chemin qui
+/// l'appelle est celui de toute carte qui change (`carte::Changements::appliquer`) : l'ecriture et l'apercu des
+/// modifications en cours refusent de meme.
+pub(crate) fn refuser_une_rupture_avant_des_jours_joues(ctx: &Contexte, o: &Objet, mois: Mois, saisie: &Carte) -> R<()> {
+    if o.mensuel()? {
+        return Ok(());
+    }
+    let (Some(_), Some(fin)) = (saisie.motif_rupture, saisie.fin) else { return Ok(()) };
+    let Some((apres, jours)) = o.joue_apres(mois) else { return Ok(()) };
+    let jours: Vec<String> = jours.iter().filter(|j| **j > fin).map(Jour::jj_mm_aaaa).collect();
+    if jours.is_empty() {
+        return Ok(());
+    }
+    let apres = apres.libelle(Graphie::Accentuee);
+    Err(socle::refus!(
+        "{} : la fin au {} tombe avant des jours joués en {} (le {}) : dire la rupture sur la carte de {}, ou retirer d'abord ces jours. Rien n'est écrit.",
+        crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
+        fin.jj_mm_aaaa(),
+        apres,
+        jours.join(", le "),
+        apres
+    ))
 }
 
 /// UN CONTRAT AU MOIS N'A QU'UN ENGAGEMENT : la carte d'un contrat paye au mois (CDI, CDD), neuve ou en saisie dans son

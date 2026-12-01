@@ -152,7 +152,8 @@ pub enum FaitQuiOuvre {
     /// Le contrat a commence avant le logiciel, et aucune DSN importee ne dit deja son numero (regle 4).
     NumeroADire,
     /// La fin du contrat se dit ce mois (la porte « Imprévu… ») : un contrat paye au mois, le mois ou elle a lieu ; un
-    /// contrat aux cachets, tout mois du contrat (une rupture avant terme se dit le mois ou l'on est).
+    /// contrat aux cachets, le dernier mois ou il est joue, que son planning continue apres ou non (son motif et le bloc
+    /// S21.G00.62 sont de ce mois).
     FinCeMois,
     /// Le contrat finit ce mois sur un motif autre que celui d'une fin a son terme (le motif par defaut de la nature).
     MotifAvantTerme,
@@ -309,7 +310,7 @@ nature! {
     /// (`droit::emplois::resoudre`) : la carte n'a pas de case « Cadre », un metier cadre se cree dans Configuration ›
     /// Métiers (`droit::emplois::MetierCree`) ; l'emploi ecrit ne vient que du bulletin d'une paie importee
     /// (`ecarts::refaire`). La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
-    /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; la route propose le dernier jour joue),
+    /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; le motif ecrit le dernier jour joue, `la_fin_que_le_motif_ecrit`),
     /// puis ce que le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
     /// taux du cachet (celui de sa ligne), ni primes (une ligne de rubrique `prime`), ni ce que seul le solde de tout
     /// compte d'un contrat paye au mois lit (indemnite de licenciement, preavis non effectue, precarite : L. 1243-10, 1°,
@@ -1297,10 +1298,14 @@ impl Changements {
     /// une carte dont tous les jours passent dans un mois suivant y passe, et ces jours y sont ses jours joues. Une carte
     /// ecrite que ses jours font vivre dans un autre mois que celui de l'ecran, sans changement de ses lignes, les y range
     /// aussi, telles qu'elles sont ecrites (`LignePaie::donnee`).
+    ///
+    /// `ecrit` : l'engagement dont `b` est la carte de `mois` (`None` : une carte neuve) ; ce qu'il ecrit des autres mois
+    /// juge sa rupture (`la_fin_que_le_motif_ecrit`, `stock::refuser_une_rupture_avant_des_jours_joues`).
     pub fn appliquer(
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
         metiers: &[droit::emplois::CodeEmploi],
         qui: impl Fn(&Brouillon) -> String,
@@ -1319,7 +1324,7 @@ impl Changements {
         }
         let racine = &ctx.racine;
         let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_a_leur_mois(racine, mois, debut, avant.lignes(), l, q);
-        Changements(changements).appliquer_par(ctx, mois, b, metiers, qui, &ranger)
+        Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
     /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES JOURS RANGES AU MOIS DE L'ECRAN (`ligne::ranger`) : l'apercu
@@ -1330,13 +1335,14 @@ impl Changements {
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
         metiers: &[droit::emplois::CodeEmploi],
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let racine = &ctx.racine;
         let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger(racine, mois, l, q);
-        self.appliquer_par(ctx, mois, b, metiers, qui, &ranger)
+        self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
     /// `appliquer`, ses lignes rangees par `ranger` (les lignes donnees, le salarie que le refus nomme).
@@ -1344,6 +1350,7 @@ impl Changements {
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
         metiers: &[droit::emplois::CodeEmploi],
         qui: impl Fn(&Brouillon) -> String,
@@ -1353,6 +1360,7 @@ impl Changements {
         let avant = b.en_carte();
         let nature_avant = b.nature();
         let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
+        let fin_envoyee = self.0.iter().any(|ch| matches!(ch, Changement::Fin(_)));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
@@ -1382,10 +1390,96 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
+        la_fin_que_le_motif_ecrit(&mut essai, &avant, fin_envoyee, mois, ecrit, &qui)?;
+        la_rupture_se_dit_le_mois_de_sa_fin(&essai, &avant, mois, &qui)?;
+        if let Some(o) = ecrit {
+            crate::stock::refuser_une_rupture_avant_des_jours_joues(ctx, o, mois, &essai.en_carte())?;
+        }
         sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// LA FIN D'UNE RUPTURE AVANT TERME S'ECRIT AVEC SON MOTIF, pour un contrat aux cachets ou a l'heure (un contrat paye au
+/// mois dit sa fin dans sa case) : quand ce changement dit un motif de rupture a une carte qui n'en disait pas (`avant` :
+/// la carte avant lui) et qui ne dit pas de fin, la fin vaut le dernier jour joue (`saisie::Carte::fin_de_la_rupture`,
+/// Leandre, 01/12/2026) ; une fin envoyee dans le meme changement (`fin_envoyee`) l'emporte, et changer le motif d'une
+/// rupture deja dite n'ecrit pas de fin. C'est le seul endroit ou elle s'ecrit d'elle-meme : la route montre cette fin
+/// dans sa case avant qu'un motif soit dit (`prerempli`), et rien d'autre ne l'ecrit.
+///
+/// RETIRER LE MOTIF RETIRE LA FIN QU'IL PORTAIT, comme les faits que le motif n'a pas
+/// (`sans_les_faits_que_le_motif_n_a_pas`) : sa case est dans le bloc de la rupture, qui se ferme ; rien ne reste ecrit
+/// sans se voir. Une fin envoyee dans le meme changement reste. Le planning que la rupture a retire
+/// (`sans_le_planning_d_apres_la_rupture`) ne revient pas.
+///
+/// UN MOTIF DIT SUR UNE CARTE SANS JOUR JOUE, sans fin, se refuse : la rupture se dit le mois du dernier jour joue
+/// (`la_rupture_se_dit_le_mois_de_sa_fin`) ; le refus nomme ce mois, celui de l'engagement `ecrit`
+/// (`stock::Objet::dernier_jour_joue`), et rien n'est ecrit.
+fn la_fin_que_le_motif_ecrit(
+    b: &mut Brouillon,
+    avant: &Carte,
+    fin_envoyee: bool,
+    mois: socle::mois::Mois,
+    ecrit: Option<&crate::stock::Objet>,
+    qui: &impl Fn(&Brouillon) -> String,
+) -> R<()> {
+    let nat = b.nature().proprietes()?;
+    if nat.duree_indeterminee || nat.mensuelle() || fin_envoyee {
+        return Ok(());
+    }
+    let mut c = b.en_carte();
+    if avant.motif_rupture.is_some() && c.motif_rupture.is_none() && c.fin.is_some() {
+        c.fin = None;
+        *b = Brouillon::de_la_carte(&c, &qui(b))?;
+        return Ok(());
+    }
+    if c.motif_rupture.is_none() || avant.motif_rupture.is_some() || c.fin.is_some() {
+        return Ok(());
+    }
+    let Some(fin) = c.fin_de_la_rupture() else {
+        use socle::mois::Graphie;
+        return Err(match ecrit.and_then(crate::stock::Objet::dernier_jour_joue) {
+            Some(dernier) => socle::refus!(
+                "{} : aucun jour joué en {} : dire la rupture sur la carte de {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
+                qui(b),
+                mois.libelle(Graphie::Accentuee),
+                dernier.mois_civil().libelle(Graphie::Accentuee),
+                dernier.jj_mm_aaaa()
+            ),
+            None => socle::refus!("{} : aucun jour joué : cocher d'abord ses jours joués. Rien n'est écrit.", qui(b)),
+        });
+    };
+    c.fin = Some(fin);
+    *b = Brouillon::de_la_carte(&c, &qui(b))?;
+    Ok(())
+}
+
+/// LA RUPTURE D'UN CONTRAT AUX CACHETS OU A L'HEURE SE DIT LE MOIS DE SA FIN : son motif est un fait du mois de la carte
+/// (`saisie::Groupe::Fin`), et le bloc S21.G00.62 s'ecrit le mois ou le contrat se termine, et lui seul (fiche
+/// net-entreprises n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Une fin de rupture
+/// que ce changement ecrit (la fin ou le motif changent, `avant` : la carte avant lui) apres le mois `mois` de la carte se
+/// refuse en la nommant, et rien n'est ecrit. Les jours joues d'un autre mois apres elle se refusent juste apres, sur
+/// l'engagement ecrit (`stock::refuser_une_rupture_avant_des_jours_joues`).
+fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let nat = b.nature().proprietes()?;
+    if nat.duree_indeterminee || nat.mensuelle() {
+        return Ok(());
+    }
+    let c = b.en_carte();
+    let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
+    if (c.fin == avant.fin && c.motif_rupture == avant.motif_rupture) || fin <= mois.dernier_jour() {
+        return Ok(());
+    }
+    use socle::mois::Graphie;
+    Err(socle::refus!(
+        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte de {}. Rien n'est écrit.",
+        qui(b),
+        fin.jj_mm_aaaa(),
+        fin.mois_civil().libelle(Graphie::Accentuee),
+        mois.libelle(Graphie::Accentuee),
+        fin.mois_civil().libelle(Graphie::Accentuee)
+    ))
 }
 
 /// UNE RUPTURE AVANT TERME ARRETE LE CONTRAT : les jours au planning apres la fin qu'elle ecrit ne sont plus du contrat,
