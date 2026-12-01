@@ -38,10 +38,17 @@ jour à l'étranger (le choix « Lieu » d'une ligne de nuitée ou de repas). `m
 (`atelier/sources/atelier/src/releve/missions.rs`) les relève par l'API d'opendatasoft avant chaque publication,
 les dépose ici, datées et entières, et livre la part lisible.
 
+`dgfip-bareme-frais-de-mission-etranger-20261201.pdf` : la page « Barème des frais de mission à l'étranger » de la DGFiP
+(economie.gouv.fr/dgfip, rubrique des taux de chancellerie), enregistrée en PDF par Léandre le 01/12/2026, le nuage n'y
+ayant pas accès. Elle liste les jeux de données (taux de change, frais de mission, pays, monnaies) et renvoie à
+« Modalités de conversion et d'arrondis » et « Frais de déplacement temporaire (définition) » ; elle ne dit pas le jour
+du taux de change qu'une mission prend.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
+- `dgfip-bareme-frais-de-mission-etranger-20261201.pdf` : `c8ffdd097b52f9e314bc4ddf74594b87b176e34642d6e37ecbe3f54b48fd04eb`
 - `dgfip-frais-de-mission-etranger-20261103.csv` : `aed19085ff268e6bb54b84f82bf57e0068884d1a6e1f56ddd9e2b32233ac2331`
 - `dgfip-frais-de-mission-etranger-fiche-20261201.json` : `521385e85820c8ecc4d5f35d465b250e4b031f80ccc1dbae4080bbce4b33bc68`
 - `dgfip-taux-de-change-20261103.csv` : `014055d4673e435af915c3432ad0545fb605cd630b426551b48131c25cef533c`
