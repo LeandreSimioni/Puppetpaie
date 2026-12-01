@@ -1231,6 +1231,13 @@ pub(crate) fn engagements(
     let (mut out, mut dits) = (Vec::new(), Vec::new());
     // Ce que les cartes du mois ont deja pris en charge des trajets de chaque salarie (`forfait_mobilites_au_dela`).
     let mut transports: BTreeMap<IdSalarie, TransportsDeLAnnee> = BTreeMap::new();
+    // L'abonnement de transport de chaque salarie dans toutes les cartes du mois (`forfait_mobilites_au_dela`).
+    let mut abonnements: BTreeMap<IdSalarie, Montant> = BTreeMap::new();
+    for c in &data.engagements {
+        if let (Some(s), Some(l)) = (c.salarie.as_ref(), c.lignes.as_ref()) {
+            *abonnements.entry(s.clone()).or_insert(Montant::ZERO) += montant_des_lignes(l, &ABONNEMENT_TRANSPORT)?;
+        }
+    }
     for carte in &data.engagements {
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
@@ -1291,7 +1298,7 @@ pub(crate) fn engagements(
             match &carte.lignes {
                 Some(l) => {
                     let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
-                    Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports)?)
+                    Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports, &abonnements)?)
                 }
                 None => None,
             }
@@ -1750,57 +1757,56 @@ fn montant_des_lignes(lignes: &[LignePaie], code: &CodeDeRubrique) -> R<Montant>
 /// charge dans l'annee civile : les mois d'avant (`conges::transports_des_mois_anterieurs`), puis les cartes precedentes
 /// du meme mois (`du_mois`, dans l'ordre de la saisie, comme `calcul::dfs_deja_deduite`), puis l'abonnement de cette carte.
 /// Chaque ligne du forfait garde hors assiette ce qui reste, dans l'ordre de la carte ; ce qui depasse est une ligne
-/// soumise que le moteur pose (`FORFAIT_MOBILITES_AU_DELA`), apres les lignes saisies. Ce que la carte prend en charge
-/// s'ajoute a `du_mois`.
+/// soumise que le moteur pose (`FORFAIT_MOBILITES_AU_DELA`), apres les lignes saisies. Le forfait que la carte garde
+/// hors assiette s'ajoute a `du_mois`. L'abonnement du mois (`abonnements`) est celui de toutes les cartes du
+/// mois de ce salarie, quel que soit leur ordre : la limite commune ne depend pas de l'ordre de la saisie.
 /// INFERENCE, ecrite comme telle : l'abonnement pris en charge plus tard dans l'annee ne se connait pas encore ; le
 /// forfait deja exonere ne se reprend pas quand il vient (aucun texte depose ne dit de regularisation).
 /// Sous deduction forfaitaire specifique, la ligne hors assiette se reintegre dans l'assiette des cotisations avant
 /// l'abattement (BOSS § 1170 ; `calcul::dfs_applicable`) : sa limite reste celle de la CSG et de l'impot.
 pub(crate) fn forfait_mobilites_au_dela(
     ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, TransportsDeLAnnee>,
+    abonnements: &BTreeMap<IdSalarie, Montant>,
 ) -> R<Vec<LignePaie>> {
-    let abonnement = montant_des_lignes(&lignes, &ABONNEMENT_TRANSPORT)?;
-    let forfaits = lignes.iter().any(|l| *l.rubrique() == FORFAIT_MOBILITES);
-    if !forfaits && abonnement.est_nul() {
+    if !lignes.iter().any(|l| *l.rubrique() == FORFAIT_MOBILITES) {
         return Ok(lignes);
     }
     let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-    let mut ici = TransportsDeLAnnee { forfait: Montant::ZERO, abonnement };
-    if forfaits {
-        let bar = ctx.bareme(&mois.premier_jour())?;
-        let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
-            socle::echec::cle(
-                format!("Le barème {} ne porte pas la limite du forfait mobilités durables : le signaler au développeur.", mois.annee()),
-                "forfait_mobilites_durables",
-            )
-        })?;
-        let mut avant = conges::transports_des_mois_anterieurs(ctx, mois, salarie)?;
-        if let Some(d) = du_mois.get(salarie) {
-            avant.ajouter(*d);
-        }
-        let abonnement_de_l_annee = avant.abonnement + abonnement;
-        let seul = limites.par_an - avant.forfait;
-        let avec_l_abonnement = limites.avec_l_abonnement.max(abonnement_de_l_annee) - abonnement_de_l_annee - avant.forfait;
-        let mut reste = seul.min(avec_l_abonnement).max(Montant::ZERO);
-        let mut au_dela = Vec::new();
-        for l in lignes.iter_mut() {
-            let LignePaie::Montant(x) = l else { continue };
-            if x.rubrique != FORFAIT_MOBILITES {
-                continue;
-            }
-            let m = x.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
-            if m <= reste {
-                reste = reste - m;
-                ici.forfait += m;
-                continue;
-            }
-            x.montant = Some(reste);
-            ici.forfait += reste;
-            au_dela.push(LignePaie::composee(FORFAIT_MOBILITES_AU_DELA, ligne::PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, m - reste)));
-            reste = Montant::ZERO;
-        }
-        lignes.extend(au_dela);
+    let mut ici = TransportsDeLAnnee::RIEN;
+    let abonnement_du_mois = abonnements.get(salarie).copied().ok_or_else(|| socle::fichiers::absent("abonnement du mois"))?;
+    let bar = ctx.bareme(&mois.premier_jour())?;
+    let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
+        socle::echec::cle(
+            format!("Le barème {} ne porte pas la limite du forfait mobilités durables : le signaler au développeur.", mois.annee()),
+            "forfait_mobilites_durables",
+        )
+    })?;
+    let mut avant = conges::transports_des_mois_anterieurs(ctx, mois, salarie)?;
+    if let Some(d) = du_mois.get(salarie) {
+        avant.ajouter(*d);
     }
+    let abonnement_de_l_annee = avant.abonnement + abonnement_du_mois;
+    let seul = limites.par_an - avant.forfait;
+    let avec_l_abonnement = limites.avec_l_abonnement.max(abonnement_de_l_annee) - abonnement_de_l_annee - avant.forfait;
+    let mut reste = seul.min(avec_l_abonnement).max(Montant::ZERO);
+    let mut au_dela = Vec::new();
+    for l in lignes.iter_mut() {
+        let LignePaie::Montant(x) = l else { continue };
+        if x.rubrique != FORFAIT_MOBILITES {
+            continue;
+        }
+        let m = x.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
+        if m <= reste {
+            reste = reste - m;
+            ici.forfait += m;
+            continue;
+        }
+        x.montant = Some(reste);
+        ici.forfait += reste;
+        au_dela.push(LignePaie::composee(FORFAIT_MOBILITES_AU_DELA, ligne::PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, m - reste)));
+        reste = Montant::ZERO;
+    }
+    lignes.extend(au_dela);
     du_mois.entry(salarie.clone()).or_insert(TransportsDeLAnnee::RIEN).ajouter(ici);
     Ok(lignes)
 }

@@ -906,9 +906,10 @@ pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = paies_versees(ctx, m, cle).map_err(|e| {
             e.reformuler(|e| format!(
-                "Forfait mobilités durables de {} : les paies de {} ne se lisent pas ({}). Sa limite se compte sur l'année \
-civile : sans ce mois, rien n'est calculé.",
-                cle, m, e
+                "Forfait mobilités durables de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
+                cle,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                e
             ))
         })?;
         for p in &paies {
@@ -919,8 +920,7 @@ civile : sans ce mois, rien n'est calculé.",
                         if r.paie.bulletin.is_none() {
                             return Err(socle::refus!(
                                 "Forfait mobilités durables de {} : la paie reprise de l'ancien logiciel en {} n'a pas son \
-bulletin, et ce qu'elle a pris en charge des trajets ne se connaît pas. Sa limite se compte sur l'année civile : importer \
-le bulletin de ce mois-là. Rien n'est calculé.",
+bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
                                 cle,
                                 m.libelle(socle::mois::Graphie::Accentuee)
                             ));
