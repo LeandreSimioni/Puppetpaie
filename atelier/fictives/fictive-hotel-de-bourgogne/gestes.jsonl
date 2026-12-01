@@ -17,6 +17,7 @@
 {"route":"enregistrer-fiche","charge":{"nom":"spectacle","cle":"objet-256Z00921041","confirme":true,"changements":[{"case":"titre","valeur":"Les Fausses Confidences"}]}}
 {"route":"enregistrer-fiche","charge":{"nom":"spectacle","cle":"objet-256Z00921042","confirme":true,"changements":[{"case":"titre","valeur":"Le Barbier de Séville"}]}}
 {"route":"enregistrer-fiche","charge":{"nom":"spectacle","confirme":true,"changements":[{"case":"titre","valeur":"Les Plaideurs"},{"case":"numero_objet","valeur":"256Z00921043"}]}}
+{"route":"ouverture","charge":{}}
 {"route":"enregistrer-saisie","charge":{"mois":"2026-01","carte":{"ecrite":{"salarie":"CHAMPMESLE","debut":"2022-03-01","rang":0}},"changements":[{"case":"nature","valeur":"cdi"}]}}
 {"route":"enregistrer-saisie","charge":{"mois":"2026-01","carte":{"ecrite":{"salarie":"CHAMPMESLE","debut":"2022-03-01","rang":0}},"changements":[{"case":"salarie","valeur":"CHAMPMESLE"}]}}
 {"route":"enregistrer-saisie","charge":{"mois":"2026-01","carte":{"ecrite":{"salarie":"CHAMPMESLE","debut":"2022-03-01","rang":0}},"changements":[{"case":"salaire_mensuel","valeur":3943.42}]}}
