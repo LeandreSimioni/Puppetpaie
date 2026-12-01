@@ -427,8 +427,20 @@ pub(crate) fn a_la_validation(ctx: &Contexte, o: &mut Objet, le: socle::paris::M
                 ));
             }
             Some(_) => {}
-            // La case videe : le contrat reprend le numero sous lequel il est parti, il n'en recoit pas un autre.
+            // La case videe : le contrat reprend le numero sous lequel il est parti, il n'en recoit pas un autre ; un
+            // autre contrat du meme salarie qui le porte deja refuse, comme un numero saisi (`porteur`) : c'est cet autre
+            // qui doit changer, le numero parti ne change plus.
             None => {
+                let mut carte = o.carte().clone();
+                carte.numero = Some(parti.clone());
+                if let Some(autre) = porteur(ctx, Some(o.place), &carte, &parti)? {
+                    return Err(socle::refus!(
+                        "{} : ce contrat est parti sous le n° {}, que porte aussi {}. Changez le numéro de cet autre contrat. Rien n'est écrit.",
+                        crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
+                        parti,
+                        crate::etats::qui_de(ctx, &autre)
+                    ));
+                }
                 o.brut_mut().saisie.carte.numero = Some(parti);
                 return Ok(());
             }
