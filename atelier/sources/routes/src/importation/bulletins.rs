@@ -1215,11 +1215,13 @@ fn trier_et_lire(
                 (x, Attestant::Piece(Source::Bulletin), avant)
             }
         };
-        let ecarts = completer(&mut ligne.paie, &l.b, lignes, &copie, l.page, convention_des(&[rang]).as_ref())?;
+        let mut ecarts = completer(&mut ligne.paie, &l.b, lignes, &copie, l.page, convention_des(&[rang]).as_ref())?;
         // Le contrat que le bulletin atteste ; celui d'un permanent ne compte que son mois : ses heures, ses cachets et
         // ses jours sont ceux de la paie de ce mois (le contrat entier n'en garde pas : `import::ecrite`).
         let atteste = l.compteurs.as_ref().map_err(|m| m.clone().reformuler(|p| format!("ses compteurs ne se lisent pas ({})", p))).and_then(|c| contrat_du_bulletin(&l.b, l.page, c, &salarie, &copie));
-        if let (Ok((compte, _)), false) = (&atteste, marque_d_intermittent(&l.b)) {
+        let remplace = atteste.is_ok() && !marque_d_intermittent(&l.b);
+        ecarts.extend(ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace));
+        if let (Ok((compte, _)), true) = (&atteste, remplace) {
             (ligne.paie.heures, ligne.paie.cachets, ligne.paie.jours) = (Some(compte.heures), Some(compte.cachets), Some(compte.jours));
         }
         let etat_paie = if avant.as_ref().map(PaieLue::sans_date_d_import) == Some(ligne.sans_date_d_import()) {
@@ -1252,10 +1254,10 @@ fn trier_et_lire(
             let gagnants: Vec<&str> = ecarts.iter().filter(|e| e.2).map(|e| e.0).collect();
             let notes: Vec<&str> = ecarts.iter().filter(|e| !e.2).map(|e| e.0).collect();
             if !gagnants.is_empty() {
-                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.iter().map(|c| libelle_champ(c)).collect::<Vec<_>>().join(", ")));
+                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.iter().map(|c| EcartPaie::champ_dit(c)).collect::<Vec<_>>().join(", ")));
             }
             if !notes.is_empty() {
-                phrases.push(format!("écart noté, non appliqué : {}", notes.iter().map(|c| libelle_champ(c)).collect::<Vec<_>>().join(", ")));
+                phrases.push(format!("écart noté, non appliqué : {}", notes.iter().map(|c| EcartPaie::champ_dit(c)).collect::<Vec<_>>().join(", ")));
             }
             infos.ecarts = ecarts.into_iter().map(|(champ, avant, gagne, apres)| EcartPaie::new(champ, source, avant, gagne, apres)).collect();
         }
@@ -2321,6 +2323,44 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     Ok(ecarts)
 }
 
+/// CE QUE LA PAIE ET LE BULLETIN DISENT AUTREMENT DE L'ACTIVITE DU MOIS ET DES DATES DU CONTRAT (Léandre, 01/12/2026 :
+/// dit dans le compte rendu de l'import, et la ; ticket 507). Ne se compare que ce que les deux disent : la paie (la DSN
+/// deposee, ou l'historique) ses cachets, ses heures et ses jours (`PaieVersee::heures`), le bulletin ce que ses lignes
+/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures, en heures entieres des deux cotes, comme le
+/// contrat les compte (`contrat_du_bulletin`). La DSN vaut (AGENTS, « L'import ») : l'ecart est note, sauf quand le
+/// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
+/// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
+/// rien n'y est applique.
+fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> Vec<(&'static str, String, bool, String)> {
+    use socle::grandeurs::ecrit::sans_zero::dit;
+    let mut ecarts = Vec::new();
+    if let Some(c) = c {
+        if let (Some(a), Some(n)) = (p.cachets, c.cachets) {
+            if a != n {
+                ecarts.push(("cachets", dit(a), remplace, dit(n)));
+            }
+        }
+        if let (Some(a), Some(n)) = (p.heures, c.heures) {
+            if a.entieres() != n.entieres() {
+                ecarts.push(("heures", dit(a), remplace, dit(n)));
+            }
+        }
+        if let (Some(a), Some(n)) = (p.jours, c.jours) {
+            if a != n {
+                ecarts.push(("jours", dit(a), remplace, dit(n)));
+            }
+        }
+    }
+    if let Some(d) = p.periode.filter(|d| !crate::importation::ecrite::tient_dans(b.periode.into(), *d)) {
+        let ecrite = match d.fermee() {
+            Some(f) => f.to_string(),
+            None => format!("depuis le {}", d.debut().dit()),
+        };
+        ecarts.push(("dates", ecrite, false, b.periode.to_string()));
+    }
+    ecarts
+}
+
 /// LES LIGNES DE REMUNERATION QU'UN BULLETIN IMPRIME, rattachees : chacune prend ce qu'elle paie dans l'unite de sa
 /// rubrique, que le catalogue de la compagnie (`racine`) dit a la fin de la periode du bulletin
 /// (`PaiementDeLigne::imprime`). `Ok(Err(raison))` : une ligne ne se lit pas dans son unite (des cachets a virgule) ; la
@@ -2474,17 +2514,6 @@ fn faute_de_l_objet(b: &BulletinLu) -> Option<String> {
 /// celles a creer seulement.
 fn spectacle_du_numero(spectacles: &[FicheImportee], numero: &NumeroObjetSpectacle, a_creer: bool) -> Option<usize> {
     spectacles.iter().position(|e| (!a_creer || e.etat == EtatFiche::ACreer) && e.numero_objet().is_some_and(|n| n.meme(numero)))
-}
-
-/// Le nom d'un champ de paie dans une phrase du compte rendu.
-fn libelle_champ(champ: &str) -> &str {
-    match champ {
-        "net_imposable" => "net imposable",
-        "net_a_payer" => "net à payer",
-        "pas" => "prélèvement à la source",
-        "numero_objet" => "numéro d'objet",
-        autre => autre,
-    }
 }
 
 // --------------------------------------------------------------------------------------------- les certificats et les AEM en PDF

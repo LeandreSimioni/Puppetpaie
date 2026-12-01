@@ -273,7 +273,7 @@ pub(crate) fn les_plus_proches<K>(mut proches: Vec<(Proximite, Mois, K)>, mois: 
 
 /// Les dates `a` tiennent-elles dans le contrat `d` ? Une piece dont la periode tient dans le contrat que la DSN declare
 /// ne contredit rien.
-fn tient_dans(a: PeriodeOuverte, d: PeriodeOuverte) -> bool {
+pub(crate) fn tient_dans(a: PeriodeOuverte, d: PeriodeOuverte) -> bool {
     d.contient(&a.debut())
         && match (a.fin(), d.fin()) {
             (_, None) => true,

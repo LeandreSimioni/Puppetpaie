@@ -548,7 +548,9 @@ pub enum EtatContrat {
     Nouveau,
 }
 
-/// UN ECART ENTRE UN BULLETIN ET LA PAIE QU'IL COMPLETE : le bulletin l'emporte (a voir), ou l'ecart est note.
+/// UN ECART ENTRE UN BULLETIN ET LA PAIE QU'IL COMPLETE : le bulletin l'emporte (a voir), ou l'ecart est note. Les
+/// montants (brut, nets, impot), le numero d'objet, l'activite du mois (cachets, heures, jours) et les dates du contrat ;
+/// dit dans le compte rendu de l'import, et nulle part ailleurs.
 #[derive(Debug, Clone, Serialize)]
 pub struct EcartPaie {
     pub champ: &'static str,
@@ -562,14 +564,20 @@ pub struct EcartPaie {
 }
 
 impl EcartPaie {
-    pub fn new(champ: &'static str, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
-        let champ_dit = match champ {
-            "brut" => "brut",
+    /// Le champ en mots, dans le tableau des ecarts comme dans la phrase de la page.
+    pub fn champ_dit(champ: &'static str) -> &'static str {
+        match champ {
             "net_imposable" => "net imposable",
             "net_a_payer" => "net à payer",
             "pas" => "prélèvement à la source",
+            "numero_objet" => "numéro d'objet",
+            "dates" => "dates du contrat",
             autre => autre,
-        };
+        }
+    }
+
+    pub fn new(champ: &'static str, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
+        let champ_dit = EcartPaie::champ_dit(champ);
         let pastille = if gagne { Pastille::de(EtatDEcran::AFaire, "le bulletin l'emporte") } else { Pastille::de(EtatDEcran::Information, "noté") };
         EcartPaie { champ, source, valeur, bulletin, le_bulletin_l_emporte: gagne, champ_dit, pastille }
     }
