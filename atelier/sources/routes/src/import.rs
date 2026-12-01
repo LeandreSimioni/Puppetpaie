@@ -927,6 +927,15 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for dr
 /// deja ce Siren n'a rien a recevoir ; qui en dit un autre, c'est elle qui dit la compagnie : refus, rien n'est ecrit.
 fn importer_la_compagnie(ctx: &Contexte, compagnie: Option<&droit::fiche::Siren>) -> R<Importation> {
     let Some(choisie) = compagnie else {
+        // Des pieces de plusieurs entreprises, rien ne dit laquelle est la compagnie : la case se remplit d'abord.
+        let a_dire = entreprises_a_dire(ctx)?;
+        if !a_dire.is_empty() {
+            let lues: Vec<String> = a_dire.iter().map(|(s, e)| nom_de_l_entreprise(s, e)).collect();
+            return Err(socle::echec::erreur(
+                Classe::Refuse,
+                format!("La compagnie : à choisir parmi les entreprises des pièces ({}). Rien n'a été écrit.", lues.join(", ")),
+            ));
+        }
         return crate::importation::ecrite::importer(ctx);
     };
     match &ctx.entreprise.siren {
