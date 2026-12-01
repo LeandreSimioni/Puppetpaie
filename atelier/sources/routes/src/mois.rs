@@ -1725,8 +1725,7 @@ impl FinDuContrat {
 }
 
 /// LA RUPTURE de cet engagement : `None` quand elle n'a pas de sens ici -- une nature sans motif de rupture
-/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat a terme qui ne finit pas ce mois-ci. Les motifs et
-/// ce que chacun demande viennent de `natures`.
+/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`). Les motifs et ce que chacun demande viennent de `natures`.
 fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Option<Rupture>> {
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
@@ -1736,11 +1735,9 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Opt
     if nat.duree_indeterminee || nat.mensuelle() {
         return Ok(Some(rupture_pour(nat, connu, e.contrat().fin(), e.motif_rupture)));
     }
-    // Un contrat aux cachets finit son dernier jour travaille ; le bloc 62 s'ecrit ce mois-la et lui seul (fiche n° 3344,
-    // `fin_de_contrat` de `contrats-base.json`) : sa rupture se dit ce mois-la.
-    if let PlaceDuMois::Premier | PlaceDuMois::Milieu = e.place_du_mois()? {
-        return Ok(None);
-    }
+    // Un contrat aux cachets se rompt le mois ou l'on est, qu'il continue apres ou non : sa fin se dit dans sa rupture
+    // (`Champ::Fin`, a la place « Imprévu… »), et le bloc 62 s'ecrit le mois de cette fin (fiche n° 3344,
+    // `fin_de_contrat` de `contrats-base.json`).
     let fin = match e.contrat().fin() {
         Some(f) => f,
         None => e.periode_payee()?.fin(),
@@ -1751,8 +1748,8 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Opt
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
 /// fin se dessine avant que la paie se calcule, pour que ce qui lui manque (une date de notification, un preavis) se tape
 /// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et sa fin lue
-/// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
-/// sans motif de rupture, ou pour un contrat aux cachets qui finit apres ce mois.
+/// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), ou pour une nature
+/// sans motif de rupture.
 fn rupture_en_saisie(e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
     let (Some(_), Some(debut)) = (e.nature, e.debut_lu()) else { return Ok(None) };
     let nat = e.nature_lue()?;
@@ -1760,13 +1757,8 @@ fn rupture_en_saisie(e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
         return Ok(None);
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
-    if nat.duree_indeterminee || nat.mensuelle() {
-        return Ok(Some(rupture_pour(&nat, connu, e.fin, e.motif_rupture)));
-    }
-    match e.fin_lue() {
-        Some(f) if f.mois_civil() > mois => Ok(None),
-        fin => Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture))),
-    }
+    let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_lue() };
+    Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture)))
 }
 
 /// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin` au motif `motif` : si

@@ -151,7 +151,8 @@ pub enum FaitQuiOuvre {
     ModelesAuChoix,
     /// Le contrat a commence avant le logiciel, et aucune DSN importee ne dit deja son numero (regle 4).
     NumeroADire,
-    /// Le contrat finit ce mois-ci : sa fin, avant terme ou non, se dit ce mois (la porte « Imprévu… »).
+    /// La fin du contrat se dit ce mois (la porte « Imprévu… ») : un contrat paye au mois, le mois ou elle a lieu ; un
+    /// contrat aux cachets, tout mois du contrat (une rupture avant terme se dit le mois ou l'on est).
     FinCeMois,
     /// Le contrat finit ce mois sur un motif autre que celui d'une fin a son terme (le motif par defaut de la nature).
     MotifAvantTerme,
