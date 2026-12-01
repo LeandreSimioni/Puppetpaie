@@ -76,6 +76,7 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
             brut: Some(brut),
             heures_enseignement: a.heures_enseignement.into_iter().sum(),
             heures_formation: Heures::ZERO,
+            employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
         });
     }
     Ok((out, non_comptes))
@@ -99,6 +100,7 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
         brut: Some(p.brut),
         heures_enseignement: heures_enseignement(ctx, &e.lignes)?.min(heures),
         heures_formation: Heures::ZERO,
+        employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
     }))
 }
 

@@ -1415,12 +1415,18 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
     let p = &a.position;
     let c = &p.constantes;
     let h = |n: socle::grandeurs::Heures| format!("{} h", dit(n));
+    let mois = p.mois();
+    let cachets_au_dela = mois.iter().any(|m| !m.cachets_au_dela().est_nul());
+    let heures_au_dela = mois.iter().any(|m| !m.heures_au_dela().est_nul());
     let mut lignes: Vec<(String, String)> = vec![("Cachets déclarés".into(), dit(p.cachets()))];
-    if !p.cachets_perdus().est_nul() {
+    if cachets_au_dela {
         lignes.push((format!("Retenus ({} par mois au plus)", dit(c.cachets_par_mois)), dit(p.cachets_retenus())));
     }
     lignes.push((format!("Convertis ({} h par cachet)", dit(c.heures_par_cachet)), h(p.cachets_retenus() * c.heures_par_cachet)));
     lignes.push(("Heures déclarées".into(), h(p.heures())));
+    if heures_au_dela {
+        lignes.push(("Heures retenues (limite mensuelle)".into(), h(p.heures_de_travail_retenues() + p.heures_enseignement())));
+    }
     lignes.push(("Total d'heures équivalentes".into(), h(p.heures_retenues())));
     if !p.heures_enseignement().est_nul() {
         // Deux comptes des qu'il y a de l'enseignement : ces heures ouvrent les droits (plafonnees), sans augmenter l'allocation.
@@ -1439,13 +1445,48 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
     }
     lignes.push(("Seuil des annexes 8 et 10".into(), h(a.heures_exigees)));
     let mut notes = Vec::new();
-    if !p.cachets_perdus().est_nul() {
-        notes.push(format!(
-            "{} cachet(s) dépassent les {} d'un mois ({}) : joués, payés et déclarés, mais sans effet sur les droits.",
-            dit(p.cachets_perdus()),
-            dit(c.cachets_par_mois),
-            p.mois_plafonnes().iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
-        ));
+    // Ce qui depasse la limite d'un mois (annexes VIII et X, art. 3 §1), mois par mois.
+    for m in &mois {
+        let nom = m.mois.libelle(socle::mois::Graphie::Accentuee);
+        let proratisee = m.jours_dans_la_periode.map(|j| j.jours_a_ecrire()).map(|n| format!("proratisée à {} jour{} dans la période de référence", n, if n > 1 { "s" } else { "" }));
+        if !m.cachets_au_dela().est_nul() {
+            let limite = match &proratisee {
+                Some(p) => format!(" (limite {})", p),
+                None => String::new(),
+            };
+            notes.push(format!(
+                "En {}, {} cachets : {} au-delà des {} du mois{}, joués, payés et déclarés, mais sans effet sur les droits.",
+                nom,
+                dit(m.cachets),
+                dit(m.cachets_au_dela()),
+                dit(m.limite_cachets),
+                limite
+            ));
+        }
+        if !m.heures_au_dela().est_nul() {
+            let precisions: Vec<String> = (m.employeurs == droit::cumul::EmployeursDuMois::Plusieurs)
+                .then(|| "majorée pour plusieurs employeurs".to_string())
+                .into_iter()
+                .chain(proratisee.clone())
+                .collect();
+            let limite = match precisions.is_empty() {
+                true => String::new(),
+                false => format!(" (limite {})", precisions.join(", ")),
+            };
+            let sauf = match m.employeurs {
+                droit::cumul::EmployeursDuMois::NonDits => format!(", sauf jusqu'à {} h s'il y a eu plusieurs employeurs ce mois-là", dit(m.limite_heures_plusieurs_employeurs)),
+                droit::cumul::EmployeursDuMois::Un | droit::cumul::EmployeursDuMois::Plusieurs => String::new(),
+            };
+            notes.push(format!(
+                "En {}, {} h de travail : {} h au-delà des {} h du mois{}, travaillées, payées et déclarées, mais sans effet sur les droits{}.",
+                nom,
+                dit(m.heures),
+                dit(m.heures_au_dela()),
+                dit(m.limite_heures),
+                limite,
+                sauf
+            ));
+        }
     }
     if !p.enseignement_perdu()?.est_nul() {
         notes.push(format!("{} h d'enseignement dépassent le plafond : payées et déclarées, mais sans effet sur les droits.", dit(p.enseignement_perdu()?)));

@@ -1603,6 +1603,62 @@
     "seuil_heures": 507,
     "plafond_formation_heures": 338,
     "fenetre_jours": 365,
+    "limite_mensuelle": {
+      "quoi": "La limite mensuelle des heures de travail retenues pour les 507 heures (`droit::cumul::Position`) : `heures` (208) par mois, `heures_plusieurs_employeurs` (250) quand le salarie a travaille pour plusieurs employeurs au cours du mois ; ce qui la depasse est travaille, paye et declare, mais sans effet sur les droits. Un mois que la periode de reference ne couvre qu'en partie a sa limite proratisee : la limite divisee par `jours_du_prorata` (20,8), fois ses jours dans la periode, a l'entier superieur ; de meme les 28 cachets du cachet (`plafond_mensuel`).",
+      "heures": 208,
+      "heures_plusieurs_employeurs": 250,
+      "jours_du_prorata": 20.8,
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §1",
+            "annexe": "VIII",
+            "citation": "Le nombre d'heures pris en compte pour la justification de la durée d'affiliation requise est recherché dans les limites prévues à l'article L. 3121-21 du code du travail. Cette limite mensuelle peut être majorée de 20 % lorsque le salarié a travaillé pour plusieurs employeurs au cours du mois considéré, soit 250 heures de travail."
+          },
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §1",
+            "annexe": "VIII",
+            "citation": "(Durée de travail mensuelle maximale / 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré."
+          },
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §1",
+            "annexe": "X",
+            "citation": "[28 ÷ 20,8] x nombre de jours calendaires dans la période de référence au titre du mois considéré."
+          },
+          {
+            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+            "emetteur": "unedic",
+            "article": "fiche 1, point 2.1.2.1.",
+            "citation": "n'excèdent pas 208 heures par mois civil complet."
+          },
+          {
+            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+            "emetteur": "unedic",
+            "article": "fiche 1, point 2.1.2.2.",
+            "citation": "Toutes les heures de travail accomplies dans les 12 mois qui précèdent la date de la fin de contrat prise en considération sont totalisées selon les conditions énoncées pour les ressortissants de l'annexe VIII"
+          },
+          {
+            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+            "emetteur": "unedic",
+            "article": "fiche 1, point 2.1.2.2.",
+            "citation": "28 cachets / 20,8 x 15 = 21 cachets."
+          },
+          {
+            "fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt",
+            "emetteur": "france_travail",
+            "article": "« Les périodes retenues pour les 507 heures »",
+            "citation": "De 208 heures pour les ouvriers et"
+          }
+        ],
+        "raisonnement": "L'annexe VIII renvoie aux limites de l'article L. 3121-21 du code du travail et majore la limite mensuelle de 20 %, « soit 250 heures » ; elle n'écrit pas la limite de base. La circulaire Unédic 2016-25 et le guide de France Travail la disent : 208 heures par mois (208 × 1,2 = 249,6, les 250 heures de l'annexe ; 48 heures par semaine, la durée maximale de l'article L. 3121-20, fois 52 semaines, divisées par 12 mois, font 208 : inférence). La circulaire compte les heures d'un artiste « selon les conditions énoncées pour les ressortissants de l'annexe VIII » : la limite vaut pour les heures de toute ligne, les cachets ayant la leur. Le diviseur 20,8 est celui des deux annexes. La circulaire arrondit la limite proratisée des cachets à l'entier supérieur (28 / 20,8 × 15 = 20,19 : 21 cachets) ; le moteur arrondit de même celle des heures, en heures entières comme les lignes déclarées (inférence). Les 260 heures sur dérogation de la DREETS que le guide cite ne se connaissent pas : elles ne se comptent pas."
+      }
+    },
     "note": "Reglement d'assurance chomage, annexes VIII et X (decret du 13 juillet 2016 et suivants) : 507 heures sur les 12 mois (365 jours) precedant la fin du contrat retenu. Depuis le decret du 13 juillet 2016, les DEUX annexes demandent 507 heures sur 12 mois -- auparavant 10 mois pour les techniciens (annexe VIII) et 10,5 mois pour les artistes (annexe X). La duree ne les distingue donc plus. Ce qui les distingue : l'artiste peut etre paye au cachet (12 h, 28 par mois au plus), le technicien est paye a l'heure et ses heures sont les heures faites. Les heures d'enseignement valent pour les deux, dans les memes limites d'age. Deux compteurs : les heures ne comptent pas toutes pour la meme chose. `compte_pour` le dit : les heures d'enseignement ouvrent les droits mais n'entrent pas dans le calcul du montant de l'ARE. Un cumul qui les melangerait annoncerait une allocation fausse. C'est au cumul (`droit/src/cumul.rs`) de tenir les deux decomptes, pas a la rubrique. plafond_formation_heures : annexes VIII et X, art. 3 §1 (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, l. 124-136 ; annexe VIII, l. 134-146) : « Les actions concourant au développement des compétences [...], à l'exception de celles rémunérées par le régime d'assurance chômage, sont assimilées à des heures de travail dans la limite des deux tiers du nombre d'heures fixé par le présent article » ; « Les heures d'enseignement ainsi prises en compte sont imputées sur le contingent des actions de formation » ; les deux tiers de 507 : le guide de France Travail (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336) : « les périodes de formation seront retenues dans la limite de 338 h. Le total d'heures de formation ajouté aux heures d'enseignement artistique ou technique ne peut dépasser 338 heures. » Elles ne comptent pas dans les heures du montant (même guide, l. 514-516)."
   }
 }

@@ -1525,6 +1525,9 @@ struct PaieComptee {
     id: String,
     /// Son employeur ; aucun : une ligne prevue, qui n'en a pas.
     employeur: Option<String>,
+    /// Son employeur pour la limite mensuelle des heures (`droit::cumul::EmployeurDeLaLigne`) : la cle de son registre ;
+    /// une piece qui ne dit pas un employeur seul, ou une ligne prevue, ne le dit pas.
+    employeur_de_la_ligne: droit::cumul::EmployeurDeLaLigne,
     /// Son debut : celui de la periode que la piece atteste ; aucun pour une ligne prevue, qui ne dit que sa fin.
     debut: Option<Jour>,
     fin: Jour,
@@ -1706,6 +1709,11 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                 id,
                 plafond,
                 employeur: Some(employeur.clone()),
+                employeur_de_la_ligne: match &cle {
+                    CleDEmployeur::Siren(s) => droit::cumul::EmployeurDeLaLigne::Dit(format!("SIREN {}", &**s)),
+                    CleDEmployeur::Nom(n) => droit::cumul::EmployeurDeLaLigne::Dit(n.clone()),
+                    CleDEmployeur::Seule(_) => droit::cumul::EmployeurDeLaLigne::NonDit,
+                },
                 debut: Some(periode.debut()),
                 fin: periode.fin(),
                 cachets: a.cachets,
@@ -1760,6 +1768,7 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
         out.push(PaieComptee {
             id: format!("ligne prévue n° {}", rang + 1),
             employeur: None,
+            employeur_de_la_ligne: droit::cumul::EmployeurDeLaLigne::NonDit,
             debut: None,
             fin: l.fin,
             cachets,
@@ -1800,6 +1809,7 @@ fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie) -> Option<Declare
         brut: p.brut,
         heures_enseignement: p.heures_d_enseignement(),
         heures_formation: p.formation.into_iter().sum(),
+        employeur: p.employeur_de_la_ligne.clone(),
     })
 }
 
@@ -2623,7 +2633,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let pos = &a_partir.position;
     // Le travail sans l'enseignement (`heures_montant`), puis, s'il y en a, avec l'enseignement et la formation retenus
     // (`heures_ouverture`, plafonnes).
-    let (cachets, heures) = (pos.cachets_retenus(), pos.heures() - pos.heures_enseignement());
+    let (cachets, heures) = (pos.cachets_retenus(), pos.heures_de_travail_retenues());
     let des_cachets = format!("{} cachet{} × {} h", dit(cachets), if socle::texte::au_pluriel(cachets) { "s" } else { "" }, dit(pos.constantes.heures_par_cachet));
     let somme = match (cachets.est_nul(), heures.est_nul()) {
         (false, false) => format!("{} + {} h = {} h", des_cachets, dit(heures), dit(pos.heures_montant())),

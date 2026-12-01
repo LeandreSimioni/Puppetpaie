@@ -684,6 +684,15 @@ impl Cachets {
     pub const fn fixes(n: u32) -> Cachets {
         Cachets(Decimal::from_parts(n, 0, 0, false, 0))
     }
+
+    /// CES CACHETS AU PRORATA DE `part` SUR `tout`, A L'ENTIER SUPERIEUR : la limite mensuelle d'un mois que la periode
+    /// de reference des droits ne couvre qu'en partie (annexe X, art. 3 §1 : « [28 ÷ 20,8] x nombre de jours calendaires
+    /// dans la période de référence au titre du mois considéré »). L'entier superieur est celui de la circulaire Unedic
+    /// 2016-25 (`atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`) : « 28 cachets / 20,8 x 15 = 21
+    /// cachets ». Des cachets restent entiers.
+    pub fn au_prorata_superieur(self, part: Jours, tout: NonNul<Jours>) -> Cachets {
+        Cachets(num::div(num::mul(self.0, part.0), tout.0 .0).ceil())
+    }
 }
 
 impl Jours {
@@ -930,6 +939,17 @@ impl Heures {
     pub fn par_unite<G: Grandeur>(self, u: G) -> Option<HeuresParUnite> {
         let u = decimal(u);
         (!u.is_zero()).then(|| HeuresParUnite(num::div(self.0, u)))
+    }
+
+    /// CES HEURES AU PRORATA DE `part` SUR `tout`, A L'HEURE ENTIERE SUPERIEURE : la limite mensuelle d'un mois que la
+    /// periode de reference des droits ne couvre qu'en partie (annexe VIII, art. 3 §1 : « (Durée de travail mensuelle
+    /// maximale / 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré »). Les
+    /// heures d'une ligne declaree sont entieres (`droit::cumul::Declare`) ; l'entier superieur est celui que la circulaire
+    /// Unedic 2016-25 donne aux cachets (`Cachets::au_prorata_superieur`) : aucun texte depose ne le dit des heures.
+    pub fn au_prorata_superieur(self, part: Jours, tout: NonNul<Jours>) -> Heures {
+        let mut e = num::div(num::mul(self.0, part.0), tout.0 .0).ceil();
+        e.rescale(0);
+        Heures(e)
     }
 
     /// Leur partie entiere, vers le bas (`13.9` h : `13`) : les heures entieres qu'une somme couvre.
