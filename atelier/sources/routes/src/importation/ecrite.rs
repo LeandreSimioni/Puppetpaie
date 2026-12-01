@@ -139,6 +139,9 @@ fn completer_par(ligne: &mut PaieVersee, b: &PaieVersee) {
     for (l, x) in [(&mut ligne.brut, &b.brut), (&mut ligne.nets.net_imposable, &b.nets.net_imposable), (&mut ligne.net_a_payer, &b.net_a_payer), (&mut ligne.nets.pas, &b.nets.pas)] {
         gagne(l, x);
     }
+    // Le brut que la compagnie a dit d'une paie que ses pieces taisaient reste a cote d'elle (`PaieVersee::brut_lu` : une
+    // piece qui le dit fait foi).
+    remplit(&mut ligne.brut_dit, &b.brut_dit);
     remplit(&mut ligne.numero_objet, &b.numero_objet);
     remplit(&mut ligne.verse_le, &b.verse_le);
     remplit(&mut ligne.heures, &b.heures);
@@ -774,6 +777,11 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         let k = x.cle();
         if let Some(a) = par_cle.get(&k).filter(|a| porte_un_bulletin(a) && !porte_un_bulletin(&x)) {
             completer_par(&mut x.paie, &a.paie.clone());
+        }
+        // Ce que la compagnie a dit d'une paie (son brut, que ses pieces taisaient) n'est pas une piece : la paie relue le
+        // garde tant que ses pieces le taisent encore.
+        if let Some(a) = par_cle.get(&k).filter(|_| x.paie.brut.is_none() && x.paie.brut_dit.is_none()) {
+            x.paie.brut_dit = a.paie.brut_dit;
         }
         par_cle.insert(k, x);
     }

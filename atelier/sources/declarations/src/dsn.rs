@@ -4437,7 +4437,7 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[Co
         // Les reprises de `nic`, rangees ou dont seule la nature reste a dire (`PaieDeCote::assiette_taxe_apprentissage`) :
         // la zone de l'etablissement `nic` choisit le CTP, comme son bordereau (`lignes_bordereau`).
         let rangees = reprises.iter().filter_map(|r| r.assiette_taxe_apprentissage);
-        let a_dire = de_cote.iter().filter_map(|d| d.assiette_taxe_apprentissage());
+        let a_dire = de_cote.iter().filter_map(|d| d.chiffres()?.assiette_taxe_apprentissage);
         let assiettes: Vec<Montant> = rangees.chain(a_dire).collect();
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;

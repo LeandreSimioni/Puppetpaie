@@ -635,16 +635,45 @@ pub struct PaieDeCote {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PourquoiDeCote {
     /// Une paie reprise d'un contrat dont la nature reste a dire (`importe::Importe::a_dire`) : une nature ne se devine
-    /// pas (regle 6), ce qui a ete verse ne se range sous aucune. `assiette_taxe_apprentissage` : l'assiette de la taxe
-    /// d'apprentissage que sa DSN deposee declare (`importe::PaieVersee::assiette_taxe_apprentissage`) ; la nature n'y
-    /// change rien (`PaieDeCote::assiette_taxe_apprentissage`).
-    NatureADire { assiette_taxe_apprentissage: Option<socle::grandeurs::Montant> },
+    /// pas (regle 6), ce qui a ete verse ne se range sous aucune. `chiffres` : ce que ses pieces et la compagnie disent de
+    /// ce qui a ete verse (`importe::PaieVersee::chiffres`) ; les montants de l'annee que la nature ne change pas les
+    /// comptent (`PaieDeCote::chiffres`).
+    NatureADire { chiffres: ChiffresDUneReprise },
     /// Une paie d'un engagement valide qui ne se calcule pas faute d'une case : la phrase du refus du calcul, qui nomme la
     /// case et ou elle se dit.
     Calcul(String),
     /// Une paie reprise d'un contrat qu'une paie validee ici paie le meme mois (meme salarie, meme numero) : compter les
     /// deux compterait deux fois ce mois ; la paie d'ici se compte, la reprise se dit (comme `paies_du_salarie`).
     PayeeDeuxFois,
+}
+
+/// LES CHIFFRES D'UNE PAIE REPRISE QUE LISENT LES MONTANTS DE L'ANNEE (la taxe sur les salaires et la PEEC de la DSN de
+/// decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire de mars), tels que ses pieces les
+/// disent, et, pour le brut, la compagnie quand elles le taisent (`importe::PaieVersee::chiffres`). Le seul porteur des
+/// chiffres d'une reprise mise de cote (`PourquoiDeCote::NatureADire`) : chaque montant de l'annee y prend le sien. Ce
+/// qu'ils taisent est vide.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChiffresDUneReprise {
+    /// Le salaire brut (`PaieVersee::brut_lu`).
+    pub brut: Option<Montant>,
+    /// La base de la CSG (bloc 78, code 04) que sa DSN deposee declare.
+    pub base_csg: Option<Montant>,
+    /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare.
+    pub base_brute_deplafonnee: Option<Montant>,
+    /// L'assiette de la taxe d'apprentissage que sa DSN deposee declare (bloc 81, cotisation 130).
+    pub assiette_taxe_apprentissage: Option<Montant>,
+}
+
+impl ChiffresDUneReprise {
+    /// L'ASSIETTE DE LA PEEC : « le montant des salaires payés [...] entendu au sens des règles prévues aux chapitres Ier
+    /// et II du titre IV du livre II du code de la sécurité sociale » (BOFiP BOI-TPS-PEEC-20, § 1,
+    /// `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md`), la base des cotisations de securite
+    /// sociale que la DSN declare en base 03 : celle que sa DSN deposee declare ; sinon son brut, que le bareme declare
+    /// sous la base 03 (`cotisations_dsn`, `base78` « brut », comme `dsn::base_declaree_importee` d'une reprise rangee).
+    /// Vide : ni l'une ni l'autre n'est dite.
+    pub fn assiette_peec(&self) -> Option<Montant> {
+        self.base_brute_deplafonnee.or(self.brut)
+    }
 }
 
 impl PaieDeCote {
@@ -655,14 +684,16 @@ impl PaieDeCote {
         matches!(self.pourquoi, PourquoiDeCote::PayeeDeuxFois)
     }
 
-    /// L'assiette de la taxe d'apprentissage qu'elle porte et qui compte : celle d'une reprise dont seule la nature reste
-    /// a dire. La taxe est assise sur les revenus d'activite (C. trav. L. 6241-1-1, I), quelle que soit la nature du
-    /// contrat : le solde d'avril et la contribution supplementaire la comptent comme celle d'une reprise rangee
-    /// (`dsn::assiettes_de_l_annee`). Aucune autre : une reprise que la paie d'ici paie aussi ne compte pas, et une paie
-    /// d'ici qui ne se calcule pas n'a pas d'assiette.
-    pub fn assiette_taxe_apprentissage(&self) -> Option<socle::grandeurs::Montant> {
-        match self.pourquoi {
-            PourquoiDeCote::NatureADire { assiette_taxe_apprentissage } => assiette_taxe_apprentissage,
+    /// LES CHIFFRES QU'ELLE PORTE ET QUI COMPTENT : ceux d'une reprise dont seule la nature reste a dire. Les montants de
+    /// l'annee qui ne dependent pas de la nature du contrat la comptent comme une reprise rangee : la taxe sur les
+    /// salaires (« l'ensemble des rémunérations versées », BOFiP BOI-TPS-TS-30, § 110), la PEEC (« le montant des
+    /// salaires payés », BOI-TPS-PEEC-20, § 1 ; extraits dans `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-
+    /// extrait-bloc-44.md`), la taxe d'apprentissage que sa DSN declare (C. trav. L. 6241-1-1, I : les revenus
+    /// d'activite). Aucun autre : une reprise que la paie d'ici paie aussi ne compte pas, et une paie d'ici qui ne se
+    /// calcule pas n'a pas de chiffres.
+    pub fn chiffres(&self) -> Option<&ChiffresDUneReprise> {
+        match &self.pourquoi {
+            PourquoiDeCote::NatureADire { chiffres } => Some(chiffres),
             PourquoiDeCote::Calcul(_) | PourquoiDeCote::PayeeDeuxFois => None,
         }
     }
@@ -670,7 +701,7 @@ impl PaieDeCote {
     /// Ce qui lui manque, en une phrase courte, sans nommer le contrat : ce que la ligne de son salarie en dit.
     pub fn manque(&self) -> String {
         match &self.pourquoi {
-            PourquoiDeCote::NatureADire { .. } => "la nature de son contrat reste à dire (Configuration, « Reprendre l'historique »)".to_string(),
+            PourquoiDeCote::NatureADire { .. } => "la nature de son contrat reste à dire (Configuration › Reprendre l'historique)".to_string(),
             PourquoiDeCote::Calcul(phrase) => format!("elle ne se calcule pas : {}", phrase.trim_end_matches('.')),
             PourquoiDeCote::PayeeDeuxFois => "une paie validée ici paie aussi ce contrat ce mois-là ; un mois que l'ancien logiciel a payé ne se paie pas ici : modifier l'engagement d'ici pour qu'il commence après ce mois".to_string(),
         }
@@ -1129,11 +1160,11 @@ pub enum PaieAnterieure {
 }
 
 impl PaieAnterieure {
-    /// Son brut ; `None` : une paie reprise dont les pieces ne le disent pas.
+    /// Son brut ; `None` : une paie reprise dont ni les pieces ni la compagnie ne le disent (`PaieVersee::brut_lu`).
     pub fn brut(&self) -> Option<Montant> {
         match self {
             PaieAnterieure::Validee(p) => Some(p.brut),
-            PaieAnterieure::Reprise(r) => r.paie.brut,
+            PaieAnterieure::Reprise(r) => r.paie.brut_lu(),
         }
     }
 
