@@ -176,6 +176,13 @@ je veux pas »). Une page publique du site qui appelle le moteur (`atelier/site/
 sans en refaire aucun ; sa mise en page, ses phrases et ce qu'elle montre sont les siens. Le logiciel
 (`logiciel/interface/`, l'accueil) reste sous la règle ci-dessus.
 
+**Les droits d'un intermittent se comptent sur la page publique** (Léandre, 01/12/2026 : « c'est très rare que des
+intermittents aient qu'un seul employeur », « on peut un peu laisser tomber cette partie-là du logiciel et se
+concentrer sur la page droits qui est sur le site »). Une compagnie ne voit que les heures qu'elle a payées : ce que le
+logiciel dit des droits d'un salarié (la route `droits`, ses conseils, la colonne « Droits » du bulletin) reste tel
+qu'il est et ne se développe plus ; le travail sur les droits va à la page publique (`atelier/site/droits/`, la route
+`droits-des-pieces`).
+
 **C'est le type qui décide de l'affichage** (Léandre, 23/11/2026 : « il y a un typage, et le typage, il est affiché
 d'une certaine façon », « si le typage, c'est une liste fermée, c'est pas qu'on écrit dans les consignes comment
 écrire », « les choix qu'on a, c'est vraiment une liste déroulante », pour le LLM « ça doit être le même principe »).
