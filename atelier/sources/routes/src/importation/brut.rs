@@ -8,8 +8,9 @@
 //! (`documents::taxe_sur_les_salaires::assiette_d_une_reprise`, `engagement::etats::ChiffresDUneReprise::assiette_securite_sociale`,
 //! `declarations::dsn::assiettes_de_l_annee`).
 //!
-//! - `a_dire` : une ligne par paie reprise dont ni les pieces ni la compagnie ne disent le brut, avec son geste ;
-//!   `importation-etat` les rend dans le bloc des natures a dire (Configuration, « Reprendre l'historique ») ;
+//! - `a_dire` : une ligne par paie reprise dont les pieces ne disent pas le brut, avec son geste : il le donne, ou
+//!   change celui que la compagnie a donne ; `importation-etat` les rend dans le bloc des natures a dire
+//!   (Configuration, « Reprendre l'historique ») ;
 //! - la route `importation-brut` `{"salarie", "mois", "paie", "brut"}` : le brut s'ecrit a cote de ce que les pieces
 //!   disent, jamais dedans (`engagement::importe::dire_le_brut`).
 
@@ -47,17 +48,29 @@ pub(crate) struct PaieDesignee {
     paie: CleDePaieVersee,
 }
 
-/// LE GESTE QUI DONNE LE BRUT D'UNE PAIE REPRISE (`importation-brut`) : sa charge designe la paie ; sa boite, la case du
-/// brut.
-pub(crate) type GesteDuBrut = crate::imprevus::GesteDeRoute<PaieDesignee>;
+/// Ce que la case du brut montre d'abord : le brut que la compagnie a deja donne ; aucun, elle s'ouvre vide.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub(crate) struct ValeursDuBrut {
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+    brut: Option<socle::grandeurs::Montant>,
+}
 
-/// Une paie reprise dont ni les pieces ni la compagnie ne disent le brut, et ce que la page en dit.
+/// LE GESTE QUI DONNE OU CHANGE LE BRUT D'UNE PAIE REPRISE (`importation-brut`) : sa charge designe la paie ; sa boite,
+/// la case du brut, avec celui que la compagnie a deja donne.
+pub(crate) type GesteDuBrut = crate::imprevus::GesteDeRoute<PaieDesignee, ValeursDuBrut>;
+
+/// Le bouton d'une paie reprise dont la compagnie a deja donne le brut.
+const CHANGER_LE_BRUT: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Changer le salaire brut");
+
+/// Une paie reprise dont les pieces ne disent pas le brut, et ce que la page en dit : il reste a donner, ou la compagnie
+/// l'a donne et peut le changer.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct BrutADire {
     pub(crate) salarie: IdSalarie,
     pub(crate) nom: String,
     pub(crate) mois: Mois,
-    /// « La paie de mars 2025, lue sur son bulletin, ne dit pas son salaire brut. »
+    /// « La paie de mars 2025, lue sur son bulletin, ne dit pas son salaire brut. », ou « La paie d'avril 2025, lue sur
+    /// son bulletin : salaire brut donné, 18 500,00 €. »
     pub(crate) dit: String,
     pub(crate) enregistrer: GesteDuBrut,
 }
@@ -72,29 +85,30 @@ fn lue_sur(p: &engagement::importe::PaieVersee) -> &'static str {
     }
 }
 
-/// LES PAIES REPRISES DONT NI LES PIECES NI LA COMPAGNIE NE DISENT LE BRUT (`PaieVersee::brut_lu`), une ligne chacune,
-/// dans l'ordre des engagements importes puis des mois, avec le geste qui le donne.
+/// LES PAIES REPRISES DONT LES PIECES NE DISENT PAS LE BRUT, une ligne chacune, dans l'ordre des engagements importes
+/// puis des mois : celle dont la compagnie ne l'a pas donne, avec le geste qui le donne ; celle dont elle l'a donne
+/// (`PaieVersee::brut_dit`), avec ce brut et le geste qui le change. Une paie dont une piece dit le brut n'a pas de
+/// ligne : la piece fait foi.
 pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
     let mut out = Vec::new();
     for i in engagement::importe::tous(&ctx.racine)? {
         // Un engagement importe porte toujours son salarie.
         let Some(salarie) = i.objet().carte().salarie.clone() else { continue };
-        for (mois, p) in i.paies().iter().filter(|(_, p)| p.brut_lu().is_none()) {
+        for (mois, p) in i.paies().iter().filter(|(_, p)| p.brut.is_none()) {
+            let libelle = mois.libelle(Graphie::Accentuee);
+            let (bouton, dit) = match p.brut_dit {
+                None => (crate::catalogue::Affiche::new(engagement::importe::DONNER_LE_BRUT), format!("La paie de {}, {}, ne dit pas son salaire brut.", libelle, lue_sur(p))),
+                Some(b) => (CHANGER_LE_BRUT, format!("La paie de {}, {} : salaire brut donné, {}.", libelle, lue_sur(p), socle::texte::euros(b))),
+            };
             let geste = GesteDuBrut::avec_cases(
                 crate::catalogue::Route::ImportationBrut,
                 PaieDesignee { salarie: salarie.clone(), mois: *mois, paie: p.contrat.clone() },
-                crate::catalogue::Affiche::new(engagement::importe::DONNER_LE_BRUT),
+                bouton,
                 vec![crate::declaration::cle!(ChargeBrut, brut)],
-                crate::imprevus::ValeursDeDepart::default(),
+                ValeursDuBrut { brut: p.brut_dit },
                 crate::imprevus::ChoixDesCases::default(),
             );
-            out.push(BrutADire {
-                nom: super::nature::nom_du_salarie(&ctx.racine, &salarie)?,
-                salarie: salarie.clone(),
-                mois: *mois,
-                dit: format!("La paie de {}, {}, ne dit pas son salaire brut.", mois.libelle(Graphie::Accentuee), lue_sur(p)),
-                enregistrer: geste,
-            });
+            out.push(BrutADire { nom: super::nature::nom_du_salarie(&ctx.racine, &salarie)?, salarie: salarie.clone(), mois: *mois, dit, enregistrer: geste });
         }
     }
     Ok(out)
