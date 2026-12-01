@@ -402,45 +402,9 @@ impl Arret {
         engagement::imprevus::arret_croise(&self.saisi, p)
     }
 
-    /// L'arret se reporte-t-il dans la DSN mensuelle de `mois` ? Celle de chaque mois qu'il croise ; et, s'il a fini avant
-    /// `mois` et n'a ete saisi qu'apres le depart de la derniere DSN mensuelle d'un mois anterieur qui declarait son
-    /// contrat (aucune ne le portait), la DSN de `mois` quand elle part apres sa saisie. Cahier technique 2026.1, § 2.5.2
-    /// (`atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`) : « il est nécessaire de reporter les
-    /// informations d'un signalement dans la DSN mensuelle consécutive à l'émission du signalement afin que l'évènement
-    /// signalé soit pris en compte dans le traitement d'un évènement futur » ; § 2.5 : l'arret est reporte dans la DSN
-    /// mensuelle même si les impacts de l'absence sont portés dans une paie ultérieure. Un arret sans date de saisie, ou
-    /// dont le contrat n'a rien declare de reel, ne se reporte que dans les mois qu'il croise.
+    /// L'arret se reporte-t-il dans la DSN mensuelle de `mois` ? La regle de tout imprevu (`a_reporter`).
     pub fn a_reporter(&self, mois: Mois, departs: &engagement::departs::Departs) -> R<bool> {
-        if self.couvre(&Periode::du_mois(mois))? {
-            return Ok(true);
-        }
-        let origine = socle::annee!("1900").premier_jour();
-        if !self.couvre(&Periode::du_au(origine, mois.premier_jour().avant(Duree::jours(1))?)?)? {
-            return Ok(false);
-        }
-        // Un contrat sans numero n'a rien declare.
-        Ok(self.saisi.contrat_numero.as_ref().is_some_and(|numero| self.saisi_apres_la_derniere_dsn(numero, mois, departs)))
-    }
-
-    /// L'arret a-t-il ete saisi apres le depart de la derniere DSN mensuelle d'un mois anterieur a `mois` qui declarait le
-    /// contrat `numero`, et avant celui de la DSN de `mois` ?
-    fn saisi_apres_la_derniere_dsn(&self, numero: &engagement::numeros::NumeroContrat, mois: Mois, departs: &engagement::departs::Departs) -> bool {
-        // Une date du journal (« 2026-10-15T10:00:00 ») et une date de saisie (« 2026-11-03 11:39 ») a la minute.
-        let minute = |t: &str| t.replacen('T', " ", 1).chars().take(16).collect::<String>();
-        let saisi = socle::paris::ecrit::saisie::texte(self.saisi.saisi_le);
-        let mut avant: Option<String> = None;
-        for d in departs.de(&self.saisi.salarie, numero).iter().filter(|d| d.envoi == engagement::departs::Envoi::Dsn) {
-            // Le mois que la DSN declarait : celui qui la porte (une correction), sinon le sien.
-            let Some(declarante) = d.par.or(d.mois) else { continue };
-            let le = minute(&d.le.iso());
-            if declarante == mois && le < saisi {
-                return false;
-            }
-            if declarante < mois && avant.as_ref().is_none_or(|a| le > *a) {
-                avant = Some(le);
-            }
-        }
-        avant.is_some_and(|a| a < saisi)
+        a_reporter(&engagement::imprevus::Imprevu::Arret(self.saisi.clone()), mois, departs)
     }
 
     /// L'arret suspend-il le contrat de cette paie ? La regle des imprevus (`imprevus::du_contrat`) : le meme salarie, la
@@ -448,6 +412,95 @@ impl Arret {
     fn du_contrat(&self, p: &Paie) -> R<bool> {
         engagement::imprevus::du_contrat(&self.saisi, &cle_salarie(p), p.engagement.numero.as_ref(), &p.engagement.contrat().debut())
     }
+}
+
+/// L'IMPREVU (un arret, bloc 60 ; une autre suspension, bloc 65) SE DECLARE-T-IL DANS LA DSN MENSUELLE DE `mois` ? Celle
+/// de chaque mois qu'il croise (`imprevus::croise`) ; et, s'il a fini avant `mois` et n'a ete saisi qu'apres le depart de
+/// la derniere DSN mensuelle d'un mois anterieur qui declarait son contrat (aucune ne le portait), la DSN de `mois` quand
+/// elle part apres sa saisie, sous son contrat, avec ses dates d'origine.
+///
+/// Pour l'arret, cahier technique 2026.1, § 2.5.2 (`atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`) :
+/// « il est nécessaire de reporter les informations d'un signalement dans la DSN mensuelle consécutive à l'émission du
+/// signalement afin que l'évènement signalé soit pris en compte dans le traitement d'un évènement futur » ; § 2.5 : l'arret
+/// est reporte dans la DSN mensuelle même si les impacts de l'absence sont portés dans une paie ultérieure.
+/// Pour tout evenement, § 1.4.3.3 (`norme-dsn/texte/chapitre-1-la-norme.txt`, l. 327-331) : « Tout évènement connu entre
+/// la date de clôture de la paie et la date d'exigibilité de la DSN correspondante ne peut pas être déclaré au sein de la
+/// DSN mensuelle qui correspond au versement. L'évènement sera donc déclaré par une DSN ultérieure (DSN M+1, M+n selon la
+/// date de connaissance de l'évènement). » ; § 2.1.2.1 (`chapitre-2-principes-de-constitution.txt`, l. 84-87) : « Une
+/// correction est un évènement connu après la date de clôture de la paie. Il donne lieu à la déclaration d'une correction
+/// dans la DSN suivante. » La date de debut reste la date reelle (65.002 : « la date réelle de début de la suspension »,
+/// fiche net-entreprises 3272, `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3272-suspension-contrat-bloc-65-20260610.txt`,
+/// l. 21) : le format n'interdit qu'une date posterieure a la periode declaree (`norme-dsn/dsn-cahier-technique-2026.1-formats.txt`,
+/// § 4.4.12, l. 8288-8291). Un imprevu dont le contrat n'a rien declare de reel ne se declare que dans les mois qu'il croise.
+pub fn a_reporter(imp: &engagement::imprevus::Imprevu, mois: Mois, departs: &engagement::departs::Departs) -> R<bool> {
+    use engagement::imprevus::Suspend;
+    if engagement::imprevus::croise(imp, &Periode::du_mois(mois))? {
+        return Ok(true);
+    }
+    let origine = socle::annee!("1900").premier_jour();
+    if !engagement::imprevus::croise(imp, &Periode::du_au(origine, mois.premier_jour().avant(Duree::jours(1))?)?)? {
+        return Ok(false);
+    }
+    // Un contrat sans numero n'a rien declare.
+    Ok(imp.contrat_numero().is_some_and(|numero| saisi_apres_la_derniere_dsn(imp, numero, mois, departs)))
+}
+
+/// L'imprevu a-t-il ete saisi apres le depart de la derniere DSN mensuelle d'un mois anterieur a `mois` qui declarait le
+/// contrat `numero`, et avant celui de la DSN de `mois` ?
+fn saisi_apres_la_derniere_dsn(imp: &engagement::imprevus::Imprevu, numero: &engagement::numeros::NumeroContrat, mois: Mois, departs: &engagement::departs::Departs) -> bool {
+    use engagement::imprevus::Suspend;
+    // Une date du journal (« 2026-10-15T10:00:00 ») et une date de saisie (« 2026-11-03 11:39 ») a la minute.
+    let minute = |t: &str| t.replacen('T', " ", 1).chars().take(16).collect::<String>();
+    let saisi = socle::paris::ecrit::saisie::texte(imp.saisi_le());
+    let mut avant: Option<String> = None;
+    for d in departs.de(imp.salarie(), numero).iter().filter(|d| d.envoi == engagement::departs::Envoi::Dsn) {
+        // Le mois que la DSN declarait : celui qui la porte (une correction), sinon le sien.
+        let Some(declarante) = d.par.or(d.mois) else { continue };
+        let le = minute(&d.le.iso());
+        if declarante == mois && le < saisi {
+            return false;
+        }
+        if declarante < mois && avant.as_ref().is_none_or(|a| le > *a) {
+            avant = Some(le);
+        }
+    }
+    avant.is_some_and(|a| a < saisi)
+}
+
+/// LES SUSPENSIONS (bloc 65) QUE LA DSN DE `mois` REPORTE : celles du magasin des imprevus finies avant `mois` que la
+/// regle de tout imprevu y met (`a_reporter`) ; celles qui croisent `mois`, l'engagement du mois les porte deja
+/// (`imprevus::suspensions_du_mois`).
+pub fn suspensions_reportees(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<engagement::imprevus::SuspensionSaisie>> {
+    let mut out = Vec::new();
+    for imp in engagement::imprevus::tous(&ctx.racine)? {
+        if engagement::imprevus::croise(&imp, &Periode::du_mois(mois))? || !a_reporter(&imp, mois, departs)? {
+            continue;
+        }
+        if let engagement::imprevus::Imprevu::Suspension(s) = imp {
+            out.push(s);
+        }
+    }
+    Ok(out)
+}
+
+/// LES BLOCS 65 DU CONTRAT DE `p` DANS LA DSN MENSUELLE : ceux que son engagement porte (les suspensions qui croisent son
+/// mois), et les suspensions reportees (`suspensions_reportees`) de son contrat qu'il ne porte pas deja, dans l'ordre de
+/// leur debut.
+fn suspensions_declarees(p: &Paie, reportees: &[engagement::imprevus::SuspensionSaisie]) -> R<Vec<engagement::imprevus::Suspension>> {
+    let e = &p.engagement;
+    let mut siennes = e.suspensions.clone();
+    for s in reportees {
+        if !engagement::imprevus::du_contrat(s, &cle_salarie(p), e.numero.as_ref(), &e.contrat().debut())? {
+            continue;
+        }
+        engagement::imprevus::verifier_motif_de_suspension(s.motif, &qui_contrat(p))?;
+        let bloc = engagement::imprevus::Suspension { motif: s.motif, debut: s.debut, fin: s.fin };
+        if !siennes.contains(&bloc) {
+            siennes.push(bloc);
+        }
+    }
+    siennes.sort_by_key(|s| s.debut);
+    Ok(siennes)
 }
 
 /// Ceux des arrets qui suspendent le contrat de cette paie (`Arret::du_contrat`).
@@ -1883,7 +1936,7 @@ pub fn bloc_contrat(
     f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, bar: &BaremeDuMois, fin_de_contrat: bool,
     arrets: &[&Arret], nature_dsn: NatureDeLaDeclaration, emplois: &str,
 ) -> R<()> {
-    bloc_contrat_fctu(f, p, ent, orgs, rang, bar, fin_de_contrat, arrets, nature_dsn, None, emplois)
+    blocs_du_contrat(f, p, ent, orgs, rang, bar, fin_de_contrat, arrets, nature_dsn, None, emplois, &p.engagement.suspensions)
 }
 
 /// Les blocs d'un contrat avec `fin_fctu` : la fin du contrat d'un signalement de
@@ -1892,6 +1945,17 @@ pub fn bloc_contrat(
 pub fn bloc_contrat_fctu(
     f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, bar: &BaremeDuMois, fin_de_contrat: bool,
     arrets: &[&Arret], nature_dsn: NatureDeLaDeclaration, fin_fctu: Option<&crate::fctu::FinDeContrat>, emplois: &str,
+) -> R<()> {
+    blocs_du_contrat(f, p, ent, orgs, rang, bar, fin_de_contrat, arrets, nature_dsn, fin_fctu, emplois, &p.engagement.suspensions)
+}
+
+/// Les blocs 40 a 71 d'un contrat, avec ses blocs 65 `suspensions` : ceux de son engagement, et dans la mensuelle ceux
+/// qu'elle reporte (`suspensions_declarees`).
+#[allow(clippy::too_many_arguments)]
+fn blocs_du_contrat(
+    f: &mut Fichier, p: &Paie, ent: &ChampsEntreprise, orgs: &Organismes, rang: RangDuContrat, bar: &BaremeDuMois, fin_de_contrat: bool,
+    arrets: &[&Arret], nature_dsn: NatureDeLaDeclaration, fin_fctu: Option<&crate::fctu::FinDeContrat>, emplois: &str,
+    suspensions: &[engagement::imprevus::Suspension],
 ) -> R<()> {
     let e = &p.engagement;
     let s = &p.salarie;
@@ -2068,7 +2132,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
             f.add(rub, val);
         }
     }
-    for s in &e.suspensions {
+    for s in suspensions {
         suspension_sans_maintien(f, p, s)?;
         f.add(droit::rubrique!("S21.G00.65.001"), s.motif.clone());
         f.add(droit::rubrique!("S21.G00.65.002"), s.debut.jjmmaaaa());
@@ -5077,6 +5141,30 @@ retirer la ligne. Rien n'est ecrit.",
             ));
         }
     }
+    // LA SUSPENSION REPORTEE (`suspensions_reportees`) se declare sous son contrat, que la DSN le declare ce mois-ci ou le
+    // corrige, comme l'arret reporte ; sans lui, le meme refus.
+    let mut reportees = Vec::new();
+    for s in suspensions_reportees(ctx, mois, departs)? {
+        let fiche = engagement::imprevus::fiche_du_salarie(ctx, &s)?;
+        if bareme::etablissement_de(ent0, &fiche)? != nic {
+            continue;
+        }
+        let mut porte = false;
+        for p in paies.iter().chain(regs.iter().map(|r| &r.apres)) {
+            porte |= engagement::imprevus::du_contrat(&s, &cle_salarie(p), p.engagement.numero.as_ref(), &p.engagement.contrat().debut())?;
+        }
+        if !porte {
+            suspendus_absents.push(format!(
+                "{} contrat{} (suspension {} du {} au {})",
+                s.salarie,
+                s.contrat_numero.iter().map(|n| format!(" {}", n)).collect::<String>(),
+                s.motif,
+                s.debut.iso(),
+                s.fin.iso()
+            ));
+        }
+        reportees.push(s);
+    }
     if !suspendus_absents.is_empty() {
         return Err(refus!(
             "Suspension a declarer dans la DSN de {}, mais son contrat n'est pas declare ce mois-ci : {}. Le bloc « Autre \
@@ -5470,7 +5558,8 @@ certificat de conformite du depot precedent.",
         for (p, rang) in lot.iter().zip(&rangs_du_lot) {
             let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, p)?;
             let debut_bloc = f.lignes.len();
-            bloc_contrat(&mut f, p, &ent_e, &orgs, *rang, &bar, true, &siens, NatureDeLaDeclaration::Mensuelle, emplois_multiples(p, &periode))?;
+            let suspensions = suspensions_declarees(p, &reportees)?;
+            blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &bar, true, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
             // Ce qui a change depuis la derniere DSN deposee du contrat : le bloc S21.G00.41, sous son bloc 40.
             let declare = bloc_40_declare(ctx, p, mois, &etats_du_mois, departs, &orgs)?;
             crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref())?;
@@ -5509,7 +5598,8 @@ certificat de conformite du depot precedent.",
                     let fin = groupe.iter().any(|x| ajoute(x) || x.apres.engagement.contrat().fin() != x.avant.engagement.contrat().fin());
                     let debut_bloc = f.lignes.len();
                     let siens: Vec<&Arret> = arrets_du_contrat(&arrets_du_mois, &dernier.apres)?;
-                    bloc_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &b, fin, &siens, NatureDeLaDeclaration::Mensuelle, emplois_multiples(&dernier.apres, &autres))?;
+                    let suspensions = suspensions_declarees(&dernier.apres, &reportees)?;
+                    blocs_du_contrat(&mut f, &dernier.apres, &ent_e, &orgs, rg, &b, fin, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&dernier.apres, &autres), &suspensions)?;
                     // UNE DATE DE DEBUT CORRIGEE : l'ancienne, lue dans ce qui a ete declare, sous le bloc 40 (fiche 1952) --
                     // une fois, depuis la correction du dernier mois qui a declare le contrat.
                     let declarant = groupe.iter().copied().filter(|x| !ajoute(x)).fold(None, |a: Option<&Regularisation>, x| match a {
