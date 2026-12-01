@@ -182,7 +182,7 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     // que l'amorcage ne declare pas, et aucun texte depose ne dit qu'un amorcage les attend (la fiche de codification
     // de la CASC-SVP, `casc-svp-fiche-codification-dsn-202606.txt`, ne parle que de la mensuelle). Les blocs 15 et 70
     // lisent ce meme fait.
-    let compagnie = crate::dsn::CompagnieDuContrat { fiche: ent, bareme: None, contributions: &[] };
+    let compagnie = crate::dsn::CompagnieDuContrat::amorcage(ent);
     let remplace = o.remplace;
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
@@ -262,7 +262,7 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     } else {
         // Celles auxquelles le salarie est affilie a l'embauche (`dsn::rattachements`) : un bloc 15 que nul bloc 70 ne
         // cite n'aurait personne de couvert ; les contributions du mois sont celles que lit son bloc 70 (`compagnie`).
-        let refs = affiliations(&orgs, &*e.nat()?, compagnie.contributions, &e.periode_payee()?)?;
+        let refs = affiliations(&orgs, &*e.nat()?, compagnie.contributions(), &e.periode_payee()?)?;
         crate::dsn::rattachements(paie, &orgs, ent, refs)?.into_iter().map(|a| a.reference).collect()
     };
     for a in &orgs.adhesions_prevoyance {

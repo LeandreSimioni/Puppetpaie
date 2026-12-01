@@ -1972,14 +1972,21 @@ profession intermediaire, 06 employe, 07 ouvrier), et {}. Il ne se devine pas : 
 
 /// CE QUE LE BLOC D'UN CONTRAT LIT DE LA COMPAGNIE : sa fiche (l'Alsace-Moselle du salarie, ses affiliations), les
 /// contributions du mois que son bloc 70 rattache (`affiliations`), et le bareme du mois (`bar_du`) la ou la declaration
-/// ecrit ce qu'il porte : le taux AT/MP (40.040, 40.043) et la place d'une affiliation (70.012). `bareme` : `None` pour
-/// une declaration ou ni 40.043 ni 70.012 ne sont admis (l'amorcage, nature 08 : `usages-dsn-base.json`), qui ne lit pas
-/// le bareme. `contributions` : celles du bareme du mois du contrat (`du_mois`) ; l'amorcage dit lui-meme qu'il n'en
-/// rattache aucune (`amorcage::generer`).
+/// ecrit ce qu'il porte : le taux AT/MP (40.040, 40.043) et la place d'une affiliation (70.012). Le bareme et les
+/// contributions du mois sont un seul fait (`BaremeDeLaDeclaration`) : les contributions sont celles du bareme du mois
+/// du contrat, et l'amorcage, qui ne lit pas de bareme, n'en rattache aucune.
 pub struct CompagnieDuContrat<'a> {
     pub fiche: &'a ChampsEntreprise,
-    pub bareme: Option<BaremeDuContrat<'a>>,
-    pub contributions: &'a [ContributionDuMois],
+    bareme: BaremeDeLaDeclaration<'a>,
+}
+
+/// LE BAREME QUE LA DECLARATION DONNE AU BLOC D'UN CONTRAT (`CompagnieDuContrat`) : celui du mois (`DuMois`), ou aucun
+/// dans un amorcage (`Amorcage`, nature 08 : ni 40.043 ni 70.012 n'y sont admis, `usages-dsn-base.json`). Un amorcage
+/// ne rattache aucune contribution du mois : elles se rattachent aux paies d'un mois qu'il ne declare pas
+/// (`amorcage::generer`).
+enum BaremeDeLaDeclaration<'a> {
+    DuMois(BaremeDuContrat<'a>),
+    Amorcage,
 }
 
 /// LE BAREME QUE LIT LE BLOC D'UN CONTRAT (`CompagnieDuContrat`) : celui du mois du contrat (`bar_du`), et les `places`
@@ -1996,17 +2003,32 @@ impl<'a> CompagnieDuContrat<'a> {
     /// La compagnie telle que le bareme du mois `bar` du contrat la lit, ce bareme, ses contributions du mois, et les
     /// `places` du mois declare (`places_par_contrat` de son bareme).
     pub fn du_mois(bar: &'a BaremeDuMois, places: usize) -> CompagnieDuContrat<'a> {
-        CompagnieDuContrat { fiche: &bar.entreprise.fiche, bareme: Some(BaremeDuContrat { du_mois: bar, places }), contributions: &bar.contributions_du_mois }
+        CompagnieDuContrat { fiche: &bar.entreprise.fiche, bareme: BaremeDeLaDeclaration::DuMois(BaremeDuContrat { du_mois: bar, places }) }
+    }
+
+    /// La compagnie telle qu'un amorcage la lit : sa fiche, sans bareme ni contribution du mois.
+    pub fn amorcage(fiche: &'a ChampsEntreprise) -> CompagnieDuContrat<'a> {
+        CompagnieDuContrat { fiche, bareme: BaremeDeLaDeclaration::Amorcage }
+    }
+
+    /// Les contributions du mois que le bloc 70 du contrat rattache (`affiliations`) : celles du bareme du mois ; aucune
+    /// dans un amorcage.
+    pub fn contributions(&self) -> &'a [ContributionDuMois] {
+        match &self.bareme {
+            BaremeDeLaDeclaration::DuMois(b) => &b.du_mois.contributions_du_mois,
+            BaremeDeLaDeclaration::Amorcage => &[],
+        }
     }
 
     /// Le bareme, que la rubrique `rubrique` admise dans cette declaration lit : sans lui, un defaut du logiciel.
     fn bareme_pour(&self, rubrique: RubriqueDeLaNorme) -> R<&BaremeDuContrat<'a>> {
-        self.bareme.as_ref().ok_or_else(|| {
-            socle::echec::erreur(
+        match &self.bareme {
+            BaremeDeLaDeclaration::DuMois(b) => Ok(b),
+            BaremeDeLaDeclaration::Amorcage => Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!("La declaration admet {} et son contrat s'ecrit sans le bareme du mois : le signaler au developpeur.", rubrique),
-            )
-        })
+            )),
+        }
     }
 }
 
@@ -2225,7 +2247,7 @@ fn bloc_70(f: &mut Fichier, p: &Paie, orgs: &Organismes, rang: RangDuContrat, co
     } else {
         None
     };
-    let refs = affiliations(orgs, &*e.nat()?, compagnie.contributions, &e.periode_payee()?)?;
+    let refs = affiliations(orgs, &*e.nat()?, compagnie.contributions(), &e.periode_payee()?)?;
     for a in rattachements(p, orgs, compagnie.fiche, refs)? {
         let id = match bar {
             Some(b) => Some(identifiant_d_affiliation(rang, place_de_la_reference(p, b.du_mois, orgs, &a.reference)?, b.places)?),
@@ -2847,10 +2869,12 @@ signaler au developpeur.",
     }
 }
 
-/// Les blocs 78, 79 et 81 d'une paie. Ses bases 31 citent les affiliations que le bloc 70 du contrat a ecrites dans la
-/// declaration (`affiliation_de_la_base`).
+/// Les blocs 78, 79 et 81 d'une paie `p` (une periode elementaire de la paie `contrat`, ou la paie entiere). Ses bases 31
+/// citent les affiliations que le bloc 70 du contrat a ecrites dans la declaration (`affiliation_de_la_base`), en vigueur
+/// sur la periode de la paie entiere `contrat`, celle que son bloc 70 lit : une adhesion en vigueur pour le mois mais pas
+/// pour la periode elementaire reste celle que la base cite.
 pub fn bases_et_cotisations(
-    f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes, periode: &Periode, signe: Signe, nature_dsn: NatureDeLaDeclaration,
+    f: &mut Fichier, contrat: &Paie, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes, periode: &Periode, signe: Signe, nature_dsn: NatureDeLaDeclaration,
     bases_exclues: &[BaseAssujettie],
 ) -> R<()> {
     let mut lues = None;
@@ -2875,7 +2899,7 @@ pub fn bases_et_cotisations(
             continue;
         }
         let citee = match &c.adhesion {
-            Some(adhesion) => Some(affiliation_de_la_base(&mut lues, f, bar, orgs, adhesion, p)?),
+            Some(adhesion) => Some(affiliation_de_la_base(&mut lues, f, bar, orgs, adhesion, contrat)?),
             None => None,
         };
         let cle = (c.bloc78, citee.as_ref().map(|(_, id)| id.clone()), c.base78);
@@ -3077,7 +3101,7 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
     // « Pour tout changement intervenant en cours de mois, il convient de ventiler les bases assujetties par periodes »
     // (fiche net-entreprises 1265, l. 52) ; FAQ Agirc-Arrco « Changement de situation en cours de mois ».
     for q in p.elementaires() {
-        bases_et_cotisations(f, q, bar, orgs, &q.engagement.periode_payee()?, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        bases_et_cotisations(f, p, q, bar, orgs, &q.engagement.periode_payee()?, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
     Ok(())
 }
@@ -3371,7 +3395,7 @@ doit le citer, et on ne le devine pas. Rien n'est ecrit.",
         annuler_le_declare(f, r, &["78", "79", "81"])?;
     }
     if !apres.engagement.sans_paie() {
-        bases_et_cotisations(f, apres, bar_o, orgs, &corrigee, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        bases_et_cotisations(f, apres, apres, bar_o, orgs, &corrigee, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
     Ok(())
 }

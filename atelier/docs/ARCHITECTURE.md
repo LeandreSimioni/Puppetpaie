@@ -1623,6 +1623,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | adhésion d'une cotisation (celle sous laquelle sa base 31 se déclare : le rôle du contrat d'un permanent, ou la clé d'un contrat ; le barème la nomme, `CotisationDsn::adhesion`, une contribution du mois porte la clé de la sienne ; elle se résout en référence, `Organismes::est_de`) | `AdhesionDeLaCotisation` | `droit/src/organismes.rs` |
 | compagnie du bloc d'un contrat en DSN (sa fiche, les contributions du mois que son bloc 70 rattache, et le barème du mois là où la déclaration écrit le taux AT/MP ou la place d'une affiliation ; l'amorçage ne le lit pas) | `CompagnieDuContrat` | `declarations/src/dsn.rs` |
 | barème que lit le bloc d'un contrat en DSN (celui du mois du contrat, et les places d'affiliation de chaque contrat de l'individu, au mois déclaré) | `BaremeDuContrat` | `declarations/src/dsn.rs` |
+| barème que la déclaration donne au bloc d'un contrat (celui du mois, avec ses contributions du mois ; aucun dans un amorçage, qui ne rattache aucune contribution) | `BaremeDeLaDeclaration` | `declarations/src/dsn.rs` |
 | contribution de branche | `ContributionDeBranche` | `droit/src/forme_bareme.rs` |
 | niveau de garantie santé | `NiveauDeGarantie` | `droit/src/forme_bareme.rs` |
 | organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
