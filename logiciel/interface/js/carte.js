@@ -423,6 +423,13 @@ async function changer(div, changements) {
   div._proposee = null;
   div._carte = r.brouillon;
   div._aCompleter = r.a_completer;
+  // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
+  if (r.mois !== mois) {
+    await relireLEtat();
+    try { await suivreLaCarte(div, r); } catch (e) { dire(e.message, "erreur"); }
+    noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
+    return;
+  }
   // Un engagement auquel il manque un fait s'enregistre aussi : sa carte dit ce qui manque, et la ligne d'état le rappelle.
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   // Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se redessine pas sous les doigts,
@@ -449,11 +456,34 @@ document.addEventListener("focusout", (ev) => {
 /** Après une écriture : ce qui se lit sur la saisie enregistrée se relit (l'historique des mois, les étapes, les
  *  imprévus, l'aperçu). */
 async function apresUneEcriture(mois) {
-  oublierCouts();
-  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e.message, "erreur"); }
+  await relireLEtat();
   await rafraichirActions();
   await dessinerImprevus(mois);
   calculerApercu();
+}
+
+/** Après une écriture : les coûts et l'historique des mois se relisent. */
+async function relireLEtat() {
+  oublierCouts();
+  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e.message, "erreur"); }
+}
+
+/** L'ÉCRAN SUIT LA CARTE ÉCRITE `div`, là où la route la montre (`r.mois`, et `r.engagement`, son identité dans cet
+ *  écran) : tant qu'une de ses dates tombe dans le mois affiché, la route rend ce mois, et rien ne bouge. Sinon l'écran
+ *  charge le mois qu'elle dit et y rouvre la carte comme elle était ouverte : en modification, sa fin, « Avancé », ses
+ *  bulles et ses « par jour ». Elle vient d'être écrite : quitter le mois ne demande rien. */
+async function suivreLaCarte(div, r) {
+  const ouverte = { modif: !!div._modif, fin: div._finOuverte, avance: div._avance, bulles: div._bulles, parJour: div._parJour };
+  fermerLesCalendriers();
+  await chargerMois(r.mois);
+  if (MOIS_AFFICHE !== r.mois) return;
+  const id = JSON.stringify(r.engagement);
+  const la = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
+  if (!la) return;
+  Object.assign(la, { _finOuverte: ouverte.fin, _avance: ouverte.avance, _bulles: ouverte.bulles, _parJour: ouverte.parJour });
+  if (ouverte.modif) ouvrirEnModification(la);
+  else dessinerCarte(la);
+  la.scrollIntoView({ block: "center" });
 }
 
 /* ------------------------------------------------ ce que l'aperçu dit de sa paie */
@@ -829,6 +859,8 @@ async function modifierLaCarte(div, geste) {
       r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
     }
     if (r && r.change) dire(r.phrase);
+    // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
+    if (r && r.mois !== mois) { await suivreLaCarte(div, r); return; }
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }
