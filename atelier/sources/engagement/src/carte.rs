@@ -981,9 +981,11 @@ impl Brouillon {
         if ancienne == nouvelle {
             return Ok(self.clone());
         }
+        // Ses jours sont ranges au mois ou elle vit (`Changements::appliquer`) : la ligne qui suit s'y range aussi.
+        let au_mois = crate::stock::mois_des_jours(&ctx.racine, mois, carte.debut, &lignes)?;
         let mut suivies = Vec::new();
         for l in lignes {
-            suivies.push(match ligne_qui_suit(&ctx.racine, mois, &l, &ancienne, &nouvelle, qui)? {
+            suivies.push(match ligne_qui_suit(&ctx.racine, au_mois, &l, &ancienne, &nouvelle, qui)? {
                 Some(suivie) => suivie,
                 None => l,
             });
@@ -1290,6 +1292,11 @@ impl Changements {
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
     /// un (le metier, le salarie, le spectacle, la nature) ; son metier lu tel que l'engagement l'a choisi (la cle portee
     /// du brouillon, `saisie::Carte::metier_cree`).
+    ///
+    /// SES JOURS SE RANGENT AU MOIS OU LA CARTE VIT (`ligne::ranger_a_leur_mois`), du debut qu'elle dira une fois changee :
+    /// une carte dont tous les jours passent dans un mois suivant y passe, et ces jours y sont ses jours joues. Une carte
+    /// ecrite que ses jours font vivre dans un autre mois que celui de l'ecran, sans changement de ses lignes, les y range
+    /// aussi, telles qu'elles sont ecrites (`LignePaie::donnee`).
     pub fn appliquer(
         self,
         ctx: &droit::contexte::Contexte,
@@ -1297,6 +1304,50 @@ impl Changements {
         b: &mut Brouillon,
         metiers: &[droit::emplois::CodeEmploi],
         qui: impl Fn(&Brouillon) -> String,
+    ) -> R<()> {
+        let avant = b.en_carte();
+        let debut = self.0.iter().rev().find_map(|ch| match ch {
+            Changement::Debut(x) => Some(*x),
+            _ => None,
+        });
+        let debut = debut.unwrap_or(avant.debut);
+        let mut changements = self.0;
+        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
+            if let Some(l) = &avant.lignes {
+                changements.push(Changement::Lignes(Some(l.iter().filter_map(LignePaie::donnee).collect())));
+            }
+        }
+        let racine = &ctx.racine;
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_a_leur_mois(racine, mois, debut, avant.lignes(), l, q);
+        Changements(changements).appliquer_par(ctx, mois, b, metiers, qui, &ranger)
+    }
+
+    /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES JOURS RANGES AU MOIS DE L'ECRAN (`ligne::ranger`) : l'apercu
+    /// d'un mois calcule la modification pas encore ecrite d'un engagement valide a sa place dans ce mois
+    /// (`routes::mois::mois_designe`) ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
+    /// joues, et s'y dit a completer, sans fermer le calcul des autres.
+    pub fn appliquer_sur_l_ecran(
+        self,
+        ctx: &droit::contexte::Contexte,
+        mois: socle::mois::Mois,
+        b: &mut Brouillon,
+        metiers: &[droit::emplois::CodeEmploi],
+        qui: impl Fn(&Brouillon) -> String,
+    ) -> R<()> {
+        let racine = &ctx.racine;
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger(racine, mois, l, q);
+        self.appliquer_par(ctx, mois, b, metiers, qui, &ranger)
+    }
+
+    /// `appliquer`, ses lignes rangees par `ranger` (les lignes donnees, le salarie que le refus nomme).
+    fn appliquer_par(
+        self,
+        ctx: &droit::contexte::Contexte,
+        mois: socle::mois::Mois,
+        b: &mut Brouillon,
+        metiers: &[droit::emplois::CodeEmploi],
+        qui: impl Fn(&Brouillon) -> String,
+        ranger: &dyn Fn(Vec<LigneDonnee>, &str) -> R<Vec<LignePaie>>,
     ) -> R<()> {
         let mut essai = b.clone();
         let avant = b.en_carte();
@@ -1313,7 +1364,7 @@ impl Changements {
                     ));
                 }
             }
-            let ch = ch.ranger(&|l| crate::ligne::ranger(&ctx.racine, mois, l, &q), &|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
+            let ch = ch.ranger(&|l| ranger(l, &q),&|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
         let mut carte = essai.en_carte();

@@ -1472,6 +1472,18 @@ fn mois_de_ses_dates(racine: &Path, debut: Option<Jour>, importe: bool, sinon: M
     })
 }
 
+/// LE MOIS OU SE RANGENT LES JOURS DES LIGNES `lignes` D'UNE CARTE DE L'ECRAN DE `mois` (`ligne::ranger_a_leur_mois`), qui
+/// dit `debut` : ceux de ce mois et d'avant sont ses jours joues, ceux d'apres son planning (`LignePaie::jours_ranges`).
+/// C'est `mois`, sauf quand ses dates la font vivre plus tard (`mois_de_ses_dates`, du debut qu'elle dit, sinon du premier
+/// de tous ses jours, joues ou au planning) : une carte qui n'a aucun jour dans ce mois ni avant, et des jours dans un mois
+/// suivant, commence au premier de ces jours (ce sont des jours que la personne a coches, rien n'est devine) ; elle vit
+/// dans ce mois-la, ou ces jours sont ses jours joues. Les dates rangees la, son debut (`Carte::debut_lu`) dit ce meme mois.
+pub(crate) fn mois_des_jours(racine: &Path, mois: Mois, debut: Option<Jour>, lignes: &[crate::LignePaie]) -> R<Mois> {
+    let tous = || crate::jours_des_lignes(lignes, false).into_iter().chain(crate::jours_des_lignes(lignes, true)).map(|d| d.jour()).min();
+    let premier = debut.or_else(tous);
+    Ok(mois_de_ses_dates(racine, premier, false, mois)?.max(mois))
+}
+
 /// LA CARTE DE `mois` POSEE SUR L'ENGAGEMENT `o`, QUI VIT AU MOIS `vers` QUE SES DATES DISENT (`ou_vit`), en memoire : la
 /// carte se pose sur lui, quel que soit son mois, puis il passe a ce mois (`demenager`). Les bornes ne laissent pas hors
 /// du contrat un mois ou il a des jours payes.
@@ -1484,19 +1496,27 @@ fn poser_a_sa_place(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>,
 }
 
 /// L'ENGAGEMENT `o` PASSE AU MOIS `vers`, en memoire. Plus tard : ce mois devient son premier, sa carte est ce que ce mois
-/// disait de lui (`Objet::vue`). Plus tot : son ancien premier mois devient un mois d'apres, et ce que sa carte en disait
+/// disait de lui (`Objet::vue`), ou sa carte elle-meme quand ses jours joues y sont deja ranges. Plus tot : son ancien premier mois devient un mois d'apres, et ce que sa carte en disait
 /// d'un seul mois (`Groupe::Fait`, `Groupe::Fin`) devient le fait de ce mois.
 fn demenager(o: &mut Objet, vers: Mois) -> R<()> {
     let ancien = o.fichier;
     if vers > ancien {
-        let vue = o.vue(vers)?.ok_or_else(|| {
-            socle::refus!(
-                "Le contrat commencerait en {} et finirait avant : corriger sa fin. Rien n'est écrit.",
-                vers.libelle(Graphie::Accentuee)
-            )
-        })?;
-        let mut carte = en_forme(&vue)?;
-        carte.reprendre_le_cadre(o.carte());
+        // Une carte dont les jours se sont ranges au mois ou elle vit (`mois_des_jours`) porte deja ses jours joues de ce
+        // mois : quand ce mois n'a pas de faits a lui, elle est sa carte.
+        let deja = !o.brut.saisie.faits.contains_key(&vers) && o.carte().dates().iter().any(|d| d.jour().mois_civil() == vers);
+        let carte = if deja {
+            o.carte().clone()
+        } else {
+            let vue = o.vue(vers)?.ok_or_else(|| {
+                socle::refus!(
+                    "Le contrat commencerait en {} et finirait avant : corriger sa fin. Rien n'est écrit.",
+                    vers.libelle(Graphie::Accentuee)
+                )
+            })?;
+            let mut carte = en_forme(&vue)?;
+            carte.reprendre_le_cadre(o.carte());
+            carte
+        };
         o.fichier = vers;
         let s = &mut o.brut_mut().saisie;
         s.faits.remove(&vers);

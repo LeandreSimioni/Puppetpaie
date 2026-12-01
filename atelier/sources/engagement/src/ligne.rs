@@ -2421,17 +2421,58 @@ impl LigneDonnee {
 /// (`LignePaie::jours_ranges` : l'appelant peut tous les donner dans `dates`). Le premier refus nomme le salarie
 /// (`qui`) et la ligne ; rien ne s'ecrit.
 pub fn ranger(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    let mut out = Vec::new();
+    ranger_au(racine, mois, lignes, qui, |_| Ok(mois), &[])
+}
+
+/// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, RANGEES AU MOIS OU LA CARTE VIT (`ranger`, au mois
+/// que dit `stock::mois_des_jours` de ces lignes et du debut `debut` qu'elle dit) : une carte dont tous les jours sont
+/// dans un mois suivant y passe, et ces jours y sont ses jours joues.
+///
+/// A CE PASSAGE, LA QUANTITE D'UNE LIGNE SUIT SES JOURS : l'appelant ne donne pas la quantite d'une ligne quand il ne
+/// l'a pas changee (elle est la somme de ses jours du mois de l'ecran, `LignePaie::jours_tenus`) ; dans le mois ou la
+/// carte passe, ces jours-la ne sont plus, et la ligne de meme rang et de meme rubrique de la carte d'avant (`avant`)
+/// dit celle que l'ecran montrait. Ses jours n'en disant aucune, elle se repartit sur eux (`jours_tenus` : 16 h sur deux
+/// jours, 8 · 8) ; un jour qui dit la sienne, ou une quantite donnee, comptent comme toujours.
+pub fn ranger_a_leur_mois(
+    racine: &std::path::Path,
+    mois: Mois,
+    debut: Option<Jour>,
+    avant: &[LignePaie],
+    lignes: Vec<LigneDonnee>,
+    qui: &str,
+) -> R<Vec<LignePaie>> {
+    ranger_au(racine, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), avant)
+}
+
+/// Les lignes `lignes` d'une carte de l'ecran de `mois`, chacune dans sa forme, puis leurs jours ranges au mois que `au`
+/// dit de ces lignes (`LignePaie::jours_ranges`) et tenus avec leur quantite (`LignePaie::jours_tenus`) ; quand ce mois
+/// n'est pas `mois`, une ligne qui ne dit ni sa quantite ni celle d'un jour prend celle de la ligne de meme rang et de
+/// meme rubrique de `avant` (`ranger_a_leur_mois`).
+fn ranger_au(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, avant: &[LignePaie]) -> R<Vec<LignePaie>> {
+    let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
+    let mut lues = Vec::new();
+    let mut formees = Vec::new();
     for (i, l) in lignes.into_iter().enumerate() {
-        let dans_la_ligne = |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
         let Some(code) = l.rubrique.clone() else {
-            return Err(dans_la_ligne(refus("elle dit sa rubrique (« rubrique »).")));
+            return Err(dans_la_ligne(i)(refus("elle dit sa rubrique (« rubrique »).")));
         };
-        let r = droit::catalogue::rubrique_a_saisir(racine, &code, &l.jour(mois)).map_err(dans_la_ligne)?;
+        let r = droit::catalogue::rubrique_a_saisir(racine, &code, &l.jour(mois)).map_err(dans_la_ligne(i))?;
+        formees.push(l.clone().ranger(&r).map_err(dans_la_ligne(i))?);
+        lues.push((l, r));
+    }
+    let vers = au(&formees)?;
+    let mut out = Vec::new();
+    for (i, ((mut l, r), formee)) in lues.into_iter().zip(formees).enumerate() {
+        let jours_muets = l.dates.iter().chain(l.planning.iter()).flatten().all(|d| d.quantite().is_none());
+        if vers != mois && l.quantite.is_none() && jours_muets {
+            if let Some(Some(q)) = avant.get(i).filter(|a| a.rubrique() == formee.rubrique()).and_then(LignePaie::quantite_dite) {
+                l.quantite = Some(Some(q));
+            }
+        }
         // La quantite donnee (absente, `null` ou dite) et ce que disent ses jours se tiennent (`LignePaie::jours_tenus`).
         let donnee = l.quantite;
-        let rangee = l.ranger(&r).map_err(dans_la_ligne)?.jours_ranges(mois);
-        out.push(rangee.jours_tenus(donnee, &r).map_err(dans_la_ligne)?);
+        let rangee = l.ranger(&r).map_err(dans_la_ligne(i))?.jours_ranges(vers);
+        out.push(rangee.jours_tenus(donnee, &r).map_err(dans_la_ligne(i))?);
     }
     Ok(out)
 }
