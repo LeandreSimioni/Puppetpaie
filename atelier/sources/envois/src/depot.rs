@@ -126,7 +126,7 @@ pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
         (Mode::Reel, None) => format!("ne porte pas {}", RUB_NATURE),
     };
     Err(depot_refuse(format!(
-        "Le fichier {} (envoi de test) et vous demandez un depot REEL. Un fichier de test depose reellement ne declare RIEN : les donnees ne sont pas conservees. Deposez le fichier du mois, que la route deposer ecrit elle-meme.",
+        "Le fichier {} (envoi de test) et vous demandez un dépôt RÉEL. Un fichier de test déposé réellement ne déclare RIEN : les données ne sont pas conservées. Déposez le fichier du mois, que « Déposer la DSN… » écrit lui-même.",
         porte
     )))
 }
