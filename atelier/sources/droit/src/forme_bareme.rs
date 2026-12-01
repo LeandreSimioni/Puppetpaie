@@ -1798,7 +1798,9 @@ pub(crate) fn lire_le_socle(fichier: &std::path::Path, jour: &socle::date::Jour,
         Some(o) => socle_seul(fichier, jour.annee())?.organisation(o).map(|(k, _)| k.clone()),
         None => None,
     };
-    lire_au(fichier, jour, cle.as_ref(), SOCLE_ILLISIBLE)
+    let lu: (Pile, Vec<socle::date::Jour>) = lire_au(fichier, jour, cle.as_ref(), SOCLE_ILLISIBLE)?;
+    crate::bareme::modifications_qui_nomment(&lu.0)?;
+    Ok(lu)
 }
 
 /// LE SOCLE LIVRE `fichier` LU SEUL au 1er janvier de `an`, sans organisation, garde tant que le fichier ne change pas :
@@ -1811,7 +1813,9 @@ pub(crate) fn socle_seul(fichier: &std::path::Path, an: Annee) -> socle::echec::
     let cle = format!("{}|{:?}|{}", fichier.display(), socle::fichiers::signature(fichier)?, an);
     socle::fichiers::garde_notee(cache, cle, || {
         let jour = an.premier_jour();
-        Ok(std::sync::Arc::new(lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0))
+        let pile: Pile = lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0;
+        crate::bareme::modifications_qui_nomment(&pile)?;
+        Ok(std::sync::Arc::new(pile))
     })
 }
 

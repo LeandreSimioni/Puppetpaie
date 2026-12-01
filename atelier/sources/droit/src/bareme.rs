@@ -1879,14 +1879,7 @@ intermittent : ses tranches sont mensuelles"
         bar.cotisation_prevoyance_retraite_supp = sec.cotisation_prevoyance_retraite_supp.clone();
     }
     let an = annee(&bar);
-    // Une modification qui ne nomme aucune cotisation de la pile ne s'appliquerait a rien, sans rien dire : refus.
-    if let Some((cle, _)) = sec.cotisations_dsn.iter().flatten().find(|(cle, _)| !bar.cotisations_dsn.iter().any(|c| cle.nomme(c))) {
-        return Err(socle::echec::a_la_cle(
-            "Le barème de l'année modifie une cotisation de la DSN qu'il ne déclare pas : le signaler au développeur.",
-            &format!("par_categorie.{}.cotisations_dsn", nom),
-            format!("bareme {} : la cotisation {} ne nomme aucune cotisation de la pile de ce contrat", an, cle),
-        ));
-    }
+    // Chaque modification nomme une cotisation du bareme : le socle le verifie a sa lecture (`modifications_qui_nomment`).
     for c in &mut bar.cotisations_dsn {
         let mods: Vec<&CotisationModifiee> = sec.cotisations_dsn.iter().flatten().filter(|(cle, _)| cle.nomme(c)).map(|(_, m)| m).collect();
         for m in mods {
@@ -1897,6 +1890,52 @@ intermittent : ses tranches sont mensuelles"
         ajouter_cotisations(&mut bar.cotisations_dsn, ajouts, &nom, &an)?;
     }
     Ok(bar)
+}
+
+/// CHAQUE MODIFICATION D'UNE COTISATION DE LA DSN QUE LE SOCLE LIVRE ECRIT DANS UNE CATEGORIE NOMME UNE COTISATION QU'IL
+/// DECLARE, verifie a sa lecture (`forme_bareme::lire_le_socle`, `socle_seul`), comme la surcouche de la compagnie a sa
+/// fusion (`contexte::modifier_cotisations`) : une modification qui ne nomme rien ne s'appliquerait a rien, sans rien dire
+/// (`bareme_cadre`). Les sections lues : `par_categorie` (la categorie, et chacun de ses statuts) et la couche de chaque
+/// convention (`par_convention.<idcc>.bareme.par_categorie`, ses statuts). La pile d'un statut : le corps (un statut du
+/// corps, `statuts`) ou la section du statut (`bareme_du_statut`), et les cotisations des natures que la pile empile ;
+/// celle d'une categorie entiere, les piles de tous les statuts.
+pub(crate) fn modifications_qui_nomment(pile: &Pile) -> R<()> {
+    let natures: Vec<&CotisationDsn> = pile.par_nature.values().filter_map(|n| n.cotisations_dsn.as_ref()).flatten().collect();
+    let du_statut = |s: &Statut| -> Vec<&CotisationDsn> {
+        let propres = match pile.par_statut.get(s).and_then(|c| c.cotisations_dsn.as_ref()) {
+            Some(l) if !pile.statuts.contains(s) => l,
+            _ => &pile.cotisations_dsn,
+        };
+        propres.iter().chain(natures.iter().copied()).collect()
+    };
+    let tous: Vec<&CotisationDsn> =
+        pile.cotisations_dsn.iter().chain(pile.par_statut.values().filter_map(|c| c.cotisations_dsn.as_ref()).flatten()).chain(natures.iter().copied()).collect();
+    let verifier = |mods: Option<&BTreeMap<crate::code_cotisation::CleDeCotisationDsn, CotisationModifiee>>, cotisations: &[&CotisationDsn], ou: String| -> R<()> {
+        match mods.into_iter().flatten().find(|(cle, _)| !cotisations.iter().any(|c| cle.nomme(c))) {
+            Some((cle, _)) => Err(socle::echec::a_la_cle(
+                "Le barème de l'année modifie une cotisation de la DSN qu'il ne déclare pas : le signaler au développeur.",
+                &ou,
+                format!("bareme {} : la cotisation {} ne nomme aucune cotisation de la DSN du bareme", pile.annee, cle),
+            )),
+            None => Ok(()),
+        }
+    };
+    let par_statut = |statuts: Option<&BTreeMap<Statut, crate::forme_bareme::CoucheCategorie>>, ou: &str| -> R<()> {
+        for (s, sous) in statuts.into_iter().flatten() {
+            verifier(sous.cotisations_dsn.as_ref(), &du_statut(s), format!("{}.par_statut.{}.cotisations_dsn", ou, s))?;
+        }
+        Ok(())
+    };
+    for (cat, sec) in &pile.par_categorie {
+        verifier(sec.cotisations_dsn.as_ref(), &tous, format!("par_categorie.{}.cotisations_dsn", cat))?;
+        par_statut(sec.par_statut.as_ref(), &format!("par_categorie.{}", cat))?;
+    }
+    for (idcc, conv) in &pile.par_convention {
+        for (cat, m) in conv.bareme.iter().flat_map(|b| b.par_categorie.iter().flatten()) {
+            par_statut(m.par_statut.as_ref(), &format!("par_convention.{}.bareme.par_categorie.{}", idcc, cat))?;
+        }
+    }
+    Ok(())
 }
 
 // ------------------------------------------------ la prevoyance de branche
