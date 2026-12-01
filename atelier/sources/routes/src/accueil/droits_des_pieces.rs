@@ -1607,8 +1607,8 @@ impl PaieComptee {
     /// qu'écrire, il faut demander artiste ou technicien »). Elle ne compte pas tant que ce n'est pas dit (`declaree`) :
     /// rien ne se devine.
     fn annexe_a_demander(&self, base: Option<AnnexeChomage>) -> bool {
-        let travail = self.heures.unwrap_or(Heures::ZERO) - self.heures_d_enseignement();
-        self.annexe_ou(base).is_none() && !travail.est_nul()
+        let travail = self.heures.is_some_and(|h| !(h - self.heures_d_enseignement()).est_nul());
+        self.annexe_ou(base).is_none() && travail
     }
 
     /// Sa nature, en mots, dans le tableau des paies : son annexe (celle de base se dit telle), l'enseignement qu'elle
@@ -1688,10 +1688,9 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
     }
     let mut out = Vec::new();
     for (cle, (registre, raison)) in registres {
-        let employeur = match (raison, &cle) {
-            (Some(r), _) => r,
-            (None, CleDEmployeur::Dit(e)) => e.en_mots(),
-            (None, CleDEmployeur::Seule(_)) => "employeur non lu".to_string(),
+        let employeur = match employeur_lu(raison.as_ref(), &cle) {
+            Some(e) => e,
+            None => "employeur non lu".to_string(),
         };
         for (_, ligne, _) in registre.retenus {
             let a = &ligne.contrat;
@@ -2671,7 +2670,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             fenetre: aff.position.libelle_fenetre.clone(),
             compte: lignes_du_compte,
             heures_exigees: a_partir.heures_exigees,
-            manque: a_partir.manque,
+            manque: a_partir.manque.au_centieme(),
             estimation,
             lignes: notes,
         },
@@ -2913,7 +2912,8 @@ fn estimer(
     for m in p.mois() {
         let tout = m.heures + m.cachets * m.heures_par_cachet;
         let au_dela = tout - m.heures_equivalentes_retenues();
-        let brut = du_mois.get(&m.mois).copied().unwrap_or(Montant::ZERO);
+        // Un mois sans paie au salaire de reference n'a rien qui en sorte.
+        let Some(brut) = du_mois.get(&m.mois).copied() else { continue };
         if au_dela.est_nul() || tout.est_nul() || brut.est_nul() {
             continue;
         }
@@ -2924,12 +2924,12 @@ fn estimer(
             (false, false) => (format!("{} cachets et {} h dépassent les limites du mois", dit(m.cachets_au_dela()), dit(heures.au_centieme())), "ces cachets et de ces heures"),
         };
         notes.push(format!(
-            "En {}, {} : la paie de {} (environ {} sur {}, au prorata des heures) compte encore dans votre salaire de référence. France Travail l'enlèvera (art. 12 §2) : votre allocation sera un peu plus basse que cette estimation.",
+            "En {}, {} : la paie de {} (environ {} sur {}, au prorata des heures) compte encore dans votre salaire de référence. France Travail l'enlève (art. 12 § 2) : votre allocation peut être plus basse que cette estimation.",
             m.mois.libelle(socle::mois::Graphie::Accentuee),
             quoi,
             de_ces,
             environ(brut.prorata(au_dela, tout)),
-            euros(brut)
+            environ(brut)
         ));
     }
     let total: Montant = bruts.iter().fold(Montant::ZERO, |a, (b, _)| a + *b);

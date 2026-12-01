@@ -1573,7 +1573,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | l'année de chômage telle que l'écran de `droits-des-pieces` la dit : sans aucun travail, ce que rapporte un jour de travail et ses exemples (chacun ce qu'il rapporte et son détail), l'année comme la dernière et ses barres, un calcul en lignes | `AnneeDite` ; `SansTravailDit` ; `CeQueRapporteUnJourDit`, `ExempleDit` ; `CommeLaDerniereDite`, `BarreDite` ; `CalculDit` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel (la charge de `droits-des-pieces`) ; sa nature, une liste fermée (artiste, technicien, enseignement, formation) | `LignePrevue` ; `NatureDUneLigne` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas (une ligne prévue ne dit que sa fin) | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
-| les annexes des paies d'un intermittent (l'annexe de base, les heures de chaque annexe dans les 12 mois, celles qui ne se disent pas, d'où chacune se lit) ; l'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), l'égalité, ou ce qui ne se dit pas | `AnnexesDesPaies` ; `AnnexeAppliquee` | `routes/src/accueil/droits_des_pieces.rs` |
+| les annexes des paies d'un intermittent (l'annexe de base, les heures de chaque annexe dans les 12 mois, d'où chacune se lit) ; l'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), ou l'égalité | `AnnexesDesPaies` ; `AnnexeAppliquee` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` (la réponse, la visée, l'annexe de base, le tableau des paies, les dates d'embauche demandées, le détail) ; la réponse elle-même (les heures, en vert quand elles sont là, jusqu'à quand, l'allocation) ; l'allocation visée telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le détail du calcul, replié | `CalculDesDroits` ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé qui range les contrats des pièces d'un intermittent (l'employeur qu'elles disent, `droit::cumul::EmployeurDit`, ou la pièce seule) ; et le compte des pièces seules | `CleDEmployeur` ; `Seules` | `routes/src/accueil/droits_des_pieces.rs` |
 | pièce d'un intermittent lue, avant son registre (de qui, chez quel employeur, son nom, sa naissance, le contrat qu'elle atteste, d'où vient son plafond) ; elle entre dans le registre de son employeur, `import::attestes::Atteste`, qui ne garde ni l'employeur, ni le nom de la pièce, ni le plafond | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
@@ -3230,9 +3230,14 @@ ne sait pas ce qu'est un engagement. Chaque mois a ses limites (`Position::mois`
 art. 3 §1) : 28 cachets, et 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours
 du mois (la circulaire Unédic 2016-25 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
 artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.2) : l'annexe de chaque ligne
-(`Declare::annexe`) le dit, et une ligne dont l'annexe ne se dit pas (une paie ou un contrat importé d'une compagnie, sans métier) se compte
-comme d'artiste, la limite la plus basse, la note le disant (les pièces d'un intermittent n'en passent pas : une paie
-d'heures sans annexe, quand ses paies n'en disent pas une seule, se demande et ne compte pas) ; un mois que la période de référence ne couvre qu'en partie les a proratisées (divisées par 20,8,
+(`Declare::annexe`) le dit. Une ligne d'heures de travail dont l'annexe ne se dit pas (une paie ou un contrat importé
+d'une compagnie sans métier, une paie des pièces d'un intermittent qui ne dit ni artiste ni technicien) prend la seule
+annexe que disent les autres lignes de la personne ; s'il n'y en a pas une seule, elle ne compte pas tant qu'elle
+n'est pas dite, et se demande (Léandre, 01/12/2026 : rien ne se devine ; `engagement::cumul::Passe::engagements`, ses
+phrases dans les notes du salarié à la route `droits` ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
+limite des heures d'un mois en retranche, elle se prend d'abord sur les heures qui ne sont pas d'artiste
+(`MoisCompte::heures_d_artiste_retenues`) : c'est une INFÉRENCE, aucun texte déposé ne disant lesquelles ; elle fait le
+compte le plus bas, un plancher. Un mois que la période de référence ne couvre qu'en partie a ses limites proratisées (divisées par 20,8,
 fois ses jours dans la période ; les cachets à l'entier supérieur, que la circulaire donne, les heures sans arrondi).
 Une ligne se rattache au mois de sa fin. Les employeurs d'un mois se lisent sur ses lignes
 (`EmployeurDeLaLigne`) : les pièces d'un intermittent disent chacune le sien, et seuls deux Siren distincts font
@@ -3285,8 +3290,9 @@ paie ne sort des 365 jours), dont le détail dit pourquoi. Chaque paie a son ann
 pièce dit (la case d'une AEM, le statut ou l'emploi d'un bulletin), la nature d'une ligne prévue, ou ses cachets ;
 sinon celle de base, quand les paies n'en disent qu'une. Les heures des deux annexes s'additionnent pour les 507 heures,
 et l'annexe qui s'applique est celle qui a le plus d'heures dans les 12 mois, toute l'activité comptant sous elle
-(annexes VIII et X, art. 65 §9 ; `AnnexesDesPaies`, `AnnexeAppliquee`) ; à égalité, ou quand les paies dont l'annexe ne
-se dit pas pourraient faire pencher, l'allocation ne s'estime pas et la réponse dit ce qu'elle attend. Elle s'estime par `allocation-intermittents.json`
+(annexes VIII et X, art. 65 §9 ; `AnnexesDesPaies`, `AnnexeAppliquee`) ; une paie d'heures dont l'annexe ne se dit
+pas, quand les paies n'en disent pas une seule, ne compte pas et se demande ; à égalité, l'allocation ne s'estime pas
+et la réponse dit ce qu'elle attend. Elle s'estime par `allocation-intermittents.json`
 (art. 14 et 16), chaque paie sous quatre fois son plafond (art. 11 §3 ; celui que le bulletin imprime, sinon
 `droit::plafond` ; un plafond qui ne se connaît pas compte entier, et une paie des pièces qui peut passer sa limite et
 dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une

@@ -92,8 +92,10 @@ pub struct Declare {
     pub heures_formation: Heures,
     /// Son employeur, pour la limite mensuelle des heures (`EmployeursDuMois`).
     pub employeur: EmployeurDeLaLigne,
-    /// Son annexe, pour la limite d'un artiste (`MoisCompte::limite_d_un_artiste`) ; aucune : elle ne se dit pas, et ses
-    /// heures se comptent sous cette limite, la plus basse.
+    /// Son annexe, pour la limite d'un artiste (`MoisCompte::limite_d_un_artiste`) ; aucune : une ligne sans heures de
+    /// travail (des cachets, de l'enseignement, de la formation), a qui elle ne sert pas. Une ligne d'heures de travail
+    /// dont l'annexe ne se dit pas ne se compte pas tant qu'elle n'est pas dite (`engagement::cumul`,
+    /// `routes::accueil::droits_des_pieces`).
     pub annexe: Option<AnnexeChomage>,
 }
 
@@ -182,10 +184,9 @@ pub struct MoisCompte {
     pub limite_heures_plusieurs_employeurs: Heures,
     pub cachets: Cachets,
     pub limite_cachets: Cachets,
-    /// Les heures de travail (sans l'enseignement) de ses lignes de l'annexe X, et celles de ses lignes dont l'annexe ne
-    /// se dit pas (`Declare::annexe`), pour la limite d'un artiste (`heures_d_un_artiste_au_dela`).
+    /// Les heures de travail (sans l'enseignement) de ses lignes de l'annexe X, pour la limite d'un artiste
+    /// (`heures_d_un_artiste_au_dela`).
     pub heures_d_artiste: Heures,
-    pub heures_d_annexe_non_dite: Heures,
     pub heures_par_cachet: HeuresParUnite,
 }
 
@@ -199,16 +200,18 @@ impl MoisCompte {
     }
 
     /// CE QUE LES HEURES ET LES CACHETS D'UN ARTISTE RETENUS (chacun sous sa limite) DEPASSENT DE LA LIMITE D'UN ARTISTE.
-    /// Ses heures sont celles des lignes de l'annexe X et celles dont l'annexe ne se dit pas, comptees comme d'artiste :
-    /// la limite la plus basse, la seule sure (la note le dit) ; quand la limite des heures du mois en retranche, elle
-    /// se suppose prise d'abord sur les autres (le texte ne dit pas lesquelles : c'est encore la plus basse).
+    /// Ses heures sont celles des lignes de l'annexe X (`heures_d_artiste_retenues`).
     pub fn heures_d_un_artiste_au_dela(&self) -> Heures {
         (self.heures_d_artiste_retenues() + self.cachets_retenus() * self.heures_par_cachet - self.limite_d_un_artiste()).max(Heures::ZERO)
     }
 
-    /// Les heures d'artiste (celles dont l'annexe ne se dit pas comprises) sous la limite des heures du mois.
+    /// LES HEURES D'ARTISTE SOUS LA LIMITE DES HEURES DU MOIS. INFERENCE : aucun texte depose ne dit sur quelles heures
+    /// d'un mois qui mele les deux annexes la limite des heures (annexe VIII, art. 3 §1 ; circulaire Unedic 2016-25,
+    /// fiche 1) se prend ; elle se prend ici d'abord sur les heures qui ne sont pas d'artiste. Les heures d'artiste
+    /// retenues sont ainsi les plus nombreuses qu'elles puissent etre, ce qui depasse la limite d'un artiste le plus grand,
+    /// et le compte du mois le plus bas : un plancher, que France Travail ne peut pas retenir plus bas.
     pub fn heures_d_artiste_retenues(&self) -> Heures {
-        (self.heures_d_artiste + self.heures_d_annexe_non_dite).min(self.heures_retenues())
+        self.heures_d_artiste.min(self.heures_retenues())
     }
 
     /// Ce que le mois retient, en heures : ses heures et ses cachets convertis, chacun sous sa limite, sous la limite
@@ -325,7 +328,6 @@ impl Position {
                     cachets: lignes.iter().map(|l| l.cachets).sum(),
                     limite_cachets,
                     heures_d_artiste: lignes.iter().filter(|l| l.annexe == Some(AnnexeChomage::X)).map(|l| l.heures - l.heures_enseignement).sum(),
-                    heures_d_annexe_non_dite: lignes.iter().filter(|l| l.annexe.is_none()).map(|l| l.heures - l.heures_enseignement).sum(),
                     heures_par_cachet: c.heures_par_cachet,
                 }
             })

@@ -1339,10 +1339,10 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let passe = engagement::cumul::Passe::lire(ctx, None, None, &departs);
-    let engs = passe.engagements(None)?;
-    // Un contrat importe dont la piece ne dit pas ses heures, ses cachets ou son brut ne compte pas, et se dit dans les
-    // notes de son salarie, qui se choisit meme quand c'est son seul contrat.
-    let non_comptes = passe.non_comptes()?;
+    // Ce qui ne se compte pas (un contrat importe dont la piece ne dit pas ses heures, ses cachets ou son brut, un metier
+    // qui ne se lit pas, une annexe qui ne se dit pas : `engagement::cumul::Passe::engagements`) se dit dans les notes de
+    // son salarie, qui se choisit meme quand c'est son seul contrat.
+    let (engs, non_comptes) = passe.engagements(None)?;
     let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).chain(non_comptes.iter().map(|(s, _)| s)).collect();
     // Un engagement dont la fiche n'est plus la se dit par sa cle.
     let nom_de = |cle: &droit::contexte::IdSalarie| match ctx.salaries.get(cle) {
@@ -1498,19 +1498,14 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
                 Some(p) => format!("{} cachets convertis, limite {}", dit(m.limite_cachets), p),
                 None => format!("{} cachets convertis", dit(m.limite_cachets)),
             };
-            let non_dites = match m.heures_d_annexe_non_dite.est_nul() {
-                true => String::new(),
-                false => format!(" ; {} h de ce mois ne disent pas leur annexe, et se comptent comme d'artiste", dh(m.heures_d_annexe_non_dite)),
-            };
             notes.push(format!(
-                "En {}, {} cachets et {} h de travail d'artiste retenus : {} h au-delà des {} h du mois ({}), travaillées, payées et déclarées, mais sans effet sur les droits{}.",
+                "En {}, {} cachets et {} h de travail d'artiste retenus : {} h au-delà des {} h du mois ({}), travaillées, payées et déclarées, mais sans effet sur les droits.",
                 nom,
                 dit(m.cachets_retenus()),
                 dh(m.heures_d_artiste_retenues()),
                 dh(m.heures_d_un_artiste_au_dela()),
                 dh(m.limite_d_un_artiste()),
-                limite,
-                non_dites
+                limite
             ));
         }
     }

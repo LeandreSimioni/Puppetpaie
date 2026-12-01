@@ -107,7 +107,7 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
   « premiers pas » (l'échéance de la DSN au 15 pour France Travail), les fiches Congés Spectacles, les extraits KALI des
   conventions 1285 et 3090 (services de répétition, cachet du musicien, répétitions annulées). Les annexes VIII et X
   (`../plafond-intermittents/`) fondent les conditions.
-- `atelier/sources/paie/src/conseils.rs` évalue les conditions de saisie et d'historique : les heures du mois au regard du
+- `atelier/sources/routes/src/gestes/conseils.rs` évalue les conditions de saisie et d'historique : les heures du mois au regard du
   seuil de l'article 30 (27 jours de 10 h en X, 26 de 8 h en VIII), les cachets et les heures d'un mois au-delà de sa
   limite (`droit::cumul::Position::mois` : 28 cachets, 208 heures, que le guide dit l. 247-253, lues dans
   `rubriques-base.json`, `annexes.limite_mensuelle`), plus de 208 heures saisies pour un technicien, le cachet de répétition de la 3090 (`minima::cachet_de_repetition`), les heures
