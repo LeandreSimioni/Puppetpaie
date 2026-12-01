@@ -224,11 +224,10 @@ function carteDe(div) {
   return { div, salarie: salarieDuBloc(div), numero: numeroDuBloc(div), debut: debutDuBloc(div) };
 }
 
-/** La rupture se propose quand les gestes de la carte la mettent sous « Imprévu… » (`fin_sous_imprevu`) et que l'aperçu
- *  dit qu'elle a un sens pour cet engagement (`contrat.rupture`, son libellé) ; elle se saisit dans la carte ouverte. */
+/** La rupture se propose quand le moteur dit qu'elle a un sens pour cet engagement (`contrat.rupture` de l'aperçu) ;
+ *  elle se saisit dans une carte ouverte. */
 function ruptureOuverte(div) {
-  const g = gestesDeLaCarte(div);
-  if (!g || !g.fin_sous_imprevu) return null;
+  if (carteFermee(div) || div.classList.contains("validee")) return null;    // une carte fermée, un engagement validé
   const r = ruptureDuBloc(div);
   return r ? r.porte : null;
 }

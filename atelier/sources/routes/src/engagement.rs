@@ -155,22 +155,18 @@ charge! {
 /// rendue). Un engagement valide n'a pas de geste qui le valide.
 /// Une carte neuve, que rien n'a encore ecrite (`nouvelle_carte` de la route `saisie`), n'a qu'un geste, « Retirer cet
 /// engagement » : comme « Annuler », il relit le mois, qui ne la montre pas, et rien ne s'ecrit (`annuler`).
-/// `fin_sous_imprevu` : la porte « Imprévu… » de la carte propose la fin du contrat que l'apercu dit (`contrat.rupture`,
-/// son libelle). Vrai en brouillon et sur une carte neuve. Faux sur un engagement valide : sa fin se dit en le rouvrant,
-/// par ses jours retires ou par la case de fin qu'une obligation demande (`ouvrirLaFin` de la page), puis « Modifier
-/// l'engagement ».
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 pub(crate) enum GestesDeLaCarte {
-    Brouillon { retirer: Action, valider: Action, fin_sous_imprevu: bool },
-    Valide { retirer: Action, reduire: Action, annuler: Action, modifier: Action, fin_sous_imprevu: bool },
-    Neuve { annuler: Action, fin_sous_imprevu: bool },
+    Brouillon { retirer: Action, valider: Action },
+    Valide { retirer: Action, reduire: Action, annuler: Action, modifier: Action },
+    Neuve { annuler: Action },
 }
 
 impl GestesDeLaCarte {
     /// Les gestes d'une carte neuve de l'ecran de `mois`, jamais ecrite : la retirer de l'ecran, rien ne s'ecrit.
     pub(crate) fn neuve(mois: Mois) -> GestesDeLaCarte {
-        GestesDeLaCarte::Neuve { annuler: action(Route::Saisie, ChargeMois { mois }, None, "Retirer cet engagement".into()), fin_sous_imprevu: true }
+        GestesDeLaCarte::Neuve { annuler: action(Route::Saisie, ChargeMois { mois }, None, "Retirer cet engagement".into()) }
     }
 
     /// Les gestes de la carte de l'engagement `engagement` de l'ecran de `mois`, valide ou non.
@@ -178,7 +174,7 @@ impl GestesDeLaCarte {
         let retirer = action(Route::RetirerEngagement, ChargeRetirer { mois, engagement: engagement.clone(), confirme: false }, None, "Retirer cet engagement".into());
         if !valide {
             let valider = action(Route::ValiderEngagement, ChargeValider { mois, engagement: engagement.clone() }, None, "Valider l'engagement".into()).principale();
-            return GestesDeLaCarte::Brouillon { retirer, valider, fin_sous_imprevu: true };
+            return GestesDeLaCarte::Brouillon { retirer, valider };
         }
         let charge = ChargeModifier { mois, engagement: engagement.clone(), changements: Changements::aucun(), confirme: false };
         GestesDeLaCarte::Valide {
@@ -186,7 +182,6 @@ impl GestesDeLaCarte {
             reduire: action(Route::Saisie, ChargeMois { mois }, None, "Réduire".into()).secondaire(),
             annuler: action(Route::Saisie, ChargeMois { mois }, None, "Annuler".into()).secondaire(),
             modifier: action(Route::ModifierEngagement, charge, None, "Modifier l'engagement".into()).principale(),
-            fin_sous_imprevu: false,
         }
     }
 }
