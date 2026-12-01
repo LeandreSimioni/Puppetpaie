@@ -50,13 +50,32 @@ impl TraceDeLaDsn {
     /// LA TRACE QUE DIT L'EN-TETE D'UNE DSN LUE (`dsn_lue::lire`) : une DSN que le moteur a ecrite avant de noter sa
     /// trace, ou une DSN venue d'ailleurs posee dans les sorties d'un mois. `None` si l'en-tete ne dit pas tout ce
     /// qu'une trace porte. `compagnie::pieces_ecrites::trace_de_la_dsn` est son seul lecteur.
+    /// L'evenement se relit comme la fabrication l'ecrit, selon la nature : la fin du contrat (S21.G00.62.001) d'un
+    /// signalement de fin (`fctu`), meme s'il reporte un arret ; le dernier jour travaille (S21.G00.60.002) d'un arret
+    /// ou d'une reprise (`signalement`) ; le debut du contrat (S21.G00.40.001) d'un amorcage, ou sa constitution pour
+    /// un changement de logiciel, sans contrat (`amorcage`).
     pub fn de_l_en_tete(lue: &crate::dsn_lue::DsnLue) -> Option<TraceDeLaDsn> {
+        let nature = lue.nature_declaration?;
+        let premier = |f: fn(&crate::dsn_lue::ContratDeclare) -> Option<Jour>| lue.contrats.iter().find_map(f);
+        let declare = match nature {
+            NatureDeLaDeclaration::SignalementFinDeContrat => MoisOuJour::Jour(premier(|c| c.fin_declaree)?),
+            NatureDeLaDeclaration::SignalementArret | NatureDeLaDeclaration::SignalementReprise => {
+                MoisOuJour::Jour(premier(|c| c.dernier_jour_travaille)?)
+            }
+            NatureDeLaDeclaration::SignalementAmorcage => MoisOuJour::Jour(match lue.contrats.first() {
+                Some(c) => c.periode.debut(),
+                None => lue.depot?,
+            }),
+            NatureDeLaDeclaration::Mensuelle | NatureDeLaDeclaration::Substitution | NatureDeLaDeclaration::SignalementDpae => {
+                MoisOuJour::Mois(lue.mois?)
+            }
+        };
         Some(TraceDeLaDsn {
-            nature: lue.nature_declaration?,
+            nature,
             envoi: lue.nature_envoi?,
             type_declaration: lue.type_declaration?,
             ordre: lue.ordre?,
-            declare: if lue.est_signalement() { MoisOuJour::Jour(lue.evenement()?) } else { MoisOuJour::Mois(lue.mois_declare()?) },
+            declare,
             constitution: lue.depot?,
             etablissement: lue.etablissement()?.clone(),
         })
