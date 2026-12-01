@@ -87,8 +87,7 @@ pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<BrutADire>> {
                 vec![crate::declaration::cle!(ChargeBrut, brut)],
                 crate::imprevus::ValeursDeDepart::default(),
                 crate::imprevus::ChoixDesCases::default(),
-            )
-            .disant(vec![crate::ouverture::aide("import_brut")?.to_string()]);
+            );
             out.push(BrutADire {
                 nom: super::nature::nom_du_salarie(&ctx.racine, &salarie)?,
                 salarie: salarie.clone(),
