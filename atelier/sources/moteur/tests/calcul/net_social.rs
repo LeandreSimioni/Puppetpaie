@@ -14,6 +14,9 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
     }
     vus.sort_by(|a, b| a.0.cmp(&b.0));
     let attendu: Vec<(String, HorsAssiette)> = [
+        // La prise en charge obligatoire de l'abonnement de transport public : un remboursement de frais (C. trav.
+        // L. 3261-2 ; BOSS, Frais professionnels, chapitre 4).
+        ("abonnement_transport", HorsAssiette::Frais),
         ("acompte", HorsAssiette::Mouvement),
         ("defraiement_forfait", HorsAssiette::Frais),
         ("defraiement_reel", HorsAssiette::Frais),
