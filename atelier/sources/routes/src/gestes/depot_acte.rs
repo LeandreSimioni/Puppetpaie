@@ -698,7 +698,7 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     // lit dans le compte rendu de la DGFiP (nature 94), au releve des retours. Un depot de test n'en rend aucun.
     if !parties.is_empty() {
         let retour = match mode {
-            Mode::Reel => " : le taux arrive par le retour de la DGFiP",
+            Mode::Reel => " : le taux se lit dans le retour de la DGFiP",
             Mode::Test => "",
         };
         dit.insert(0, format!("Demande de taux de PAS déposée{}{} pour {}{}.", en, avec, noms(&parties), retour));
