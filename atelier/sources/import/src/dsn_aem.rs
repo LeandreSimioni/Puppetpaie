@@ -228,10 +228,15 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
                 out.licences.push((mois, l.clone()));
             }
         }
-        // Le code risque de la DSN : un seul pour tous ses contrats, sinon rien (on ne choisit pas).
+        // Le code risque de la DSN : un seul pour tous ses contrats, sinon rien (on ne choisit pas). Un code ou un taux
+        // qui ne se lit pas (`dsn_lue::NonLue`) ne dit pas « sans taux » : la DSN ne dit rien de l'AT/MP, et
+        // « Pour démarrer » le demande.
         let risques: BTreeSet<(droit::bareme::CodeRisqueAt, Option<socle::grandeurs::Taux>)> =
             info.contrats.iter().filter_map(|c| c.code_risque.clone().map(|r| (r, c.taux_at))).collect();
-        if risques.len() == 1 {
+        let atmp_non_lu = info.non_lues.iter().any(|n| {
+            matches!(n, declarations::dsn_lue::NonLue::Valeur { rubrique, .. } if *rubrique == droit::rubrique!("S21.G00.40.040") || *rubrique == droit::rubrique!("S21.G00.40.043"))
+        });
+        if risques.len() == 1 && !atmp_non_lu {
             if let Some((code, taux)) = risques.into_iter().next() {
                 out.atmp.insert(mois.annee(), (mois, code, taux));
             }
