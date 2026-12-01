@@ -1306,7 +1306,7 @@ fn regrouper_par_base(lignes: Vec<Cotisation>) -> Vec<Cotisation> {
 // ------------------------------------------------ adhesions et affiliations
 
 /// Les references d'adhesion auxquelles cette nature rattache, et la place de chacune : celles de sa section qui valent
-/// pour la periode `periode`, a leur rang ; puis les contributions du mois `contribs`, a la place que `placer` leur a
+/// pour la periode `periode`, a leur place dans la section (`places_des_references`) ; puis les contributions du mois `contribs`, a la place que `placer` leur a
 /// comptee.
 pub fn affiliations(orgs: &Organismes, nat: &Nature, contribs: &[ContributionDuMois], periode: &Periode) -> R<Vec<(ReferenceDAdhesion, PlaceDAffiliation)>> {
     let cle = nat.section_des_organismes();
@@ -1325,12 +1325,9 @@ population, ce que la plate-forme accepte sans rien dire. Rien n'est écrit.",
         )
         .reclasser(socle::echec::Classe::CaseExigee));
     }
-    let mut out: Vec<(ReferenceDAdhesion, PlaceDAffiliation)> = sec
-        .references
-        .iter()
-        .filter(|r| orgs.adhesion_en_vigueur(r, periode))
-        .enumerate()
-        .map(|(avant, r)| (r.clone(), PlaceDAffiliation::apres(avant)))
+    let mut out: Vec<(ReferenceDAdhesion, PlaceDAffiliation)> = places_des_references(sec)
+        .filter(|(r, _)| orgs.adhesion_en_vigueur(r, periode))
+        .map(|(r, place)| (r.clone(), place))
         .collect();
     for c in contribs {
         if let Some(place) = c.natures.get(&cle) {
@@ -1546,10 +1543,24 @@ pub fn places_par_contrat(bar: &Pile) -> usize {
     3.max(2 + bar.contributions_dsn.iter().flatten().count())
 }
 
-/// Les references de chaque nature (hors `ref`), en vigueur pendant le mois.
-fn refs_du_mois(orgs: &Organismes, sec: &droit::organismes::Rattachement, mois: Mois) -> Vec<ReferenceDAdhesion> {
+/// LA PLACE DE CHAQUE REFERENCE D'UNE SECTION, comptee a ce seul endroit : son rang dans la section, qu'elle soit en
+/// vigueur ou non sur la periode payee. C'est la place que le bareme ecrit pour ses cotisations (l'affectation « 202 »,
+/// « 203 » de ses bases 31, `place_de`) : le bloc 70 (70.012) et la base qui le cite (78.005) la lisent donc de la meme
+/// regle. La norme ne numerote pas ces identifiants : « Cet identifiant technique est interne au message et doit être
+/// unique pour chacune des affiliations du salarié concerné. [...] il permet de faire le lien avec la ou les bases
+/// assujetties déclarées, via la rubrique "Identifiant technique Affiliation - S21.G00.78.005" » (cahier technique DSN
+/// 2026.1, `atelier/reference/norme-dsn/texte/bloc-S21.G00.70.txt`, l. 77-80) ; c'est le lien que cette regle tient.
+fn places_des_references(sec: &droit::organismes::Rattachement) -> impl Iterator<Item = (&ReferenceDAdhesion, PlaceDAffiliation)> {
+    sec.references.iter().enumerate().map(|(avant, r)| (r, PlaceDAffiliation::apres(avant)))
+}
+
+/// Les places que les adhesions d'une section prennent pendant le mois : jusqu'a la derniere en vigueur
+/// (`places_des_references`) ; une contribution prend la suivante.
+fn places_des_adhesions_du_mois(orgs: &Organismes, sec: &droit::organismes::Rattachement, mois: Mois) -> usize {
     let periode = Periode::du_mois(mois);
-    sec.references.iter().filter(|r| orgs.adhesion_en_vigueur(r, &periode)).cloned().collect()
+    places_des_references(sec)
+        .filter(|(r, _)| orgs.adhesion_en_vigueur(r, &periode))
+        .fold(0, |prises, (_, place)| prises.max(place.0 + 1))
 }
 
 /// UNE CONTRIBUTION DU MOIS A PLACER (`placer`) : ce qu'elle sera (`ContributionDuMois`), sans ses places, et ce que le
@@ -1563,7 +1574,7 @@ struct AContribuer {
 
 /// LES PLACES DES CONTRIBUTIONS DU MOIS, comptees a ce seul endroit : sous chaque section qui ne porte pas deja son
 /// adhesion, une contribution prend la place qui suit les adhesions de la section en vigueur pendant le mois
-/// (`refs_du_mois`) et les contributions placees avant elle, dans l'ordre de `a_placer` ; un contrat n'en a que
+/// (`places_des_adhesions_du_mois`) et les contributions placees avant elle, dans l'ordre de `a_placer` ; un contrat n'en a que
 /// `places` (`places_par_contrat`). Deux blocs 70 d'un contrat ne prennent ainsi jamais la meme place.
 fn placer(orgs: &Organismes, mois: Mois, a_placer: Vec<AContribuer>, places: usize) -> R<Vec<ContributionDuMois>> {
     let mut deja: HashMap<droit::natures::Paie, usize> = HashMap::new();
@@ -1574,7 +1585,7 @@ fn placer(orgs: &Organismes, mois: Mois, a_placer: Vec<AContribuer>, places: usi
             if sec.references.is_empty() || sec.references.contains(&c.reference) {
                 continue;
             }
-            let occupees = refs_du_mois(orgs, sec, mois).len() + *deja.entry(n).or_insert(0);
+            let occupees = places_des_adhesions_du_mois(orgs, sec, mois) + *deja.entry(n).or_insert(0);
             if occupees >= places {
                 return Err(refus!(
                     "Contrat '{}' : {} adhesions deja, plus de place pour {} ({} identifiants d'affiliation par \
