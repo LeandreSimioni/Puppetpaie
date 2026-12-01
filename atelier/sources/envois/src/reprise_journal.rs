@@ -270,14 +270,10 @@ fn salarie_par_nir(ctx: &Contexte) -> Vec<(Nir, IdSalarie)> {
     v
 }
 
-/// `20260904-224552_nature41_WSxxxx.txt` -> `WSxxxx` ; aucun pour un nom qui n'a pas cette forme, ni pour un flux qui
-/// n'a pas celle d'un flux.
+/// `20260904-224552_nature41_WSxxxx~id12.txt` -> `WSxxxx` (`releve_retours::flux_de_l_archive`) ; aucun pour un nom qui
+/// n'a pas cette forme, ni pour un flux qui n'a pas celle d'un flux.
 fn flux_du_nom(nom: &str) -> Option<IdDeFlux> {
-    let reste = nom.splitn(3, '_').nth(2)?;
-    IdDeFlux::lu(match reste.rsplit_once('.') {
-        Some((a, _)) => a,
-        None => reste,
-    })
+    IdDeFlux::lu(crate::releve_retours::flux_de_l_archive(nom)?)
 }
 
 /// Une embauche qu'un certificat de DPAE atteste : la cle du salarie, et son premier jour.

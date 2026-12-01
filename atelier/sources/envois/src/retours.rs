@@ -582,7 +582,7 @@ enum ChampPas {
     Identifiant,
 }
 
-/// L'archive `nom` (`AAAAMMJJ-hhmmss_natureN_flux.ext`, `releve_retours::archiver_retour`) est-elle celle d'un retour de nature
+/// L'archive `nom` (`AAAAMMJJ-hhmmss_natureN_flux[~cle].ext`, `releve_retours::nom_d_archive`) est-elle celle d'un retour de nature
 /// `nature` ? Son deuxieme segment le dit.
 pub fn archive_de_nature(nom: &str, nature: NatureDuRetour) -> bool {
     nom.split('_').nth(1).and_then(|s| s.strip_prefix("nature")) == Some(nature.code())
@@ -1641,8 +1641,9 @@ pub struct Annonce {
     pub nature_retour: NatureDuRetour,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub statut: Option<StatutDuRetour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
+    /// `flux.retour.id` ; `""`, ce qu'une annonce gardee a pu ecrire quand la liste JSON le donnait vide, se lit absent.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "socle::forme::absent_si_vide")]
+    pub id: Option<IdDuRetour>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<Url>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1651,10 +1652,66 @@ pub struct Annonce {
 }
 
 impl Annonce {
-    /// Ce qui distingue un retour : son flux, sa nature, sa publication.
-    pub fn cle(&self) -> (Option<&IdDeFlux>, NatureDuRetour, Option<Moment>) {
-        (self.flux.as_ref(), self.nature_retour, self.publication)
+    /// Ce qui distingue ce retour des autres (`CleDuRetour`) : son identifiant quand la liste le donne, sinon ce qui le
+    /// decrit.
+    pub fn cle(&self) -> CleDuRetour {
+        match &self.id {
+            Some(id) => CleDuRetour::Identifie { flux: self.flux.clone(), id: id.clone() },
+            None => CleDuRetour::Decrit { flux: self.flux.clone(), nature_retour: self.nature_retour, ops: self.ops.clone(), publication: self.publication },
+        }
     }
+}
+
+/// L'IDENTIFIANT D'UN RETOUR (`flux.retour.id`, « F [1,10] », guide de l'API DSN v6.8, § 3.4.4,
+/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`, l. 1746-1752) :
+/// « Pour rétrocompatibilité uniquement. Cf « URL du téléchargement du retour » » ; il est le dernier segment de
+/// l'adresse ou sa piece se telecharge (`/telecharger-retour/1.0/<flux>/<id>`, l. 1777-1803). Le guide ne dit pas ses
+/// caracteres : il se lit tel qu'ecrit, non vide, et la longueur [1,10] ne se juge pas, pour qu'un journal des retours
+/// vus qui en garde un autre se lise encore.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct IdDuRetour(String);
+
+impl IdDuRetour {
+    /// L'identifiant tel qu'ecrit.
+    pub fn texte(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for IdDuRetour {
+    type Error = String;
+    fn try_from(t: String) -> Result<IdDuRetour, String> {
+        if t.is_empty() {
+            return Err("L'identifiant d'un retour (flux.retour.id) n'est pas vide.".to_string());
+        }
+        Ok(IdDuRetour(t))
+    }
+}
+
+impl From<IdDuRetour> for String {
+    fn from(i: IdDuRetour) -> String {
+        i.0
+    }
+}
+
+/// LA CLE D'UN RETOUR. Un retour que la liste identifie (`flux.retour.id`, `IdDuRetour`) l'est par son flux et cet
+/// identifiant : c'est l'adresse de sa piece (`/telecharger-retour/1.0/<flux>/<id>`, guide de l'API DSN v6.8, § 3.4.4,
+/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`, l. 1777-1803),
+/// et deux pieces n'ont pas la meme adresse (INFERENCE : le guide ne dit pas en mots que l'identifiant est unique) ;
+/// deux organismes non references (`OPSINCONNU`, l. 1702) qui publient un retour de meme nature a la meme seconde ont
+/// chacun le sien. Le guide ne le donne qu'avec une piece (l. 1754-1761, et l'exemple : la nature 20, sans piece, n'en
+/// a pas). Un retour sans identifiant est decrit par son flux, sa nature, l'OPS qui l'emet et sa publication : la nature
+/// n'identifie un retour que pour un meme OPS (l. 1720-1722), et des retours d'un meme flux se publient a la meme
+/// seconde (l. 1776-1811) ; un retour du SI DSN ou d'un organisme de base n'a pas d'OPS (l. 1699-1705).
+/// Elle ne s'ecrit nulle part : elle se tire d'une annonce (`Annonce::cle`), et le journal des retours vus garde chaque
+/// annonce entiere, identifiant et OPS compris, tels que la liste les a donnes (`releve_retours::noter_vus`) : une
+/// annonce gardee avant que la cle lise l'identifiant se relit avec la sienne, celle que la liste lui redonne, et un
+/// retour deja vu le reste.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum CleDuRetour {
+    Identifie { flux: Option<IdDeFlux>, id: IdDuRetour },
+    Decrit { flux: Option<IdDeFlux>, nature_retour: NatureDuRetour, ops: Option<IdentifiantDOrganisme>, publication: Option<Moment> },
 }
 
 /// UN DEPOT QUE LA PLATE-FORME LISTE (guide v6.8, §3.3.2) : l'identifiant de son flux, sa date, son statut (OK, KO).
@@ -1724,7 +1781,9 @@ struct RetourJson {
     #[serde(rename = "nature")]
     nature_retour: NatureDuRetour,
     statut: Option<StatutDuRetour>,
-    id: Option<String>,
+    /// Un id vide se lit absent, comme `<id/>` dans la liste XML.
+    #[serde(default, deserialize_with = "socle::forme::absent_si_vide")]
+    id: Option<IdDuRetour>,
     /// Une adresse vide se lit absente, comme `<url/>` dans la liste XML.
     #[serde(default, deserialize_with = "socle::forme::absent_si_vide")]
     url: Option<Url>,
@@ -1852,7 +1911,7 @@ pub fn liste_retours_d_octets(o: &[u8]) -> R<Vec<Annonce>> {
                     "delegataire" => delegataire = Some(organisme_liste(t, "flux.retour.delegataire")?),
                     "nature" => nature = Some(code_liste(t, "flux.retour.nature")?),
                     "statut" => statut = Some(code_liste(t, "flux.retour.statut")?),
-                    "id" => id = texte,
+                    "id" => id = Some(IdDuRetour(t.to_string())),
                     "url" => url = Some(Url::lire(t).map_err(|e| socle::echec::cle(e.phrase, "flux.retour.url").reclasser(Classe::Illisible))?),
                     autre => return Err(illisible(&format!("flux.retour.{}", autre))),
                 }

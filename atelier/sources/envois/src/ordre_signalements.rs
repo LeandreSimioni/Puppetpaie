@@ -71,18 +71,13 @@ fn siren(ent: &droit::fiche::ChampsEntreprise) -> Result<Siren, Echec> {
 
 /// Le plus grand ordre des signalements (natures 04, 05, 07, 08) que les bilans de nature 11 archives dans `retours/`
 /// declarent pour ce SIREN, essais et reels, acceptes ou non ; et le flux qui le porte. Le flux se lit dans le nom de
-/// l'archive (`AAAAMMJJ-hhmmss_nature11_<flux>.<ext>`, `releve_retours::archiver_retour`) ; `sansflux`, ou un nom qui
-/// n'en porte pas un de la forme d'un flux, n'en dit aucun.
+/// l'archive (`AAAAMMJJ-hhmmss_nature11_<flux>[~cle].<ext>`, `releve_retours::flux_de_l_archive`) ; `sansflux`, ou un
+/// nom qui n'en porte pas un de la forme d'un flux, n'en dit aucun.
 pub fn dernier_ordre_des_bilans(racine: &Path, siren: &Siren) -> Result<Option<(NumeroDOrdre, Option<IdDeFlux>)>, Echec> {
     let mut dernier: Option<(NumeroDOrdre, Option<IdDeFlux>)> = None;
     for (nom, p) in bilans_archives(racine)? {
         let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
-        // Le flux suit la nature dans le nom, avant l'extension.
-        let Some(apres) = nom.splitn(3, '_').nth(2) else { continue };
-        let flux = match apres.rsplit_once('.') {
-            Some((f, _)) => f,
-            None => apres,
-        };
+        let Some(flux) = crate::releve_retours::flux_de_l_archive(&nom) else { continue };
         let flux = Some(flux).filter(|f| *f != "sansflux").and_then(IdDeFlux::lu);
         for d in crate::retours::declarations_du_bilan(&octets)? {
             let signalement = d.nature_declaration.is_some_and(NatureDeLaDeclaration::signalement_envoye);

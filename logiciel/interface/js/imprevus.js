@@ -11,8 +11,8 @@
 
    LA FORME, EN TROIS ENDROITS, ET PAS UN DE PLUS :
 
-   - LA PORTE est sur la carte de l'engagement : « Imprévu… » (et « … »
-     sur un engagement validé). Elle propose un arrêt de travail, une absence
+   - LA PORTE est sur la carte ouverte d'un engagement validé : « Imprévu… »,
+     quand ses gestes la rendent. Elle propose un arrêt de travail, une absence
      (congé parental, sans solde, sabbatique… : une suspension du contrat,
      bloc 65), et, quand la carte sait déjà dire une fin, la rupture avant
      terme — qui n'est pas une boîte de plus : elle ouvre la branche de la
@@ -210,14 +210,8 @@ async function allerALaCase(f, champ) {
 }
 
 /* --------------------------------------------------------- LA PORTE
-   Sur la carte d'un engagement, quand elle porte UN salarié (plusieurs
-   cochés, c'est une saisie en cours : on ne sait pas encore de qui on
-   parle). « Imprévu… » au pied d'une carte ouverte, « … » sur un engagement
-   validé. */
-function majPorteImprevu(div) {
-  const b = div.querySelector(".e-imprevu-btn");
-  if (b) b.hidden = !salarieDuBloc(div);
-}
+   « Imprévu… » au pied de la carte ouverte d'un engagement validé, quand ses
+   gestes la rendent (`gestes.imprevu`, `peindreLesEtats`). */
 
 /** Ce que la carte sait de son contrat : le salarié, son numéro (celui que l'aperçu rend, ou qu'elle écrit), le début. */
 function carteDe(div) {
@@ -225,9 +219,8 @@ function carteDe(div) {
 }
 
 /** La rupture se propose quand le moteur dit qu'elle a un sens pour cet engagement (`contrat.rupture` de l'aperçu) ;
- *  elle se saisit dans une carte ouverte. */
+ *  elle se saisit dans la carte, que `ouvrirLaFin` rouvre quand elle est fermée. */
 function ruptureOuverte(div) {
-  if (carteFermee(div) || div.classList.contains("validee")) return null;    // une carte fermée, un engagement validé
   const r = ruptureDuBloc(div);
   return r ? r.porte : null;
 }
