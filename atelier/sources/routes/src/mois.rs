@@ -1592,8 +1592,10 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
         m.changements.appliquer(ctx, mois, &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
         let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
         // L'avenant du mois se deduit des termes dates de l'engagement ecrit (`stock::Objet::vue`) : le brouillon ne le
-        // porte pas.
-        *i.dans_mut(&mut v.engagements).ok_or_else(ecran)? = SaisieCarte { date_modification: ecrit.date_modification.clone(), avant: ecrit.avant.clone(), ..saisie };
+        // porte pas ; ni la ligne du metier cree telle que l'engagement l'a choisie, qui ne vaut que pour son code
+        // (`saisie::Carte::metier_lu`).
+        *i.dans_mut(&mut v.engagements).ok_or_else(ecran)? =
+            SaisieCarte { date_modification: ecrit.date_modification.clone(), avant: ecrit.avant.clone(), metier_cree: ecrit.metier_cree.clone(), ..saisie };
     }
     Ok((v, ids))
 }

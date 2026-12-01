@@ -102,6 +102,64 @@ pub struct Saisie {
     pub avenants: Vec<Avenant>,
     /// Ce que chaque mois d'apres le premier dit de lui seul (`Groupe::Fait`, `Groupe::Fin`).
     pub faits: BTreeMap<Mois, Carte>,
+    /// LES METIERS CREES QUE SES CARTES CHOISISSENT, TELS QU'ELLES LES ONT CHOISIS (Leandre, 01/12/2026 : « le métier
+    /// appartient à l'engagement ») : la ligne de Configuration › Métiers de chaque code cree que nomment sa carte et
+    /// ses avenants, prise a l'ecriture qui l'y trouve sans elle (`figer_les_metiers`), et gardee ensuite ; une ligne
+    /// modifiee dans la liste ne change que les cartes qui la choisissent ensuite. Vide, il ne s'ecrit pas : une saisie
+    /// ecrite avant lit la liste telle qu'elle est, jusqu'a sa prochaine ecriture.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metiers_crees: Vec<droit::emplois::MetierCree>,
+}
+
+impl Saisie {
+    /// LA LIGNE CHOISIE DU METIER `code`, s'il est un metier cree que cette saisie porte.
+    pub fn ligne_choisie(&self, code: &droit::emplois::CodeEmploi) -> Option<&droit::emplois::MetierCree> {
+        self.metiers_crees.iter().find(|m| m.code == *code)
+    }
+
+    /// Les codes des metiers crees que nomment sa carte et ses avenants, chacun une fois, dans leur ordre.
+    fn codes_crees(&self) -> Vec<droit::emplois::CodeEmploi> {
+        let mut codes: Vec<droit::emplois::CodeEmploi> = Vec::new();
+        for c in std::iter::once(&self.carte).chain(self.avenants.iter().map(|a| &a.termes)).filter_map(|c| c.metier.as_ref()) {
+            if c.numero_cree().is_some() && !codes.contains(c) {
+                codes.push(c.clone());
+            }
+        }
+        codes
+    }
+}
+
+/// LES METIERS CREES D'UNE SAISIE FIGES A SON ECRITURE (`Saisie::metiers_crees`) : chaque code cree qu'elle nomme garde
+/// la ligne qu'elle porte deja ; celui qu'elle nomme sans sa ligne la prend de la liste telle qu'elle est (`liste`, lue
+/// une fois au plus) ; une ligne qu'elle ne nomme plus s'en va. Un code que la liste n'a pas reste sans ligne : sa
+/// lecture le refuse en disant ou le creer (`CodeEmploi::metier`).
+fn figer_les_metiers(s: &mut Saisie, liste: &mut Option<Vec<droit::emplois::MetierCree>>, racine: &Path) -> R<()> {
+    let mut figes = Vec::new();
+    for code in s.codes_crees() {
+        if let Some(m) = s.ligne_choisie(&code) {
+            figes.push(m.clone());
+            continue;
+        }
+        if liste.is_none() {
+            *liste = Some(droit::emplois::metiers_crees(racine)?);
+        }
+        if let Some(m) = liste.iter().flatten().find(|m| m.code == code) {
+            figes.push(m.clone());
+        }
+    }
+    s.metiers_crees = figes;
+    Ok(())
+}
+
+/// Les metiers crees de chaque saisie de `e` figes (`figer_les_metiers`) : la presente, celle de sa validation, de la
+/// validation qu'une modification remplace, et de ses versions passees.
+fn figer_les_metiers_de(e: &mut Ecrit, liste: &mut Option<Vec<droit::emplois::MetierCree>>, racine: &Path) -> R<()> {
+    figer_les_metiers(&mut e.saisie, liste, racine)?;
+    let gardees = e.valide.iter_mut().chain(e.precedente.iter_mut()).filter_map(|v| v.saisie.as_mut());
+    for s in gardees.chain(e.versions.iter_mut().filter_map(|v| v.saisie.as_mut())) {
+        figer_les_metiers(s, liste, racine)?;
+    }
+    Ok(())
 }
 
 /// UN AVENANT : les termes qui changent a partir du jour `depuis`, et ceux qui se retirent. Ecrit par sa forme
@@ -444,9 +502,15 @@ impl Drop for Brouillon {
     }
 }
 
-/// LA SEULE ECRITURE D'UN FICHIER D'ENGAGEMENTS : `contenu` devient le fichier de son mois (`poser_dans`).
+/// LA SEULE ECRITURE D'UN FICHIER D'ENGAGEMENTS : `contenu` devient le fichier de son mois (`poser_dans`), les metiers
+/// crees de chacune de ses saisies figes (`figer_les_metiers`).
 pub(crate) fn poser(racine: &Path, contenu: &FichierDuMois) -> R<PathBuf> {
-    poser_dans(racine, contenu.mois, contenu)
+    let mut contenu = contenu.clone();
+    let mut liste = None;
+    for e in contenu.engagements.iter_mut() {
+        figer_les_metiers_de(e, &mut liste, racine)?;
+    }
+    poser_dans(racine, contenu.mois, &contenu)
 }
 
 /// LE SEUL ENDROIT QUI ECRIT UN FICHIER D'ENGAGEMENTS OU DE PAIES : `contenu` devient le fichier de `mois` de son dossier,
@@ -521,6 +585,12 @@ impl Objet {
     /// L'engagement a changer : recopie s'il est partage.
     pub fn brut_mut(&mut self) -> &mut Ecrit {
         std::sync::Arc::make_mut(&mut self.brut)
+    }
+
+    /// LE METIER `code` QUE CET ENGAGEMENT CHOISIT, lu tel qu'il l'a choisi (`CodeEmploi::metier_tel_que_choisi`,
+    /// `Saisie::metiers_crees`).
+    pub fn metier_choisi(&self, code: &droit::emplois::CodeEmploi) -> R<droit::emplois::Metier> {
+        code.metier_tel_que_choisi(self.brut.saisie.ligne_choisie(code), &self.racine)
     }
 
     /// Ce que l'import a lu de lui, s'il est importe.
@@ -638,6 +708,7 @@ impl Objet {
         };
         self.termes_au(&mut v, &mois.dernier_jour());
         v.cadre = self.cadre_garde(&mois.dernier_jour());
+        v.metier_cree = v.metier.as_ref().and_then(|c| self.brut.saisie.ligne_choisie(c)).cloned();
         if mois > self.fichier && mensuel {
             self.avenant_du_mois(&mut v, mois)?;
         }
@@ -1174,7 +1245,12 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             if let Some((_, o)) = &soi {
                 carte.reprendre_le_cadre(o.carte());
             }
-            let neuf = Ecrit { saisie: Saisie { carte, ..Saisie::default() }, ..Ecrit::default() };
+            // Le brouillon qui demenage garde les metiers crees tels qu'il les a choisis.
+            let metiers_crees = match &soi {
+                Some((_, o)) => o.brut.saisie.metiers_crees.clone(),
+                None => Vec::new(),
+            };
+            let neuf = Ecrit { saisie: Saisie { carte, metiers_crees, ..Saisie::default() }, ..Ecrit::default() };
             let mut contenu = match lire_fichier(racine, fichier)? {
                 Some(c) => c,
                 None => FichierDuMois { mois: fichier, taux_cachet: defauts.taux_cachet.clone(), engagements: Vec::new() },

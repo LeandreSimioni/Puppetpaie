@@ -242,7 +242,8 @@ impl CodeEmploi {
 
     /// SON METIER, le seul chemin : celui que la compagnie a cree (`config/metiers-crees.json` sous `racine`), sinon celui
     /// du catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers
-    /// de la compagnie se refuse en disant ou le creer.
+    /// de la compagnie se refuse en disant ou le creer. Celui qu'un engagement a choisi se lit par
+    /// `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa ligne.
     pub fn metier(&self, racine: &Path) -> R<Metier> {
         if self.numero_cree().is_none() {
             return self.du_catalogue_ou_de_la_nomenclature();
@@ -254,6 +255,18 @@ impl CodeEmploi {
         // Le calcul qui lit un metier cree depend de ce qu'il dit : son fichier se note dans l'empreinte de la paie.
         socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));
         Ok(m.metier())
+    }
+
+    /// LE METIER QU'UN ENGAGEMENT A CHOISI SOUS CE CODE (Leandre, 01/12/2026 : « le métier appartient à l'engagement ») :
+    /// `choisie`, la ligne du metier cree telle que sa carte l'a choisie (`engagement::stock::Saisie::metiers_crees`),
+    /// quand elle est celle de ce code ; sinon ce que le code nomme aujourd'hui (`metier`) : un metier du catalogue ou de
+    /// la nomenclature, ou un metier cree qu'aucune ligne choisie ne porte encore (une carte ecrite avant qu'elle
+    /// s'ecrive, une carte qui vient de le choisir).
+    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, racine: &Path) -> R<Metier> {
+        match choisie.filter(|m| m.code == *self) {
+            Some(m) => Ok(m.metier()),
+            None => self.metier(racine),
+        }
     }
 
     /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
@@ -310,7 +323,8 @@ socle::noms_fermes! {
 /// PCS-ESE 40.004, le statut artiste ou technicien, le statut conventionnel 40.002, cadre par defaut 40.003), sa famille,
 /// les conventions dont le deroulant le montre, et la ligne de minima et de classification de chaque convention qui
 /// le nomme (la `note` de `emplois-base.json`). Sa forme s'ecrit dans les fichiers des compagnies : celle d'un metier
-/// cree (`config/metiers-crees.json`, `MetierCree::fiche`) et, entiere, dans la fiche figee de chaque paie
+/// cree (`config/metiers-crees.json`, `MetierCree::fiche`, et la meme ligne telle qu'un engagement l'a choisie dans son
+/// fichier, `engagement::stock::Saisie::metiers_crees`) et, entiere, dans la fiche figee de chaque paie
 /// (`MetierFige`, `paies/AAAA-MM.json`) : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
 /// l'ancienne forme.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]

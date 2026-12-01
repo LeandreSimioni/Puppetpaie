@@ -177,6 +177,13 @@ carte! {
         /// un terme (`stock::Objet::vue`) : une carte qui la dit garde son calcul. Le metier qui change la retire
         /// (`Carte::reprendre_le_cadre`, `stock::dater`).
         pub cadre: Option<bool>,
+        #[garde]
+        /// LA LIGNE DU METIER CREE QUE LA CARTE CHOISIT (`metier`), telle que l'engagement l'a choisie : la vue d'un
+        /// engagement ecrit la pose (`stock::Objet::vue`, de `stock::Saisie::metiers_crees`), et elle ne s'ecrit ni ne se
+        /// lit avec la carte (la route rend le code du metier, rien de plus). Le metier de la carte se lit par elle
+        /// (`metier_lu`) : une ligne de Configuration › Métiers modifiee apres ne change pas l'engagement.
+        #[serde(skip)]
+        pub metier_cree: Option<droit::emplois::MetierCree>,
         #[champ(Terme, Lieu)]
         pub lieu: Option<String>,
         #[champ(Terme, MotifRecours)]
@@ -479,6 +486,12 @@ impl Carte {
         if self.cadre.is_none() && self.metier == ecrite.metier {
             self.cadre = ecrite.cadre;
         }
+    }
+
+    /// LE METIER QUE LA CARTE CHOISIT, lu (`CodeEmploi::metier_tel_que_choisi`) : la ligne du metier cree que l'engagement
+    /// a choisie (`metier_cree`), sinon ce que son code nomme ; `None` : elle n'en choisit pas.
+    pub fn metier_lu(&self, racine: &std::path::Path) -> R<Option<droit::emplois::Metier>> {
+        self.metier.as_ref().map(|c| c.metier_tel_que_choisi(self.metier_cree.as_ref(), racine)).transpose()
     }
 
     /// Chaque champ que `de` dit se pose sur la carte ; les autres restent ce qu'ils sont.

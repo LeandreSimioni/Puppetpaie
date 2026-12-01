@@ -1551,7 +1551,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | emploi écrit (les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case": "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit`) | `EmploiEcrit` | `droit/src/emplois.rs` |
 | code d'un métier | `CodeEmploi` | `droit/src/emplois.rs` |
 | code voisin d'un métier du catalogue que la nomenclature ne nomme pas (son code est propre au catalogue, `CAT-` et son nom ; il déclare ce code de la nomenclature, et la carte le dit en gris) | `CodeVoisin` | `droit/src/emplois.rs` |
-| métier créé (copié d'un métier par la compagnie, puis modifié ; son fichier, `MetiersCrees`, une forme ; le code de la nomenclature qu'il fait déclarer, `code_declare`) | `MetierCree` | `droit/src/emplois.rs` |
+| métier créé (copié d'un métier par la compagnie, puis modifié ; son fichier, `MetiersCrees`, une forme ; le code de la nomenclature qu'il fait déclarer, `code_declare` ; la même ligne, telle qu'un engagement l'a choisie, dans sa saisie : `Saisie::metiers_crees`) | `MetierCree` | `droit/src/emplois.rs` |
 | métier figé (un métier tel que le calcul d'une paie l'a lu, écrit dans la fiche figée de chaque paie, `paies/AAAA-MM.json` : son code, le code qu'il fait déclarer, sa fiche du catalogue entière ou de la nomenclature ; une forme écrite chez les compagnies) | `MetierFige` | `droit/src/emplois.rs` |
 | métier d'un contrat (celui que la carte choisit, ou celui que nomme le code déclaré de la fiche, lu au calcul et figé dans la paie écrite, ou absent d'une fiche écrite avant qu'il s'écrive ; écrit sous la clé `metier` de la fiche figée, `MetierEcrit`) | `MetierDuContrat` | `droit/src/fiche.rs` |
 | cadre ou non, tel que la création d'un métier le dit | `Encadrement` | `droit/src/emplois.rs` |
@@ -2035,7 +2035,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   un), sinon de la nomenclature ; ou celui d'un métier que la compagnie a créé, `CIE-` et un numéro, qui ne s'écrit
   jamais comme un code de la nomenclature. Que portent le métier qu'une carte choisit (`metier`), la clé du catalogue,
   un métier et celui d'un déroulant, les `codes` d'une grille des minima, les métiers retenus par la compagnie, un
-  métier créé et celui qu'il copie ; son métier : `CodeEmploi::metier`, le seul chemin. Le code emploi qu'une fiche
+  métier créé et celui qu'il copie ; son métier : `CodeEmploi::metier`, le seul chemin, et pour celui qu'un engagement
+  a choisi, `CodeEmploi::metier_tel_que_choisi`, qui y passe quand l'engagement ne porte pas sa ligne. Le code emploi qu'une fiche
   déclare (S21.G00.40.005) est une autre notion, `CodeEmploiFt`, qui peut n'en nommer aucun (« 999SPT »).
 - **métier créé** : un métier que la compagnie a créé dans Configuration › Métiers en copiant un métier, puis modifié :
   son code, celui qu'il copie, le code de la nomenclature qu'il fait déclarer, et une fiche de la forme d'un métier du
@@ -2751,7 +2752,14 @@ datée, vérifiable**.
   l'annexe et le statut suivent, `MetierCree::declarer`) et le classement conventionnel ; un métier du catalogue ne se
   modifie pas. Le métier créé (`droit::emplois::MetierCree`, `config/metiers-crees.json`, lu par
   `emplois::metiers_crees`) a la fiche d'un métier du catalogue et se lit par le même chemin (`CodeEmploi::metier`,
-  qui note son fichier dans l'empreinte de la paie) ; son code, `CIE-` et un numéro, ne s'écrit jamais comme un code de
+  qui note son fichier dans l'empreinte de la paie). **Le métier appartient à l'engagement** (Léandre, 01/12/2026) :
+  l'engagement garde la ligne de chaque métier créé que ses cartes choisissent, telle qu'il l'a choisie
+  (`engagement::stock::Saisie::metiers_crees`, prise de la liste par la seule écriture d'un fichier d'engagements,
+  `stock::poser`, quand la saisie nomme le code sans sa ligne, puis gardée) ; la vue la pose sur la carte
+  (`saisie::Carte::metier_cree`, qui ne s'écrit ni ne se rend), et le métier d'une carte se lit par elle
+  (`Carte::metier_lu`, `CodeEmploi::metier_tel_que_choisi`, puis `Engagement::metier`, déjà lu). Modifier une ligne de
+  la liste ne change donc que les cartes qui la choisissent ensuite ; une saisie écrite avant sans ces lignes lit la
+  liste telle qu'elle est, jusqu'à sa prochaine écriture ; son code, `CIE-` et un numéro, ne s'écrit jamais comme un code de
   la nomenclature, et ne masque donc aucun métier du catalogue ; la DSN déclare son code France Travail
   (`Metier::code_emploi_ft`). Il se propose d'office dans les cartes, et se retire comme les autres (décoché). Il n'a
   pas de minimum relevé (Léandre, 21/11/2026 : « vide, c'est pas le métier original ») : ni la bulle ni l'avertissement

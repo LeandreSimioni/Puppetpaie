@@ -73,10 +73,7 @@ pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<Proposees> {
         None => None,
     };
     let fiche = carte.salarie.as_ref().and_then(|c| ctx.salaries.get(c));
-    let lu = match &carte.metier {
-        Some(code) => Some(code.metier(&ctx.racine)?),
-        None => None,
-    };
+    let lu = carte.metier_lu(&ctx.racine)?;
     let metier = droit::emplois::metier_paye(lu.as_ref(), fiche.and_then(|f| f.code_emploi_ft.dite()))?;
     let du_metier = lu.as_ref().map(droit::emplois::Metier::statut);
     let de_la_fiche = fiche.and_then(|f| f.statut.dite()).copied();

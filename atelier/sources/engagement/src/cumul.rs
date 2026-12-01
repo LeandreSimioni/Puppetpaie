@@ -161,7 +161,7 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
             continue;
         };
         // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas (`annexes_dites`).
-        let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| m.metier(&ctx.racine)).transpose()) {
+        let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m)).transpose()) {
             Ok(m) => m.map(|m| m.annexe()),
             Err(e) if metier_illisible(&e) => {
                 lues.non_comptees.push(non_comptee(e.phrase));

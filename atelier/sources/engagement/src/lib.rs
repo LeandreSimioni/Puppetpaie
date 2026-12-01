@@ -139,10 +139,10 @@ pub struct Engagement {
     /// (`conges::lignes_du_mois`, `calcul::plafond_de_l_engagement`) ; `None` : un engagement dont le moteur ne deduit
     /// pas le mois (au cachet, relu d'une paie ecrite, importe), dont le plafond ne se calcule pas.
     pub sans_remuneration: Option<droit::plafond::JoursSansRemuneration>,
-    /// Le metier que la carte du mois choisit (`saisie::Carte.metier`) ; `None` : la carte n'en choisit pas, ou
-    /// l'engagement est relu d'une paie ecrite ou importe. Les minima le lisent : un metier que la compagnie a cree n'a
-    /// pas de minimum releve (`minima`, Leandre, 21/11/2026 : « vide, c'est pas le metier original »).
-    pub metier: Option<emplois::CodeEmploi>,
+    /// Le metier que la carte du mois choisit, lu tel que l'engagement l'a choisi (`saisie::Carte::metier_lu`) ; `None` :
+    /// la carte n'en choisit pas, ou l'engagement est relu d'une paie ecrite ou importe. La fiche de sa paie le porte
+    /// (`calcul::fiche_de_l_engagement`).
+    pub metier: Option<emplois::Metier>,
     /// Le niveau de son metier que la carte du mois dit (`saisie::Carte.niveau`) ; `None` comme `metier`. Le minimum de
     /// l'aide et de l'avertissement le lit (`minima`, `emplois::Metier::niveau_de_l_aide`).
     pub niveau: Option<droit::minima::CleDeGrille>,
@@ -1167,10 +1167,9 @@ pub type LignesPermanent<'a> =
 /// libelle restent ceux de la fiche. L'engagement (`engagements`) et le solde de tout compte (`solde`) le lisent ici.
 pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &str) -> R<droit::emplois::EmploiEngagement> {
     let nomme = |m: socle::echec::Echec| m.reformuler(|p| format!("{} : {}", qui, p));
-    let resolu = |code: &emplois::CodeEmploi, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
+    let resolu = |m: emplois::Metier, salarie: &droit::fiche::FicheSalarie| -> R<emplois::ChampsDuMetier> {
         let feminin = salarie.sexe() == Some(droit::fiche::Sexe::Feminin);
         let spectacle = carte.spectacle.as_ref().map(|s| fiche_du_spectacle(ctx, s)).transpose()?;
-        let m = code.metier(&ctx.racine).map_err(nomme)?;
         let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, spectacle.as_ref(), &salarie.champs, Some(&m))).transpose()?;
         emplois::resoudre(&m, carte.cadre, feminin, idcc.as_ref(), carte.niveau.as_ref()).map_err(nomme)
     };
@@ -1179,7 +1178,9 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     let (du_metier, du_niveau) = match (&carte.metier, &carte.niveau, &carte.salarie) {
         (Some(code), _, _) => {
             let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
-            let r = resolu(code, &salarie)?;
+            // Le metier tel que l'engagement l'a choisi (`saisie::Carte::metier_lu`).
+            let m = code.metier_tel_que_choisi(carte.metier_cree.as_ref(), &ctx.racine).map_err(nomme)?;
+            let r = resolu(m, &salarie)?;
             (Some(r.clone()), Some(r))
         }
         (None, Some(_), Some(cle)) => {
@@ -1188,8 +1189,8 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
                 Some(c) => emplois::CodeEmploi::du_code_declare(c)?,
                 None => None,
             };
-            match de_la_fiche {
-                Some(code) if code.metier(&ctx.racine).map_err(nomme)?.niveau_a_dire() => (None, Some(resolu(&code, &salarie)?)),
+            match de_la_fiche.map(|code| code.metier(&ctx.racine).map_err(nomme)).transpose()? {
+                Some(m) if m.niveau_a_dire() => (None, Some(resolu(m, &salarie)?)),
                 _ => (None, None),
             }
         }
@@ -1350,7 +1351,7 @@ pub(crate) fn engagements(
             carte::CarteLue::CdduSansSpectacle(preuve) => Some(preuve),
             carte::CarteLue::Valide(_) => None,
         };
-        eng.metier = carte.metier.clone();
+        eng.metier = carte.metier_lu(&ctx.racine)?;
         eng.niveau = carte.niveau.clone();
         // Ce que l'ancien logiciel a verse est un fait : seul ce que la compagnie va verser se juge.
         if carte.importe.is_none() {
@@ -2485,7 +2486,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     let tous = &data.engagements;
     for (p, e) in paies.iter_mut().zip(tous) {
         let m = match (&e.metier, e.cadre) {
-            (Some(metier), Some(false)) => Some((metier, metier.metier(&ctx.racine)?)),
+            (Some(metier), Some(false)) => Some((metier, metier.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.racine)?)),
             _ => None,
         };
         let habituellement_cadre = match &m {
@@ -2539,8 +2540,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
         }
         // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code voisin que
         // l'editeur a choisi : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`).
-        if let Some(code) = &e.metier {
-            if let Some(v) = code.metier(&ctx.racine)?.code_voisin() {
+        if let Some(m) = e.metier_lu(&ctx.racine)? {
+            if let Some(v) = m.code_voisin() {
                 p.ecrire().avertissements.push(Avis::de(v.dit.clone(), true));
             }
         }

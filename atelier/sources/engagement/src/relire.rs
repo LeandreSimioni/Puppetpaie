@@ -99,9 +99,9 @@ pub fn paie_sur_ses_fiches(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis
 fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
     let sal = match fiche {
         // La fiche ecrite porte le metier de la paie tel que le calcul l'a lu ; ecrite avant qu'il s'ecrive (ou sans
-        // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`calcul::metier_de_la_carte`).
+        // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`Engagement::metier`).
         Some(f) if f.porte_son_metier() => f.clone(),
-        Some(f) => f.clone().avec_le_metier_de_la_carte(crate::calcul::metier_de_la_carte(ctx, &eng)?),
+        Some(f) => f.clone().avec_le_metier_de_la_carte(eng.metier.clone()),
         None => fiche_de_l_engagement(ctx, &eng)?,
     };
     let spectacle = if eng.nat()?.mensuelle() {
