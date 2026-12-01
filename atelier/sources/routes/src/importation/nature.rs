@@ -369,7 +369,7 @@ impl ContratsADire {
             dit.push(format!("{} contrat{} repris de ses seules DSN : ce qu'elles en déclarent ne suffit pas à dire sa nature", par_dsn, pluriel(par_dsn)));
         }
         if self.motif_seul > 0 {
-            dit.push(format!("{} contrat{} repris dont la nature est dite, mais pas le motif de recours", self.motif_seul, pluriel(self.motif_seul)));
+            dit.push(format!("{} contrat{} repris : CDD, motif à dire", self.motif_seul, pluriel(self.motif_seul)));
         }
         format!("{}{}.", dit.join(" ; "), periode)
     }
