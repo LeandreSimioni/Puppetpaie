@@ -25,7 +25,7 @@ use engagement::numeros::NumeroContrat;
 
 use crate::identite::{IdentiteDeclaree, NaissanceDeclaree};
 use socle::date::{Jour, PeriodeOuverte};
-use socle::echec::{erreur, refus, Classe, Echec, R};
+use socle::echec::{erreur, Classe, Echec, R};
 use socle::fichiers::NomDeFichier;
 use socle::mode::Mode;
 use socle::mois::{Mois, MoisOuJour};
@@ -972,7 +972,7 @@ pub fn fichiers(dossier: &Path) -> R<Vec<PathBuf>> {
 }
 
 fn parcourir(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
-    let panne = |e: std::io::Error, p: &Path| refus(socle::fichiers::panne_fichier(&e, p));
+    let panne = |e: std::io::Error, p: &Path| socle::fichiers::panne(&e, p);
     let entrees = match std::fs::read_dir(dossier) {
         Ok(e) => e,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -1096,7 +1096,7 @@ fn premier<T: Clone>(a: &mut Option<T>, v: &Option<T>) {
 
 /// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` s'il n'est pas une DSN (`est_une_dsn`). Un disque qui refuse se dit.
 pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
-    let octets = std::fs::read(chemin).map_err(|e| refus(socle::fichiers::panne_fichier(&e, chemin)))?;
+    let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
     if !est_une_dsn(&octets) {
         return Ok(None);
     }

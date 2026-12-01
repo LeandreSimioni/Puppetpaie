@@ -742,7 +742,7 @@ fn declaration(ctx: &Contexte, lignes: &[envois::journal::Ligne], r: &EcheanceDi
     if let Some(f) = fichier.filter(|f| f.is_file()) {
         // Le depot reel de ce contenu est deja note : le rappel se taira au prochain releve.
         let Some(etape) = etape_du_fichier(ctx, lignes, &f, mensuelle)? else { return Ok(None) };
-        let octets = std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(Classe::du_disque(&e)))?;
+        let octets = std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
         // Le mode que le fichier dit (S10.G00.00.005) : seul un fichier reel teste part en reel.
         let mode_du_fichier = declarations::dsn_lue::lire(&octets, None)?.nature_envoi;
         d.pret = match (etape, mode_du_fichier) {

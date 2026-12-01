@@ -590,7 +590,7 @@ pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<s
     if !crate::stock::fichiers(&ctx.racine)?.iter().any(|m| *m < debut) {
         return Ok(annees);
     }
-    let panne = |e: &Echec| e.classe == Some(socle::echec::Classe::Disque);
+    let panne = Echec::vient_du_disque;
     let objets = match crate::stock::objets(&ctx.racine) {
         Ok(o) => o,
         Err(e) if panne(&e) => return Err(e),

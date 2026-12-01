@@ -75,7 +75,7 @@ fn depots_attestes(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<crate::retours::Piece
     let mut par_flux: Vec<(IdDeFlux, Vec<(Bilan, NomDeFichier)>)> = vec![];
     let mut illisibles = vec![];
     for (nom, p) in fichiers_du_dossier(&dossier, |n| n.ends_with(".xml"))? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::du_disque(&e)))?;
+        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
         let b = match crate::retours::bilan_d_octets(&octets) {
             Ok(Some(b)) => b,
             Ok(None) => continue,

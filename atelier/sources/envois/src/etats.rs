@@ -50,7 +50,7 @@ pub fn paie_du_contrat(paies: &[engagement::calcul::Paie], salarie: &IdSalarie, 
 // ------------------------------------------------------------------ les etats
 
 pub(crate) fn erreur_io(e: &std::io::Error, p: &Path) -> Echec {
-    socle::echec::du_disque(p, e).reclasser(socle::echec::Classe::du_disque(e))
+    socle::echec::du_disque(p, e)
 }
 
 // ------------------------------------------------------------ les embauches

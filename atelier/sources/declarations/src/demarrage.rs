@@ -241,12 +241,12 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 
 /// CE QUI NE SE LIT PAS NE FERME PAS LA LISTE (« Le logiciel est doux » : « Pour démarrer » est une lecture) : une
 /// lecture des engagements, des imprevus ou d'un engagement repris qui refuse rend `None`, et la ligne qui en a besoin
-/// ne se pose pas ; seule une panne du disque remonte. Le mois qui ne se lit pas se dit avec sa phrase la ou il se
-/// regarde (sa carte, `routes::ouverture::bilan_des_mois`).
+/// ne se pose pas ; seul le disque qui refuse remonte (`Echec::vient_du_disque`, que la porte pose). Le mois qui ne se
+/// lit pas se dit avec sa phrase la ou il se regarde (sa carte, `routes::ouverture::bilan_des_mois`).
 fn lu<T>(r: R<T>) -> R<Option<T>> {
     match r {
         Ok(t) => Ok(Some(t)),
-        Err(e) if e.classe == Some(Classe::Disque) => Err(e),
+        Err(e) if e.vient_du_disque() => Err(e),
         Err(_) => Ok(None),
     }
 }

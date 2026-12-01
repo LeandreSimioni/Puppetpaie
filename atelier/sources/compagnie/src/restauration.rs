@@ -493,7 +493,7 @@ fn disparu() -> ErreurGoogle {
 /// `chemin` existe deja. Les sous-dossiers se creent un a un sous `cible`, jamais `cible` lui-meme : un dossier cible
 /// disparu entre-temps n'est pas recree, l'ecriture se refuse.
 fn ecrire_sans_remplacer(cible: &Path, chemin: &Path, contenu: &[u8]) -> socle::echec::R<bool> {
-    let panne = |e: std::io::Error, p: &Path| socle::echec::erreur(socle::echec::Classe::du_disque(&e), socle::fichiers::panne_fichier(&e, p));
+    let panne = |e: std::io::Error, p: &Path| socle::fichiers::panne(&e, p);
     let sous = chemin.parent().and_then(|p| p.strip_prefix(cible).ok()).ok_or_else(|| {
         socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} n'est pas sous le dossier de la restauration.", chemin.display()))
     })?;
