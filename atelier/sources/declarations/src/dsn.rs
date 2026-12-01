@@ -4351,12 +4351,41 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
 }
 
-/// Les assiettes des CTP `codes` que les DSN de l'annee `annee` declarent pour l'etablissement `nic`, une par code.
+/// LES PAIES DE L'ANNEE `annee` DE L'ETABLISSEMENT `nic`, mois par mois, ce que lisent les montants de l'annee d'une DSN
+/// (le bloc 44 de decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire a l'apprentissage
+/// de mars) : d'un mois saisi, ses paies declarees (`paies_declarees_du_mois`, regle 4), ou, pour `en_cours`, les paies
+/// que la DSN en cours declare ; et, de chaque mois, celles que l'ancien logiciel a versees, assemblees par le seul
+/// chemin qui les lit (`engagement::etats::paies_du_mois_de` : l'etablissement d'abord, une paie jamais comptee deux
+/// fois). Chaque mois rend ses paies et celles qui sont mises de cote ; un mois sans rien n'est pas rendu.
+pub fn paies_de_l_annee(
+    ctx: &Contexte, annee: Annee, nic: &Nic, en_cours: Option<(Mois, &[Paie])>, departs: &engagement::departs::Departs,
+) -> R<Vec<(Mois, Vec<engagement::etats::PaieDuMois>, Vec<engagement::etats::PaieDeCote>)>> {
+    let mut out = Vec::new();
+    for m in annee.les_mois() {
+        let ici = match en_cours {
+            Some((mois, paies)) if mois == m => paies.to_vec(),
+            _ if engagement::stock::a_une_saisie(&ctx.racine, m)? => {
+                paies_declarees_du_mois(ctx, m, Some(nic), departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))?
+            }
+            _ => Vec::new(),
+        };
+        let (paies, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()))?;
+        if !paies.is_empty() || !de_cote.is_empty() {
+            out.push((m, paies, de_cote));
+        }
+    }
+    Ok(out)
+}
+
+/// Les assiettes des CTP `codes` que les DSN de l'annee `annee` declarent pour l'etablissement `nic`, une par code : celles
+/// des paies validees de l'annee (`paies_de_l_annee`). Une paie reprise de l'ancien logiciel n'y entre pas : ses pieces ne
+/// gardent pas l'assiette de sa taxe d'apprentissage (le bloc 81 de sa DSN ne se reprend pas, son bulletin la groupe
+/// d'ordinaire sous les « autres contributions dues par l'employeur »), et elle ne se devine pas (regle 1).
 pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
-    for mois in annee.les_mois() {
-        let paies = paies_declarees_du_mois(ctx, mois, Some(nic), departs)?;
-        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &paies, mois, nic, codes)?) {
+    for (mois, paies, _) in paies_de_l_annee(ctx, annee, nic, None, departs)? {
+        let validees: Vec<Paie> = paies.into_iter().filter_map(|p| p.validee().cloned()).collect();
+        for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
         }
     }

@@ -1219,13 +1219,20 @@ fn bareme_taux_appliques(mut bar: Pile, taux: &[crate::contexte::TauxApplique]) 
 
 /// Le NIC de l'etablissement du salarie, de la fiche entreprise.
 pub fn etablissement_de(fiche: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Nic> {
-    rattachement(&fiche.nics()?, sal)
+    rattachement(&fiche.nics()?, sal.etablissement.as_ref(), sal.nom.remplie())
+}
+
+/// Le NIC de l'etablissement qu'un contrat dit (`dit` ; `None` : il n'en dit pas, le siege), de la fiche entreprise, pour
+/// un contrat dont on n'a que ce qu'il dit (une paie mise de cote : `engagement::etats::PaieDeCote`). `nom` : le
+/// salarie, tel qu'un refus le nomme.
+pub fn etablissement_dit(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
+    rattachement(&fiche.nics()?, dit, nom)
 }
 
 /// `nics` : le siege, puis les autres etablissements.
-fn rattachement(nics: &[Nic], sal: &SalarieDuContrat) -> R<Nic> {
+fn rattachement(nics: &[Nic], dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
     // Un engagement qui ne dit pas d'etablissement est rattache au siege.
-    let nic = match &sal.etablissement {
+    let nic = match dit {
         Some(n) if *n != nics[0] => n.clone(),
         _ => return Ok(nics[0].clone()),
     };
@@ -1237,7 +1244,7 @@ fiche entreprise ne porte pas a cette date (Configuration › Entreprise › Ava
             nics.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ")
         );
         // Un salarie sans nom : la phrase se tourne sans lui. La fiche entreprise ne porte pas l'etablissement : un manque.
-        return Err(socle::echec::erreur(socle::echec::Classe::Manque, match sal.nom.remplie() {
+        return Err(socle::echec::erreur(socle::echec::Classe::Manque, match nom {
             Some(n) => format!("{} : l{}", n, suite),
             None => format!("L{}", suite),
         }));

@@ -1363,6 +1363,8 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<PaieImportee>, Vec<cr
                     Err(e) if e.dit_un_manque() => None,
                     Err(e) => return Err(e),
                 },
+                // Rattachee au siege, comme sa paie rangee (`Importe::paie`).
+                etablissement: None,
                 qui: crate::etats::qui_de(ctx, &i.objet),
                 pourquoi: crate::etats::PourquoiDeCote::NatureADire,
             }),
