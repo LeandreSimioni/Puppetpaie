@@ -131,16 +131,20 @@ impl Saisie {
 }
 
 /// LA LIGNE D'UN METIER CREE SE PREND QUAND LA CARTE LE CHOISIT, ET SE GARDE TANT QU'ELLE LE NOMME (`Saisie::metiers_crees`) :
-/// a l'ecriture de sa carte (`poser_sur`, `ecrire_la_carte`), la saisie `s` d'un engagement, qui etait `avant`, garde la
-/// ligne de chaque code cree qu'elle nomme encore ; un code qu'elle nomme et qu'`avant` ne nommait pas prend la ligne de
-/// la liste telle qu'elle est ; une ligne qu'elle ne nomme plus s'en va. Rien d'autre ne touche ces lignes : ni
-/// l'ecriture d'un autre engagement du fichier, ni une validation, qui garde la saisie telle qu'elle est, ni une version
-/// passee. Un code qu'`avant` nommait sans sa ligne (une carte ecrite avant qu'elles s'ecrivent) n'est pas choisi a
-/// l'instant : il reste sans ligne et se lit dans la liste (`CodeEmploi::metier_tel_que_choisi`) ; de meme un code que la
-/// liste n'a pas, que sa lecture refuse en disant ou le creer. La liste ne se lit que pour un code choisi a l'instant : si
-/// elle ne se lit pas, c'est cette carte seule qui ne s'ecrit pas.
-fn figer_les_metiers(s: &mut Saisie, avant: &Saisie, racine: &Path) -> R<()> {
-    let deja = avant.codes_crees();
+/// a l'ecriture de sa carte (`poser_sur`, `ecrire_la_carte`), la saisie `s` de l'engagement qui etait `avant` garde la
+/// ligne de chaque code cree qu'elle nomme encore ; un code qu'elle nomme et que l'engagement nomme deja (sa saisie
+/// d'avant, sa validation mise de cote `precedente`, sa validation `valide`) reprend la ligne de la premiere qui le nomme :
+/// revenir au metier signe ne change rien ; seul un code que rien de l'engagement ne nomme prend la ligne de la liste
+/// telle qu'elle est ; une ligne qu'elle ne nomme plus s'en va. Rien d'autre ne touche ces lignes : ni l'ecriture d'un
+/// autre engagement du fichier, ni une validation, qui garde la saisie telle qu'elle est, ni une version passee. Un code
+/// que l'engagement nommait sans sa ligne (une carte ecrite avant qu'elles s'ecrivent) n'est pas choisi a l'instant : il
+/// reste sans ligne et se lit dans la liste (`CodeEmploi::metier_tel_que_choisi`) ; de meme un code que la liste n'a pas,
+/// que sa lecture refuse en disant ou le creer. La liste ne se lit que pour un code choisi a l'instant : si elle ne se
+/// lit pas, c'est cette carte seule qui ne s'ecrit pas.
+fn figer_les_metiers(s: &mut Saisie, avant: &Ecrit, racine: &Path) -> R<()> {
+    let nommees: Vec<&Saisie> = std::iter::once(&avant.saisie)
+        .chain([&avant.precedente, &avant.valide].into_iter().flatten().filter_map(|v| v.saisie.as_ref()))
+        .collect();
     let mut liste = None;
     let mut figes = Vec::new();
     for code in s.codes_crees() {
@@ -148,7 +152,8 @@ fn figer_les_metiers(s: &mut Saisie, avant: &Saisie, racine: &Path) -> R<()> {
             figes.push(m.clone());
             continue;
         }
-        if deja.contains(&code) {
+        if let Some(n) = nommees.iter().find(|n| n.codes_crees().contains(&code)) {
+            figes.extend(n.ligne_choisie(&code).cloned());
             continue;
         }
         if liste.is_none() {
@@ -1249,10 +1254,10 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             }
             // Le brouillon qui demenage garde les metiers crees tels qu'il les a choisis.
             let avant = match &soi {
-                Some((_, o)) => o.brut.saisie.clone(),
-                None => Saisie::default(),
+                Some((_, o)) => o.brut.clone(),
+                None => std::sync::Arc::new(Ecrit::default()),
             };
-            let mut saisie = Saisie { carte, metiers_crees: avant.metiers_crees.clone(), ..Saisie::default() };
+            let mut saisie = Saisie { carte, metiers_crees: avant.saisie.metiers_crees.clone(), ..Saisie::default() };
             figer_les_metiers(&mut saisie, &avant, racine)?;
             if let Some((_, o)) = &soi {
                 effacer(racine, o)?;
@@ -1410,7 +1415,7 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) -> R<(
     if mois != o.fichier && o.carte().debut.is_none() && saisie.debut.is_some() && vue.as_ref().is_some_and(|v| v.debut == saisie.debut) {
         saisie.debut = None;
     }
-    let avant = o.brut.saisie.clone();
+    let avant = o.brut.clone();
     poser_le_mois(o, mois, &saisie, le)?;
     let racine = o.racine.clone();
     figer_les_metiers(&mut o.brut_mut().saisie, &avant, &racine)

@@ -2755,8 +2755,9 @@ datée, vérifiable**.
   `emplois::metiers_crees`) a la fiche d'un métier du catalogue et se lit par le même chemin (`CodeEmploi::metier`,
   qui note son fichier dans l'empreinte de la paie). **Le métier appartient à l'engagement** (Léandre, 01/12/2026) :
   l'engagement garde la ligne de chaque métier créé que ses cartes choisissent, telle qu'il l'a choisie
-  (`engagement::stock::Saisie::metiers_crees`, prise de la liste quand l'écriture de sa carte choisit le code,
-  `stock::figer_les_metiers`, puis gardée tant qu'elle le nomme ; ni l'écriture d'un autre engagement, ni une
+  (`engagement::stock::Saisie::metiers_crees`, prise de la liste quand l'écriture de sa carte choisit un code que rien
+  de l'engagement ne nomme, `stock::figer_les_metiers`, puis gardée tant qu'elle le nomme ; revenir au code de sa
+  validation en reprend la ligne ; ni l'écriture d'un autre engagement, ni une
   validation, ni une version partie ne la reprennent à la liste) ; la vue la pose sur la carte
   (`saisie::Carte::metier_cree`, une clé portée, `#[portee]` : ni écrite ni rendue), et le métier d'une carte se lit par elle
   (`Carte::metier_lu`, `CodeEmploi::metier_tel_que_choisi`, puis `Engagement::metier`, déjà lu). Modifier une ligne de
