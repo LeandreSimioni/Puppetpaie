@@ -1437,6 +1437,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce qu'une DSN pourrait donner à la configuration, après un import sans DSN (la phrase, et les lignes) | `declarations::demarrage::ParUneDsn` | `declarations/src/demarrage.rs` |
 | valeur proposée (ce que le moteur propose dans la case d'une ligne de « Pour démarrer », à valider ou à corriger : un texte, un jour ; écrite comme la case la tient, dite dans la phrase, une fois : celle que `trouver` dit déjà, avec ce qui la fonde, ne s'y redit pas) | `declarations::demarrage::ValeurProposee` | `declarations/src/demarrage.rs` |
 | ce qui atteste un contrat ou complète une paie (une pièce, ou l'historique) | `Attestant` | `import/src/reponse.rs` |
+| champ qu'un bulletin et la paie qu'il complète disent autrement (le brut, les nets, l'impôt, le numéro d'objet, les cachets, les heures, les jours, les dates du contrat ; son libellé : `EcartPaie.champ_dit`) | `ChampDEcart` | `import/src/reponse.rs` |
 | bloc du compte rendu d'un import | `BlocDImport` | `import/src/attestes.rs` |
 | d'où le calendrier tient un contrat passé (un engagement, l'historique) | `SourceDuContratPasse` | `routes/src/mois.rs` |
 | nature d'une AEM qui corrige | `NatureDUneAem` | `import/src/aem_lu.rs` |

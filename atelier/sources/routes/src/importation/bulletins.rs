@@ -77,7 +77,7 @@ use engagement::numeros::NumeroContrat;
 use crate::import::{self as ri, ACreer, Apercu, SpectacleDesPieces};
 use droit::contexte::IdSalarie;
 use import::reponse::{
-    Attestant, BlocBulletins, BlocPieces, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
+    Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
     Origine, PageVu, ParSort, Sort, Source, TriVu,
 };
 
@@ -1251,13 +1251,13 @@ fn trier_et_lire(
             _ => format!("complète la paie de l'historique ({})", ligne.mois),
         }];
         if !ecarts.is_empty() {
-            let gagnants: Vec<&str> = ecarts.iter().filter(|e| e.2).map(|e| e.0).collect();
-            let notes: Vec<&str> = ecarts.iter().filter(|e| !e.2).map(|e| e.0).collect();
+            let gagnants: Vec<&str> = ecarts.iter().filter(|e| e.2).map(|e| e.0.dit()).collect();
+            let notes: Vec<&str> = ecarts.iter().filter(|e| !e.2).map(|e| e.0.dit()).collect();
             if !gagnants.is_empty() {
-                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.iter().map(|c| EcartPaie::champ_dit(c)).collect::<Vec<_>>().join(", ")));
+                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.join(", ")));
             }
             if !notes.is_empty() {
-                phrases.push(format!("écart noté, non appliqué : {}", notes.iter().map(|c| EcartPaie::champ_dit(c)).collect::<Vec<_>>().join(", ")));
+                phrases.push(format!("écart noté, non appliqué : {}", notes.join(", ")));
             }
             infos.ecarts = ecarts.into_iter().map(|(champ, avant, gagne, apres)| EcartPaie::new(champ, source, avant, gagne, apres)).collect();
         }
@@ -2238,17 +2238,17 @@ fn entreprise_proposee(e: EntrepriseLue) -> R<(ChampsEntreprise, Vec<FauteDeCase
 ///
 /// SES LIGNES (`lignes`, `lignes_imprimees`) ; une ligne de cotisation prend sa base dans la grandeur que sa cotisation
 /// compte (`BaseDeCotisation::imprimee`).
-fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::importe::LigneImprimee>, copie: &NomDeFichier, page: usize, idcc: Option<&droit::fiche::Idcc>) -> R<Vec<(&'static str, String, bool, String)>> {
+fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::importe::LigneImprimee>, copie: &NomDeFichier, page: usize, idcc: Option<&droit::fiche::Idcc>) -> R<Vec<(ChampDEcart, String, bool, String)>> {
     use engagement::calcul::BaseDeCotisation;
     use engagement::ecarts::RegroupementDeComparaison;
     use engagement::importe::{BulletinSource, CotisationImprimee};
     let mut ecarts = Vec::new();
     let pas = b.pas.as_ref().and_then(|p| p.montant);
     for (champ, place, v) in [
-        ("brut", &mut ligne.brut, Some(b.brut)),
-        ("net_imposable", &mut ligne.nets.net_imposable, b.net_imposable),
-        ("net_a_payer", &mut ligne.net_a_payer, b.net_a_payer),
-        ("pas", &mut ligne.nets.pas, pas),
+        (ChampDEcart::Brut, &mut ligne.brut, Some(b.brut)),
+        (ChampDEcart::NetImposable, &mut ligne.nets.net_imposable, b.net_imposable),
+        (ChampDEcart::NetAPayer, &mut ligne.net_a_payer, b.net_a_payer),
+        (ChampDEcart::Pas, &mut ligne.nets.pas, pas),
     ] {
         let Some(v) = v else { continue };
         if let Some(avant) = place.filter(|a| *a != v) {
@@ -2260,7 +2260,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     match (&ligne.numero_objet, objet_imprime(b)) {
         (None, o) => ligne.numero_objet = o,
-        (Some(avant), Some(o)) if !avant.meme(&o) => ecarts.push(("numero_objet", avant.to_string(), false, o.to_string())),
+        (Some(avant), Some(o)) if !avant.meme(&o) => ecarts.push((ChampDEcart::NumeroObjet, avant.to_string(), false, o.to_string())),
         _ => {}
     }
     // Le taux du prelevement que le bulletin imprime, quand la DSN ne l'a pas declare.
@@ -2332,23 +2332,23 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
 /// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
 /// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :
 /// le bulletin de son mois d'entree paie le mois entier.
-fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> R<Vec<(&'static str, String, bool, String)>> {
+fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remplace: bool) -> R<Vec<(ChampDEcart, String, bool, String)>> {
     use socle::grandeurs::ecrit::sans_zero::dit;
     let mut ecarts = Vec::new();
     if let Some(c) = c {
         if let (Some(a), Some(n)) = (p.cachets, c.cachets) {
             if a != n {
-                ecarts.push(("cachets", dit(a), remplace, dit(n)));
+                ecarts.push((ChampDEcart::Cachets, dit(a), remplace, dit(n)));
             }
         }
         if let (Some(a), Some(n)) = (p.heures, c.heures) {
             if a.entieres() != n.entieres() {
-                ecarts.push(("heures", dit(a), remplace, dit(n)));
+                ecarts.push((ChampDEcart::Heures, dit(a), remplace, dit(n)));
             }
         }
         if let (Some(a), Some(n)) = (p.jours, c.jours) {
             if a != n {
-                ecarts.push(("jours", dit(a), remplace, dit(n)));
+                ecarts.push((ChampDEcart::Jours, dit(a), remplace, dit(n)));
             }
         }
     }
@@ -2358,7 +2358,7 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
                 Some(f) => f.to_string(),
                 None => format!("depuis le {}", d.debut().dit()),
             };
-            ecarts.push(("dates", ecrite, false, b.periode.to_string()));
+            ecarts.push((ChampDEcart::Dates, ecrite, false, b.periode.to_string()));
         }
     }
     Ok(ecarts)

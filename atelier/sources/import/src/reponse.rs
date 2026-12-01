@@ -553,7 +553,7 @@ pub enum EtatContrat {
 /// dit dans le compte rendu de l'import, et nulle part ailleurs.
 #[derive(Debug, Clone, Serialize)]
 pub struct EcartPaie {
-    pub champ: &'static str,
+    pub champ: ChampDEcart,
     /// D'ou vient la paie : la DSN, l'historique, ou le bulletin lui-meme.
     pub source: Attestant,
     pub valeur: String,
@@ -563,21 +563,42 @@ pub struct EcartPaie {
     pub pastille: Pastille,
 }
 
-impl EcartPaie {
-    /// Le champ en mots, dans le tableau des ecarts comme dans la phrase de la page.
-    pub fn champ_dit(champ: &'static str) -> &'static str {
-        match champ {
-            "net_imposable" => "net imposable",
-            "net_a_payer" => "net à payer",
-            "pas" => "prélèvement à la source",
-            "numero_objet" => "numéro d'objet",
-            "dates" => "dates du contrat",
-            autre => autre,
+/// CE QU'UN BULLETIN ET LA PAIE QU'IL COMPLETE PEUVENT DIRE AUTREMENT : chaque champ que l'import compare, et son
+/// libelle, dans le tableau des ecarts comme dans la phrase de la page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChampDEcart {
+    Brut,
+    NetImposable,
+    NetAPayer,
+    Pas,
+    NumeroObjet,
+    Cachets,
+    Heures,
+    Jours,
+    Dates,
+}
+
+impl ChampDEcart {
+    /// Le champ en mots.
+    pub fn dit(self) -> &'static str {
+        match self {
+            ChampDEcart::Brut => "brut",
+            ChampDEcart::NetImposable => "net imposable",
+            ChampDEcart::NetAPayer => "net à payer",
+            ChampDEcart::Pas => "prélèvement à la source",
+            ChampDEcart::NumeroObjet => "numéro d'objet",
+            ChampDEcart::Cachets => "cachets",
+            ChampDEcart::Heures => "heures",
+            ChampDEcart::Jours => "jours",
+            ChampDEcart::Dates => "dates du contrat",
         }
     }
+}
 
-    pub fn new(champ: &'static str, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
-        let champ_dit = EcartPaie::champ_dit(champ);
+impl EcartPaie {
+    pub fn new(champ: ChampDEcart, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
+        let champ_dit = champ.dit();
         let pastille = if gagne { Pastille::de(EtatDEcran::AFaire, "le bulletin l'emporte") } else { Pastille::de(EtatDEcran::Information, "noté") };
         EcartPaie { champ, source, valeur, bulletin, le_bulletin_l_emporte: gagne, champ_dit, pastille }
     }
