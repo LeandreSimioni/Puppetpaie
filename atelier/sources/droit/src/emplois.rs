@@ -878,6 +878,30 @@ impl Metier {
             .ok_or_else(|| socle::echec::livree(&crate::clauses::FICHIER, &format!("conventions.3090.categories.par_niveau_3090.{}", niveau)))?;
         Ok(Some(non_cadre_de_la_categorie(categorie, &c.grille)))
     }
+
+    /// LE CLASSEMENT NON CADRE QUE LE METIER DIT LUI-MEME dans la convention `idcc` (S21.G00.40.002) : celui que porte un
+    /// metier cree ou une fiche du catalogue (`FicheDuCatalogue::classement_dans`), quand il n'est pas un classement de
+    /// cadre. Ce n'est pas celui que `statut_non_cadre` deduit de la categorie d'un niveau (`non_cadre_de_la_categorie`) :
+    /// celui-la ne dit rien de la categorie du salarie dans la convention. `None` : le metier ne le dit pas.
+    pub fn classement_dit(&self, idcc: Option<&Idcc>) -> Option<StatutConventionnel> {
+        self.au_catalogue().map(|f| f.classement_dans(idcc)).filter(|s| !s.cadre())
+    }
+}
+
+/// CADRE OU NON, POUR UN CONTRAT : ce que la DSN declare (S21.G00.40.003, `declarations::dsn::statuts_du_contrat`) et
+/// ce que les clauses lisent (`clauses::profil`) ; le bareme lit le meme statut categoriel (`bareme::est_cadre`). Le statut
+/// categoriel que porte la fiche telle que l'engagement la voit (`sal`, apres `emploi_de` : celui que l'emploi de
+/// l'engagement ecrit, du metier de sa carte, l'emporte) ; sinon le metier de la paie au catalogue (`metier`), quand la
+/// convention du contrat `idcc` le dit non cadre au niveau que l'engagement dit (`niveau`). `None` : rien ne le dit sans
+/// deviner.
+pub fn cadre_du_contrat(sal: &crate::fiche::ChampsSalarie, metier: Option<&Metier>, idcc: Option<&Idcc>, niveau: Option<&CleDeGrille>) -> R<Option<StatutCategorielRc>> {
+    if let Some(rc) = sal.statut_categoriel_rc.dite() {
+        return Ok(Some(*rc));
+    }
+    match metier.filter(|m| m.au_catalogue().is_some()) {
+        Some(m) if m.cadre_par_defaut(idcc, niveau)? == Some(false) => Ok(Some(StatutCategorielRc::NonCadre)),
+        _ => Ok(None),
+    }
 }
 
 /// LA CATEGORIE QUE LA CONVENTION `idcc` DONNE A CHAQUE NIVEAU DE SA GRILLE DE FONCTIONS (`categories.par_niveau_3090` de
@@ -1088,12 +1112,6 @@ pub struct EmploiEcrit {
 }
 
 impl EmploiEcrit {
-    /// Cadre ou non, tel que son statut categoriel (S21.G00.40.003) le dit : cadre (01), ou non (02, 04) ; rien quand
-    /// il ne le dit pas.
-    pub fn cadre(&self) -> Option<bool> {
-        self.statut_categoriel_rc.map(|rc| rc == StatutCategorielRc::Cadre)
-    }
-
     /// La case d'un emploi ecrit, lue (`deserialize_with`) : `null`, absente, ou un objet qui ne dit aucun champ, elle
     /// est vide.
     pub fn dit<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<EmploiEcrit>, D::Error> {

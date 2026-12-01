@@ -1815,9 +1815,8 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
         Some(c) => format!("son metier ({}) n'est pas au catalogue des metiers, qui les dirait", c),
         None => "la fiche n'a pas de metier (code emploi)".to_string(),
     };
-    let rc = match (s.statut_categoriel_rc.dite().copied(), &m) {
+    let rc = match (droit::emplois::cadre_du_contrat(&s.champs, m.as_ref(), idcc, niveau)?, &m) {
         (Some(rc), _) => rc,
-        (None, Some(m)) if m.cadre_par_defaut(idcc, niveau)? == Some(false) => Rc::NonCadre,
         (None, Some(m)) => {
             return Err(refus!(
                 "{} : le metier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \

@@ -267,11 +267,10 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// (`droit::clauses::profil` : le metier de l'engagement, jamais devinee) dite par le libelle de la convention, puis le
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
 /// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
-/// dit (`Engagement::niveau`), cadre ou non tel que son emploi le declare (`EmploiEcrit::cadre`).
+/// dit (`Engagement::niveau`), cadre ou non tel que la DSN le declare de la fiche de la paie (`emplois::cadre_du_contrat`).
 fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement) -> R<Option<String>> {
     let dit = droit::clauses::DitParLEngagement {
         statut: e.emploi.ecrit.statut,
-        cadre: e.emploi.ecrit.cadre(),
         niveau: e.niveau.clone(),
         metier: sal.metier_de_la_carte().cloned(),
         ..Default::default()

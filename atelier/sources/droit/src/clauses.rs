@@ -7,7 +7,7 @@
 //! loi (l'appelant : `engagement::solde`).
 
 use crate::emplois;
-use crate::fiche::{AnnexeConvention, CategorieConventionnelle, ChampsSalarie, CodeEmploiFt, Idcc, JaugeAnnexe1, Lue, Statut};
+use crate::fiche::{AnnexeConvention, CategorieConventionnelle, ChampsSalarie, CodeEmploiFt, Idcc, JaugeAnnexe1, Lue, Statut, StatutCategorielRc};
 use crate::minima::CleDeGrille;
 use crate::natures::MotifDeRupture;
 use crate::permanents::PartDuContrat;
@@ -641,10 +641,6 @@ pub struct DitParLEngagement {
     pub statut: Option<Statut>,
     /// Le metier qu'il choisit, lu (`emplois::CodeEmploi::metier`).
     pub metier: Option<emplois::Metier>,
-    /// Cadre ou non, quand l'engagement le dit : la cle gardee `cadre` d'une carte ecrite avant que le cadre ne se lise
-    /// que du metier (`saisie::Carte.cadre`), ou le statut categoriel (S21.G00.40.003) que son emploi ecrit
-    /// (`emplois::EmploiEcrit::cadre`) ; sinon son metier le dit (`profil`).
-    pub cadre: Option<bool>,
     pub debut: Option<Jour>,
     /// Le niveau de son metier dans la grille de fonctions, que sa carte dit quand le catalogue ne le sait pas
     /// (`emplois::Metier::niveau_a_dire`, `saisie::Carte.niveau`).
@@ -669,12 +665,12 @@ pub struct Profil {
 }
 
 /// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION, POUR UN ENGAGEMENT : l'engagement et son metier seuls la disent (le
-/// metier appartient a l'engagement ; la fiche du salarie ne la dit pas). Le statut artiste ; cadre ou non, par la cle
-/// gardee `cadre` d'une carte ecrite avant, sinon par le metier au niveau que la carte dit (`Metier::cadre_par_defaut`) ;
-/// non cadre, la categorie que la convention donne au niveau du metier, et, pour un niveau qu'elle range chez ses
-/// cadres, le classement non cadre du metier, celui que la DSN declare (`Metier::statut_non_cadre`, S21.G00.40.002 :
-/// `categorie_du_classement`). Le metier est celui de la paie (`emplois::metier_paye`) : celui que la carte choisit,
-/// sinon celui que nomme le code emploi que la fiche porte telle que l'engagement la voit (`emplois::emploi_de`).
+/// metier appartient a l'engagement ; la fiche du salarie ne la dit pas). Le statut artiste ; cadre ou non, tel que la
+/// DSN le declare (`emplois::cadre_du_contrat` : le statut categoriel que l'emploi de l'engagement ecrit sur `fiche`, la
+/// fiche telle que l'engagement la voit) ; non cadre, la categorie que la convention donne au niveau du metier, et, pour
+/// un niveau qu'elle range chez ses cadres, le classement non cadre que le metier dit lui-meme
+/// (`Metier::classement_dit`, S21.G00.40.002 : `categorie_du_classement`). Le metier est celui de la paie
+/// (`emplois::metier_paye`) : celui que la carte choisit, sinon celui que nomme le code emploi de `fiche`.
 pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement) -> R<Profil> {
     let t = table()?;
     let sec = t.convention(idcc).and_then(|c| c.categories.as_ref());
@@ -696,10 +692,7 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement)
     };
     // Le code que les phrases citent : celui du metier de la paie (son code propre, pas le voisin qu'il declare).
     let code = &m.code;
-    let est_cadre = match e.cadre {
-        Some(c) => Some(c),
-        None => m.cadre_par_defaut(idcc, e.niveau.as_ref())?,
-    };
+    let est_cadre = emplois::cadre_du_contrat(fiche, Some(m), idcc, e.niveau.as_ref())?.map(|rc| rc == StatutCategorielRc::Cadre);
     let Some(est_cadre) = est_cadre else {
         return Ok(profil(None, format!(
             "le métier {} ne dit pas s'il est cadre : choisissez sur la carte un métier qui le dit, ou créez-le dans Configuration › Métiers",
@@ -724,7 +717,7 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement)
         if *c != CategorieConventionnelle::Cadre {
             return Ok(profil(Some(*c), format!("le niveau 3090 du métier {} ({})", code, niveau)));
         }
-        return Ok(match m.statut_non_cadre(idcc, e.niveau.as_ref())?.and_then(categorie_du_classement) {
+        return Ok(match m.classement_dit(idcc).and_then(categorie_du_classement) {
             Some(c) => profil(Some(c), format!("le classement conventionnel du métier {}", code)),
             None => profil(None, format!(
                 "le métier {} est de niveau {} dans la grille 3090 sans être cadre : choisissez sur la carte un métier dont le classement conventionnel dit agent de maîtrise ou employé, ou créez-le dans Configuration › Métiers",
@@ -732,17 +725,23 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement)
             )),
         });
     }
-    Ok(profil(None, format!("le métier {} ne dit pas la catégorie du salarié dans {}", code, nom(idcc))))
+    Ok(profil(None, format!(
+        "le métier {} ne dit pas la catégorie du salarié dans {} : choisissez sur la carte un métier qui la dit, ou créez-le dans Configuration › Métiers",
+        code,
+        nom(idcc)
+    )))
 }
 
 /// LA CATEGORIE DANS LA CONVENTION QUE DIT UN CLASSEMENT NON CADRE DE LA DSN (S21.G00.40.002,
-/// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 145-147 : « le classement s'entend au sens de la
-/// convention collective applicable dans l'entreprise ») : 05, « profession intermédiaire (technicien, contremaître,
-/// agent de maîtrise, clergé) », agent de maitrise ; 06, « employé administratif d'entreprise, de commerce, agent de
-/// service », employe ; 07, « ouvriers qualifiés et non qualifiés », employe, par INFERENCE : les « Employés » de la
-/// grille de fonctions technique de la 3090 (art. 6.3, KALIARTI000028157356) se declarent 07 (`statut_conventionnel`
-/// dans la `note` de `emplois-base.json`), et c'est cette lecture, a rebours, qui les rend. Un classement de cadre
-/// (03, 04) n'en dit aucune.
+/// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136 : « Le classement s'entend au sens de la
+/// convention collective applicable dans l'entreprise » ; les valeurs, l. 145-147). Chacune des trois est une INFERENCE :
+/// 05, « profession intermédiaire (technicien, contremaître, agent de maîtrise, clergé) », agent de maitrise : la norme
+/// met technicien et agent de maitrise ensemble sous 05, et le choix tient parce que la grille de la 3090 (art. 6.3,
+/// KALIARTI000028157356 ; `categories.par_niveau_3090` de `clauses-conventionnelles-base.json`) n'a pas de categorie
+/// technicien parmi ses non-cadres ; 06, « employé administratif d'entreprise, de commerce, agent de service », employe,
+/// pour la meme raison ; 07, « ouvriers qualifiés et non qualifiés », employe : les « Employés » de la grille de
+/// fonctions technique de la 3090 se declarent 07 (`statut_conventionnel` dans la `note` de `emplois-base.json`), et
+/// c'est cette lecture, a rebours, qui les rend. Un classement de cadre (03, 04) n'en dit aucune.
 fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<CategorieConventionnelle> {
     use crate::fiche::StatutConventionnel as S;
     match s {
