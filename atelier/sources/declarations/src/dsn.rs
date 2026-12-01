@@ -3798,10 +3798,14 @@ fn taxe_apprentissage_non_due_du_mois(ent: &ChampsEntreprise, m: Mois) -> R<bool
     droit::apprentissage::taxe_apprentissage_non_due_au_mois(ent, m)
 }
 
+/// Le bordereau Urssaf de l'etablissement `nic`. Un CTP hors d'Alsace-Moselle (`AssietteDuBordereau::hors_alsace_moselle` :
+/// le 992 de la taxe d'apprentissage) ne concerne pas un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son
+/// bordereau ne l'ecrit pas, pas meme a zero.
 fn lignes_bordereau(
-    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, bar: &BaremeDuMois, solde_ta: Option<&SoldeTa>, doeth: Option<&crate::oeth::Declaration>,
-    csa: Option<&crate::csa::Csa>, mois: Mois, effectif: &Seuils,
+    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, nic: &Nic, bar: &BaremeDuMois, solde_ta: Option<&SoldeTa>,
+    doeth: Option<&crate::oeth::Declaration>, csa: Option<&crate::csa::Csa>, mois: Mois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
+    let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
     let mut lignes = Vec::new();
     let somme = assiettes_ctp(paies, bar)?;
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois)?);
@@ -3818,7 +3822,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         ));
     }
     for ctp in ctps {
-        if !effectif.retient(ctp)? {
+        if !effectif.retient(ctp)? || (en_zone && ctp.assiette.is_some_and(AssietteDuBordereau::hors_alsace_moselle)) {
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
@@ -4351,7 +4355,7 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
     let orgs = ctx.organismes()?;
     let bar = bar_du(ctx, ent, &orgs, nic, mois)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
-    let lignes = lignes_bordereau(&refs, &orgs, ent, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
 }
 
@@ -5223,7 +5227,7 @@ certificat de conformite du depot precedent.",
     .into_iter()
     .collect();
     let urssaf = orgs.urssaf()?;
-    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
     let mut montants_o = Vec::new();
     for &m in &origines {

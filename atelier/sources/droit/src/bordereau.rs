@@ -64,6 +64,14 @@ impl AssietteDuBordereau {
     pub fn de_l_alsace_moselle(self) -> bool {
         matches!(self, AssietteDuBordereau::BrutArtisteAlsaceMoselle | AssietteDuBordereau::BrutRegimeLocal | AssietteDuBordereau::TaAlsaceMoselle)
     }
+
+    /// Ne somme-t-elle que les salaries d'un etablissement HORS du Bas-Rhin, du Haut-Rhin et de la Moselle ? Son CTP ne
+    /// concerne pas un etablissement de la zone : le 992 est la taxe « hors établissements situés dans les départements
+    /// du Bas-Rhin, du Haut-Rhin et de la Moselle » (table d'equivalence Urssaf, l. 289), le 312 les artistes que le
+    /// 313 remplace dans la zone. Le bordereau d'un etablissement de la zone ne l'ecrit pas (`dsn::lignes_bordereau`).
+    pub fn hors_alsace_moselle(self) -> bool {
+        matches!(self, AssietteDuBordereau::TaPrincipale | AssietteDuBordereau::BrutArtisteHorsAlsaceMoselle)
+    }
 }
 
 noms_fermes! {

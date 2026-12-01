@@ -563,8 +563,13 @@ pub fn est_cadre(sal: &ChampsSalarie) -> bool {
 /// Le salarie travaille-t-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ?
 /// Le code postal de SON etablissement, sinon celui de l'entreprise.
 pub fn alsace_moselle(ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> bool {
+    etablissement_en_alsace_moselle(ent, sal.etablissement.as_ref())
+}
+
+/// L'etablissement `nic` est-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ? Son code postal, sinon celui de
+/// l'entreprise (le siege, `nic` vide).
+pub fn etablissement_en_alsace_moselle(ent: &ChampsEntreprise, nic: Option<&Nic>) -> bool {
     let mut cp = ent.code_postal.portee();
-    let nic = sal.etablissement.as_ref();
     for e in ent.etablissements.dite().into_iter().flatten() {
         if nic.is_some() && nic == e.nic.dite() {
             if let Some(c) = e.code_postal.remplie() {
