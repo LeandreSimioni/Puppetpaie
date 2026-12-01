@@ -2340,7 +2340,7 @@
             ],
             "raisonnement": "Le BOSS (administration) donne 7 % du 01/01 au 31/12/2025 ; la loi (L. 241-2-1, version en vigueur du 01/01/2025 au 01/01/2026) réduit de 6 points le taux plein de 13 % sous un seuil d'au moins 2,25 SMIC ; Audiens (organisme) donne pour 2025 la réduction de 6 points sous 2,25 SMIC. Le complément (6 points, seuil 2,25) et le taux réduit (7) convergent."
           },
-          "note": "Maladie 2025 : taux réduit de 7 % (13 % moins 6 points) sous 2,25 SMIC, complément de 6 points au-delà (L. 241-2-1, en vigueur en 2025).\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Maladie 2025 : taux réduit de 7 % (13 % moins 6 points) sous 2,25 SMIC, complément de 6 points au-delà (L. 241-2-1, en vigueur en 2025).\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "id": "prevoyance",
@@ -2553,7 +2553,7 @@
             ],
             "raisonnement": "BOSS (administration) : 3,45 % en 2025 ; loi (L. 241-6-1 en vigueur en 2025 : réduction de 1,8 point du taux plein de 5,25 % sous un seuil d'au moins 3,3 SMIC ; D. 241-3-2 : 3,3 fois le SMIC) ; Audiens (web-conférence 2026, p. 3, pour 2025 : « Réduction de 1,8 points » « si salaire < 3,3 SMIC »). Trois émetteurs."
           },
-          "note": "Allocations familiales 2025 : taux réduit 3,45 % (5,25 moins 1,8 point) sous 3,3 SMIC, complément de 1,8 point au-delà.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Allocations familiales 2025 : taux réduit 3,45 % (5,25 moins 1,8 point) sous 3,3 SMIC, complément de 1,8 point au-delà.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "id": "chomage",
@@ -4468,7 +4468,7 @@
             ],
             "raisonnement": "L'Urssaf code le complément d'allocations familiales en CTP 430 à 1,8 % ; la loi (L. 241-6-1, LFSS 2025) le déclenche au-delà de 3,3 SMIC."
           },
-          "note": "Complement de cotisation Allocation Familiale (CTP 430) : 3,45 + 1,80 = 5,25, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Complement de cotisation Allocation Familiale (CTP 430) : 3,45 + 1,80 = 5,25, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "bloc78": "03",
@@ -4495,7 +4495,7 @@
             ],
             "raisonnement": "L'Urssaf code le complément d'assurance maladie en CTP 635 à 6,0 % ; la loi (L. 241-2-1, LFSS 2025) le déclenche au-delà de 2,25 SMIC."
           },
-          "note": "Complement de cotisation Assurance Maladie (CTP 635) : 7,00 + 6,00 = 13,00, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Complement de cotisation Assurance Maladie (CTP 635) : 7,00 + 6,00 = 13,00, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "bloc78": "03",
