@@ -1311,11 +1311,14 @@ impl Changements {
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let avant = b.en_carte();
-        let debut = self.0.iter().rev().find_map(|ch| match ch {
+        // Le debut que la carte dira une fois changee : le dernier que ce changement dit, sinon celui qu'elle a.
+        let debut = match self.0.iter().rev().find_map(|ch| match ch {
             Changement::Debut(x) => Some(*x),
             _ => None,
-        });
-        let debut = debut.unwrap_or(avant.debut);
+        }) {
+            Some(dit) => dit,
+            None => avant.debut,
+        };
         let mut changements = self.0;
         if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
             if let Some(l) = &avant.lignes {
