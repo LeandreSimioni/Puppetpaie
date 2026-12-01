@@ -441,7 +441,13 @@ ou un annule.",
 
     let fin_jour = fin.fin;
     let ctx = &ctx.au(&fin_jour)?;
-    let ent0 = &ctx.entreprise;
+    let orgs = ctx.organismes()?;
+    // UNE SEULE FICHE, celle que la DSN mensuelle du mois de la fin lit (`dsn::bar_du`) : la fiche au dernier jour de ce
+    // mois. L'en-tete, l'etablissement, la licence et le bareme du mois (celui de l'etablissement du salarie) la lisent.
+    let mois_fin = fin_jour.mois_civil();
+    let nic = droit::bareme::etablissement_de(&ctx.entreprise_au(&mois_fin.dernier_jour()), &paie.salarie)?;
+    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin)?;
+    let ent0 = &bar.entreprise.fiche;
     let s = &paie.salarie;
     let constitution = match o.date_constitution {
         Some(j) => j,
@@ -517,10 +523,6 @@ ou un annule.",
     }
     // Les adhesions prevoyance, sans S21.G00.15.004 : la rubrique « personnel
     // couvert » est interdite dans un signalement.
-    let orgs = ctx.organismes()?;
-    // Le bareme du mois de la fin, celui de l'etablissement du salarie, tel que la mensuelle le lit (`dsn::bar_du`).
-    let nic = droit::bareme::etablissement_de(ent0, &paie.salarie)?;
-    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, fin_jour.mois_civil())?;
     // Le numero de licence EN VIGUEUR a la fin du contrat, pas la liste.
     let mut ent_l = etab.clone();
     ent_l.licence_spectacle = ctx.licence(&fin_jour);
