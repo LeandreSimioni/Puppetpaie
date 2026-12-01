@@ -270,8 +270,9 @@ pub fn deposer_dsn_dans(
     }
     let chemin = fichier.to_path_buf();
     let octets = crate::depots::lire_octets(&chemin)?;
-    // CE QUI PART, tel que les octets le disent : le mode qu'ils codent, l'identite de l'emetteur, et ce que la ligne du
-    // journal en retient (`envois::depot_acte::deposer_dsn`).
+    // CE QUI PART, tel que les octets le disent : le mode qu'ils codent, l'identite de l'emetteur, et le contenu que la
+    // ligne du journal en retient (versements, salaries, PAS : `envois::depot_acte::deposer_dsn`) ; son en-tete, la
+    // ligne le prend a la trace.
     let envoye = declarations::dsn_lue::lire(&octets, None)?;
     // 2. le mode contre le fichier ; `presence_prouvee` : c'est ICI qu'on la prouve, jamais le transport.
     depot::verifier(&envoye, mode, true)?;
@@ -434,7 +435,7 @@ pub fn deposer_dsn_dans(
     }
     let parti = ordre_test.and_then(|ordre_test| {
         let d = envois::depot_acte::Depot { chemin: &chemin, octets: &octets, mois: le_mois, evenement, mode, qui, preuve: &forme, repetition: repetition.as_ref(), motdepasse: mdp, versions: &versions };
-        envois::depot_acte::deposer_dsn(ctx, &porte, &d, &envoye, environnement, ordre_test, &mut suites).map(|f| (f, ordre_test))
+        envois::depot_acte::deposer_dsn(ctx, &porte, &d, &trace, &envoye, environnement, ordre_test, &mut suites).map(|f| (f, ordre_test))
     });
     let faites = crate::gestes::suites::faire(ctx, suites)?;
     let (mut fait, ordre_test) = parti?;
