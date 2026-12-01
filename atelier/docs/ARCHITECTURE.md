@@ -2754,12 +2754,13 @@ datée, vérifiable**.
   `emplois::metiers_crees`) a la fiche d'un métier du catalogue et se lit par le même chemin (`CodeEmploi::metier`,
   qui note son fichier dans l'empreinte de la paie). **Le métier appartient à l'engagement** (Léandre, 01/12/2026) :
   l'engagement garde la ligne de chaque métier créé que ses cartes choisissent, telle qu'il l'a choisie
-  (`engagement::stock::Saisie::metiers_crees`, prise de la liste par la seule écriture d'un fichier d'engagements,
-  `stock::poser`, quand la saisie nomme le code sans sa ligne, puis gardée) ; la vue la pose sur la carte
+  (`engagement::stock::Saisie::metiers_crees`, prise de la liste quand l'écriture de sa carte choisit le code,
+  `stock::figer_les_metiers`, puis gardée tant qu'elle le nomme ; ni l'écriture d'un autre engagement, ni une
+  validation, ni une version partie ne la reprennent à la liste) ; la vue la pose sur la carte
   (`saisie::Carte::metier_cree`, qui ne s'écrit ni ne se rend), et le métier d'une carte se lit par elle
   (`Carte::metier_lu`, `CodeEmploi::metier_tel_que_choisi`, puis `Engagement::metier`, déjà lu). Modifier une ligne de
   la liste ne change donc que les cartes qui la choisissent ensuite ; une saisie écrite avant sans ces lignes lit la
-  liste telle qu'elle est, jusqu'à sa prochaine écriture ; son code, `CIE-` et un numéro, ne s'écrit jamais comme un code de
+  liste telle qu'elle est pour le code qu'elle nommait déjà, jusqu'à ce que sa carte choisisse un métier ; son code, `CIE-` et un numéro, ne s'écrit jamais comme un code de
   la nomenclature, et ne masque donc aucun métier du catalogue ; la DSN déclare son code France Travail
   (`Metier::code_emploi_ft`). Il se propose d'office dans les cartes, et se retire comme les autres (décoché). Il n'a
   pas de minimum relevé (Léandre, 21/11/2026 : « vide, c'est pas le métier original ») : ni la bulle ni l'avertissement
