@@ -65,6 +65,11 @@ soient droits.
   **paie** part avec le bulletin et ne nomme jamais l'engagement. Tout document se fabrique depuis l'engagement validé,
   sans recalcul. **Une notion, un type** : chaque notion a son seul type, que dit « Le glossaire »
   (`docs/ARCHITECTURE.md`) ; un type neuf entre au glossaire dans le lot qui le crée, et la relecture à l'arrivée y cherche le doublon.
+- **Le métier appartient à l'engagement, pas au salarié** (Léandre, 01/12/2026 : « Un salarié, il a plusieurs
+  engagements avec plusieurs métiers. Des fois cadre, des fois pas cadre », « on peut être chef des techniciens un jour
+  et technicien normal l'autre »). Le métier d'une fiche de salarié ne fait que proposer ; une ligne de l'onglet
+  « Métiers » ne sert qu'aux cartes qu'on remplit ensuite. Seul changer l'engagement change l'engagement : rien hors de
+  lui (sa fiche, la liste des métiers) ne réécrit le métier, cadre compris, d'un engagement déjà fait.
 - **Un seul chemin pour chaque chose** ; un second se ferme dans le commit qui ouvre le premier. **Une carte écrit
   l'engagement de son salarié, et lui seul** ; le mois n'est jamais une unité d'écriture ; un mois importé ne reçoit pas
   d'engagement neuf. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ;
