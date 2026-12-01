@@ -443,7 +443,8 @@ ou un annule.",
     let ctx = &ctx.au(&fin_jour)?;
     let orgs = ctx.organismes()?;
     // UNE SEULE FICHE, celle que la DSN mensuelle du mois de la fin lit (`dsn::bar_du`) : la fiche au dernier jour de ce
-    // mois. L'en-tete, l'etablissement, la licence et le bareme du mois (celui de l'etablissement du salarie) la lisent.
+    // mois. L'en-tete, l'etablissement et le bareme du mois (celui de l'etablissement du salarie) la lisent ; la licence,
+    // elle, est celle en vigueur au jour de la fin du contrat (`ctx.licence(&fin_jour)`, plus bas).
     let mois_fin = fin_jour.mois_civil();
     let nic = droit::bareme::etablissement_de(&ctx.entreprise_au(&mois_fin.dernier_jour()), &paie.salarie)?;
     let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin)?;
