@@ -52,6 +52,12 @@ use socle::grandeurs::{sans_zero, Cachets, Heures, Jours, Montant, Taux};
 /// Dans un engagement importe : ce que l'import a lu de lui (`Pieces`).
 pub const IMPORTE: &str = "importe";
 
+/// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
+macro_rules! reprendre_l_historique {
+    () => {
+        "Configuration › Reprendre l'historique"
+    };
+}
 /// Le libelle du geste qui donne le salaire brut d'une paie reprise que ses pieces taisent (`PaieVersee::brut_dit`).
 macro_rules! donner_le_brut {
     () => {
@@ -62,7 +68,10 @@ macro_rules! donner_le_brut {
 pub const DONNER_LE_BRUT: &str = donner_le_brut!();
 /// Ou ce geste se fait, tel que la personne le voit : ce que nomme le refus d'un montant de l'annee qu'une reprise sans
 /// brut empeche de compter.
-pub const OU_DONNER_LE_BRUT: &str = concat!("Configuration › Reprendre l'historique › ", donner_le_brut!());
+pub const OU_DONNER_LE_BRUT: &str = concat!(reprendre_l_historique!(), " › ", donner_le_brut!());
+/// Ou se dit ce que les pieces reprises taisent d'un contrat (sa nature, le motif d'un CDD : la route
+/// `importation-nature`), tel que la personne le voit : ce que nomment les refus qui en ont besoin.
+pub const OU_DIRE_LE_CONTRAT: &str = reprendre_l_historique!();
 
 // ------------------------------------------------------------------ la forme
 
@@ -1335,7 +1344,7 @@ impl Importe {
 impl Importe {
     /// LE NUMERO DU CONTRAT QUE PAIE `p`, l'une de ses paies : celui de l'engagement, sinon celui que son bulletin
     /// imprime ; `None` : aucun des deux ne le dit.
-    fn numero_de_la_paie(&self, p: &PaieVersee) -> Option<NumeroContrat> {
+    pub(crate) fn numero_de_la_paie(&self, p: &PaieVersee) -> Option<NumeroContrat> {
         self.carte().numero.clone().or_else(|| p.bulletin.as_ref().and_then(|b| b.contrat.clone()))
     }
 }
@@ -1410,40 +1419,27 @@ pub fn empreinte_de(reprises: &[PaieReprise]) -> socle::fichiers::Empreinte {
     socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(&reprises).as_bytes())
 }
 
-/// LES PAIES IMPORTEES DE `mois`, dans les mots du moteur (`Importe::paie`), une par engagement importe paye ce mois, et
-/// celles qui ne s'y rangent pas encore (`etats::PaieDeCote`, `PourquoiDeCote::NatureADire`). REGARDER N'EST JAMAIS
-/// REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas la lecture des autres ;
-/// ce qui lit les paies du mois les range et dit, sur ce contrat-la, ce qui lui manque.
-///
-/// `compte` : ce que le lecteur lit d'une paie reprise, telle que ses pieces la disent. Une paie qui ne peut rien changer
-/// a ce qu'il calcule (`compte` faux : la reprise ne porte pas l'assiette qu'il somme) ne se range pas ni ne se dit : ce
-/// qui la refuserait (une piece qui ne se range pas, son rattachement) ne refuse pas ce calcul-la. Ce qui lit le disque
-/// remonte toujours.
-pub fn paies_du_mois(ctx: &Contexte, mois: Mois, compte: &dyn Fn(&PaieVersee) -> bool) -> R<(Vec<PaieImportee>, Vec<crate::etats::PaieDeCote>)> {
-    let (mut rangees, mut a_dire) = (Vec::new(), Vec::new());
-    for i in du_mois(&ctx.racine, mois)?.iter() {
-        let Some(p) = i.paies().get(&mois).filter(|p| compte(p)) else { continue };
-        match i.a_dire() {
-            true => a_dire.push(crate::etats::PaieDeCote {
-                mois,
-                salarie: i.carte().salarie.clone(),
-                // Le spectacle que sa paie designe ; un manque (aucune fiche ne le porte encore) le laisse vide, comme
-                // dans la paie rangee (`Importe::paie`).
-                spectacle: match i.spectacle_de(ctx, p) {
-                    Ok(s) => s,
-                    Err(e) if e.dit_un_manque() => None,
-                    Err(e) => return Err(e),
-                },
-                // Rattachee au siege, comme sa paie rangee (`Importe::paie`).
-                etablissement: None,
-                numero: i.numero_de_la_paie(p),
-                qui: crate::etats::qui_de(ctx, &i.objet),
-                pourquoi: crate::etats::PourquoiDeCote::NatureADire { chiffres: p.chiffres() },
-            }),
-            false => rangees.push(i.paie(ctx, mois)?),
-        }
+impl Importe {
+    /// SA PAIE `p` DE `mois` MISE DE COTE (`etats::PaieDeCote`), pour `pourquoi` : ce que les etats en disent, sur son
+    /// contrat (`etats::paies_du_mois_de`).
+    pub fn mise_de_cote(&self, ctx: &Contexte, mois: Mois, p: &PaieVersee, pourquoi: crate::etats::PourquoiDeCote) -> R<crate::etats::PaieDeCote> {
+        Ok(crate::etats::PaieDeCote {
+            mois,
+            salarie: self.carte().salarie.clone(),
+            // Le spectacle que sa paie designe ; un manque (aucune fiche ne le porte encore) le laisse vide, comme dans la
+            // paie rangee (`Importe::paie`).
+            spectacle: match self.spectacle_de(ctx, p) {
+                Ok(s) => s,
+                Err(e) if e.dit_un_manque() => None,
+                Err(e) => return Err(e),
+            },
+            // Rattachee au siege, comme sa paie rangee (`Importe::paie`).
+            etablissement: None,
+            numero: self.numero_de_la_paie(p),
+            qui: crate::etats::qui_de(ctx, &self.objet),
+            pourquoi,
+        })
     }
-    Ok((rangees, a_dire))
 }
 
 /// Tous les engagements importes, fichier par fichier.

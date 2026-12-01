@@ -5,7 +5,7 @@
 //! (`engagement::importe::OU_DONNER_LE_BRUT`). Une seule case, « Salaire brut » : ce qui est ecrit sur les papiers de la
 //! compagnie. Ce que ces montants lisent d'autre (l'assiette de la CSG, la base 03, l'assiette de la taxe
 //! d'apprentissage) ne se demande pas : quand les pieces le taisent, le moteur le tire du brut par le texte
-//! (`documents::taxe_sur_les_salaires::assiette_d_une_reprise`, `engagement::etats::ChiffresDUneReprise::assiette_peec`,
+//! (`documents::taxe_sur_les_salaires::assiette_d_une_reprise`, `engagement::etats::ChiffresDUneReprise::assiette_securite_sociale`,
 //! `declarations::dsn::assiettes_de_l_annee`).
 //!
 //! - `a_dire` : une ligne par paie reprise dont ni les pieces ni la compagnie ne disent le brut, avec son geste ;

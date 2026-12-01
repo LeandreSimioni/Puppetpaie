@@ -4359,17 +4359,26 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
 }
 
+/// UN MOIS DES PAIES DE L'ANNEE D'UN ETABLISSEMENT (`paies_de_l_annee`) : ses paies d'ici, ses paies reprises
+/// (`engagement::etats::RepriseDeLAnnee`) et ses paies mises de cote (une paie d'ici qui ne se calcule pas, une reprise
+/// que la paie d'ici paie aussi).
+pub struct MoisDeLAnnee {
+    pub mois: Mois,
+    pub validees: Vec<Paie>,
+    pub reprises: Vec<engagement::etats::RepriseDeLAnnee>,
+    pub de_cote: Vec<engagement::etats::PaieDeCote>,
+}
+
 /// LES PAIES DE L'ANNEE `annee` DE L'ETABLISSEMENT `nic`, mois par mois, ce que lisent les montants de l'annee d'une DSN
 /// (le bloc 44 de decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire a l'apprentissage
 /// de mars) : d'un mois saisi, ses paies declarees (`paies_declarees_du_mois`, regle 4), ou, pour `en_cours`, les paies
 /// que la DSN en cours declare ; et, de chaque mois, celles que l'ancien logiciel a versees, assemblees par le seul
-/// chemin qui les lit (`engagement::etats::paies_du_mois_de` : une paie jamais comptee deux fois, puis l'etablissement ;
-/// `compte` : ce que le lecteur lit d'une reprise). Chaque mois rend ses paies et celles qui sont mises de cote ; un
-/// mois sans rien n'est pas rendu.
+/// chemin qui les lit (`engagement::etats::paies_du_mois_de` : une paie jamais comptee deux fois, puis l'etablissement),
+/// chacune telle que ces montants la lisent (`RepriseDeLAnnee` : ses chiffres et son contrat, sans sa paie rangee).
+/// Chaque mois rend ses paies, ses reprises et ses paies mises de cote ; un mois sans rien n'est pas rendu.
 pub fn paies_de_l_annee(
     ctx: &Contexte, annee: Annee, nic: &Nic, en_cours: Option<(Mois, &[Paie])>, departs: &engagement::departs::Departs,
-    compte: &dyn Fn(&engagement::importe::PaieVersee) -> bool,
-) -> R<Vec<(Mois, Vec<engagement::etats::PaieDuMois>, Vec<engagement::etats::PaieDeCote>)>> {
+) -> R<Vec<MoisDeLAnnee>> {
     let mut out = Vec::new();
     for m in annee.les_mois() {
         // Toutes les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes, puis
@@ -4397,9 +4406,11 @@ pub fn paies_de_l_annee(
             }
             _ => declarees(m)?,
         };
-        let (paies, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()), compte)?;
-        if !paies.is_empty() || !de_cote.is_empty() {
-            out.push((m, paies, de_cote));
+        let (validees, reprises, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()), &|i, p| {
+            Ok(Ok(engagement::etats::RepriseDeLAnnee::lue(ctx, m, i, p)?))
+        })?;
+        if !validees.is_empty() || !reprises.is_empty() || !de_cote.is_empty() {
+            out.push(MoisDeLAnnee { mois: m, validees, reprises, de_cote });
         }
     }
     Ok(out)
@@ -4408,53 +4419,26 @@ pub fn paies_de_l_annee(
 /// Les assiettes des CTP de la taxe d'apprentissage `codes` (992, 993) que les DSN de l'annee `annee` declarent pour
 /// l'etablissement `nic`, une par code, sur les paies de l'annee (`paies_de_l_annee`) :
 /// - d'une paie validee ici, celle que son bordereau porte (`assiettes_des_ctp`) ;
-/// - d'une paie reprise de l'ancien logiciel, celle que sa DSN deposee declare (81.003 de la cotisation 130 :
-///   `importe::PaieImportee::assiette_taxe_apprentissage`), sous le CTP que la table d'equivalence de l'Urssaf rattache
-///   a la cotisation 130 de la base 03 : 992 hors Alsace-Moselle, 993 pour un etablissement du Bas-Rhin, du Haut-Rhin ou
-///   de la Moselle (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et
-///   1756 ; `bareme::alsace_moselle`) ;
-/// - d'une paie reprise rangee dont les pieces ne la disent pas (un bulletin, qui la groupe d'ordinaire sous les « autres
-///   contributions dues par l'employeur », une DSN sans cotisation 130), celle que son brut donne par le texte, comme le
-///   bordereau d'ici la tire du brut (`assiette_ta_d_une_reprise`) ; sans brut, elle refuse en nommant le geste qui le
-///   donne (`engagement::importe::OU_DONNER_LE_BRUT`) ;
-/// - d'une reprise dont seule la nature reste a dire, celle que sa DSN deposee declare (`PaieDeCote::chiffres`) : la
-///   nature ne change pas cette taxe. Sans elle, l'assiette se tirerait du brut par la majoration des conges du contrat,
-///   que sa nature decide (`droit::caisse_conges::affilie`) : elle refuse en nommant le geste qui dit la nature.
+/// - d'une paie reprise de l'ancien logiciel (`RepriseDeLAnnee`, rangee ou dont la nature reste a dire), par une seule
+///   regle (`assiette_ta_d_une_reprise`), sous le CTP que la table d'equivalence de l'Urssaf rattache a la cotisation 130
+///   de la base 03 : 992 hors Alsace-Moselle, 993 pour un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle
+///   (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et 1756 ;
+///   `bareme::alsace_moselle`).
 /// Celle qu'une paie d'ici paie aussi ne compte pas, la paie d'ici fait foi.
 pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
-    for (mois, paies, de_cote) in paies_de_l_annee(ctx, annee, nic, None, departs, &engagement::etats::toutes_les_reprises)? {
-        let mut validees: Vec<Paie> = Vec::new();
-        let mut reprises: Vec<engagement::importe::PaieImportee> = Vec::new();
-        for p in paies {
-            match p {
-                engagement::etats::PaieDuMois::Validee(v) => validees.push(v),
-                engagement::etats::PaieDuMois::Importee(r) => reprises.push(r),
-            }
-        }
+    // Le socle de l'annee, lu une fois, et la majoration de chaque (nature, caisse) qu'une reprise lit.
+    let mut socle_an: Option<std::sync::Arc<Pile>> = None;
+    let mut majorations: Vec<((droit::natures::NatureDeContrat, bool), socle::grandeurs::Coefficient)> = Vec::new();
+    for MoisDeLAnnee { mois, validees, reprises, de_cote: _ } in paies_de_l_annee(ctx, annee, nic, None, departs)? {
         for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
         }
-        // Les reprises de `nic`, rangees ou dont seule la nature reste a dire (`PaieDeCote::chiffres`) : la zone de
-        // l'etablissement `nic` choisit le CTP, comme son bordereau (`lignes_bordereau`).
+        // Les reprises de `nic` : la zone de l'etablissement `nic` choisit le CTP, comme son bordereau
+        // (`lignes_bordereau`).
         let mut assiettes: Vec<Montant> = Vec::new();
-        let mut bar: Option<BaremeDuMois> = None;
         for r in &reprises {
-            assiettes.push(assiette_ta_d_une_reprise(ctx, nic, mois, r, &mut bar)?);
-        }
-        for d in de_cote.iter().filter(|d| !d.comptee_ici()) {
-            let Some(c) = d.chiffres() else { continue };
-            let Some(a) = c.assiette_taxe_apprentissage else {
-                return Err(refus(format!(
-                    "Taxe d'apprentissage de {} : l'assiette de l'année ne se compte pas sans la paie reprise de {} de {}, que sa DSN \
-ne dit pas : elle se tire de son brut selon la nature du contrat, et {}. Rien n'est écrit.",
-                    annee,
-                    mois.libelle(socle::mois::Graphie::Accentuee),
-                    d.qui,
-                    d.manque()
-                )));
-            };
-            assiettes.push(a);
+            assiettes.push(assiette_ta_d_une_reprise(ctx, r, &mut socle_an, &mut majorations)?);
         }
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;
@@ -4470,39 +4454,60 @@ ne dit pas : elle se tire de son brut selon la nature du contrat, et {}. Rien n'
     Ok(total)
 }
 
-/// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE D'UNE PAIE REPRISE RANGEE `r` de `mois` : celle que sa DSN deposee declare
-/// (81.003 de la cotisation 130) ; sinon celle que son brut donne, comme le bordereau d'ici la tire d'une paie
-/// (`lignes_bordereau`, `TaPrincipale` et `TaAlsaceMoselle` : la base « brut majore 110 % » du calcul), le brut majore
-/// par la `majoration_conges_110` du bareme de son contrat (le bareme du mois de `nic`, `bar_du`, puis celui du contrat,
-/// `bareme_du_contrat` : celle des contrats declares a la caisse des Conges Spectacles, des autres, des permanents ;
-/// `atelier/reference/sources/majoration-caisses-conges/`). Sans brut, ni de ses pieces ni de la compagnie
-/// (`PaieVersee::brut_lu`) : refus, qui nomme le geste qui le donne. `bar` : le bareme du mois, monte une fois au premier
-/// besoin.
-fn assiette_ta_d_une_reprise(ctx: &Contexte, nic: &Nic, mois: Mois, r: &engagement::importe::PaieImportee, bar: &mut Option<BaremeDuMois>) -> R<Montant> {
-    if let Some(a) = r.assiette_taxe_apprentissage {
+/// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE D'UNE PAIE REPRISE `r`, la seule regle : celle que sa DSN deposee declare
+/// (81.003 de la cotisation 130 : `ChiffresDUneReprise::assiette_taxe_apprentissage`) ; sinon, comme le bordereau d'ici
+/// la tire d'une paie (`lignes_bordereau`, `TaPrincipale` et `TaAlsaceMoselle` : la base « brut majore 110 % » du
+/// calcul), son assiette de securite sociale (`ChiffresDUneReprise::assiette_securite_sociale`) majoree de la
+/// `majoration_conges_110` de son contrat, que sa nature et la caisse des Conges Spectacles decident
+/// (`droit::bareme::majoration_conges_110`, sur le socle de l'annee ; `RepriseDeLAnnee::caisse_conges` ;
+/// `atelier/reference/sources/majoration-caisses-conges/`). Rien d'autre ne se lit : ni sa paie rangee, ni le bareme de
+/// la compagnie (son taux AT/MP, ses adhesions), ni la contribution CPF-CDD de son contrat. Ce qui manque refuse en
+/// nommant le geste qui le donne : le brut (`engagement::importe::OU_DONNER_LE_BRUT`), la nature
+/// (`engagement::importe::OU_DIRE_LE_CONTRAT`). `socle_an` et `majorations` : lus une fois au premier besoin.
+fn assiette_ta_d_une_reprise(
+    ctx: &Contexte, r: &engagement::etats::RepriseDeLAnnee, socle_an: &mut Option<std::sync::Arc<Pile>>,
+    majorations: &mut Vec<((droit::natures::NatureDeContrat, bool), socle::grandeurs::Coefficient)>,
+) -> R<Montant> {
+    if let Some(a) = r.chiffres.assiette_taxe_apprentissage {
         return Ok(a);
     }
-    let Some(brut) = r.brut else {
+    let mois = r.mois.libelle(socle::mois::Graphie::Accentuee);
+    let Some(assiette) = r.chiffres.assiette_securite_sociale() else {
         return Err(refus(format!(
-            "Taxe d'apprentissage de {} : la paie de {} du contrat {}, reprise de l'ancien logiciel, ne dit ni l'assiette de sa \
+            "Taxe d'apprentissage de {} : la paie de {} de {}, reprise de l'ancien logiciel, ne dit ni l'assiette de sa \
 taxe d'apprentissage ni son salaire brut ; l'assiette de l'année ne se compte pas sans elle. Donner son salaire brut : {}. \
 Rien n'est écrit.",
-            mois.annee(),
-            mois.libelle(socle::mois::Graphie::Accentuee),
-            engagement::numeros::le_contrat(r.engagement.numero.as_ref(), &r.salarie.id),
+            r.mois.annee(),
+            mois,
+            r.qui,
             engagement::importe::OU_DONNER_LE_BRUT
         )));
     };
-    let du_mois = match bar {
-        Some(b) => b,
+    let Some(nature) = r.nature else {
+        return Err(refus(format!(
+            "Taxe d'apprentissage de {} : l'assiette de l'année ne se compte pas sans la paie reprise de {} de {}, que sa DSN \
+ne dit pas : elle se tire de son brut selon la nature du contrat, et la nature de son contrat reste à dire ({}). Rien n'est écrit.",
+            r.mois.annee(),
+            mois,
+            r.qui,
+            engagement::importe::OU_DIRE_LE_CONTRAT
+        )));
+    };
+    let nat = nature.proprietes()?;
+    let caisse = r.caisse_conges(ctx, &nat)?;
+    let majoration = match majorations.iter().find(|(k, _)| *k == (nature, caisse)) {
+        Some((_, m)) => *m,
         None => {
-            let c = ctx.du_mois(mois)?;
-            let orgs = c.organismes()?;
-            bar.insert(bar_du(&c, &c.entreprise, &orgs, nic, mois)?)
+            let socle = match socle_an {
+                Some(s) => s,
+                None => socle_an.insert(ctx.socle_repris(r.mois.annee())??),
+            };
+            let m = bareme::majoration_conges_110(socle, &nat, caisse)?;
+            majorations.push(((nature, caisse), m));
+            m
         }
     };
-    let pile = bareme_du_contrat(&r.engagement, &r.salarie, du_mois)?;
-    Ok((brut * pile.majoration_conges_110).au_centime())
+    Ok((assiette * majoration).au_centime())
 }
 
 /// La part principale de la taxe d'apprentissage hors Alsace-Moselle au bordereau (CTP 992 de la table de l'Urssaf),

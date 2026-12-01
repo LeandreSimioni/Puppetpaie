@@ -54,13 +54,13 @@ use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
 
 use engagement::calcul::Paie;
-use engagement::etats::{PaieDeCote, PaieDuMois};
+use crate::dsn::MoisDeLAnnee;
 use droit::contexte::Contexte;
 use droit::organismes::CodeCtp;
 use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe, MILLESIME_ASSOCIATIONS_REDEVABLES, MNATA_ASSOCIATIONS};
 use droit::fiche::{MotifNonAssujettissement, Nic};
 
-use documents::taxe_sur_les_salaires::{assiette_d_une_paie_du_mois, fractions_majorees, taxe_sur_les_salaires_de_la_fiche};
+use documents::taxe_sur_les_salaires::{assiette_taxe_sur_les_salaires, fractions_majorees, taxe_sur_les_salaires_de_la_fiche};
 use socle::echec::R;
 use socle::mois::{Annee, Mois};
 use socle::grandeurs::{Effectif, Montant, Taux};
@@ -91,13 +91,13 @@ const CTP_FORMATION: [CodeCtp; 3] = [CodeCtp::du_moteur("983"), CodeCtp::du_mote
 // civile », BOI-TPS-PEEC-20, § 1 ; extraits dans `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md` ;
 // la CPF-CDD, les titulaires d'un CDD de l'annee, L. 6331-6).
 
-/// Le refus d'un montant de l'annee qu'une paie mise de cote (`etats::PaieDeCote`) changerait sans qu'il puisse la
-/// compter : il la nomme, avec le geste qui la range (sa phrase). `None` : le montant se compte. Une reprise que la paie
-/// d'ici paie aussi (`PaieDeCote::comptee_ici`) ne change rien : la paie d'ici fait foi, et les etats la disent. Une
-/// reprise dont seule la nature reste a dire porte ses chiffres (`PaieDeCote::chiffres`) : le montant, que la nature ne
-/// change pas, la compte avec eux.
-fn refus_de_cote(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee, quoi: &str) -> Option<socle::echec::Echec> {
-    let d = annee.iter().flat_map(|(_, _, d)| d).find(|d| !d.comptee_ici() && d.chiffres().is_none())?;
+/// Le refus d'un montant de l'annee qu'une paie mise de cote (`etats::PaieDeCote` : une paie d'ici qui ne se calcule
+/// pas faute d'une case) changerait sans qu'il puisse la compter : il la nomme, avec le geste qui la range (sa phrase).
+/// `None` : le montant se compte. Une reprise que la paie d'ici paie aussi (`PaieDeCote::comptee_ici`) ne change rien :
+/// la paie d'ici fait foi, et les etats la disent. Une reprise, rangee ou dont la nature reste a dire, n'est jamais mise
+/// de cote ici (`RepriseDeLAnnee`) : chaque montant la compte par ses chiffres.
+fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle::echec::Echec> {
+    let d = annee.iter().flat_map(|m| &m.de_cote).find(|d| !d.comptee_ici())?;
     Some(socle::refus!(
         "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : il compte l'année entière, et {} Rien n'est écrit.",
         an,
@@ -123,27 +123,40 @@ logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas 
 
 // ------------------------------------------------------------ la contribution CPF-CDD
 
-fn qui(p: &PaieDuMois) -> String {
-    engagement::numeros::le_contrat(p.engagement().numero.as_ref(), &p.salarie().id)
+fn qui(p: &Paie) -> String {
+    engagement::numeros::le_contrat(p.engagement.numero.as_ref(), &p.salarie.id)
 }
 
 /// L'etablissement a-t-il eu dans l'annee un contrat soumis a la contribution CPF-CDD ? Un seul contrat qui l'ouvre
 /// suffit : ce qu'un autre contrat ne dit pas (son motif, sa nature) ne change plus rien, et ne bloque donc rien. Sans
-/// contrat qui l'ouvre, le premier contrat qui ne se juge pas refuse en le disant ; puis une paie reprise mise de cote dont
-/// la nature reste a dire (son contrat pourrait l'ouvrir). Une reprise mise de cote parce qu'une paie d'ici paie le meme
-/// contrat le meme mois (`PayeeDeuxFois`) ne compte pas : ce contrat est juge par la paie d'ici. Seul se tait ce qui
-/// manque a la compagnie (le motif d'un CDD, `cpf_cdd::Jugement::MotifADire`) ; un defaut ou une panne remonte, qu'un
-/// autre contrat ouvre ou non la contribution.
-fn cpf_cdd(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee) -> R<bool> {
+/// contrat qui l'ouvre, le premier contrat qui ne se juge pas refuse en le disant ; puis une paie reprise dont la nature
+/// reste a dire (son contrat pourrait l'ouvrir) ; puis une paie d'ici mise de cote. Une reprise mise de cote parce
+/// qu'une paie d'ici paie le meme contrat le meme mois (`PayeeDeuxFois`) ne compte pas : ce contrat est juge par la paie
+/// d'ici. Seul se tait ce qui manque a la compagnie (le motif d'un CDD, `cpf_cdd::Jugement::MotifADire`) ; un defaut ou
+/// une panne remonte, qu'un autre contrat ouvre ou non la contribution.
+fn cpf_cdd(annee: &[MoisDeLAnnee], an: Annee) -> R<bool> {
     use droit::cpf_cdd::Jugement;
     let mut ne_se_juge_pas = None;
+    let mut nature_a_dire = None;
     let mut ouverte = false;
-    for p in annee.iter().flat_map(|(_, ps, _)| ps) {
-        match droit::cpf_cdd::juger(p.engagement().nature, p.engagement().motif_recours, &qui(p))? {
-            Jugement::Ouvre => ouverte = true,
-            Jugement::NOuvrePas => {}
-            Jugement::MotifADire(e) => {
-                ne_se_juge_pas.get_or_insert(e);
+    for m in annee {
+        let jugements = m.validees.iter().map(|p| (p.engagement.nature, p.engagement.motif_recours, qui(p)));
+        let mut des_reprises = Vec::new();
+        for r in &m.reprises {
+            match r.nature {
+                Some(n) => des_reprises.push((n, r.motif_recours, r.qui.clone())),
+                None => {
+                    nature_a_dire.get_or_insert(r);
+                }
+            }
+        }
+        for (nature, motif, qui) in jugements.chain(des_reprises) {
+            match droit::cpf_cdd::juger(nature, motif, &qui)? {
+                Jugement::Ouvre => ouverte = true,
+                Jugement::NOuvrePas => {}
+                Jugement::MotifADire(e) => {
+                    ne_se_juge_pas.get_or_insert(e);
+                }
             }
         }
     }
@@ -153,7 +166,16 @@ fn cpf_cdd(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee) -> R<b
     if let Some(e) = ne_se_juge_pas {
         return Err(e);
     }
-    let a_dire = annee.iter().flat_map(|(_, _, d)| d).find(|d| !d.comptee_ici());
+    if let Some(r) = nature_a_dire {
+        return Err(socle::refus!(
+            "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
+l'ouvre, et la nature du contrat {} reste à dire ({}). Rien n'est écrit.",
+            an,
+            r.qui,
+            engagement::importe::OU_DIRE_LE_CONTRAT
+        ));
+    }
+    let a_dire = annee.iter().flat_map(|m| &m.de_cote).find(|d| !d.comptee_ici());
     if let Some(d) = a_dire {
         return Err(socle::refus!(
             "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
@@ -172,12 +194,11 @@ l'ouvre, et {} Rien n'est écrit.",
 /// rapport d'assujettissement [...] à chacune des fractions des rémunérations individuelles passibles des taux
 /// majorés »).
 ///
-/// Une paie reprise d'un ancien logiciel compte par l'assiette que l'import donne (`assiette_d_une_paie_du_mois`), comme
-/// dans l'etat « taxe sur les salaires » ; une reprise dont seule la nature reste a dire, par ses chiffres
-/// (`PaieDeCote::chiffres`, `assiette_d_une_reprise`) : l'assiette ne depend pas de la nature du contrat. Une reprise
-/// dont ni les pieces ni la compagnie ne disent le brut fait refuser le bloc en la nommant, avec le geste qui le donne :
-/// l'assiette de l'annee ne se compte pas sans elle.
-fn assiettes_taxe_sur_les_salaires(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], bar: &droit::forme_bareme::Pile, pct: Taux, an: Annee) -> R<(Montant, Montant, Montant)> {
+/// Une paie reprise d'un ancien logiciel, rangee ou dont la nature reste a dire, compte par ses chiffres
+/// (`RepriseDeLAnnee::chiffres`, `assiette_d_une_reprise`), comme dans l'etat « taxe sur les salaires » : l'assiette ne
+/// depend pas de la nature du contrat. Une reprise dont ni les pieces ni la compagnie ne disent le brut fait refuser le
+/// bloc en la nommant, avec le geste qui le donne : l'assiette de l'annee ne se compte pas sans elle.
+fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_bareme::Pile, pct: Taux, an: Annee) -> R<(Montant, Montant, Montant)> {
     let ts = bar.taxe_sur_les_salaires.as_ref().ok_or_else(|| {
         socle::echec::cle(
             "Le barème de l'année ne porte pas la taxe sur les salaires : ses seuils se lisent sur la notice 2501-SD de l'année ; le signaler au développeur.",
@@ -186,20 +207,16 @@ fn assiettes_taxe_sur_les_salaires(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCo
     })?;
     let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
-    for (m, ps, de_cote) in annee {
-        // Un engagement valide sans ligne ne paie rien ; une paie reprise dont aucune ligne n'est rattachee a pourtant son brut.
-        for p in ps.iter().filter(|p| p.importee().is_some() || !p.sans_paie()) {
-            let Some(assiette) = assiette_d_une_paie_du_mois(p, bar)? else {
-                return Err(sans_brut(an, "taxe sur les salaires", *m, &qui(p)));
-            };
-            *par_salarie.entry(p.salarie().id.to_string()).or_insert(Montant::ZERO) += assiette;
+    for m in annee {
+        // Un engagement valide sans ligne ne paie rien.
+        for p in m.validees.iter().filter(|p| !p.engagement.sans_paie()) {
+            *par_salarie.entry(p.salarie.id.to_string()).or_insert(Montant::ZERO) += assiette_taxe_sur_les_salaires(p, bar);
         }
-        for d in de_cote.iter().filter(|d| !d.comptee_ici()) {
-            let Some(c) = d.chiffres() else { continue };
-            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, bar) else {
-                return Err(sans_brut(an, "taxe sur les salaires", *m, &d.qui));
+        for r in &m.reprises {
+            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar) else {
+                return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui));
             };
-            let salarie = d.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+            let salarie = r.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
             *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
         }
     }
@@ -216,40 +233,24 @@ fn assiettes_taxe_sur_les_salaires(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCo
 
 /// L'assiette de la PEEC de l'etablissement : les remunerations de l'annee qui servent de base aux cotisations de
 /// securite sociale, la base 03 de chaque contrat (celle que la DSN de chaque mois a declaree ou declare ; d'une paie
-/// reprise, celle que ses pieces disent, `dsn::base_declaree_importee`, comme le FCAP-SVP lit sa base 02 ; d'une reprise
-/// dont seule la nature reste a dire, celle de ses chiffres, `ChiffresDUneReprise::assiette_peec`). Une reprise qui ne la
-/// dit pas, ni son brut, fait refuser le bloc en nommant la paie et le geste qui donne son brut.
-fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, nic: &Nic, annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee) -> R<Montant> {
+/// reprise, rangee ou dont la nature reste a dire, celle de ses chiffres, `ChiffresDUneReprise::assiette_securite_sociale`).
+/// Une reprise qui ne la dit pas, ni son brut, fait refuser le bloc en nommant la paie et le geste qui donne son brut.
+fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, nic: &Nic, annee: &[MoisDeLAnnee], an: Annee) -> R<Montant> {
     const PEEC: &str = "participation des employeurs à l'effort de construction";
     let deplafonnee = droit::base_assujettie::BaseAssujettie::BruteDeplafonnee;
     let mut total = Montant::ZERO;
-    for (mois, ps, de_cote) in annee {
-        for d in de_cote.iter().filter(|d| !d.comptee_ici()) {
-            let Some(c) = d.chiffres() else { continue };
-            total += c.assiette_peec().ok_or_else(|| sans_brut(an, PEEC, *mois, &d.qui))?;
+    for m in annee {
+        for r in &m.reprises {
+            total += r.chiffres.assiette_securite_sociale().ok_or_else(|| sans_brut(an, PEEC, m.mois, &r.qui))?;
         }
-        if ps.is_empty() {
+        if m.validees.is_empty() {
             continue;
         }
-        let bar = crate::dsn::bar_du(ctx, ent, orgs, nic, *mois)?;
-        for q in ps {
-            match q {
-                // Les periodes elementaires d'un mois decoupe : chacune a sa base 03.
-                PaieDuMois::Validee(v) => {
-                    for p in v.elementaires() {
-                        if let Some(c) = crate::dsn::cotisations(p, &bar)?.into_iter().find(|c| c.bloc78 == deplafonnee) {
-                            total += c.base78;
-                        }
-                    }
-                }
-                PaieDuMois::Importee(i) => {
-                    // La base 03 que ses pieces disent ; sinon son brut, « le montant des salaires payés » (comme
-                    // `ChiffresDUneReprise::assiette_peec`).
-                    let Some(base) = crate::dsn::base_declaree_importee(i, &bar, deplafonnee)?.or(i.brut) else {
-                        return Err(sans_brut(an, PEEC, *mois, &qui(q)));
-                    };
-                    total += base;
-                }
+        let bar = crate::dsn::bar_du(ctx, ent, orgs, nic, m.mois)?;
+        // Les periodes elementaires d'un mois decoupe : chacune a sa base 03.
+        for p in m.validees.iter().flat_map(|v| v.elementaires()) {
+            if let Some(c) = crate::dsn::cotisations(p, &bar)?.into_iter().find(|c| c.bloc78 == deplafonnee) {
+                total += c.base78;
             }
         }
     }
@@ -356,7 +357,7 @@ pas son assiette. Rien n'est ecrit.",
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD
     // qu'aucun autre contrat n'ouvre (`cpf_cdd`).
-    let annee = crate::dsn::paies_de_l_annee(ctx, an, nic, Some((mois, paies)), departs, &engagement::etats::toutes_les_reprises)?;
+    let annee = crate::dsn::paies_de_l_annee(ctx, an, nic, Some((mois, paies)), departs)?;
 
     // La PEEC : CCH L. 313-1, cinquante salaries.
     out.push(if peec {

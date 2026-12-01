@@ -1220,6 +1220,19 @@ pub fn bareme_applique(
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
 
+/// LA MAJORATION D'ASSIETTE DES CONGES DE LA TAXE D'APPRENTISSAGE D'UN CONTRAT (`majoration_conges_110` : CSS L. 243-1-3
+/// et D. 243-0-2, `atelier/reference/sources/majoration-caisses-conges/`), sur le socle de l'annee `socle` : celle que les
+/// memes couches que la pile du contrat posent (`bareme_applique` : sa nature, `bareme_de_la_nature`, puis la caisse des
+/// Conges Spectacles, `bareme_caisse_conges`, `affilie` : `caisse_conges::affilie`). Aucune autre couche ne la change :
+/// ni le statut, ni la convention, ni la compagnie. Ce que lit l'assiette de la taxe d'apprentissage d'une paie reprise
+/// dont la DSN ne la declare pas (`declarations::dsn::assiettes_de_l_annee`).
+pub fn majoration_conges_110(socle: &Pile, nat: &Nature, affilie: bool) -> R<socle::grandeurs::Coefficient> {
+    let avant_la_nature = (affilie != crate::caisse_conges::par_defaut(nat))
+        .then(|| AvantLaNature { rubriques: socle.rubriques_bulletin.clone(), cotisations: socle.cotisations_dsn.clone() });
+    let bar = bareme_de_la_nature(socle.clone(), nat)?;
+    Ok(bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_conges_110)
+}
+
 /// LA COMPAGNIE QUE LA PILE LIT : sa fiche au jour du bareme, et son effectif de l'annee (`contexte::effectif_de`), que
 /// la representation du personnel confronte (CCNEAC, III.3.1 : `representation_du_personnel`).
 #[derive(Debug, Clone, PartialEq)]
