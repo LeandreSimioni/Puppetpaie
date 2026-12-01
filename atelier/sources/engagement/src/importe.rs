@@ -729,11 +729,12 @@ impl PaieVersee {
     }
 
     /// SES CHIFFRES, tels que ses pieces et la compagnie les disent (`etats::ChiffresDUneReprise`) : le brut
-    /// (`brut_lu`), les bases 04 (CSG) et 03 (brute deplafonnee) que sa DSN deposee declare (bloc 78), l'assiette de sa
+    /// (`brut_lu`), l'abattement que son bulletin imprime, les bases 04 (CSG) et 03 (brute deplafonnee) que sa DSN deposee declare (bloc 78), l'assiette de sa
     /// taxe d'apprentissage (bloc 81). Ce que les pieces taisent est vide.
     pub fn chiffres(&self) -> crate::etats::ChiffresDUneReprise {
         crate::etats::ChiffresDUneReprise {
             brut: self.brut_lu(),
+            abattement: self.abattement,
             base_csg: self.bases.get(&BaseAssujettie::Csg).copied(),
             base_brute_deplafonnee: self.bases.get(&BaseAssujettie::BruteDeplafonnee).copied(),
             assiette_taxe_apprentissage: self.assiette_taxe_apprentissage,

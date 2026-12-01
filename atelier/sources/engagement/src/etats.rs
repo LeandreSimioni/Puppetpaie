@@ -656,6 +656,9 @@ pub enum PourquoiDeCote {
 pub struct ChiffresDUneReprise {
     /// Le salaire brut (`PaieVersee::brut_lu`).
     pub brut: Option<Montant>,
+    /// L'abattement que son bulletin imprime (`PaieVersee::abattement`, en pourcent) : la deduction forfaitaire specifique
+    /// que l'ancien logiciel a appliquee. Vide : il n'en imprime pas, et la paie n'a pas d'abattement.
+    pub abattement: Option<socle::grandeurs::Taux>,
     /// La base de la CSG (bloc 78, code 04) que sa DSN deposee declare.
     pub base_csg: Option<Montant>,
     /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare.
@@ -665,14 +668,29 @@ pub struct ChiffresDUneReprise {
 }
 
 impl ChiffresDUneReprise {
-    /// L'ASSIETTE DES COTISATIONS DE SECURITE SOCIALE, la base 03 que la DSN declare : celle que sa DSN deposee declare ;
-    /// sinon son brut, que le bareme declare sous la base 03 (`cotisations_dsn`, `base78` « brut »). Ce que lisent la
-    /// PEEC (« le montant des salaires payés [...] entendu au sens des règles prévues aux chapitres Ier et II du titre IV
-    /// du livre II du code de la sécurité sociale », BOFiP BOI-TPS-PEEC-20, § 1,
+    /// L'ASSIETTE DES COTISATIONS DE SECURITE SOCIALE, la base 03 que la DSN declare : celle que sa DSN deposee declare
+    /// (abattue, s'il y a lieu, par l'ancien logiciel) ; sinon son brut, que le bareme declare sous la base 03
+    /// (`cotisations_dsn`, `base78` « brut »), abattu de la deduction forfaitaire specifique que son bulletin imprime
+    /// (`abattement` : arrete du 4 septembre 2025, art. 9 ; « les bases 02, 03 [...] sont
+    /// abattues », `atelier/reference/sources/dfs/LISEZ-MOI.md`, « La DSN »). Ce que lisent la PEEC (« le montant des
+    /// salaires payés [...] entendu au sens des règles prévues aux chapitres Ier et II du titre IV du livre II du code de
+    /// la sécurité sociale », BOFiP BOI-TPS-PEEC-20, § 1,
     /// `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md`) et la taxe d'apprentissage, assise
-    /// sur elle (`RepriseDeLAnnee`, `dsn::assiettes_de_l_annee`). Vide : ni l'une ni l'autre n'est dite.
+    /// sur elle et majoree apres l'abattement (lettre circulaire Acoss 2013-019, annexe 1, R6,
+    /// `atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt` l. 1880-1894 ;
+    /// `RepriseDeLAnnee`, `dsn::assiettes_de_l_annee`). Un comedien abattu de 25 %, 1 000 € de brut : 750 €.
+    /// INFERENCE, ecrite comme telle : ni l'assiette minimum (R. 242-1, al. 6, que R6 rappelle) ni la limite annuelle de
+    /// l'abattement (7 600 €) ne se lisent sur une paie reprise ; le brut abattu au taux imprime les ignore. Vide : ni la
+    /// base ni le brut ne sont dits.
     pub fn assiette_securite_sociale(&self) -> Option<Montant> {
-        self.base_brute_deplafonnee.or(self.brut)
+        if let Some(b) = self.base_brute_deplafonnee {
+            return Some(b);
+        }
+        let brut = self.brut?;
+        Some(match self.abattement {
+            Some(t) => (brut - brut.fois_taux(t)).au_centime(),
+            None => brut,
+        })
     }
 }
 
