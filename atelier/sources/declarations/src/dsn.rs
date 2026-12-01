@@ -4412,17 +4412,18 @@ pub fn paies_de_l_annee(
 ///   `importe::PaieImportee::assiette_taxe_apprentissage`), sous le CTP que la table d'equivalence de l'Urssaf rattache
 ///   a la cotisation 130 de la base 03 : 992 hors Alsace-Moselle, 993 pour un etablissement du Bas-Rhin, du Haut-Rhin ou
 ///   de la Moselle (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et
-///   1756 ; `bareme::alsace_moselle`). Une reprise dont les pieces ne la disent pas (un bulletin, qui la groupe
-///   d'ordinaire sous les « autres contributions dues par l'employeur », une AEM, une DSN sans cotisation 130) n'y
-///   entre pas : elle ne se devine pas (regle 1). Elle ne change donc pas l'assiette, et ne se lit pas : ce qui la
-///   refuserait (une piece qui ne se range pas, son rattachement) ne refuse ni le solde ni la contribution
-///   supplementaire. Celle qu'une paie d'ici paie aussi ne compte pas, la paie d'ici fait foi ; celle qui la porte et
-///   dont la nature du contrat reste a dire y entre comme une reprise rangee : la nature ne change pas cette taxe
-///   (`PaieDeCote::assiette_taxe_apprentissage`).
+///   1756 ; `bareme::alsace_moselle`) ;
+/// - d'une paie reprise rangee dont les pieces ne la disent pas (un bulletin, qui la groupe d'ordinaire sous les « autres
+///   contributions dues par l'employeur », une DSN sans cotisation 130), celle que son brut donne par le texte, comme le
+///   bordereau d'ici la tire du brut (`assiette_ta_d_une_reprise`) ; sans brut, elle refuse en nommant le geste qui le
+///   donne (`engagement::importe::OU_DONNER_LE_BRUT`) ;
+/// - d'une reprise dont seule la nature reste a dire, celle que sa DSN deposee declare (`PaieDeCote::chiffres`) : la
+///   nature ne change pas cette taxe. Sans elle, l'assiette se tirerait du brut par la majoration des conges du contrat,
+///   que sa nature decide (`droit::caisse_conges::affilie`) : elle refuse en nommant le geste qui dit la nature.
+/// Celle qu'une paie d'ici paie aussi ne compte pas, la paie d'ici fait foi.
 pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
-    let porte_l_assiette = |p: &engagement::importe::PaieVersee| p.assiette_taxe_apprentissage.is_some();
-    for (mois, paies, de_cote) in paies_de_l_annee(ctx, annee, nic, None, departs, &porte_l_assiette)? {
+    for (mois, paies, de_cote) in paies_de_l_annee(ctx, annee, nic, None, departs, &engagement::etats::toutes_les_reprises)? {
         let mut validees: Vec<Paie> = Vec::new();
         let mut reprises: Vec<engagement::importe::PaieImportee> = Vec::new();
         for p in paies {
@@ -4434,11 +4435,27 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[Co
         for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
         }
-        // Les reprises de `nic`, rangees ou dont seule la nature reste a dire (`PaieDeCote::assiette_taxe_apprentissage`) :
-        // la zone de l'etablissement `nic` choisit le CTP, comme son bordereau (`lignes_bordereau`).
-        let rangees = reprises.iter().filter_map(|r| r.assiette_taxe_apprentissage);
-        let a_dire = de_cote.iter().filter_map(|d| d.chiffres()?.assiette_taxe_apprentissage);
-        let assiettes: Vec<Montant> = rangees.chain(a_dire).collect();
+        // Les reprises de `nic`, rangees ou dont seule la nature reste a dire (`PaieDeCote::chiffres`) : la zone de
+        // l'etablissement `nic` choisit le CTP, comme son bordereau (`lignes_bordereau`).
+        let mut assiettes: Vec<Montant> = Vec::new();
+        let mut bar: Option<BaremeDuMois> = None;
+        for r in &reprises {
+            assiettes.push(assiette_ta_d_une_reprise(ctx, nic, mois, r, &mut bar)?);
+        }
+        for d in de_cote.iter().filter(|d| !d.comptee_ici()) {
+            let Some(c) = d.chiffres() else { continue };
+            let Some(a) = c.assiette_taxe_apprentissage else {
+                return Err(refus(format!(
+                    "Taxe d'apprentissage de {} : l'assiette de l'année ne se compte pas sans la paie reprise de {} de {}, que sa DSN \
+ne dit pas : elle se tire de son brut selon la nature du contrat, et {}. Rien n'est écrit.",
+                    annee,
+                    mois.libelle(socle::mois::Graphie::Accentuee),
+                    d.qui,
+                    d.manque()
+                )));
+            };
+            assiettes.push(a);
+        }
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;
             let [hors_zone, zone] = &crate::assujettissement::CTP_TAXE_APPRENTISSAGE;
@@ -4451,6 +4468,41 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[Co
         }
     }
     Ok(total)
+}
+
+/// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE D'UNE PAIE REPRISE RANGEE `r` de `mois` : celle que sa DSN deposee declare
+/// (81.003 de la cotisation 130) ; sinon celle que son brut donne, comme le bordereau d'ici la tire d'une paie
+/// (`lignes_bordereau`, `TaPrincipale` et `TaAlsaceMoselle` : la base « brut majore 110 % » du calcul), le brut majore
+/// par la `majoration_conges_110` du bareme de son contrat (le bareme du mois de `nic`, `bar_du`, puis celui du contrat,
+/// `bareme_du_contrat` : celle des contrats declares a la caisse des Conges Spectacles, des autres, des permanents ;
+/// `atelier/reference/sources/majoration-caisses-conges/`). Sans brut, ni de ses pieces ni de la compagnie
+/// (`PaieVersee::brut_lu`) : refus, qui nomme le geste qui le donne. `bar` : le bareme du mois, monte une fois au premier
+/// besoin.
+fn assiette_ta_d_une_reprise(ctx: &Contexte, nic: &Nic, mois: Mois, r: &engagement::importe::PaieImportee, bar: &mut Option<BaremeDuMois>) -> R<Montant> {
+    if let Some(a) = r.assiette_taxe_apprentissage {
+        return Ok(a);
+    }
+    let Some(brut) = r.brut else {
+        return Err(refus(format!(
+            "Taxe d'apprentissage de {} : la paie de {} du contrat {}, reprise de l'ancien logiciel, ne dit ni l'assiette de sa \
+taxe d'apprentissage ni son salaire brut ; l'assiette de l'année ne se compte pas sans elle. Donner son salaire brut : {}. \
+Rien n'est écrit.",
+            mois.annee(),
+            mois.libelle(socle::mois::Graphie::Accentuee),
+            engagement::numeros::le_contrat(r.engagement.numero.as_ref(), &r.salarie.id),
+            engagement::importe::OU_DONNER_LE_BRUT
+        )));
+    };
+    let du_mois = match bar {
+        Some(b) => b,
+        None => {
+            let c = ctx.du_mois(mois)?;
+            let orgs = c.organismes()?;
+            bar.insert(bar_du(&c, &c.entreprise, &orgs, nic, mois)?)
+        }
+    };
+    let pile = bareme_du_contrat(&r.engagement, &r.salarie, du_mois)?;
+    Ok((brut * pile.majoration_conges_110).au_centime())
 }
 
 /// La part principale de la taxe d'apprentissage hors Alsace-Moselle au bordereau (CTP 992 de la table de l'Urssaf),

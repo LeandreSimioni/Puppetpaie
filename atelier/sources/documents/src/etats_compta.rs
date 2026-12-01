@@ -1654,8 +1654,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
     let mut par: BTreeMap<String, (String, Montant, Montant, BTreeSet<Mois>)> = BTreeMap::new();
-    // Un mois qui ne se charge pas, une paie importee que l'etat ne compte pas (ses pieces taisent son brut ou son assiette
-    // de CSG) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
+    // Un mois qui ne se charge pas, une paie importee que l'etat ne compte pas (ni ses pieces ni la compagnie ne disent son
+    // brut) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
     // conclusion le redisent.
     let mut ecartees = false;
     for m in p.mois.clone() {
@@ -1681,22 +1681,17 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 continue;
             }
             // L'assiette de la CSG, sans la reduction de 1,75 % (CGI 231) : la meme que la DSN de decembre declare
-            // (`assujettissement`, bloc S21.G00.44). Le brut ou l'assiette de la CSG que les pieces d'une paie importee
-            // taisent ne s'invente pas : cette paie ne se compte pas, l'etat la nomme avec ce qui lui manque et rend les
-            // autres (« Le logiciel est doux »).
+            // (`assujettissement`, bloc S21.G00.44 ; d'une paie importee, `assiette_d_une_reprise`). Le brut qu'une paie
+            // importee ne dit pas, ni ses pieces ni la compagnie, ne s'invente pas : cette paie ne se compte pas, l'etat
+            // la nomme avec le geste qui le donne et rend les autres (« Le logiciel est doux »).
             let (brut, base) = (pa.brut(), crate::taxe_sur_les_salaires::assiette_d_une_paie_du_mois(pa, &bar)?);
             let (Some(brut), Some(base)) = (brut, base) else {
-                let manque = match (brut, base) {
-                    (None, None) => "son brut ni son assiette de CSG",
-                    (None, Some(_)) => "son brut",
-                    _ => "son assiette de CSG",
-                };
                 ecartees = true;
                 avert.push(format!(
-                    "{}, {} : les pièces importées ne disent pas {} ; cette paie n'est pas comptée ci-dessous.",
+                    "{}, {} : les pièces importées ne disent pas son salaire brut ; cette paie n'est pas comptée ci-dessous ({}).",
                     crate::tableaux_export::qui_souple(pa.salarie()),
                     m,
-                    manque
+                    engagement::importe::OU_DONNER_LE_BRUT
                 ));
                 continue;
             };

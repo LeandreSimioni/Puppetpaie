@@ -91,17 +91,34 @@ const CTP_FORMATION: [CodeCtp; 3] = [CodeCtp::du_moteur("983"), CodeCtp::du_mote
 // civile », BOI-TPS-PEEC-20, § 1 ; extraits dans `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md` ;
 // la CPF-CDD, les titulaires d'un CDD de l'annee, L. 6331-6).
 
-/// Le refus d'un montant de l'annee qu'une paie mise de cote (`etats::PaieDeCote`) changerait : il la nomme, avec le geste
-/// qui la range (sa phrase). `None` : aucune n'est mise de cote, le montant se compte. Une reprise que la paie d'ici
-/// paie aussi (`PaieDeCote::comptee_ici`) ne change rien : la paie d'ici fait foi, et les etats la disent.
+/// Le refus d'un montant de l'annee qu'une paie mise de cote (`etats::PaieDeCote`) changerait sans qu'il puisse la
+/// compter : il la nomme, avec le geste qui la range (sa phrase). `None` : le montant se compte. Une reprise que la paie
+/// d'ici paie aussi (`PaieDeCote::comptee_ici`) ne change rien : la paie d'ici fait foi, et les etats la disent. Une
+/// reprise dont seule la nature reste a dire porte ses chiffres (`PaieDeCote::chiffres`) : le montant, que la nature ne
+/// change pas, la compte avec eux.
 fn refus_de_cote(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee, quoi: &str) -> Option<socle::echec::Echec> {
-    let d = annee.iter().flat_map(|(_, _, d)| d).find(|d| !d.comptee_ici())?;
+    let d = annee.iter().flat_map(|(_, _, d)| d).find(|d| !d.comptee_ici() && d.chiffres().is_none())?;
     Some(socle::refus!(
         "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : il compte l'année entière, et {} Rien n'est écrit.",
         an,
         quoi,
         d.phrase()
     ))
+}
+
+/// Le refus d'un montant de l'annee (`quoi`) qu'une paie reprise de `mois` empeche de compter : ni ses pieces ni la
+/// compagnie ne disent son salaire brut. Il nomme le geste qui le donne, tel que la personne le voit
+/// (`engagement::importe::OU_DONNER_LE_BRUT`).
+fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str) -> socle::echec::Echec {
+    socle::refus!(
+        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie de {} du contrat {}, reprise de l'ancien \
+logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas sans lui. Le donner : {}. Rien n'est écrit.",
+        an,
+        quoi,
+        mois.libelle(socle::mois::Graphie::Accentuee),
+        qui,
+        engagement::importe::OU_DONNER_LE_BRUT
+    )
 }
 
 // ------------------------------------------------------------ la contribution CPF-CDD
@@ -156,9 +173,11 @@ l'ouvre, et {} Rien n'est écrit.",
 /// majorés »).
 ///
 /// Une paie reprise d'un ancien logiciel compte par l'assiette que l'import donne (`assiette_d_une_paie_du_mois`), comme
-/// dans l'etat « taxe sur les salaires » ; ses pieces qui taisent son brut ou son assiette de la CSG font refuser le bloc
-/// en la nommant : l'assiette de l'annee ne se compte pas sans elle.
-fn assiettes_taxe_sur_les_salaires(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], bar: &droit::forme_bareme::Pile, pct: Taux) -> R<(Montant, Montant, Montant)> {
+/// dans l'etat « taxe sur les salaires » ; une reprise dont seule la nature reste a dire, par ses chiffres
+/// (`PaieDeCote::chiffres`, `assiette_d_une_reprise`) : l'assiette ne depend pas de la nature du contrat. Une reprise
+/// dont ni les pieces ni la compagnie ne disent le brut fait refuser le bloc en la nommant, avec le geste qui le donne :
+/// l'assiette de l'annee ne se compte pas sans elle.
+fn assiettes_taxe_sur_les_salaires(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], bar: &droit::forme_bareme::Pile, pct: Taux, an: Annee) -> R<(Montant, Montant, Montant)> {
     let ts = bar.taxe_sur_les_salaires.as_ref().ok_or_else(|| {
         socle::echec::cle(
             "Le barème de l'année ne porte pas la taxe sur les salaires : ses seuils se lisent sur la notice 2501-SD de l'année ; le signaler au développeur.",
@@ -167,19 +186,21 @@ fn assiettes_taxe_sur_les_salaires(annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCo
     })?;
     let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
-    for (m, ps, _) in annee {
+    for (m, ps, de_cote) in annee {
         // Un engagement valide sans ligne ne paie rien ; une paie reprise dont aucune ligne n'est rattachee a pourtant son brut.
         for p in ps.iter().filter(|p| p.importee().is_some() || !p.sans_paie()) {
             let Some(assiette) = assiette_d_une_paie_du_mois(p, bar)? else {
-                return Err(socle::refus!(
-                    "DSN de décembre {}, bloc S21.G00.44, taxe sur les salaires : la paie de {} du contrat {}, reprise de l'ancien \
-logiciel, ne dit pas son brut ou son assiette de la CSG ; l'assiette de l'année ne se compte pas sans elle. Rien n'est écrit.",
-                    m.annee(),
-                    m.libelle(socle::mois::Graphie::Accentuee),
-                    qui(p)
-                ));
+                return Err(sans_brut(an, "taxe sur les salaires", *m, &qui(p)));
             };
             *par_salarie.entry(p.salarie().id.to_string()).or_insert(Montant::ZERO) += assiette;
+        }
+        for d in de_cote.iter().filter(|d| !d.comptee_ici()) {
+            let Some(c) = d.chiffres() else { continue };
+            let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, bar) else {
+                return Err(sans_brut(an, "taxe sur les salaires", *m, &d.qui));
+            };
+            let salarie = d.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+            *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
         }
     }
     let (mut normal, mut premier, mut second) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
@@ -195,12 +216,18 @@ logiciel, ne dit pas son brut ou son assiette de la CSG ; l'assiette de l'année
 
 /// L'assiette de la PEEC de l'etablissement : les remunerations de l'annee qui servent de base aux cotisations de
 /// securite sociale, la base 03 de chaque contrat (celle que la DSN de chaque mois a declaree ou declare ; d'une paie
-/// reprise, celle que ses pieces disent, `dsn::base_declaree_importee`, comme le FCAP-SVP lit sa base 02). Des pieces qui
-/// la taisent font refuser le bloc en nommant la paie.
-fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, nic: &Nic, annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)]) -> R<Montant> {
+/// reprise, celle que ses pieces disent, `dsn::base_declaree_importee`, comme le FCAP-SVP lit sa base 02 ; d'une reprise
+/// dont seule la nature reste a dire, celle de ses chiffres, `ChiffresDUneReprise::assiette_peec`). Une reprise qui ne la
+/// dit pas, ni son brut, fait refuser le bloc en nommant la paie et le geste qui donne son brut.
+fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, nic: &Nic, annee: &[(Mois, Vec<PaieDuMois>, Vec<PaieDeCote>)], an: Annee) -> R<Montant> {
+    const PEEC: &str = "participation des employeurs à l'effort de construction";
     let deplafonnee = droit::base_assujettie::BaseAssujettie::BruteDeplafonnee;
     let mut total = Montant::ZERO;
-    for (mois, ps, _) in annee {
+    for (mois, ps, de_cote) in annee {
+        for d in de_cote.iter().filter(|d| !d.comptee_ici()) {
+            let Some(c) = d.chiffres() else { continue };
+            total += c.assiette_peec().ok_or_else(|| sans_brut(an, PEEC, *mois, &d.qui))?;
+        }
         if ps.is_empty() {
             continue;
         }
@@ -216,15 +243,10 @@ fn assiette_peec(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, orgs: &dr
                     }
                 }
                 PaieDuMois::Importee(i) => {
-                    let Some(base) = crate::dsn::base_declaree_importee(i, &bar, deplafonnee)? else {
-                        return Err(socle::refus!(
-                            "DSN de décembre {}, bloc S21.G00.44, participation des employeurs à l'effort de construction : la paie \
-de {} du contrat {}, reprise de l'ancien logiciel, ne dit pas son assiette brute déplafonnée ; l'assiette de l'année ne se \
-compte pas sans elle. Rien n'est écrit.",
-                            mois.annee(),
-                            mois.libelle(socle::mois::Graphie::Accentuee),
-                            qui(q)
-                        ));
+                    // La base 03 que ses pieces disent ; sinon son brut, « le montant des salaires payés » (comme
+                    // `ChiffresDUneReprise::assiette_peec`).
+                    let Some(base) = crate::dsn::base_declaree_importee(i, &bar, deplafonnee)?.or(i.brut) else {
+                        return Err(sans_brut(an, PEEC, *mois, &qui(q)));
                     };
                     total += base;
                 }
@@ -341,7 +363,7 @@ pas son assiette. Rien n'est ecrit.",
         if let Some(refus) = refus_de_cote(&annee, an, "participation des employeurs à l'effort de construction") {
             return Err(refus);
         }
-        Bloc44 { code: CodeTaxe::Peec, montant: Some(assiette_peec(ctx, ent, orgs, nic, &annee)?), motif: None }
+        Bloc44 { code: CodeTaxe::Peec, montant: Some(assiette_peec(ctx, ent, orgs, nic, &annee, an)?), motif: None }
     } else {
         Bloc44 { code: CodeTaxe::NonPeec, montant: None, motif: None }
     });
@@ -358,7 +380,7 @@ pas son assiette. Rien n'est ecrit.",
             if let Some(refus) = refus_de_cote(&annee, an, "taxe sur les salaires") {
                 return Err(refus);
             }
-            let (normal, premier, second) = assiettes_taxe_sur_les_salaires(&annee, bar, pct)?;
+            let (normal, premier, second) = assiettes_taxe_sur_les_salaires(&annee, bar, pct, an)?;
             out.push(Bloc44 { code: CodeTaxe::TaxeSurLesSalaires, montant: Some(normal), motif: None });
             if premier > Montant::ZERO {
                 majorees.push(Bloc44 { code: CodeTaxe::TaxeSurLesSalairesAuPremierTaux, montant: Some(premier), motif: None });
