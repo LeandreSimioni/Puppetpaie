@@ -471,8 +471,9 @@ async function relireLEtat() {
 /** L'ÉCRAN SUIT LA CARTE ÉCRITE `div`, là où la route la montre (`r.mois`, et `r.engagement`, son identité dans cet
  *  écran) : tant qu'une de ses dates tombe dans le mois affiché, la route rend ce mois, et rien ne bouge. Sinon l'écran
  *  charge le mois qu'elle dit et y rouvre la carte comme elle était ouverte : en modification, sa fin, « Avancé », ses
- *  bulles et ses « par jour ». Elle vient d'être écrite : quitter le mois ne demande rien. */
-async function suivreLaCarte(div, r) {
+ *  bulles et ses « par jour ». `refermer` : un engagement validé qu'on vient de modifier s'y montre fermé, comme au même
+ *  mois (`chargerMois(mois, true)`). Elle vient d'être écrite : quitter le mois ne demande rien. */
+async function suivreLaCarte(div, r, refermer = false) {
   const ouverte = { modif: !!div._modif, fin: div._finOuverte, avance: div._avance, bulles: div._bulles, parJour: div._parJour };
   fermerLesCalendriers();
   await chargerMois(r.mois);
@@ -481,7 +482,7 @@ async function suivreLaCarte(div, r) {
   const la = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
   if (!la) return;
   Object.assign(la, { _finOuverte: ouverte.fin, _avance: ouverte.avance, _bulles: ouverte.bulles, _parJour: ouverte.parJour });
-  if (ouverte.modif) ouvrirEnModification(la);
+  if (ouverte.modif && !refermer) ouvrirEnModification(la);
   else dessinerCarte(la);
   la.scrollIntoView({ block: "center" });
 }
@@ -860,7 +861,7 @@ async function modifierLaCarte(div, geste) {
     }
     if (r && r.change) dire(r.phrase);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
-    if (r && r.mois !== mois) { await suivreLaCarte(div, r); return; }
+    if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }
