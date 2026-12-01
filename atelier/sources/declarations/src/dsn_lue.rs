@@ -1600,14 +1600,15 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 match rub {
                     S21_51_002 => r.fin = non_lues.jour(rub, &v),
                     S21_51_010 => r.contrat = non_lues.lue(rub, &v, NUMERO, NumeroContrat::lire),
-                    S21_51_011 => r.genre = TypeDeRemuneration::du_code(&v),
+                    S21_51_011 => r.genre = non_lues.code(rub, &v),
                     _ => r.montant = non_lues.euros(rub, &v),
                 }
             }
             TypeDActivite::RUBRIQUE => {
                 mesure_ecrite = None;
+                let genre = non_lues.code(rub, &v);
                 let Some(r) = versement.and_then(|x| x.remunerations.last_mut()) else { continue };
-                r.activites.push(Activite { genre: TypeDActivite::du_code(&v), ..Activite::default() });
+                r.activites.push(Activite { genre, ..Activite::default() });
             }
             // La mesure (53.002) vient avant son unite (53.003) : elle se lit a la fin du bloc, dans la grandeur que son
             // unite dit (`MesureDActivite::lue`).
@@ -1615,8 +1616,9 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             S21_53_002 => mesure_ecrite = non_lues.valeur(rub, &v, "un nombre", socle::forme::Nombre::de_la_norme(&v)).map(|n| (v.clone(), n)),
             UniteDeMesure::RUBRIQUE => {
                 let ecrite = mesure_ecrite.take();
+                let unite = non_lues.code(rub, &v);
                 let Some(a) = versement.and_then(|x| x.remunerations.last_mut()).and_then(|r| r.activites.last_mut()) else { continue };
-                a.unite = UniteDeMesure::du_code(&v);
+                a.unite = unite;
                 if let (Some(unite), Some((t, n))) = (a.unite, ecrite) {
                     a.mesure = match crate::dsn::MesureDActivite::lue(unite, n) {
                         Ok(m) => Some(m),
