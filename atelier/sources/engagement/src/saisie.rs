@@ -545,6 +545,17 @@ impl Carte {
         self.dates().iter().map(DateDeLigne::jour).max()
     }
 
+    /// LA FIN QUE PREND LA RUPTURE D'UN CONTRAT AUX CACHETS OU A L'HEURE, telle que sa case la montre : la fin dite ;
+    /// sans elle, un motif deja dit prend la fin du contrat (`fin_lue`) ; avant tout motif, celle que le motif ecrira
+    /// (`fin_de_la_rupture`, `carte::Changements::appliquer`).
+    pub fn fin_que_la_rupture_prend(&self) -> Option<Jour> {
+        match (self.fin, self.motif_rupture) {
+            (Some(f), _) => Some(f),
+            (None, Some(_)) => self.fin_lue(),
+            (None, None) => self.fin_de_la_rupture(),
+        }
+    }
+
     /// Les jours joues de ses lignes de travail (`crate::jours_des_lignes`).
     pub fn dates(&self) -> Vec<DateDeLigne> {
         crate::jours_des_lignes(self.lignes(), false)

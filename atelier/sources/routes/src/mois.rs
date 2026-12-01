@@ -85,7 +85,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, avec les modifications en cours.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; brouillon, pour un engagement des modifications en cours : sa carte telle que le moteur a appliqué ses changements, comme enregistrer-saisie la rend ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases (le lieu, texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape), chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin, la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, celles que la convention prévoit pour le métier en tête, et trait_avant sur la première des autres (un petit trait les sépare) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
+        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; brouillon, pour un engagement des modifications en cours : sa carte telle que le moteur a appliqué ses changements, comme enregistrer-saisie la rend ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases (le lieu, texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape), chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, celles que la convention prévoit pour le métier en tête, et trait_avant sur la première des autres (un petit trait les sépare) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
         refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -1684,8 +1684,9 @@ impl FinDuContrat {
 
 /// LA RUPTURE de cet engagement : `None` quand elle n'a pas de sens ici -- une nature sans motif de rupture
 /// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat aux cachets qui n'en dit pas et dont ce mois n'est
-/// pas le dernier joue (`dernier_joue` : `se_rompt_ce_mois`). Les motifs et ce que chacun demande viennent de `natures`.
-fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
+/// pas le dernier joue (`dernier_joue` : `se_rompt_ce_mois`). `brut` : sa carte du mois. Les motifs et ce que chacun
+/// demande viennent de `natures`.
+fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
@@ -1701,11 +1702,8 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, dernier_
     if !dernier_joue && e.motif_rupture.is_none() {
         return Ok(None);
     }
-    let fin = match e.contrat().fin() {
-        Some(f) => f,
-        None => e.periode_payee()?.fin(),
-    };
-    Ok(Some(rupture_pour(nat, connu, Some(fin), e.motif_rupture)))
+    // Sa fin est celle que sa case montre et que le moteur prend (`Carte::fin_que_la_rupture_prend`, comme `prerempli`).
+    Ok(Some(rupture_pour(nat, connu, brut.fin_que_la_rupture_prend(), e.motif_rupture)))
 }
 
 /// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
@@ -1718,8 +1716,8 @@ fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte, id: &Identite) 
 
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
 /// fin se dessine avant que la paie se calcule, pour que ce qui lui manque (une date de notification, un preavis) se tape
-/// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et sa fin lue
-/// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
+/// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et la fin que sa
+/// rupture prend (`Carte::debut_lu`, `Carte::fin_que_la_rupture_prend`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
 /// sans motif de rupture, ou pour un contrat aux cachets qui n'en dit pas et dont ce mois n'est pas le dernier joue
 /// (`se_rompt_ce_mois`, l'engagement que designe `id`).
 fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &Identite, mois: Mois) -> R<Option<Rupture>> {
@@ -1732,7 +1730,7 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &Identite, mois: Mois)
         return Ok(None);
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
-    let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_lue() };
+    let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
     Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture)))
 }
 
@@ -2130,9 +2128,10 @@ pub(crate) struct Prerempli {
 
 impl Prerempli {
     /// LA FIN QUE LE MOTEUR ECRIT OU PREND POUR LA CARTE `e`, dont les cases ouvertes sont `cases`, quand sa case est dans
-    /// la rupture et que la carte ne la dit pas : avant qu'un motif soit dit, celle qu'il ecrira avec lui, le dernier jour
-    /// joue (`Carte::fin_de_la_rupture`, ecrite par `engagement::carte::Changements::appliquer`) ; un motif deja dit sans
-    /// fin (une rupture ecrite avant que le motif ecrive sa fin), celle que le contrat prend (`Carte::fin_lue`) : rien ne
+    /// la rupture et que la carte ne la dit pas (`Carte::fin_que_la_rupture_prend`, la meme que `contrat.rupture.fin`) :
+    /// avant qu'un motif soit dit, celle qu'il ecrira avec lui, le dernier jour joue (ecrite par
+    /// `engagement::carte::Changements::appliquer`) ; un motif deja dit sans fin (une rupture ecrite avant que le motif
+    /// ecrive sa fin), celle que le contrat prend (`Carte::fin_lue`) : rien ne
     /// s'ecrit de soi-meme a l'ouverture ni a un enregistrement sans changement.
     fn avec_la_fin_de_la_rupture(self, e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> Prerempli {
         use engagement::carte::PlaceDeLaCase;
@@ -2141,8 +2140,7 @@ impl Prerempli {
         if !dans_la_rupture || e.fin.is_some() {
             return self;
         }
-        let fin = if e.motif_rupture.is_some() { e.fin_lue() } else { e.fin_de_la_rupture() };
-        Prerempli { fin, ..self }
+        Prerempli { fin: e.fin_que_la_rupture_prend(), ..self }
     }
 }
 
@@ -2791,7 +2789,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
         t
     };
     let trop_courte = || socle::echec::refus(socle::fichiers::trop_courte("les mois du contrat"));
-    let rupture = se_rompt_ce_mois(ctx, data.mois, brut, id).and_then(|dernier_joue| rupture_de(e, &nat, dernier_joue));
+    let rupture = se_rompt_ce_mois(ctx, data.mois, brut, id).and_then(|dernier_joue| rupture_de(e, brut, &nat, dernier_joue));
     let temps = || -> R<Option<droit::natures::ModaliteDuTempsDeTravail>> {
         if !nat.mensuelle() {
             return Ok(None);
