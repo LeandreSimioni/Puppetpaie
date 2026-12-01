@@ -2261,7 +2261,7 @@ fn affiliations_des_mois_regularises(
 /// mois prend la place qui suit les adhesions (`placer`) ; la place que lui donnait le bareme du mois regularise peut
 /// etre celle d'une autre adhesion le mois declare (en 2025, INTERBRANCHE est a 202 et la CASC a 203 ; en 2026,
 /// INTERBRANCHE est a 203). `des_mois` : les affiliations de chaque mois regularise du contrat, ses rattachements a ce
-/// mois-la (`rattachements`, au bareme de ce mois). Plus de place : refus. A appeler juste apres le bloc du contrat.
+/// mois-la (`rattachements`, au bareme de ce mois). Plus de place : une limite du logiciel (`DefautDuLogiciel`). A appeler juste apres le bloc du contrat.
 fn affilier_aux_mois_regularises(
     f: &mut Fichier, numero: &NumeroContrat, rang: RangDuContrat, places: usize, des_mois: Vec<Affiliation>,
 ) -> R<()> {
@@ -2294,12 +2294,13 @@ fn affilier_aux_mois_regularises(
             }
         }
         let Some(id) = libre else {
-            return Err(refus!(
-                "Contrat {} : la regularisation d'un mois passe le rattache a l'adhesion {} (S21.G00.70.013), et le contrat \
-a deja ses {} identifiants d'affiliation ce mois-ci. Rien n'est ecrit.",
-                numero,
-                a.reference,
-                places
+            return Err(socle::echec::erreur(
+                socle::echec::Classe::DefautDuLogiciel,
+                format!(
+                    "Contrat {} : la regularisation d'un mois passe le rattache a l'adhesion {} (S21.G00.70.013), et le \
+contrat a deja ses {} identifiants d'affiliation ce mois-ci : le signaler au developpeur.",
+                    numero, a.reference, places
+                ),
             ));
         };
         prises.push(id.clone());
@@ -2765,17 +2766,31 @@ fn ecrites_du_contrat(f: &Fichier, p: &Paie) -> R<Vec<(ReferenceDAdhesion, Ident
     affiliations_ecrites(f, &numero)
 }
 
-/// L'affiliation qu'une base 31 de `p` sous `adhesion` cite (`affiliation_citee`), parmi les affiliations ecrites du
-/// contrat, lues une fois au premier besoin dans `lues` (`ecrites_du_contrat`).
+/// Ce qu'une base 31 de `p` lit pour citer son affiliation, une fois au premier besoin (`affiliation_de_la_base`) : les
+/// affiliations ecrites du contrat (`ecrites_du_contrat`) et les references d'adhesion en vigueur pour la periode de la
+/// paie, au bareme de son mois (`affiliations`, les memes que son bloc 70 ou `affiliations_des_mois_regularises`).
+struct AffiliationsLues {
+    ecrites: Vec<(ReferenceDAdhesion, IdentifiantDAffiliation)>,
+    du_mois: Vec<ReferenceDAdhesion>,
+}
+
+/// L'affiliation qu'une base 31 de `p` (au bareme `bar` de son mois) sous `adhesion` cite (`affiliation_citee`), parmi
+/// les affiliations ecrites du contrat, lues une fois au premier besoin dans `lues`.
 fn affiliation_de_la_base(
-    lues: &mut Option<Vec<(ReferenceDAdhesion, IdentifiantDAffiliation)>>, f: &Fichier, orgs: &Organismes, adhesion: &AdhesionDeLaCotisation, p: &Paie,
+    lues: &mut Option<AffiliationsLues>, f: &Fichier, bar: &BaremeDuMois, orgs: &Organismes, adhesion: &AdhesionDeLaCotisation, p: &Paie,
 ) -> R<(ReferenceDAdhesion, IdentifiantDAffiliation)> {
-    let ecrites = match lues.take() {
-        Some(e) => e,
-        None => ecrites_du_contrat(f, p)?,
+    let l = match lues.take() {
+        Some(l) => l,
+        None => {
+            let e = &p.engagement;
+            AffiliationsLues {
+                ecrites: ecrites_du_contrat(f, p)?,
+                du_mois: affiliations(orgs, &*e.nat()?, &bar.contributions_du_mois, &e.periode_payee()?)?,
+            }
+        }
     };
-    let citee = affiliation_citee(&ecrites, orgs, adhesion, p);
-    *lues = Some(ecrites);
+    let citee = affiliation_citee(&l.ecrites, &l.du_mois, orgs, adhesion, p);
+    *lues = Some(l);
     citee
 }
 
@@ -2785,12 +2800,15 @@ fn affiliation_de_la_base(
 /// S21.G00.40.009" est présent [...] du même Versement » (CCH-12, cahier technique 2026.1,
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt`, l. 419-422) : une regularisation d'un mois d'une autre annee
 /// cite ainsi l'affiliation de la meme adhesion, quelle que soit sa place cette annee-la. Le bloc 70 du contrat porte
-/// les adhesions du mois declare et celles des mois regularises (`affilier_aux_mois_regularises`) : aucune, ou deux,
-/// est un defaut du logiciel.
+/// les adhesions du mois declare et celles des mois regularises (`affilier_aux_mois_regularises`) : un meme contrat
+/// d'organisme peut donc y porter deux references, l'une datee de l'annee d'un mois regularise, l'autre du mois declare.
+/// La base cite d'abord une reference en vigueur pour sa periode (`du_mois`, `affiliations`), puis celle de son adhesion :
+/// aucune, ou deux, est un defaut du logiciel.
 fn affiliation_citee(
-    ecrites: &[(ReferenceDAdhesion, IdentifiantDAffiliation)], orgs: &Organismes, adhesion: &AdhesionDeLaCotisation, p: &Paie,
+    ecrites: &[(ReferenceDAdhesion, IdentifiantDAffiliation)], du_mois: &[ReferenceDAdhesion], orgs: &Organismes, adhesion: &AdhesionDeLaCotisation,
+    p: &Paie,
 ) -> R<(ReferenceDAdhesion, IdentifiantDAffiliation)> {
-    let mut siennes = ecrites.iter().filter(|(r, _)| orgs.est_de(r, adhesion));
+    let mut siennes = ecrites.iter().filter(|(r, _)| du_mois.contains(r) && orgs.est_de(r, adhesion));
     match (siennes.next(), siennes.next()) {
         (Some(une), None) => Ok(une.clone()),
         (None, _) => Err(socle::echec::erreur(
@@ -2837,7 +2855,7 @@ pub fn bases_et_cotisations(
             continue;
         }
         let citee = match &c.adhesion {
-            Some(adhesion) => Some(affiliation_de_la_base(&mut lues, f, orgs, adhesion, p)?),
+            Some(adhesion) => Some(affiliation_de_la_base(&mut lues, f, bar, orgs, adhesion, p)?),
             None => None,
         };
         let cle = (c.bloc78, citee.as_ref().map(|(_, id)| id.clone()), c.base78);
@@ -3016,7 +3034,7 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
             f.add(droit::rubrique!("S21.G00.78.003"), fin.jjmmaaaa());
             f.add(droit::rubrique!("S21.G00.78.004"), "0.00");
             if let Some(adhesion) = &c.adhesion {
-                let (reference, id) = affiliation_de_la_base(&mut lues, f, orgs, adhesion, p)?;
+                let (reference, id) = affiliation_de_la_base(&mut lues, f, bar, orgs, adhesion, p)?;
                 f.citer(e.numero.clone(), id, reference);
             }
             if !f.contrat_unique {
