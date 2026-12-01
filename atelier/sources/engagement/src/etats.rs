@@ -646,6 +646,13 @@ pub enum PourquoiDeCote {
 }
 
 impl PaieDeCote {
+    /// Ce qu'elle paie se compte-t-il deja, par une paie d'ici du meme contrat le meme mois (`PayeeDeuxFois`) ? Elle ne
+    /// change alors aucun montant ni aucun jugement de l'annee : la paie d'ici fait foi, c'est elle que la compagnie a
+    /// declaree. Elle se dit dans les etats (`phrase`), elle ne bloque rien.
+    pub fn comptee_ici(&self) -> bool {
+        matches!(self.pourquoi, PourquoiDeCote::PayeeDeuxFois)
+    }
+
     /// Ce qui lui manque, en une phrase courte, sans nommer le contrat : ce que la ligne de son salarie en dit.
     pub fn manque(&self) -> String {
         match &self.pourquoi {
@@ -686,7 +693,13 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
         Some((_, p, d)) => (p.into_iter().filter(|p| !p.engagement.sans_paie()).collect::<Vec<_>>(), d),
         None => (Vec::new(), Vec::new()),
     };
-    paies_du_mois_de(ctx, mois, None, ici)
+    paies_du_mois_de(ctx, mois, None, ici, &toutes_les_reprises)
+}
+
+/// Ce que lit d'une paie reprise un lecteur a qui chacune peut changer quelque chose (un etat, la DSN de decembre) :
+/// toutes (`paies_du_mois_de`).
+pub fn toutes_les_reprises(_: &crate::importe::PaieVersee) -> bool {
+    true
 }
 
 /// LES PAIES DE `mois` D'ICI ET DE L'ANCIEN LOGICIEL, LE SEUL ENDROIT QUI LES ASSEMBLE : `ici`, les paies validees que
@@ -705,9 +718,13 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
 ///   d'un autre etablissement.
 /// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche entreprise du mois), AVANT tout refus :
 ///   une paie d'un autre etablissement, rangee ou mise de cote, n'y est pas ; `None` : toute la compagnie.
-pub fn paies_du_mois_de(ctx: &Contexte, mois: Mois, nic: Option<&droit::fiche::Nic>, ici: (Vec<Paie>, Vec<PaieDeCote>)) -> R<(Vec<PaieDuMois>, Vec<PaieDeCote>)> {
+/// - `compte` : ce que le lecteur lit d'une paie reprise (`importe::paies_du_mois`) ; une reprise qui ne peut rien changer
+///   a son calcul ne se lit pas, et ne le refuse donc pas. Un etat les lit toutes (`toutes_les_reprises`).
+pub fn paies_du_mois_de(
+    ctx: &Contexte, mois: Mois, nic: Option<&droit::fiche::Nic>, ici: (Vec<Paie>, Vec<PaieDeCote>), compte: &dyn Fn(&crate::importe::PaieVersee) -> bool,
+) -> R<(Vec<PaieDuMois>, Vec<PaieDeCote>)> {
     let (mut validees, mut de_cote) = ici;
-    let (importees, a_dire) = crate::importe::paies_du_mois(ctx, mois)?;
+    let (importees, a_dire) = crate::importe::paies_du_mois(ctx, mois, compte)?;
     // La garde du doublon : l'etablissement de la paie d'ici qui paie le contrat de la reprise, s'il y en a une.
     let paye_ici = |salarie: Option<&IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>| -> Option<Option<droit::fiche::Nic>> {
         let (s, n) = (salarie?, numero?);

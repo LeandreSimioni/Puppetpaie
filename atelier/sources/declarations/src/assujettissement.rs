@@ -326,7 +326,7 @@ pas son assiette. Rien n'est ecrit.",
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD
     // qu'aucun autre contrat n'ouvre (`cpf_cdd`).
-    let annee = crate::dsn::paies_de_l_annee(ctx, an, nic, Some((mois, paies)), departs)?;
+    let annee = crate::dsn::paies_de_l_annee(ctx, an, nic, Some((mois, paies)), departs, &engagement::etats::toutes_les_reprises)?;
 
     // La PEEC : CCH L. 313-1, cinquante salaries.
     out.push(if peec {

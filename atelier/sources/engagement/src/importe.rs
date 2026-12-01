@@ -1367,9 +1367,14 @@ pub fn empreinte_de(reprises: &[PaieReprise]) -> socle::fichiers::Empreinte {
 /// celles qui ne s'y rangent pas encore (`etats::PaieDeCote`, `PourquoiDeCote::NatureADire`). REGARDER N'EST JAMAIS
 /// REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas la lecture des autres ;
 /// ce qui lit les paies du mois les range et dit, sur ce contrat-la, ce qui lui manque.
-pub fn paies_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<PaieImportee>, Vec<crate::etats::PaieDeCote>)> {
+///
+/// `compte` : ce que le lecteur lit d'une paie reprise, telle que ses pieces la disent. Une paie qui ne peut rien changer
+/// a ce qu'il calcule (`compte` faux : la reprise ne porte pas l'assiette qu'il somme) ne se range pas ni ne se dit : ce
+/// qui la refuserait (une piece qui ne se range pas, son rattachement) ne refuse pas ce calcul-la. Ce qui lit le disque
+/// remonte toujours.
+pub fn paies_du_mois(ctx: &Contexte, mois: Mois, compte: &dyn Fn(&PaieVersee) -> bool) -> R<(Vec<PaieImportee>, Vec<crate::etats::PaieDeCote>)> {
     let (mut rangees, mut a_dire) = (Vec::new(), Vec::new());
-    for i in du_mois(&ctx.racine, mois)?.iter().filter(|i| i.paies().contains_key(&mois)) {
+    for i in du_mois(&ctx.racine, mois)?.iter().filter(|i| i.paies().get(&mois).is_some_and(compte)) {
         match i.a_dire() {
             true => a_dire.push(crate::etats::PaieDeCote {
                 mois,

@@ -4351,10 +4351,12 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
 /// (le bloc 44 de decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire a l'apprentissage
 /// de mars) : d'un mois saisi, ses paies declarees (`paies_declarees_du_mois`, regle 4), ou, pour `en_cours`, les paies
 /// que la DSN en cours declare ; et, de chaque mois, celles que l'ancien logiciel a versees, assemblees par le seul
-/// chemin qui les lit (`engagement::etats::paies_du_mois_de` : l'etablissement d'abord, une paie jamais comptee deux
-/// fois). Chaque mois rend ses paies et celles qui sont mises de cote ; un mois sans rien n'est pas rendu.
+/// chemin qui les lit (`engagement::etats::paies_du_mois_de` : une paie jamais comptee deux fois, puis l'etablissement ;
+/// `compte` : ce que le lecteur lit d'une reprise). Chaque mois rend ses paies et celles qui sont mises de cote ; un
+/// mois sans rien n'est pas rendu.
 pub fn paies_de_l_annee(
     ctx: &Contexte, annee: Annee, nic: &Nic, en_cours: Option<(Mois, &[Paie])>, departs: &engagement::departs::Departs,
+    compte: &dyn Fn(&engagement::importe::PaieVersee) -> bool,
 ) -> R<Vec<(Mois, Vec<engagement::etats::PaieDuMois>, Vec<engagement::etats::PaieDeCote>)>> {
     let mut out = Vec::new();
     for m in annee.les_mois() {
@@ -4383,7 +4385,7 @@ pub fn paies_de_l_annee(
             }
             _ => declarees(m)?,
         };
-        let (paies, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()))?;
+        let (paies, de_cote) = engagement::etats::paies_du_mois_de(ctx, m, Some(nic), (ici, Vec::new()), compte)?;
         if !paies.is_empty() || !de_cote.is_empty() {
             out.push((m, paies, de_cote));
         }
@@ -4400,10 +4402,14 @@ pub fn paies_de_l_annee(
 ///   de la Moselle (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et
 ///   1756 ; `bareme::alsace_moselle`). Une reprise dont les pieces ne la disent pas (un bulletin, qui la groupe
 ///   d'ordinaire sous les « autres contributions dues par l'employeur », une AEM, une DSN sans cotisation 130) n'y
-///   entre pas : elle ne se devine pas (regle 1).
+///   entre pas : elle ne se devine pas (regle 1). Elle ne change donc pas l'assiette, et ne se lit pas : ce qui la
+///   refuserait (une piece qui ne se range pas, son rattachement) ne refuse ni le solde ni la contribution
+///   supplementaire. Celle qu'une paie d'ici paie aussi ne compte pas, la paie d'ici fait foi ; celle qui la porte et
+///   ne se range pas (la nature de son contrat reste a dire, `PaieDeCote`) n'y entre pas non plus.
 pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
-    for (mois, paies, _) in paies_de_l_annee(ctx, annee, nic, None, departs)? {
+    let porte_l_assiette = |p: &engagement::importe::PaieVersee| p.assiette_taxe_apprentissage.is_some();
+    for (mois, paies, _) in paies_de_l_annee(ctx, annee, nic, None, departs, &porte_l_assiette)? {
         let mut validees: Vec<Paie> = Vec::new();
         let mut reprises: Vec<engagement::importe::PaieImportee> = Vec::new();
         for p in paies {
