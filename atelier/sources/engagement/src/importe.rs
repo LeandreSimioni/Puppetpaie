@@ -1679,6 +1679,60 @@ pub fn ecrire_tous(racine: &Path, importes: Vec<Neuf>) -> R<Vec<PathBuf>> {
     Ok(ecrits)
 }
 
+/// Ce que devient le salaire brut qu'une compagnie dit d'une paie reprise (`dire_le_brut`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortDuBrut {
+    /// Il s'est ecrit a cote des pieces (`PaieVersee::brut_dit`).
+    Ecrit,
+    /// La paie le disait deja ainsi (ses pieces, ou la compagnie) : rien ne change.
+    DejaDit,
+}
+
+/// LE SALAIRE BRUT `brut` QUE LA COMPAGNIE DIT DE LA PAIE REPRISE de `salarie` en `mois` que `cle` reconnait : il
+/// s'ecrit a cote de ce que ses pieces disent (`PaieVersee::brut_dit`), jamais dedans (les pieces sont en lecture
+/// seule), dans le fichier de son engagement, que l'engagement soit valide ou non (ce qui a ete verse n'est pas sa
+/// carte). Une piece qui dit le brut fait foi : un autre montant se refuse, le meme ne change rien. Un montant nul ou
+/// negatif, une paie que rien ne reconnait : refus, rien n'est ecrit.
+pub fn dire_le_brut(racine: &Path, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, brut: Montant) -> R<SortDuBrut> {
+    if brut <= Montant::ZERO {
+        return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::grandeurs::ecrit::sans_zero::dit(brut)));
+    }
+    let de_la_paie = |i: &Importe| i.carte().salarie.as_ref() == Some(salarie) && i.paies().get(&mois).is_some_and(|p| p.contrat == *cle);
+    let Some(i) = du_mois(racine, mois)?.into_iter().find(de_la_paie) else {
+        return Err(socle::refus!(
+            "Aucune paie reprise de {} en {} n'est reconnue par « {} » : rien n'est écrit.",
+            salarie,
+            mois.libelle(socle::mois::Graphie::Accentuee),
+            cle.dite()
+        ));
+    };
+    let p = i.paies().get(&mois).ok_or_else(|| socle::fichiers::absent("paies"))?;
+    match p.brut {
+        Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
+        Some(b) => {
+            return Err(socle::refus!(
+                "Les pièces de la paie de {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
+                mois.libelle(socle::mois::Graphie::Accentuee),
+                socle::grandeurs::ecrit::sans_zero::dit(b)
+            ))
+        }
+        None if p.brut_dit == Some(brut) => return Ok(SortDuBrut::DejaDit),
+        None => {}
+    }
+    let (fichier, rang) = (i.objet.fichier, i.objet.rang);
+    let mut contenu = stock::lire_fichier(racine, fichier)?.ok_or_else(|| socle::fichiers::absent("engagements"))?;
+    let paie = contenu
+        .engagements
+        .get_mut(rang)
+        .and_then(|e| e.importe.as_mut())
+        .and_then(|pieces| pieces.paies.get_mut(&mois))
+        .filter(|p| p.contrat == *cle)
+        .ok_or_else(|| socle::refus!("{} : l'engagement {} a changé pendant l'écriture ; rien n'est écrit.", fichier, rang + 1))?;
+    paie.brut_dit = Some(brut);
+    stock::poser(racine, &contenu)?;
+    Ok(SortDuBrut::Ecrit)
+}
+
 /// CE QUE L'IMPORT COMPLETE DE LUI-MEME : ce que les pieces ne disaient pas et que la personne dit apres l'import (la
 /// nature d'un contrat de permanent, son numero). `completer` recoit chaque engagement importe NON VALIDE (sa carte, a
 /// changer, et ses pieces) ; un engagement valide a ete dit et arrete : sa carte ne se change plus ici. SEULE LA CARTE
