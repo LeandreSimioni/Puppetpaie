@@ -637,7 +637,11 @@ fn en_nom_de_fichier(texte: &str) -> String {
 pub fn radical_d_archive(nom: &str) -> &str {
     match nom.split_once(MARQUE_DE_LA_CLE) {
         Some((radical, _)) => radical,
-        None => nom.rsplit_once('.').map_or(nom, |(radical, _)| radical),
+        // Un nom sans extension est tout entier son radical.
+        None => match nom.rsplit_once('.') {
+            Some((radical, _)) => radical,
+            None => nom,
+        },
     }
 }
 

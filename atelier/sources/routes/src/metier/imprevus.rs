@@ -17,6 +17,8 @@ pub(crate) struct ContratAuJour {
     pub numero: Option<engagement::numeros::NumeroContrat>,
     pub periode: PeriodeOuverte,
     pub(crate) nature: Option<droit::natures::NatureDeContrat>,
+    /// Son engagement est-il valide (`Carte::est_validee`) ? Un imprevu ne se pose que sur lui (`imprevus::contrat_suspendu`).
+    pub(crate) validee: bool,
 }
 
 /// Un refus du magasin des imprevus (`imprevus`) : un fichier abime, un genre inconnu.

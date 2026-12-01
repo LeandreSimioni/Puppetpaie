@@ -944,7 +944,22 @@ fn cle_du_nom(ctx: &Contexte, salarie: &SalarieDesigne) -> R<IdSalarie> {
 /// nomme (`voulu`, son numero), sinon le seul. Un imprevu designe son contrat par son numero et sa date de debut
 /// (S21.G00.40.009 et .001) ; sans contrat, il n'y a rien a suspendre, et a deux, le cahier technique laisse le choix au
 /// declarant : on le lui demande.
+/// UN IMPREVU NE SE POSE QUE SUR UN ENGAGEMENT VALIDE (Leandre, 01/12/2026 : « ça n'a pas de sens, puisqu'on ne peut pas
+/// faire de DPAE ni de contrat ») : un engagement en saisie n'a encore ni contrat ni declaration a suspendre.
 pub(crate) fn contrat_suspendu(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, voulu: Option<&NumeroContrat>) -> R<ContratAuJour> {
+    let c = contrat_du_jour(ctx, cle, jour, voulu)?;
+    if !c.validee {
+        let quand = match c.periode.fin() {
+            Some(f) => format!("du {} au {}", c.periode.debut().jj_mm_aaaa(), f.jj_mm_aaaa()),
+            None => format!("depuis le {}", c.periode.debut().jj_mm_aaaa()),
+        };
+        return Err(refus(format!("L'engagement {} n'est pas validé : validez-le d'abord.", quand)));
+    }
+    Ok(c)
+}
+
+/// Le contrat que la charge nomme parmi ceux qui couvrent `jour`, sinon le seul (`contrat_suspendu`).
+fn contrat_du_jour(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, voulu: Option<&NumeroContrat>) -> R<ContratAuJour> {
     let candidats = contrats_au(ctx, cle, *jour)?;
     if let Some(voulu) = voulu {
         return match candidats.iter().find(|c| c.numero.as_ref() == Some(voulu)) {
@@ -3207,6 +3222,7 @@ fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJo
                 numero: e.numero.clone(),
                 periode: contrat,
                 nature: e.nature,
+                validee: e.est_validee(),
             });
         }
     }
