@@ -106,6 +106,17 @@ pub fn renumeroter(octets: &[u8], ordre: droit::natures::NumeroDOrdre) -> R<Vec<
 
 // ----------------------------------------------------------------- verifier
 
+/// CE QUI PART, LU : une DSN que le logiciel depose (mensuelle ou signalement) passe d'abord les deux controles de sa
+/// fabrication, les usages et les formats (regle 7 de `atelier/AGENTS.md`), sur ses octets tels qu'ils partent ; puis
+/// elle se lit (`dsn_lue::lire`). La lecture au mieux sert aux DSN venues d'un autre logiciel ; celle qui part reste
+/// stricte.
+pub fn lire_ce_qui_part(octets: &[u8]) -> R<DsnLue> {
+    let texte = socle::texte::texte_latin1(octets);
+    declarations::usages::verifier_fichier(&texte)?;
+    declarations::formats::verifier_fichier(&texte)?;
+    declarations::dsn_lue::lire(octets, None)
+}
+
 /// Le mode demande doit correspondre au fichier, et un reel
 /// exige une preuve.
 pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {

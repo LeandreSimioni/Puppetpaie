@@ -232,7 +232,7 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
 /// Depose une DSN. La seule sortie du moteur qui declare quelque chose. `fichier` est deja resolu (`depots::designee`,
 /// ou le chemin que le moteur vient d'ecrire) : il se lit tel quel.
 ///
-/// L'ORDRE COMPTE : 1. lire le fichier ; 2. verifier que le mode demande colle a la nature codee dedans ;
+/// L'ORDRE COMPTE : 1. lire le fichier, apres ses deux controles (`depot::lire_ce_qui_part`) ; 2. verifier que le mode demande colle a la nature codee dedans ;
 /// 3. exiger la preuve (reel) ; 4. exiger la REPETITION (reel, `contournement` pour la sortie de secours) ;
 /// 5. seulement alors chercher le secret de l'organisme ; 6. deposer ; 7. NOTER, quoi qu'il arrive.
 pub(crate) fn deposer_dsn(
@@ -273,7 +273,7 @@ pub fn deposer_dsn_dans(
     // CE QUI PART, tel que les octets le disent : le mode qu'ils codent, l'identite de l'emetteur, et le contenu que la
     // ligne du journal en retient (versements, salaries, PAS : `envois::depot_acte::deposer_dsn`) ; son en-tete, la
     // ligne le prend a la trace.
-    let envoye = declarations::dsn_lue::lire(&octets, None)?;
+    let envoye = depot::lire_ce_qui_part(&octets)?;
     // 2. le mode contre le fichier ; `presence_prouvee` : c'est ICI qu'on la prouve, jamais le transport.
     depot::verifier(&envoye, mode, true)?;
     // CE QUE LE MOTEUR Y A MIS (`trace_a_deposer`) : LE MOIS QU'IL DECLARE ; un signalement se date par son evenement, sa

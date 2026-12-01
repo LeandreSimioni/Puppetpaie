@@ -5625,9 +5625,9 @@ contrats, le vérifier sur le certificat d'adhésion. Rien n'est écrit.",
     f.add(droit::rubrique!("S90.G00.90.002"), "1");
     let texte = f.texte();
     verifier_affiliations(&texte)?;
-    crate::ntt::verifier_fichier(&texte)?;
     crate::usages::verifier_fichier(&texte)?;
     crate::formats::verifier_fichier(&texte)?;
+    crate::ntt::verifier_fichier(&texte)?;
     let trace = crate::dsn_ecrite::TraceDeLaDsn {
         nature: NatureDeLaDeclaration::Mensuelle,
         envoi: o.mode,
