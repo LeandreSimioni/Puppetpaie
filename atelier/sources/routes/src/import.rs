@@ -44,7 +44,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qui est repris d'un ancien logiciel, et la boîte où déposer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "titre, repris (un historique est repris : le guide se replie), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), editeur_titre, importe_le, contrats, salaries, du, au, dossier (la boîte import/), reprises, a_dire (les natures à dire, sous natures_titre et natures_note : pour chaque salarié, le geste enregistrer (importation-nature : ses cases, la nature à choisir parmi celles proposées (ses choix), chacune avec les cases de ce qu'elle demande, qu'elle ouvre (ouvre) ; ses phrases) ; dsn_non_relue : la DSN reprise qui ne s'est pas relue), identites (questions : les questions d'identité et leurs gestes ; non_relues : ce qui ne s'est pas relu), guide, editeur",
+        rend: "titre, repris (un historique est repris : le guide se replie), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; importation-apercu, sous « Avancé »), editeur_titre, importe_le, contrats, salaries, du, au, dossier (la boîte import/), reprises, a_dire (les natures à dire, sous natures_titre et natures_note : pour chaque salarié, le geste enregistrer (importation-nature : ses cases, la nature à choisir parmi celles proposées (ses choix), chacune avec les cases de ce qu'elle demande, qu'elle ouvre (ouvre) ; ses phrases) ; dsn_non_relue : la DSN reprise qui ne s'est pas relue ; puis une ligne par paie reprise dont le brut reste à dire : nom, mois, dit, et le geste enregistrer (importation-brut : sa case brut)), identites (questions : les questions d'identité et leurs gestes ; non_relues : ce qui ne s'est pas relu), guide, editeur",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -90,6 +90,19 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Import),
     },
     Fiche {
+        route: Route::ImportationBrut,
+        geste: "Donner le salaire brut d'une paie reprise que ses pièces ne disent pas.",
+        charge: &crate::importation::brut::ChargeBrut::CHARGE,
+        exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
+        rend: "phrase, a_dire (les paies reprises dont le brut reste à dire) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "la paie ou le brut que la phrase nomme ; rien n'est écrit" }, FORME],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // importation-etat la rend en geste (`BrutADire::enregistrer`).
+        ecran: Ecran::Geste(Place::Import),
+    },
+    Fiche {
         route: Route::ImportationIdentite,
         geste: "Dire si la personne d'une DSN est le salarié d'une fiche sans numéro (NIR).",
         charge: &crate::importation::identite::ChargeIdentite::CHARGE,
@@ -125,6 +138,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
         Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
+        // Le brut d'une paie reprise que ses pieces taisent.
+        Route::ImportationBrut => en_json(crate::importation::brut::dire(ctx, &charge.lire()?)?),
         // La reponse a une question d'identite (`importation::identite`).
         Route::ImportationIdentite => en_json(crate::importation::identite::repondre(ctx, &charge.lire()?)?),
         autre => Err(enveloppe::route_inconnue(autre.nom())),
@@ -830,7 +845,11 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         editeur,
         pastille_repris: socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "fait"),
         attend_editeur,
-        a_dire: crate::importation::nature::a_dire(ctx)?,
+        a_dire: crate::importation::nature::a_dire(ctx)?
+            .into_iter()
+            .map(ChoseADire::Nature)
+            .chain(crate::importation::brut::a_dire(ctx)?.into_iter().map(ChoseADire::Brut))
+            .collect(),
         natures_titre: "Nature de ces contrats",
         natures_note: crate::ouverture::aide("import_natures")?,
         identites: crate::importation::identite::en_attente(ctx)?,
@@ -838,6 +857,16 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         repris_dit,
         repris_titre,
     })
+}
+
+/// UNE CHOSE QUE L'HISTORIQUE REPRIS NE DIT PAS, une ligne du bloc « Nature de ces contrats » (`a_dire`
+/// d'`importation-etat`) : la nature des contrats repris d'un salarie (`importation-nature`), ou le brut d'une paie
+/// reprise (`importation-brut`). Chaque ligne a la meme forme : son nom, sa phrase (`dit`), son geste (`enregistrer`).
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum ChoseADire {
+    Nature(crate::importation::nature::ADire),
+    Brut(crate::importation::brut::BrutADire),
 }
 
 /// UN GESTE DE L'IMPORT (`imprevus::GesteDeRoute`) : il part sans case, sauf `importer` quand la compagnie doit dire
@@ -1148,8 +1177,10 @@ struct EtatImportation {
     /// La pastille de l'historique repris.
     pastille_repris: socle::ecran::Pastille,
     attend_editeur: usize,
-    /// Les contrats repris dont la nature reste a dire, par salarie, sous leur titre et ce qu'il en dit.
-    a_dire: Vec<crate::importation::nature::ADire>,
+    /// Ce qui reste a dire de l'historique repris, sous leur titre et ce qu'il en dit, une ligne par chose (son nom, sa
+    /// phrase `dit`, son geste `enregistrer`) : les contrats dont la nature reste a dire, par salarie, puis les paies dont
+    /// le brut reste a dire.
+    a_dire: Vec<ChoseADire>,
     natures_titre: &'static str,
     natures_note: &'static str,
     /// Les individus que les DSN reprises declarent et que l'import met de cote, le temps que la compagnie dise s'ils

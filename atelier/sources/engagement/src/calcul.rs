@@ -1343,6 +1343,7 @@ pub(crate) fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
         eng.nature,
         eng.motif_recours,
         &crate::numeros::le_contrat(eng.numero.as_ref(), &eng.salarie),
+        droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
     bareme_du_salarie(ctx, &p.salarie, &nat, &eng.periode_payee()?.fin(), caisse, cpf_cdd, majoration)
@@ -1586,6 +1587,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, precedentes: &[
         eng.nature,
         eng.motif_recours,
         &crate::numeros::le_contrat(eng.numero.as_ref(), &eng.salarie),
+        droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
     let bar = bareme_du_salarie(ctx, &sal, &nat, &fin_periode, caisse, cpf_cdd, majoration)?;
