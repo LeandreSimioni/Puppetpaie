@@ -85,7 +85,7 @@ use serde::Serialize;
 
 use droit::allocation::{Affiliation, Allocation, Borne, Visee};
 use droit::annee_de_chomage::{AllocationDuJour, ManqueDeLAnnee, OuvertureDesDroits, PlafondDuCumul, TauxDeCsg, TravailDuMois};
-use droit::cumul::{Constantes, Declare};
+use droit::cumul::{Constantes, Declare, EmployeurDit};
 use droit::emplois::AnnexeChomage;
 use droit::fiche::{Nir, Siren};
 use engagement::importe::{Attestation, ContratLu};
@@ -510,14 +510,14 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 
 // ------------------------------------------------------------------ ce que les pieces attestent
 
-/// L'EMPLOYEUR D'UNE PIECE, tel qu'elle le dit : son Siren (celui de son Siret), sinon sa raison sociale. Il range les
-/// contrats : un registre par employeur. Une piece qui ne dit pas un employeur seul (ni Siren ni raison sociale, ou une
+/// LA CLE QUI RANGE LES CONTRATS D'UNE PIECE, un registre par cle : l'employeur qu'elle dit (`droit::cumul::EmployeurDit`
+/// : son Siren, sinon sa raison sociale). Une piece qui ne dit pas un employeur seul (ni Siren ni raison sociale, ou une
 /// AEM deposee a plusieurs Siren) est un employeur a elle seule (`Seule`, son rang parmi elles) : deux employeurs ne font
-/// jamais un contrat, et la route le dit.
+/// jamais un contrat, et la route le dit. Le registre ne rapproche pas un Siren d'une raison sociale : le meme employeur,
+/// nomme de l'une et l'autre facon par deux pieces, a deux registres.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum CleDEmployeur {
-    Siren(Siren),
-    Nom(String),
+    Dit(EmployeurDit),
     Seule(usize),
 }
 
@@ -615,8 +615,8 @@ fn plafond_imprime(b: &import::bulletin_lu::BulletinLu) -> Option<Montant> {
 /// La cle de l'employeur que dit une piece ; aucune quand elle ne dit ni Siren ni raison sociale.
 fn cle_d_employeur(siren: Option<Siren>, raison_sociale: Option<&String>) -> Option<CleDEmployeur> {
     match (siren, raison_sociale.map(|r| r.trim()).filter(|r| !r.is_empty())) {
-        (Some(s), _) => Some(CleDEmployeur::Siren(s)),
-        (None, Some(r)) => Some(CleDEmployeur::Nom(r.to_uppercase())),
+        (Some(s), _) => Some(CleDEmployeur::Dit(EmployeurDit::Siren(s))),
+        (None, Some(r)) => Some(CleDEmployeur::Dit(EmployeurDit::Nom(r.to_uppercase()))),
         (None, None) => None,
     }
 }
@@ -1040,8 +1040,7 @@ struct CeQuiSeDitDUnFichier {
 fn employeur_lu(raison_sociale: Option<&String>, cle: &CleDEmployeur) -> Option<String> {
     match (raison_sociale.map(|r| r.trim()).filter(|r| !r.is_empty()), cle) {
         (Some(r), _) => Some(r.to_string()),
-        (None, CleDEmployeur::Siren(s)) => Some(format!("SIREN {}", &**s)),
-        (None, CleDEmployeur::Nom(n)) => Some(n.clone()),
+        (None, CleDEmployeur::Dit(e)) => Some(e.en_mots()),
         (None, CleDEmployeur::Seule(_)) => None,
     }
 }
@@ -1680,8 +1679,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
     for (cle, (registre, raison)) in registres {
         let employeur = match (raison, &cle) {
             (Some(r), _) => r,
-            (None, CleDEmployeur::Siren(s)) => format!("SIREN {}", &**s),
-            (None, CleDEmployeur::Nom(n)) => n.clone(),
+            (None, CleDEmployeur::Dit(e)) => e.en_mots(),
             (None, CleDEmployeur::Seule(_)) => "employeur non lu".to_string(),
         };
         for (_, ligne, _) in registre.retenus {
@@ -1710,8 +1708,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                 plafond,
                 employeur: Some(employeur.clone()),
                 employeur_de_la_ligne: match &cle {
-                    CleDEmployeur::Siren(s) => droit::cumul::EmployeurDeLaLigne::Dit(format!("SIREN {}", &**s)),
-                    CleDEmployeur::Nom(n) => droit::cumul::EmployeurDeLaLigne::Dit(n.clone()),
+                    CleDEmployeur::Dit(e) => droit::cumul::EmployeurDeLaLigne::Dit(e.clone()),
                     CleDEmployeur::Seule(_) => droit::cumul::EmployeurDeLaLigne::NonDit,
                 },
                 debut: Some(periode.debut()),

@@ -97,10 +97,9 @@ pub struct Declare {
 /// salarié a travaillé pour plusieurs employeurs au cours du mois considéré » (annexe VIII, art. 3 §1).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum EmployeurDeLaLigne {
-    /// L'employeur que sa piece dit, par la cle qui range ses contrats (`routes::accueil::droits_des_pieces` : son
-    /// Siren, sinon sa raison sociale) : deux cles, deux employeurs. Les pieces d'un intermittent sont celles de tous
-    /// les employeurs qu'il y pose.
-    Dit(String),
+    /// L'employeur que sa piece dit (`routes::accueil::droits_des_pieces`, qui range ses contrats par lui). Les pieces
+    /// d'un intermittent sont celles de tous les employeurs qu'il y pose.
+    Dit(EmployeurDit),
     /// La compagnie dont c'est une paie : elle ne connait que les siennes, et ne sait pas si son salarie a travaille
     /// ailleurs ce mois-la.
     LaCompagnie,
@@ -108,9 +107,30 @@ pub enum EmployeurDeLaLigne {
     NonDit,
 }
 
+/// L'EMPLOYEUR QU'UNE PIECE DIT : son Siren (celui de son Siret), sinon sa raison sociale, en capitales. Deux Siren
+/// distincts sont deux employeurs ; une raison sociale n'en identifie pas un : le meme employeur peut etre nomme par son
+/// Siren sur une piece et par sa raison sociale sur une autre, et rien ne les rapproche (le registre des contrats d'une
+/// personne les range a part : `routes::accueil::droits_des_pieces`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EmployeurDit {
+    Siren(crate::fiche::Siren),
+    Nom(String),
+}
+
+impl EmployeurDit {
+    /// En mots : « SIREN 123456789 », ou sa raison sociale.
+    pub fn en_mots(&self) -> String {
+        match self {
+            EmployeurDit::Siren(s) => format!("SIREN {}", &**s),
+            EmployeurDit::Nom(n) => n.clone(),
+        }
+    }
+}
+
 /// LES EMPLOYEURS D'UN MOIS, tels que ses lignes les disent, pour sa limite des heures (annexe VIII, art. 3 §1) : un
-/// seul (la limite, 208 h), plusieurs (la limite majoree, 250 h), ou on ne sait pas. On ne sait pas quand une ligne du
-/// mois est d'une compagnie ou ne dit pas son employeur, et que deux employeurs dits ne suffisent pas a le trancher :
+/// seul (la limite, 208 h), plusieurs (la limite majoree, 250 h), ou on ne sait pas. Plusieurs : deux Siren distincts.
+/// On ne sait pas quand une ligne du mois est d'une compagnie ou ne dit pas son employeur, ou que deux employeurs dits
+/// ne sont pas deux Siren (une raison sociale peut etre celle d'un Siren du mois, ou une autre ecriture d'une autre) :
 /// alors seule la limite d'un employeur est sure, et c'est elle qui se compte ; la note le dit
 /// (`routes::archives::comptes_de_la_position`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,15 +147,16 @@ impl EmployeursDuMois {
         let mut non_dits = false;
         for l in lignes {
             match &l.employeur {
-                EmployeurDeLaLigne::Dit(cle) => {
-                    dits.insert(cle);
+                EmployeurDeLaLigne::Dit(e) => {
+                    dits.insert(e);
                 }
                 EmployeurDeLaLigne::LaCompagnie | EmployeurDeLaLigne::NonDit => non_dits = true,
             }
         }
-        match (dits.len(), non_dits) {
-            (2.., _) => EmployeursDuMois::Plusieurs,
-            (_, true) => EmployeursDuMois::NonDits,
+        let sirens = dits.iter().filter(|e| matches!(e, EmployeurDit::Siren(_))).count();
+        match (sirens, dits.len(), non_dits) {
+            (2.., _, _) => EmployeursDuMois::Plusieurs,
+            (_, _, true) | (_, 2.., _) => EmployeursDuMois::NonDits,
             _ => EmployeursDuMois::Un,
         }
     }
