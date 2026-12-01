@@ -415,11 +415,16 @@ impl SorteDeNonComparaison {
     }
 
     /// LA SORTE DU REFUS `raison` d'une saisie refaite, venu de l'endroit `vient` (`Suivi::sorte`, `None` : un refus des
-    /// pieces). Le logiciel qui ne livre rien d'abord, puis une panne ; un manque, sa sorte : celle de sa classe quand elle
-    /// nomme l'effectif ou le taux AT/MP, sinon celle de l'endroit qui l'a note.
+    /// pieces). Le logiciel qui ne livre rien d'abord ; une case d'une fiche que la compagnie ressaisit (une fiche que sa
+    /// verification refuse, une valeur illisible a redire : AGENTS, « Vide et illisible ») est de son cote, comme un
+    /// manque ; puis une panne ; un manque, sa sorte : celle de sa classe quand elle nomme l'effectif ou le taux AT/MP,
+    /// sinon celle de l'endroit qui l'a note.
     fn du_refus(raison: &Echec, rien_de_livre: bool, vient: Option<SorteDeNonComparaison>) -> SorteDeNonComparaison {
         if rien_de_livre {
             return SorteDeNonComparaison::RienDeLivre;
+        }
+        if matches!(raison.classe, Some(socle::echec::Classe::FicheRefusee | socle::echec::Classe::ValeurARedire)) {
+            return SorteDeNonComparaison::CaseDeLaCompagnie;
         }
         if !raison.dit_un_manque() {
             return SorteDeNonComparaison::Panne;
@@ -640,7 +645,9 @@ fn refaire<'a>(
     }
     let brut = imp.objet().carte();
     let salarie = brut.salarie.as_ref().ok_or_else(|| refus("l'engagement importé ne nomme pas son salarié"))?;
-    let fiche = ctx.fiche_de(salarie).map_err(|m| a_refaire(c, m))?;
+    // Une paie importee dont la fiche du salarie manque est un defaut de l'import (il ecrit la fiche avec la paie), que la
+    // compagnie ne peut pas reparer : elle va a l'editeur, pas dans ce qu'on demande a la compagnie.
+    let fiche = ctx.fiche_de(salarie).map_err(|m| refusee(c, m))?;
     // L'ABATTEMENT QUE LE BULLETIN IMPRIME (`PaieVersee::abattement`) : la deduction forfaitaire specifique est un choix de
     // la compagnie, salarie par salarie, que la fiche porte par sa profession (arrete du 4 septembre 2025, art. 9, I).
     // Tant que la fiche ne la dit pas, la paie refaite sans elle ne serait pas celle du bulletin : elle se compare quand
