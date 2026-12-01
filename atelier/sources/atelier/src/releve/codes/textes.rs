@@ -210,6 +210,12 @@ pub static TEXTES: &[Texte] = &[
             // DSN, `demarrage::licence_exigee`, `dsn::licence_du_contrat`) ; la norme DSN y renvoie (« L.7122-3 et
             // suivants »). L7122-22 et L7122-23 : l'organisateur occasionnel, qui passe par le guichet unique.
             Domaine { cle: "licence_spectacles", titre: "L'entrepreneur de spectacles vivants et sa declaration", numeros: &["L7122-1", "L7122-2", "L7122-3", "L7122-4", "L7122-5", "L7122-6", "L7122-22", "L7122-23"] },
+            // LA PRISE EN CHARGE DE L'ABONNEMENT DE TRANSPORT PUBLIC (ticket #349) : obligatoire (L3261-2), sa part et
+            // sa base (R3261-1 a R3261-3), ses justificatifs (R3261-4, R3261-5), le moment du remboursement (R3261-6,
+            // R3261-7), le refus quand d'autres indemnites couvrent deja le trajet (R3261-8), le temps partiel
+            // (R3261-9), plusieurs lieux de travail (R3261-10) ; L3261-1, L3261-3 a L3261-5 : le champ et la prise en
+            // charge facultative des frais de transport personnels ; R3243-1 (deja releve) : la mention au bulletin.
+            Domaine { cle: "frais_de_transport", titre: "La prise en charge des frais de transport entre la residence et le lieu de travail", numeros: &["L3261-1", "L3261-2", "L3261-3", "L3261-3-1", "L3261-4", "L3261-5", "R3261-1", "R3261-2", "R3261-3", "R3261-4", "R3261-5", "R3261-6", "R3261-7", "R3261-8", "R3261-9", "R3261-10"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -431,7 +437,8 @@ pub static TEXTES: &[Texte] = &[
     // sa limite de Paris et petite couronne) et 10 (la revalorisation au
     // 1er janvier) fondent les limites des frais de tournee
     // (`engagement::frais_au_dela`, baremes `repas_deplacement` et
-    // `logement_grand_deplacement`).
+    // `logement_grand_deplacement`). Son article 4 (l'indemnite kilometrique, dans la limite du bareme publie par
+    // l'administration fiscale) : la source de la rubrique `indemnite_kilometrique`.
     Texte {
         cle: "frais-professionnels-2025",
         legitext: IdDila::du_moteur("JORFTEXT000052198430"),
@@ -439,7 +446,7 @@ pub static TEXTES: &[Texte] = &[
         dossier: "dfs/arrete-2025-frais-professionnels",
         titre: "Arrete du 4 septembre 2025 (frais professionnels) -- la deduction forfaitaire specifique",
         domaines: &[
-            Domaine { cle: "frais", titre: "Les frais professionnels et la deduction forfaitaire specifique", numeros: &["1", "2", "9"] },
+            Domaine { cle: "frais", titre: "Les frais professionnels et la deduction forfaitaire specifique", numeros: &["1", "2", "4", "9"] },
             Domaine { cle: "deplacement", titre: "Le repas et le grand deplacement, leurs limites et leur revalorisation", numeros: &["3", "5", "10"] },
         ],
     },

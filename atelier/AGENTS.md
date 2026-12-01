@@ -236,6 +236,9 @@ par son nom dans le JS : on lit sa fiche.
 
 - **Un ticket** : le reproduire, corriger dans le public, prouver, le **commenter** (quoi, où, comment le voir) et le
   **fermer** dès que c'est sur la branche : « ce sera réglé dans la nouvelle version ». Ce qu'il demande se fait entier.
+- **Un vieux ticket se relit avec les yeux d'aujourd'hui** (Léandre, 01/12/2026 : « de manière générale il faut voir
+  les vieux problèmes avec nos yeux actuels ») : avant d'en faire un lot, on regarde ce que le logiciel a déjà (une
+  rubrique, une case, une route) ; ce qu'il demandait peut être fait, ou plus simple qu'il ne le dit.
 - **Un incident du filet se lit par sa machine** : `version` est le numéro de la dernière publication
   (`logiciel/VERSION`), que porte aussi un binaire compilé des sources du jour : elle ne date pas le code. C'est
   `moteur`, l'empreinte des sources compilées, qui distingue deux moteurs ; `installation`, `chemin` et `compagnie`
