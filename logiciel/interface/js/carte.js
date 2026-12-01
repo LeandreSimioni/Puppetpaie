@@ -393,18 +393,24 @@ function caseChangee(div, x) {
 
 /** LES CHANGEMENTS D'UNE CARTE, ÉCRITS. Une carte en saisie : la route écrit son brouillon (`enregistrer-saisie`), et la
  *  carte se redessine de ce qu'elle rend. Un engagement validé ouvert : ils s'ajoutent à ceux que « Modifier
- *  l'engagement » écrira, et l'aperçu les calcule avant. */
+ *  l'engagement » écrira, et l'aperçu les calcule avant ; la carte se redessine de ce que le moteur en a fait (le
+ *  `brouillon` de sa paie dans l'aperçu, `poserLesPaies`), et un changement que l'aperçu refuse ne reste pas. */
 async function changer(div, changements) {
   const mois = MOIS_AFFICHE;
   // Ce que la boîte du montant visé disait d'où l'on part ne vaut plus.
   fermerLaVisee(div);
   if (div._modif) {
-    changements.forEach((ch) => {
-      div._modif = div._modif.filter((x) => x.case !== ch.case).concat([ch]);
-      div._carte = { ...div._carte, [ch.case]: ch.valeur };
-    });
-    dessinerCarte(div);
-    calculerApercu();
+    const avant = div._modif;
+    changements.forEach((ch) => { div._modif = div._modif.filter((x) => x.case !== ch.case).concat([ch]); });
+    const refus = await calculerApercu();
+    if (refus) {
+      div._modif = avant;
+      dire(refus, "erreur");
+      dessinerCarte(div);
+      calculerApercu();
+      return;
+    }
+    redessinerSousLeCurseur(div);
     return;
   }
   noteSaisie("Enregistrement…");
@@ -439,9 +445,14 @@ async function changer(div, changements) {
   }
   // Un engagement auquel il manque un fait s'enregistre aussi : sa carte dit ce qui manque, et la ligne d'état le rappelle.
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
-  // Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se redessine pas sous les doigts,
-  // seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la quitte (`redessinerEnQuittant`).
-  // Un bouton ou une liste choisie qui garde le curseur ne retient rien.
+  redessinerSousLeCurseur(div);
+  await apresUneEcriture(mois);
+}
+
+/** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
+ *  redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la
+ *  quitte (`redessinerEnQuittant`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
+function redessinerSousLeCurseur(div) {
   const a = document.activeElement;
   if (div.contains(a) && a.matches("input:not(.liste-tape), textarea")) {
     div._aRedessiner = true;
@@ -449,7 +460,6 @@ async function changer(div, changements) {
     peindreLesEtats(div);
   } else if (CALENDRIER_OUVERT) { peindreLaPaie(div); peindreLesEtats(div); }
   else dessinerCarte(div);
-  await apresUneEcriture(mois);
 }
 
 /** Une carte qui ne s'est pas redessinée sous le curseur (`changer`) se redessine quand il la quitte. */
@@ -571,10 +581,12 @@ function poserLesPaies(a) {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
     const avant = div._paie;
     div._paie = p || null;
+    // Un engagement validé ouvert et changé : sa carte est celle que le moteur a faite de ses changements.
+    if (p && p.brouillon && div._modif) div._carte = p.brouillon;
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
     // redessine quand ils changent, sinon seule sa paie se repeint (une case qu'on tape ne se redessine pas sous les
     // doigts).
-    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, !x.a_completer] : null);
+    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
       if (forme(avant) !== forme(div._paie) && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
