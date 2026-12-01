@@ -370,6 +370,25 @@ impl SorteDeNonComparaison {
         }
     }
 
+    /// VA-T-ELLE A L'EDITEUR ? Les tickets sont pour l'editeur, les avertissements pour la compagnie (Leandre,
+    /// 01/12/2026 : « une paie importée qu'une compagnie n'a pas rempli la case, elle ne doit pas aller au filet, sauf si
+    /// la compagnie ne peut pas remplir la case »). Ce qu'une case de la compagnie donnera (l'effectif, le taux AT/MP, une
+    /// case d'une fiche, la fiche d'un spectacle) se demande a la compagnie et ne part pas : la paie se compare quand elle
+    /// est remplie (`se_recompare`). Ce que seul le logiciel peut changer (ce qu'il livre, la saisie qu'il refait des
+    /// pieces, une panne) part.
+    pub fn dite_a_l_editeur(self) -> bool {
+        match self {
+            SorteDeNonComparaison::EffectifAbsent
+            | SorteDeNonComparaison::TauxAtmpAbsent
+            | SorteDeNonComparaison::CaseDeLaCompagnie
+            | SorteDeNonComparaison::SpectacleNonReconnu => false,
+            SorteDeNonComparaison::RienDeLivre
+            | SorteDeNonComparaison::SaisieRefusee
+            | SorteDeNonComparaison::PiecesInsuffisantes
+            | SorteDeNonComparaison::Panne => true,
+        }
+    }
+
     /// Son code, tel que le genre de l'incident l'ecrit.
     pub fn code(self) -> &'static str {
         match self {

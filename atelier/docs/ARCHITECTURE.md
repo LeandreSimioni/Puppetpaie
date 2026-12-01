@@ -3563,7 +3563,9 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   des codes du logiciel : la cotisation, la grandeur et le logiciel d'un écart, la sorte de raison d'une paie non
   comparée, `SorteDeNonComparaison`, pour que le serveur range une cause sous un seul ticket ; une sorte a un seul
   comportement : la paie se compare de nouveau à chaque ouverture, sauf quand ce sont les pièces qui ne refont pas la
-  saisie, `SorteDeNonComparaison::se_recompare`, `Comparaison::a_refaire` ; ce qui distingue deux
+  saisie, `SorteDeNonComparaison::se_recompare`, `Comparaison::a_refaire` ; une paie non comparée faute d'une case que
+  la compagnie remplira (l'effectif, le taux AT/MP, une case d'une fiche, la fiche d'un spectacle) ne part pas : les
+  tickets sont pour l'éditeur, les avertissements pour la compagnie, `SorteDeNonComparaison::dite_a_l_editeur` ; ce qui distingue deux
   rapports d'une cause est dans leur détail, signé, et le registre `journal/ecarts-import-notes.json` garde les
   signatures notées ; une compagnie déjà posée, dont ce registre n'existe pas encore, renote une fois ses rapports sous
   leur genre par cause, et c'est voulu : le filet les regroupe désormais par cause), sans rien afficher ni demander :
