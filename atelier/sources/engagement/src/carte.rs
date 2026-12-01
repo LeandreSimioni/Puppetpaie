@@ -1303,6 +1303,7 @@ impl Changements {
         let avant = b.en_carte();
         let nature_avant = b.nature();
         let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
+        let fin_envoyee = self.0.iter().any(|ch| matches!(ch, Changement::Fin(_)));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
@@ -1332,7 +1333,7 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
-        la_fin_que_le_motif_ecrit(&mut essai, &avant, &qui)?;
+        la_fin_que_le_motif_ecrit(&mut essai, &avant, fin_envoyee, &qui)?;
         la_rupture_se_dit_le_mois_de_sa_fin(&essai, &avant, mois, &qui)?;
         sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
@@ -1341,27 +1342,28 @@ impl Changements {
 }
 
 /// LA FIN D'UNE RUPTURE AVANT TERME S'ECRIT AVEC SON MOTIF, pour un contrat aux cachets ou a l'heure (un contrat paye au
-/// mois dit sa fin dans sa case) : quand ce changement ecrit un motif de rupture (`avant` : la carte avant lui) sur une
-/// carte qui ne dit pas de fin, la fin vaut le dernier jour joue (`saisie::Carte::fin_de_la_rupture`, Leandre,
-/// 01/12/2026) ; une fin dite dans le meme changement l'emporte. C'est le seul endroit ou elle s'ecrit d'elle-meme : la
-/// route montre cette fin dans sa case avant qu'un motif soit dit (`prerempli`), et rien d'autre ne l'ecrit.
+/// mois dit sa fin dans sa case) : quand ce changement dit un motif de rupture a une carte qui n'en disait pas (`avant` :
+/// la carte avant lui) et qui ne dit pas de fin, la fin vaut le dernier jour joue (`saisie::Carte::fin_de_la_rupture`,
+/// Leandre, 01/12/2026) ; une fin envoyee dans le meme changement (`fin_envoyee`) l'emporte, et changer le motif d'une
+/// rupture deja dite n'ecrit pas de fin. C'est le seul endroit ou elle s'ecrit d'elle-meme : la route montre cette fin
+/// dans sa case avant qu'un motif soit dit (`prerempli`), et rien d'autre ne l'ecrit.
 ///
 /// RETIRER LE MOTIF RETIRE LA FIN QU'IL PORTAIT, comme les faits que le motif n'a pas
 /// (`sans_les_faits_que_le_motif_n_a_pas`) : sa case est dans le bloc de la rupture, qui se ferme ; rien ne reste ecrit
-/// sans se voir. Une fin dite dans le meme changement reste. Le planning que la rupture a retire
+/// sans se voir. Une fin envoyee dans le meme changement reste. Le planning que la rupture a retire
 /// (`sans_le_planning_d_apres_la_rupture`) ne revient pas.
-fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+fn la_fin_que_le_motif_ecrit(b: &mut Brouillon, avant: &Carte, fin_envoyee: bool, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
     let nat = b.nature().proprietes()?;
-    if nat.duree_indeterminee || nat.mensuelle() {
+    if nat.duree_indeterminee || nat.mensuelle() || fin_envoyee {
         return Ok(());
     }
     let mut c = b.en_carte();
-    if avant.motif_rupture.is_some() && c.motif_rupture.is_none() && c.fin.is_some() && c.fin == avant.fin {
+    if avant.motif_rupture.is_some() && c.motif_rupture.is_none() && c.fin.is_some() {
         c.fin = None;
         *b = Brouillon::de_la_carte(&c, &qui(b))?;
         return Ok(());
     }
-    if c.motif_rupture.is_none() || c.motif_rupture == avant.motif_rupture || c.fin.is_some() {
+    if c.motif_rupture.is_none() || avant.motif_rupture.is_some() || c.fin.is_some() {
         return Ok(());
     }
     let Some(fin) = c.fin_de_la_rupture() else { return Ok(()) };
