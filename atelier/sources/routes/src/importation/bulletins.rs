@@ -2326,8 +2326,8 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
 /// CE QUE LA PAIE ET LE BULLETIN DISENT AUTREMENT DE L'ACTIVITE DU MOIS ET DES DATES DU CONTRAT (Léandre, 01/12/2026 :
 /// dit dans le compte rendu de l'import, et la ; ticket 507). Ne se compare que ce que les deux disent : la paie (la DSN
 /// deposee, ou l'historique) ses cachets, ses heures et ses jours (`PaieVersee::heures`), le bulletin ce que ses lignes
-/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures, en heures entieres des deux cotes, comme le
-/// contrat les compte (`contrat_du_bulletin`). La DSN vaut (AGENTS, « L'import ») : l'ecart est note, sauf quand le
+/// et ses cumuls comptent (`c`, `bulletin_lu::compteurs`). Les heures, exactes, sauf face a une paie deja arrondie a
+/// l'heure (`contrat_du_bulletin` les compte ainsi) : en heures entieres alors. La DSN vaut (AGENTS, « L'import ») : l'ecart est note, sauf quand le
 /// bulletin du mois d'un permanent remplace l'activite de sa paie (`remplace`) : il l'emporte alors. Les dates : la periode
 /// que le bulletin paie tient dans le contrat que la paie dit, ou non (`ecrite::tient_dans`, la regle du meme contrat) ;
 /// rien n'y est applique. Celles d'un permanent ne se comparent pas (`ecrite::permanent`, le critere du meme contrat) :
@@ -2342,7 +2342,10 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
             }
         }
         if let (Some(a), Some(n)) = (p.heures, c.heures) {
-            if a.entieres() != n.entieres() {
+            // Une paie deja arrondie a l'heure (152, celle d'un contrat que l'historique compte en heures entieres) face
+            // aux heures exactes du bulletin (151,67) se compare arrondie ; sinon, exacte.
+            let arrondie = socle::grandeurs::entiere(a).is_some() && socle::grandeurs::entiere(n).is_none();
+            if if arrondie { a.entieres() != n.entieres() } else { a != n } {
                 ecarts.push((ChampDEcart::Heures, dit(a), remplace, dit(n)));
             }
         }
