@@ -301,14 +301,11 @@ fn paie_sur_son_ecrite(mut paie: Paie, x: &PaieEcrite) -> Paie {
 }
 
 /// LES NUMEROS DES DOCUMENTS QUI PARTENT, ecrits dans la paie de `mois` de l'engagement du salarie `cle` au contrat
-/// `numero` : le numero de son bulletin, le premier N CE de son certificat. Ils se relisent ensuite (`numeros_ecrits`) :
-/// un document reparti a l'identique garde ses numeros. Une paie deja numerotee ne change pas de
-/// numero.
+/// `numero` (`stock::du_contrat`, ou qu'il soit ecrit) : le numero de son bulletin, le premier N CE de son certificat.
+/// Ils se relisent ensuite (`numeros_ecrits`) : un document reparti a l'identique garde ses numeros. Une paie deja
+/// numerotee ne change pas de numero.
 pub fn poser_numeros_des_documents(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crate::numeros::NumeroContrat, bulletin: Option<&crate::numeros::NumeroDeBulletin>, ce: Option<crate::numeros::NumeroDeCertificat>) -> R<()> {
-    let o = stock::objets_du_mois(&ctx.racine, mois)?
-        .into_iter()
-        .find(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().numero.as_ref() == Some(numero))
-        .ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
+    let o = stock::du_contrat(&ctx.racine, cle, numero)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
     let Some(mut p) = crate::paies::presente(&o, mois)?.filter(|_| o.est_valide()).map(|p| (*p).clone()) else {
         return Err(socle::refus!("{} : l'engagement de {} au contrat {} n'a pas de paie validee", mois, cle, numero));
     };
