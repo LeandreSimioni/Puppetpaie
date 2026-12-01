@@ -888,10 +888,10 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
         pub composants: Option<Vec<Taux>>,
         pub affectation: Option<crate::code_cotisation::IdentifiantDAffiliation>,
-        /// L'adhesion sous laquelle se declare la base 31 de la cotisation, nommee pour qui lit le bareme : la reference
-        /// du contrat chez l'organisme (S21.G00.15.001 : `INTERBRANCHE`, `TSINTERMITTENTS`) ou son role (`PREVOYANCE`,
-        /// `SANTE`). Ce n'est pas un organisme ; c'est `affectation` (la place de l'adhesion) que la DSN ecrit.
-        pub adhesion: Option<String>,
+        /// L'adhesion sous laquelle se declare la base 31 de la cotisation (`AdhesionDeLaCotisation`) : la DSN y lit la
+        /// reference que son bloc 70 declare, que cite 78.005. `affectation` est la place de cette adhesion dans l'annee
+        /// du bareme.
+        pub adhesion: Option<crate::organismes::AdhesionDeLaCotisation>,
         /// La cotisation n'est due qu'au-dela de ce multiple du SMIC.
         pub seuil_smic: Option<Coefficient>,
         /// Le versement dont le montant la compte ; sans elle, son code (`CleDeTotalisation`).
@@ -1798,7 +1798,9 @@ pub(crate) fn lire_le_socle(fichier: &std::path::Path, jour: &socle::date::Jour,
         Some(o) => socle_seul(fichier, jour.annee())?.organisation(o).map(|(k, _)| k.clone()),
         None => None,
     };
-    lire_au(fichier, jour, cle.as_ref(), SOCLE_ILLISIBLE)
+    let lu: (Pile, Vec<socle::date::Jour>) = lire_au(fichier, jour, cle.as_ref(), SOCLE_ILLISIBLE)?;
+    crate::bareme::modifications_qui_nomment(&lu.0)?;
+    Ok(lu)
 }
 
 /// LE SOCLE LIVRE `fichier` LU SEUL au 1er janvier de `an`, sans organisation, garde tant que le fichier ne change pas :
@@ -1811,7 +1813,9 @@ pub(crate) fn socle_seul(fichier: &std::path::Path, an: Annee) -> socle::echec::
     let cle = format!("{}|{:?}|{}", fichier.display(), socle::fichiers::signature(fichier)?, an);
     socle::fichiers::garde_notee(cache, cle, || {
         let jour = an.premier_jour();
-        Ok(std::sync::Arc::new(lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0))
+        let pile: Pile = lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0;
+        crate::bareme::modifications_qui_nomment(&pile)?;
+        Ok(std::sync::Arc::new(pile))
     })
 }
 

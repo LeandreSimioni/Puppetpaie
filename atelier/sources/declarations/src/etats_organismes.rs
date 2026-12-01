@@ -525,9 +525,11 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for (m, paies) in des_mois.into_iter().filter(|(m, _)| !incompletes.contains(&m.annee())) {
         // La tranche A : la base 02 (« assiette brute plafonnee ») de chaque paie (`dsn::base_declaree`).
         let mut ta = Montant::ZERO;
+        // La compagnie du mois : l'etablissement de chaque paie et son bareme (`dsn::bar_du`) lisent la meme fiche.
+        let ctx_m = ctx.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))?;
         for q in &paies {
-            let nic = droit::bareme::etablissement_de(&ctx.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
-            let bar = crate::dsn::bar_du(&ctx.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))?, &ctx.entreprise, &orgs, &nic, m).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let nic = droit::bareme::etablissement_de(&ctx_m.entreprise, q.salarie()).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let bar = crate::dsn::bar_du(&ctx_m, &orgs, &nic, m).map_err(|e| e.reclasser(Classe::Refuse))?;
             let plafonnee = droit::base_assujettie::BaseAssujettie::BrutePlafonnee;
             match q {
                 engagement::etats::PaieDuMois::Validee(v) => {
