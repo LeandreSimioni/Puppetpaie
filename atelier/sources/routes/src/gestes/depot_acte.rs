@@ -694,8 +694,14 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     for (raison, qui) in &en_attente {
         dit.push(format!("La demande de taux de prélèvement à la source de {} n'a pas pu partir : {}. Elle reste à faire.", noms(qui), raison));
     }
+    // UN ACCUSE OK N'EST PAS UNE DEMANDE ACCEPTEE (regle 5) : a ce moment, la demande est deposee ; en reel, le taux se
+    // lit dans le compte rendu de la DGFiP (nature 94), au releve des retours. Un depot de test n'en rend aucun.
     if !parties.is_empty() {
-        dit.insert(0, format!("Taux de PAS demandé{}{} pour {}.", en, avec, noms(&parties)));
+        let retour = match mode {
+            Mode::Reel => " : le taux arrive par le retour de la DGFiP",
+            Mode::Test => "",
+        };
+        dit.insert(0, format!("Demande de taux de PAS déposée{}{} pour {}{}.", en, avec, noms(&parties), retour));
     }
     dit
 }
