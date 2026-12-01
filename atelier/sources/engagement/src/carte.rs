@@ -209,7 +209,7 @@ pub enum PlaceDeLaCase {
 /// facultative un `Option` present), la liste de ses cases (`CASES`), et sa lecture depuis la carte du mois, case par
 /// case de meme nom. Chaque case dit le fait qui l'ouvre et sa place (`si Ouverture => Place`, `OUVERTES`) : une case
 /// qui ne le dit pas ne compile pas ; une case facultative qui passe a une autre place quand un fait est vrai le dit a la
-/// suite (`=> Rendue puis Imprevu si F::FinCeMois`, `DEPLACEES`). Ce que porte un motif de recours (`du_motif`, `DU_MOTIF`) est facultatif, et le
+/// suite, et la case qu'elle y suit (`=> Rendue puis Imprevu apres MotifRupture si F::FinCeMois`, `DEPLACEES`). Ce que porte un motif de recours (`du_motif`, `DU_MOTIF`) est facultatif, et le
 /// motif dit s'il le porte (`Proprietes::motif_de_remplacement`). Une case faite de plusieurs champs de la carte (l'emploi)
 /// les nomme chacun (`emploi: … = Emploi + PcsEse + …`), et tous ont son ouverture et sa place.
 ///
@@ -220,7 +220,7 @@ macro_rules! nature {
         $(#[$a:meta])*
         $nom:ident / $brouillon:ident {
             obligatoire { $( $o:ident : $to:ty = $co:ident $( ecrite($eo:literal, $eoo:literal) )? si $oo:expr => $po:ident ),* $(,)? }
-            facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident $( puis $pd:ident si $od:expr )? ),* $(,)? }
+            facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident $( puis $pd:ident apres $pa:ident si $od:expr )? ),* $(,)? }
             du_motif { $( $m:ident : $tm:ty = $cm:ident ),* $(,)? }
         }
     ) => {
@@ -283,8 +283,9 @@ macro_rules! nature {
             /// Les cases qu'un motif de recours porte en plus des siennes.
             pub const DU_MOTIF: &'static [Champ] = &[ $( Champ::$cm, )* ];
 
-            /// Les cases qui passent a une autre place quand un fait est vrai pour l'engagement (`puis Place si fait`).
-            pub const DEPLACEES: &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase)] = &[ $( $( (Champ::$cf, $od, PlaceDeLaCase::$pd), )? )* ];
+            /// Les cases qui passent a une autre place quand un fait est vrai pour l'engagement, chacune juste apres une
+            /// case de cette place (`puis Place apres Case si fait`).
+            pub const DEPLACEES: &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase, Champ)] = &[ $( $( (Champ::$cf, $od, PlaceDeLaCase::$pd, Champ::$pa), )? )* ];
 
             /// Ce que la carte `c` dit de cette nature ; `None` s'il lui manque une case obligatoire (`manques` les nomme).
             fn tiree(c: &Carte) -> Option<$nom> {
@@ -322,7 +323,7 @@ nature! {
         }
         facultatif {
             debut: Jour = Debut si TOUJOURS => Rendue,
-            fin: Jour = Fin si TOUJOURS => Rendue puis Imprevu si F::FinCeMois,
+            fin: Jour = Fin si TOUJOURS => Rendue puis Imprevu apres MotifRupture si F::FinCeMois,
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
@@ -537,7 +538,7 @@ impl CarteValide {
     }
 
     /// Les cases de la nature `n` qui passent a une autre place quand un fait est vrai pour l'engagement.
-    fn deplacees_de(n: NatureDeContrat) -> &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase)] {
+    fn deplacees_de(n: NatureDeContrat) -> &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase, Champ)] {
         match n {
             NatureDeContrat::CdduSpectacle => Cddu::DEPLACEES,
             NatureDeContrat::Cdi => Cdi::DEPLACEES,
@@ -548,9 +549,10 @@ impl CarteValide {
     /// LES CASES OUVERTES D'UNE CARTE DE NATURE `n`, chacune sa place, dans l'ordre de la nature : celles de toute carte,
     /// et celles dont le fait est vrai pour elle (`vrai`, que la route qui rend la carte lit du moteur). Une case qu'aucun
     /// fait n'ouvre n'est pas rendue. Une case qui passe a une autre place quand un fait est vrai (`DEPLACEES` : la fin
-    /// d'un CDDU, rendue, se dit dans sa rupture, apres son motif) y est quand il l'est, apres les cases de cette place.
+    /// d'un CDDU, rendue, se dit dans sa rupture) y est quand il l'est, juste apres la case qu'elle y suit (le motif de la
+    /// fin, avant ce que le motif appelle), ou apres les cases de cette place si celle-la n'est pas ouverte.
     pub fn cases_ouvertes(n: NatureDeContrat, vrai: &dyn Fn(FaitQuiOuvre) -> R<bool>) -> R<Vec<CaseOuverte>> {
-        let mut out = Vec::new();
+        let mut out: Vec<CaseOuverte> = Vec::new();
         let mut deplacees = Vec::new();
         for (c, o, place) in CarteValide::ouvertures_de(n) {
             let ouverte = match o {
@@ -560,12 +562,17 @@ impl CarteValide {
             if !ouverte {
                 continue;
             }
-            match CarteValide::deplacees_de(n).iter().find(|(x, _, _)| x == c) {
-                Some((_, f, ailleurs)) if vrai(*f)? => deplacees.push(CaseOuverte { cle: *c, place: *ailleurs }),
+            match CarteValide::deplacees_de(n).iter().find(|(x, _, _, _)| x == c) {
+                Some((_, f, ailleurs, apres)) if vrai(*f)? => deplacees.push((CaseOuverte { cle: *c, place: *ailleurs }, *apres)),
                 _ => out.push(CaseOuverte { cle: *c, place: *place }),
             }
         }
-        out.extend(deplacees);
+        for (d, apres) in deplacees {
+            match out.iter().position(|x| x.cle == apres && x.place == d.place) {
+                Some(i) => out.insert(i + 1, d),
+                None => out.push(d),
+            }
+        }
         Ok(out)
     }
 

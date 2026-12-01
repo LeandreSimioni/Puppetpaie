@@ -2347,7 +2347,8 @@ le mois du contrat : son motif, puis ce que le motif appelle), ou rendue (le
 début, la fin et les jours travaillés d'un CDDU, tirés des jours cochés : montrés, pas saisis, et lus une seule fois,
 sous les lignes, dans la phrase du contrat : `contrat_dit`, « Du 04/12/2026 au 05/12/2026 · 2 jours travaillés »,
 composée par `routes::mois::bornes_dites`). Une case passe à une autre place quand un fait le dit
-(`=> Rendue puis Imprevu si F::FinCeMois`, `DEPLACEES`) : la fin d'un CDDU se dit dans sa rupture, après son motif, et
+(`=> Rendue puis Imprevu apres MotifRupture si F::FinCeMois`, `DEPLACEES`) : la fin d'un CDDU se dit dans sa rupture,
+juste après son motif (avant ce que le motif appelle), et
 la route y propose son dernier jour joué (`carte.propose`, `routes::mois::ProposeALaCarte` : montré comme dit, il
 s'écrit avec le changement de la carte qui le montre ; vide, le contrat finit au dernier de ses jours joués et de son
 planning). Avant tout aperçu, la
