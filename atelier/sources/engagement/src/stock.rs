@@ -1050,14 +1050,10 @@ pub fn objets_du_mois(racine: &Path, mois: Mois) -> R<Vec<Objet>> {
     Ok(tous(racine)?.1.du_mois(mois)?.into_iter().cloned().collect())
 }
 
-/// L'ENGAGEMENT DONT `c` EST LA CARTE DE `mois` (`Objet::vue`) ECRIT-IL DES JOURS JOUES APRES CE MOIS
-/// (`Objet::joue_apres`) ? Il se retrouve parmi ceux du mois par son salarie, son debut et son spectacle ; une carte qui
-/// ne les dit pas encore n'en a aucun.
-pub fn joue_apres_le_mois(racine: &Path, mois: Mois, c: &Carte) -> R<bool> {
-    let (Some(salarie), Some(debut)) = (&c.salarie, c.debut_lu()) else { return Ok(false) };
-    Ok(tous(racine)?.1.du_mois(mois)?.into_iter().any(|o| {
-        o.carte().salarie.as_ref() == Some(salarie) && crate::debut_brut(&o.brut) == Some(debut) && o.carte().spectacle == c.spectacle && o.joue_apres(mois).is_some()
-    }))
+/// L'ENGAGEMENT QUE DESIGNE `id` DANS L'ECRAN DE `mois` (`designe`) ECRIT-IL DES JOURS JOUES APRES CE MOIS
+/// (`Objet::joue_apres`) ?
+pub fn joue_apres_le_mois(racine: &Path, mois: Mois, id: &Identite) -> R<bool> {
+    Ok(designe(racine, mois, id)?.1.joue_apres(mois).is_some())
 }
 
 /// L'IDENTITE D'UN ENGAGEMENT A L'ECRAN, ce par quoi sa carte le designe : son salarie et son premier jour tels que

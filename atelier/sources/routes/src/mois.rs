@@ -1468,7 +1468,7 @@ fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
         (Some(a), Some((b, p))) => (a, b, p),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
-    let vue = vue_paie(ctx, paie, apres, &v.saisie, &lignes_preremplies(ctx, &v.saisie))?;
+    let vue = vue_paie(ctx, paie, apres, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie))?;
     let atteint = v.atteint.au_centime();
     let mut change = ce_qui_a_change(avant, apres, i);
     // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
@@ -1709,11 +1709,11 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature, dernier_
 }
 
 /// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
-/// jour joue (`Carte::fin_de_la_rupture`), et l'engagement n'en ecrit aucun apres ce mois
+/// jour joue (`Carte::fin_de_la_rupture`), et l'engagement qu'elle designe (`id`) n'en ecrit aucun apres ce mois
 /// (`engagement::stock::joue_apres_le_mois`). Un mois qui n'a que du planning ne la propose pas : son motif n'y ecrirait
 /// pas de fin (`engagement::carte::Changements::appliquer` le refuse).
-fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte) -> R<bool> {
-    Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::joue_apres_le_mois(&ctx.racine, mois, c)?)
+fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte, id: &Identite) -> R<bool> {
+    Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::joue_apres_le_mois(&ctx.racine, mois, id)?)
 }
 
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
@@ -1721,14 +1721,14 @@ fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte) -> R<bool> {
 /// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et sa fin lue
 /// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
 /// sans motif de rupture, ou pour un contrat aux cachets qui n'en dit pas et dont ce mois n'est pas le dernier joue
-/// (`se_rompt_ce_mois`).
-fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
+/// (`se_rompt_ce_mois`, l'engagement que designe `id`).
+fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &Identite, mois: Mois) -> R<Option<Rupture>> {
     let (Some(_), Some(debut)) = (e.nature, e.debut_lu()) else { return Ok(None) };
     let nat = e.nature_lue()?;
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
-    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e)? {
+    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
         return Ok(None);
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
@@ -2694,9 +2694,10 @@ impl MontantsQuiSeVisent {
     }
 }
 
-/// Une paie pour l'ecran. `brut` : la carte de l'engagement ; `data` : la saisie du mois (son `taux_cachet`) ; `lignes` :
-/// ce qu'une ligne neuve prend (`lignes_preremplies`), lu une fois pour le mois.
-pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueDuMois, lignes: &R<LignesPreremplies>) -> R<VuePaie> {
+/// Une paie pour l'ecran. `brut` : la carte de l'engagement, `id` : son identite dans l'ecran du mois ; `data` : la
+/// saisie du mois (son `taux_cachet`) ; `lignes` : ce qu'une ligne neuve prend (`lignes_preremplies`), lu une fois pour
+/// le mois.
+pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>) -> R<VuePaie> {
     let e = &p.engagement;
     let nat = e.nat()?;
     let s = &p.salarie;
@@ -2790,7 +2791,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         t
     };
     let trop_courte = || socle::echec::refus(socle::fichiers::trop_courte("les mois du contrat"));
-    let rupture = se_rompt_ce_mois(ctx, data.mois, brut).and_then(|dernier_joue| rupture_de(e, &nat, dernier_joue));
+    let rupture = se_rompt_ce_mois(ctx, data.mois, brut, id).and_then(|dernier_joue| rupture_de(e, &nat, dernier_joue));
     let temps = || -> R<Option<droit::natures::ModaliteDuTempsDeTravail>> {
         if !nat.mensuelle() {
             return Ok(None);
@@ -3102,7 +3103,7 @@ struct Apercu {
 /// d'une annee dont le logiciel n'a pas les taux (`droit::contexte::BaremeAbsent`) se montre : chaque carte le dit.
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     let (data, identites, appliquees) = mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
-    let r = apercu_des_paies(ctx, &data)?;
+    let r = apercu_des_paies(ctx, &data, &identites)?;
     let mut paies = Vec::new();
     for ((paie, engagement), brouillon) in r.paies.into_iter().zip(identites).zip(appliquees) {
         paies.push(PaieDeLApercu { paie, engagement, brouillon });
@@ -3180,10 +3181,10 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie
     Ok(())
 }
 
-/// Les paies de l'apercu de `data`, une par engagement, dans son ordre.
-fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
+/// Les paies de l'apercu de `data`, une par engagement, dans son ordre ; `ids` : l'identite de chacun, au meme rang.
+fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Calcul> {
     let lignes = &lignes_preremplies(ctx, data);
-    let refus = match apercu_de(ctx, data, lignes) {
+    let refus = match apercu_de(ctx, data, ids, lignes) {
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
@@ -3202,18 +3203,19 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
     }
     let tous = &data.engagements;
     let complete = VueDuMois { engagements: tous.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(e, _)| e.clone()).collect(), ..data.clone() };
-    let mut r = apercu_de(ctx, &complete, lignes)?;
+    let ids_complets: Vec<Identite> = ids.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(id, _)| id.clone()).collect();
+    let mut r = apercu_de(ctx, &complete, &ids_complets, lignes)?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.blocs).into_iter();
     let mois = data.mois;
-    for (e, m) in tous.iter().zip(&manques) {
+    for ((e, m), id) in tous.iter().zip(&manques).zip(ids) {
         match m {
             None => {
                 r.paies.extend(calculees.next());
                 r.blocs.push(calcules.next().flatten());
             }
             Some(m) => {
-                let rupture = rupture_en_saisie(ctx, e, mois);
+                let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
                 // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme.
                 let mut ne_se_preremplit = Vec::new();
@@ -3267,7 +3269,7 @@ fn phrase_du_mois(paies: &[PaieVue], aucun_chiffre: bool) -> Option<String> {
 
 /// L'apercu de la saisie `data` : chaque engagement se calcule. `lignes` : ce qu'une ligne neuve prend
 /// (`lignes_preremplies`, de la saisie entiere).
-fn apercu_de(ctx: &Contexte, data: &VueDuMois, lignes: &R<LignesPreremplies>) -> R<Calcul> {
+fn apercu_de(ctx: &Contexte, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>) -> R<Calcul> {
     let mois = data.mois;
     let lu = data.mois;
     let montrees = paies_de_l_ecran(ctx, data, mois)?;
@@ -3276,9 +3278,10 @@ fn apercu_de(ctx: &Contexte, data: &VueDuMois, lignes: &R<LignesPreremplies>) ->
     let tous = &data.engagements;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
     let carte = |i: usize| tous.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."));
+    let id = |i: usize| ids.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son identité."));
     let mut vues = Vec::new();
     for (i, p) in paies.iter().enumerate() {
-        vues.push(vue_paie(ctx, p, carte(i)?, data, lignes)?);
+        vues.push(vue_paie(ctx, p, carte(i)?, id(i)?, data, lignes)?);
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la
