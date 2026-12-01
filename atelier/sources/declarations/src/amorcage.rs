@@ -163,77 +163,6 @@ un manque du logiciel.",
     Ok(())
 }
 
-/// La pile d'une declaration qui ne declare aucun taux (le taux AT/MP est interdit en nature 08) : l'annee, et aucune
-/// valeur ni aucune cotisation. Aucun calcul ne la lit.
-fn pile_sans_taux(annee: socle::mois::Annee) ->droit::forme_bareme::Pile {
-    use std::collections::BTreeMap;
-    droit::forme_bareme::Pile {
-        annee,
-        quoi: None,
-        smic_horaire: Vec::new(),
-        heures_par_cachet: socle::grandeurs::HeuresParUnite::ZERO,
-        logement_grand_deplacement: None,
-        repas_deplacement: None,
-        restauration_sur_le_lieu_de_travail: None,
-        hebergement_provisoire: None,
-        frais_hors_metropole: None,
-        taxe_sur_les_salaires: None,
-        solde_taxe_apprentissage: None,
-        taxe_apprentissage_alsace_moselle: None,
-        pas_taux_par_defaut: None,
-        plafond_securite_sociale: None,
-        sante_obligatoire: None,
-        abattement_csg: socle::grandeurs::Coefficient::ZERO,
-        limite_abattement_csg: droit::forme_bareme::LimiteDeLAbattementCsg { plafonds: socle::grandeurs::Coefficient::ZERO, source: None, note: None },
-        tranches_du_plafond: droit::forme_bareme::TranchesDuPlafond {
-            t2: socle::grandeurs::Coefficient::ZERO,
-            t2_conventionnelle: socle::grandeurs::Coefficient::ZERO,
-            chomage: socle::grandeurs::Coefficient::ZERO,
-            apec: socle::grandeurs::Coefficient::ZERO,
-            source: None,
-            note: None,
-        },
-        regularisation_du_plafond: droit::forme_bareme::RegularisationDuPlafond {
-            source: None,
-            note: None,
-        },
-        majoration_conges_115: socle::grandeurs::Coefficient::ZERO,
-        majoration_conges_110: socle::grandeurs::Coefficient::ZERO,
-        plafond_journalier: None,
-        limite_du_plafond_journalier: None,
-        plafonds_des_intermittents: None,
-        rubriques_bulletin: Vec::new(),
-        cotisations_dsn: Vec::new(),
-        cotisation_prevoyance_retraite_supp: None,
-        cotisation_sante_patronale: None,
-        reduction_generale: None,
-        majoration_chomage_cddu: None,
-        statuts: Vec::new(),
-        par_statut: BTreeMap::new(),
-        deduction_forfaitaire: None,
-        par_categorie: BTreeMap::new(),
-        par_nature: BTreeMap::new(),
-        par_caisse_conges: None,
-        chomage_hors_des_annexes: None,
-        risques_atmp: None,
-        seuils_effectif: None,
-        regime_local_alsace_moselle: None,
-        versement_mobilite: None,
-        par_organisation_patronale: BTreeMap::new(),
-        retraite_t1_repartition: None,
-        par_convention: BTreeMap::new(),
-        contributions_conventionnelles: None,
-        tarifs_conventionnels: None,
-        contributions_dsn: None,
-        secteurs: None,
-        taux_atmp: None,
-        taux_atmp_manque: None,
-        etablissement: None,
-        source: None,
-        note: None,
-    }
-}
-
 /// Le fichier d'un signalement d'amorcage, pret a deposer, et ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` :
 /// l'evenement, le debut du contrat ; au changement de logiciel, qui ne declare aucun contrat, sa constitution).
 pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::departs::Departs) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
@@ -247,8 +176,13 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
         Some(j) => j,
         None => aujourdhui()?,
     };
-    // Le bareme ne sert a rien ici : le taux AT/MP est interdit en nature 08.
-    let bar = crate::dsn::BaremeDuMois::nouveau(pile_sans_taux(e.contrat().debut().annee()), droit::bareme::EntrepriseLue { fiche: ent.clone(), effectif: None, cse: None, cinquante: None, taux_lus: false, taux_appliques: Vec::new() });
+    // Le bareme ne sert ici qu'a la place des affiliations (`dsn::affiliations`), que le socle livre de l'annee payee
+    // ecrit : le taux AT/MP est interdit en nature 08, et aucune contribution ne s'y declare.
+    let an = e.periode_payee()?.fin().annee();
+    let Some(pile) = droit::contexte::socle_livre_lu(an)? else {
+        return Err(socle::refus!("Le logiciel ne livre pas le bareme de {} : l'amorcage d'un contrat paye cette annee-la ne s'ecrit pas.", an).into());
+    };
+    let bar = crate::dsn::BaremeDuMois::nouveau(pile, droit::bareme::EntrepriseLue { fiche: ent.clone(), effectif: None, cse: None, cinquante: None, taux_lus: false, taux_appliques: Vec::new() });
     let remplace = o.remplace;
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
@@ -328,7 +262,7 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     } else {
         // Celles auxquelles le salarie est affilie a l'embauche (`dsn::rattachements`) : un bloc 15 que nul bloc 70 ne
         // cite n'aurait personne de couvert.
-        let refs = affiliations(&orgs, &*e.nat()?, &[], &e.periode_payee()?)?;
+        let refs = affiliations(&orgs, &*e.nat()?, &bar, &e.periode_payee()?)?;
         crate::dsn::rattachements(paie, &orgs, ent, refs)?.into_iter().map(|a| a.reference).collect()
     };
     for a in &orgs.adhesions_prevoyance {

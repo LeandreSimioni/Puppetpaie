@@ -405,6 +405,16 @@ pub enum RoleDuContrat {
     Sante,
 }
 
+impl RoleDuContrat {
+    /// Le nom que le bareme donne aux cotisations de ce role (`CotisationDsn::adhesion` : `PREVOYANCE`, `SANTE`).
+    pub fn au_bareme(self) -> &'static str {
+        match self {
+            RoleDuContrat::Prevoyance => "PREVOYANCE",
+            RoleDuContrat::Sante => "SANTE",
+        }
+    }
+}
+
 /// UN CONTRAT QU'UN TEXTE EXIGE (bloc S21.G00.15) : sa cle, son role pour un permanent (`prevoyance`, `sante`), sa
 /// reference chez l'organisme quand le texte la donne (15.001), l'identifiant de l'adhesion quand il est fixe (15.005),
 /// son type (15.003), ses dates, qui il couvre, l'organisme (15.002) et s'il est designe, s'il n'est exige qu'avec un
@@ -969,6 +979,18 @@ impl Organismes {
     /// contribution de branche du bareme) n'a pas de date.
     pub fn adhesion_en_vigueur(&self, reference: &ReferenceDAdhesion, p: &Periode) -> bool {
         self.adhesion(reference).is_none_or(|a| a.en_vigueur(p))
+    }
+
+    /// LE NOM SOUS LEQUEL LE BAREME RANGE LES COTISATIONS DE L'ADHESION `reference` (`CotisationDsn::adhesion`) : le role
+    /// de son contrat quand il en a un (`PREVOYANCE`, `SANTE` : la reference d'un contrat de permanent est celle de la
+    /// compagnie), sinon la reference du contrat chez l'organisme (S21.G00.15.001 : `INTERBRANCHE`, `TSINTERMITTENTS`).
+    /// `None` : aucune adhesion ne porte cette reference.
+    pub fn nom_au_bareme(&self, reference: &ReferenceDAdhesion) -> Option<&str> {
+        let a = self.adhesion(reference)?;
+        Some(match self.base.tous_les_contrats().find(|c| c.cle == a.cle).and_then(|c| c.role) {
+            Some(role) => role.au_bareme(),
+            None => a.libelle.as_str().trim(),
+        })
     }
 }
 
