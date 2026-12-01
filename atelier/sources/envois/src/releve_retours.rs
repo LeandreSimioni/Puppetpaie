@@ -23,7 +23,7 @@ use socle::fichiers::CheminRelatif;
 use socle::mois::Annee;
 use socle::echec::erreur;
 use socle::echec::{Classe, Echec};
-use crate::retours::{Annonce, Depot, IdDeFlux, NatureDuRetour, StatutDuRetour, Verdict};
+use crate::retours::{Annonce, CleDuRetour, Depot, IdDeFlux, NatureDuRetour, StatutDuRetour, Verdict};
 use socle::date::Jour;
 use socle::grandeurs::Effectif;
 use socle::paris::Moment;
@@ -487,17 +487,14 @@ fn lire_vus(p: &Path) -> R<Vec<Annonce>> {
 pub fn noter_vus(ctx: &Contexte, entrees: &[Annonce], canal: CanalDesRetours) -> R<()> {
     let p = journal_des_vus(ctx, canal)?;
     let mut deja = lire_vus(&p)?;
-    let connus: Vec<CleDeRetour> = deja.iter().map(crate::etats::cle_du_contenu).collect();
+    let connus: Vec<CleDuRetour> = deja.iter().map(Annonce::cle).collect();
     for e in entrees {
-        if !connus.contains(&crate::etats::cle_du_contenu(e)) {
+        if !connus.contains(&e.cle()) {
             deja.push(e.clone());
         }
     }
     socle::ecriture::ecrire_json(&p, &deja, 2)
 }
-
-/// La cle d'un retour : son flux, sa nature, sa publication.
-type CleDeRetour = crate::etats::CleDuContenu;
 
 // ------------------------------------------------------------------ la plage, et jusqu'ou le releve complet a lu
 
@@ -591,7 +588,11 @@ fn hors_de_l_horizon(r: &Annonce, maintenant: Moment) -> bool {
     r.publication.is_some_and(|p| maintenant.depuis(p).is_some_and(|d| d > HORIZON_DU_RELEVE_COMPLET))
 }
 
-/// Le nom de l'archive d'un retour, sans son extension (`archiver_retour`).
+/// Le nom de l'archive d'un retour, sans son extension (`archiver_retour`) : ce qui le distingue (`CleDuRetour`), sa
+/// publication, sa nature, son flux, et l'OPS qui l'emet quand il en a un (`_ops` suivi de son identifiant) : deux OPS
+/// publient chacun un retour de meme nature, a la meme seconde, sur le meme flux. Un retour sans OPS garde le nom qu'il a
+/// toujours eu ; celui d'un OPS qu'une version d'avant a archive sous le nom sans OPS, et pas encore note vu, ne s'y
+/// retrouve pas (`archive_deja_la`) : il se retelecharge une fois.
 fn nom_d_archive(retour: &Annonce, maintenant: &str) -> String {
     let horo = match retour.publication {
         Some(p) => horodatage_archive(p),
@@ -601,7 +602,10 @@ fn nom_d_archive(retour: &Annonce, maintenant: &str) -> String {
         Some(f) => f.texte(),
         None => "sansflux",
     };
-    format!("{}_nature{}_{}", horo, retour.nature_retour, flux)
+    match &retour.ops {
+        Some(ops) => format!("{}_nature{}_{}_ops{}", horo, retour.nature_retour, flux, ops),
+        None => format!("{}_nature{}_{}", horo, retour.nature_retour, flux),
+    }
 }
 
 /// Les extensions qu'une archive de retour peut porter (`archiver_retour`).
@@ -651,14 +655,13 @@ fn telecharger_et_archiver(ctx: &Contexte, client: &mut Client, canal: CanalDesR
 }
 
 /// Les cles des retours deja vus sur le canal.
-fn deja_vus(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleDeRetour>> {
-    Ok(lire_vus(&journal_des_vus(ctx, canal)?)?.iter().map(crate::etats::cle_du_contenu).collect())
+fn deja_vus(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleDuRetour>> {
+    Ok(lire_vus(&journal_des_vus(ctx, canal)?)?.iter().map(Annonce::cle).collect())
 }
 
-/// Le retour est-il deja vu ? Ses trois champs, comme `(flux, nature, publication) in connus`.
-fn est_connu(connus: &[CleDeRetour], r: &Annonce) -> bool {
-    let k = crate::etats::cle_du_contenu(r);
-    connus.contains(&k)
+/// Le retour est-il parmi `connus` ? Sa cle le dit (`CleDuRetour`).
+fn est_connu(connus: &[CleDuRetour], r: &Annonce) -> bool {
+    connus.contains(&r.cle())
 }
 
 /// Les retours de ce releve dont l'archive est une piece que son lecteur n'a pas lue (`illisibles`, par le nom de
@@ -787,7 +790,7 @@ pub fn rattacher_simulation(ctx: &Contexte, suites: &mut Suites) -> R<usize> {
         suites.aer.push(archiver(ctx, retour, archive, Some("application/zip"), CanalDesRetours::Dsn)?);
     }
     if !pieces.is_empty() {
-        let mut contenus: Vec<(crate::etats::CleDuContenu, Vec<u8>)> = Vec::new();
+        let mut contenus: Vec<(CleDuRetour, Vec<u8>)> = Vec::new();
         let mut decrits: Vec<Annonce> = Vec::new();
         for x in &pieces {
             let retour = &x.retour;
@@ -797,7 +800,7 @@ pub fn rattacher_simulation(ctx: &Contexte, suites: &mut Suites) -> R<usize> {
             } else if retour.nature_retour == NatureDuRetour::TauxAtMp {
                 suites.taux_atmp.push((retour.clone(), chemin));
             }
-            contenus.push((crate::etats::cle_du_contenu(&retour), x.contenu.clone()));
+            contenus.push((retour.cle(), x.contenu.clone()));
             decrits.push(retour.clone());
         }
         suites.garder(crate::etats::rattacher_retours_avec_contenus(&ctx.racine, &decrits, &contenus))?;
@@ -915,7 +918,7 @@ pub fn relever_retours(
     if !expires.is_empty() {
         noter_vus(ctx, &expires, canal)?;
     }
-    let cles_retenues: Vec<CleDeRetour> = retenus.iter().map(crate::etats::cle_du_contenu).collect();
+    let cles_retenues: Vec<CleDuRetour> = retenus.iter().map(Annonce::cle).collect();
     // LA PLAGE SE DEMANDE PAR TRANCHES D'UNE JOURNEE (`UNE_JOURNEE`), contigues.
     // UN 404 SUR UNE TRANCHE VEUT DIRE << RIEN SUR CETTE TRANCHE >> ; tout autre code arrete : un 401 ne
     // s'ameliorera pas au jour suivant. `lu_jusqu_a` : la fin de la derniere tranche listee, toutes celles d'avant
@@ -950,7 +953,7 @@ pub fn relever_retours(
     // LES RETOURS RETENUS que la liste n'a pas rendus de nouveau se reprennent par leur annonce, sans relister leur
     // journee : ils rejoignent les retours trouves, et suivent leur chemin (telechargement ou archive deja la, lecture,
     // rangement, vus).
-    let listes: Vec<CleDeRetour> = releve.trouves.iter().map(crate::etats::cle_du_contenu).collect();
+    let listes: Vec<CleDuRetour> = releve.trouves.iter().map(Annonce::cle).collect();
     releve.trouves.extend(retenus.into_iter().filter(|r| !est_connu(&listes, r)));
     // La liste n'a pas pu se lire, et rien n'est trouve ni a reprendre : il n'y a rien a telecharger ni a ranger ; ce qui
     // a ete liste sans echec avance le releve complet.
@@ -1041,7 +1044,7 @@ pub fn relever_retours(
     if !releve.trouves.is_empty() {
         // Un depot n'est fini que quand sa reponse est la : chaque retour se range en face du depot qui l'a
         // provoque -- par le flux, et par rien d'autre.
-        let contenus: Vec<_> = releve.archives.iter().map(|a| (crate::etats::cle_du_contenu(&a.retour), a.contenu.clone())).collect();
+        let contenus: Vec<_> = releve.archives.iter().map(|a| (a.retour.cle(), a.contenu.clone())).collect();
         releve.rattaches = suites.garder(crate::etats::rattacher_retours_avec_contenus(&ctx.racine, &releve.trouves, &contenus))?;
         // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU, comme un retour rate : elle reste neuve, et le
         // releve suivant la relit de son archive (`piece_deja_la`). Le taux AT/MP et le taux
@@ -1156,7 +1159,7 @@ pub fn relever_retours_dpae(
     }
     if !r.trouves.is_empty() {
         // Le chemin par flux accroche aussi ce qu'il trouve au journal.
-        let contenus: Vec<_> = r.archives.iter().map(|a| (crate::etats::cle_du_contenu(&a.retour), a.contenu.clone())).collect();
+        let contenus: Vec<_> = r.archives.iter().map(|a| (a.retour.cle(), a.contenu.clone())).collect();
         r.rattaches = suites.garder(crate::etats::rattacher_retours_avec_contenus(&ctx.racine, &r.trouves, &contenus))?;
         // Une piece que son lecteur ne lit pas n'est pas vue : la consultation par plage la reprend aussi.
         let non_lus = archives_non_lues(&r.archives, &suites.illisibles)?;

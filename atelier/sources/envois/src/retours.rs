@@ -582,7 +582,7 @@ enum ChampPas {
     Identifiant,
 }
 
-/// L'archive `nom` (`AAAAMMJJ-hhmmss_natureN_flux.ext`, `releve_retours::archiver_retour`) est-elle celle d'un retour de nature
+/// L'archive `nom` (`AAAAMMJJ-hhmmss_natureN_flux[_opsOPS].ext`, `releve_retours::archiver_retour`) est-elle celle d'un retour de nature
 /// `nature` ? Son deuxieme segment le dit.
 pub fn archive_de_nature(nom: &str, nature: NatureDuRetour) -> bool {
     nom.split('_').nth(1).and_then(|s| s.strip_prefix("nature")) == Some(nature.code())
@@ -1651,10 +1651,25 @@ pub struct Annonce {
 }
 
 impl Annonce {
-    /// Ce qui distingue un retour : son flux, sa nature, sa publication.
-    pub fn cle(&self) -> (Option<&IdDeFlux>, NatureDuRetour, Option<Moment>) {
-        (self.flux.as_ref(), self.nature_retour, self.publication)
+    /// Ce qui distingue ce retour des autres (`CleDuRetour`).
+    pub fn cle(&self) -> CleDuRetour {
+        CleDuRetour { flux: self.flux.clone(), nature_retour: self.nature_retour, ops: self.ops.clone(), publication: self.publication }
     }
+}
+
+/// LA CLE D'UN RETOUR : son flux, sa nature, l'OPS qui l'emet, sa publication. La nature n'identifie un retour que pour
+/// un meme OPS : « Il peut donc y avoir plusieurs retours de même nature mais en provenance d'OPS différents » (guide de
+/// l'API DSN v6.8, § 3.4.4, `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`,
+/// l. 1720-1722) ; des retours d'un meme flux se publient a la meme seconde (l'exemple du meme paragraphe, l. 1776-1811).
+/// Un retour du SI DSN ou d'un organisme de base n'a pas d'OPS (l. 1699-1705). Elle ne s'ecrit nulle part : elle se tire d'une annonce
+/// (`Annonce::cle`), et le journal des retours vus garde chaque annonce entiere, OPS compris
+/// (`releve_retours::noter_vus`) : une annonce qu'il gardait deja se relit avec sa cle, et un retour deja vu le reste.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CleDuRetour {
+    pub flux: Option<IdDeFlux>,
+    pub nature_retour: NatureDuRetour,
+    pub ops: Option<IdentifiantDOrganisme>,
+    pub publication: Option<Moment>,
 }
 
 /// UN DEPOT QUE LA PLATE-FORME LISTE (guide v6.8, §3.3.2) : l'identifiant de son flux, sa date, son statut (OK, KO).

@@ -653,6 +653,7 @@ un libellé, chacun sa forme.
 | identifiant de flux | `IdDeFlux` | `envois/src/retours.rs` |
 | identifiant d'un envoi | `IdDEnvoi` | `envois/src/journal.rs` |
 | nature d'un retour | `NatureDuRetour` | `envois/src/retours.rs` |
+| clé d'un retour (son flux, sa nature, son OPS, sa publication ; tirée de son annonce, jamais écrite) | `CleDuRetour` | `envois/src/retours.rs` |
 | format d'une pièce de retour | `FormatDuRetour` | `envois/src/retours.rs` |
 | pièce de retour qui ne se lit pas | `PieceIllisible` | `envois/src/retours.rs` |
 | type d'une information collective | `TypeDInformationCollective` ; celui qu'un rapport donne : `TypeDInformationLu` | `envois/src/retours.rs` |

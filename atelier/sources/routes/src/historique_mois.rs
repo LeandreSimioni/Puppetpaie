@@ -574,8 +574,8 @@ fn retours_illisibles(dossier: &Path, e: std::io::Error) -> Echec {
     )
 }
 
-/// La piece archivee d'un retour : `retours/[dpae/]AAAAMMJJ-hhmmss_natureN_<flux>.<ext>` (`envois::releve_retours::archiver_retour`,
-/// qui nomme `sansflux` un retour sans flux) : celle de sa publication ; sans publication datee, la premiere de sa nature
+/// La piece archivee d'un retour : `retours/[dpae/]AAAAMMJJ-hhmmss_natureN_<flux>[_ops<OPS>].<ext>` (`envois::releve_retours::archiver_retour`,
+/// qui nomme `sansflux` un retour sans flux) : celle de sa publication, la premiere quand plusieurs OPS en ont publie ; sans publication datee, la premiere de sa nature
 /// pour ce flux (`etats::archive_du_retour`). Aucune s'il n'y en a pas ; un dossier des retours qui ne se lit pas le dit.
 fn piece_du_retour(racine: &Path, canal: CanalDesRetours, flux: Option<&IdDeFlux>, nature: NatureDuRetour, publication: Option<Moment>) -> R<Option<PathBuf>> {
     let dossier = canal.chemin(racine);
@@ -596,7 +596,12 @@ fn piece_du_retour(racine: &Path, canal: CanalDesRetours, flux: Option<&IdDeFlux
             Some((r, _)) => r,
             None => n.as_str(),
         };
-        if radical.ends_with(&suffixe) {
+        // Le nom d'un retour d'un OPS se poursuit de `_ops` et de son identifiant (`releve_retours::nom_d_archive`).
+        let sans_ops = match radical.rsplit_once("_ops") {
+            Some((r, _)) => r,
+            None => radical,
+        };
+        if radical.ends_with(&suffixe) || sans_ops.ends_with(&suffixe) {
             noms.push(n);
         }
     }
