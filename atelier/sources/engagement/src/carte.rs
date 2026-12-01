@@ -1364,6 +1364,7 @@ impl Changements {
         let nature_avant = b.nature();
         let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
         let fin_envoyee = self.0.iter().any(|ch| matches!(ch, Changement::Fin(_)));
+        let numero_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Numero(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
@@ -1379,6 +1380,18 @@ impl Changements {
             essai.changer(ch, &q)?;
         }
         let mut carte = essai.en_carte();
+        // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le
+        // remplacerait pas en silence (regle 4). Renvoyer celui que la carte porte ne dit rien.
+        if let Some(n) = carte.numero.as_ref().filter(|n| numero_envoye && avant.numero.as_ref() != Some(*n)) {
+            if let Some(autre) = crate::numeros::porteur(ctx, ecrit.map(|o| o.place), &carte, n)? {
+                return Err(socle::refus!(
+                    "{} : le n° {} est déjà pris par {}. Saisissez un autre numéro, ou videz la case : le logiciel en donne un. Rien n'est écrit.",
+                    qui(&essai),
+                    n,
+                    crate::etats::qui_de(ctx, &autre)
+                ));
+            }
+        }
         // Un niveau dit a l'instant : envoye, et autre que celui de la carte avant (renvoyer le meme ne dit rien).
         let niveau_dit = niveau_envoye && carte.niveau != avant.niveau;
         // Ce dont ses choix dependent : le metier de la carte, sinon celui de la fiche de son salarie, la convention du

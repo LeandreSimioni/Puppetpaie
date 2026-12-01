@@ -368,9 +368,17 @@ fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &D
 /// Le contrat importe que `o` continue porte le sien : c'est le meme contrat, pas une copie -- le contrat d'usage qui
 /// continue ici (`importe::continue_par`).
 fn porte_par_un_autre(ctx: &Contexte, o: &Objet, n: &NumeroContrat) -> R<bool> {
-    let continue_ = crate::importe::continue_par(&ctx.racine, o.carte())?.map(|i| i.objet().place);
-    Ok(stock::objets(&ctx.racine)?.into_iter().any(|x| {
-        x.place != o.place
+    Ok(porteur(ctx, Some(o.place), o.carte(), n)?.is_some())
+}
+
+/// L'AUTRE ENGAGEMENT QUI PORTE DEJA EN PROPRE LE NUMERO `n` (`porte_par_un_autre`), pour la carte `carte` de
+/// l'engagement ecrit a `place` (`None` : une carte neuve). Ce que lisent la validation (`a_la_validation`) et la case
+/// `numero` d'une carte, qui refuse un numero dit deja celui d'un autre contrat (`carte::Changements::appliquer`) : un
+/// numero ne se recalcule pas, il se lit (regle 4), et la validation ne remplace pas en silence celui qu'on a dit.
+pub(crate) fn porteur(ctx: &Contexte, place: Option<stock::PlaceEcrite>, carte: &crate::saisie::Carte, n: &NumeroContrat) -> R<Option<Objet>> {
+    let continue_ = crate::importe::continue_par(&ctx.racine, carte)?.map(|i| i.objet().place);
+    Ok(stock::objets(&ctx.racine)?.into_iter().find(|x| {
+        Some(x.place) != place
             && continue_ != Some(x.place)
             && x.carte().numero.as_ref() == Some(n)
             && (x.porte_son_numero() || x.est_importe())
