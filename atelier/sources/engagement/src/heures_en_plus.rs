@@ -92,6 +92,7 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
             paiement: crate::ligne::PaiementDeLigne::Heures(courte(p.heures), courte(taux)),
             heures: None,
             precision: Some(format!("majorées de {} %", virgule(p.majoration))),
+            libelle: None,
             dates: Vec::new(),
         }));
     }

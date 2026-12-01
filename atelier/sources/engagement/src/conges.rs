@@ -1303,6 +1303,7 @@ pub(crate) fn lignes_du_mois(
         paiement: PaiementDeLigne::PartDuMois(courte(fraction), courte(salaire)),
         heures: Some(quotite.par_mois()),
         precision: part.sur_le_bulletin(heures_par_jour),
+        libelle: None,
         dates: Vec::new(),
     });
     // Le salaire du mois tel que la ligne « mois » le paie (`calcul::lignes_brut` : le montant arrondi ligne par ligne).
@@ -1392,9 +1393,11 @@ pub(crate) fn lignes_du_mois(
         let Some(rubrique) = pr.rubrique.clone() else {
             return Err(crate::a_finir(format!("{}{}« Rubrique » de la prime de {}.", qui(ctx, e), crate::carte::A_REMPLIR, socle::texte::euros(montant))));
         };
-        // Une prime se paie en une fois, dans l'unite de la rubrique que la compagnie dit.
+        // Une prime se paie en une fois, dans l'unite de la rubrique que la compagnie dit ; le libelle qu'elle a saisi la
+        // nomme (deux primes d'une meme rubrique, deux lignes qu'on distingue au bulletin), vide celui de sa rubrique.
         let unite = droit::catalogue::rubrique(&ctx.racine, &rubrique, &fin_mois)?.unite;
-        lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::une_fois(unite, montant)));
+        let libelle = pr.libelle.as_ref().map(|l| l.trim().to_string()).filter(|l| !l.is_empty());
+        lignes.push(LignePaie::composee_nommee(rubrique, PaiementDeLigne::une_fois(unite, montant), libelle));
     }
 
     // --- les heures supplementaires d'un temps plein, complementaires d'un temps partiel
