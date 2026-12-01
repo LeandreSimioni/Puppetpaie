@@ -1492,7 +1492,13 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 let Some(a) = versement.and_then(|x| x.remunerations.last_mut()).and_then(|r| r.activites.last_mut()) else { continue };
                 a.unite = UniteDeMesure::du_code(&v);
                 if let (Some(unite), Some((t, n))) = (a.unite, ecrite) {
-                    a.mesure = fautes.valeur(S21_53_002, &t, crate::dsn::MesureDActivite::attendue(unite), crate::dsn::MesureDActivite::lue(unite, n));
+                    a.mesure = match crate::dsn::MesureDActivite::lue(unite, n) {
+                        Ok(m) => Some(m),
+                        Err(quoi) => {
+                            fautes.noter(Faute::Valeur { rubrique: S21_53_002, valeur: t, quoi });
+                            None
+                        }
+                    };
                 }
             }
             S21_70_013 => rattachements.push(v),

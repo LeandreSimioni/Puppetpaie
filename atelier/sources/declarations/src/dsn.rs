@@ -2285,24 +2285,18 @@ impl MesureDActivite {
     /// (CCH-13), « 12 - journee » et « 20 - forfait jour » (CCH-14) : des heures (l'heure des intermittents, l'heure du
     /// dimanche en ESAT comprises), des jours (le jour CRPNPAC et les jours calendaires du plafond compris), des cachets
     /// (isoles ou groupes), et des unites pour la pige, la vacation et la tache. Le nombre `n` est lu une fois, avant son
-    /// unite (`socle::forme::Nombre::de_la_norme`) ; `None` : des cachets a virgule (`attendue`).
-    pub fn lue(unite: UniteDeMesure, n: socle::forme::Nombre) -> Option<MesureDActivite> {
+    /// unite (`socle::forme::Nombre::de_la_norme`). Des cachets a virgule ne se lisent pas : l'erreur dit ce que 53.002
+    /// attend dans cette unite (« un nombre entier de cachets »), et la lecture de la DSN en fait sa faute.
+    pub fn lue(unite: UniteDeMesure, n: socle::forme::Nombre) -> Result<MesureDActivite, &'static str> {
         use UniteDeMesure as U;
         match unite {
-            U::Heure | U::ForfaitHeure | U::HeuresIntermittents | U::HeureDimancheEsat => Some(MesureDActivite::Heures(n.grandeur())),
-            U::Journee | U::ForfaitJour | U::JourCrpnpac | U::JoursCalendairesDuPlafond => Some(MesureDActivite::Jours(n.grandeur())),
-            U::CachetsGroupes | U::CachetsIsoles | U::Cachet => n.cachets().ok().map(MesureDActivite::Cachets),
-            U::ALaPige | U::ALaVacation | U::ALaTache => Some(MesureDActivite::Unites(n.grandeur())),
-        }
-    }
-
-    /// CE QUE 53.002 ATTEND dans l'unite `unite`, tel que la faute d'une mesure qui ne se lit pas le dit (`lue`) : des
-    /// cachets en nombre entier, toute autre mesure un nombre.
-    pub fn attendue(unite: UniteDeMesure) -> &'static str {
-        use UniteDeMesure as U;
-        match unite {
-            U::CachetsGroupes | U::CachetsIsoles | U::Cachet => "un nombre entier de cachets",
-            _ => "un nombre",
+            U::Heure | U::ForfaitHeure | U::HeuresIntermittents | U::HeureDimancheEsat => Ok(MesureDActivite::Heures(n.grandeur())),
+            U::Journee | U::ForfaitJour | U::JourCrpnpac | U::JoursCalendairesDuPlafond => Ok(MesureDActivite::Jours(n.grandeur())),
+            U::CachetsGroupes | U::CachetsIsoles | U::Cachet => match n.cachets() {
+                Ok(c) => Ok(MesureDActivite::Cachets(c)),
+                Err(_) => Err("un nombre entier de cachets"),
+            },
+            U::ALaPige | U::ALaVacation | U::ALaTache => Ok(MesureDActivite::Unites(n.grandeur())),
         }
     }
 
