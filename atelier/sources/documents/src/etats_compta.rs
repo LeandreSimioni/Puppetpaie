@@ -1659,12 +1659,36 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // conclusion le redisent.
     let mut ecartees = false;
     for m in p.mois.clone() {
+        // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
+        let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();
         let paies = match engagement::etats::paies_du_mois(ctx, m, &d.departs).map_err(|x| x.reclasser(Classe::Refuse)) {
-            Ok((paies, a_dire)) => {
-                // Une paie mise de cote (`etats::PaieDeCote` : une reprise dont la nature reste a dire, ou que le meme contrat
-                // paie aussi ici ce mois-la) ne se compte pas : le total est incomplet, et l'etat la nomme.
-                ecartees |= !a_dire.is_empty();
-                avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
+            Ok((paies, de_cote)) => {
+                for dc in de_cote {
+                    // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre
+                    // la compte (`declarations::assujettissement`) : l'assiette ne depend pas de la nature du contrat.
+                    if let (Some(c), Some(salarie)) = (dc.chiffres(), dc.salarie.as_ref()) {
+                        match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)) {
+                            (Some(brut), Some(base)) => {
+                                let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
+                                comptees.push((salarie.to_string(), nom, brut, base));
+                            }
+                            _ => {
+                                ecartees = true;
+                                avert.push(format!(
+                                    "{}, {} : les pièces importées ne disent pas son salaire brut ; cette paie n'est pas comptée ci-dessous ({}).",
+                                    dc.qui,
+                                    m,
+                                    engagement::importe::OU_DONNER_LE_BRUT
+                                ));
+                            }
+                        }
+                        continue;
+                    }
+                    // Une autre paie mise de cote (`etats::PaieDeCote` : que le meme contrat paie aussi ici ce mois-la, ou
+                    // une paie d'ici qui ne se calcule pas) ne se compte pas : le total est incomplet, et l'etat la nomme.
+                    ecartees = true;
+                    avert.push(dc.phrase());
+                }
                 paies
             }
             Err(e) if matches!(e.classe, Some(Classe::Refuse | Classe::Illisible | Classe::Manque | Classe::CaseExigee | Classe::FichierAbsent)) => {
@@ -1695,10 +1719,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 ));
                 continue;
             };
-            let cle = pa.salarie().id.to_string();
+            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()), brut, base));
+        }
+        for (cle, nom, brut, base) in comptees {
             if !par.contains_key(&cle) {
                 ordre.push(cle.clone());
-                par.insert(cle.clone(), (crate::tableaux_export::qui_souple(pa.salarie()), zero, zero, BTreeSet::new()));
+                par.insert(cle.clone(), (nom, zero, zero, BTreeSet::new()));
             }
             let x = par.get_mut(&cle).expect("insere");
             x.1 += brut;

@@ -659,7 +659,8 @@ pub struct ChiffresDUneReprise {
     /// L'abattement que son bulletin imprime (`PaieVersee::abattement`, en pourcent) : la deduction forfaitaire specifique
     /// que l'ancien logiciel a appliquee. Vide : il n'en imprime pas, et la paie n'a pas d'abattement.
     pub abattement: Option<socle::grandeurs::Taux>,
-    /// La base de la CSG (bloc 78, code 04) que sa DSN deposee declare.
+    /// L'assiette de la CSG que son bulletin imprime, sinon celle que sa DSN deposee declare (bloc 78, code 04)
+    /// (`PaieVersee::base_csg`, comme sa paie rangee).
     pub base_csg: Option<Montant>,
     /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare.
     pub base_brute_deplafonnee: Option<Montant>,
@@ -725,7 +726,7 @@ impl RepriseDeLAnnee {
             qui: qui_de(ctx, i.objet()),
             nature: i.nature(),
             motif_recours: i.motif_recours(),
-            chiffres: p.chiffres(),
+            chiffres: p.chiffres()?,
             importe: i.clone(),
         })
     }
@@ -818,7 +819,7 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
     // REGARDER N'EST JAMAIS REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas
     // la lecture des autres ; il se met de cote et dit ce qui lui manque. Les autres se rangent (`Importe::paie`).
     let (validees, reprises, de_cote) = paies_du_mois_de(ctx, mois, None, ici, &|i, p| match i.a_dire() {
-        true => Ok(Err(i.mise_de_cote(ctx, mois, p, PourquoiDeCote::NatureADire { chiffres: p.chiffres() })?)),
+        true => Ok(Err(i.mise_de_cote(ctx, mois, p, PourquoiDeCote::NatureADire { chiffres: p.chiffres()? })?)),
         false => Ok(Ok(i.paie(ctx, mois)?)),
     })?;
     let mut paies: Vec<PaieDuMois> = validees.into_iter().map(PaieDuMois::Validee).collect();

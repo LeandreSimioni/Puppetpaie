@@ -729,15 +729,31 @@ impl PaieVersee {
     }
 
     /// SES CHIFFRES, tels que ses pieces et la compagnie les disent (`etats::ChiffresDUneReprise`) : le brut
-    /// (`brut_lu`), l'abattement que son bulletin imprime, les bases 04 (CSG) et 03 (brute deplafonnee) que sa DSN deposee declare (bloc 78), l'assiette de sa
-    /// taxe d'apprentissage (bloc 81). Ce que les pieces taisent est vide.
-    pub fn chiffres(&self) -> crate::etats::ChiffresDUneReprise {
-        crate::etats::ChiffresDUneReprise {
+    /// (`brut_lu`), l'abattement que son bulletin imprime, l'assiette de la CSG (`base_csg`), la base 03 (brute
+    /// deplafonnee) que sa DSN deposee declare (bloc 78), l'assiette de sa taxe d'apprentissage (bloc 81). Ce que les
+    /// pieces taisent est vide. Les memes, que la paie soit rangee ou mise de cote.
+    pub fn chiffres(&self) -> R<crate::etats::ChiffresDUneReprise> {
+        Ok(crate::etats::ChiffresDUneReprise {
             brut: self.brut_lu(),
             abattement: self.abattement,
-            base_csg: self.bases.get(&BaseAssujettie::Csg).copied(),
+            base_csg: self.base_csg()?,
             base_brute_deplafonnee: self.bases.get(&BaseAssujettie::BruteDeplafonnee).copied(),
             assiette_taxe_apprentissage: self.assiette_taxe_apprentissage,
+        })
+    }
+
+    /// SON ASSIETTE DE LA CSG, comme sa paie rangee la range (`Importe::paie`, ou « le bulletin passe devant la DSN ») :
+    /// la base que son bulletin imprime sur la ligne de la CSG (`CSG_DED`, puis `CSG_CRDS_ND`, les lignes du bareme sur
+    /// l'assiette de la CSG), sinon celle que sa DSN deposee declare (bloc 78, code 04). Vide : ni l'un ni l'autre ne la
+    /// dit.
+    fn base_csg(&self) -> R<Option<Montant>> {
+        use droit::forme_bareme::{CSG_CRDS_ND, CSG_DED};
+        let imprimee = |id: &droit::forme_bareme::IdDeCotisation| {
+            self.cotisations.iter().flatten().filter(|l| l.cotisation == Some(crate::ecarts::RegroupementDeComparaison::Cotisation(id.clone()))).find_map(|l| l.base.filter(|b| !b.est_nulle()))
+        };
+        match imprimee(&CSG_DED).or_else(|| imprimee(&CSG_CRDS_ND)) {
+            Some(b) => Ok(Some(b.en_euros(Assiette::Csg)?)),
+            None => Ok(self.bases.get(&BaseAssujettie::Csg).copied()),
         }
     }
 

@@ -55,7 +55,8 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
 /// (rangee, `assiette_d_une_paie_du_mois` ; mise de cote, `engagement::etats::ChiffresDUneReprise`) ; `None` : ni ses
 /// pieces ni la compagnie ne disent son brut.
 ///
-/// UNE PAIE IMPORTEE ne dit que son brut et son assiette de la CSG (la DSN, bloc 78 de type 04) : ni la part que l'ancien
+/// UNE PAIE IMPORTEE ne dit que son brut et son assiette de la CSG (son bulletin, ou la DSN, bloc 78 de type 04 :
+/// `importe::PaieVersee::chiffres`, la meme rangee ou mise de cote) : ni la part que l'ancien
 /// logiciel a abattue, ni le plafond qu'il a applique (`importe::PaieVersee`), et rien ne se reconstruit (regle 1). Son
 /// assiette se prend telle que l'import la donne, sans recalcul (Leandre, 19/11/2026) : l'assiette de la CSG, plus
 /// l'abattement de tout le brut au facteur de la CSG du bareme (`abattement_csg`, CSS L. 136-2, I). INFERENCE, une
