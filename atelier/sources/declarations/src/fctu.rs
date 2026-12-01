@@ -604,16 +604,12 @@ bareme declare une base assujettie de prevoyance, qui n'a pas sa place ici -- l'
 l'accompagne (78.005) y est interdit lui aussi.",
         ));
     }
-    // Les types des blocs 51 de chaque versement, dans l'ordre du fichier. Les blocs 51 ecrits avant tout bloc 50 n'ont
-    // pas de versement parent : ils se jugent ensemble, comme un versement.
+    // Les types des blocs 51 de chaque versement, dans l'ordre du fichier : un bloc 51 est toujours enfant d'un bloc 50.
     let mut versements: Vec<Vec<Option<TypeDeRemuneration>>> = Vec::new();
     for (r, v) in &lignes {
         if *r == droit::rubrique!("S21.G00.50.001") {
             versements.push(Vec::new());
         } else if *r == droit::rubrique!("S21.G00.51.011") {
-            if versements.is_empty() {
-                versements.push(Vec::new());
-            }
             if let Some(dernier) = versements.last_mut() {
                 dernier.push(TypeDeRemuneration::du_code(v));
             }
