@@ -1160,11 +1160,21 @@ pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> Empr
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         taux_cachet: &'a Option<MontantUnitaire>,
     }
-    let engagements: Vec<Carte> = vue
+    /// Une carte telle que l'empreinte la lit : ce qu'elle ecrit, et la ligne du metier cree qu'elle porte
+    /// (`Carte::metier_cree`, une cle portee qui ne s'ecrit pas avec elle), que le calcul lit ; sans ligne, rien de plus :
+    /// une carte sans metier cree se lit de meme empreinte.
+    #[derive(Serialize)]
+    struct Lue {
+        #[serde(flatten)]
+        carte: Carte,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        metier_cree: Option<droit::emplois::MetierCree>,
+    }
+    let engagements: Vec<Lue> = vue
         .engagements
         .iter()
         .filter(|e| e.valide.is_some() && salarie.is_none_or(|s| e.salarie.as_ref() == Some(s)))
-        .map(|e| Carte { valide: None, numero: None, ..e.clone() })
+        .map(|e| Lue { metier_cree: e.metier_cree.clone(), carte: Carte { valide: None, numero: None, ..e.clone() } })
         .collect();
     let tete = Tete { mois: &vue.mois, taux_cachet: &vue.taux_cachet };
     let h = |x: String| socle::fichiers::Empreinte::des_octets(x.as_bytes());
