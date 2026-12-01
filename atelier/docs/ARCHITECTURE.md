@@ -2085,9 +2085,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   logiciel, fermée, écrite par son texte : `artiste`, `employe`, `technicien`, `agent_de_maitrise`, `cadre`,
   `cadre_de_direction`, et `non_cadre` (une clause qui vaut pour tous ceux qui ne sont pas cadres). Que portent les
   clauses (`categories.valeurs` de `clauses-conventionnelles-base.json`, le préavis par catégorie, la catégorie d'un
-  niveau 3090, lus par `de_la_convention`), le profil d'un salarié (`clauses::Profil`), ce que l'engagement dit
-  (`clauses::DitParLEngagement`) et la case « Catégorie dans la convention » de la fiche, qui ne porte pas `non_cadre`
-  (la case cadre le dit) : sa lecture le refuse, la faute nomme la case.
+  niveau 3090, lus par `de_la_convention`) et le profil d'un salarié pour un engagement (`clauses::Profil`), que le
+  métier de l'engagement dit seul (`clauses::profil`) : la fiche du salarié ne la porte pas.
 - **annexe de la convention 3090** : l'annexe (`1` à `6`) de la convention du spectacle vivant privé dont relève
   l'entreprise, un choix de sa fiche. Que portent la fiche Entreprise, les annexes des minima, les annexes où la 3090
   relève un métier, les clauses d'annexe de l'indemnité de licenciement, la prime d'ancienneté, la prévoyance par annexe.

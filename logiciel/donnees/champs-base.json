@@ -2187,31 +2187,6 @@
    "ecran": true
   },
   {
-   "note": "LA CATEGORIE DE LA CONVENTION. Elle choisit\nle preavis de la 3090 (un mois, deux, trois) et les clauses d'annexe.\nLe moteur la lit d'abord dans le statut, la case cadre et le metier ;\nce champ ne sert que quand rien ne la dit -- ou pour un cadre de\ndirection, qui ne se deduit jamais.",
-   "cle": "categorie_conventionnelle", "bloc": "Salarié au mois", "largeur": "demie",
-   "libelles": {"artiste": "Artiste", "employe": "Employé", "technicien": "Technicien", "agent_de_maitrise": "Agent de maîtrise", "cadre": "Cadre", "cadre_de_direction": "Cadre de direction"},
-   "libelle": "Catégorie dans la convention",
-   "forme": "choix",
-   "aide": "Vide : le logiciel la lit dans le métier (artiste, cadre, niveau de la grille 3090). À remplir s'il la demande, ou pour un cadre de direction (annexe I). Elle décide du préavis : un mois pour un artiste ou un employé, deux après deux ans ; deux pour un agent de maîtrise ; trois pour un cadre.",
-   "longueur": null,
-   "exemple": "",
-   "choix": [
-    "artiste",
-    "employe",
-    "technicien",
-    "agent_de_maitrise",
-    "cadre",
-    "cadre_de_direction"
-   ],
-   "declare": false,
-   "derive_de": null,
-   "rubrique": null,
-   "si": null,
-   "si_etablissements": false,
-   "si_entreprise": null,
-   "ecran": true
-  },
-  {
    "note": "LES CONGES A LA REPRISE. Le compteur se\nderive des mois produits ; pour un permanent deja la avant PuppetPaie,\nil partait de zero. Ce qui vient d'avant se lit sur le DERNIER\nBULLETIN de l'ancien logiciel, et se saisit une fois.",
    "cle": "conges_reprise", "bloc": "Salarié au mois", "largeur": "pleine",
    "champs": [

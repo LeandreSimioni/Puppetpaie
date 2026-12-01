@@ -2803,12 +2803,9 @@ choix! {
 
 /// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION : celle que nomment les clauses d'une convention
 /// (`clauses-conventionnelles-base.json` : `categories.valeurs`, le preavis par categorie, la categorie d'un niveau 3090),
-/// le profil d'un salarie (`clauses::Profil`) et la case « Catégorie dans la convention » de la fiche. Une liste du
-/// logiciel, ecrite par son texte. `NonCadre` (« non cadre » : la clause qui vaut pour tous ceux qui ne sont pas cadres)
-/// ne se dit pas sur la fiche, ou la case cadre le dit : la fiche la refuse en nommant sa case (sa lecture, `DeLaFiche`),
-/// les clauses la lisent (`de_la_convention`).
+/// et le profil d'un salarie pour un engagement (`clauses::Profil`, que son metier dit). Une liste du logiciel, ecrite
+/// par son texte. `NonCadre` : la clause qui vaut pour tous ceux qui ne sont pas cadres.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(from = "CategorieDeLaFiche")]
 pub enum CategorieConventionnelle {
     #[serde(rename = "artiste")]
     Artiste,
@@ -2824,39 +2821,6 @@ pub enum CategorieConventionnelle {
     CadreDeDirection,
     #[serde(rename = "non_cadre")]
     NonCadre,
-}
-
-/// La lecture de la case « Catégorie dans la convention » de la fiche : les six qu'elle porte, une autre refusee
-/// (serde nomme les six), et la case nommee par la faute de la saisie (`FauteDeCase`). Elle se nomme comme la notion dans
-/// ce que serde en dit.
-#[derive(Deserialize)]
-#[serde(rename = "CategorieConventionnelle")]
-enum CategorieDeLaFiche {
-    #[serde(rename = "artiste")]
-    Artiste,
-    #[serde(rename = "employe")]
-    Employe,
-    #[serde(rename = "technicien")]
-    Technicien,
-    #[serde(rename = "agent_de_maitrise")]
-    AgentDeMaitrise,
-    #[serde(rename = "cadre")]
-    Cadre,
-    #[serde(rename = "cadre_de_direction")]
-    CadreDeDirection,
-}
-
-impl From<CategorieDeLaFiche> for CategorieConventionnelle {
-    fn from(c: CategorieDeLaFiche) -> CategorieConventionnelle {
-        match c {
-            CategorieDeLaFiche::Artiste => CategorieConventionnelle::Artiste,
-            CategorieDeLaFiche::Employe => CategorieConventionnelle::Employe,
-            CategorieDeLaFiche::Technicien => CategorieConventionnelle::Technicien,
-            CategorieDeLaFiche::AgentDeMaitrise => CategorieConventionnelle::AgentDeMaitrise,
-            CategorieDeLaFiche::Cadre => CategorieConventionnelle::Cadre,
-            CategorieDeLaFiche::CadreDeDirection => CategorieConventionnelle::CadreDeDirection,
-        }
-    }
 }
 
 impl CategorieConventionnelle {
@@ -2910,17 +2874,6 @@ impl std::fmt::Display for CategorieConventionnelle {
 
 impl AsRef<str> for CategorieConventionnelle {
     fn as_ref(&self) -> &str {
-        self.as_str()
-    }
-}
-
-impl FormeDeCase for CategorieConventionnelle {
-    /// Les six que la case de la fiche porte.
-    const VALEURS: &'static [&'static str] = &["artiste", "employe", "technicien", "agent_de_maitrise", "cadre", "cadre_de_direction"];
-}
-
-impl Choix for CategorieConventionnelle {
-    fn code(&self) -> &'static str {
         self.as_str()
     }
 }
@@ -3408,7 +3361,7 @@ fiche! {
         TauxPas(crate::pas::TauxRecu) = "taux_pas" => taux_pas,
     }
     pieces CasePieceSalarie {
-        /// LES CASES D'UN SALARIE AU MOIS : sa complementaire sante, sa prevoyance, ses jours, sa categorie, ses conges
+        /// LES CASES D'UN SALARIE AU MOIS : sa complementaire sante, sa prevoyance, ses jours, ses conges
         /// repris. Seul le calcul d'un engagement paye au mois les ouvre (`natures::AuMois`).
         permanent: Permanent, CasesDuPermanent, crate::natures::AuMois {
             SanteSvp(SanteSvp) = "sante_svp" => sante_svp,
@@ -3418,7 +3371,6 @@ fiche! {
             SanteDispenseDepuis(Jour) = "sante_dispense_depuis" => sante_dispense_depuis,
             SanteDispenseJusquAu(Jour) = "sante_dispense_jusqu_au" => sante_dispense_jusqu_au,
             PrevoyanceBrancheDepuis(Jour) = "prevoyance_branche_depuis" => prevoyance_branche_depuis,
-            CategorieConventionnelle(CategorieConventionnelle) = "categorie_conventionnelle" => categorie_conventionnelle,
             CongesReprise(CongesReprise) = "conges_reprise" => conges_reprise,
         }
         /// LES CASES DU METIER : ce que seule une grille des minima qui vise le metier d'un engagement lit (l'echelon de
@@ -3442,6 +3394,10 @@ fiche! {
         /// tant qu'il est celui-ci, de tout temps ; une DSN reprise qui arrive le remplace par celui qu'elle declare,
         /// tant que rien d'ici ne l'a engage (`routes::importation::matricules`).
         matricule_d_office: Matricule = "matricule_d_office",
+    }
+    non_lues {
+        /// LA CATEGORIE DANS LA CONVENTION, une case retiree : le metier de chaque engagement la dit (`clauses::profil`).
+        categorie_conventionnelle = "categorie_conventionnelle",
     }
 }
 
