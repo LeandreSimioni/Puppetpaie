@@ -54,6 +54,12 @@ pub struct Manque {
     pub qui: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub propose: Option<ValeurProposee>,
+    /// CE QUE SA CASE MONTRE D'ABORD, quand ce n'est ni ce que la fiche ecrit ni une proposition (`propose`, qu'« Enregistrer »
+    /// valide) : la ligne du taux AT/MP d'une annee d'avant s'ouvre a sa date d'effet, ses autres parties vides
+    /// (`manques`) ; rien ne part tant qu'on n'y touche pas. `pour-demarrer` en fait la valeur de la case
+    /// (`routes::rappels::ManqueVu`).
+    #[serde(skip)]
+    pub depart: Option<droit::fiche::ValeurDeCase>,
     /// LES ANNEES DONT LA LIGNE DEMANDE L'EFFECTIF (`manques`) : chacune se dit par la route `effectif`, que
     /// `pour-demarrer` rend en case, pre-remplie de ce que les paies reprises en donnent, et que son « Enregistrer »
     /// joue (`effectifs`, `routes::rappels::ManqueVu`).
@@ -118,6 +124,7 @@ impl Manque {
             spectacle: None,
             qui: None,
             propose: None,
+            depart: None,
             annees_d_effectif: Vec::new(),
             effectifs: Vec::new(),
             phrase: None,
@@ -293,6 +300,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: String, onglet:
         spectacle: None,
         qui: salarie.map(|(_, n)| n.to_string()),
         propose: None,
+        depart: None,
         annees_d_effectif: Vec::new(),
         effectifs: Vec::new(),
         phrase: None,
@@ -500,8 +508,14 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "",
             format!("Des paies reprises de {} n'impriment pas leur taux AT/MP. Celui de chaque année est sur la notification de la CARSAT de cette année-là (compte AT/MP sur net-entreprises) : inscrivez-le avec la date d'effet de la notification.", dites),
         )?;
+        // LA CASE S'OUVRE A LA DATE D'EFFET DE LA PREMIERE ANNEE DEMANDEE : le taux d'une annee est la ligne dont la date
+        // d'effet est dans cette annee (`droit::bareme::taux_atmp_de_l_annee`), et celle d'une annee passee se lit a son
+        // dernier jour (`Contexte::taux_atmp_de`) ; le 1er janvier la fait valoir toute l'annee. L'annee dite, la ligne
+        // demande la suivante.
+        let depart = annees_atmp.iter().next().map(|a| droit::fiche::TauxAtmp { depuis: Some(a.premier_jour()), ..droit::fiche::TauxAtmp::default() });
         out.push(Manque {
             cle: format!("taux_atmp.{}", dites),
+            depart: depart.as_ref().and_then(droit::fiche::ValeurDeCase::de),
             bloque: None,
             utile: Some("comparer ces paies reprises à ce que PuppetPaie calcule".to_string()),
             sinon: Some("elles ne se comparent pas".to_string()),

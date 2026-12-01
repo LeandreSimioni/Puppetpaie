@@ -1782,7 +1782,9 @@ impl ManqueVu {
     /// Chaque annee que la ligne demande (`Manque::effectifs`, un par annee) : sa case, pre-remplie de ce que les paies
     /// reprises donnent, et sa phrase. `listes` : celles de la fiche d'un salarie, lues une fois pour toutes les lignes.
     fn de(ctx: &Contexte, listes: &std::cell::OnceCell<crate::fiches::ListesDuSalarie>, mut manque: Manque) -> socle::echec::R<ManqueVu> {
-        let proposee = manque.propose.as_ref().and_then(droit::fiche::ValeurDeCase::de);
+        // Ce que la case montre d'abord : ce que le moteur propose, sinon ce que la ligne ouvre (`Manque::depart`), sinon
+        // ce que la fiche ecrit.
+        let proposee = manque.propose.as_ref().and_then(droit::fiche::ValeurDeCase::de).or_else(|| manque.depart.clone());
         let fiche = match (&manque.spectacle, &manque.salarie, manque.onglet.as_str()) {
             (Some(s), _, _) => Some(droit::fiche::FicheNommee::Spectacle(s.clone())),
             (None, Some(s), _) => Some(droit::fiche::FicheNommee::Salarie(s.clone())),

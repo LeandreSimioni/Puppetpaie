@@ -578,30 +578,50 @@ fn atmp_du_bulletin(cotisations: &[CotisationImprimee]) -> Option<(Option<Taux>,
 /// `declarations::demarrage`) : l'annee d'une paie a comparer (`saisies_refaites`, ses cotisations imprimees) dont le
 /// bulletin n'imprime pas l'AT/MP (`atmp_du_bulletin` : la comparaison le lirait), que le logiciel sait calculer (le
 /// bareme de son annee est livre) et dont la fiche Entreprise ne donne pas le taux (`Contexte::taux_atmp_de` : aucun
-/// code, ou le taux de l'annee qui manque). L'annee du jour a sa propre ligne.
+/// code, ou le taux de l'annee qui manque, ou une ligne de taux illisible, a ressaisir). L'annee du jour a sa propre ligne.
+///
+/// Une liste qui se regarde ne se ferme pas sur ce qui ne se lit pas : un engagement importe qui ne se lit pas, ou
+/// l'annee dont le logiciel ne lit pas le bareme, ne se compare pas (la comparaison le dit a l'editeur) et ne demande
+/// rien ici ; seul le disque qui refuse remonte. Les engagements ne se lisent que si un fichier d'engagements est d'une
+/// annee d'avant (son mois est le premier de ses engagements, `stock::Objet::fichier`) : sinon aucune paie n'y est.
 pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<std::collections::BTreeSet<socle::mois::Annee>> {
     let mut annees = std::collections::BTreeSet::new();
+    let debut = an.janvier();
+    if !crate::stock::fichiers(&ctx.racine)?.iter().any(|m| *m < debut) {
+        return Ok(annees);
+    }
+    let panne = |e: &Echec| e.classe == Some(socle::echec::Classe::Disque);
+    let objets = match crate::stock::objets(&ctx.racine) {
+        Ok(o) => o,
+        Err(e) if panne(&e) => return Err(e),
+        Err(_) => return Ok(annees),
+    };
     // Chaque annee se juge une fois, a sa premiere paie qui demanderait le taux.
     let mut jugees = std::collections::BTreeSet::new();
-    for imp in crate::importe::tous(&ctx.racine)? {
+    for o in objets.into_iter().filter(|o| o.fichier < debut) {
+        let imp = match crate::importe::Importe::de(o) {
+            Ok(Some(i)) => i,
+            Ok(None) => continue,
+            Err(e) if panne(&e) => return Err(e),
+            Err(_) => continue,
+        };
         for (mois, p, ..) in saisies_refaites(&imp) {
             let y = mois.annee();
             if y >= an || jugees.contains(&y) || p.cotisations.as_deref().is_none_or(|c| atmp_du_bulletin(c).is_some()) {
                 continue;
             }
             jugees.insert(y);
-            if ctx.de_quoi_calculer(&y.dernier_jour())?.is_err() {
-                continue;
+            match ctx.de_quoi_calculer(&y.dernier_jour()) {
+                Ok(Ok(())) => {}
+                Err(e) if panne(&e) => return Err(e),
+                Ok(Err(_)) | Err(_) => continue,
             }
             match ctx.taux_atmp_de(y) {
                 Some(Ok(_)) => {}
-                None => {
+                Some(Err(e)) if panne(&e) => return Err(e),
+                None | Some(Err(_)) => {
                     annees.insert(y);
                 }
-                Some(Err(e)) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
-                    annees.insert(y);
-                }
-                Some(Err(e)) => return Err(e),
             }
         }
     }

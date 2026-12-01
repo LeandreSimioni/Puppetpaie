@@ -3474,7 +3474,10 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   Le taux AT/MP de l'année n'y entre que si l'import a repris une paie de cette année (une DSN ne déclare que celui de
   la sienne) ; celui d'une année d'avant se demande quand une paie reprise de cette année, dont le bulletin ne
   l'imprime pas, ne se compare pas sans lui (`engagement::ecarts::annees_du_taux_atmp_a_dire`), sur une ligne utile,
-  non exigée : la fiche Entreprise le porte, daté de l'effet de sa notification ; la nature d'un contrat de permanent à dire y entre pour le salarié dont la fiche a un NIR, et reste à dire
+  non exigée : la fiche Entreprise le porte, daté de l'effet de sa notification, et la case s'ouvre au 1er janvier de
+  la première année demandée (`Manque::depart`). Cette ligne ne ferme pas la liste : un engagement importé qui ne se
+  lit pas, une année dont le barème ne se lit pas, n'y demandent rien (seul le disque qui refuse remonte), et les
+  engagements ne s'y relisent que si un fichier d'engagements est d'une année d'avant ; la nature d'un contrat de permanent à dire y entre pour le salarié dont la fiche a un NIR, et reste à dire
   à sa place. Le titre compte toutes les cases exigées, où qu'elles soient rangées. Ce qui ne se lit pas est une panne :
   elle remonte.
 - **La nature à dire** (`importation/nature.rs`) : un bulletin sans marque du spectacle est celui d'un permanent ; la page
