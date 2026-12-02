@@ -25,8 +25,9 @@ const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const REMETTRE: Affiche = Affiche::new("Remettre les comptes livrés");
 const CHARGE: Affiche = Affiche::new("Compte de charge");
 const TIERS: Affiche = Affiche::new("Compte de tiers");
+const PRODUIT: Affiche = Affiche::new("Compte de produit");
 
-const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), cases (une ligne du plan par case, sa clé : brut, frais, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -149,7 +150,10 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         if avec_charge {
             parties.push(PartieDeLaFiche::texte("charge", CHARGE, "Le compte débité, de la classe 6.".to_string(), None));
         }
-        if avec_tiers {
+        // La valeur fournie en nature, qui ne se paie pas, est creditee a un produit (`Plan::avantages_en_nature`).
+        if avec_tiers && l.ligne == LigneDuPlan::AvantagesEnNature {
+            parties.push(PartieDeLaFiche::texte("tiers", PRODUIT, "Le compte crédité de ce que la compagnie fournit en nature, qui ne se paie pas.".to_string(), None));
+        } else if avec_tiers {
             parties.push(PartieDeLaFiche::texte("tiers", TIERS, "Le compte crédité : le salarié, l'État ou l'organisme.".to_string(), None));
         }
         let valeur = socle::ecriture::ValeurDeCase::de(&l.comptes);
