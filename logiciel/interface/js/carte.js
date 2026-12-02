@@ -647,7 +647,16 @@ async function ouvrirLaVisee(div, b, ligne) {
 
 function fermerLaVisee(div) {
   div._visee = null;
-  div.querySelectorAll(":scope > .boite-viser").forEach((x) => x.remove());
+  oterLaBoiteVisee(div);
+}
+
+/** Ôte la boîte du montant visé. Sa case a souvent le focus (« Entrée » valide) : il la quitte d'abord, car ôter une
+ *  case qui a le focus déclenche la perte du focus pendant le retrait, et un second retrait. */
+function oterLaBoiteVisee(div) {
+  div.querySelectorAll(":scope > .boite-viser").forEach((x) => {
+    if (x.contains(document.activeElement)) document.activeElement.blur();
+    if (x.isConnected) x.remove();
+  });
 }
 
 /** LA BOÎTE DU MONTANT VISÉ, en deux lignes : d'où l'on part (la phrase de la route), puis « Viser [ ] € de
@@ -708,7 +717,7 @@ async function viserLeMontant(div) {
     r = await aSonTour(() => api("ajuster", { ...contexteDuVise(div, v.ligne), cible: v.cible, montant: v.valeur }));
   } catch (e) {
     v.erreur = e.message;
-    div.querySelectorAll(":scope > .boite-viser").forEach((x) => x.remove());
+    oterLaBoiteVisee(div);
     poserLaVisee(div);
     return;
   }
