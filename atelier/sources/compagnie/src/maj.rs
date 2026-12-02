@@ -1008,29 +1008,17 @@ fn depot_de_la_version(depot: &DepotDesMisesAJour, version: &VersionDuLogiciel) 
 /// INSTALLEE, et s'ouvre ensuite sous Windows, Linux et macOS. Les archives de cette version (`derniere.json` de son
 /// depot, `depot_de_la_version`) : celle de chaque systeme manquant, sinon celle de tous qui le porte. Toutes sont
 /// recues et verifiees (`archive_verifiee`) avant que rien ne s'ecrive ; seuls les fichiers de ces systemes
-/// (`systeme_du_fichier`) vont dans `logiciel/`. `portable` pose aussi `PORTABLE.json` (`coffre::MARQUEUR_PORTABLE`).
-/// La mise a jour tient ensuite tous ces systemes a jour (`systemes_poses`). Ce que le telechargement recoit se dit
-/// sur la sortie d'erreur (l'installeur Windows le montre ; la sortie standard reste la reponse de la route).
-pub fn completer_le_portable(inst: &Path, portable: bool, cles: &[&str]) -> R<PortableComplete> {
+/// (`systeme_du_fichier`) vont dans `logiciel/`. Rendre le dossier portable n'est pas d'ici : c'est « Rendre portable »
+/// (`coffre::rendre_portable`), qui emporte la cle des coffres. La mise a jour tient ensuite tous ces systemes a jour
+/// (`systemes_poses`). Ce que le telechargement recoit se dit sur la sortie d'erreur (l'installeur Windows le montre ; la
+/// sortie standard reste la reponse de la route).
+pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> {
     let rien = "Rien n'est posé.";
     let code = logiciel_de(inst);
     if !code.join("VERSION").is_file() {
         return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
     }
     let version = courante(&code)?;
-    // Le marqueur seul ne fait suivre aucune cle : une installation qui a deja une compagnie reelle ne s'ouvrirait plus
-    // ailleurs. Elle passe par « Rendre portable » (`coffre::rendre_portable`, avec le mot de passe) ; l'installation
-    // neuve que l'installeur portable complete n'a encore ni compagnie ni coffre.
-    if portable && !inst.join(crate::coffre::MARQUEUR_PORTABLE).is_file() {
-        for r in compagnies_de(inst)? {
-            if !crate::installation::est_fictive(&r)? {
-                return Err(socle::refus!(
-                    "Ce logiciel a déjà des compagnies : pour le rendre portable, utilisez « Rendre portable » à l'accueil, qui emporte la clé de leurs coffres. {}",
-                    rien
-                ));
-            }
-        }
-    }
     if a_installer(inst)?.is_some() {
         return Err(socle::refus!("Une mise à jour attend le redémarrage : redémarrez PuppetPaie, puis recommencez. {}", rien));
     }
@@ -1088,9 +1076,6 @@ pub fn completer_le_portable(inst: &Path, portable: bool, cles: &[&str]) -> R<Po
             deballer_ce_qui(octets, &code, &|rel| systeme_du_fichier(rel).is_some_and(|s| systemes.contains(&s)))?;
             ajoutes.extend(systemes.iter().copied().filter(|s| programme_de(&code, *s, "puppetpaie").is_file()));
         }
-    }
-    if portable {
-        crate::coffre::marquer_portable(inst)?;
     }
     let noms = |l: &[Systeme]| l.iter().map(|s| s.lu()).collect::<Vec<_>>().join(", ");
     use socle::texte::Phrase;

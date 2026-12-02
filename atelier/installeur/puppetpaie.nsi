@@ -184,7 +184,7 @@ FunctionEnd
 Function AjouterLesAutresSystemes
   InitPluginsDir
   FileOpen $1 "$PLUGINSDIR\portable-completer.json" w
-  FileWrite $1 '{"route": "portable-completer", "charge": {"portable": true}}'
+  FileWrite $1 '{"route": "portable-completer", "charge": {}}'
   FileClose $1
   DetailPrint "Linux et macOS : téléchargement"
   ; `start /wait` : cmd attend la fenetre (un programme de Windows sans console) et rend son code de sortie.

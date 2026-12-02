@@ -299,8 +299,8 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
     if accueil::est_de_l_installation(route) {
         return accueil::route(o, route, charge);
     }
-    // ECRIRE AU DEVELOPPEUR, ET CE QUI S'Y RATTACHE, SE SERT AUSSI SANS COMPAGNIE : depuis l'accueil, ou en ligne de
-    // commande sans `--racine` (`filet::sans_compagnie`).
+    // ECRIRE AU DEVELOPPEUR, ET CE QUI S'Y RATTACHE, SE SERT AUSSI SANS COMPAGNIE : en ligne de commande sans
+    // `--racine` (`filet::sans_compagnie`).
     if catalogue::dans(filet::ROUTES, route).is_some() && !crate::service::compagnie_nommee(o) {
         return filet::route_sans_compagnie(o, route, charge);
     }

@@ -143,7 +143,7 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::PortableCompleter,
         geste: "Ajouter au dossier les systèmes qui lui manquent (Windows, Linux, macOS).",
-        charge: &ChargePortable::CHARGE,
+        charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
@@ -245,14 +245,6 @@ charge! {
     #[derive(Debug)]
     struct ChargeSuivre {
         suivis: Vec<administrateur::ASuivre> = dit("Déclarations à suivre", "la liste des « suivre » des résultats partis en réel, tels qu'administrateur-deposer les rend"),
-    }
-}
-
-charge! {
-    /// La charge de `portable-completer`.
-    #[derive(Debug)]
-    struct ChargePortable {
-        portable: Option<bool> = dit("Rendre ce dossier portable", "vrai : faire aussi de ce dossier un dossier portable, pour une clé USB (PORTABLE.json)"),
     }
 }
 
@@ -432,9 +424,9 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             en_json(Bascule { bride, phrase })
         }
         Route::PortableCompleter => {
-            let c: ChargePortable = charge.lire()?;
+            let super::SansCharge {} = charge.lire()?;
             let cles = compagnie::maj::cles_de_l_editeur();
-            let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, c.portable == Some(true), &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
             en_json(complete)
         }
         Route::AdministrateurDeposer => {

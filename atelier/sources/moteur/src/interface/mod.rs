@@ -476,15 +476,16 @@ fn page_accueil() -> R<String> {
             .collect();
         format!("{}{}", grille, GARDER.replace("{{LISTE}}", &liste))
     };
-    // La version, sous le nom, comme dans la page d'une compagnie ; les tuiles en dernier : un nom de
-    // compagnie n'est jamais lu comme une marque a remplacer.
+    // La version, sous le nom, comme dans la page d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la
+    // demo) : les tuiles se cliquent sans qu'on le dise. Les tuiles en dernier : un nom de compagnie n'est jamais lu
+    // comme une marque a remplacer.
     Ok(ACCUEIL
         .replace("{{VERSION_DITE}}", &format!("version {}", version()))
         .replace("{{AUTEUR}}", &json_dans_la_page(&r.auteur))
         .replace("{{EMPREINTE}}", &empreinte())
         .replace(
             "{{SOUS_TITRE}}",
-            if bride { "des compagnies fictives, et rien ne part" } else { "quelle compagnie ouvrir ?" },
+            if bride { "des compagnies fictives, et rien ne part" } else { "" },
         )
         .replace("{{TUILES}}", &grille))
 }
@@ -1021,11 +1022,9 @@ impl Fenetre {
                 // LA SEULE PORTE DE LA PAGE VERS LE MOTEUR : une route du catalogue. Celle de l'installation se sert a tout
                 // moment ; celle d'une compagnie, quand la compagnie est ouverte -- ou quand elle n'a pas encore de mot de
                 // passe (rien a deverrouiller : la page du premier mot de passe le pose par sa route).
-                // Ecrire au developpeur se sert aussi a l'accueil, aucune compagnie ouverte (`routes::filet::sans_compagnie`).
                 // Le catalogue (`routes`) ne porte sur aucune compagnie : l'accueil le lit pour son « Avancé » (`js/avance.js`).
-                let au_developpeur = routes::catalogue::dans(routes::filet::ROUTES, nom).is_some() && !matches!(self.phase(), Phase::Ouverte { .. });
                 let catalogue = routes::catalogue::dans(routes::catalogue::ROUTES, nom).is_some();
-                if routes::accueil::est_de_l_installation(nom) || au_developpeur || catalogue {
+                if routes::accueil::est_de_l_installation(nom) || catalogue {
                     let debut = Instant::now();
                     let rendu = self.route_de_l_installation(nom, &charge);
                     self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));

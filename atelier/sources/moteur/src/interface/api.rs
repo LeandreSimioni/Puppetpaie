@@ -219,14 +219,5 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
             };
         }
     }
-    let rendu = routes::dans_la_fenetre(&o, nom, charge);
-    // Le message ecrit a l'accueil part en fond, comme celui d'une compagnie (`signalements_en_fond`).
-    if nom == Route::SignalementEnvoyer && rendu.est_rendue() {
-        routes::en_fond(move || {
-            if let Some(x) = routes::dans_la_fenetre(&routes::enveloppe::Options::sans_compagnie(),Route::SignalementsPartir, &Charge::vide()).refus() {
-                compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
-            }
-        });
-    }
-    rendu
+    routes::dans_la_fenetre(&o, nom, charge)
 }

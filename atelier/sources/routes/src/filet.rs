@@ -211,8 +211,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     route_de(&porte.ctx.racine, porte.route, charge, false)
 }
 
-/// LE DOSSIER DE L'INSTALLATION QUI GARDE CE QU'ON ECRIT AU DEVELOPPEUR SANS COMPAGNIE (depuis l'accueil, ou en ligne de
-/// commande sans `--racine`) : ses messages, leur depart et l'identite du poste, comme une compagnie les garde dans son
+/// LE DOSSIER DE L'INSTALLATION QUI GARDE CE QU'ON ECRIT AU DEVELOPPEUR SANS COMPAGNIE (en ligne de commande sans
+/// `--racine` ; le dossier garde le nom `.accueil` qu'il a dans les installations) : ses messages, leur depart et l'identite du poste, comme une compagnie les garde dans son
 /// dossier ; aucune compagnie n'y est lue, le message part sans ses renseignements.
 pub fn sans_compagnie(o: &super::enveloppe::Options) -> std::path::PathBuf {
     super::accueil::installation(o).join(".accueil")
@@ -223,8 +223,8 @@ pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, ch
     let racine = sans_compagnie(o);
     std::fs::create_dir_all(&racine).map_err(|e| socle::echec::du_disque(&racine, &e))?;
     // LES REPONSES DE L'EDITEUR aux messages ecrits sans compagnie : un poste, une personne (Leandre, 26/11/2026). Aucune
-    // ouverture de compagnie ne les releve : elles se relevent quand l'accueil lit ses messages, et seulement s'il en
-    // attend (sinon rien ne part). Un releve qui echoue ne ferme pas la lecture : il se note au journal du moteur.
+    // ouverture de compagnie ne les releve : elles se relevent quand `signalements` se lit sans compagnie, et seulement
+    // s'il en attend (sinon rien ne part). Un releve qui echoue ne ferme pas la lecture : il se note au journal du moteur.
     if nom == Route::Signalements {
         if let Err(e) = compagnie::problemes::relever_reponses(&racine) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, sans compagnie : {}", e));
