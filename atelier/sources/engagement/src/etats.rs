@@ -2726,13 +2726,13 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                 if clauses_changees && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
                 } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? {
-                    // L'AVENANT QUI NE SE COMPARE PAS (son apercu refuse, `Classe::Refuse`) se demande : la carte du contrat
-                    // dit « a refaire signer », et l'avenant, quand on l'ouvre, dit son refus. Une panne (le disque, une
-                    // valeur illisible) n'est pas un avenant : elle remonte, comme les autres refus de cette lecture.
+                    // L'AVENANT QUI NE SE COMPARE PAS (son apercu refuse, quelle qu'en soit la cause : une case qui manque, le
+                    // taux de l'annee, le disque) se demande : la carte du contrat dit « a refaire signer », et l'avenant,
+                    // quand on l'ouvre, dit son refus tel qu'il est. La lecture du mois, elle, repond toujours (le
+                    // logiciel est doux) : le refus n'est pas perdu, il est la ou il se lit.
                     let demande = match avenant_modifie(ctx, v, departs) {
                         Ok(modifie) => modifie,
-                        Err(e) if e.classe == Some(socle::echec::Classe::Refuse) => true,
-                        Err(e) => return Err(e),
+                        Err(_) => true,
                     };
                     if demande {
                         out.push(ARefaire::Avenant { depuis: Some(d.version) });
@@ -2823,7 +2823,9 @@ pub fn poser_l_avenant(f: AvenantModifie) {
 }
 
 fn avenant_modifie(ctx: &Contexte, v: &Valide, departs: &Departs) -> R<bool> {
-    let f = AVENANT.get().ok_or_else(|| socle::refus!("L'avenant d'un contrat parti ne se compare pas : le moteur n'a pas branché ce qui l'écrit. Le signaler au développeur."))?;
+    // Un moteur qui n'a pas branche l'avenant est un defaut du logiciel, pas un avenant a demander : il panique (la
+    // panique se note en incident), au lieu de se lire « a refaire signer ».
+    let f = AVENANT.get().expect("le moteur branche l'avenant d'un contrat parti au démarrage (poser_l_avenant)");
     f(ctx, v, departs)
 }
 
