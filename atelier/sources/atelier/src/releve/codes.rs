@@ -479,7 +479,11 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     let changes_voulus: Vec<&ChangeLegi> = ent.etat.changes.iter().filter(|c| voulu(&c.texte, &c.article)).collect();
     let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().collect();
     lues.sort();
-    ecrire(racine, &articles, &lues, toutes.len(), &changes_voulus, jour)?;
+    // Le serveur ne garde que ses dernieres livraisons : ce qui est lu se compte parmi celles qu'il sert, et l'entrepot
+    // en a applique bien d'autres avant elles.
+    let servies: HashSet<&LivraisonDila> = toutes.iter().collect();
+    let lues_servies = lues.iter().filter(|l| servies.contains(l)).count();
+    ecrire(racine, &articles, &lues, lues_servies, toutes.len(), &changes_voulus, jour)?;
     let gardes: HashSet<(&str, &str)> = articles.iter().map(|a| (a.cle[0].as_str(), a.cle[1].as_str())).collect();
     let mut manque: Vec<String> = TEXTES
         .iter()
@@ -494,9 +498,8 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     perimes.sort();
     let mut vus_changes: Vec<String> = changes_voulus.iter().map(|c| format!("{} ({})", c.article, c.livraison)).collect::<HashSet<_>>().into_iter().collect();
     vus_changes.sort();
-    let toutes_ens: HashSet<&LivraisonDila> = toutes.iter().collect();
     dire("== fini ==");
-    dire(&format!("  livraisons : {} appliquees sur {}", ent.lues().iter().filter(|l| toutes_ens.contains(l)).count(), toutes.len()));
+    dire(&format!("  livraisons : {} appliquees sur {}", lues_servies, toutes.len()));
     dire(&format!("  manquants : {}", if manque.is_empty() { "aucun".to_string() } else { manque.join(" ") }));
     // LE GARDE-FOU : un article garde dans une version perimee ferait appliquer un droit abroge sans que rien ne le signale.
     dire(&format!("  perimes   : {}", if perimes.is_empty() { "aucun".to_string() } else { perimes.join(" ") }));
@@ -540,7 +543,9 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
 ///
 /// CHAQUE DOSSIER SE LIT SEUL : son `releve.json` ne parle que de ses articles, et le nombre de livraisons lues y est
 /// repete. Un texte dont le releve ne dirait ou il en est que par le dossier d'a cote serait un releve qu'on croit complet.
-fn ecrire(racine: &Path, articles: &[&ArticleLegi], lues: &[LivraisonDila], totales: usize, changes: &[&ChangeLegi], jour: Jour) -> R<()> {
+/// `lues_servies` : combien des `totales` livraisons que le serveur sert sont appliquees ; `lues`, toutes celles que
+/// l'entrepot a appliquees, la derniere dite.
+fn ecrire(racine: &Path, articles: &[&ArticleLegi], lues: &[LivraisonDila], lues_servies: usize, totales: usize, changes: &[&ChangeLegi], jour: Jour) -> R<()> {
     for texte in TEXTES {
         let dossier = racine.join(texte.dossier);
         // Le XML de chaque article dans `xml/`, le releve a cote : c'est la piece justificative qui reste a cote du compte
@@ -559,9 +564,9 @@ fn ecrire(racine: &Path, articles: &[&ArticleLegi], lues: &[LivraisonDila], tota
             global: GLOBAL.to_string(),
             texte: texte.nom.to_string(),
             legitext: texte.legitext.clone(),
-            livraisons_lues: lues.len(),
+            livraisons_lues: lues_servies,
             livraisons_totales: totales,
-            complet: lues.len() == totales,
+            complet: lues_servies == totales,
             derniere_livraison: lues.last().cloned(),
             changes_depuis_le_global: changes.iter().filter(|c| c.texte == texte.cle).map(|c| (*c).clone()).collect(),
             releve_le: jour,

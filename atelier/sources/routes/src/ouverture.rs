@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; et d_ou_elle_vient, sous le « i » de la ligne : d_ou, citations, lire ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
+        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; et d_ou_elle_vient, sous le « i » de la ligne : d_ou, citations, lire, d_une_autre_convention (true : ces textes sont d'une autre convention que celle de la compagnie, faute de la sienne et de la loi ; la bulle est en ocre) ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1766,16 +1766,24 @@ pub(crate) struct DOuVientLaRubrique {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     citations: Vec<String>,
     lire: Vec<droit::source::TexteALire>,
+    /// Ces textes sont d'une autre convention que celle de la compagnie, faute de la sienne et de la loi
+    /// (`droit::source::PassagesLus::DUneAutreConvention`) : la bulle se pose en ocre (maquette validee par Leandre le
+    /// 02/12/2026 : « la couleur suffit »).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    d_une_autre_convention: bool,
 }
 
 impl DOuVientLaRubrique {
-    /// D'ou vient la rubrique, des sources `sources` que sa compagnie lit (`Fondement::pour_la_convention`), avec ce qu'elles disent (une route de lecture repond toujours) : chaque
+    /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::pour_la_convention`, ceux d'une autre
+    /// convention dits tels), avec ce qu'ils disent (une route de lecture repond toujours) : chaque
     /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
     /// convention dont le releve ne se lit pas se dit par son numero, un numero qui ne se lit pas par son fichier, chacun
     /// suivi de ce qui l'empeche.
     /// `None` : aucune source.
-    fn de(sources: &[&droit::source::Source]) -> Option<DOuVientLaRubrique> {
+    fn de(lus: &droit::source::PassagesLus) -> Option<DOuVientLaRubrique> {
+        let sources = lus.sources();
+        let d_une_autre_convention = matches!(lus, droit::source::PassagesLus::DUneAutreConvention(_));
         let mut d_ou: Vec<String> = Vec::new();
         let mut citations = Vec::new();
         let mut cites = Vec::new();
@@ -1813,7 +1821,7 @@ impl DOuVientLaRubrique {
             return None;
         }
         let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, i.as_ref())));
-        Some(DOuVientLaRubrique { d_ou: d_ou.join(" ; "), citations, lire })
+        Some(DOuVientLaRubrique { d_ou: d_ou.join(" ; "), citations, lire, d_une_autre_convention })
     }
 }
 

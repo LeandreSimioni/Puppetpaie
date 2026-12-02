@@ -351,6 +351,24 @@ impl TryFrom<FondementLu> for Fondement {
     }
 }
 
+/// CE QU'UNE COMPAGNIE LIT DU FONDEMENT D'UNE VALEUR (`Fondement::pour_la_convention`) : les passages de sa convention,
+/// ou ceux d'aucune convention (`SesTextes`) ; faute d'eux, ceux d'une autre convention (`DUneAutreConvention`), que
+/// l'ecran pose en ocre (maquette validee par Leandre le 02/12/2026 : « la couleur suffit »).
+#[derive(Debug, Clone, PartialEq)]
+pub enum PassagesLus<'a> {
+    SesTextes(Vec<&'a Source>),
+    DUneAutreConvention(Vec<&'a Source>),
+}
+
+impl<'a> PassagesLus<'a> {
+    /// Les passages lus, d'ou qu'ils viennent.
+    pub fn sources(&self) -> &[&'a Source] {
+        match self {
+            PassagesLus::SesTextes(s) | PassagesLus::DUneAutreConvention(s) => s,
+        }
+    }
+}
+
 impl Fondement {
     /// Les textes qui fondent la valeur.
     pub fn sources(&self) -> Vec<&Source> {
@@ -361,9 +379,11 @@ impl Fondement {
 
     /// LES TEXTES QUE LIT UNE COMPAGNIE DE LA CONVENTION `idcc` (aucune : elle n'en dit pas) : les passages de sa
     /// convention, quand le fondement en a ; sinon ceux qui ne sont d'aucune convention (la loi, le BOSS, net-entreprises) ;
-    /// jamais le passage d'une autre convention (Leandre, 02/12/2026 : une compagnie de la 1285 ne lit pas la 3090). Un
-    /// passage de convention est a la convention de l'entrepot qui le porte (`CheminDepose::code`).
-    pub fn pour_la_convention(&self, idcc: Option<&crate::fiche::Idcc>) -> Vec<&Source> {
+    /// sinon ceux d'une autre convention, dits tels (Leandre, 02/12/2026 : « S'il y a de la bonne convention, on prend la
+    /// bonne définition. C'est si jamais il n'y en a pas qu'on met du ocre avec l'autre définition pour que aucune
+    /// rubrique n'ait pas de définition »). Un passage de convention est a la convention de l'entrepot qui le porte
+    /// (`CheminDepose::code`). Un fondement a toujours une source : ce qu'il rend n'est jamais vide.
+    pub fn pour_la_convention(&self, idcc: Option<&crate::fiche::Idcc>) -> PassagesLus<'_> {
         let sources = self.sources();
         let de_la_sienne: Vec<&Source> = sources
             .iter()
@@ -371,9 +391,13 @@ impl Fondement {
             .filter(|s| s.emetteur == Emetteur::Convention && s.fichier.de_kali() && idcc.is_some_and(|i| s.fichier.code() == Some(i.to_string().as_str())))
             .collect();
         if !de_la_sienne.is_empty() {
-            return de_la_sienne;
+            return PassagesLus::SesTextes(de_la_sienne);
         }
-        sources.into_iter().filter(|s| s.emetteur != Emetteur::Convention).collect()
+        let (d_autres, d_aucune): (Vec<&Source>, Vec<&Source>) = sources.into_iter().partition(|s| s.emetteur == Emetteur::Convention);
+        if !d_aucune.is_empty() {
+            return PassagesLus::SesTextes(d_aucune);
+        }
+        PassagesLus::DUneAutreConvention(d_autres)
     }
 
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel

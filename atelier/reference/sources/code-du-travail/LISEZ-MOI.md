@@ -566,7 +566,7 @@ R3261-11 à R3261-13-2 ajoutés à `TEXTES` (domaine `frais_de_transport`) ; dé
 
 Le `fondement` d'une rubrique de `logiciel/donnees/rubriques-base.json` est le passage qui dit ce qu'elle paie ; la route
 le rend sous le « i » de sa ligne (`routes::ouverture::DOuVientLaRubrique`). Du relevé `articles-20261110.md` (cité avec
-son article de Legifrance) : `heure_supplementaire` (L3121-28), `semaine`
+son article de Legifrance) : `heure_supplementaire` et `majoration` (L3121-28), `majoration` (L3123-8), `semaine`
 (L3121-35), `mois` et `acompte` (L3242-1), `absence_deuil_enfant` (L3142-1-1), `maintien_salaire` (L1226-1),
 `indemnite_compensatrice_conges` (L3141-28), `indemnite_precarite` (L1243-8), `indemnite_preavis` (L1234-5),
 `indemnite_preavis_inaptitude` (L1226-14), `indemnite_delai_prevenance` (L1221-25), `indemnite_licenciement` (L1234-9),

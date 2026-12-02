@@ -432,6 +432,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }
+/* La bulle d'une rubrique que seule une autre convention définit (`d_une_autre_convention`) : en ocre. */
+.ligne-bulle.autre-convention { background: #efeacb; border-left-color: #a8994a; color: #5e5426; }
 .ligne-bulle .bulle-annexe { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
 .ligne-bulle .bulle-tete { font-weight: bold; }
 .ligne-bulle summary { cursor: pointer; }

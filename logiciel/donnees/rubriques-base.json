@@ -452,7 +452,23 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Remplace hsUE25#, hsUE50#, hcUE10#, hcUE25#, ma25, mrtt10, mrtt25, sa53 et sa93 : le pourcentage se saisit. La norme distingue 017 (heures supplementaires aleatoires) et 018 (structurelles) ; le type se precise a la saisie."
+      "source": "Remplace hsUE25#, hsUE50#, hcUE10#, hcUE25#, ma25, mrtt10, mrtt25, sa53 et sa93 : le pourcentage se saisit. La norme distingue 017 (heures supplementaires aleatoires) et 018 (structurelles) ; le type se precise a la saisie.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3121-28", "id": "LEGIARTI000033020373"},
+            "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3123-8", "id": "LEGIARTI000033020061"},
+            "citation": "Chacune des heures complémentaires accomplies donne lieu à une majoration de salaire."
+          }
+        ]
+      }
     },
     "defraiement_forfait": {
       "libelle": "Défraiement au forfait",
@@ -736,7 +752,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une journee a l'etranger (`journee_a_l_etranger`) au-dela de la limite d'exoneration du jour, l'indemnite journaliere de mission du pays reduite de ce que la compagnie a paye elle-meme (BOSS, Frais professionnels, § 1380-1390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1620-1645 ; arrete du 3 juillet 2006, art. 2) : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::journees_a_l_etranger), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'une journee a l'etranger (`journee_a_l_etranger`) au-dela de la limite d'exoneration du jour, l'indemnite journaliere de mission du pays reduite de ce que la compagnie a paye elle-meme (BOSS, Frais professionnels, § 1380-1390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1620-1645 ; arrete du 3 juillet 2006, art. 2) : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::journees_a_l_etranger), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "nuitee_au_dela": {
       "libelle": "Nuitée au-delà de la limite",
@@ -752,7 +774,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une nuitee au-dela de la limite d'exoneration du jour (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1539-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, dans la remuneration brute et les assiettes du bloc 51, pas dans le bloc 54 : « certaines parties des montants des autres éléments de revenu brut peuvent être assujettis [...] et doivent, à ce titre, être intégrés dans la valorisation de certaines rémunérations déclarées en bloc 51 » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 23-25) ; un montant « au-delà des limites d'exonération [...] ne relève donc pas des frais professionnels » (l. 40-42). INFERENCES, ecrites comme telles : imposable, comme la remuneration qu'elle devient (aucun texte fiscal depose ne dit le sort de la fraction excedentaire). Dans l'assiette des Conges Spectacles, par convergence : la base de la caisse est « la rémunération brute [...] avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue », qui « comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt, l. 10-13) ; et le montant « au-delà des limites d'exonération » « ne relève donc pas des frais professionnels » (GIP-MDS, norme-dsn/texte/bloc-S21.G00.54.txt, l. 40-41)."
+      "source": "La part d'une nuitee au-dela de la limite d'exoneration du jour (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1539-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, dans la remuneration brute et les assiettes du bloc 51, pas dans le bloc 54 : « certaines parties des montants des autres éléments de revenu brut peuvent être assujettis [...] et doivent, à ce titre, être intégrés dans la valorisation de certaines rémunérations déclarées en bloc 51 » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 23-25) ; un montant « au-delà des limites d'exonération [...] ne relève donc pas des frais professionnels » (l. 40-42). INFERENCES, ecrites comme telles : imposable, comme la remuneration qu'elle devient (aucun texte fiscal depose ne dit le sort de la fraction excedentaire). Dans l'assiette des Conges Spectacles, par convergence : la base de la caisse est « la rémunération brute [...] avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue », qui « comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt, l. 10-13) ; et le montant « au-delà des limites d'exonération » « ne relève donc pas des frais professionnels » (GIP-MDS, norme-dsn/texte/bloc-S21.G00.54.txt, l. 40-41).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "repas_au_dela": {
       "libelle": "Repas au-delà de la limite",
@@ -768,7 +796,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'un repas au-dela de sa limite d'exoneration, en deplacement (`repas`) ou sur le lieu de travail (`restauration`) (bareme, `repas_deplacement` et `restauration_sur_le_lieu_de_travail` : arrete du 4 septembre 2025, art. 3, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180 et 240-260, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260 et 305-330), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'un repas au-dela de sa limite d'exoneration, en deplacement (`repas`) ou sur le lieu de travail (`restauration`) (bareme, `repas_deplacement` et `restauration_sur_le_lieu_de_travail` : arrete du 4 septembre 2025, art. 3, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180 et 240-260, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260 et 305-330), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "indemnite_double_residence_au_dela": {
       "libelle": "Double résidence au-delà de la limite",
@@ -784,7 +818,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une indemnite de double residence (`indemnite_double_residence`) au-dela de la limite d'exoneration du jour, celle du logement et du petit dejeuner d'un grand deplacement (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1270 et 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516 et 1535-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'une indemnite de double residence (`indemnite_double_residence`) au-dela de la limite d'exoneration du jour, celle du logement et du petit dejeuner d'un grand deplacement (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1270 et 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516 et 1535-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "indemnite_installation_au_dela": {
       "libelle": "Installation au-delà de la limite",
@@ -800,7 +840,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une indemnite d'installation (`indemnite_installation`) au-dela de la limite d'exoneration du jour, celle de l'hebergement provisoire et de la nourriture d'un salarie en mobilite professionnelle (bareme, `hebergement_provisoire` : arrete du 4 septembre 2025, art. 8 ; BOSS, Frais professionnels, § 1550 et 1580, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1808-1819 et 1843-1845), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'une indemnite d'installation (`indemnite_installation`) au-dela de la limite d'exoneration du jour, celle de l'hebergement provisoire et de la nourriture d'un salarie en mobilite professionnelle (bareme, `hebergement_provisoire` : arrete du 4 septembre 2025, art. 8 ; BOSS, Frais professionnels, § 1550 et 1580, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1808-1819 et 1843-1845), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "defraiement_reel": {
       "libelle": "Défraiement au réel",
@@ -1025,7 +1071,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'un forfait mobilites durables (`forfait_mobilites_durables`) au-dela de ce qui reste, pour ce salarie, de la limite de l'annee civile (bareme, `forfait_mobilites_durables` : CGI art. 81, 19° ter, b, « dans la limite globale de 600 € par an », et avec la prise en charge obligatoire de l'abonnement, « ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a » ; BOSS, Frais professionnels, § 1130 et 1140, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1289-1314) : au-dela, ce n'est plus l'avantage exonere, c'est un element de remuneration, dans l'assiette des cotisations (CSS L. 242-1) et imposable. Le moteur la pose (engagement::forfait_mobilites_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : du salaire."
+      "source": "La part d'un forfait mobilites durables (`forfait_mobilites_durables`) au-dela de ce qui reste, pour ce salarie, de la limite de l'annee civile (bareme, `forfait_mobilites_durables` : CGI art. 81, 19° ter, b, « dans la limite globale de 600 € par an », et avec la prise en charge obligatoire de l'abonnement, « ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a » ; BOSS, Frais professionnels, § 1130 et 1140, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1289-1314) : au-dela, ce n'est plus l'avantage exonere, c'est un element de remuneration, dans l'assiette des cotisations (CSS L. 242-1) et imposable. Le moteur la pose (engagement::forfait_mobilites_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : du salaire.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 1130",
+        "citation": "La prise en charge des frais engagés par le salarié dans le cadre du forfait mobilités durables est exclue de l'assiette des contributions et des cotisations sociales dans la limite de 600 euros par an et par salarié."
+      }
     },
     "indemnite_kilometrique": {
       "libelle": "Indemnité kilométrique",

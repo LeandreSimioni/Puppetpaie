@@ -1005,7 +1005,8 @@ function aideDeLAnnexe(a) {
 }
 
 /** LA BULLE D'UNE LIGNE : d'où vient sa rubrique (`fondement` : son libellé, `d_ou`, ses `citations`, ses textes à
- *  `lire`, tels que la route etat les rend), ce que la ligne dit d'elle-même (`aide` : son `aide`, puis, dessous, sa
+ *  `lire`, tels que la route etat les rend ; en ocre quand la route les dit d'une autre convention,
+ *  `d_une_autre_convention`),ce que la ligne dit d'elle-même (`aide` : son `aide`, puis, dessous, sa
  *  `reference`), puis ce que la route dit de sa rubrique
  *  (`convention` : sa `tete` et ce qui `manque`, quand la route les dit ; ce que la convention fixe à tout un personnel,
  *  `convention`, une fois, sous son libellé ; ses `annexes`, et les `autres`, à déplier sous leur `libelle`, avec leur
@@ -1014,7 +1015,7 @@ function aideDeLAnnexe(a) {
 function bulleDeLaLigne(b, ouverte) {
   const c = b.convention;
   const f = b.fondement;
-  return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
+  return `<div class="ligne-bulle${f && f.d_une_autre_convention ? " autre-convention" : ""}"${ouverte ? "" : " hidden"}>
     ${f ? `<div><b>${echapper(f.libelle)}</b> · ${echapper(f.d_ou)}</div>${(f.citations || []).map((x) => `<div>${echapper(x)}</div>`).join("")}<div>${textesALire(f.lire)}</div>` : ""}
     ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference ? `<div>${echapper(b.aide.reference)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
