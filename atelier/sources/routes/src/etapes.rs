@@ -2924,6 +2924,13 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // LE CARRE NE VISE QUE SON ENGAGEMENT : sa boite ne coche d'abord que son contrat, comme son detail
     // (`pieces_du_contrat`) ; pendant l'envoi d'autres contrats du mois, il ne les renvoie pas.
     let sien = p.salarie.clone().map(|s| vec![s]);
+    // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : le contrat de l'embauche du mois d'abord, s'il attend aussi, puis l'avenant
+    // (`contrats::PapierAttendu`, comme la boite des contrats en attente).
+    let contrat_attendu = matches!(debut_du_contrat, DebutDansLeMois::CeMois) && !ailleurs && p.contrat.ecrit() && s.parti() && s.recu.is_none();
+    let noter = crate::contrats::PapierAttendu::attendus(contrat_attendu, s.avenant.as_ref())
+        .first()
+        .and_then(|papier| noter_recu(p, mois, &papier.libelle(), papier.avenant(), true))
+        .and_then(&route);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
         (PointContrat::AEnvoyer, _) => (EtatCase::AFaire, "Contrat à envoyer".to_string(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::ARefaire, _) if !s.parti() => (EtatCase::AFaire, majuscule_initiale(s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
@@ -2936,9 +2943,9 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
                 Some(n) => format!("Avenant n° {} {} {}", n, par_dit, le_jour_de(s.avenant.as_ref().map(|a| a.quand.jour()))?),
                 None => format!("Avenant {} {}", par_dit, le_jour_de(s.avenant.as_ref().map(|a| a.quand.jour()))?),
             },
-            noter_recu(p, mois, "Noter l'avenant signé", s.avenant.as_ref().and_then(|a| a.numero), true).and_then(&route),
+            noter.clone(),
         ),
-        (PointContrat::EnAttente, _) => (EtatCase::EnAttente, format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), noter_recu(p, mois, "Noter le contrat signé", None, true).and_then(&route)),
+        (PointContrat::EnAttente, _) => (EtatCase::EnAttente, format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), noter.clone()),
         (PointContrat::RienASigner, _) if ailleurs && !p.contrat.anterieur() => (EtatCase::Fait, "Contrat signé hors de PuppetPaie : rien à signer ici".to_string(), geste_du_dossier(dossier)),
         (PointContrat::RienASigner, _) => (EtatCase::Fait, format!("Contrat commencé le {}, avant PuppetPaie : rien à signer ici", debut_dit), geste_du_dossier(dossier)),
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, _) if cdi.is_some() => (EtatCase::Fait, format!("CDI en cours depuis {}, sans terme : rien à envoyer", depuis), None),
