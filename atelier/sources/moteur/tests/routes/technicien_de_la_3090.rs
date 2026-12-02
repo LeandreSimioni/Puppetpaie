@@ -26,7 +26,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, Taux};
 
-use crate::outils::{dossier_de_test, grandeur, nombre, paie_ecrite, reussi, route, valider};
+use crate::outils::{dossier_de_test, grandeur, nombre, paie_ecrite, reussi, route, saisir, valider};
 
 /// Le jour de chaque geste : celui ou les Treteaux commencent.
 const JOUR: &str = "2026-11-02";
@@ -142,4 +142,59 @@ fn la_journee_de_plus_de_10_heures_d_amplitude_majore_les_heures_au_dela_de_8() 
     let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     assert_eq!(montant(&ligne(&paie, "remuneration", "code", "majoration_amplitude")["montant"]), grandeur("25.92"), "{}", paie);
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("544.32"), "{}", paie);
+}
+
+/// LA JOURNEE, TOUTES LIGNES COMPRISES, AU TAUX LE PLUS HAUT, ET LE JOUR QUI PASSE FORCEMENT L'AMPLITUDE. « les heures de
+/// travail effectif au-delà de 8 heures effectuées au cours d'une même journée, feront l'objet d'un paiement majoré de
+/// 25 % » (avenant de salaires du 21/07/2025, note [1], KALIARTI000053721755,
+/// `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, l. 753) ; « Le salarié bénéficie d'un temps
+/// de pause d'une durée minimale de 20 minutes par période de travail de 6 heures » (annexe IV, art. 3.2.7,
+/// KALIARTI000028157839) : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude. Les heures majorees d'un jour
+/// a deux taux se paient au plus haut (Leandre, 02/12/2026). FORTUNY, en CDDU dans une compagnie de l'annexe 4 :
+/// - le 24, 6 h a 17,28 € et 3 h a 20 €, coche sur la seconde ligne : 9 h, 1 h majoree a 20 €, 1 x 20 x 25 % = 5,00 € ;
+/// - le 25, 9,75 h a 17,28 €, non coche : au-dela de 9 h 40, compte coche ; 1,75 h, 1,75 x 17,28 x 25 % = 7,56 € ;
+/// - le 26, 9,5 h a 17,28 €, non coche : en deca de 9 h 40, rien.
+/// Brut : 25,25 x 17,28 + 3 x 20 + 5,00 + 7,56 = 436,32 + 60 + 12,56 = 508,88 €. La route rend la case du 25 cochee de
+/// base et obligatoire, l'etoile sur la colonne de la premiere ligne seule, et chaque majoration sous sa ligne.
+#[test]
+fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_de_9_h_40() {
+    let c = les_treteaux_et_leur_regisseur("amplitude_de_la_journee");
+    let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
+    let heures = |h: &str| json!({"heures": nombre(h)});
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [
+        {"rubrique": "heure", "quantite": heures("25.25"), "taux": nombre("17.28"), "lieu": null, "planning": [], "dates": [
+            {"jour": "2026-11-24", "quantite": heures("6")},
+            {"jour": "2026-11-25", "quantite": heures("9.75")},
+            {"jour": "2026-11-26", "quantite": heures("9.5")}]},
+        {"rubrique": "heure", "quantite": heures("3"), "taux": nombre("20"), "lieu": null, "planning": [], "dates": [
+            {"jour": "2026-11-24", "quantite": heures("3"), "cases": ["amplitude"]}]}
+    ]});
+    let r = saisir(&c, "2026-11", None, &carte, JOUR);
+    let engagement = reussi(&r)["engagement"].clone();
+
+    let ap = route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), JOUR);
+    let lignes = reussi(&ap)["paies"][0]["carte"]["lignes"].clone();
+    let colonne = |l: &Value| l["par_jour"]["tetes"].as_array().unwrap().last().unwrap().clone();
+    let case = |l: &Value, j: usize| l["par_jour"]["jours"][j]["cases"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(colonne(&lignes[0])["obligatoire"], json!(true), "{}", lignes);
+    assert_eq!(colonne(&lignes[1])["obligatoire"], json!(false), "{}", lignes);
+    let le_25 = case(&lignes[0], 1);
+    assert_eq!((&le_25["valeur"], &le_25["prerempli"], &le_25["obligatoire"]), (&json!(null), &json!(true), &json!(true)), "{}", lignes);
+    assert_eq!(case(&lignes[0], 2)["obligatoire"], json!(false), "{}", lignes);
+    assert_eq!(montant(&lignes[0]["posee"]["montant"]), grandeur("7.56"), "{}", lignes);
+    assert_eq!(montant(&lignes[1]["posee"]["montant"]), grandeur("5.00"), "{}", lignes);
+
+    reussi(&route(&c, "valider-engagement", json!({"mois": "2026-11", "engagement": engagement}), JOUR));
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let mut majorations: Vec<Montant> = paie["paie"]["remuneration"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|x| x["code"] == "majoration_amplitude")
+        .map(|x| montant(&x["montant"]))
+        .collect();
+    majorations.sort();
+    assert_eq!(majorations, vec![grandeur("5.00"), grandeur("7.56")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("508.88"), "{}", paie);
 }

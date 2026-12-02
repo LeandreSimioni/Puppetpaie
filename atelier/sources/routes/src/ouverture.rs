@@ -1471,8 +1471,9 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 /// - le lieu et le detail d'un jour : seul le contrat les ecrit (`documents::avenant`) ;
 /// - la quantite d'un jour : la paie la lit (la part de la ligne, sinon : `LignePaie::quantites_des_jours`), le contrat
 ///   l'ecrit ;
-/// - l'amplitude d'un jour : la paie la lit (`engagement::amplitude`), et ne sait pas sans elle si les heures du jour
-///   au-dela de 8 h se majorent ;
+/// - l'amplitude d'un jour : la paie la lit (`engagement::amplitude`) ; vide, elle vaut non, sauf un jour dont les
+///   heures passent forcement l'amplitude, que la paie compte coche : elle n'est obligatoire que ce jour-la
+///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ;
 /// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CeQueLitUneCase {
@@ -1505,7 +1506,7 @@ impl CeQueLitUneCase {
             },
             CeQueLitUneCase::QuantiteDuJour => utile(&[A::Paie, A::Contrat]),
             CeQueLitUneCase::DetailDuJour => utile(&[A::Contrat]),
-            CeQueLitUneCase::Amplitude => exigee(&[A::Paie]),
+            CeQueLitUneCase::Amplitude => utile(&[A::Paie]),
         }
     }
 

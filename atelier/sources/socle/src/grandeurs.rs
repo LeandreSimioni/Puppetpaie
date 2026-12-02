@@ -216,6 +216,7 @@ grandeurs! {
     Effectif, [], "un nombre de personnes", "UN EFFECTIF : un nombre de personnes, eventuellement moyen (`11.42`) : celui que l'Urssaf calcule, les beneficiaires de l'OETH, les alternants de la CSA, un seuil d'effectif.", fractionnable;
     MontantEnDevise, [], "un montant dans sa monnaie", "UN MONTANT EN DEVISE : une somme dans la monnaie de son lieu, qui n'est pas forcement l'euro (`120` dollars : l'indemnite journaliere de mission d'un lieu a l'etranger) ; sa monnaie se dit a cote (`droit::missions::CodeMonnaie`).", fractionnable;
     TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unite d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
+    Minutes, [], "un nombre de minutes", "DES MINUTES : une duree en minutes (`20` : la pause d'une journee de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'ecrit pas.", fractionnable;
 }
 
 impl TauxDeChange {
@@ -879,6 +880,11 @@ impl Heures {
     /// Des heures qu'un texte fixe, en centiemes d'heure (`15167` : 151,67 h, la duree legale d'un mois, L. 3121-27).
     pub const fn centiemes(n: u32) -> Heures {
         Heures(Decimal::from_parts(n, 0, 0, false, 2))
+    }
+
+    /// Ces heures en minutes, exactes (`9.75` h : `585` minutes) : heures x 60 = minutes.
+    pub fn en_minutes(self) -> Minutes {
+        Minutes(num::mul(self.0, Decimal::from(60)))
     }
 
     /// Au centieme d'heure, la moitie vers le haut, ses deux decimales ecrites (`7.5` s'ecrit `7.50`) : des heures

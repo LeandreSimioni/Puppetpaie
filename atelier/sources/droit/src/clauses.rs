@@ -62,41 +62,65 @@ forme! {
         pub heures_complementaires: Option<HeuresComplementaires>,
         pub remise_du_contrat: Option<RemiseDuContrat>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
-        pub amplitude_journaliere: Option<AmplitudeJournaliere>,
+        pub amplitude_journaliere: Option<Vec<AmplitudeJournaliere>>,
     }
 }
 
 forme! {
-    /// LA MAJORATION DES HEURES D'UNE JOURNEE DE GRANDE AMPLITUDE qu'une annexe fixe : un jour dont l'amplitude de
-    /// travail passe `amplitude` heures, les heures effectuees au-dela de `au_dela` heures sont majorees de `majoration`
-    /// (3090, annexe IV, titre III, art. 3.3.1 : « Pour une amplitude de travail supérieure à 10 heures, les heures
-    /// effectuées au-delà de 8 heures seront majorées de 25 % »,
-    /// `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/kali-3090-annexe-iv-titre-iii-20261202.md`). Le titre III
-    /// de l'annexe IV vaut pour le « personnel technique engagé en CDI ou en CDD et [le] personnel administratif » : tout
-    /// salarie qui n'est pas artiste (`amplitude_journaliere`). L'amplitude d'un jour, pauses comprises, ne se deduit pas
-    /// de ses heures (art. 3.2.7 : la pause du repas est d'une heure, ou de 45 minutes) : elle se dit, jour par jour, sur
-    /// la ligne d'heures (`engagement::ligne::CaseCocheeDuJour::Amplitude`). `article` : ce que la reference de la case en
-    /// dit.
+    /// LA MAJORATION DES HEURES D'UNE JOURNEE DE GRANDE AMPLITUDE qu'une annexe fixe, une par annexe, chacune avec son
+    /// texte (`source`) : un jour dont l'amplitude de travail passe `amplitude` heures, les heures de travail effectif
+    /// au-dela de `au_dela` heures effectuees ce jour-la sont majorees de `majoration` (3090 : annexe IV, titre III,
+    /// art. 3.3.1, « Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures
+    /// seront majorées de 25 % », `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/` ; l'avenant de salaires du
+    /// 21/07/2025, note [1] sous les grilles des techniciens de l'annexe 2 et de l'annexe 4). Elle vaut pour tout salarie
+    /// qui n'est pas artiste (`amplitude_journaliere`). L'amplitude d'un jour, pauses comprises, ne se deduit pas toujours
+    /// de ses heures : elle se dit, jour par jour, sur la ligne d'heures (`engagement::ligne::CaseCocheeDuJour::Amplitude`) ;
+    /// mais un jour dont les heures de travail et la pause qu'elles imposent (`pause`) passent l'amplitude la passe
+    /// forcement (`passe_forcement`). `article` : ce que la reference de la case en dit.
     pub struct AmplitudeJournaliere {
         pub article: String,
         pub annexe: AnnexeConvention,
         pub amplitude: Heures,
         pub au_dela: Heures,
         pub majoration: Taux,
+        pub pause: PauseDuJour,
+    }
+}
+
+forme! {
+    /// LA PAUSE QU'UNE JOURNEE DE TRAVAIL IMPOSE, celle que l'amplitude du jour compte : au moins `duree` des que le
+    /// travail du jour atteint `des` heures (3090, annexe IV, art. 3.2.7 : « Le salarié bénéficie d'un temps de pause
+    /// d'une durée minimale de 20 minutes par période de travail de 6 heures » ; C. trav. L. 3121-16 : « Dès que le temps
+    /// de travail quotidien atteint six heures, le salarié bénéficie d'un temps de pause d'une durée minimale de vingt
+    /// minutes consécutives »).
+    pub struct PauseDuJour {
+        pub duree: socle::grandeurs::Minutes,
+        pub des: Heures,
+    }
+}
+
+impl AmplitudeJournaliere {
+    /// UN JOUR DE `heures` HEURES DE TRAVAIL PASSE-T-IL FORCEMENT L'AMPLITUDE ? Oui quand la pause qu'elles imposent
+    /// (`pause`) leur est due et que, ajoutee a elles, elle passe l'amplitude : 9 h 40 de travail et 20 minutes de pause
+    /// font 10 h, donc au-dela de 9 h 40 l'amplitude passe 10 h. Le seuil se compte en minutes, exactement.
+    pub fn passe_forcement(&self, heures: Heures) -> bool {
+        heures >= self.pause.des && heures.en_minutes() + self.pause.duree > self.amplitude.en_minutes()
     }
 }
 
 /// LA MAJORATION DES JOURNEES DE GRANDE AMPLITUDE (`AmplitudeJournaliere`) qui vise un engagement de la compagnie
 /// (convention `idcc`, annexe `annexe` de sa fiche Entreprise) dont la carte dit ce `statut` : celle que la convention
 /// fixe a cette annexe, pour un salarie qui n'est pas artiste (le titre III de l'annexe IV vaut pour le personnel
-/// technique et le personnel administratif). `None` : la convention n'en fixe pas a cette annexe, l'annexe n'est pas
-/// dite, le salarie est artiste, ou son statut n'est pas encore dit (rien ne se devine).
+/// technique et le personnel administratif ; la note de l'avenant de salaires est sous les grilles des techniciens).
+/// `None` : la convention n'en fixe pas a cette annexe, l'annexe n'est pas dite, le salarie est artiste, ou son statut
+/// n'est pas encore dit (rien ne se devine).
 pub fn amplitude_journaliere(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, statut: Option<Statut>) -> R<Option<AmplitudeJournaliere>> {
     if statut != Some(Statut::Technicien) {
         return Ok(None);
     }
+    let Some(annexe) = annexe else { return Ok(None) };
     let t = table()?;
-    Ok(t.convention(idcc).and_then(|c| c.amplitude_journaliere.clone()).filter(|a| annexe == Some(a.annexe)))
+    Ok(t.convention(idcc).and_then(|c| c.amplitude_journaliere.as_ref()).and_then(|l| l.iter().find(|a| a.annexe == annexe)).cloned())
 }
 
 forme! {

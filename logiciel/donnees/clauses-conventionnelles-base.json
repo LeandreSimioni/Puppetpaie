@@ -337,21 +337,61 @@
           }
         ]
       },
-      "amplitude_journaliere": {
-        "article": "annexe 4 « Techniciens en tournée », art. 3.3.1",
-        "quoi": "Le personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat.",
-        "note": "L'amplitude compte les pauses (art. 3.2.6 distingue la durée de travail effectif, 10 h ou 12 h, de l'amplitude, 15 h au plus ; art. 3.2.7 : une pause de 20 minutes par 6 heures, une heure pour le repas, 45 minutes en journée continue) : elle ne se déduit pas des heures du jour et se dit, jour par jour, sur la ligne d'heures. L'avenant de salaires du 21/07/2025 porte la même note sous les grilles des techniciens de l'annexe 2 (hors tournée) et de l'annexe 4 (legifrance-3090-avenant-salaires-20250721.md, l. 447 et 753) : seule l'annexe 4 est relevée ici, par son article.",
-        "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
-          "emetteur": "convention",
-          "article": "KALIARTI000028157846",
-          "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
+      "amplitude_journaliere": [
+        {
+          "article": "annexe 4 « Techniciens en tournée », art. 3.3.1",
+          "quoi": "Le personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat.",
+          "note": "L'amplitude compte les pauses (art. 3.2.6 distingue la durée de travail effectif, 10 h ou 12 h, de l'amplitude, 15 h au plus ; art. 3.2.7 : une pause de 20 minutes par 6 heures, une heure pour le repas, 45 minutes en journée continue). L'avenant de salaires du 21/07/2025 porte la même note sous la grille des techniciens en tournée de l'annexe 4 (KALIARTI000053721755 ; legifrance-3090-avenant-salaires-20250721.md, l. 753).",
+          "source": {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157846",
+            "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
+          },
+          "annexe": "4",
+          "amplitude": 10,
+          "au_dela": 8,
+          "majoration": 25,
+          "pause": {
+            "quoi": "La pause qu'une journée de travail de 6 heures impose (annexe IV, titre III, art. 3.2.7) : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude.",
+            "source": {
+              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+              "emetteur": "convention",
+              "article": "KALIARTI000028157839",
+              "citation": "Le salarié bénéficie d'un temps de pause d'une durée minimale de 20 minutes par période de travail de 6 heures."
+            },
+            "duree": 20,
+            "des": 6
+          }
         },
-        "annexe": "4",
-        "amplitude": 10,
-        "au_dela": 8,
-        "majoration": 25
-      }
+        {
+          "article": "annexe 2, grilles de salaires des techniciens, note [1] (avenant du 21 juillet 2025)",
+          "quoi": "Les techniciens de l'annexe II : la note est sous les grilles des techniciens (production/création/salles, hors tournée, et en tournée) ; tout salarié qui n'est pas artiste, comme à l'annexe 4.",
+          "note": "Avenant du 21/07/2025 relatif aux salaires minimaux applicables au 1er septembre 2025, annexe 2 (legifrance-3090-avenant-salaires-20250721.md, l. 433-447).",
+          "source": {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000053721753",
+            "citation": "En cas d'amplitude journalière excédant une durée de 10 heures, les heures de travail effectif au-delà de 8 heures effectuées au cours d'une même journée, feront l'objet d'un paiement majoré de 25 %"
+          },
+          "annexe": "2",
+          "amplitude": 10,
+          "au_dela": 8,
+          "majoration": 25,
+          "pause": {
+            "quoi": "La pause qu'une journée de travail de 6 heures impose, par la loi : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude.",
+            "note": "L'annexe II (titre III, III.3, art. 6, KALIARTI000028157691) accorde « une pause minimale de 15 minutes […] au bout de 4 heures de travail effectif » (20 minutes quand le repos quotidien est réduit) ; pour une journée de 6 heures ou plus, la loi d'ordre public en impose 20 (L. 3121-16), qu'un accord ne peut que porter au-delà (L. 3121-17 : « peut fixer un temps de pause supérieur »).",
+            "source": {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L3121-16",
+              "citation": "Dès que le temps de travail quotidien atteint six heures, le salarié bénéficie d'un temps de pause d'une durée minimale de vingt minutes consécutives."
+            },
+            "duree": 20,
+            "des": 6
+          }
+        }
+      ]
     },
     "1285": {
       "libelle": "Convention collective nationale des entreprises artistiques et culturelles du 1er janvier 1984 (CCNEAC)",
