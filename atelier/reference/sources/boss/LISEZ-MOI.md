@@ -62,7 +62,12 @@ Hors du chapitre 9, le moteur s'en sert aussi pour les limites des frais d'une c
 **§ 180** (restauration sur le lieu de travail, 7,50 € en 2026), **§ 1270** (le grand déplacement suppose des « frais de
 double résidence » : la limite de `indemnite_double_residence`), **§ 1550-1580** (la mobilité professionnelle,
 hébergement provisoire 85,10 € par jour en 2026 : le barème `hebergement_provisoire` de 2026, la limite de
-`indemnite_installation`).
+`indemnite_installation`). Et pour les cases qu'un frais coche jour par jour dans son « Détail »
+(`engagement::ligne::frais_coches_par_jour`), leur aide et la référence citée dessous (`engagement::aide_de_case`,
+`engagement::reference_de_case`) : **§ 120 et § 270** (la fraction au-delà de la limite s'exonère quand l'employeur
+justifie la dépense : la case « Justificatif conservé », cochée repas par repas ou jour par jour, [INFÉRÉ] puisque la
+limite se compte ainsi), **§ 240-260** (le repas au restaurant), **§ 1390** (la case « Logé » d'une journée à l'étranger),
+**§ 1380** (la référence de l'aide d'une journée à l'étranger, `engagement::REFERENCE_JOURNEE_A_L_ETRANGER`).
 
 Ce qu'on en lit (chapitre 9) :
 - **§ 2120** : professions de l'article 5 de l'annexe IV du CGI (rédaction au 31/12/2000) ; plafond **7 600 €** par salarié

@@ -747,14 +747,14 @@ const LARGEUR_DE_COLONNE = {
  *  le lieu du premier jour est celui de la ligne), ou, pour une case qu'il coche, son code dans les cases du jour
  *  (`code`). `i` : le rang de la ligne. Sous les jours, son pied (`pied` : les cases de la ligne que la route y place,
  *  repliées). */
-function joursDeLaLigne(p, ouverte, unite, i, pied = "") {
+function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   const croix = (j) => `<button type="button" class="lien retirer-jour" data-retirer-jour="${echapper(j.jour)}" title="${
     echapper(j.retirer)}" aria-label="${echapper(j.retirer)}">&times;</button>`;
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
-  const caseDuJour = (j, c) => `<span class="detail-case${c.obligatoire ? " requise" : ""}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
-    .replace("data-case", marque(j, c))}${etoileDeLaCase(c)}</span>`;
+  const caseDuJour = (j, c) => `<span class="detail-case${c.manque ? " requise" : ""}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
+    .replace("data-case", marque(j, c))}${etoileDeLaCase(c.manque)}</span>`;
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
   const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
   const souple = p.tetes.some((t, k) => forme(k) === "texte_propose");
@@ -771,7 +771,8 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "") {
   const rangeeDesGroupes = groupes.some((g) => g.groupe) ? `<div class="detail-jour groupe"><span></span>${groupes.map((g) => (g.groupe
     ? `<span class="detail-groupe" style="grid-column: span ${g.n}">${echapper(g.groupe)}</span>` : "<span></span>".repeat(g.n))).join("")}<span></span></div>` : "";
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
-    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
+    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
+      tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
     ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`) : "")}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
       j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
@@ -792,14 +793,14 @@ function aideSousLaCase(titre, aide, cle) {
     echapper(aide.aide)}</div><div>${echapper(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
 }
 
-/** L'ÉTOILE ROUGE D'UNE CASE OBLIGATOIRE (`obligatoire`, que la route dit), à côté d'elle : elle s'efface quand la case
- *  est remplie (`brancherLesEtoiles`). */
-function etoileDeLaCase(c) {
-  return c.obligatoire ? `<span class="etoile etoile-case" aria-hidden="true">*</span>` : "";
+/** L'ÉTOILE ROUGE D'UNE CASE QUI MANQUE (`manque` : la route le dit, `manque` d'une case d'un jour, `a_remplir` d'une
+ *  ligne), à côté d'elle : elle s'efface quand on la remplit (`brancherLesEtoiles`). */
+function etoileDeLaCase(manque) {
+  return manque ? `<span class="etoile etoile-case" aria-hidden="true">*</span>` : "";
 }
 
-/** Chaque case obligatoire de `bloc` (`.requise`) montre son étoile tant qu'elle est vide, et la perd remplie : le seul
- *  confort de la saisie, la route a dit laquelle est obligatoire. */
+/** Chaque case de `bloc` que la route dit manquer (`.requise`) montre son étoile, la perd quand on la remplit, et la
+ *  retrouve vidée : le seul confort de la saisie, la route a dit laquelle manque. */
 function brancherLesEtoiles(bloc) {
   bloc.querySelectorAll(".requise").forEach((z) => {
     const x = z.querySelector("[data-case]");
@@ -807,7 +808,7 @@ function brancherLesEtoiles(bloc) {
     const voir = () => {
       const v = lireLaCase(x);
       const vide = v == null || v === "" || (Array.isArray(v) && !v.length);
-      z.classList.toggle("remplie", !vide || !!x.placeholder);
+      z.classList.toggle("remplie", !vide);
     };
     voir();
     x.addEventListener("input", voir);
@@ -828,7 +829,8 @@ function brancherLesEtoiles(bloc) {
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
-  const aideDe = (i) => ((o.aides || []).find((x) => x.ligne === i) || {}).aide || null;
+  // L'aide de la ligne `i` (`aides_de_ligne` : son aide, et sa référence quand elle en a une).
+  const aideDe = (i) => (o.aides || []).find((x) => x.ligne === i) || null;
   const conventionDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
   // D'où vient la rubrique (`d_ou_elle_vient`, route etat), sous le « i » de chaque ligne qui en a une.
   const fondementDe = (l) => {
@@ -844,6 +846,8 @@ function lignesDePaie(lignes, choixDe, o) {
     const cles = clesDeLaLigne(r, o.choix);
     const choix = { ...o.choix, ...(r ? r.choix : {}), ...choixDe(i) };
     const rendue = rendues.find((x) => x.ligne === i);
+    // Une case de la ligne qui manque, comme la route le dit (`a_remplir`) : son étoile à côté d'elle.
+    const manque = (c) => !!(rendue && rendue.a_remplir && rendue.a_remplir.includes(c.cle));
     // Les mots de sa rubrique autour de ses nombres (`mots`) : après le premier ; avant et après le second ; après le
     // seul.
     const nombres = cles.filter((c) => c.forme === "quantite" || c.forme === "nombre" || c.forme === "montant").map((c) => c.cle);
@@ -863,7 +867,7 @@ function lignesDePaie(lignes, choixDe, o) {
       const m = maj.case;
       const choisir = m ? `<label class="colonne"><span class="colonne-libelle">${echapper(m.libelle)}</span>${caseDeForme(m.forme, m.valeur, { choix: m.choix })
         .replace("data-case", `data-case data-cle="${echapper(m.cle)}" data-cles="${echapper(m.cle)}"`)}</label>` : "";
-      return `${choisir}${maj.mot ? mot(maj.mot) : ""}${maj.taux ? `<span class="taux-rendu">${echapper(maj.taux)}</span>` : ""}`;
+      return `${maj.mot ? mot(maj.mot) : ""}${choisir}${maj.taux ? `<span class="taux-rendu">${echapper(maj.taux)}</span>` : ""}`;
     };
     // Les clés de la ligne sous une colonne : celles de son rang (une même clé peut se ranger ailleurs sur une autre forme
     // de ligne : la part remboursée d'un abonnement sous la quantité, le pourcentage d'une majoration sous le taux).
@@ -881,7 +885,7 @@ function lignesDePaie(lignes, choixDe, o) {
       // Sous la colonne de la majoration, la case de la ligne qui la partage, puis ce que la route en écrit (« [10] % de
       // 10,00 € »).
       const ecrit = majoration(col);
-      if (!siennes.length && ecrit) return `<span class="colonne">${ecrit}</span>`;
+      if (!siennes.length && ecrit) return `<span class="colonne colonne-majoree">${ecrit}</span>`;
       if (!siennes.length) return null;
       const c = siennes[0];
       const marque = (h) => h.replace("data-case", `data-case data-cle="${c.cle}" data-cles="${siennes.map((x) => x.cle).join(" ")}"`);
@@ -891,16 +895,17 @@ function lignesDePaie(lignes, choixDe, o) {
       // Les choix de la rubrique s'expliquent au survol, quand elle dit l'aide de la clé (`aides_des_choix`).
       const aide = r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : "";
       const [avant, apres] = mots(c.cle);
-      const saisie = `<label class="colonne${c.obligatoire ? " requise" : ""}"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
-        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}${etoileDeLaCase(c)}</label>`;
-      return ecrit ? `<span class="colonne">${saisie}${ecrit}</span>` : saisie;
+      const saisie = `<label class="colonne${manque(c) ? " requise" : ""}"${aide}><span class="colonne-libelle">${echapper(c.libelle)}</span>${avant}${marque(caseDeForme(c.forme, v, {
+        cle: c.cle, unite: r ? r.quantite : null, choix: choix[c.cle], mois: siennes.length > 1 ? o.mois : null, salarie: o.salarie }))}${apres}${etoileDeLaCase(manque(c))}</label>`;
+      // La case de la majoration garde sa largeur, ce que la route écrit la suit (« [10] % de 10,00 € »).
+      return ecrit ? `<span class="colonne colonne-majoree">${saisie}${ecrit}</span>` : saisie;
     };
     // Les clés que la route pose sur la ligne (`sur_la_ligne` : le genre d'un avantage en nature), son nom devant, dans
     // les colonnes vides qui suivent la rubrique, comme une seule case.
     // (Une zone, pas un `label` : le « i » de son nom est un bouton, que le nom ne doit pas actionner.)
-    const surLaLigne = cles.filter((c) => c.place === "sur_la_ligne").map((c, k) => `<span class="colonne sur-la-ligne${c.obligatoire ? " requise" : ""}"><span>${
+    const surLaLigne = cles.filter((c) => c.place === "sur_la_ligne").map((c, k) => `<span class="colonne sur-la-ligne${manque(c) ? " requise" : ""}"><span>${
       titreDeCase({ titre: c.libelle, survol: c.survol }, c.aide ? porteDeLAide(c.aide, `${i}-l${k}`) : "")} : </span>${
-      caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}${etoileDeLaCase(c)}</span>`);
+      caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}${etoileDeLaCase(manque(c))}</span>`);
     const aidesSurLaLigne = cles.filter((c) => c.place === "sur_la_ligne").map((c, k) => (c.aide ? aideSousLaCase(c.libelle, c.aide, `${i}-l${k}`) : "")).join("");
     // Chaque colonne sa case, une vide gardant sa place ; les cases sur la ligne prennent les premières colonnes vides qui
     // se suivent.
@@ -914,30 +919,28 @@ function lignesDePaie(lignes, choixDe, o) {
       else cellules.push({ h: `<span class="colonne vide"></span>` });
     });
     const rangee = cellules.map((x) => (x.vides ? `<span class="colonne sur-la-ligne-place" style="grid-column: span ${x.vides}">${surLaLigne.join("")}</span>` : x.h)).join("");
-    const coches = cles.filter((c) => c.forme === "liste" && c.place !== "avance" && choix[c.cle] && choix[c.cle].length);
-    // Les clés que la route place sous « Avancé » (le territoire d'une nuitée, le palier de son affectation
-    // sur un même lieu) : chacune repliée sous la ligne, ouverte d'elle-même quand elle dit quelque chose.
-    // Celles qu'elle place au pied du « Détail » (`pied_du_detail` : le territoire et le palier d'un repas), de même.
+    const coches = cles.filter((c) => c.forme === "liste" && choix[c.cle] && choix[c.cle].length);
+    // Au pied du « Détail », les cases que la route y rend (`par_jour.pied` : sa clé, sa place, son nom, sa forme, son
+    // survol), dans son ordre : visible, son nom devant (le pays d'une journée à l'étranger, des heures), ou repliée sous
+    // son nom, ouverte d'elle-même quand elle dit quelque chose (le territoire et le palier d'un frais).
     const dit = (x) => x != null && x !== "" && !(Array.isArray(x) && !x.length);
     const repliee = (c) => `<details class="ligne-avance"${dit(l[c.cle]) ? " open" : ""}><summary>${echapper(c.libelle)}</summary><label class="colonne"${
       r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : ""}><span class="colonne-libelle">${
         echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label></details>`;
-    const avance = cles.filter((c) => c.place === "avance").map(repliee);
-    // Au pied du « Détail » : d'abord celles que la route y montre (`pied_du_detail_visible` : le pays d'une journée à
-    // l'étranger), son nom devant, puis celles qu'elle y replie.
-    const visible = (c) => `<label class="colonne${c.obligatoire ? " requise" : ""}"><span>${titreDeCase({ titre: c.libelle, survol: c.survol })} : </span>${
-      caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}${etoileDeLaCase(c)}</label>`;
-    const pied = cles.filter((c) => c.place === "pied_du_detail_visible").map(visible).join("")
-      + cles.filter((c) => c.place === "pied_du_detail").map(repliee).join("");
+    const visible = (c) => `<label class="colonne${manque(c) ? " requise" : ""}"><span>${titreDeCase({ titre: c.libelle, survol: c.survol })} : </span>${
+      caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}${etoileDeLaCase(manque(c))}</label>`;
+    const cles_du_detail = (rendue && rendue.par_jour && rendue.par_jour.pied) || [];
+    const tete = cles_du_detail.filter((x) => x.place === "tete_du_detail_visible").map(visible).join("");
+    const pied = cles_du_detail.filter((x) => x.place !== "tete_du_detail_visible")
+      .map((x) => (x.place === "pied_du_detail_visible" ? visible(x) : repliee(x))).join("");
     const sous = [
       ...coches.map((c) => `<span class="colonne">${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] })
         .replace("data-case", `data-case data-cle="${c.cle}"`)}</span>`),
-      ...avance,
       r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
     ].filter(Boolean);
     const bulle = bulleDe(l, i);
     const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
-    const titre = bulle ? (bulle.convention && bulle.convention.tete) || bulle.aide || (bulle.fondement && bulle.fondement.d_ou) || "" : "";
+    const titre = bulle ? (bulle.convention && bulle.convention.tete) || (bulle.aide && bulle.aide.aide) || (bulle.fondement && bulle.fondement.d_ou) || "" : "";
     const porte = !avecBulles ? "" : bulle
       ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
@@ -947,7 +950,7 @@ function lignesDePaie(lignes, choixDe, o) {
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
       ${aidesSurLaLigne}
-      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied) : ""}
+      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posee ? `<div class="ligne-posee"><span>${echapper(rendue.posee.dit)}</span><span class="montant-rendu">${echapper(euros(rendue.posee.montant))}</span></div>` : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
@@ -1002,7 +1005,8 @@ function aideDeLAnnexe(a) {
 }
 
 /** LA BULLE D'UNE LIGNE : d'où vient sa rubrique (`fondement` : son libellé, `d_ou`, ses `citations`, ses textes à
- *  `lire`, tels que la route etat les rend), ce que la ligne dit d'elle-même (`aide`), puis ce que la route dit de sa rubrique
+ *  `lire`, tels que la route etat les rend), ce que la ligne dit d'elle-même (`aide` : son `aide`, puis, dessous, sa
+ *  `reference`), puis ce que la route dit de sa rubrique
  *  (`convention` : sa `tete` et ce qui `manque`, quand la route les dit ; ce que la convention fixe à tout un personnel,
  *  `convention`, une fois, sous son libellé ; ses `annexes`, et les `autres`, à déplier sous leur `libelle`, avec leur
  *  `tete` et ce qui `manque` quand la route les dit), tels que les routes les
@@ -1012,7 +1016,7 @@ function bulleDeLaLigne(b, ouverte) {
   const f = b.fondement;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     ${f ? `<div><b>${echapper(f.libelle)}</b> · ${echapper(f.d_ou)}</div>${(f.citations || []).map((x) => `<div>${echapper(x)}</div>`).join("")}<div>${textesALire(f.lire)}</div>` : ""}
-    ${b.aide ? `<div>${echapper(b.aide)}</div>` : ""}
+    ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference ? `<div>${echapper(b.aide.reference)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
     ${c.convention && c.convention.length ? `<ul>${c.convention.map(reglesDuPersonnel).join("")}</ul>` : ""}

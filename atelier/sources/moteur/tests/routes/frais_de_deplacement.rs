@@ -291,7 +291,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let novembre = le_mois("2026-11");
     let lignes = json!([
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
-        {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}, "dates": ["2026-11-20"], "planning": []},
+        {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}},
     ]);
     let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
@@ -325,7 +325,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
         {"case": "spectacle", "valeur": "le-banc-des-menteurs"},
         {"case": "lignes", "valeur": [
             {"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-12-10"], "planning": []},
-            {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 4000}, "dates": ["2026-12-10"], "planning": []},
+            {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 4000}},
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
@@ -358,7 +358,7 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
     let novembre = le_mois("2026-11");
     let lignes = json!([
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
-        {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}, "dates": ["2026-11-20"], "planning": []},
+        {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}},
     ]);
     let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
@@ -373,7 +373,7 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
         {"case": "spectacle", "valeur": "le-banc-des-menteurs"},
         {"case": "lignes", "valeur": [
             {"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-12-10"], "planning": []},
-            {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 2000}, "dates": ["2026-12-10"], "planning": []},
+            {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 2000}},
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));

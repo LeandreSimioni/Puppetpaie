@@ -290,7 +290,10 @@ URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3308/ ; mod
   déduction forfaitaire spécifique pour frais professionnels, le montant de l'avantage en nature à reporter en bloc "Autre élément
   de revenu brut - S21.G00.54" ne tient pas compte de cette déduction.** » L'avantage reste un élément de la base assujettie.
 - Le moteur : `dsn::autre_revenu` (l. 1887-1900) écrit le montant de la ligne sans l'abattre, puis le bloc 54 de type 10
-  (la déduction) à part : accord avec le texte.
+  (la déduction) à part : accord avec le texte. Sa définition des avantages en nature (« la mise à disposition ou la
+  fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur
+  réelle […] ») est la référence citée sous l'aide du genre d'un avantage en nature, sur la ligne
+  (`routes::ouverture::aide_de_la_cle`, `Cle::Genre`).
 
 ### Fiche 3344, relue pour le FCTU : le motif d'exclusion 40.025 d'un intermittent (déjà déposée, lue le 13/10/2026)
 

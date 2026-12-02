@@ -94,7 +94,17 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   les mêmes que ceux du 07/09/2025 ;
 - au-delà de la limite, la fraction excédentaire entre dans l'assiette, sauf si l'employeur prouve qu'elle a été utilisée
   conformément à son objet (BOSS § 270, § 1280) → les rubriques `repas_au_dela` et `nuitee_au_dela`, et la case
-  « justificatif conservé » ;
+  « justificatif conservé », cochée jour par jour dans le « Détail » (`engagement::ligne::frais_coches_par_jour`) : la
+  limite se compte par repas (art. 3, 1°, 2° et 3°) ou par jour (art. 5, I, 1° ; art. 8, 1°), et [INFÉRÉ] le justificatif
+  est celui de la dépense de ce repas ou de ce jour-là, qui se compare à sa limite (aucun texte ne dit où il se coche) ;
+  son aide et sa référence : `engagement::aide_de_case`, `engagement::reference_de_case` ;
+- art. 3, 1° : la case « au restaurant » (`frais_coches_par_jour`, `aide_de_case`, `reference_de_case`) ; art. 3, 2° (la
+  restauration sur le lieu de travail, « par repas ») : la limite de l'indemnité de restauration d'une convention, son
+  justificatif coché repas par repas (`frais_coches_par_jour`) ;
+- art. 5, I, 1° : la case « Paris ou petite couronne » d'une nuitée ou d'une double résidence (`frais_coches_par_jour`,
+  `aide_de_case`, `reference_de_case`) ; art. 5, I, 4° (« les indemnités destinées à compenser les dépenses
+  supplémentaires de repas et de logement ») : la référence de l'aide d'une journée à l'étranger, citée sous elle
+  (`engagement::REFERENCE_JOURNEE_A_L_ETRANGER`) ;
 - l'indemnité de double résidence d'une convention (`indemnite_double_residence`) : un grand déplacement, dont l'employeur
   justifie que le salarié « engage des frais de double résidence » (BOSS § 1270) ; l'arrêté fixe une limite à chaque
   objet, et [INFÉRÉ] la double résidence est un logement (aucun texte ne le dit en toutes lettres) → la limite du logement et du petit déjeuner (art. 5, I, 1°), comme la
@@ -111,7 +121,8 @@ par jour, pour une durée maximale de 9 mois »), la limite de l'indemnité d'in
 (`indemnite_installation`, `engagement::frais_au_dela`) : [INFÉRÉ] son salarié n'a pas de double résidence (la
 convention ne la lui verse que s'il « ne peut justifier d'une double résidence », ou « élisant domicile »), ce n'est donc
 pas un grand déplacement (§ 1270) mais une mobilité (§ 1550) ; aucun texte ne le dit en toutes lettres. Sa part au-delà
-en `indemnite_installation_au_dela`.
+en `indemnite_installation_au_dela` ; sa limite étant « par jour », son justificatif se coche jour par jour
+(`engagement::ligne::frais_coches_par_jour`, [INFÉRÉ], voir l'art. 3 ci-dessus).
 
 **Annexe 1** (« Principales professions concernées par la DFS ») : « Musiciens, choristes, chefs d'orchestre, régisseurs
 de théâtre 20 % » ; « Personnel de création de l'industrie cinématographique 20 % » ; « Artistes dramatiques, lyriques,
