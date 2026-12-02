@@ -722,7 +722,11 @@ fn ecrire(
             // Seules les versions qu'un bareme livre peut citer : en vigueur un jour depuis `VERSIONS_DEPUIS`.
             let depuis = socle::piece::Zone::lue(VERSIONS_DEPUIS, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("VERSIONS_DEPUIS « {} » n'est pas un jour", VERSIONS_DEPUIS))?;
             let mut toutes: Vec<&VersionLegi> =
-                std::iter::once(&celle_ci).chain(a.versions.iter().flatten().filter(|v| v.fin.map_or(true, |f| f > depuis))).collect();
+                std::iter::once(&celle_ci).chain(a.versions.iter().flatten().filter(|v| match v.fin {
+                    // Une version sans fin dite vaut encore.
+                    Some(f) => f > depuis,
+                    None => true,
+                })).collect();
             toutes.sort_by(|x, y| (x.debut, &x.id).cmp(&(y.debut, &y.id)));
             std::fs::create_dir_all(&pv).map_err(|e| refus!("{} : {}", pv.display(), e))?;
             let mut versions = Vec::new();
