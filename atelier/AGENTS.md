@@ -247,6 +247,8 @@ par son nom dans le JS : on lit sa fiche.
 
 - **Un ticket** : le reproduire, corriger dans le public, prouver, le **commenter** (quoi, où, comment le voir) et le
   **fermer** dès que c'est sur la branche : « ce sera réglé dans la nouvelle version ». Ce qu'il demande se fait entier.
+- **Un ticket étiqueté `en-attente`** (Léandre, 02/12/2026 : « ça sert à rien qu'ils reviennent dans notre liste ») ne
+  revient dans aucune liste de travail, aucun repérage, aucun point de séance : seul Léandre le relève.
 - **Un vieux ticket se relit avec les yeux d'aujourd'hui** (Léandre, 01/12/2026 : « de manière générale il faut voir
   les vieux problèmes avec nos yeux actuels ») : avant d'en faire un lot, on regarde ce que le logiciel a déjà (une
   rubrique, une case, une route) ; ce qu'il demandait peut être fait, ou plus simple qu'il ne le dit.
