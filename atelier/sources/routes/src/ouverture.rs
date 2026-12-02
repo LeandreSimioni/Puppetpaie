@@ -1435,14 +1435,15 @@ pub(crate) struct CleDeLaLigne {
     obligatoire: bool,
     survol: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    aide: Option<engagement::ligne::Aide>,
+    aide: Option<engagement::ligne::AideCitee>,
 }
 
-/// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i » (`engagement::ligne::Aide`) : le genre d'un avantage en nature, que la
-/// DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ; aucune ailleurs.
-fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::Aide> {
+/// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i », et sa reference (`engagement::ligne::AideCitee`) : le genre d'un avantage
+/// en nature, que la DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ;
+/// aucune ailleurs.
+fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::AideCitee> {
     match c {
-        engagement::ligne::Cle::Genre => Some(engagement::ligne::Aide::citee(
+        engagement::ligne::Cle::Genre => Some(engagement::ligne::AideCitee::de(
             "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
             "Net-entreprises, fiche 827 : « Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle. Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage. »",
         )),

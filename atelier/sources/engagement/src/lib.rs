@@ -1047,12 +1047,17 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
         lignes.push(match l.avec_les_jours(dedans, apres) {
             LignePaie::Unites(x) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
             // Ses heures sont celles de ses propres jours, des qu'elle est reprise (`UnitesEtHeures::tenue`) : celles de la
-            // ligne du mois d'avant ne passent pas a un jour qui n'a pas les siennes ; une ligne qui ne se compte pas jour par
-            // jour (une semaine, un mois) garde les siennes, qui valent pour toute la ligne.
+            // ligne du mois d'avant ne passent pas a un jour qui n'a pas les siennes ; sans jour de ce mois, sa tete dit
+            // celles que ses jours a venir disent tous ; une ligne qui ne se compte pas jour par jour (une semaine, un mois)
+            // garde les siennes, qui valent pour toute la ligne.
             LignePaie::UnitesEtHeures(x) => {
                 let par_jour = ligne::QuantiteDeLigne::se_compte_par_jour(unite);
-                let heures = if par_jour { None } else { x.heures };
-                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(par_jour, false))
+                let heures = match (par_jour, x.dates.is_empty()) {
+                    (false, _) => x.heures,
+                    (true, true) => ligne::memes_heures(&x.planning),
+                    (true, false) => None,
+                };
+                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(par_jour))
             }
             LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
@@ -2121,7 +2126,7 @@ impl Engagement {
 /// l'etranger reduite quand le salarie est loge ou nourri (arrete du 3 juillet 2006, art. 2,
 /// `atelier/reference/sources/arrete-2006-indemnites-de-mission/` ; art. 5, I, 4° de l'arrete de 2025), l'exoneration de
 /// ce qui la depasse quand la compagnie le justifie (BOSS, § 120, l. 195-196 ; § 270).
-pub fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
+fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     match case {
         RESTAURANT => Some("Arrêté du 4 septembre 2025, art. 3, 1° ; BOSS, frais professionnels, § 240 à 260."),
         PARIS => Some("Arrêté du 4 septembre 2025, art. 5, I, 1°."),
@@ -2134,9 +2139,16 @@ pub fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     }
 }
 
-/// L'aide d'une case, avec les limites de l'annee (`haute`, `basse`) ; le repas au restaurant, sans elles, se dit sans
-/// ses nombres.
-pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
+/// L'AIDE D'UNE CASE QU'UN FRAIS COCHE, et dessous le texte qui la fonde (`reference_de_case`), avec les limites de
+/// l'annee (`haute`, `basse`) ; le repas au restaurant, sans elles, se dit sans ses nombres.
+pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<ligne::AideCitee> {
+    let reference = reference_de_case(case)?;
+    let aide = texte_de_l_aide_de_case(case, limites)?;
+    Some(ligne::AideCitee::de(aide, reference))
+}
+
+/// Ce que dit l'aide d'une case (`aide_de_case`).
+fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
     let eur = socle::texte::euros;
     match (case, limites) {
         (PARIS, Some((h, b))) => Some(format!(
@@ -2241,7 +2253,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
                         marquer_les_cases(&mut f, &cases, None)
                     }
                 }
-                f.marques.aide = Some(ligne::Aide::citee(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER));
+                f.marques.aide = Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into());
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -2609,7 +2621,7 @@ fn cases_d_une_journee(f: &ligne::Frais) -> Vec<CaseCochee> {
 /// LES CASES QU'UNE LIGNE APPELLE AVANT QUE SA PAIE SE CALCULE (une carte a completer : une journee sans pays, une fiche
 /// incomplete), et leurs aides : celles que sa forme declare sans calcul, les cases d'une journee a l'etranger, comme
 /// une carte qui se calcule les pose (`frais_au_dela`).
-pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)> {
+pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<ligne::AideCitee>)> {
     match l.frais() {
         Some(f) if f.rubrique == JOURNEE_A_L_ETRANGER => cases_d_une_journee(f).into_iter().map(|k| (k, aide_de_case(k, None))).collect(),
         _ => Vec::new(),
@@ -2631,7 +2643,7 @@ pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<ligne::Aide> {
     if *code == INDEMNITE_KILOMETRIQUE {
         Some(ligne::Aide::de(AIDE_KILOMETRIQUE))
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some(ligne::Aide::citee(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER))
+        Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into())
     } else {
         None
     }
@@ -2808,10 +2820,13 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
             aides.push("Cocher « justificatif conservé » si la compagnie garde la facture.".to_string());
             let m = &mut frais(&mut lignes[e.rang])?.marques;
             // L'aide que la ligne disait deja vient d'abord, et garde sa reference.
-            let deja = m.aide.take();
-            let reference = deja.as_ref().and_then(|a| a.reference.clone());
-            aides.splice(0..0, deja.map(|a| a.aide));
-            m.aide = Some(ligne::Aide { aide: aides.join(" "), reference, lire: Vec::new() });
+            m.aide = Some(match m.aide.take() {
+                Some(deja) => {
+                    aides.insert(0, deja.texte().to_string());
+                    deja.disant(aides.join(" "))
+                }
+                None => ligne::Aide::de(aides.join(" ")),
+            });
         }
     }
     Ok(parts)

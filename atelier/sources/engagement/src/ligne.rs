@@ -298,7 +298,10 @@ pub struct UnitesEtHeures {
 /// leurs : ses heures sur elle seule, qui valaient pour chaque unite de chacun de ses jours, sa quantite ecrite ou non.
 /// Elle se lit tenue (`UnitesEtHeures::tenue`), dans l'unite que sa quantite ecrite dit
 /// (`UnitesEtHeures::se_compte_par_jour_ecrite`) : ses heures portees sur chacun de ses jours, et le premier
-/// enregistrement l'ecrit dans la forme d'aujourd'hui.
+/// enregistrement l'ecrit dans la forme d'aujourd'hui. Sans quantite ecrite, rien ne dit son unite : des heures sur la
+/// ligne et des jours du mois qui n'en disent pas se lisent tels (une semaine sans quantite les dit ainsi), et la porte
+/// de sa prochaine saisie, qui lit sa rubrique, les porte sur ses jours quand sa rubrique se compte jour par jour
+/// (`LignePaie::heures_saisies`).
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct UnitesEtHeuresEcrites {
@@ -316,9 +319,11 @@ struct UnitesEtHeuresEcrites {
 impl From<UnitesEtHeuresEcrites> for UnitesEtHeures {
     fn from(l: UnitesEtHeuresEcrites) -> UnitesEtHeures {
         let x = UnitesEtHeures { rubrique: l.rubrique, quantite: l.quantite, taux: l.taux, heures: l.heures, lieu: l.lieu, dates: l.dates, planning: l.planning };
-        let par_jour = x.se_compte_par_jour_ecrite();
-        // Telle qu'elle s'ecrit, ses heures sont celles qu'elle portait : ses jours comptent.
-        x.tenue(par_jour, false)
+        match x.se_compte_par_jour_ecrite() {
+            Some(par_jour) => x.tenue(par_jour),
+            None if !x.dates.is_empty() && x.dates.iter().all(|d| d.heures().is_none()) => x,
+            None => x.tenue(true),
+        }
     }
 }
 
@@ -338,28 +343,27 @@ impl UnitesEtHeures {
         par_jour && !self.dates.is_empty()
     }
 
-    /// SES HEURES TENUES, a la place que leur donne `heures_jour_par_jour` (`par_jour` : sa rubrique se compte jour par
-    /// jour). Ce qu'on saisit compte, et rien ne se jette sans un mot (Leandre, 25/11/2026, pour la quantite, la meme
-    /// regle : « Si je modifie, c'est la modification qui compte ») ; `dites` dit d'ou viennent les heures de la ligne :
-    /// dites sur elle (`true` : tapees, ou celles de la tete de son « Détail » qu'on n'a pas changees, qui valent pour
-    /// chacun de ses jours), ou celles qu'elle portait deja (`false` : faites de ses jours, ou telles qu'elle s'ecrit ;
-    /// ses jours comptent).
-    /// - une ligne qui ne se compte pas jour par jour (une semaine, un mois) les dit sur elle seule ; ses jours n'en disent
-    ///   pas (celles qu'ils diraient tombent, comme le detail d'un jour quand on change de rubrique) ;
-    /// - une ligne qui n'a pas de jour du mois les dit en tete de son « Détail » : elles sont celles de chacun de ses jours
-    ///   a venir. Dites, elles les remplacent (une tete videe les vide : la ligne reprise au mois suivant ne revient pas
-    ///   avec des heures que plus personne n'a saisies) ; portees, elles restent celles de ses jours a venir, et la ligne
-    ///   qui n'en porte pas prend celles qu'ils disent tous (`memes_heures` : une ligne reprise au mois suivant sans jour
-    ///   de ce mois), et un jour a venir qui n'en dit pas les recoit ;
-    /// - une ligne qui a des jours du mois les dit jour par jour, et porte celles qu'ils font (`heures_de_ses_jours`).
-    ///   Dites sur la ligne et autres que celles qu'ils font, elles remplacent celles de chacun de ses jours, comme une
-    ///   quantite tapee (`LignePaie::jours_tenus`) ; portees, ses jours comptent tels qu'ils sont, sauf quand aucun ne
-    ///   dit les siennes (une ligne ecrite avant que ses jours disent les leurs) : ils les recoivent toutes.
+    /// SES HEURES TENUES, a la seule place que leur donne `heures_jour_par_jour` (`par_jour` : sa rubrique se compte jour
+    /// par jour), celle ou la route les montre (`LignePaie::heures_au_detail`). Elles ne se comparent a rien d'autre
+    /// qu'elle-meme : la ligne telle qu'on la donne suffit.
+    /// - une ligne qui ne se compte pas jour par jour (une semaine, un mois) les dit sur elle seule, en tete de son
+    ///   « Détail » ; ses jours n'en disent pas (celles qu'ils diraient tombent, comme le detail d'un jour quand on change
+    ///   de rubrique). Une ligne qui n'en dit pas prend celles que ses jours disent tous (une semaine sans quantite lue
+    ///   avant que sa rubrique se lise, `UnitesEtHeuresEcrites`) ;
+    /// - une ligne qui n'a pas de jour du mois les dit en tete de son « Détail » : chacun de ses jours a venir prend
+    ///   celles de la tete, vide comprise (une tete videe les vide : la ligne reprise au mois suivant ne revient pas avec
+    ///   des heures que plus personne n'a saisies) ;
+    /// - une ligne qui a des jours du mois les dit jour par jour, dans la colonne « Heures » de son « Détail » : ses
+    ///   heures sont celles que font ses jours (`heures_de_ses_jours`), un jour sans heures reste vide. Quand aucun de ses
+    ///   jours du mois n'en dit, celles que la ligne dit vont a chacun de ses jours qui n'en dit pas : la tete d'une ligne
+    ///   qui n'avait pas de jour du mois, quand on en coche le premier ; une ligne ecrite avant que ses jours disent les
+    ///   leurs. Des heures que la ligne dit autres que celles d'un de ses jours ne se tiennent pas : la porte les refuse
+    ///   (`LignePaie::heures_saisies`).
     ///
-    /// Rien ne s'y refuse : ajouter un jour, enregistrer sans rien changer, vider une case se tiennent tels.
-    pub fn tenue(mut self, par_jour: bool, dites: bool) -> UnitesEtHeures {
-        let h = self.heures;
+    /// Rien ne s'y refuse : la lecture d'un fichier et la reprise d'une ligne au mois suivant s'y tiennent.
+    pub fn tenue(mut self, par_jour: bool) -> UnitesEtHeures {
         if !par_jour {
+            self.heures = self.heures.or_else(|| memes_heures(self.dates.iter().chain(&self.planning)));
             for d in self.dates.iter_mut().chain(self.planning.iter_mut()) {
                 if d.heures().is_some() {
                     *d = d.aux_heures(None);
@@ -368,44 +372,36 @@ impl UnitesEtHeures {
             return self;
         }
         if !self.heures_jour_par_jour(par_jour) {
-            if dites {
-                for d in self.planning.iter_mut() {
-                    *d = d.aux_heures(h);
-                }
-            } else {
-                self.heures = h.or_else(|| memes_heures(&self.planning));
-                if let Some(h) = self.heures {
-                    for d in self.planning.iter_mut().filter(|d| d.heures().is_none()) {
-                        *d = d.aux_heures(Some(h));
-                    }
-                }
+            for d in self.planning.iter_mut() {
+                *d = d.aux_heures(self.heures);
             }
             return self;
         }
-        let remplacent = match h {
-            Some(h) if dites => Some(h) != self.heures_de_ses_jours(),
-            Some(_) => self.dates.iter().all(|d| d.heures().is_none()),
-            None => false,
-        };
-        if remplacent {
-            for d in self.dates.iter_mut().chain(self.planning.iter_mut()) {
-                *d = d.aux_heures(h);
+        if let Some(h) = self.heures {
+            if self.dates.iter().all(|d| d.heures().is_none()) {
+                for d in self.dates.iter_mut().chain(self.planning.iter_mut()).filter(|d| d.heures().is_none()) {
+                    *d = d.aux_heures(Some(h));
+                }
             }
         }
         self.heures = self.heures_de_ses_jours();
         self
     }
 
+    /// LE PREMIER DE SES JOURS DU MOIS QUI DIT D'AUTRES HEURES QUE CELLES QUE LA LIGNE DIT, et les siennes ; `None` : la
+    /// ligne n'en dit pas, ou elles sont celles de chacun de ses jours qui en dit (`LignePaie::heures_saisies`).
+    fn jour_qui_dit_d_autres_heures(&self) -> Option<(Jour, HeuresParUnite, HeuresParUnite)> {
+        let h = self.heures?;
+        self.dates.iter().find_map(|d| d.heures().filter(|x| *x != h).map(|x| (d.jour(), x, h)))
+    }
+
     /// SE COMPTE-T-ELLE JOUR PAR JOUR, telle qu'elle est ecrite, sans son catalogue : l'unite que dit sa quantite, ou celle
-    /// d'un de ses jours (`QuantiteDeLigne::unite`). Sans quantite ecrite, rien ne dit son unite : elle se tient jour par
-    /// jour, ce qui ne perd rien d'une ligne qui ne s'y compte pas (une semaine sans quantite) : ses heures restent sur
-    /// elle (`tenue`) et s'ecrivent (`heures_ecrites` : aucune quantite ne les fait), et la porte de sa prochaine saisie,
-    /// qui lit sa rubrique, les tient a leur place (`LignePaie::heures_tenues`).
-    fn se_compte_par_jour_ecrite(&self) -> bool {
-        match self.quantite.or_else(|| self.dates.iter().chain(&self.planning).find_map(DateDeLigne::quantite)) {
-            Some(q) => QuantiteDeLigne::se_compte_par_jour(q.unite()),
-            None => true,
-        }
+    /// d'un de ses jours (`QuantiteDeLigne::unite`). `None` : sans quantite ecrite, rien ne dit son unite
+    /// (`UnitesEtHeuresEcrites`).
+    fn se_compte_par_jour_ecrite(&self) -> Option<bool> {
+        self.quantite
+            .or_else(|| self.dates.iter().chain(&self.planning).find_map(DateDeLigne::quantite))
+            .map(|q| QuantiteDeLigne::se_compte_par_jour(q.unite()))
     }
 
     /// LES HEURES PAR UNITE QUE FONT SES JOURS DU MOIS : les heures de chacun (sa quantite, `quantites_de_ses_jours`, x ses
@@ -433,19 +429,12 @@ impl UnitesEtHeures {
         quantite?.partage(heures)
     }
 
-    /// UNE QUANTITE PESE-T-ELLE SES JOURS DU MOIS (`quantites_de_ses_jours`) ? Sans elle, ses heures sont celles qu'ils
-    /// disent tous (`heures_de_ses_jours`).
-    fn pesee(&self) -> bool {
-        quantites_de_ses_jours(self.quantite, &self.dates).iter().any(Option::is_some)
-    }
-
-    /// SES HEURES TELLES QU'ELLE LES ECRIT, et que la page les renvoie (`LignePaie::donnee`) : les siennes, sauf celles que
-    /// ses jours du mois font quand une quantite les pese (`heures_de_ses_jours`) : elles se refont a la lecture. Des
-    /// heures que ses jours ne font pas (une semaine, une ligne sans jour du mois), ou celles qu'ils disent tous sans
-    /// quantite (elles sont aussi celles de toute la ligne, que sa tete montre quand elle ne se compte pas jour par jour
-    /// et que sa quantite n'est pas encore dite), s'ecrivent.
+    /// SES HEURES TELLES QU'ELLE LES ECRIT, et que la page les renvoie (`LignePaie::donnee`) : les siennes, sauf quand ses
+    /// jours du mois disent les leurs : elles sont alors a leur seule place, la colonne « Heures » de son « Détail », et
+    /// se refont a la lecture (`heures_de_ses_jours`). Des heures que ses jours ne disent pas (une semaine, une ligne sans
+    /// jour du mois) s'ecrivent.
     pub fn heures_ecrites(&self) -> Option<HeuresParUnite> {
-        if self.pesee() && self.heures == self.heures_de_ses_jours() {
+        if self.dates.iter().any(|d| d.heures().is_some()) {
             None
         } else {
             self.heures
@@ -455,8 +444,8 @@ impl UnitesEtHeures {
 
 /// LES HEURES PAR UNITE QUE DISENT TOUS LES JOURS `jours` qui en disent, quand ils en disent une seule (une ligne sans
 /// quantite, les jours a venir d'une ligne) ; `None` : aucun n'en dit, ou ils en disent de differentes.
-fn memes_heures(jours: &[DateDeLigne]) -> Option<HeuresParUnite> {
-    let mut dites = jours.iter().filter_map(DateDeLigne::heures);
+pub(crate) fn memes_heures<'a>(jours: impl IntoIterator<Item = &'a DateDeLigne>) -> Option<HeuresParUnite> {
+    let mut dites = jours.into_iter().filter_map(DateDeLigne::heures);
     let h = dites.next()?;
     dites.all(|x| x == h).then_some(h)
 }
@@ -946,7 +935,7 @@ pub enum LignePaie {
 pub struct Marques {
     pub rang: Option<RangDeLigne>,
     pub cases: Vec<CaseCochee>,
-    pub aides: BTreeMap<CaseCochee, String>,
+    pub aides: BTreeMap<CaseCochee, AideCitee>,
     pub taux_saisi: Option<MontantUnitaire>,
     /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
     /// (`crate::frais_au_dela`) : la ligne de la paie n'en garde que celle de ses jours restants.
@@ -957,27 +946,59 @@ pub struct Marques {
     pub aide: Option<Aide>,
 }
 
-/// UNE AIDE ET SA REFERENCE, sous un « i » : ce qu'elle demande ou dit pour remplir (`aide`), puis, dessous, sa reference
-/// quand elle en a une (`reference` : le texte depose qui la fonde, cite : la convention, son annexe et son article),
-/// et ses passages a lire (`lire`). L'aide d'une case (une colonne du « Détail », une cle d'une ligne) en a toujours une ;
-/// celle d'une ligne (`Marques::aide`, `crate::aide_de_la_rubrique`), quand un texte la fonde.
+/// L'AIDE D'UNE LIGNE, sous son « i » (`Marques::aide`, `crate::aide_de_la_rubrique`) : citee (`AideCitee`), quand un
+/// texte la fonde ; seule sinon, ce qu'elle demande ou dit pour remplir (`aide`) et ses passages a lire (`lire`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Aide {
-    pub aide: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub reference: Option<String>,
-    pub lire: Vec<droit::source::TexteALire>,
+#[serde(untagged)]
+pub enum Aide {
+    Citee(AideCitee),
+    Seule { aide: String, lire: Vec<droit::source::TexteALire> },
 }
 
 impl Aide {
     /// Une aide sans reference.
     pub fn de(aide: impl Into<String>) -> Aide {
-        Aide { aide: aide.into(), reference: None, lire: Vec::new() }
+        Aide::Seule { aide: aide.into(), lire: Vec::new() }
     }
 
+    /// Ce qu'elle dit.
+    pub fn texte(&self) -> &str {
+        match self {
+            Aide::Citee(c) => &c.aide,
+            Aide::Seule { aide, .. } => aide,
+        }
+    }
+
+    /// La meme aide, disant `aide` ; sa reference et ses passages a lire gardes.
+    pub fn disant(self, aide: String) -> Aide {
+        match self {
+            Aide::Citee(c) => Aide::Citee(AideCitee { aide, ..c }),
+            Aide::Seule { lire, .. } => Aide::Seule { aide, lire },
+        }
+    }
+}
+
+impl From<AideCitee> for Aide {
+    fn from(c: AideCitee) -> Aide {
+        Aide::Citee(c)
+    }
+}
+
+/// UNE AIDE ET SA REFERENCE, sous un « i » : ce qu'elle demande ou dit pour remplir (`aide`), puis, dessous, sa reference
+/// (`reference` : le texte depose qui la fonde, cite : la convention, son annexe et son article), et ses passages a lire
+/// (`lire`). L'aide d'une case (une colonne du « Détail », une cle d'une ligne, une case qu'un frais coche) l'est
+/// toujours ; celle d'une ligne l'est quand un texte la fonde (`Aide::Citee`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AideCitee {
+    pub aide: String,
+    pub reference: String,
+    pub lire: Vec<droit::source::TexteALire>,
+}
+
+impl AideCitee {
     /// Une aide et sa reference, sans passage a lire.
-    pub fn citee(aide: impl Into<String>, reference: impl Into<String>) -> Aide {
-        Aide { aide: aide.into(), reference: Some(reference.into()), lire: Vec::new() }
+    pub fn de(aide: impl Into<String>, reference: impl Into<String>) -> AideCitee {
+        AideCitee { aide: aide.into(), reference: reference.into(), lire: Vec::new() }
     }
 }
 
@@ -1986,38 +2007,38 @@ impl LignePaie {
     /// par unite) : une ligne qui dit ses heures (`UnitesEtHeures`), ses jours ranges a leur mois et tenus avec sa quantite
     /// (`jours_ranges`, `jours_tenus`), les tient a leur place dans l'unite de sa rubrique (`UnitesEtHeures::tenue`, la
     /// seule regle). Une autre ligne ne dit pas d'heures par jour : elles tombent (on change de rubrique), comme le detail
-    /// d'un jour.
-    ///
-    /// Ses heures sont dites (tapees) quand l'appelant les donne autres que celles que la ligne de meme rang et de meme
-    /// rubrique de la carte d'avant (`avant`) ecrivait (`UnitesEtHeures::heures_ecrites`, ce qu'elle lui a donne) : comme
-    /// une quantite (`jours_tenus`), c'est la case qui a bouge qui compte. Inchangees, elles sont celles que la ligne
-    /// portait : celles de la tete de son « Détail » valent pour chacun de ses jours (un jour coche les recoit) ; celles
-    /// que ses jours faisaient laissent ses jours compter (un jour vide reste vide), et restent les siennes quand elle n'a
-    /// plus de jour du mois (sa tete les montre).
-    fn heures_tenues(self, r: &droit::catalogue::Rubrique, avant: Option<&LignePaie>) -> LignePaie {
+    /// d'un jour. Elle ne se compare a rien d'autre qu'elle-meme.
+    fn heures_tenues(self, r: &droit::catalogue::Rubrique) -> LignePaie {
         let sans = |v: &[DateDeLigne]| v.iter().map(|d| d.aux_heures(None)).collect::<Vec<_>>();
         match self {
-            LignePaie::UnitesEtHeures(mut x) => {
-                let par_jour = QuantiteDeLigne::se_compte_par_jour(r.unite);
-                let portait = match avant {
-                    Some(LignePaie::UnitesEtHeures(a)) if a.rubrique == x.rubrique && a.heures_ecrites() == x.heures => Some(a),
-                    _ => None,
-                };
-                let dites = match portait {
-                    Some(a) if a.heures_jour_par_jour(par_jour) => {
-                        x.heures = if x.dates.is_empty() { a.heures } else { None };
-                        false
-                    }
-                    _ => true,
-                };
-                LignePaie::UnitesEtHeures(x.tenue(par_jour, dites))
-            }
+            LignePaie::UnitesEtHeures(x) => LignePaie::UnitesEtHeures(x.tenue(QuantiteDeLigne::se_compte_par_jour(r.unite))),
             autre if autre.dates().iter().chain(autre.planning()).any(|d| d.heures().is_some()) => {
                 let (dates, planning) = (sans(autre.dates()), sans(autre.planning()));
                 autre.avec_les_jours(dates, planning)
             }
             autre => autre,
         }
+    }
+
+    /// SES HEURES TELLES QU'ON LES SAISIT, ses jours ranges au mois de l'ecran, la ou la route les montre
+    /// (`heures_au_detail`) : tenues (`heures_tenues`). Une ligne qui les dit jour par jour, dans la colonne « Heures » de
+    /// son « Détail », n'en dit pas d'autres sur elle : des heures sur la ligne egales a celles de chacun de ses jours qui
+    /// en dit ne changent rien ; autres, elles se refusent, en disant ou les ecrire.
+    fn heures_saisies(self, r: &droit::catalogue::Rubrique) -> R<LignePaie> {
+        if let LignePaie::UnitesEtHeures(x) = &self {
+            if x.heures_jour_par_jour(QuantiteDeLigne::se_compte_par_jour(r.unite)) {
+                if let Some((jour, du_jour, de_la_ligne)) = x.jour_qui_dit_d_autres_heures() {
+                    let h = |x: HeuresParUnite| socle::texte::virgule(socle::grandeurs::sans_zero(x));
+                    return Err(socle::refus!(
+                        "ses heures se saisissent jour par jour, dans son Détail : le {} en dit {}, pas {}.",
+                        jour.en_bref(),
+                        h(du_jour),
+                        h(de_la_ligne)
+                    ));
+                }
+            }
+        }
+        Ok(self.heures_tenues(r))
     }
 
     /// SES HEURES SE DISENT-ELLES JOUR PAR JOUR, dans l'unite `unite` de sa rubrique (`UnitesEtHeures::heures_jour_par_jour`) :
@@ -2874,7 +2895,7 @@ impl LigneDonnee {
                 planning: jours(self.planning),
             }),
             // Ses heures, sur la ligne et sur ses jours telles qu'il les dit : elles se tiennent a leur place une fois ses
-            // jours ranges a leur mois (`LignePaie::heures_tenues`).
+            // jours ranges (`LignePaie::heures_saisies`, `LignePaie::heures_tenues`).
             FormeSaisie::UnitesEtHeures => LignePaie::UnitesEtHeures(UnitesEtHeures {
                 rubrique,
                 quantite: dit(self.quantite),
@@ -2960,10 +2981,9 @@ impl LigneDonnee {
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE `mois`, RANGEES (`LigneDonnee::ranger`) : chacune sa rubrique lue au
 /// catalogue de la compagnie a son jour (`LigneDonnee::jour`), ses jours ranges par le mois de la carte
 /// (`LignePaie::jours_ranges` : l'appelant peut tous les donner dans `dates`). Le premier refus nomme le salarie
-/// (`qui`) et la ligne ; rien ne s'ecrit. `avant` : les lignes de la carte avant ce changement, dont les heures inchangees
-/// se gardent (`LignePaie::heures_tenues`).
-pub fn ranger(racine: &std::path::Path, mois: Mois, avant: &[LignePaie], lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(racine, mois, lignes, qui, |_| Ok(mois), avant)
+/// (`qui`) et la ligne ; rien ne s'ecrit.
+pub fn ranger(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(racine, mois, lignes, qui, |_| Ok(mois), &[])
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, RANGEES AU MOIS OU LA CARTE VIT (`ranger`, au mois
@@ -2989,8 +3009,9 @@ pub fn ranger_a_leur_mois(
 /// Les lignes `lignes` d'une carte de l'ecran de `mois`, chacune dans sa forme, puis leurs jours ranges au mois que `au`
 /// dit de ces lignes (`LignePaie::jours_ranges`) et tenus avec leur quantite (`LignePaie::jours_tenus`) ; quand ce mois
 /// n'est pas `mois`, une ligne qui ne dit ni sa quantite ni celle d'un jour prend celle de la ligne de meme rang et de
-/// meme rubrique de `avant` (`ranger_a_leur_mois`). Ses heures se tiennent avec celles que cette ligne d'avant
-/// ecrivait (`LignePaie::heures_tenues`).
+/// meme rubrique de `avant` (`ranger_a_leur_mois`). Ses heures se saisissent la ou l'ecran de `mois` les montre
+/// (`LignePaie::heures_saisies`, ses jours ranges a ce mois), puis se tiennent au mois ou ses jours se rangent
+/// (`LignePaie::heures_tenues`) : l'apercu et l'enregistrement donnent les memes heures a chaque jour.
 fn ranger_au(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, avant: &[LignePaie]) -> R<Vec<LignePaie>> {
     let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
     let mut lues = Vec::new();
@@ -3014,9 +3035,9 @@ fn ranger_au(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui
         }
         // La quantite donnee (absente, `null` ou dite) et ce que disent ses jours se tiennent (`LignePaie::jours_tenus`).
         let donnee = l.quantite;
-        let rangee = l.ranger(&r).map_err(dans_la_ligne(i))?.jours_ranges(vers);
-        let d_avant = avant.get(i).filter(|a| a.rubrique() == &r.code);
-        out.push(rangee.jours_tenus(donnee, &r).map_err(dans_la_ligne(i))?.heures_tenues(&r, d_avant));
+        let saisie = l.ranger(&r).map_err(dans_la_ligne(i))?.jours_ranges(mois).heures_saisies(&r).map_err(dans_la_ligne(i))?;
+        let rangee = saisie.jours_ranges(vers);
+        out.push(rangee.jours_tenus(donnee, &r).map_err(dans_la_ligne(i))?.heures_tenues(&r));
     }
     Ok(out)
 }
