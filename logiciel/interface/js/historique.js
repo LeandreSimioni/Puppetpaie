@@ -153,6 +153,8 @@ function dessinerRetour(r, ecran) {
         ${r.nature_dit ? `<p class="discret">${echapper(r.nature_dit)}</p>` : ""}
         ${r.phrases.map((p) => `<p>${echapper(p)}</p>`).join("")}
         ${anomalies}
+        ${r.acquitter ? `<p><a class="lien" href="${echapper(r.acquitter)}" target="_blank" rel="noopener">${
+          echapper(ecran.acquitter_mandat)}</a></p>` : ""}
         ${r.piece ? `<p><button class="lien" data-piece="${echapper(r.piece)}">${echapper(ecran.ouvrir_piece)}</button>
           </p>` : ""}
       </div>

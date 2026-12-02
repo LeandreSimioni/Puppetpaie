@@ -1402,6 +1402,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | exercices clos de la compagnie (`config/exercices.json` : chaque année close et sa clôture, `ExerciceNote` ; les clôtures retirées, `ExerciceRouvertNote`) | `documents::sorties_du_mois::Exercices` | `documents/src/sorties_du_mois.rs` |
 | dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
 | rubrique de l'Historique | `RubriqueDeLHistorique` | `routes/src/historique_mois.rs` |
+| mandat SEPA à acquitter, dit sous son retour dans l'Historique (nature 90 au statut KO, guide de l'API DSN v6.9, § 5.17.1) : l'organisme qui l'attend, ce qui s'en dit, l'adresse où il s'acquitte, lue dans l'annonce que le journal des vus garde (`envois::releve_retours::mandat_a_acquitter`) | `MandatDit` | `routes/src/historique_mois.rs` |
 | état d'export | `EtatDExport` | `documents/src/plan_comptable.rs` |
 | format d'export | `FormatDExport` | `documents/src/plan_comptable.rs` |
 | regroupement d'un état | `RegroupementDEtat` | `documents/src/plan_comptable.rs` |

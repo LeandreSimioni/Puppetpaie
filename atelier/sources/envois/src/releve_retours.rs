@@ -470,9 +470,24 @@ fn archiver(ctx: &Contexte, retour: &Annonce, contenu: &[u8], ctype: Option<&str
     archiver_retour(&ctx.racine, canal, retour, contenu, ctype, &horodatage_archive(socle::temps::secondes()))
 }
 
+/// Le nom du journal des retours vus, dans le dossier de son canal.
+const JOURNAL_DES_VUS: &str = "journal.json";
+
 /// Le journal des retours vus sur le canal.
 fn journal_des_vus(ctx: &Contexte, canal: CanalDesRetours) -> R<PathBuf> {
-    Ok(dossier_archive(&ctx.racine, canal)?.join("journal.json"))
+    Ok(dossier_archive(&ctx.racine, canal)?.join(JOURNAL_DES_VUS))
+}
+
+/// LE MANDAT SEPA A ACQUITTER (nature 90 au statut KO) que la liste des retours a annonce pour le flux `flux`, publie a
+/// `publication`, tel que le journal des vus de la DSN le garde : son organisme (OPS) et l'adresse ou il s'acquitte. Le
+/// guide de l'API DSN v6.9, § 5.17.1 (`atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-
+/// v6.9-20260904.txt`, l. 4386-4392) : « 90 Mandat à acquitter renseigné KO Lien acquittement renseigné », « En mode
+/// API, l'URL renseignée dans le retour est celle d'acquittement du mandat ». Aucun : le journal des vus ne le porte pas.
+pub fn mandat_a_acquitter(racine: &Path, flux: Option<&IdDeFlux>, publication: Option<Moment>) -> R<Option<Annonce>> {
+    let vus = lire_vus(&CanalDesRetours::Dsn.chemin(racine).join(JOURNAL_DES_VUS))?;
+    Ok(vus.into_iter().find(|a| {
+        a.nature_retour == NatureDuRetour::MandatAAcquitter && a.statut == Some(StatutDuRetour::Ko) && a.flux.as_ref() == flux && a.publication == publication
+    }))
 }
 
 /// Les retours deja vus, tels que le journal du canal les garde (absent : aucun).
@@ -681,7 +696,8 @@ fn piece_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R<O
 /// retours (guide de l'API DSN v6.9, l. 615-764, `FormatDuRetour::Aucun`) n'a pas de document, et son annonce entiere va
 /// au journal des vus. Le mandat a acquitter (nature 90) porte pourtant une adresse : « En mode API,
 /// l'URL renseignée dans le retour est celle d'acquittement du mandat » (§ 5.17.1, l. 4389-4392) ; c'est la page ou le
-/// declarant acquitte le mandat, pas une piece, et elle ne s'appelle pas. Cette liste est celle de la DSN : sur le canal
+/// declarant acquitte le mandat, pas une piece : elle ne s'appelle pas, l'Historique la donne a ouvrir
+/// (`mandat_a_acquitter`). Cette liste est celle de la DSN : sur le canal
 /// DPAE, tout retour qui porte une adresse se telecharge.
 fn piece_a_telecharger(r: &Annonce, canal: CanalDesRetours) -> Option<Url> {
     match (canal, r.nature_retour.format()) {
