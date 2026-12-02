@@ -139,20 +139,10 @@ impl Veille {
 
     /// L'ETAT DE LA VEILLE POUR LA PAGE QUI LA SUIT. Sans fil, le tour qui reste du (`demarrer`) se fait ici, sur place :
     /// la page recoit l'etat d'apres ce tour.
-    /// Le tour du attend la mise a jour (`tour`) : en cours ailleurs, il reste du, et la page qui suit la veille le
-    /// redemande.
     /// Sans fil encore, la sauvegarde qu'une reponse a dit suivre (`faire_suivre`) se fait ici, apres ce tour.
     pub fn suivie(&self) -> EtatDeLaVeille {
-        if self.du.load(Ordering::SeqCst) {
-            if let Some(f) = &self.etats {
-                if let Err(e) = f.attendre_la_version() {
-                    *tenu(&self.erreur) = Some(e.phrase);
-                    return self.etat();
-                }
-            }
-            if self.du.swap(false, Ordering::SeqCst) {
-                self.tour(false, true);
-            }
+        if self.du.swap(false, Ordering::SeqCst) {
+            self.tour(false, true);
         }
         if routes::SANS_FIL {
             self.sauvegarder_ce_qui_est_du();
@@ -182,19 +172,7 @@ impl Veille {
 
     /// Un passage : la releve d'abord (qui ecrit la trace, et envoie les incidents a l'editeur), puis la sauvegarde seule.
     /// Un passage deja en cours : l'etat, tel quel.
-    ///
-    /// APRES LA MISE A JOUR : la file des etats la prend en compte d'abord (`FileDesEtats::attendre_la_version`), et le
-    /// passage ne part qu'ensuite ; rien de la veille ne croise la reecriture des paies. L'attente se fait hors du tour
-    /// (`tour_unique`) : la compagnie qui s'en va n'attend pas la mise a jour pour arreter sa veille, et le tour qui
-    /// suit l'attente ne part pas pour une veille arretee. Sans fil, une mise a jour en cours ailleurs est l'erreur du
-    /// tour, que le tour suivant reprend.
     pub fn tour(&self, veille: bool, sauvegarder: bool) -> EtatDeLaVeille {
-        if let Some(f) = &self.etats {
-            if let Err(e) = f.attendre_la_version() {
-                *tenu(&self.erreur) = Some(e.phrase);
-                return self.etat();
-            }
-        }
         let _un_seul = match self.tour_unique.try_lock() {
             Ok(g) => g,
             Err(std::sync::TryLockError::WouldBlock) => return self.etat(),
@@ -288,13 +266,6 @@ impl Veille {
         }
         let v = self.clone();
         let parti = routes::fil_de_routes(move || {
-            if let Some(f) = &v.etats {
-                if let Err(e) = f.attendre_la_version() {
-                    tenu(&v.sauvegarde_due).take();
-                    *tenu(&v.erreur) = Some(e.phrase);
-                    return;
-                }
-            }
             v.sauvegarder_ce_qui_est_du();
         });
         // Aucun fil : la sauvegarde ne part pas maintenant, le bandeau le dit, et le tour periodique la fera.

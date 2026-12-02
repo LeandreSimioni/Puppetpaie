@@ -132,7 +132,7 @@ fn aide(table: &[Commande]) -> String {
 /// mise a jour et la publication par GitHub, la compagnie d'essai, la fenetre, puis les commandes du produit et
 /// `de_l_atelier` (`executer`). Son code de sortie ; `None` quand il faut dire l'usage.
 pub fn ligne_de_commande(args: &[Argument], de_l_atelier: Vec<Commande>) -> Option<ExitCode> {
-    ::compagnie::incidents::brancher_l_engagement();
+    ::routes::brancher();
     Some(match args.first().map(Argument::texte) {
         // Les commandes de la fabrique, servies par sa bibliotheque, hors de l'espace : elle recoit les textes tapes, et
         // n'en lit ni jour ni mois.

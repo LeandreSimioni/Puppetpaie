@@ -30,7 +30,7 @@ fn main() -> std::process::ExitCode {
         eprintln!("{}", m.phrase);
         return std::process::ExitCode::from(2);
     }
-    compagnie::incidents::brancher_l_engagement();
+    routes::brancher();
     let args = socle::ligne::arguments();
     // Les commandes de l'atelier que l'on lance par leur nom ; le reste est la ligne de commande du moteur, avec celles de
     // l'atelier qui passent par son cadre.
