@@ -965,13 +965,17 @@ pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
         let m = montre(tous, c);
         if let Some(sert) = ce_qu_elle_sert(c.exige_par.as_ref(), c.utile_pour.as_ref(), c.sinon.as_ref()) {
             if !donnees.dite(c.cle) {
+                let cases = match c.champs.as_deref() {
+                    Some(cs) => Some(cases_dites(cs)?).filter(|t| !t.is_empty()),
+                    None => None,
+                };
                 out.push(Manquant {
                     cle: CheminDeFiche::de(c.cle),
                     ecran: CheminDeFiche::de(m.cle),
                     libelle: m.libelle.clone(),
                     aide: m.aide.clone(),
                     sert,
-                    cases: c.champs.as_deref().map(cases_dites).filter(|t| !t.is_empty()),
+                    cases,
                 });
             }
         }
