@@ -1048,9 +1048,11 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
             LignePaie::Unites(x) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
             // Ses heures sont celles de ses propres jours, des qu'elle est reprise (`UnitesEtHeures::tenue`) : celles de la
             // ligne du mois d'avant ne passent pas a un jour qui n'a pas les siennes ; une ligne qui ne se compte pas jour par
-            // jour n'en reprend aucune.
+            // jour (une semaine, un mois) garde les siennes, qui valent pour toute la ligne.
             LignePaie::UnitesEtHeures(x) => {
-                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures: None, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite)))
+                let par_jour = ligne::QuantiteDeLigne::se_compte_par_jour(unite);
+                let heures = if par_jour { None } else { x.heures };
+                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(par_jour))
             }
             LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
@@ -2958,12 +2960,13 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
             continue;
         }
         // Ou se dit la case : le jour du « Détail » qui n'a pas ses heures, sur une ligne qui les dit jour par jour
-        // (`ligne::JourDeLigne::heures`) ; sinon le pied du « Détail » (une semaine, un mois, une ligne sans jour).
-        let par_jour = ligne::QuantiteDeLigne::se_compte_par_jour(r.unite) && !l.dates().is_empty();
+        // (`ligne::JourDeLigne::heures`) ; sinon la tete du « Détail » (une semaine, un mois, une ligne sans jour) : la
+        // place que la route leur donne (`LignePaie::heures_au_detail`).
+        let par_jour = l.heures_au_detail(r.unite) == Some(true);
         let ou = match l.dates().iter().find(|d| d.heures().is_none_or(|h| h.est_nul())) {
             Some(d) if par_jour => format!("le {}, dans le Détail", d.jour().en_bref()),
             _ if par_jour => "dans le Détail".to_string(),
-            _ => "au pied du Détail".to_string(),
+            _ => "en tête du Détail".to_string(),
         };
         return Err(a_finir(format!(
             "{}{}ses heures par {} {} de sa ligne {} (« {} »).\nCette rubrique n'a pas de forfait d'heures, comme le \

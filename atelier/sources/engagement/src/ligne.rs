@@ -331,7 +331,7 @@ impl From<UnitesEtHeures> for UnitesEtHeuresEcrites {
 impl UnitesEtHeures {
     /// SES HEURES SE DISENT-ELLES JOUR PAR JOUR, dans le « Détail » (`par_jour` : sa rubrique se compte jour par jour,
     /// `QuantiteDeLigne::se_compte_par_jour`) ? Oui quand elle a des jours du mois ; sinon (une semaine, un mois, une ligne
-    /// qui n'a pas encore de jour du mois) elles se disent sur elle, au pied de son « Détail ». La seule place des heures
+    /// qui n'a pas encore de jour du mois) elles se disent sur elle, en tête de son « Détail ». La seule place des heures
     /// (`tenue`, `LignePaie::heures_au_detail`).
     pub fn heures_jour_par_jour(&self, par_jour: bool) -> bool {
         par_jour && !self.dates.is_empty()
@@ -1938,7 +1938,7 @@ impl LignePaie {
     }
 
     /// SES HEURES SE DISENT-ELLES JOUR PAR JOUR, dans l'unite `unite` de sa rubrique (`UnitesEtHeures::heures_jour_par_jour`) :
-    /// `Some(true)`, dans la colonne « Heures » de son « Détail » ; `Some(false)`, au pied de son « Détail » ; `None` : une
+    /// `Some(true)`, dans la colonne « Heures » de son « Détail » ; `Some(false)`, en tête de son « Détail » ; `None` : une
     /// ligne qui ne dit pas d'heures.
     pub fn heures_au_detail(&self, unite: Unite) -> Option<bool> {
         match self {
@@ -2280,7 +2280,7 @@ impl Cle {
     /// metropole) et le palier de son affectation sur un meme lieu, rarement changes, valent pour toute la ligne : au pied
     /// de son « Détail », replies ; le pays d'une journee a l'etranger, au pied de son « Détail », visible ; le lieu et les
     /// heures par unite n'ont pas de colonne : la route les rend ligne par ligne, dans le « Détail » sous la ligne
-    /// (`routes::mois::JourRendu`), jour par jour, ou au pied de ce « Détail » pour les heures d'une semaine, d'un mois ou
+    /// (`routes::mois::JourRendu`), jour par jour, ou en tête de ce « Détail » pour les heures d'une semaine, d'un mois ou
     /// d'une ligne sans jour du mois (`UnitesEtHeures::heures_jour_par_jour`) ; le
     /// genre d'un avantage en nature, seule case de plus d'une ligne sans jours, sans quantite et sans taux, sur la ligne,
     /// son nom devant ; les autres cles de sa forme sont de base.
