@@ -144,6 +144,7 @@ pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::
         Ok((lu.ap, m, lu.a_dire))
     })?;
     matricules.poser(&mut ap.a_creer, &mut ap.a_completer)?;
+    ap.reponse.contrats_gagnes = crate::importation::ecrite::contrats_a_l_apercu(ctx, &ap)?;
     let mut r = ap.reponse;
     matricules.montrer(&mut r, &ap.a_creer);
     r.dire_l_apercu();
