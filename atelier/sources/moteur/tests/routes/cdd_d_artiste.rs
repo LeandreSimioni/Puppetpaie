@@ -87,7 +87,7 @@ fn de_la_validation_a_l_attestation() {
     reussi(&valider(&c, "2026-06", None, &cdi, "2026-05-20"));
     let ap = route(&c, "apercu", json!({"mois": "2026-05", "modifications": []}), "2026-05-20");
     let fuller = reussi(&ap)["paies"].as_array().unwrap().iter().find(|p| p.to_string().contains("FULLER")).cloned().expect("FULLER");
-    assert!(!fuller.to_string().contains("indemnite_precarite"), "L1243-8 : un CDI suit le CDD : {}", fuller);
+    assert!(precarite(&fuller).is_none(), "L1243-8 : un CDI suit le CDD : {}", fuller);
 
     // La DSN de mai porte la fin ; l'horloge range l'attestation que France Travail en edite, signee.
     let civilite = json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "declarant_dsn", "valeur": {"civilite": "02", "nom_prenom": "APPIA ADOLPHE",
