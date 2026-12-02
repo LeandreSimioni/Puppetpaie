@@ -139,9 +139,10 @@ fn appliquer_taux_pas(ctx: &Contexte, crm: &[(envois::retours::Annonce, std::pat
 
 /// LES NOTIFICATIONS DU TAUX AT/MP (nature 34) : le code risque et le taux se lisent de la notification (regle 1 ;
 /// `envois::retours::taux_atmp_d_octets`, `atelier/reference/sources/gip-mds-api-dsn/`) et s'inscrivent dans la case de
-/// la fiche entreprise a leur date d'effet, s'ils en different (`routes::atmp::recue`). Seul le siege (le SIREN et le NIC de la fiche
-/// entreprise) recoit ici son taux : une notification pour un autre etablissement, ou qui donne plusieurs codes risques
-/// pour la meme annee ne pose rien et se dit, dans ce qu'il reste a faire ; illisible, elle ne pose rien et se note.
+/// la case de l'etablissement que son SIREN et son NIC designent (le siege, ou un autre etablissement de la fiche), a
+/// leur date d'effet, s'ils en different (`routes::atmp::recue`). Une notification pour une autre entreprise (un autre
+/// SIREN), ou qui donne plusieurs codes risques pour le meme etablissement la meme annee, ne pose rien et se dit, dans ce
+/// qu'il reste a faire ; illisible, elle ne pose rien et se note.
 fn appliquer_taux_atmp(
     ctx: &Contexte,
     notifications: &[(envois::retours::Annonce, std::path::PathBuf)],
@@ -149,10 +150,9 @@ fn appliquer_taux_atmp(
 ) -> R<Vec<String>> {
     use std::collections::BTreeMap;
     let mut a_faire = Vec::new();
-    let (siren, nic) = (ctx.entreprise.siren.portee(), ctx.entreprise.nic.portee());
-    let la_fiche = match (siren, nic) {
-        (Some(s), Some(n)) => format!("qui n'est pas celui de la fiche Entreprise ({}{})", s, n),
-        _ => "et la fiche Entreprise ne dit pas son SIREN et son NIC".to_string(),
+    let la_fiche = match ctx.entreprise.siren.portee() {
+        Some(s) => format!("d'une entreprise qui n'est pas celle de la fiche Entreprise (SIREN {})", s),
+        None => "et la fiche Entreprise ne dit pas son SIREN".to_string(),
     };
     for (retour, chemin) in notifications {
         let le_jour = retour.publication.map(|p| p.jour_de_paris());
@@ -170,24 +170,25 @@ fn appliquer_taux_atmp(
                 continue;
             }
         };
-        let mut par_annee: BTreeMap<socle::mois::Annee, Vec<envois::retours::TauxAtmpNotifie>> = BTreeMap::new();
+        // Par etablissement (son NIC) et par annee : le taux est determine par etablissement (D. 242-6-1).
+        let mut par_annee: BTreeMap<(droit::fiche::Nic, socle::mois::Annee), Vec<envois::retours::TauxAtmpNotifie>> = BTreeMap::new();
         for t in lus {
-            if Some(&t.siren) != ctx.entreprise.siren.dite() || Some(&t.nic) != ctx.entreprise.nic.dite() {
+            if Some(&t.siren) != ctx.entreprise.siren.dite() {
                 a_faire.push(format!(
                     "{} : le taux {} (code risque {}) est celui de l'établissement {}{}, {}. Rien n'est posé.",
                     source, socle::texte::virgule(t.taux), t.code_risque, t.siren, t.nic, la_fiche
                 ));
                 continue;
             }
-            par_annee.entry(t.date_effet.annee()).or_default().push(t);
+            par_annee.entry((t.nic.clone(), t.date_effet.annee())).or_default().push(t);
         }
-        for (an, mut taux) in par_annee {
+        for ((nic, an), mut taux) in par_annee {
             taux.sort_by_key(|t| t.date_effet);
             let codes: std::collections::BTreeSet<&droit::bareme::CodeRisqueAt> = taux.iter().map(|t| &t.code_risque).collect();
             if codes.len() > 1 {
                 a_faire.push(format!(
-                    "{} : plusieurs codes risques pour {} ({}). La configuration n'en porte qu'un par année : rien n'est posé ; saisissez celui de l'activité principale dans Configuration › Entreprise, « Accidents du travail (AT/MP) ».",
-                    source, an, codes.into_iter().map(droit::bareme::CodeRisqueAt::as_str).collect::<Vec<_>>().join(", ")
+                    "{} : plusieurs codes risques pour l'établissement de NIC {} en {} ({}). La configuration n'en porte qu'un par année : rien n'est posé ; saisissez celui de l'activité principale dans Configuration › Entreprise (« Accidents du travail (AT/MP) » pour le siège, « Autres établissements » sous Avancé pour un autre).",
+                    source, nic, an, codes.into_iter().map(droit::bareme::CodeRisqueAt::as_str).collect::<Vec<_>>().join(", ")
                 ));
                 continue;
             }
