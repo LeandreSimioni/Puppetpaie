@@ -82,8 +82,10 @@ fn admis(c: char) -> bool {
 }
 
 /// Le texte translittere (« é » devient « e », `socle::texte::ascii_nfkd`), sans les caracteres que le motif ne garde
-/// pas, ses blancs ramenes a une espace.
+/// pas, ses blancs ramenes a une espace ; une apostrophe separe deux mots (« L'Echappee » se lit « L Echappee »).
 fn epure(t: &str) -> String {
-    let garde: String = socle::texte::ascii_nfkd(t).chars().map(|c| if socle::texte::blanc(c) { ' ' } else { c }).filter(|c| admis(*c)).collect();
+    let separe = |c: char| socle::texte::blanc(c) || matches!(c, '\'' | '’');
+    let espaces: String = t.chars().map(|c| if separe(c) { ' ' } else { c }).collect();
+    let garde: String = socle::texte::ascii_nfkd(&espaces).chars().map(|c| if socle::texte::blanc(c) { ' ' } else { c }).filter(|c| admis(*c)).collect();
     garde.split(' ').filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
 }
