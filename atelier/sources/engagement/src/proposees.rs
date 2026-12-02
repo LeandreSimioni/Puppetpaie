@@ -69,7 +69,11 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     // Celles que ce genre de carte emploie, celles que la convention prevoit pour le metier en tete, dans l'ordre de son
     // releve, puis les autres dans l'ordre du catalogue.
     let mut employees: Vec<&Rubrique> = saisissables.iter().copied().filter(|r| employee(r)).collect();
-    employees.sort_by_key(|r| prevues.iter().position(|c| *c == r.code).unwrap_or(prevues.len()));
+    // Celles que le releve ne prevoit pas (`None`) apres les autres.
+    employees.sort_by_key(|r| {
+        let rang = prevues.iter().position(|c| *c == r.code);
+        (rang.is_none(), rang)
+    });
     let par_defaut = match mensuelle {
         Some(true) => employees.first().copied(),
         _ => employees.iter().copied().find(|r| r.nature == droit::catalogue::NatureDeRubrique::Salaire),
@@ -82,7 +86,7 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
         }
     }
     let citees = crate::minima::metiers_qui_prevoient(ctx, *jour)?;
-    dessus.sort_by_key(|r| (par_defaut.is_none_or(|d| d.code != r.code), std::cmp::Reverse(citees.get(&r.code).copied().unwrap_or(0))));
+    dessus.sort_by_key(|r| (par_defaut.is_none_or(|d| d.code != r.code), std::cmp::Reverse(citees.get(&r.code).copied())));
     let mut dessous: Vec<&Rubrique> = saisissables.into_iter().filter(|r| !dessus.iter().any(|d| d.code == r.code)).collect();
     dessous.sort_by_cached_key(|r| socle::texte::cle_recherche(&r.libelle));
     Ok(Proposees {
