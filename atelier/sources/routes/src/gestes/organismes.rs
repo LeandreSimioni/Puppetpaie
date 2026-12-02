@@ -227,5 +227,5 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
     }
     // Un ecran dont les textes donnent tout n'a rien a enregistrer : il n'a pas de geste.
     let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, ENREGISTRER));
-    Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { encarts, rangs: Vec::new(), cases, historique, enregistrer } })
+    Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: Vec::new(), cases, historique, enregistrer } })
 }

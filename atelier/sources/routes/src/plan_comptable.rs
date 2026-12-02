@@ -1,0 +1,167 @@
+//! Configuration › Plan comptable (sous « Avancé », Leandre, 21/11/2026, #520 : « une page de la configuration qui
+//! puisse tout changer ») : chaque compte que l'export comptable ecrit, ce qu'il recoit, son compte de charge et son
+//! compte de tiers, par sections. La lecture rend l'ecran tel qu'on le saisit (`ecran::EcranRendu`) ; « Enregistrer »
+//! ecrit `config/plan-comptable.json` (ce qui differe du plan livre seulement), « Remettre les comptes livrés » en retire
+//! les comptes. Le calcul vit dans `documents::plan_comptable`.
+
+use serde::Serialize;
+
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIBLE, OPERATION};
+use crate::declaration::{charge, dit};
+use crate::ecran::{EcranRendu, EnregistrerLEcran};
+use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche, PartieDeLaFiche};
+use crate::imprevus::GesteDeRoute;
+use crate::SansCharge;
+use compagnie::avant::sauver_avant;
+use documents::plan_comptable::{comptes_changes, lignes_du_plan, plan_livre_remis, plan_saisi, ComptesSaisis, LigneDuPlan, PlanDeLaCompagnie, PLAN_COMPTABLE};
+use droit::contexte::Contexte;
+use socle::echec::R;
+
+/// Le champ de la charge de `plan-comptable-enregistrer` ou vont les cases de l'ecran, une ligne du plan par cle.
+const COMPTES: &str = "comptes";
+
+const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
+const REMETTRE: Affiche = Affiche::new("Remettre les comptes livrés");
+const CHARGE: Affiche = Affiche::new("Compte de charge");
+const TIERS: Affiche = Affiche::new("Compte de tiers");
+
+const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), cases (une ligne du plan par case, sa clé : brut, frais, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, tiers.<compte> d'un organisme, provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+
+/// Les routes de ce module, et leurs fiches.
+pub const ROUTES: &[Fiche] = &[
+    Fiche {
+        route: Route::PlanComptable,
+        geste: "Rendre le plan comptable : chaque compte que l'export écrit, et ce qu'il reçoit.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: REND,
+        refus: &[OPERATION, ILLISIBLE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::RenduAvance(Place::PlanComptable),
+    },
+    Fiche {
+        route: Route::PlanComptableEnregistrer,
+        geste: "Écrire les comptes que la compagnie tient autrement que le plan livré.",
+        charge: &ComptesAEcrire::CHARGE,
+        exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100","tiers":"431000"}}}"#,
+        rend: "ce que plan-comptable rend",
+        refus: &[OPERATION, FORME, ILLISIBLE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: Ecran::Geste(Place::PlanComptable),
+    },
+    Fiche {
+        route: Route::PlanComptableLivre,
+        geste: "Remettre les comptes du plan comptable livré.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "ce que plan-comptable rend",
+        refus: &[OPERATION, ILLISIBLE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: Ecran::Geste(Place::PlanComptable),
+    },
+];
+
+charge! {
+    /// La charge de `plan-comptable-enregistrer` : les comptes de chaque ligne du plan, sous sa cle.
+    #[derive(Debug)]
+    struct ComptesAEcrire {
+        comptes: ComptesSaisis = dit("Comptes", "{clé de la ligne du plan: {charge, tiers}}, les comptes qu'elle porte"),
+    }
+}
+
+/// CE QUE RENDENT LES ROUTES DU PLAN COMPTABLE : la phrase, et l'ecran tel qu'on le saisit.
+#[derive(Debug, Serialize)]
+struct PlanDit {
+    phrase: Phrase,
+    #[serde(flatten)]
+    ecran: EcranRendu<SansCharge, LigneDuPlan>,
+}
+
+impl Dite for PlanDit {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// Une route de ce module.
+pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
+    let ctx = porte.ctx;
+    match porte.route {
+        Route::PlanComptable => {
+            let SansCharge {} = charge.lire()?;
+            en_json(dire(ctx, None)?)
+        }
+        Route::PlanComptableEnregistrer => {
+            let c: ComptesAEcrire = charge.lire()?;
+            let _verrou = crate::mois::une_ecriture_a_la_fois();
+            let fait = match plan_saisi(ctx, &c.comptes)? {
+                Some(p) => {
+                    ecrire_le_plan(ctx, &p)?;
+                    "Enregistré : l'export comptable écrit ces comptes."
+                }
+                None => "Rien n'a changé.",
+            };
+            en_json(dire(ctx, Some(fait))?)
+        }
+        Route::PlanComptableLivre => {
+            let SansCharge {} = charge.lire()?;
+            let _verrou = crate::mois::une_ecriture_a_la_fois();
+            let fait = match plan_livre_remis(ctx)? {
+                Some(p) => {
+                    ecrire_le_plan(ctx, &p)?;
+                    "Les comptes du plan livré sont remis."
+                }
+                None => "Rien n'a changé.",
+            };
+            en_json(dire(ctx, Some(fait))?)
+        }
+        autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
+    }
+}
+
+/// LA SEULE ECRITURE de `config/plan-comptable.json` depuis une route, la version d'avant gardee.
+fn ecrire_le_plan(ctx: &Contexte, p: &PlanDeLaCompagnie) -> R<()> {
+    let chemin = PLAN_COMPTABLE.dans(&ctx.racine);
+    if let Some(parent) = chemin.parent() {
+        creer_dossier(parent)?;
+    }
+    sauver_avant(&chemin)?;
+    ecrire(&chemin, p)
+}
+
+/// L'ECRAN DU PLAN COMPTABLE, la phrase `fait` (ce qu'un geste vient de faire) en tete : une case par ligne du plan, sous
+/// le titre de sa section, ses parties les comptes qu'elle porte ; le geste qui remet les comptes livres quand l'un
+/// d'eux en differe ; et celui qui enregistre.
+fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
+    let lignes = lignes_du_plan(ctx)?;
+    let changes = comptes_changes(ctx)?;
+    let mut cases = Vec::new();
+    for l in lignes {
+        let (avec_charge, avec_tiers) = l.ligne.comptes();
+        let mut parties = Vec::new();
+        if avec_charge {
+            parties.push(PartieDeLaFiche::texte("charge", CHARGE, "Le compte débité, de la classe 6.".to_string(), None));
+        }
+        if avec_tiers {
+            parties.push(PartieDeLaFiche::texte("tiers", TIERS, "Le compte crédité : le salarié, l'État ou l'organisme.".to_string(), None));
+        }
+        let valeur = socle::ecriture::ValeurDeCase::de(&l.comptes);
+        cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));
+    }
+    let gestes = if changes { vec![GesteDeRoute::avec_cases(Route::PlanComptableLivre, SansCharge {}, REMETTRE, Vec::new(), SansCharge {}, SansCharge {})] } else { Vec::new() };
+    let encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Les comptes que l'export comptable écrit. Ceux du plan comptable général sont posés d'office ; changez ceux que votre comptable tient autrement.")];
+    let phrase = match fait {
+        Some(f) => socle::phrase!("{}", f),
+        None if changes => socle::phrase!("Plan comptable : des comptes diffèrent du plan livré."),
+        None => socle::phrase!("Plan comptable : celui livré avec le logiciel."),
+    };
+    let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
+    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, rangs: Vec::new(), cases, historique: Vec::new(), enregistrer } })
+}

@@ -39,16 +39,16 @@ const SEMAINE: CodeDeRubrique = CodeDeRubrique::du_moteur("semaine");
 /// UN CACHET DE REPRESENTATION, celui que les grilles de cachets comparent et que leurs paliers comptent : une rubrique
 /// que la livraison range dans `representations` de `rubriques-base.json`, lue par son seul chemin
 /// (`droit::catalogue::travail_du_spectacle`).
-fn cachet(c: &CodeDeRubrique) -> R<bool> {
-    Ok(droit::catalogue::travail_du_spectacle(c)? == Some(droit::catalogue::TravailDuSpectacle::Representation))
+fn cachet(racine: &std::path::Path, c: &CodeDeRubrique) -> R<bool> {
+    Ok(droit::catalogue::travail_du_spectacle(racine, c)? == Some(droit::catalogue::TravailDuSpectacle::Representation))
 }
 
 /// LES REPRESENTATIONS QUE DISENT LES LIGNES `lignes` (les cachets de representation, `cachet`, que comptent les paliers
 /// des grilles), sur les cartes d'un salarie dans le mois (`compte_du_salarie`).
-fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> R<Cachets> {
+fn representations<'a>(racine: &std::path::Path, lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -> R<Cachets> {
     let mut n = Cachets::ZERO;
     for l in lignes {
-        if !cachet(l.rubrique())? {
+        if !cachet(racine, l.rubrique())? {
             continue;
         }
         if let Some(QuantiteDeLigne::Cachets(c)) = l.quantite(Unite::Cachet) {
@@ -62,9 +62,9 @@ fn representations<'a>(lignes: impl IntoIterator<Item = &'a crate::LignePaie>) -
 /// toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025). Un palier dont
 /// les bornes comptent autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne
 /// et l'avertissement de minimum comptent l'un comme l'autre.
-pub fn compte_du_salarie(vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> R<droit::minima::CompteDuMois> {
+pub fn compte_du_salarie(racine: &std::path::Path, vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> R<droit::minima::CompteDuMois> {
     let cartes = vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
-    Ok(droit::minima::CompteDuMois { representations: representations(cartes.flat_map(|c| c.lignes()))? })
+    Ok(droit::minima::CompteDuMois { representations: representations(racine, cartes.flat_map(|c| c.lignes()))? })
 }
 fn horaire(c: &CodeDeRubrique) -> bool {
     [HEURE, JOURNEE, SEMAINE].contains(c)
@@ -425,7 +425,7 @@ impl<'a> Cx<'a> {
             let h = par_heure(semaine, heures, "3097.heures_payees_de_la_semaine")?.au_centime_vers_zero();
             return Ok(plancher(h, format!("CCN 3097, {} : {}, soit 40 h au taux de base (35 h + 4 h à 125 %)", fonction, dit)));
         }
-        if statut == Statut::Artiste && cachet(&ligne.code)? {
+        if statut == Statut::Artiste && cachet(&self.ctx.racine, &ligne.code)? {
             let Some(reference) = self.ligne_de_minima(&IDCC_3097) else {
                 return Ok(None);
             };
@@ -521,7 +521,7 @@ impl<'a> Cx<'a> {
     fn grilles_de(&self, ligne: &LigneBrut, grilles: &'a [Grille]) -> R<Vec<&'a Grille>> {
         let population = self.paie.engagement.nat()?.paie;
         let statut = self.statut();
-        let est_cachet = cachet(&ligne.code)?;
+        let est_cachet = cachet(&self.ctx.racine, &ligne.code)?;
         let heures = !ligne.heures_annexes.est_nul();
         let mut out: Vec<&'a Grille> = Vec::new();
         for gr in grilles {
@@ -920,7 +920,7 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
         Par::Unite
     } else if horaire(&l.code) || mensuel(&l.code) {
         Par::Heure
-    } else if cachet(&l.code)? {
+    } else if cachet(&cx.ctx.racine, &l.code)? {
         Par::Cachet
     } else {
         Par::Service

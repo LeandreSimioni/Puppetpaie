@@ -23,7 +23,7 @@ use crate::LignePaie;
 pub fn se_dit_pour(racine: &Path, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
     let mut repete = false;
     for l in lignes {
-        match travail_du_spectacle(l.rubrique())? {
+        match travail_du_spectacle(racine, l.rubrique())? {
             Some(TravailDuSpectacle::Representation) => return Ok(false),
             Some(TravailDuSpectacle::Repetition) => repete = true,
             None => {}
@@ -64,7 +64,7 @@ fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
         let cartes = std::iter::once((o.fichier, &s.carte)).chain(s.faits.iter().map(|(m, c)| (*m, c)));
         for (mois, carte) in cartes {
             for l in carte.lignes() {
-                if travail_du_spectacle(l.rubrique())? != Some(TravailDuSpectacle::Representation) {
+                if travail_du_spectacle(racine, l.rubrique())? != Some(TravailDuSpectacle::Representation) {
                     continue;
                 }
                 let mut jours = l.dates().iter().chain(l.planning()).map(DateDeLigne::jour).peekable();

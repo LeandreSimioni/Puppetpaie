@@ -1448,5 +1448,5 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     }
     rangs.push(RangDeLEcran { titre: "Compte Google".to_string(), dit, pastille, etat: lie, montre: None, gestes });
 
-    Ok(EcranRendu { encarts, rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None })
+    Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None })
 }

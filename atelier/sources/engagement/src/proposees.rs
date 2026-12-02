@@ -74,6 +74,94 @@ impl RubriquesDesPaies {
     }
 }
 
+/// `config/rubriques-sous-la-barre.json` : LES RUBRIQUES QUE LA COMPAGNIE PASSE SOUS LA BARRE (Configuration › Rubriques,
+/// « Proposées en tête de liste » ; Leandre, 02/12/2026 : faire passer une rubrique « du dessus de la barre au-dessous
+/// (et seulement dans ce sens) ») : `tous`, pour tous les salaries (elle ne remonte alors pour aucun metier) ;
+/// `metiers`, pour un metier. Rien ne monte au-dessus par elle : au-dessus, il n'y a que ce qui est cite pour le salarie
+/// (`proposees`). Une rubrique sous la barre reste dans la liste, dans l'ordre de ce qui est dessous.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriquesSousLaBarre {
+    quoi: String,
+    tous: Vec<CodeDeRubrique>,
+    #[serde(deserialize_with = "socle::forme::en_ordre", serialize_with = "socle::ecriture::en_ordre")]
+    metiers: Vec<(droit::emplois::CodeEmploi, Vec<CodeDeRubrique>)>,
+}
+
+const QUOI_SOUS_LA_BARRE: &str = "Les rubriques que cette compagnie a décochées dans Configuration › Rubriques, « Proposées en tête de liste » : `tous`, pour tous les salariés ; `metiers`, pour un métier. Elles passent sous la barre de la liste d'une ligne de paie, et y restent ; aucun calcul ne change.";
+
+/// Les rubriques que la compagnie passe sous la barre, sous sa racine.
+pub const RUBRIQUES_SOUS_LA_BARRE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/rubriques-sous-la-barre.json");
+
+impl RubriquesSousLaBarre {
+    /// Aucune : celles que la convention cite restent au-dessus.
+    pub fn aucune() -> RubriquesSousLaBarre {
+        RubriquesSousLaBarre { quoi: QUOI_SOUS_LA_BARRE.into(), tous: Vec::new(), metiers: Vec::new() }
+    }
+
+    /// LA SEULE LECTURE de `config/rubriques-sous-la-barre.json`, stricte (`Classe::Illisible`) ; absent, aucune.
+    pub fn lire(racine: &std::path::Path) -> R<RubriquesSousLaBarre> {
+        let p = RUBRIQUES_SOUS_LA_BARRE.dans(racine);
+        if !socle::fichiers::existe(&p) {
+            return Ok(RubriquesSousLaBarre::aucune());
+        }
+        socle::forme::lire_fichier(&p, "Les rubriques décochées par la compagnie ne se lisent pas : effacez leur fichier, puis décochez-les de nouveau dans Configuration › Rubriques.")
+            .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
+    }
+
+    /// La rubrique `code` est-elle sous la barre pour le metier `metier` (`None` : pour tous les salaries) ? Decochee
+    /// pour tous, elle l'est pour chaque metier.
+    pub fn sous_la_barre(&self, metier: Option<&droit::emplois::CodeEmploi>, code: &CodeDeRubrique) -> bool {
+        self.tous.contains(code) || metier.is_some_and(|m| self.metiers.iter().any(|(x, l)| x == m && l.contains(code)))
+    }
+
+    /// Est-elle decochee pour tous les salaries ?
+    pub fn pour_tous(&self, code: &CodeDeRubrique) -> bool {
+        self.tous.contains(code)
+    }
+
+    /// La liste de `pour` (`None` : tous les salaries), qu'on change.
+    fn liste(&mut self, pour: Option<&droit::emplois::CodeEmploi>) -> &mut Vec<CodeDeRubrique> {
+        let Some(m) = pour else { return &mut self.tous };
+        let i = match self.metiers.iter().position(|(x, _)| x == m) {
+            Some(i) => i,
+            None => {
+                self.metiers.push((m.clone(), Vec::new()));
+                self.metiers.len() - 1
+            }
+        };
+        &mut self.metiers[i].1
+    }
+
+    /// La rubrique `code` au-dessus de la barre pour `pour` (`proposee`), ou dessous.
+    pub fn poser(&mut self, pour: Option<&droit::emplois::CodeEmploi>, code: &CodeDeRubrique, proposee: bool) {
+        let l = self.liste(pour);
+        l.retain(|c| c != code);
+        if !proposee {
+            l.push(code.clone());
+        }
+        self.metiers.retain(|(_, l)| !l.is_empty());
+    }
+
+    /// Celles que la convention cite pour `pour`, toutes remises au-dessus.
+    pub fn remettre(&mut self, pour: Option<&droit::emplois::CodeEmploi>) {
+        self.liste(pour).clear();
+        self.metiers.retain(|(_, l)| !l.is_empty());
+    }
+
+    /// Ce que `pour` a sous la barre (`None` : tous les salaries).
+    pub fn de(&self, pour: Option<&droit::emplois::CodeEmploi>) -> &[CodeDeRubrique] {
+        match pour {
+            None => &self.tous,
+            // Un metier sans liste n'a rien sous la barre.
+            Some(m) => match self.metiers.iter().find(|(x, _)| x == m) {
+                Some((_, l)) => l.as_slice(),
+                None => &[],
+            },
+        }
+    }
+}
+
 /// Les rubriques que ce genre de carte emploie, celles que la convention prevoit pour le metier en tete, etage par
 /// etage, puis les autres dans l'ordre du catalogue ; et la rubrique d'une ligne neuve.
 struct Employees<'c> {
@@ -91,7 +179,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
     let prime = clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), metier, statut)?;
     // Une rubrique de la piece d'un salarie au mois ne se saisit pas : son calcul la compose (`rubrique_a_saisir`).
     // Une rubrique sortie des choix (`Rubrique::hors_des_choix`) ne se propose plus : une ligne qui la porte la garde.
-    let se_saisit = |r: &&Rubrique| !r.saisie.is_empty() && !r.hors_des_choix && r.piece.is_none();
+    let se_saisit = |r: &&Rubrique| r.se_choisit();
     let emploie = |r: &Rubrique| {
         let forme = mensuelle.is_none_or(|m| if m { crate::se_saisit_au_mois(&r.code) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.code != crate::ABONNEMENT_TRANSPORT });
         forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.code != clauses::RUBRIQUE_PRIME_ANCIENNETE)
@@ -121,7 +209,10 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     let cat = catalogue(&ctx.racine, jour)?;
     let Employees { saisissables, employees, prevues, par_defaut } = employees(ctx, &cat, mensuelle, statut, metier, jour)?;
     let au_mois = mensuelle == Some(true);
-    let mut dessus: Vec<&Rubrique> = employees.into_iter().filter(|r| prevues.contains(&r.code) || (au_mois && crate::se_saisit_au_mois(&r.code))).collect();
+    // Ce que la compagnie a decoche passe sous la barre.
+    let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
+    let decochee = |r: &Rubrique| barre.sous_la_barre(metier.map(|m| &m.code), &r.code);
+    let mut dessus: Vec<&Rubrique> = employees.into_iter().filter(|r| (prevues.contains(&r.code) && !decochee(r)) || (au_mois && crate::se_saisit_au_mois(&r.code))).collect();
     if let Some(i) = par_defaut.and_then(|d| dessus.iter().position(|r| r.code == d.code)) {
         let d = dessus.remove(i);
         dessus.insert(0, d);

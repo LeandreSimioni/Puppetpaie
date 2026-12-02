@@ -1654,8 +1654,13 @@ function poserLEcranRendu(cible, r, relire) {
   const g = r.enregistrer;
   const cases = !r.cases ? "" : `<div data-ecran-cases>${casesDeLaFiche({ cases: r.cases, historique: r.historique || [] })}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
-  const dedans = `${encarts(r.encarts || [])}${dessinRangs}${cases}`;
+  // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
+  const gestes = r.gestes || [];
+  const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes)}</p>` : "";
+  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
+  const zoneGestes = cible.querySelector("[data-gestes-ecran]");
+  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, (x) => poserLEcranRendu(cible, x, relire));
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre }, relire);
