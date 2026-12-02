@@ -1702,9 +1702,16 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
         Some(FormeDePaie {
             avertissements: Vec::new(),
             part_abattue_csg: None,
-            remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, ..l.clone() }).collect(),
+            // Le libelle d'une ligne est un mot, que le catalogue livre peut renommer (« Cachet de représentation ») : une
+            // paie deja declaree dont seul un libelle change ne se rectifie pas.
+            remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() }).collect(),
             engagement: crate::paie_ecrite::FormeDEngagement { lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(), ..p.engagement.clone() },
-            lignes: p.lignes.iter().filter(|l| !(l.base.est_nulle() && l.montant_pat.est_nul() && l.montant_sal.est_nul())).cloned().collect(),
+            lignes: p
+                .lignes
+                .iter()
+                .filter(|l| !(l.base.est_nulle() && l.montant_pat.est_nul() && l.montant_sal.est_nul()))
+                .map(|l| crate::calcul::LigneCotisation { libelle: String::new(), ..l.clone() })
+                .collect(),
             bases: p.bases.iter().filter(|(a, _)| autre.bases.contains_key(*a)).map(|(a, b)| (*a, b.clone())).collect(),
             periodes: p.periodes.iter().zip(&autre.periodes).map(|(q, o)| sans_avis(q, o)).collect::<Option<_>>()?,
             ..p.clone()
