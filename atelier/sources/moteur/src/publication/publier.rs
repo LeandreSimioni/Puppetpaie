@@ -264,7 +264,7 @@ pub fn marquer_les_fictives(code: &Path) -> R<Empreinte> {
     }
     for (nom, scenario) in routes::scenario::fictives_de_reference(base)? {
         let dest = base.join(compagnie::installation::DOSSIER_FICTIVES).join(&nom);
-        routes::scenario::livrer(&scenario, &dest, Some(droit::contexte::jour_reel()))?;
+        routes::scenario::livrer(&scenario, &dest, base, Some(droit::contexte::jour_reel()))?;
     }
     let (_, en_plus, empreinte) = entrees_des_fictives(code)?;
     for (nom, octets) in en_plus {

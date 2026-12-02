@@ -5,6 +5,11 @@
 //! (`texte_de_convention::surligner`) : la page ne cherche rien, elle marque les endroits que la reponse nomme.
 //!
 //! Elle ne lit qu'un fichier et rend du texte : rien que le moteur du navigateur (la cible `wasm32-wasip1`) n'ait.
+//!
+//! LE FICHIER VIENT DE L'ADRESSE OU LE DEPOT PUBLIC LE SERT, au tag de la version publiee de l'installation
+//! (`adresse_servie`) : celui de la convention de la fiche Entreprise, pris a l'ouverture du logiciel (`tenir_a_jour`). Seule
+//! la convention de la compagnie se prend (Leandre, 02/12/2026 : « on prend que la convention de la compagnie, ça sert à
+//! rien de livrer plein de conventions »).
 
 use serde::Serialize;
 use socle::date::Jour;
@@ -18,9 +23,30 @@ use droit::contexte::Contexte;
 use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    fichier_de, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
-    CONVENTIONS,
+    fichier_de, nom_du_fichier, nombres, servi_sous, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan,
+    CONVENTIONS, DOSSIER_DU_DEPOT,
 };
+
+/// LE DEPOT PUBLIC, tel que GitHub le sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce
+/// que mon serveur il est pas très performant »). Il ne se lit que par `adresse_servie`.
+const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
+
+/// L'ADRESSE OU LE TEXTE DE LA CONVENTION `idcc` EST SERVI A CETTE INSTALLATION : le depot public au tag de sa version
+/// publiee (`v<VERSION>`, le nom que le flux « Publier » donne a chaque Release, comme `maj::depot_de_la_version`), sous
+/// `DOSSIER_DU_DEPOT` et la forme du fichier (`servi_sous`). Jamais `main` : le texte d'une convention part a « Publier »,
+/// avec les donnees de calcul qui le citent, apres qu'on l'a traite (Leandre, 02/12/2026 : « il faut qu'on décide nous
+/// quand la version à jour part en production, après traitement »). La compagnie le garde tel quel dans `CONVENTIONS`
+/// (`tenir_a_jour`), et la page de puppetpaie.fr qui montre une convention (`atelier/site/convention/`) le prend a la
+/// meme adresse, que la route `convention` lui rend : celle de la version de la demo qu'elle fait tourner.
+///
+/// LA VERSION EST CELLE QUE TOUT LE LOGICIEL LIT (`compagnie::maj::courante`, `logiciel/VERSION`), comme la mise a jour
+/// et le filet : une copie de developpement ou un worktree porte le `logiciel/VERSION` du depot (celui de la derniere
+/// version qu'on y a ecrite), et prend le texte a ce tag, qui ne le sert pas toujours (un 404 : rien a prendre). Un
+/// `VERSION` qui ne se lit pas refuse, comme il refuse la mise a jour : aucune version ne s'invente.
+pub(crate) fn adresse_servie(idcc: &Idcc) -> R<socle::garde_reseau::Url> {
+    let version = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
+    Ok(DEPOT_SERVI.joindre(&format!("v{}/{}/{}", version, DOSSIER_DU_DEPOT, servi_sous(idcc))))
+}
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -28,7 +54,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (le fichier illisible, l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
     refus: &[FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -81,6 +107,20 @@ struct LaConvention {
     phrases: Vec<Phrase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     convention: Option<ConventionMontree>,
+    /// Ou le texte est servi, et ou il se pose dans la compagnie : rendu a chaque fois.
+    servi: TexteServi,
+}
+
+/// LE TEXTE D'UNE CONVENTION, LA OU IL EST SERVI (`adresse_servie`) ET LA OU IL SE POSE dans la
+/// compagnie : son dossier (`CONVENTIONS`) et son nom. La page de puppetpaie.fr qui montre une convention le prend
+/// ainsi, sans ecrire ni l'adresse ni le dossier.
+#[derive(Debug, Serialize)]
+struct TexteServi {
+    /// Vide quand la version installee ne se lit pas (la cause va au diagnostic) : le texte pose se montre quand meme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    adresse: Option<String>,
+    dossier: String,
+    nom: String,
 }
 
 impl Dite for LaConvention {
@@ -204,18 +244,19 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// UN ARTICLE A SA PLACE DANS LE PLAN : le texte et les sections qui le portent, du plus large au plus proche.
+/// UN ARTICLE A SA PLACE DANS LE PLAN : le texte qui le porte, et les titres des sections qui le portent, du plus large au
+/// plus proche (une section sans titre n'en a pas a dire).
 struct ALaPlace<'t> {
     texte: &'t TexteDuPlan,
-    sections: Vec<&'t SectionDuPlan>,
+    sections: Vec<&'t str>,
     article: &'t ArticleDeLaConvention,
 }
 
 impl ALaPlace<'_> {
-    /// Ce qui le porte au plus pres : sa section, sinon son texte (`nom_du_texte`).
+    /// Ce qui le porte au plus pres : sa section titree, sinon son texte (`nom_du_texte`).
     fn porte_par(&self) -> String {
         match self.sections.last() {
-            Some(s) => s.titre.clone(),
+            Some(s) => s.to_string(),
             None => nom_du_texte(self.texte),
         }
     }
@@ -224,15 +265,18 @@ impl ALaPlace<'_> {
 /// Les articles du texte de la convention, chacun a sa place, dans l'ordre du plan lu de haut en bas : l'ordre des liens
 /// precedent et suivant.
 fn a_leur_place(t: &TexteDeLaConvention) -> Vec<ALaPlace<'_>> {
-    fn dans<'t>(texte: &'t TexteDuPlan, sections: &mut Vec<&'t SectionDuPlan>, contenu: &'t [ElementDuPlan], out: &mut Vec<ALaPlace<'t>>) {
+    fn dans<'t>(texte: &'t TexteDuPlan, sections: &mut Vec<&'t str>, contenu: &'t [ElementDuPlan], out: &mut Vec<ALaPlace<'t>>) {
         for e in contenu {
             match e {
                 ElementDuPlan::Article(article) => out.push(ALaPlace { texte, sections: sections.clone(), article }),
-                ElementDuPlan::Section(s) => {
-                    sections.push(s);
-                    dans(texte, sections, &s.contenu, out);
-                    sections.pop();
-                }
+                ElementDuPlan::Section(s) => match &s.titre {
+                    Some(t) => {
+                        sections.push(t);
+                        dans(texte, sections, &s.contenu, out);
+                        sections.pop();
+                    }
+                    None => dans(texte, sections, &s.contenu, out),
+                },
             }
         }
     }
@@ -326,22 +370,26 @@ impl Montrer<'_> {
         }
     }
 
-    /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre.
+    /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre. Une
+    /// section sans titre n'a rien a montrer d'elle-meme : ce qu'elle porte se montre a sa place, nomme par ce qui la porte.
     fn elements(&self, contenu: &[ElementDuPlan], porte_par: &str) -> Vec<ElementMontre> {
         contenu
             .iter()
-            .map(|e| match e {
-                ElementDuPlan::Section(s) => ElementMontre::Section(SectionMontree {
-                    titre: s.titre.clone(),
-                    ouvert: self.autour(porte(e, self.ouvert)),
-                    contenu: self.elements(&s.contenu, &s.titre),
-                }),
-                ElementDuPlan::Article(a) => ElementMontre::Article(ArticleDuPlan {
+            .flat_map(|e| match e {
+                ElementDuPlan::Section(s) => match &s.titre {
+                    Some(t) => vec![ElementMontre::Section(SectionMontree {
+                        titre: t.clone(),
+                        ouvert: self.autour(porte(e, self.ouvert)),
+                        contenu: self.elements(&s.contenu, t),
+                    })],
+                    None => self.elements(&s.contenu, porte_par),
+                },
+                ElementDuPlan::Article(a) => vec![ElementMontre::Article(ArticleDuPlan {
                     libelle: libelle(a, porte_par.to_string()),
                     ouvert: if &a.id == self.ouvert { Some(Ouvert::Ici) } else { None },
                     charge: self.vers(&a.id),
                     adresse: self.adresse_de(&a.id),
-                }),
+                })],
             })
             .collect()
     }
@@ -367,23 +415,147 @@ impl Montrer<'_> {
     }
 }
 
+// ------------------------------------------------------------------ le texte servi, tenu a jour
+
+/// L'attente d'une reponse de l'adresse ou le texte est servi : la connexion, et chaque silence de la lecture.
+const ATTENTE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// TOUT LE TELECHARGEMENT DU TEXTE SERVI, au plus : l'ouverture l'attend avant de rendre la main. Le texte d'une
+/// convention fait quelques centaines de kilo-octets compresses en route : quelques secondes sur une ligne lente ; au-dela
+/// de trente, le reseau ne sert pas, et l'ouverture suivante reessaie plutot que de faire attendre la compagnie.
+const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// LE TEXTE DE LA CONVENTION `idcc`, TENU A JOUR dans le dossier de la compagnie de racine `racine` depuis l'adresse ou il
+/// est servi (`adresse_servie` : au tag de la version installee). Il ne change donc qu'avec la version : le passage de la
+/// semaine (`.github/workflows/conventions.yml`) propose le texte neuf en PR sur `main`, qui part a la publication
+/// suivante ; une installation a jour le prend a son ouverture suivante. Le fichier servi se telecharge en entier, compresse en route (`Accept-Encoding: gzip`,
+/// que `envois::transport::envoyer` demande et que GitHub honore), une fois par ouverture du logiciel : le comparer sans
+/// le telecharger demanderait de garder a cote ce que le serveur en dit (son `ETag`), un fichier de plus dans la
+/// compagnie. Il se lit d'abord par sa forme stricte (`TexteDeLaConvention`) et doit porter la convention demandee : un
+/// fichier qui ne se lit pas ne remplace rien. Identique a celui du dossier, rien ne s'ecrit ; absent ou different (celui
+/// d'une ancienne forme, `FORME_SERVIE`, compris), il prend sa place, tel que servi. Une convention que l'adresse ne sert
+/// pas (404 : le depot ne la suit pas) n'a rien a prendre : rien, ni phrase ni incident.
+///
+/// SEULE UNE COMPAGNIE DU MONDE REEL va au reseau : l'ouverture, son seul appelant, ne l'appelle que pour elle
+/// (`bridage::branchement` : `Monde`) ; ni une fictive livree, ni une fictive ajoutee (le « + » d'un logiciel bride, la
+/// compagnie d'un scenario rejoue), ni la demo.
+///
+/// RIEN NE SE REFUSE, RIEN NE BLOQUE : sans le fichier servi (injoignable, delai depasse, tout statut hors 2xx autre que
+/// 404, un corps qui n'est pas du JSON), la phrase rendue le dit (« Texte de la convention 3090 : réseau injoignable. »,
+/// que l'ouverture range avec ce qui n'a pas repondu, `trier_hors_ligne`, par ses mots « réseau injoignable »), l'adresse
+/// et la cause vont au diagnostic, et l'ouverture suivante reessaie ; un JSON recu qui n'est pas le texte de cette
+/// convention (une autre forme, une autre convention, aucun article), une version installee qui ne se lit pas
+/// (`adresse_servie`) ou le disque qui refuse est un incident silencieux pour l'editeur, et ne rend rien.
+pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
+    match prendre_le_texte_servi(racine, idcc) {
+        Ok(()) => None,
+        Err(e) if e.classe == Some(socle::echec::Classe::Reseau) => Some(format!("Texte de la convention {} : {}", idcc, e.phrase)),
+        Err(e) => {
+            let resume = format!("Le texte servi de la convention {} ne se pose pas dans le dossier de la compagnie : {}", idcc, e.phrase);
+            let note = compagnie::incidents::Note {
+                nature: compagnie::incidents::LOGICIEL,
+                resume: &resume,
+                ou: "convention/texte-servi",
+                quoi: "texte servi qui ne se pose pas",
+                detail: idcc,
+                trace: None,
+                sans_contexte: true,
+            };
+            if let Err(n) = compagnie::incidents::noter(racine, &note) {
+                compagnie::diagnostic::noter_moteur(&format!("{} ; il ne se note pas au journal des incidents : {}", resume, n.phrase));
+            }
+            None
+        }
+    }
+}
+
+/// Le texte servi de la convention `idcc`, pris et pose (`tenir_a_jour`) ; l'echec du reseau porte la classe `Reseau`.
+fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
+    use envois::transport::{envoyer, Panne, Requete};
+    use socle::echec::Classe;
+    let url = adresse_servie(idcc)?;
+    // La phrase dit ce que la compagnie a a savoir ; l'adresse et la cause vont au diagnostic.
+    let injoignable = |pourquoi: &str| {
+        compagnie::diagnostic::noter_moteur(&format!("Texte de la convention {} : {} ne répond pas ({}).", idcc, url, pourquoi));
+        socle::echec::erreur(Classe::Reseau, "réseau injoignable.")
+    };
+    let requete = Requete { total: Some(DUREE_DU_TEXTE_SERVI), ..Requete::get(&url, ATTENTE_DU_TEXTE_SERVI) };
+    // CE QUI N'EST PAS LE FICHIER SERVI EST UNE PANNE DU RESEAU, jamais un incident : un statut hors 2xx (un mandataire qui
+    // demande a s'identifier, un portail captif, un serveur en panne), une panne du transport, un corps qui n'est pas du
+    // JSON (la page HTML d'un portail captif, un corps coupe en route). Seul un 404 dit que le depot ne sert pas cette
+    // convention : rien a prendre.
+    let octets = match envoyer(&requete) {
+        Ok((octets, _)) => octets,
+        Err(Panne::Statut { code, .. }) => match code.as_u16() {
+            404 => return Ok(()),
+            _ => return Err(injoignable(&format!("HTTP {}", code.as_str()))),
+        },
+        Err(Panne::Reseau(r)) => return Err(injoignable(&r)),
+        Err(Panne::Brute(e)) => return Err(injoignable(&e.phrase)),
+    };
+    let texte = match std::str::from_utf8(&octets) {
+        Ok(t) => t,
+        Err(e) => return Err(injoignable(&format!("ce n'est pas du texte : {}", e))),
+    };
+    if let Err(e) = socle::forme::lire_texte::<serde::de::IgnoredAny>(texte, "Ce n'est pas du JSON.") {
+        return Err(injoignable(&e.phrase));
+    }
+    // UN JSON RECU QUI N'EST PAS LE TEXTE DE CETTE CONVENTION est un incident : une autre forme, une autre convention, un
+    // plan sans article. Il ne remplace rien : un fichier vide n'ecrase jamais un bon texte.
+    let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte servi de la convention ne se lit pas.")?;
+    if lu.idcc != *idcc {
+        return Err(socle::refus!("{} porte la convention {}, pas la {} : il ne remplace rien.", url, lu.idcc, idcc));
+    }
+    if !lu.porte_un_article() {
+        return Err(socle::refus!("{} ne porte aucun article : il ne remplace rien.", url));
+    }
+    let chemin = fichier_de(racine, idcc)?;
+    match socle::fichiers::lire_texte(&chemin) {
+        Ok(garde) if garde == texte => return Ok(()),
+        Ok(_) => {}
+        // Un fichier garde qui n'est pas du texte (`InvalidData`) est remplace comme un fichier different.
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidData) => {}
+        Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
+    }
+    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
+}
+
 /// `convention` : la convention du dossier, l'article demande (le premier du plan sans lui), le passage surligne.
 fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
-    let sans_texte = |phrase: Phrase, phrases: Vec<Phrase>| Ok(LaConvention { phrase, phrases, convention: None });
-    let chemin = fichier_de(&ctx.racine, &c.idcc)?;
-    if !chemin.is_file() {
-        return sans_texte(socle::phrase!("La convention {} n'est pas dans le dossier de la compagnie.", c.idcc), Vec::new());
-    }
-    // UN FICHIER QUI NE SE LIT PAS se dit, comme un fichier absent : c'est une lecture, elle repond toujours. Il est a
-    // reposer ; ce qui ne se lit pas, et ou, suit la phrase.
-    let texte: TexteDeLaConvention = match socle::forme::lire_fichier(&chemin, "Le texte de la convention ne se lit pas") {
-        Ok(t) => t,
+    // OU LE TEXTE EST SERVI, rendu a chaque fois : la page de puppetpaie.fr montre toujours le texte servi a la version
+    // qu'elle fait tourner. C'est une lecture : une adresse qui ne se forme pas ne ferme pas le texte deja pose.
+    let adresse = match adresse_servie(&c.idcc) {
+        Ok(u) => Some(u.to_string()),
         Err(e) => {
-            return sans_texte(
-                socle::phrase!("Le texte de la convention {} ne se lit pas : il est à reposer dans le dossier.", c.idcc),
-                vec![socle::phrase!("{}/{}.json : {}", CONVENTIONS, c.idcc, e.en_lignes())],
-            )
+            compagnie::diagnostic::noter_moteur(&format!("L'adresse du texte servi de la convention {} ne se forme pas : {}", c.idcc, e.en_lignes()));
+            None
         }
+    };
+    let servi = TexteServi { adresse, dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
+    let chemin = fichier_de(&ctx.racine, &c.idcc)?;
+    // UN FICHIER ABSENT ET UN FICHIER QUI NE SE LIT PAS SONT DEUX CHOSES, chacune sa phrase : c'est une lecture, elle
+    // repond toujours. Celui qui ne se lit pas (une ancienne forme, `FORME_SERVIE`) n'est pas « absent » : la cause va au
+    // diagnostic, et l'ouverture du logiciel le remplace par le texte servi (`tenir_a_jour`).
+    let texte = if chemin.is_file() {
+        match socle::forme::lire_fichier::<TexteDeLaConvention>(&chemin, "Le texte de la convention ne se lit pas") {
+            Ok(t) => t,
+            Err(e) => {
+                compagnie::diagnostic::noter_moteur(&format!("Le texte de la convention {} ne se lit pas : {}", c.idcc, e.en_lignes()));
+                return Ok(LaConvention {
+                    phrase: socle::phrase!("Le texte de la convention {} ne se lit pas dans cette version.", c.idcc),
+                    phrases: Vec::new(),
+                    convention: None,
+                    servi,
+                });
+            }
+        }
+    } else {
+        return Ok(LaConvention {
+            phrase: socle::phrase!("Le texte de la convention {} n'est pas dans le dossier.", c.idcc),
+            phrases: Vec::new(),
+            convention: None,
+            servi,
+        });
     };
     let places = a_leur_place(&texte);
     let mut phrases = Vec::new();
@@ -398,7 +570,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         },
     };
     let Some(ici) = places.get(rang) else {
-        return sans_texte(socle::phrase!("Le texte de la convention {} ne porte aucun article.", c.idcc), phrases);
+        return Ok(LaConvention { phrase: socle::phrase!("Le texte de la convention {} ne porte aucun article.", c.idcc), phrases, convention: None, servi });
     };
     let a = ici.article;
     let surligne = match &c.passage {
@@ -422,7 +594,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             Some(t) => format!("{} · {}", nom, t),
             None => nom.clone(),
         },
-        chemin: ici.sections.iter().map(|s| s.titre.clone()).collect(),
+        chemin: ici.sections.iter().map(|s| s.to_string()).collect(),
         etat: etat_dit(a),
         blocs: a.blocs.clone(),
         nota: a.nota.clone(),
@@ -440,5 +612,5 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         texte.fabrique_le.jj_mm_aaaa()
     );
     let montree = ConventionMontree { titre: texte.titre.clone(), source, route: Route::Convention, plan: montrer.plan(), article };
-    Ok(LaConvention { phrase, phrases, convention: Some(montree) })
+    Ok(LaConvention { phrase, phrases, convention: Some(montree), servi })
 }
