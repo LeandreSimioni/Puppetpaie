@@ -391,6 +391,76 @@
             "des": 6
           }
         }
+      ],
+      "heures_supplementaires_de_la_semaine": [
+        {
+          "article": "annexe 4 « Techniciens en tournée », art. 3.2.9",
+          "quoi": "Les heures supplémentaires du personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat, comme la majoration d'amplitude de la même annexe.",
+          "note": "Le taux est celui de la loi (L3121-36 : 25 % pour les huit premières heures de la semaine, 50 % au-delà) ; la semaine est la semaine civile (art. 3.2.5) et ses heures sont celles du salarié chez la compagnie, tous contrats compris. La majoration d'amplitude de la semaine (art. 3.3.1) se déduit de la sienne. Le contingent de 250 heures (même article) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157839",
+                "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure."
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157839",
+                "citation": "La semaine civile s'écoule du lundi matin à 0 heure au dimanche soir 24 heures."
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157846",
+                "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+              }
+            ]
+          },
+          "annexe": "4",
+          "au_dela": 35,
+          "paliers": [
+            {"heures": 8, "majoration": 25},
+            {"heures": null, "majoration": 50}
+          ],
+          "amplitude_deduite": true
+        },
+        {
+          "article": "annexe 2, titre III, III.3, art. 3",
+          "quoi": "Les heures supplémentaires des techniciens de l'annexe II (titre III : « Dispositions applicables aux personnels techniques (en CDI ou en CDD) ») : tout salarié qui n'est pas artiste, comme la majoration d'amplitude de la même annexe.",
+          "note": "La note [1] de l'avenant de salaires du 21/07/2025 (KALIARTI000053721753) déduit la majoration d'amplitude de « l'éventuelle majoration pour heures supplémentaires […] dans les conditions prévues par la présente annexe » : celles de l'art. 3, la semaine civile de l'art. 10 en cadre. Le contingent de 240 heures (art. 3) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157686",
+                "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure hebdomadaire."
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157697",
+                "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000053721753",
+                "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"
+              }
+            ]
+          },
+          "annexe": "2",
+          "au_dela": 35,
+          "paliers": [
+            {"heures": 8, "majoration": 25},
+            {"heures": null, "majoration": 50}
+          ],
+          "amplitude_deduite": true
+        }
       ]
     },
     "1285": {

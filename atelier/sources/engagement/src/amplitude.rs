@@ -48,8 +48,9 @@ pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
 /// LES JOURS DES LIGNES `lignes` (chacune avec sa rubrique), par jour : ses heures sommees sur toutes les lignes d'heures
 /// de travail, s'il est coche sur l'une d'elles, et le taux le plus haut des lignes qui y ont des heures, avec le rang
 /// (dans `lignes`) de la premiere qui le porte. Une ligne qui ne dit pas encore son taux ne le donne pas (elle le demande
-/// elle-meme, `LignePaie::paiement`).
-fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> {
+/// elle-meme, `LignePaie::paiement`). Les heures supplementaires de la semaine les lisent aussi
+/// (`heures_en_plus::de_la_semaine`).
+pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> {
     let mut jours: BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> = BTreeMap::new();
     for (k, (l, r)) in lignes.iter().enumerate() {
         if !crate::ligne::paie_des_heures_de_travail(r) {
@@ -107,8 +108,9 @@ pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournali
 }
 
 /// LES LIGNES `lignes` DE LA CARTE `carte` DE `mois`, et apres elles les lignes de la majoration (`lignes_majorees`),
-/// sous la regle qui vise la carte (`regle`). Sans ligne d'heures de travail ou sans regle, les lignes telles quelles :
-/// une case cochee qu'aucune regle ne lit ne paie rien.
+/// sous la regle qui vise la carte (`regle`), puis celles des heures supplementaires de la semaine
+/// (`heures_en_plus::de_la_semaine`). Sans ligne d'heures de travail ou sans regle, rien de plus : une case cochee
+/// qu'aucune regle ne lit ne paie rien.
 pub(crate) fn avec_les_majorations(ctx: &Contexte, carte: &Carte, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in &lignes {
@@ -117,9 +119,12 @@ pub(crate) fn avec_les_majorations(ctx: &Contexte, carte: &Carte, mut lignes: Ve
     if !rubriques.iter().any(crate::ligne::paie_des_heures_de_travail) {
         return Ok(lignes);
     }
-    let Some(a) = regle(ctx, carte)? else { return Ok(lignes) };
     let avec: Vec<(&LignePaie, &Rubrique)> = lignes.iter().zip(&rubriques).collect();
-    let majorees: Vec<LignePaie> = lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect();
-    lignes.extend(majorees);
+    let mut plus: Vec<LignePaie> = match regle(ctx, carte)? {
+        Some(a) => lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect(),
+        None => Vec::new(),
+    };
+    plus.extend(crate::heures_en_plus::de_la_semaine(ctx, carte, &avec, mois)?.into_iter().map(|(_, m)| m));
+    lignes.extend(plus);
     Ok(lignes)
 }

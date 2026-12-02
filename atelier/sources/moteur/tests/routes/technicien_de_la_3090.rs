@@ -179,8 +179,8 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
     let le_25 = case(&lignes[0], 1);
     assert_eq!((&le_25["valeur"], &le_25["prerempli"], &le_25["obligatoire"]), (&json!(null), &json!(true), &json!(true)), "{}", lignes);
     assert_eq!(case(&lignes[0], 2)["obligatoire"], json!(false), "{}", lignes);
-    assert_eq!(montant(&lignes[0]["posee"]["montant"]), grandeur("7.56"), "{}", lignes);
-    assert_eq!(montant(&lignes[1]["posee"]["montant"]), grandeur("5.00"), "{}", lignes);
+    assert_eq!(montant(&lignes[0]["posees"][0]["montant"]), grandeur("7.56"), "{}", lignes);
+    assert_eq!(montant(&lignes[1]["posees"][0]["montant"]), grandeur("5.00"), "{}", lignes);
 
     reussi(&route(&c, "valider-engagement", json!({"mois": "2026-11", "engagement": engagement}), JOUR));
     let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
