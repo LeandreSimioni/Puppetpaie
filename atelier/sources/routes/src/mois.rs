@@ -2031,7 +2031,20 @@ const DETAILS: &str = "Détails";
 /// inscrit ses jours au contrat (une ligne de travail), le detail de chacun de ses jours
 /// (`engagement::LignePaie::quantites_des_jours`). Sa rubrique se lit au jour ou la carte de `mois` l'ecrit
 /// (`engagement::LignePaie::jour_de_sa_rubrique`) : son premier jour, sinon le dernier jour du mois.
-fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRendue>> {
+/// CE QUI MANQUE A UNE LIGNE D'INDEMNITE KILOMETRIQUE `l` DE LA CARTE `e` pour se calculer, dit sur elle : le vehicule
+/// que la fiche de son salarie ne dit pas entier au jour de la ligne (son premier jour, sinon le dernier du mois, comme
+/// `engagement::kilometres_au_bareme`) ; `None` : rien de la fiche, ou une carte sans salarie.
+fn vehicule_a_dire(ctx: &Contexte, e: &SaisieCarte, l: &LignePaie, mois: Mois) -> R<Option<String>> {
+    let Some(salarie) = e.salarie.as_ref() else { return Ok(None) };
+    let jour = match l.dates().first() {
+        Some(d) => d.jour(),
+        None => mois.dernier_jour(),
+    };
+    let fiche = ctx.salarie_au(salarie, &jour)?;
+    Ok(droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).err().map(str::to_string))
+}
+
+fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<Vec<LigneRendue>> {
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
     let se_visent = engagement::viser::lignes_qui_se_visent(ctx, e, mois)?;
@@ -2075,8 +2088,20 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
             },
             _ => None,
         };
-        let montant = l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore);
-        let cles = match FormeSaisie::de(&r)? {
+        let forme = FormeSaisie::de(&r)?;
+        let montant = if forme == Some(FormeSaisie::FraisAuBareme) {
+            // L'INDEMNITE KILOMETRIQUE : son montant est celui que la paie calcule au bareme (`engagement::kilometres_au_bareme`,
+            // la ligne de l'engagement de meme rang) ; un taux qu'une ligne ecrite avant porte ne dit plus rien. Sans paie,
+            // aucun ; ce qui manque se dit sur la ligne.
+            let calculee = paie.and_then(|p| p.engagement.lignes.iter().find(|x| x.marques().and_then(|m| m.rang) == Some(rang)));
+            if paie.is_none() {
+                manque = vehicule_a_dire(ctx, e, l, mois)?;
+            }
+            calculee.and_then(|x| x.montant_dit(r.unite)).map(Montant::au_centime)
+        } else {
+            l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore)
+        };
+        let cles = match forme {
             Some(f) => f.cles(),
             None => &[],
         };
@@ -2277,6 +2302,8 @@ struct CeQueLeMoteurSait<'a> {
     prerempli: Prerempli,
     /// Pourquoi une case ne se pre-remplit pas : la `faute` de la carte le dit, et aucune case ne se ferme pour lui.
     ne_se_preremplit: Vec<String>,
+    /// La paie que la carte calcule ; `None` : elle ne se calcule pas (elle est a completer).
+    paie: Option<&'a Paie>,
 }
 
 /// UN PRE-REMPLISSAGE QUI NE SE LIT PAS LAISSE SA CASE VIDE, et rien d'autre ne bouge : sa raison va a `fautes`
@@ -2317,9 +2344,9 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     let Some(n) = e.nature else {
         return CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None };
     };
-    let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit } = sait;
+    let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
-    let lignes = match lignes_rendues(ctx, e, mois) {
+    let lignes = match lignes_rendues(ctx, e, mois, paie) {
         Ok(l) => l,
         Err(m) => {
             ne_se_preremplit.push(m.phrase);
@@ -2844,7 +2871,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
     let metier = brut.metier.clone().or(prerempli.metier.clone());
     let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
     metier_du_dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit);
-    let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit };
+    let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
     let carte = carte_rendue(ctx, brut, data.mois, sait);
     let rupture = FinDuContrat::de(rupture);
     Ok(VuePaie {
@@ -3263,7 +3290,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                 let metier = e.metier.clone().or(prerempli.metier.clone());
                 let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
                 metier_du_dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit);
-                let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit };
+                let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
                 let carte = carte_rendue(ctx, e, mois, sait);
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
                     carte,

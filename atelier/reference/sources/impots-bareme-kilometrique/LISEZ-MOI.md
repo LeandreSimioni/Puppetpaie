@@ -36,9 +36,14 @@ Relevé le 01/12/2026 dans le nuage (HTTP 200), sur impots.gouv.fr :
 
 ## Où le moteur s'en sert
 
-Dans la `source` et le `fondement` de la rubrique `indemnite_kilometrique` (`logiciel/donnees/rubriques-base.json`),
-seulement : le moteur ne calcule pas la limite du barème, la compagnie saisit les kilomètres et le taux et juge la
-limite.
+- Le barème de l'année (`bareme_kilometrique` de `logiciel/donnees/baremes/2025.json` et `2026.json`, lu par
+  `droit::forme_bareme::BaremeKilometrique`) : une ligne par véhicule, puissance et version (100 % électrique ou non),
+  chacune citant sa ligne des tableaux 5 à 7 de la brochure 2026. Les deux années portent les mêmes tableaux ; pour
+  2026, celui des revenus de 2026 n'étant pas publié, le moteur prend celui-ci (INFÉRENCE, dite dans la note du barème).
+- Le calcul (`droit::kilometrique`, `engagement::kilometres_au_bareme`) : la ligne « Indemnité kilométrique » dit les
+  kilomètres, le moteur paie le barème du véhicule de la fiche du salarié sur les kilomètres de l'année civile (le
+  barème jusqu'à la ligne comprise, moins le barème avant elle).
+- La `source` et le `fondement` de la rubrique `indemnite_kilometrique` (`logiciel/donnees/rubriques-base.json`).
 
 ## Empreintes
 

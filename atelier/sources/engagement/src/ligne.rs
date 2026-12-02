@@ -1954,6 +1954,9 @@ pub enum FormeSaisie {
     FraisALimiteSeule,
     /// Les autres frais au forfait : ni lieu, ni limite, ni case.
     FraisSansLieu,
+    /// L'indemnite kilometrique (`crate::INDEMNITE_KILOMETRIQUE`) : ses kilometres seuls ; le moteur en paie le bareme
+    /// (`crate::kilometres_au_bareme`), sa ligne n'a pas de taux.
+    FraisAuBareme,
     Pourcentage,
     Montant,
     AvantageEnNature,
@@ -1988,6 +1991,7 @@ impl FormeSaisie {
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_un_lieu(&r.code) => FormeSaisie::Frais,
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.code) => FormeSaisie::FraisALimiteSeule,
             ([C::Quantite, C::Taux], true) if !pourcentage => FormeSaisie::FraisSansLieu,
+            ([C::Quantite], true) if !pourcentage && r.code == crate::INDEMNITE_KILOMETRIQUE => FormeSaisie::FraisAuBareme,
             ([C::Quantite, C::Taux, C::Heures], false) if !pourcentage => FormeSaisie::UnitesEtHeures,
             ([C::Quantite, C::TauxMajoration], false) if r.unite == Unite::Heure => FormeSaisie::MajorationDHeures,
             ([C::Base, C::TauxMajoration], _) if pourcentage => FormeSaisie::Pourcentage,
@@ -2017,6 +2021,7 @@ impl FormeSaisie {
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
             FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
+            FormeSaisie::FraisAuBareme => &[Dates, Planning, Quantite, Rubrique],
             FormeSaisie::Pourcentage => &[Base, Rubrique, TauxMajoration],
             FormeSaisie::Montant => &[Rubrique, Montant],
             FormeSaisie::AvantageEnNature => &[Rubrique, Montant, Genre],
@@ -2032,7 +2037,7 @@ impl FormeSaisie {
     /// frais : rien ne le lit, et une ligne ecrite le porte.
     pub fn gardees(self) -> &'static [Cle] {
         match self {
-            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
+            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu | FormeSaisie::FraisAuBareme => &[Cle::Lieu],
             FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature | FormeSaisie::Mention | FormeSaisie::MajorationDHeures => &[],
         }
     }
@@ -2220,7 +2225,9 @@ impl LignePaie {
             LignePaie::Frais(l) => LigneDonnee {
                 rubrique: Some(l.rubrique.clone()),
                 quantite: Some(l.quantite),
-                taux: Some(l.taux),
+                // L'indemnite kilometrique n'a pas de taux (`FormeSaisie::FraisAuBareme`) : celui qu'une ligne ecrite
+                // avant porte ne dit plus rien.
+                taux: (l.rubrique != crate::INDEMNITE_KILOMETRIQUE).then_some(l.taux),
                 territoire: l.territoire.clone().map(Some),
                 affectation: l.affectation.map(Some),
                 cases: (!l.cases.is_empty()).then(|| l.cases.clone()),
@@ -2392,6 +2399,19 @@ impl LigneDonnee {
                 rubrique,
                 quantite: dit(self.quantite),
                 taux: dit(self.taux),
+                territoire: None,
+                affectation: None,
+                cases: Vec::new(),
+                lieu: texte(self.lieu),
+                dates: jours(self.dates),
+                planning: jours(self.planning),
+                marques: Marques::default(),
+            }),
+            // Une ligne de l'indemnite kilometrique n'a pas de taux : une ligne ecrite avec le sien se reecrit sans lui.
+            FormeSaisie::FraisAuBareme => LignePaie::Frais(Frais {
+                rubrique,
+                quantite: dit(self.quantite),
+                taux: None,
                 territoire: None,
                 affectation: None,
                 cases: Vec::new(),

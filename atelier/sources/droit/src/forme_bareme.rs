@@ -229,6 +229,7 @@ forme! {
         pub restauration_sur_le_lieu_de_travail: Option<FraisDeRestauration>,
         pub hebergement_provisoire: Option<HebergementProvisoire>,
         pub forfait_mobilites_durables: Option<ForfaitMobilitesDurables>,
+        pub bareme_kilometrique: Option<BaremeKilometrique>,
         pub frais_hors_metropole: Option<FraisHorsMetropole>,
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
         pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
@@ -426,6 +427,41 @@ forme! {
         pub par_an: Montant,
         pub avec_l_abonnement: Montant,
     }
+}
+
+forme! {
+    /// LE BAREME KILOMETRIQUE DE L'ADMINISTRATION FISCALE (brochure pratique de l'impot sur le revenu, traitements et
+    /// salaires, tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une ligne par vehicule, par
+    /// puissance et selon qu'il est 100 % electrique, chacune avec ses tranches et le texte qui la dit. Lu par
+    /// `kilometrique::montant_au_bareme`, seulement.
+    pub struct BaremeKilometrique {
+        pub lignes: Vec<LigneKilometrique>,
+    }
+}
+
+/// UNE LIGNE DU BAREME KILOMETRIQUE : le vehicule (`vehicule`), sa puissance (`puissance` ; un cyclomoteur n'en a pas :
+/// `null`), s'il est 100 % electrique (`electrique` : les tableaux en portent les valeurs majorees de 20 %, CGI, annexe
+/// IV, art. 6 B, II, `bofip/BOI-BAREME-000001-20230720.html`), ses tranches dans l'ordre des kilometres, et la ligne du
+/// tableau qui la dit (`source`, sa citation dans la brochure).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LigneKilometrique {
+    pub vehicule: crate::fiche::VehiculePersonnel,
+    pub puissance: Option<crate::fiche::PuissanceAdministrative>,
+    pub electrique: bool,
+    pub tranches: Vec<TrancheKilometrique>,
+    pub source: Fondement,
+}
+
+/// UNE TRANCHE D'UNE LIGNE DU BAREME KILOMETRIQUE : jusqu'a combien de kilometres de l'annee elle vaut (`jusqu_a` ;
+/// `null` : au-dela de la tranche d'avant, sans fin), et sa formule, `d × par_km + plus` (« (d × 0,357) + 1395 » ; une
+/// formule « d × 0,636 » ajoute `0`), d etant la distance de l'annee.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrancheKilometrique {
+    pub jusqu_a: Option<socle::grandeurs::Unites>,
+    pub par_km: MontantUnitaire,
+    pub plus: Montant,
 }
 
 forme! {

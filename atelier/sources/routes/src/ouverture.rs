@@ -1473,6 +1473,9 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         // pourcentage, « % ».
         engagement::ligne::FormeSaisie::MajorationDHeures => ["", "×", "%"],
         engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
+        // Ses kilometres seuls, « km » apres eux (Leandre, 01/12/2026 : « Km est écrit à côté comme € ») : le moteur en
+        // calcule le montant.
+        engagement::ligne::FormeSaisie::FraisAuBareme => ["", "", "km"],
         _ => ["", "à", "€"],
     };
     let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne(), titre: titre_de_la_colonne(*c) }).collect();

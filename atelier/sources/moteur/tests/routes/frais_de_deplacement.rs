@@ -218,3 +218,52 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
     assert_eq!(m(&ligne(&p, "forfait_mobilites_durables_au_dela").expect("la part au-delà de la limite")["montant"]), grandeur("100"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
 }
+
+/// L'INDEMNITE KILOMETRIQUE AU BAREME DE L'ANNEE : « d représente la distance annuelle parcourue à titre professionnel »
+/// (brochure IR 2026, tableau 5, `atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt`) ;
+/// une voiture de 5 CV : `d × 0,636` jusqu'a 5 000 km, `(d × 0,357) + 1395` de 5 001 a 20 000 km. FULLER fait 3 000 km
+/// en novembre 2026, paie validee : 1 908 € ; 4 000 km en decembre, 7 000 km dans l'annee : 3 894 € en tout, 1 986 € ce
+/// mois-ci. Sans vehicule sur sa fiche, sa carte ne se calcule pas et la ligne dit quoi remplir.
+#[test]
+fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
+    let d = dossier_de_test("frais_de_deplacement", "kilometres");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
+    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+    let novembre = le_mois("2026-11");
+    let lignes = json!([
+        {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
+        {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}, "dates": ["2026-11-20"], "planning": []},
+    ]);
+    let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
+
+    // Sans vehicule : la carte ne se calcule pas, la ligne dit quoi remplir.
+    let a = reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02")).clone();
+    assert!(a.to_string().contains(droit::kilometrique::VEHICULE_A_DIRE), "{}", a);
+
+    let vehicule = json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "changements": [
+        {"case": "vehicule_personnel", "valeur": "voiture"}, {"case": "puissance_vehicule", "valeur": "5_cv"}, {"case": "vehicule_electrique", "valeur": false}]});
+    reussi(&route(&c, "enregistrer-fiche", vehicule, "2026-11-02"));
+    reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
+    let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
+    assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
+    assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
+
+    let changements = json!([
+        {"case": "salarie", "valeur": "FULLER"},
+        {"case": "spectacle", "valeur": "le-banc-des-menteurs"},
+        {"case": "lignes", "valeur": [
+            {"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-12-10"], "planning": []},
+            {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 4000}, "dates": ["2026-12-10"], "planning": []},
+        ]},
+    ]);
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
+    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
+    assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("1986"), "{}", p);
+}

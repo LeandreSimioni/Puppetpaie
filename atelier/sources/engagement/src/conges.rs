@@ -941,6 +941,61 @@ bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
     Ok(annee)
 }
 
+/// LES KILOMETRES QUE LA COMPAGNIE A DEJA PAYES AU SALARIE `cle` EN INDEMNITE KILOMETRIQUE DANS LES MOIS DE L'ANNEE
+/// CIVILE, strictement avant `mois` (`crate::kilometres_au_bareme` : le bareme se lit sur « la distance annuelle
+/// parcourue à titre professionnel », `atelier/reference/sources/impots-bareme-kilometrique/`), sur chaque paie versee
+/// (`paies_versees`), comme `transports_des_mois_anterieurs` : une paie validee par les kilometres de ses lignes de
+/// remuneration ; une paie reprise d'un ancien logiciel par ceux des lignes de son bulletin que l'import rattache a la
+/// rubrique (une telle ligne qui n'imprime pas ses kilometres refuse, en nommant son mois) ; sans bulletin, elle ne dit
+/// pas ce qu'elle a verse, et le calcul refuse en nommant son mois. Un mois sans paie n'en a paye aucun.
+pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<socle::grandeurs::Unites> {
+    let _derivation = Derivation::ouvrir();
+    let mut annee = socle::grandeurs::nulle::<socle::grandeurs::Unites>();
+    let kilometres = |p: Option<crate::ligne::PaiementDeLigne>, m: Mois| -> R<socle::grandeurs::Unites> {
+        match p.and_then(crate::ligne::PaiementDeLigne::quantite) {
+            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => Ok(u),
+            _ => Err(socle::refus!(
+                "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés. Rien n'est calculé.",
+                cle,
+                m.libelle(socle::mois::Graphie::Accentuee)
+            )),
+        }
+    };
+    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        let paies = paies_versees(ctx, m, cle).map_err(|e| {
+            e.reformuler(|e| format!(
+                "Indemnité kilométrique de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
+                cle,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                e
+            ))
+        })?;
+        for p in &paies {
+            match p {
+                PaieAnterieure::Validee(v) => {
+                    for l in v.remuneration.iter().filter(|l| l.code == crate::INDEMNITE_KILOMETRIQUE) {
+                        annee += kilometres(Some(l.paiement), m)?;
+                    }
+                }
+                PaieAnterieure::Reprise(r) => {
+                    if r.paie.bulletin.is_none() {
+                        return Err(socle::refus!(
+                            "Indemnité kilométrique de {} : la paie reprise de l'ancien logiciel en {} n'a pas son \
+bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
+                            cle,
+                            m.libelle(socle::mois::Graphie::Accentuee)
+                        ));
+                    }
+                    for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(&crate::INDEMNITE_KILOMETRIQUE)) {
+                        annee += kilometres(l.paiement, m)?;
+                    }
+                }
+            }
+        }
+    }
+    Ok(annee)
+}
+
 /// CE QUI PRECEDE LA PAIE DE `mois` DANS L'ANNEE CIVILE, POUR LA REGULARISATION DU PLAFOND (`droit::plafond::
 /// AnneeAnterieure`, CSS R. 242-2, II) : les paies validees du salarie `cle` des mois de la meme annee, strictement avant
 /// `mois`, tous contrats confondus (BOSS, assiette generale, § 1230 : « y compris au titre de plusieurs contrats,

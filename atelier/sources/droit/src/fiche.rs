@@ -2893,6 +2893,31 @@ choix! {
     pub enum ModeleBulletin { Simplifie = "simplifié", Complet = "complet" }
 }
 
+choix! {
+    /// LE VEHICULE PERSONNEL D'UN SALARIE (la case `vehicule_personnel` de sa fiche), tel que le bareme kilometrique de
+    /// l'administration fiscale les distingue (brochure pratique de l'impot sur le revenu, traitements et salaires,
+    /// tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une voiture, une moto ou un scooter de
+    /// plus de 50 cm3, un cyclomoteur (« Moins de 50 cm3 »). `kilometrique::Vehicule` en fait le vehicule du calcul.
+    pub enum VehiculePersonnel { Voiture = "voiture", Moto = "moto", Cyclomoteur = "cyclomoteur" }
+}
+
+choix! {
+    /// LA PUISSANCE ADMINISTRATIVE D'UN VEHICULE PERSONNEL (la case `puissance_vehicule` de la fiche d'un salarie), par
+    /// les tranches du bareme kilometrique : celles des voitures (tableau 5 : « 3 CV et moins » a « 7 CV et plus »), puis
+    /// celles des motos (tableau 6 : « 1 ou 2 CV », « 3, 4 ou 5 CV », « plus de 5 CV »). Un cyclomoteur n'en a pas
+    /// (tableau 7, par sa seule cylindree). Celles d'un vehicule se lisent par `kilometrique::puissances_de`.
+    pub enum PuissanceAdministrative {
+        TroisCvEtMoins = "3_cv_et_moins",
+        QuatreCv = "4_cv",
+        CinqCv = "5_cv",
+        SixCv = "6_cv",
+        SeptCvEtPlus = "7_cv_et_plus",
+        UnOuDeuxCv = "1_ou_2_cv",
+        TroisAQuatreOuCinqCv = "3_4_ou_5_cv",
+        PlusDeCinqCv = "plus_de_5_cv",
+    }
+}
+
 /// LES MODELES DU BULLETIN SONT UNE LISTE QU'UNE CHARGE LIT (`modele` de `bulletin-modele-apercu`) ; son libelle est son
 /// nom.
 impl socle::liste::ListeFermee for ModeleBulletin {
@@ -3366,6 +3391,9 @@ fiche! {
         AnniversaireDroits(Jour) = "anniversaire_droits" => anniversaire_droits,
         ModeleBulletin(ModeleBulletin) = "modele_bulletin" => modele_bulletin,
         TauxPas(crate::pas::TauxRecu) = "taux_pas" => taux_pas,
+        VehiculePersonnel(VehiculePersonnel) = "vehicule_personnel" => vehicule_personnel,
+        PuissanceVehicule(PuissanceAdministrative) = "puissance_vehicule" => puissance_vehicule,
+        VehiculeElectrique(bool) = "vehicule_electrique" => vehicule_electrique,
     }
     pieces CasePieceSalarie {
         /// LES CASES D'UN SALARIE AU MOIS : sa complementaire sante, sa prevoyance, ses jours, ses conges

@@ -939,6 +939,17 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
                 case.dit.push(dit.clone());
             }
         }
+    } else if est(S::PuissanceVehicule) {
+        // LA PUISSANCE DU VEHICULE se choisit parmi celles de son vehicule (`droit::kilometrique::puissances_de`) ; avant
+        // qu'un vehicule soit choisi, et pour un cyclomoteur, qui n'en a pas, la case ne s'ouvre pas.
+        let Some(vehicule) = s.vehicule_personnel else { return Ok(false) };
+        let siennes = droit::kilometrique::puissances_de(vehicule);
+        if siennes.is_empty() {
+            return Ok(false);
+        }
+        if let Some(choix) = case.choix.as_mut() {
+            choix.retain(|c| c.code().is_empty() || siennes.iter().any(|p| p.as_str() == c.code()));
+        }
     } else if est(S::DeductionForfaitaire) {
         case.dit.extend(listes.deduction_forfaitaire.clone());
         case.renvoi = Some(RenvoiDeLaFiche::Case { libelle: "Fiche de l'entreprise", fiche: NomDeFiche::Entreprise, case: CaseEntreprise::DeductionForfaitaireOption.into() });

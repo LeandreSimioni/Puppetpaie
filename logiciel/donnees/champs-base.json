@@ -1,7 +1,7 @@
 {
  "blocs": {
   "entreprise": ["La compagnie", "Adresse", "Convention collective", "Vos salariés", "Numéros chez les organismes", "Qui signe, qui répond", "Paiement des cotisations", "Taxe sur les salaires", "Courriels", ""],
-  "salarie": ["Identité", "Naissance et nationalité", "Coordonnées", "Paiement du salaire", "Emploi", "Intermittence", "Salarié au mois", "", "Déduction forfaitaire spécifique", "Cas particuliers"],
+  "salarie": ["Identité", "Naissance et nationalité", "Coordonnées", "Paiement du salaire", "Emploi", "Intermittence", "Salarié au mois", "", "Déduction forfaitaire spécifique", "Cas particuliers", "Véhicule personnel"],
   "spectacle": [""]
  },
  "entreprise": [
@@ -2369,6 +2369,74 @@
    "si_etablissements": false,
    "si_entreprise": null,
    "ecran": false
+  },
+  {
+   "note": "LE VEHICULE PERSONNEL DU SALARIE, tel que le bareme kilometrique de l'administration fiscale le distingue (brochure IR, tableaux 5 a 7, atelier/reference/sources/impots-bareme-kilometrique/) : le calcul de l'indemnite kilometrique le lit (`droit::kilometrique::Vehicule`, `engagement::kilometres_au_bareme`), au jour de la ligne.",
+   "cle": "vehicule_personnel", "bloc": "Véhicule personnel", "largeur": "demie",   "avance": "cas_particulier",
+   "libelle": "Véhicule",
+   "forme": "choix",
+   "aide": "Le véhicule avec lequel il fait les kilomètres que la compagnie lui rembourse.",
+   "choix": [
+    "",
+    "voiture",
+    "moto",
+    "cyclomoteur"
+   ],
+   "libelles": {"": "— à choisir —", "voiture": "Voiture", "moto": "Moto, plus de 50 cm³", "cyclomoteur": "Cyclomoteur, 50 cm³ et moins"},
+   "longueur": null,
+   "exemple": "",
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
+   "note": "LA PUISSANCE ADMINISTRATIVE DU VEHICULE, par les tranches du bareme : celles d'une voiture (tableau 5), celles d'une moto (tableau 6) ; la route n'offre que celles du vehicule choisi (`droit::kilometrique::puissances_de`), et ne l'ouvre pas pour un cyclomoteur (tableau 7, sans puissance).",
+   "cle": "puissance_vehicule", "bloc": "Véhicule personnel", "largeur": "demie",   "avance": "cas_particulier",
+   "libelle": "Puissance",
+   "forme": "choix",
+   "aide": "Sa puissance administrative, en chevaux (CV).",
+   "choix": [
+    "",
+    "3_cv_et_moins",
+    "4_cv",
+    "5_cv",
+    "6_cv",
+    "7_cv_et_plus",
+    "1_ou_2_cv",
+    "3_4_ou_5_cv",
+    "plus_de_5_cv"
+   ],
+   "libelles": {"": "— à choisir —", "3_cv_et_moins": "3 CV et moins", "4_cv": "4 CV", "5_cv": "5 CV", "6_cv": "6 CV", "7_cv_et_plus": "7 CV et plus", "1_ou_2_cv": "1 ou 2 CV", "3_4_ou_5_cv": "3, 4 ou 5 CV", "plus_de_5_cv": "Plus de 5 CV"},
+   "longueur": null,
+   "exemple": "",
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
+   "note": "LE VEHICULE 100 % ELECTRIQUE : les tableaux du bareme ont une version pour lui, majoree de 20 % (CGI, annexe IV, art. 6 B, II, bofip/BOI-BAREME-000001-20230720.html).",
+   "cle": "vehicule_electrique", "bloc": "Véhicule personnel", "largeur": "demie",   "avance": "cas_particulier",
+   "libelle": "100 % électrique",
+   "forme": "booleen",
+   "aide": "Oui seulement pour un véhicule entièrement électrique ; un hybride n'en est pas un.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
   },
   {
    "cle": "historique", "bloc": "", "largeur": "pleine",
