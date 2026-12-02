@@ -369,15 +369,21 @@ function dessinerLaCarte(div) {
 }
 
 /** Une case a changé : sa valeur, lue par sa forme, part à la route. Une case des lignes : toutes les lignes, telles que
- *  la route les lit ; une ligne qui change de rubrique prend, dans ses clés vides, ce qu'une ligne neuve de sa rubrique
- *  prend (`ligneNeuve`). Une case qui n'est pas de la carte (le montant visé) n'écrit rien. */
+ *  la route les lit ; une ligne qui change de rubrique devient la ligne neuve que la route rend pour sa rubrique
+ *  (`ligneNeuve`, comme « + une ligne »), qui ne garde de l'ancienne que ses jours et sa quantité. Une case qui n'est pas
+ *  de la carte (le montant visé) n'écrit rien. */
 function caseChangee(div, x) {
   const bloc = x.closest(".case-lignes");
   if (bloc) {
     const lignes = lireLesLignes(bloc);
     if (x.dataset.cle === "rubrique") {
-      const l = lignes[+x.closest(".ligne-paie").dataset.ligne];
-      Object.entries(ligneNeuve(div, l.rubrique)).forEach(([k, v]) => { if (k in l && l[k] == null) l[k] = v; });
+      const i = +x.closest(".ligne-paie").dataset.ligne;
+      const l = lignes[i];
+      const r = rubriqueDe(l.rubrique);
+      if (r) {
+        const tapees = r.cles.filter((c) => (c.forme === "jours" || c.cle === "quantite") && c.cle in l).map((c) => [c.cle, l[c.cle]]);
+        lignes[i] = ligneDonnee({ ...ligneNeuve(div, r.code), ...Object.fromEntries(tapees), rubrique: r.code }, r);
+      }
     }
     changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
     return;
