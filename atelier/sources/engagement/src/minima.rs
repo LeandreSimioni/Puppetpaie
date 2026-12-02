@@ -256,14 +256,14 @@ impl<'a> Cx<'a> {
         for a in releve.annexes_de(self.annexe.as_ref()) {
             let Some(r) = a.rubrique(code) else { continue };
             match minimum_de_la_rubrique(self.ctx, self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
-                Ok(Some((montant, quoi, _))) => trouves.push((&a.annexe, r, montant, quoi)),
+                Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
                 Ok(None) => {}
                 Err(e) => {
                     illisible.get_or_insert(e);
                 }
             }
         }
-        let Some((annexe, rubrique, montant, quoi)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else {
+        let Some((annexe, rubrique, montant, quoi, sources)) = trouves.into_iter().min_by(|x, y| x.2.cmp(&y.2)) else {
             return Ok(match illisible {
                 Some(e) => Err(e),
                 None => Ok(None),
@@ -280,6 +280,7 @@ impl<'a> Cx<'a> {
             // Le minimum est celui que la convention fixe : la convention, sa partie et le texte qui le fixe d'abord.
             quoi: format!("CCN {}, {} ({}), {} : {}{}", self.idcc, c.partie_dite(annexe)?, texte, rubrique.nom, quoi, dit_ramenee),
             par,
+            sources,
         })))
     }
 
@@ -832,21 +833,21 @@ fn ligne_de_l_unite(unite: Unite) -> Option<RegleDeRubrique> {
 // ------------------------------------------------------------------ les deux lectures
 
 /// Une lecture, pas un verdict : la phrase renvoie au texte qu'elle nomme pour qu'on verifie. Elle s'affiche : elle le
-/// nomme en mots ; l'adresse de la convention (`lien` de la table) va a part (`Avis::convention`). Ce qui vient de la
+/// nomme en mots ; le lien vers le texte de la convention va a part (`lien_de_la_convention`). Ce qui vient de la
 /// convention se dit au niveau d'une information (`Avis::info`, en gris sur la carte : la route le rend dans
 /// `informations`) ; seul ce qui vient de la loi, sous le SMIC (`sous_le_smic`), est un avertissement.
-fn a_verifier(t: &Table, idcc: &Idcc, phrase: String) -> Avis {
+fn a_verifier(idcc: &Idcc, minimum: &Minimum, phrase: String) -> Avis {
     Avis {
         info: true,
         texte: format!("{} Nous avons pu passer à côté d'un cas qui change ce minimum : vérifiez-le sur le texte de la convention.", phrase),
-        liens: lien_de_la_convention(t, idcc),
+        liens: lien_de_la_convention(idcc, &minimum.sources),
     }
 }
 
-/// Le lien d'un avis vers le texte de la convention `idcc`, quand la table en a l'adresse
-/// (`droit::source::TexteALire::la_convention`).
-fn lien_de_la_convention(t: &Table, idcc: &Idcc) -> Vec<droit::source::TexteALire> {
-    t.convention(idcc).and_then(|c| c.lien.as_ref()).map(droit::source::TexteALire::la_convention).into_iter().collect()
+/// Le lien d'un avis vers le texte de la convention `idcc` dans le logiciel, au passage du minimum que `sources` situent,
+/// sinon au texte entier (`droit::source::TexteALire::la_convention`).
+fn lien_de_la_convention(idcc: &Idcc, sources: &[droit::source::Source]) -> Vec<droit::source::TexteALire> {
+    vec![droit::source::TexteALire::la_convention(idcc, sources)]
 }
 
 
@@ -931,7 +932,8 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
     } else {
         Par::Service
     };
-    Ok(Ok(Some(Minimum { montant: p.montant, quoi: p.quoi, par })))
+    // Un plancher de la grille ne dit pas son passage : « Voir la convention » ouvre le texte entier.
+    Ok(Ok(Some(Minimum { montant: p.montant, quoi: p.quoi, par, sources: Vec::new() })))
 }
 
 /// Les lignes saisies de cette paie, une par ligne de remuneration ; `Null` quand elles ne se correspondent pas.
@@ -977,7 +979,7 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
             let tarifs = tarifs_repris(cx.ctx, &r.minima, Some(&cx.mois.premier_jour()))??;
             let Some((m, montant, _)) = r.minimum_pour(Some(&cx.compte), None, cx.grille, None, tarifs.as_ref())? else { continue };
             if le_plus_haut.as_ref().is_none_or(|x| montant > x.montant) {
-                le_plus_haut = Some(Minimum { montant, quoi: format!("CCN 3090, {}, {} : {}", cx.partie_dite(&a.annexe)?, r.nom, m.quoi), par: Par::Cachet });
+                le_plus_haut = Some(Minimum { montant, quoi: format!("CCN 3090, {}, {} : {}", cx.partie_dite(&a.annexe)?, r.nom, m.quoi), par: Par::Cachet, sources: m.source.sources().into_iter().cloned().collect() });
             }
         }
         Ok(le_plus_haut)
@@ -1068,7 +1070,7 @@ fn sous_le_plancher_des_cachets(cx: &Cx, qui: &str, l: &LigneBrut, designation: 
             euros(montant),
             pour
         ),
-        liens: lien_de_la_convention(cx.t, cx.idcc),
+        liens: lien_de_la_convention(cx.idcc, &[]),
     }))
 }
 
@@ -1079,7 +1081,7 @@ fn ne_se_compare_pas(cx: &Cx, qui: &str, designation: &str, manque: &Echec) -> A
     Avis {
         info: true,
         texte: format!("{}, {} : le minimum conventionnel ne se compare pas. {}", qui, designation, manque.phrase),
-        liens: lien_de_la_convention(cx.t, cx.idcc),
+        liens: lien_de_la_convention(cx.idcc, &[]),
     }
 }
 
@@ -1202,8 +1204,9 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
         if a.journee_sans_montant_qui_peut_valoir(cachets, compte, fiche, cx.grille, tarifs.as_ref())?.is_some() {
             return Ok(Some(Ok(None)));
         }
-        let (montant, ce_qui_vaut, premiere) = match a.journee_pour(cachets, compte, fiche, cx.grille, Some(&est), tarifs.as_ref())? {
-            Some((r, m, montant, abattement)) => (montant, format!("{} : {}", r.nom, dit_abattu(m, abattement)), r),
+        // Les passages qui le fixent : ceux du minimum de la journee, ou, cachet par cachet, ceux du premier.
+        let (montant, ce_qui_vaut, premiere, sources) = match a.journee_pour(cachets, compte, fiche, cx.grille, Some(&est), tarifs.as_ref())? {
+            Some((r, m, montant, abattement)) => (montant, format!("{} : {}", r.nom, dit_abattu(m, abattement)), r, m.source.sources().into_iter().cloned().collect()),
             None => {
                 let mut somme = Montant::ZERO;
                 let mut dits = Vec::new();
@@ -1211,22 +1214,22 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
                 for (code, n) in cachets {
                     let Some(r) = a.rubrique(code) else { continue 'parties };
                     match minimum_de_la_rubrique(cx.ctx, cx.grille, r, compte, fiche, Some(jour), Some(&est))? {
-                        Ok(Some((montant, quoi, _))) => {
+                        Ok(Some((montant, quoi, sources))) => {
                             somme += *n * montant;
                             dits.push(if *n == Cachets::UN {
                                 format!("{} : {}, {}", r.nom, quoi, euros(montant))
                             } else {
                                 format!("{} x {} : {}, {}", virgule(*n), r.nom, quoi, euros(montant))
                             });
-                            premiere.get_or_insert(r);
+                            premiere.get_or_insert((r, sources));
                         }
                         Ok(None) if r.sans_montant_qui_peut_valoir(compte, fiche, cx.grille, tarifs.as_ref())?.is_some() => return Ok(Some(Ok(None))),
                         Ok(None) => continue 'parties,
                         Err(e) => return Ok(Some(Err(e))),
                     }
                 }
-                let Some(premiere) = premiere else { continue };
-                (somme.pour_une_unite(), format!("ses cachets un à un : {}", dits.join(" + ")), premiere)
+                let Some((premiere, sources)) = premiere else { continue };
+                (somme.pour_une_unite(), format!("ses cachets un à un : {}", dits.join(" + ")), premiere, sources)
             }
         };
         if le_plus_bas.as_ref().is_none_or(|x| montant < x.montant) {
@@ -1236,7 +1239,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
                 Some(t) => t.clone(),
                 None => cx.texte_de_la_grille()?,
             };
-            le_plus_bas = Some(Minimum { montant, quoi: format!("CCN {}, {} ({}), {}", cx.idcc, c.partie_dite(&a.annexe)?, texte, ce_qui_vaut), par: Par::Cachet });
+            le_plus_bas = Some(Minimum { montant, quoi: format!("CCN {}, {} ({}), {}", cx.idcc, c.partie_dite(&a.annexe)?, texte, ce_qui_vaut), par: Par::Cachet, sources });
         }
     }
     Ok(Some(Ok(le_plus_bas)))
@@ -1267,7 +1270,7 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
         }
         let Some((r, m, montant, _)) = a.journee_pour(cachets, None, None, cx.grille, None, tarifs.as_ref())? else { continue };
         if le_plus_bas.as_ref().is_none_or(|x| montant < x.montant) {
-            le_plus_bas = Some(Minimum { montant, quoi: format!("{} : {}, pour {}", r.nom, m.dit(), pour_le_metier(c, a)?), par: Par::Cachet });
+            le_plus_bas = Some(Minimum { montant, quoi: format!("{} : {}, pour {}", r.nom, m.dit(), pour_le_metier(c, a)?), par: Par::Cachet, sources: m.source.sources().into_iter().cloned().collect() });
         }
     }
     let mut n = Cachets::ZERO;
@@ -1278,7 +1281,7 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
         Ok(Some((montant, pour))) => {
             let somme = (n * montant).pour_une_unite();
             if le_plus_bas.as_ref().is_none_or(|x| somme < x.montant) {
-                le_plus_bas = Some(Minimum { montant: somme, quoi: format!("chaque cachet au cachet minimum, {}, pour {}", euros(montant), pour), par: Par::Cachet });
+                le_plus_bas = Some(Minimum { montant: somme, quoi: format!("chaque cachet au cachet minimum, {}, pour {}", euros(montant), pour), par: Par::Cachet, sources: Vec::new() });
             }
         }
         Ok(None) => return Ok(Some(Ok(None))),
@@ -1296,7 +1299,6 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
 /// nommant (Leandre, 30/11/2026 : « voir s'il y a deux cachets dans la journée »).
 pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     let avis = avec_cx(ctx, paie, |cx| {
-        let t = cx.t;
         let idcc = cx.idcc;
         let qui = crate::qui_de(cx.fiche)?;
         let texte_source = cx.texte_de_la_grille()?;
@@ -1307,8 +1309,8 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             match &j.minimum {
                 Ok(Some(minimum)) if j.paye < minimum.montant => avis.push(match cx.releve {
                     Some(_) => a_verifier(
-                        t,
                         idcc,
+                        minimum,
                         format!(
                             "{}, journée du {} : {} les {} cachets. Notre lecture de la convention donne un minimum conventionnel de {} ({}).",
                             qui,
@@ -1331,7 +1333,7 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
                             euros(minimum.montant),
                             minimum.quoi
                         ),
-                        liens: lien_de_la_convention(t, idcc),
+                        liens: lien_de_la_convention(idcc, &minimum.sources),
                     },
                 }),
                 Ok(_) => {}
@@ -1396,8 +1398,8 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             };
             if paye < p.montant {
                 avis.push(a_verifier(
-                    t,
                     idcc,
+                    &p,
                     format!(
                         "{}, {} : {} {}. Notre lecture de la convention donne un minimum conventionnel de {} ({}).",
                         qui,
@@ -1816,7 +1818,8 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// l'avertissement), le minimum moins l'abattement que sa partie fixe a la categorie dont il est
 /// (`droit::minima::Convention::abattement_pour`), et ce qu'il paie le dit ; sans salarie (l'aide), le minimum entier.
 /// Le tarif vient avec les passages de la source des tarifs qui le portent (`crate::tarif_et_passages`, la meme
-/// lecture), que l'aide cite ; un minimum releve porte les siens (`MinimumDeLAnnexe::source`) : aucun ici. Un minimum
+/// lecture), que l'aide cite ; un minimum releve, ceux de sa source (`MinimumDeLAnnexe::source`), ou l'avertissement
+/// ouvre la convention (`droit::minima::Minimum::sources`). Un minimum
 /// qui reprend un tarif du bareme (`droit::minima::TarifRepris`) le lit au meme jour (`tarifs_repris`).
 pub fn minimum_de_la_rubrique(
     ctx: &Contexte,
@@ -1835,7 +1838,7 @@ pub fn minimum_de_la_rubrique(
         Ok(t) => t,
         Err(e) => return Ok(Err(e)),
     };
-    Ok(Ok(r.minimum_pour(compte, fiche, c, salarie, tarifs.as_ref())?.map(|(m, montant, abattement)| (montant, dit_abattu(m, abattement), Vec::new()))))
+    Ok(Ok(r.minimum_pour(compte, fiche, c, salarie, tarifs.as_ref())?.map(|(m, montant, abattement)| (montant, dit_abattu(m, abattement), m.source.sources().into_iter().cloned().collect()))))
 }
 
 /// Ce que le minimum `m` paie, et l'abattement de la categorie du salarie qui le diminue, quand il y en a un.

@@ -302,10 +302,26 @@ pub struct TexteALire {
     adresse: Option<String>,
 }
 
+/// Le libelle du lien vers le texte de la convention.
+const VOIR_LA_CONVENTION: &str = "Voir la convention";
+
 impl TexteALire {
-    /// Le texte entier de la convention, a son adresse : « Voir la convention ».
-    pub fn la_convention(adresse: &socle::garde_reseau::Url) -> TexteALire {
-        TexteALire { libelle: "Voir la convention".to_string(), adresse: Some(adresse.texte().to_string()) }
+    /// « VOIR LA CONVENTION » : son texte dans le logiciel (`texte_de_convention::adresse`), ouvert a l'article et au
+    /// passage que cite le premier des passages `cites` qui est un article de l'entrepot de cette convention (l'avenant
+    /// de salaires d'un minimum, sa ligne de la grille surlignee) ; sans un tel passage, au texte entier.
+    pub fn la_convention(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
+        let article = cites.iter().find_map(|s| match &s.article {
+            Some(ArticleCite::DeKali(a)) if s.convention() == Some(idcc) => Some((a, &s.citation)),
+            _ => None,
+        });
+        let adresse = crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c));
+        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse) }
+    }
+
+    /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
+    /// telle qu'elle etait.
+    pub fn la_convention_gardee(adresse: &socle::garde_reseau::Url) -> TexteALire {
+        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse.texte().to_string()) }
     }
 }
 
