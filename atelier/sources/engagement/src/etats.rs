@@ -2698,8 +2698,16 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                 let clauses_changees = clauses(partie, mensuel) != clauses(presente, mensuel);
                 if clauses_changees && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
-                } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? && avenant_modifie(ctx, v, departs)? {
-                    out.push(ARefaire::Avenant { depuis: Some(d.version) });
+                } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? {
+                    // L'AVENANT QUI NE SE COMPARE PAS (son apercu refuse) se demande : la carte du contrat dit « a refaire
+                    // signer », et l'avenant, quand on l'ouvre, dit son refus. La lecture du mois, elle, repond toujours.
+                    let demande = match avenant_modifie(ctx, v, departs) {
+                        Ok(modifie) => modifie,
+                        Err(_) => true,
+                    };
+                    if demande {
+                        out.push(ARefaire::Avenant { depuis: Some(d.version) });
+                    }
                 }
             }
             Envoi::Dpae => {

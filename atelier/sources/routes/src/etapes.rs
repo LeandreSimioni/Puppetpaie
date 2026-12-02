@@ -124,7 +124,10 @@ pub(crate) fn refuser_si_des_paies_attendent(ctx: &Contexte, mois: Mois, departs
     let salaries: Vec<IdSalarie> = etats.iter().filter_map(|e| e.valide()?.objet().carte().salarie.clone()).filter(|s| pour(s)).collect();
     if let Some((m, a)) = engagement::etats::declarees_avant_qui_attendent(ctx, mois, departs, &salaries)?.into_iter().next() {
         let le_mois = m.libelle(Graphie::Accentuee);
-        let refus = a.refus().map(|e| format!(" ; elle ne se recalcule pas : {}", e.phrase)).unwrap_or_default();
+        let refus = match a.refus() {
+            Some(e) => format!(" ; elle ne se recalcule pas : {}", e.phrase),
+            None => String::new(),
+        };
         return Err(erreur(
             Classe::Refuse,
             format!(
