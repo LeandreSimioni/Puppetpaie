@@ -85,5 +85,5 @@ du privé).
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
-- `articles.jsonl.gz` : `c3dab7425d9d050d5076ae4713fe2114ca1c0658d77f42d4f9350574e1bb88a6`
-- `etat.json` : `5cd6f921db06eee028bc9ebcaa43da56c704034c5a6908717bfa37ebdb5360ab`
+- `articles.jsonl.gz` : `e9843882c8cfe99d314791e0ddcdc5caef77f7bdb8f9b3b15bad9936ac13b4c0`
+- `etat.json` : `b0550247312e7a76a7dbdae3ae49d5d89607bd92b4e97b0f1e9b2f8b4baf9ab4`
