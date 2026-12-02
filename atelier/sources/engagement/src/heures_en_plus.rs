@@ -225,7 +225,11 @@ fn apports_des_jours(paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail
     let mut out = Vec::with_capacity(jours.len());
     for (d, j) in jours {
         let amplitude = match (a, j.taux) {
-            (Some(a), Some((t, _))) => j.majorees(a).map_or(Montant::ZERO, |h| PaiementDeLigne::HeuresMajorees(h, t, a.majoration.en_coefficient()).montant()),
+            // Un jour sans heure au-dela du seuil n'a pas de majoration d'amplitude.
+            (Some(a), Some((t, _))) => match j.majorees(a) {
+                Some(h) => PaiementDeLigne::HeuresMajorees(h, t, a.majoration.en_coefficient()).montant(),
+                None => Montant::ZERO,
+            },
             _ => Montant::ZERO,
         };
         out.push(Apport { paie, lundi: socle::date::Periode::semaine_civile(*d)?.debut(), jour: *d, travail: *j, amplitude });
@@ -265,7 +269,11 @@ fn des_autres(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, salarie: &
 /// leur donne (`lignes_au_tarif`), chacune a sa rubrique du jour ou elle l'ecrit (`amplitude::par_jour`).
 fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: bool) -> R<Vec<Apport>> {
     let au_tarif = crate::lignes_au_tarif(ctx, c.lignes(), paie.mois)?;
-    let lignes = au_tarif.as_deref().unwrap_or(c.lignes());
+    // Aucune ligne qui prenne le tarif de la convention : les lignes telles que la carte les saisit.
+    let lignes = match au_tarif.as_deref() {
+        Some(l) => l,
+        None => c.lignes(),
+    };
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in lignes {
         rubriques.push(droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
