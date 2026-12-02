@@ -195,3 +195,31 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
     assert_eq!(majorations, vec![grandeur("5.00"), grandeur("7.56")], "{}", paie);
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("508.88"), "{}", paie);
 }
+
+/// LES HEURES SUPPLEMENTAIRES D'UN TECHNICIEN EN CDDU, MOINS L'AMPLITUDE. « Les heures supplémentaires sont payées au taux
+/// majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure » (3090, annexe IV, art. 3.2.9) ;
+/// la majoration d'amplitude « sera déduite des éventuelles majorations pour heures supplémentaires » (art. 3.3.1,
+/// `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/`). FORTUNY, en CDDU dans une compagnie de l'annexe 4, 10 h
+/// par jour a 17,28 € du lundi 23 au vendredi 27/11/2026 (ticket #786) : amplitude 5 x 2 x 17,28 x 25 % = 43,20 € ;
+/// heures supplementaires 8 x 17,28 x 25 % = 34,56 € et 7 x 17,28 x 50 % = 60,48 € ; deduite, -43,20 € ; brut
+/// 50 x 17,28 + 43,20 + 95,04 - 43,20 = 959,04 €.
+#[test]
+fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() {
+    let c = les_treteaux_et_leur_regisseur("heures_supplementaires");
+    let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
+    let jours: Vec<Value> = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"].iter().map(|j| json!({"jour": j, "quantite": {"heures": 10}})).collect();
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
+        "lignes": [{"rubrique": "heure", "quantite": {"heures": 50}, "taux": nombre("17.28"), "lieu": null, "dates": jours, "planning": []}]});
+    reussi(&valider(&c, "2026-11", None, &carte, JOUR));
+
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let de = |code: &str| -> Vec<Montant> {
+        let mut v: Vec<Montant> = paie["paie"]["remuneration"].as_array().unwrap().iter().filter(|x| x["code"] == code).map(|x| montant(&x["montant"])).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(de("majoration_amplitude"), vec![grandeur("43.20")], "{}", paie);
+    assert_eq!(de("majoration_heures_supplementaires"), vec![grandeur("34.56"), grandeur("60.48")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
+}
