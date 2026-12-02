@@ -98,7 +98,7 @@ function ouvrirLaListe(tape, filtre) {
   l.rangs = [];
   const rang = (o) => {
     if (q && (o.value === "" || !commeCherche(o.text).includes(q))) return "";
-    // Un choix que la route sépare des précédents (`trait_avant`) : un petit trait, quand quelque chose le précède.
+    // Un choix que la route sépare des précédents (`trait_avant`) : un trait, quand quelque chose le précède.
     const trait = o.dataset.trait != null && l.rangs.length ? `<div class="liste-trait"></div>` : "";
     l.rangs.push(o);
     return `${trait}<div class="liste-rang${o.selected ? " choisi" : ""}" data-rang="${l.rangs.length - 1}" role="option">${echapper(o.text) || "&nbsp;"}</div>`;

@@ -236,7 +236,8 @@ fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
 const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
 
 /// LES RUBRIQUES DE SALAIRE QU'UNE CARTE EMPLOIE AU METIER `code` au `jour` (`engagement::proposees::proposees`, pour
-/// son statut, au-dessus de la barre) : celles dont le travail se declare en heures ou en cachets
+/// son statut, au-dessus de la barre : le metier ici ne se voit rien fixer, la convention ne lui prevoit aucune rubrique,
+/// et ce sont donc celles que ce genre de carte emploie) : celles dont le travail se declare en heures ou en cachets
 /// (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la convention ne fixe pas
 /// de minimum au metier.
 fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<CodeDeRubrique>> {

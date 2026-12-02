@@ -956,10 +956,12 @@ impl Convention {
     /// COMBIEN DE SES METIERS SON RELEVE PREVOIT CHAQUE RUBRIQUE (`metiers`, chacun ses rubriques dans la partie
     /// `annexe` de la compagnie, toutes celles qui le nomment quand elle ne la dit pas : `MetierDansLaConvention::rubriques_de`) :
     /// les rubriques « les plus citées dans la convention », qu'une carte met en tete au-dessus de sa barre
-    /// (`engagement::proposees`). Une rubrique qu'aucun metier ne prevoit n'y est pas.
+    /// (`engagement::proposees`). Une rubrique qu'aucun metier ne prevoit n'y est pas ; un metier auquel la convention ne
+    /// fixe rien (`MetierDansLaConvention::ne_fixe_rien`) ne prevoit aucune rubrique, comme pour sa carte
+    /// (`engagement::minima::rubriques_prevues`).
     pub fn metiers_qui_prevoient(&self, annexe: Option<&PartieDeLaConvention>) -> BTreeMap<crate::catalogue::CodeDeRubrique, usize> {
         let mut compte = BTreeMap::new();
-        for m in self.metiers.iter().flatten() {
+        for m in self.metiers.iter().flatten().filter(|m| !m.ne_fixe_rien()) {
             for code in m.rubriques_de(annexe) {
                 *compte.entry(code).or_insert(0) += 1;
             }
