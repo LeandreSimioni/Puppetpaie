@@ -1029,13 +1029,19 @@ pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
     Ok(c)
 }
 
+/// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se
+/// construit pas refuse. La seule recherche d'une rubrique par son code.
+pub fn rubrique_du_code(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
+    Ok(catalogue(racine, jour)?.iter().find(|r| r.code == *code).cloned())
+}
+
 /// Une rubrique par son code, telle qu'elle vaut a `jour`. Refuse un code inconnu : mieux vaut s'arreter que payer une
 /// ligne dont on ignore le regime.
 pub fn rubrique(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-    let cat = catalogue(racine, jour)?;
-    if let Some(r) = cat.iter().find(|r| r.code == *code) {
-        return Ok(r.clone());
+    if let Some(r) = rubrique_du_code(racine, code, jour)? {
+        return Ok(r);
     }
+    let cat = catalogue(racine, jour)?;
     let mut connues: Vec<&str> = cat.iter().map(|r| r.code.as_str()).collect();
     connues.sort();
     Err(socle::refus!(

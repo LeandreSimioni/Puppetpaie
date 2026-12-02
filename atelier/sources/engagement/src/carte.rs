@@ -1276,6 +1276,33 @@ impl Changements {
         Changements(Vec::new())
     }
 
+    /// LES JOURS DONT CES CHANGEMENTS DISENT LES HEURES, du mois ou a venir, dans celles de leurs lignes qui disent leurs
+    /// heures (`ligne::FormeSaisie::UnitesEtHeures`, sa rubrique lue au catalogue de la compagnie, `racine`, au jour de
+    /// la ligne sur une carte de `mois`, comme `ligne::ranger`) : une autre ligne (un cachet) ne lit pas les heures d'un
+    /// jour. Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas (`ligne::UnitesEtHeures::tenue`) :
+    /// la reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`). Une ligne qui ne dit pas sa
+    /// rubrique n'en dit aucune : `appliquer` la refuse.
+    pub fn jours_aux_heures(&self, racine: &std::path::Path, mois: socle::mois::Mois) -> R<Vec<Jour>> {
+        let lignes = self
+            .0
+            .iter()
+            .filter_map(|ch| match ch {
+                Changement::Lignes(Some(l)) => Some(l),
+                _ => None,
+            })
+            .flatten();
+        let mut jours = Vec::new();
+        for l in lignes {
+            let dits: Vec<Jour> = l.dates.iter().flatten().chain(l.planning.iter().flatten()).filter(|d| d.heures().is_some()).map(crate::DateDeLigne::jour).collect();
+            let Some(code) = l.rubrique.as_ref().filter(|_| !dits.is_empty()) else { continue };
+            let r = droit::catalogue::rubrique_a_saisir(racine, code, &l.jour(mois))?;
+            if crate::ligne::FormeSaisie::de(&r)? == Some(crate::ligne::FormeSaisie::UnitesEtHeures) {
+                jours.extend(dits);
+            }
+        }
+        Ok(jours)
+    }
+
     /// LA LIGNE D'UNE CARTE NEUVE : une ligne de la rubrique `rubrique`, ses autres cles vides (Leandre, 30/11/2026 :
     /// « on n'ouvre jamais une carte si c'est pas pour ouvrir une ligne »). La carte neuve s'ouvre avec elle, comme si
     /// l'on avait demande « + une ligne ».
@@ -1322,14 +1349,7 @@ impl Changements {
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let avant = b.en_carte();
-        // Le debut que la carte dira une fois changee : le dernier que ce changement dit, sinon celui qu'elle a.
-        let debut = match self.0.iter().rev().find_map(|ch| match ch {
-            Changement::Debut(x) => Some(*x),
-            _ => None,
-        }) {
-            Some(dit) => dit,
-            None => avant.debut,
-        };
+        let debut = self.debut_une_fois_changee(&avant);
         let mut changements = self.0;
         if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
             if let Some(l) = &avant.lignes {
@@ -1337,13 +1357,25 @@ impl Changements {
             }
         }
         let racine = &ctx.racine;
-        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_a_leur_mois(racine, mois, debut, avant.lignes(), l, q);
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_a_leur_mois(racine, mois, debut, l, q);
         Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
-    /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES JOURS RANGES AU MOIS DE L'ECRAN (`ligne::ranger`) : l'apercu
-    /// d'un mois calcule la modification pas encore ecrite d'un engagement valide a sa place dans ce mois
-    /// (`routes::mois::mois_designe`) ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
+    /// LE DEBUT QUE LA CARTE `avant` DIRA UNE FOIS CHANGEE : le dernier que ces changements disent, sinon celui qu'elle a.
+    fn debut_une_fois_changee(&self, avant: &Carte) -> Option<socle::date::Jour> {
+        match self.0.iter().rev().find_map(|ch| match ch {
+            Changement::Debut(x) => Some(*x),
+            _ => None,
+        }) {
+            Some(dit) => dit,
+            None => avant.debut,
+        }
+    }
+
+    /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES LIGNES TENUES AU MOIS OU LA CARTE VIT ET SES JOURS RANGES AU MOIS
+    /// DE L'ECRAN (`ligne::ranger_sur_l_ecran`) : l'apercu d'un mois calcule la modification pas encore ecrite d'un
+    /// engagement valide a sa place dans ce mois (`routes::mois::mois_designe`), ses heures et sa quantite telles que
+    /// l'enregistrement les tiendra ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
     /// joues, et s'y dit a completer, sans fermer le calcul des autres.
     pub fn appliquer_sur_l_ecran(
         self,
@@ -1355,7 +1387,8 @@ impl Changements {
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let racine = &ctx.racine;
-        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger(racine, mois, l, q);
+        let debut = self.debut_une_fois_changee(&b.en_carte());
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_sur_l_ecran(racine, mois, debut, l, q);
         self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 

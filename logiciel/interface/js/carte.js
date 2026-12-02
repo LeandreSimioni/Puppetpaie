@@ -256,7 +256,7 @@ function bullesDeLaCarte(div) {
  *  rien ne s'offre et rien ne se coche. */
 function lignesChoixDe(div) {
   return (i) => (div._paie && div._paie.cases
-    ? { cases: div._paie.cases.filter((x) => x.ligne === i).map((x) => ({ code: x.case, libelle: x.libelle, aide: x.aide })) } : {});
+    ? { cases: div._paie.cases.filter((x) => x.ligne === i).map((x) => ({ code: x.case, libelle: x.libelle, aide: x.aide && x.aide.aide })) } : {});
 }
 
 /** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite). */

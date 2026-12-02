@@ -748,7 +748,28 @@ impl Objet {
             }
             v.jours_contrat = Some(Jours::de_dates(premiere.jours_du_contrat()));
         }
+        if let Some(lignes) = v.lignes.take() {
+            v.lignes = Some(lignes.into_iter().map(|l| self.heures_lues(l, mois)).collect::<R<Vec<_>>>()?);
+        }
         Ok(Some(v))
+    }
+
+    /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une
+    /// ligne ecrite avant que ses jours disent leurs heures les porte sur ses jours du mois, la ou la route les montre et
+    /// ou la page les renvoie, et le calcul les lit de meme. Seule sa rubrique dit ou elles vont : une ligne dont la
+    /// rubrique ne se lit pas (absente du catalogue, ou un catalogue de la compagnie mal decrit) reste telle qu'elle est
+    /// ecrite, et la carte qui en a besoin dit pourquoi, elle seule : son calcul et le Detail de la route du mois lisent
+    /// la meme rubrique (`droit::catalogue::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien pour
+    /// elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`).
+    fn heures_lues(&self, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
+        if !matches!(l, crate::LignePaie::UnitesEtHeures(_)) {
+            return Ok(l);
+        }
+        let lue = socle::echec::de_cote(droit::catalogue::rubrique_du_code(&self.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois)))?;
+        Ok(match lue.flatten() {
+            Some(r) => l.heures_tenues(&r),
+            None => l,
+        })
     }
 
     /// LES JOURS JOUES QU'IL ECRIT APRES `mois` : ceux du premier mois d'apres dont les faits ont des lignes qui en ont
@@ -1526,6 +1547,13 @@ pub(crate) fn mois_des_jours(racine: &Path, mois: Mois, debut: Option<Jour>, lig
     let tous = || crate::jours_des_lignes(lignes, false).into_iter().chain(crate::jours_des_lignes(lignes, true)).map(|d| d.jour()).min();
     let premier = debut.or_else(tous);
     Ok(mois_de_ses_dates(racine, premier, false, mois)?.max(mois))
+}
+
+/// LE MOIS OU VIT LA CARTE `carte` QUE MONTRE L'ECRAN DE `mois` (`mois_des_jours`, du debut qu'elle dit) : celui ou ses
+/// heures se tiennent et ou la route montre leur place (`LignePaie::heures_au_detail`), quel que soit l'ecran (l'apercu
+/// d'un engagement valide dont les jours passent au mois suivant, `ligne::ranger_sur_l_ecran`).
+pub fn mois_ou_vit(racine: &Path, mois: Mois, carte: &Carte) -> R<Mois> {
+    mois_des_jours(racine, mois, carte.debut, carte.lignes())
 }
 
 /// LA CARTE DE `mois` POSEE SUR L'ENGAGEMENT `o`, QUI VIT AU MOIS `vers` QUE SES DATES DISENT (`ou_vit`), en memoire : la

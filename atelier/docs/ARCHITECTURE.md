@@ -1295,6 +1295,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | fait de la fin qu'un motif appelle (notification, engagement du licenciement, signature de la convention, transaction, droit à la retraite, préavis non effectué, précarité due) | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
 | carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend (sa place, sa quantité, la somme de ses jours quand ils disent la leur, son montant, s'il se vise, le « Détail » de ses jours, ce que le moteur pose sous elle, ses cases obligatoires vides, `a_remplir`, d'où l'étoile de chacune) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
+| faute qui empêche les lignes d'une carte de se rendre en entier, dite une fois sur la carte (le mois où elle vit qui ne se lit pas, la carte, ou l'une de ses lignes avec son `RangDeLigne`) | `routes::mois::FauteDesLignes` | `routes/src/mois.rs` |
 | ce qui se vise d'une paie (le brut, le net, le coût employeur, avec ou sans les indemnités de frais) | `engagement::viser::Cible` | `engagement/src/viser.rs` |
 | montant qui se vise, d'où l'on part (sa cible, son libellé, ce qu'il fait aujourd'hui ; pour une ligne, ce qu'elle ajoute à la carte) | `routes::mois::Depart` | `routes/src/mois.rs` |
 | ce que la visée d'un montant a trouvé (atteint, écart, taux qui changent) | `routes::mois::Trouve` | `routes/src/mois.rs` |
@@ -1303,7 +1304,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé d'une ligne au pied de son détail, la case telle que la route la rend (sa clé, `engagement::ligne::Cle` ; sa place, `engagement::carte::PlaceDeLaCase` : en tête du détail, avant les jours, visible son nom devant, les heures d'une semaine, d'un mois ou d'une ligne sans jour du mois (« Heures par semaine ») ; au pied, visible son nom devant, le pays d'une journée à l'étranger ; ou repliée sous son nom, le territoire et le palier d'un frais ; son nom, sa forme, son survol) | `routes::mois::CleAuPied` | `routes/src/mois.rs` |
 | titre d'une colonne du détail des jours (son nom, son survol, son aide, et le titre commun qu'elle partage avec ses voisines, `groupe`, un texte fixe : « Directement par la compagnie » au-dessus de Logé, Nourri le midi, Nourri le soir ; le « i » et le survol se posent sur le nom de la case, jamais sur une valeur ; l'étoile, sur chaque case qui manque) | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
 | d'où vient une rubrique, sous le « i » de sa ligne (les textes qui la fondent, ce qu'en dit l'article de convention, les passages à lire : tout du fondement que le catalogue livre) | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
-| aide d'une case, sous son « i » (ce qu'elle demande, sa référence, le texte déposé qui la fonde : la convention, son annexe, son article, et les passages à lire) ; ni l'aide d'une ligne, `routes::mois::AideDeLigne`, ni celle d'une case de fiche, qui est un texte | `routes::mois::AideDeLaCase` | `routes/src/mois.rs` |
+| une aide et sa référence, sous un « i » (ce qu'elle demande ou dit pour remplir, puis sa référence, le texte déposé qui la fonde : la convention, son annexe, son article, et les passages à lire) : l'aide d'une case, qui en a toujours une (une colonne du détail, une clé d'une ligne, une case qu'un frais coche, `engagement::aide_de_case`) ; pas celle d'une case de fiche, qui est un texte | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
+| l'aide d'une ligne, sous son « i » : ses deux formes, citée (`engagement::ligne::AideCitee`) quand un texte la fonde, ou seule (ce qu'elle dit, ses passages à lire) ; ce que le moteur pose sur elle (`engagement::ligne::Marques::aide`), celle qu'une rubrique porte toujours (`engagement::aide_de_la_rubrique`) | `engagement::ligne::Aide` | `engagement/src/ligne.rs` |
+| aide d'une ligne d'une carte, à son rang (son rang, et son aide, `engagement::ligne::Aide`) | `routes::mois::AideDeLigne` | `routes/src/mois.rs` |
 | rangée d'un jour d'une ligne, dans son détail (sa date, une case par colonne, la croix qui retire le jour) | `routes::mois::JourRendu` | `routes/src/mois.rs` |
 | case d'un jour sous une colonne du détail (sa quantité suivie du mot de sa rubrique accordé, son détail, son lieu, ou une case qu'il coche) | `routes::mois::CaseDuDetail` | `routes/src/mois.rs` |
 | case qu'un jour coche, telle que la route la rend (la clé `cases` du jour, son code, sa forme, si elle est cochée, le mot « oui ») | `routes::mois::CaseCocheeRendue` | `routes/src/mois.rs` |
@@ -2688,12 +2691,15 @@ Ce que ça impose au moteur :
   résidence, journée à l'étranger) les porte sur elle : elle se lit, à la porte, ces cases portées sur chacun de ses
   jours, `engagement::ligne::Frais` lu par sa forme écrite, et s'écrit ainsi au premier enregistrement ; un frais sans
   jour les garde sur lui, sous sa ligne ; `heures`, les heures par unité du jour d'une ligne qui dit ses heures :
-  leur place n'a qu'une règle, `engagement::ligne::UnitesEtHeures::tenue`, à la porte comme à la lecture : jour par
-  jour sur une ligne qui se compte jour par jour et a des jours du mois, un jour qui n'a pas les siennes recevant celles
-  que la ligne porte, la ligne portant celles que ses jours font (`UnitesEtHeures::heures_de_ses_jours`), qu'elle
-  n'écrit pas sur elle ; une semaine, un mois, une ligne sans jour du mois les disent sur elles, au pied de leur Détail ;
-  une ligne écrite avant les disait sur elle seule, sa quantité écrite ou non, et se lit ces heures portées sur chacun
-  de ses jours ; une indemnité kilométrique écrite avec des jours se lit sans eux) ;
+  leur place n'a qu'une règle, `engagement::ligne::UnitesEtHeures::tenue`, à la porte comme là où la carte se lit avec
+  sa rubrique (`engagement::stock::Objet::vue`) : jour par jour sur une ligne qui se compte jour par jour et a des jours
+  du mois où sa carte vit, quand aucun n'a les siennes chacun recevant celles que la ligne porte, la ligne portant
+  celles que ses jours font (`UnitesEtHeures::heures_de_ses_jours`), qu'elle n'écrit pas sur elle ; une semaine, un
+  mois, une ligne sans jour du mois les disent sur elles, en tête de leur Détail ; un jour d'un mois suivant n'en porte
+  jamais : elles se saisissent quand son mois vient, et ce mois-là ses jours prennent celles que la ligne portait en
+  tête (`engagement::lignes_du_planning`) ; une ligne écrite avant les disait sur elle seule, et se lit telle, ses
+  heures portées sur ses jours là où sa rubrique se lit ; une indemnité kilométrique écrite avec des jours se lit sans
+  eux) ;
   une date détaillée est une date, tout ce qui parcourt des jours continue de marcher sans le savoir.
 - **Le détail inscrit au contrat** (Léandre, 29/11/2026) : chaque jour d'une ligne de travail dit, s'il le veut, ce que
   le contrat en écrit après sa quantité (`detail`, un texte libre : « 18/11/2026 (1 cachet de répétition, 2 services de

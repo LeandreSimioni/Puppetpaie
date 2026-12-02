@@ -1027,8 +1027,9 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 /// (`stock::Objet::lignes_du_planning`) : une ligne par ligne qui a des jours au planning de `mois` ou apres, a la meme
 /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; un cachet, une
 /// journee ou un service par date (une autre unite, des heures, ne se deduit pas d'un nombre de jours : quantite 0, a
-/// completer) ; les heures par unite d'une ligne qui les dit, celles que font ses jours de `mois` (vides tant qu'un d'eux
-/// ne dit pas les siennes).
+/// completer) ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
+/// sans jour de son mois, une ligne ecrite avant que ses jours disent les leurs : `UnitesEtHeures::heures_ecrites`), que
+/// ses jours de `mois` prennent ; sinon ils arrivent vides, et se saisissent.
 pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
     let mut lignes = Vec::new();
@@ -1044,18 +1045,16 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
             Some(q) => Some(q),
             None => ligne::QuantiteDeLigne::nulle(unite),
         };
-        lignes.push(match l.avec_les_jours(dedans, apres) {
-            LignePaie::Unites(x) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
-            // Ses heures sont celles de ses propres jours, des qu'elle est reprise (`UnitesEtHeures::tenue`) : celles de la
-            // ligne du mois d'avant ne passent pas a un jour qui n'a pas les siennes ; une ligne qui ne se compte pas jour par
-            // jour (une semaine, un mois) garde les siennes, qui valent pour toute la ligne.
-            LignePaie::UnitesEtHeures(x) => {
-                let par_jour = ligne::QuantiteDeLigne::se_compte_par_jour(unite);
-                let heures = if par_jour { None } else { x.heures };
-                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(par_jour))
+        lignes.push(match (l, l.avec_les_jours(dedans, apres)) {
+            (_, LignePaie::Unites(x)) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
+            // Les heures que la ligne portait en tete vont a ses jours de ce mois (`UnitesEtHeures::tenue`) ; celles que
+            // ses jours du mois d'avant disaient ne passent pas a un jour qui n'a pas les siennes.
+            (LignePaie::UnitesEtHeures(source), LignePaie::UnitesEtHeures(x)) => {
+                let heures = source.heures_ecrites();
+                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite)))
             }
-            LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
-            autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
+            (_, LignePaie::Frais(x)) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
+            (_, autre) => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
         });
     }
     Ok(lignes)
@@ -2030,7 +2029,7 @@ pub(crate) fn kilometres_au_bareme(
             continue;
         }
         x.marques.rang = Some(rang);
-        x.marques.aide = Some(AIDE_KILOMETRIQUE.to_string());
+        x.marques.aide = Some(ligne::Aide::de(AIDE_KILOMETRIQUE));
         let km = match x.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
             Some(_) => return Err(socle::refus!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres : le signaler au développeur.", qui)),
@@ -2121,7 +2120,7 @@ impl Engagement {
 /// l'etranger reduite quand le salarie est loge ou nourri (arrete du 3 juillet 2006, art. 2,
 /// `atelier/reference/sources/arrete-2006-indemnites-de-mission/` ; art. 5, I, 4° de l'arrete de 2025), l'exoneration de
 /// ce qui la depasse quand la compagnie le justifie (BOSS, § 120, l. 195-196 ; § 270).
-pub fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
+fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     match case {
         RESTAURANT => Some("Arrêté du 4 septembre 2025, art. 3, 1° ; BOSS, frais professionnels, § 240 à 260."),
         PARIS => Some("Arrêté du 4 septembre 2025, art. 5, I, 1°."),
@@ -2134,9 +2133,16 @@ pub fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     }
 }
 
-/// L'aide d'une case, avec les limites de l'annee (`haute`, `basse`) ; le repas au restaurant, sans elles, se dit sans
-/// ses nombres.
-pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
+/// L'AIDE D'UNE CASE QU'UN FRAIS COCHE, et dessous le texte qui la fonde (`reference_de_case`), avec les limites de
+/// l'annee (`haute`, `basse`) ; le repas au restaurant, sans elles, se dit sans ses nombres.
+pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<ligne::AideCitee> {
+    let reference = reference_de_case(case)?;
+    let aide = texte_de_l_aide_de_case(case, limites)?;
+    Some(ligne::AideCitee::de(aide, reference))
+}
+
+/// Ce que dit l'aide d'une case (`aide_de_case`).
+fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<String> {
     let eur = socle::texte::euros;
     match (case, limites) {
         (PARIS, Some((h, b))) => Some(format!(
@@ -2241,8 +2247,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
                         marquer_les_cases(&mut f, &cases, None)
                     }
                 }
-                f.marques.aide = Some(AIDE_JOURNEE_A_L_ETRANGER.to_string());
-                f.marques.reference = Some(REFERENCE_JOURNEE_A_L_ETRANGER);
+                f.marques.aide = Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into());
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -2530,7 +2535,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
             aides.push(regle.to_string());
         }
         if !aides.is_empty() {
-            l.marques.aide = Some(aides.join(" "));
+            l.marques.aide = Some(ligne::Aide::de(aides.join(" ")));
         }
         out.push(LignePaie::Frais(l));
     }
@@ -2610,7 +2615,7 @@ fn cases_d_une_journee(f: &ligne::Frais) -> Vec<CaseCochee> {
 /// LES CASES QU'UNE LIGNE APPELLE AVANT QUE SA PAIE SE CALCULE (une carte a completer : une journee sans pays, une fiche
 /// incomplete), et leurs aides : celles que sa forme declare sans calcul, les cases d'une journee a l'etranger, comme
 /// une carte qui se calcule les pose (`frais_au_dela`).
-pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)> {
+pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<ligne::AideCitee>)> {
     match l.frais() {
         Some(f) if f.rubrique == JOURNEE_A_L_ETRANGER => cases_d_une_journee(f).into_iter().map(|k| (k, aide_de_case(k, None))).collect(),
         _ => Vec::new(),
@@ -2618,7 +2623,7 @@ pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)>
 }
 
 /// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire, et, dessous,
-/// sa reference (`REFERENCE_JOURNEE_A_L_ETRANGER`, `ligne::Marques::reference`). La ligne d'une carte qui se calcule
+/// sa reference (`REFERENCE_JOURNEE_A_L_ETRANGER`, `ligne::Aide::reference`). La ligne d'une carte qui se calcule
 /// (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
 pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "L'indemnité journalière versée au salarié en déplacement à l'étranger, pour compenser ses dépenses supplémentaires de repas et de logement.";
 
@@ -2628,11 +2633,11 @@ pub const REFERENCE_JOURNEE_A_L_ETRANGER: &str = "Arrêté du 4 septembre 2025, 
 
 /// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer),
 /// et sa reference quand elle en a une : l'indemnite kilometrique, la journee a l'etranger.
-pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<(&'static str, Option<&'static str>)> {
+pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<ligne::Aide> {
     if *code == INDEMNITE_KILOMETRIQUE {
-        Some((AIDE_KILOMETRIQUE, None))
+        Some(ligne::Aide::de(AIDE_KILOMETRIQUE))
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some((AIDE_JOURNEE_A_L_ETRANGER, Some(REFERENCE_JOURNEE_A_L_ETRANGER)))
+        Some(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER).into())
     } else {
         None
     }
@@ -2808,8 +2813,14 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
         if !aides.is_empty() {
             aides.push("Cocher « justificatif conservé » si la compagnie garde la facture.".to_string());
             let m = &mut frais(&mut lignes[e.rang])?.marques;
-            aides.splice(0..0, m.aide.take());
-            m.aide = Some(aides.join(" "));
+            // L'aide que la ligne disait deja vient d'abord, et garde sa reference.
+            m.aide = Some(match m.aide.take() {
+                Some(deja) => {
+                    aides.insert(0, deja.texte().to_string());
+                    deja.disant(aides.join(" "))
+                }
+                None => ligne::Aide::de(aides.join(" ")),
+            });
         }
     }
     Ok(parts)
@@ -2962,7 +2973,7 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
         // Ou se dit la case : le jour du « Détail » qui n'a pas ses heures, sur une ligne qui les dit jour par jour
         // (`ligne::JourDeLigne::heures`) ; sinon la tete du « Détail » (une semaine, un mois, une ligne sans jour) : la
         // place que la route leur donne (`LignePaie::heures_au_detail`).
-        let par_jour = l.heures_au_detail(r.unite) == Some(true);
+        let par_jour = l.heures_au_detail(r.unite, eng.mois) == Some(true);
         let ou = match l.dates().iter().find(|d| d.heures().is_none_or(|h| h.est_nul())) {
             Some(d) if par_jour => format!("le {}, dans le Détail", d.jour().en_bref()),
             _ if par_jour => "dans le Détail".to_string(),

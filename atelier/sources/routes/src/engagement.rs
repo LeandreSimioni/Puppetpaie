@@ -26,7 +26,7 @@ pub(crate) const IDENTITE: Legende = dit("Carte", "l'identité de la carte, tell
 /// Les changements des cases du brouillon d'une carte, dans l'ordre.
 pub(crate) const CHANGEMENTS: Legende = dit(
     "Cases qui changent",
-    "[{case, valeur}, …], au moins un, appliqués dans l'ordre, tout ou rien (un refus nomme sa case et rien n'est écrit) : chacun une case de la nature de la carte (`natures` de cette fiche : chacune obligatoire ou facultative à la validation, et les motifs d'un CDD ; une case qu'elle n'a pas se refuse), valeur null pour la vider ; {\"case\": \"nature\", \"valeur\": \"cdi\"} change sa nature (les cases des deux natures gardent ce qu'elles disent, les autres naissent vides). Les cases : salarie (la clé de sa fiche), spectacle, debut, fin, motif_recours (un CDD), lignes [{rubrique, et exactement les clés que sa rubrique demande, `rubriques[].cles[].cle` de la route etat, null pour une case vide : quantite (dans l'unité de sa rubrique, {\"cachets\": 2} : la clé `rubriques[].quantite` de la route etat), taux, heures (par unité : 4 pour des services de 4 h), lieu, dates (tous ses jours : le moteur range ceux des mois suivants au planning ; un jour du mois s'écrit seul, ou {jour, quantite, lieu, cases}, sa quantité dans l'unité de la ligne, son lieu et les cases qu'il coche, chacun facultatif ; cases, par leur code, celles que le Détail de sa ligne rend pour ce jour : amplitude d'une ligne d'heures, restaurant et justificatif d'un repas), planning (facultatifs : absents, ils sont vides) ; base et taux_majoration (un pourcentage) ; montant, genre ; territoire (un repas, une nuitée, une double résidence ; facultatif) ; pays (une journée à l'étranger, parmi `rubriques[].choix.pays`) ; affectation (facultative : un repas, une nuitée, une double résidence, une journée à l'étranger) ; cases (facultatives : une ligne de frais qui les a, parmi celles que `cases` de sa paie offre ; un repas coche les siennes jour par jour, dans les cases de ses jours, et ne les dit sur la ligne que sans jour : elles valent alors pour chacun des jours qu'il prendra) ; une ligne qui se compte jour par jour : quand aucun jour ne dit sa quantité, celle de la ligne se répartit sur ses jours du mois, le reste sur les premiers (10 heures sur 3 jours : 4, 3, 3) ; quand des jours disent la leur et que sa quantité est absente ou leur somme, sa quantité est cette somme, un jour qui n'en dit pas restant vide (5, 3, 2 avec 10 restent 5, 3, 2) ; quand sa quantité en diffère, elle a été tapée et se répartit sur tous ses jours (5, 3, 2 avec 12 : 4, 4, 4) ; en cachets, en journées ou en services, la quantité que personne ne dit est d'une par jour coché, et un jour qui n'en dit pas en prend une (16 jours cochés sans quantité : 16 cachets) ; une ligne lue et renvoyée telle quelle ne change donc pas}] ; les cases que la carte ouvre, et leur place (dont celles de la fin, celles que son contrat écrit appelle, et numero, le numéro déjà déclaré en DSN d'un contrat commencé avant PuppetPaie) : `carte.cases` de sa paie dans la route apercu (leur sens : `aides` de la route etat) ; le préavis : {type, debut, fin}, ses parties `parties.preavis` de la route etat, son type parmi `choix.preavis`",
+    "[{case, valeur}, …], au moins un, appliqués dans l'ordre, tout ou rien (un refus nomme sa case et rien n'est écrit) : chacun une case de la nature de la carte (`natures` de cette fiche : chacune obligatoire ou facultative à la validation, et les motifs d'un CDD ; une case qu'elle n'a pas se refuse), valeur null pour la vider ; {\"case\": \"nature\", \"valeur\": \"cdi\"} change sa nature (les cases des deux natures gardent ce qu'elles disent, les autres naissent vides). Les cases : salarie (la clé de sa fiche), spectacle, debut, fin, motif_recours (un CDD), lignes [{rubrique, et exactement les clés que sa rubrique demande, `rubriques[].cles[].cle` de la route etat, null pour une case vide : quantite (dans l'unité de sa rubrique, {\"cachets\": 2} : la clé `rubriques[].quantite` de la route etat), taux, heures (par unité : 4 pour des services de 4 h), lieu, dates (tous ses jours : le moteur range ceux des mois suivants au planning ; un jour du mois s'écrit seul, ou {jour, quantite, heures, lieu, cases}, sa quantité dans l'unité de la ligne, ses heures par unité (une ligne qui les dit jour par jour), son lieu et les cases qu'il coche, chacun facultatif ; un jour d'un mois suivant ne porte pas d'heures : elles se saisissent sur la carte de son mois, et la réponse dit celles qui ne s'écrivent pas ; cases, par leur code, celles que le Détail de sa ligne rend pour ce jour : amplitude d'une ligne d'heures, restaurant et justificatif d'un repas), planning (facultatifs : absents, ils sont vides) ; base et taux_majoration (un pourcentage) ; montant, genre ; territoire (un repas, une nuitée, une double résidence ; facultatif) ; pays (une journée à l'étranger, parmi `rubriques[].choix.pays`) ; affectation (facultative : un repas, une nuitée, une double résidence, une journée à l'étranger) ; cases (facultatives : une ligne de frais qui les a, parmi celles que `cases` de sa paie offre ; un repas coche les siennes jour par jour, dans les cases de ses jours, et ne les dit sur la ligne que sans jour : elles valent alors pour chacun des jours qu'il prendra) ; une ligne qui se compte jour par jour : quand aucun jour ne dit sa quantité, celle de la ligne se répartit sur ses jours du mois, le reste sur les premiers (10 heures sur 3 jours : 4, 3, 3) ; quand des jours disent la leur et que sa quantité est absente ou leur somme, sa quantité est cette somme, un jour qui n'en dit pas restant vide (5, 3, 2 avec 10 restent 5, 3, 2) ; quand sa quantité en diffère, elle a été tapée et se répartit sur tous ses jours (5, 3, 2 avec 12 : 4, 4, 4) ; en cachets, en journées ou en services, la quantité que personne ne dit est d'une par jour coché, et un jour qui n'en dit pas en prend une (16 jours cochés sans quantité : 16 cachets) ; une ligne lue et renvoyée telle quelle ne change donc pas}] ; les cases que la carte ouvre, et leur place (dont celles de la fin, celles que son contrat écrit appelle, et numero, le numéro déjà déclaré en DSN d'un contrat commencé avant PuppetPaie) : `carte.cases` de sa paie dans la route apercu (leur sens : `aides` de la route etat) ; le préavis : {type, debut, fin}, ses parties `parties.preavis` de la route etat, son type parmi `choix.preavis`",
 );
 pub(crate) const SAISIE_INCOMPLETE: RefusDit = RefusDit { classe: Classe::SaisieIncomplete, corriger: "le fait que la phrase nomme, sur la carte ou la fiche du salarié" };
 const OPERATION: RefusDit = RefusDit {
@@ -365,14 +365,29 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     // LA MODIFICATION SE FAIT DANS UN BROUILLON (`engagement::stock::Brouillon`) : calculee en memoire, elle ne s'ecrit
     // sur le disque que quand elle est faite ; rien n'a change, un avertissement a confirmer, un refus : rien n'est ecrit.
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    let (depuis, ecran, k, fichier) = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
-        Issue::Ecrite { depuis, ecran, rang, fichier } => (depuis, ecran, rang, fichier),
-        Issue::Rien => return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") }),
+    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`vit`, les changements appliques)
+    // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
+    // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
+    let jours_aux_heures = changements.jours_aux_heures(&ctx.racine, mois);
+    let avec_les_heures_a_venir = |p: Phrase, vit: Mois| -> R<Phrase> {
+        Ok(match engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours_aux_heures.as_ref().map_err(Clone::clone)?, vit) {
+            Some(n) => socle::phrase!("{} {}", p, n),
+            None => p,
+        })
+    };
+    let (depuis, ecran, k, fichier, vit) = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
+        Issue::Ecrite { depuis, ecran, rang, fichier, vit } => (depuis, ecran, rang, fichier, vit),
+        Issue::Rien { vit } => return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: avec_les_heures_a_venir(Phrase::fixe("Rien n'a changé : rien n'est écrit."), vit)? }),
         Issue::Avertir(a) => {
             let phrases = avertissement_en_phrases(&a);
             return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
         }
     };
+    let phrase = match depuis {
+        Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
+        None => Phrase::fixe("Engagement modifié."),
+    };
+    let phrase = avec_les_heures_a_venir(phrase, vit)?;
     brouillon.ecrire()?;
     let id = k
         .pris(engagement::stock::identites(&engagement::stock::objets_du_mois(&ctx.racine, ecran)?))
@@ -387,23 +402,20 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
-    let phrase = match depuis {
-        Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
-        None => Phrase::fixe("Engagement modifié."),
-    };
     Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase })
 }
 
-/// Ce que la modification a donne.
+/// Ce que la modification a donne. `vit` : le mois ou vit la carte changee (`engagement::stock::mois_ou_vit`), celui ou
+/// ses heures se tiennent.
 enum Issue {
     /// Rien n'a change.
-    Rien,
+    Rien { vit: Mois },
     /// Ce qui est parti le demande : l'avertissement, a confirmer.
     Avertir(Avertissement),
     /// Ecrite : l'engagement revalide ; le jour d'ou vaut un terme qu'elle change dans un mois d'apres le premier
     /// (`depuis`) ; l'ecran qui le montre et son rang (`engagement::stock::poser_la_saisie`) ; le mois du fichier qui le
     /// porte (`fichier`).
-    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois },
+    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois, vit: Mois },
 }
 
 /// « Ce qui change vaut à partir du 01/09/2026… » : un terme change du jour `j` au changement suivant ; un montant d'un
@@ -443,6 +455,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
     // autre mois quand ses dates ont change de mois, ou qu'un moteur d'avant l'avait laisse dans le fichier de son ancien
     // mois (`engagement::stock::PlaceEcrite`).
     let vers = engagement::stock::ou_vit(&ctx.racine, o, lu, &carte.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let vit = engagement::stock::mois_ou_vit(&ctx.racine, lu, &carte.en_carte())?;
     if vers != o.place.fichier {
         crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
     }
@@ -454,7 +467,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let passe = devenu.place.fichier != o.place.fichier;
     if !passe && !engagement::etats::a_revalider_rouvert(ctx, ecran, k)? {
-        return Ok(Issue::Rien);
+        return Ok(Issue::Rien { vit });
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let depuis = a_partir_de(o, &devenu, lu)?;
@@ -476,7 +489,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
         return Ok(Issue::Avertir(Avertissement::de(vec![touche], depuis)));
     }
-    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier })
+    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier, vit })
 }
 
 /// L'avertissement d'une modification en phrases : ce que le changement entraine pour chaque engagement touche, puis
