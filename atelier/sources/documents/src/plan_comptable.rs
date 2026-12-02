@@ -825,11 +825,16 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
     for (k, r) in plan.retenues.iter() {
         out.push(LigneMontree { ligne: LigneDuPlan::Retenue(k.clone()), libelle: libelle_de_la_retenue(ctx, k, r)?, comptes: tiers(&r.compte) });
     }
+    // Une ligne que le plan ne nomme pas (le bulletin lui donne alors son libelle) se dit par sa cle.
+    let nom = |l: &Option<String>, cle: String| match l {
+        Some(l) => l.clone(),
+        None => cle,
+    };
     for (id, r) in plan.lignes.iter() {
-        out.push(LigneMontree { ligne: LigneDuPlan::Cotisation(id.clone()), libelle: r.libelle.clone().unwrap_or_else(|| id.to_string()), comptes: deux(&r.charge, &r.tiers) });
+        out.push(LigneMontree { ligne: LigneDuPlan::Cotisation(id.clone()), libelle: nom(&r.libelle, id.to_string()), comptes: deux(&r.charge, &r.tiers) });
     }
     for (id, r) in plan.regroupements.iter() {
-        out.push(LigneMontree { ligne: LigneDuPlan::Regroupement(id.clone()), libelle: r.libelle.clone().unwrap_or_else(|| id.to_string()), comptes: deux(&r.charge, &r.tiers) });
+        out.push(LigneMontree { ligne: LigneDuPlan::Regroupement(id.clone()), libelle: nom(&r.libelle, id.to_string()), comptes: deux(&r.charge, &r.tiers) });
     }
     let credites: Vec<&NumeroDeCompte> = plan.lignes.iter().map(|(_, r)| &r.tiers).chain(plan.regroupements.iter().map(|(_, r)| &r.tiers)).collect();
     for (c, nom) in plan.tiers.iter().filter(|(c, _)| credites.contains(c)) {
@@ -862,7 +867,11 @@ fn hors_du_livre<T: Clone, K: Clone + PartialEq>(plan: &Ordonne<T, K>, livre: &O
 /// pas un compte (le journal, les sections, le poste analytique, le modele du sous-compte du net, les notes) reste tel
 /// qu'elle l'ecrivait. Un compte revenu a celui du plan livre ne s'ecrit plus.
 fn propre_de(plan: &Plan, livre: &Plan, propre: Option<PlanPropre>) -> PlanPropre {
-    let mut p = propre.unwrap_or_default();
+    // Une compagnie sans fichier n'a rien ecrit.
+    let mut p = match propre {
+        Some(p) => p,
+        None => PlanPropre::default(),
+    };
     p.brut = (plan.brut != livre.brut).then(|| plan.brut.clone());
     p.net = (plan.net != livre.net).then(|| plan.net.clone());
     p.frais = (plan.frais != livre.frais).then(|| plan.frais.clone());

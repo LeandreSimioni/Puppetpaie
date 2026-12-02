@@ -822,7 +822,11 @@ pub fn regle_de(racine: &Path, code: &CodeDeRubrique) -> R<CodeDeRubrique> {
             lues
         }
     };
-    Ok(copies.iter().find(|(c, _)| c == code).map(|(_, o)| o.clone()).unwrap_or_else(|| code.clone()))
+    // Une rubrique qui n'est la copie d'aucune suit ses propres regles.
+    Ok(match copies.iter().find(|(c, _)| c == code) {
+        Some((_, originale)) => originale.clone(),
+        None => code.clone(),
+    })
 }
 
 /// UNE LIGNE DE LA RUBRIQUE `code` NE CHANGE-T-ELLE PAS LE CONTRAT ? Oui pour une rubrique livree rangee dans
@@ -980,7 +984,10 @@ impl RubriquesDeLaCompagnie {
         };
         let mut copie = RubriqueDatee::default();
         copie.libelle = Some(nom_de_tout_temps(libelle));
-        copie.copie_de = Some(originale.copie_de.clone().unwrap_or(originale.code));
+        copie.copie_de = Some(match originale.copie_de {
+            Some(premiere) => premiere,
+            None => originale.code,
+        });
         self.rubriques.push((code.clone(), copie));
         Ok(code)
     }

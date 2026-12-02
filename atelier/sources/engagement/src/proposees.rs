@@ -153,7 +153,11 @@ impl RubriquesSousLaBarre {
     pub fn de(&self, pour: Option<&droit::emplois::CodeEmploi>) -> &[CodeDeRubrique] {
         match pour {
             None => &self.tous,
-            Some(m) => self.metiers.iter().find(|(x, _)| x == m).map(|(_, l)| l.as_slice()).unwrap_or(&[]),
+            // Un metier sans liste n'a rien sous la barre.
+            Some(m) => match self.metiers.iter().find(|(x, _)| x == m) {
+                Some((_, l)) => l.as_slice(),
+                None => &[],
+            },
         }
     }
 }

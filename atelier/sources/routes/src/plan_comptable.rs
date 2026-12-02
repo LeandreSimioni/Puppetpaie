@@ -32,7 +32,7 @@ const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::PlanComptable,
-        geste: "Rendre l'écran du plan comptable : chaque compte que l'export comptable écrit, et ce qu'il reçoit.",
+        geste: "Rendre le plan comptable : chaque compte que l'export écrit, et ce qu'il reçoit.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: REND,
@@ -44,7 +44,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::PlanComptableEnregistrer,
-        geste: "Écrire les comptes du plan comptable que la compagnie tient autrement que le plan livré.",
+        geste: "Écrire les comptes que la compagnie tient autrement que le plan livré.",
         charge: &ComptesAEcrire::CHARGE,
         exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100","tiers":"431000"}}}"#,
         rend: "ce que plan-comptable rend",

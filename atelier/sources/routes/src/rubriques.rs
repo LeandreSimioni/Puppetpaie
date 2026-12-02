@@ -25,7 +25,7 @@ const REND: &str = "phrase, titre, colonnes (rubrique, unité), rubriques (chacu
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::Rubriques,
-        geste: "Dire les rubriques de la compagnie, et celles que la convention propose en tête de liste.",
+        geste: "Dire les rubriques, et celles que la convention propose en tête de liste.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: REND,
@@ -37,7 +37,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::RubriqueCopiee,
-        geste: "Copier une rubrique sous un autre nom : elle se paie et se déclare comme l'originale.",
+        geste: "Copier une rubrique sous un autre nom : elle se paie comme l'originale.",
         charge: &RubriqueACopier::CHARGE,
         exemple: r#"{"copie_de":"cachet","libelle":"Cachet de la compagnie"}"#,
         rend: REND,
@@ -61,7 +61,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::RubriqueProposee,
-        geste: "Proposer en tête de liste une rubrique que la convention cite, ou la passer sous la barre.",
+        geste: "Proposer en tête de liste une rubrique citée, ou la passer sous la barre.",
         charge: &RubriqueAProposer::CHARGE,
         exemple: r#"{"metier":null,"rubrique":"cachet","proposee":true}"#,
         rend: REND,
@@ -73,7 +73,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::RubriquesDeLaConvention,
-        geste: "Remettre en tête de liste toutes les rubriques que la convention cite, pour tous ou pour un métier.",
+        geste: "Remettre en tête de liste les rubriques que la convention cite.",
         charge: &PourQui::CHARGE,
         exemple: r#"{"metier":null}"#,
         rend: REND,
