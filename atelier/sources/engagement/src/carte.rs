@@ -966,8 +966,8 @@ impl Brouillon {
         }
     }
 
-    /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE (`proposees::de_la_carte`,
-    /// `par_defaut`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
+    /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE
+    /// (`proposees::par_defaut_de_la_carte`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
     /// changements, et le brouillon, telle qu'elle est apres. Une carte s'ouvre avec la ligne de la rubrique qu'elle
     /// propose alors, avant que son salarie ou son metier soient dits (`Changements::d_une_ligne`) ; quand ce qu'elle
     /// propose change (un metier dit : sa convention prevoit d'autres rubriques en tete, `minima::rubriques_prevues`),
@@ -978,8 +978,8 @@ impl Brouillon {
         let jour = mois.premier_jour();
         let mut carte = self.en_carte();
         let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
-        let ancienne = crate::proposees::de_la_carte(ctx, avant, &jour)?.par_defaut;
-        let nouvelle = crate::proposees::de_la_carte(ctx, &carte, &jour)?.par_defaut;
+        let ancienne = crate::proposees::par_defaut_de_la_carte(ctx, avant, &jour)?;
+        let nouvelle = crate::proposees::par_defaut_de_la_carte(ctx, &carte, &jour)?;
         let (Some(ancienne), Some(nouvelle)) = (ancienne, nouvelle) else { return Ok(self.clone()) };
         if ancienne == nouvelle {
             return Ok(self.clone());

@@ -2985,9 +2985,11 @@ datée, vérifiable**.
   pas de minimum fixé par la convention pour ce métier. », sous ce que la convention fixe à tout son personnel ; il n'a
   ni rubrique prévue ni pourcentage proposé, et ses lignes ne se comparent qu'aux planchers, comme celles d'un métier que
   rien ne relève. Une
-  carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
-  `engagement::proposees`), puis les autres que ce genre de carte emploie, et sous la barre les autres (Léandre,
-  02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle ») : toutes celles qui se saisissent. Une ligne
+  carte propose au-dessus de sa barre rien que les rubriques citées pour le salarié : celles que la convention prévoit
+  pour son métier, puis pour sa catégorie, puis pour tout le personnel (`engagement::minima::rubriques_prevues`,
+  `MetierDansLaConvention::rubriques_par_etage`), ou, sur une carte au mois, celles que la loi y cite ; et sous la barre
+  toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord (Léandre, 02/12/2026 :
+  « Toutes les rubriques accessibles, ça doit être la règle », `engagement::proposees`). Une ligne
   que le calcul de ce genre de carte ne paie pas se refuse, sa carte seule, en disant quoi faire (au mois :
   `frais_d_un_mois_paye` ; d'usage : `lignes_d_un_contrat_d_usage`, `Rubrique::hors_d_un_contrat_d_usage`) ; une paie
   écrite se relit sans ce refus (`LectureDesCartes::Relecture`). Ajouter un

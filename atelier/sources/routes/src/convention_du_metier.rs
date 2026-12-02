@@ -235,16 +235,14 @@ fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
 /// plancher des cachets de la convention : `engagement::minima::avertissements`).
 const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
 
-/// LES RUBRIQUES DE SALAIRE QU'UNE CARTE EMPLOIE AU METIER `code` au `jour` (`engagement::proposees::proposees`, pour
-/// son statut, au-dessus de la barre : le metier ici ne se voit rien fixer, la convention ne lui prevoit aucune rubrique,
-/// et ce sont donc celles que ce genre de carte emploie) : celles dont le travail se declare en heures ou en cachets
-/// (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la convention ne fixe pas
-/// de minimum au metier.
+/// LES RUBRIQUES DE SALAIRE QU'UNE CARTE EMPLOIE AU METIER `code` au `jour`
+/// (`engagement::proposees::que_ce_genre_de_carte_emploie`, pour son statut) : celles dont le travail se declare en
+/// heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la
+/// convention ne fixe pas de minimum au metier.
 fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<CodeDeRubrique>> {
     let metier = code.metier(&ctx.racine)?;
-    let proposees = engagement::proposees::proposees(ctx, None, Some(metier.statut()), Some(&metier), jour)?;
     let mut out = Vec::new();
-    for c in proposees.au_dessus_de_la_barre() {
+    for c in &engagement::proposees::que_ce_genre_de_carte_emploie(ctx, Some(metier.statut()), Some(&metier), jour)? {
         if droit::catalogue::rubrique(&ctx.racine, c, jour)?.declaree_en().is_some() {
             out.push(c.clone());
         }
@@ -457,7 +455,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         (None, None) => format!("Convention {} : sans salarié sur la carte, le plus bas des minimums.", f.idcc),
     };
     // Un metier que la convention nomme sans rien lui fixer (`MetierDansLaConvention::ne_fixe_rien`) : l'aide de chaque
-    // rubrique de salaire qu'une carte lui propose (`engagement::proposees::proposees`, une rubrique declaree en heures
+    // rubrique de salaire qu'une carte lui emploie (`rubriques_de_salaire`, une rubrique declaree en heures
     // ou en cachets, `droit::catalogue::Rubrique::declaree_en`) le dit, partie par partie, et rien d'autre ; ses lignes se
     // comparent aux planchers (le SMIC, le plancher des cachets de la convention).
     let sans_minimum = match f.releve.ne_fixe_rien() {

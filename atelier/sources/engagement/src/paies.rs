@@ -151,6 +151,26 @@ pub fn presentes(o: &Objet) -> R<BTreeMap<Mois, PaieEcrite>> {
     Ok(out)
 }
 
+/// COMBIEN DE LIGNES DES PAIES ECRITES DE LA COMPAGNIE PORTENT CHAQUE RUBRIQUE : chaque mois paye, la paie presente de
+/// chaque engagement (une paie en saisie n'est pas ecrite), ses lignes (`FormeDEngagement::lignes`), comptees dans
+/// `compte`. Un fichier de paies qui ne se relit pas ne compte rien ici : la route de son mois le dit quand elle le lit ;
+/// une panne du disque remonte.
+pub(crate) fn compter_les_lignes(racine: &std::path::Path, compte: &mut BTreeMap<droit::catalogue::CodeDeRubrique, usize>) -> R<()> {
+    for m in mois_payes(racine)? {
+        let f = match fichier(racine, m) {
+            Ok(f) => f,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_illisible) => continue,
+        };
+        for p in f.iter().flat_map(|f| &f.paies).filter_map(|e| e.presente.as_ref()) {
+            for l in &p.paie.engagement.lignes {
+                *compte.entry(l.rubrique().clone()).or_insert(0) += 1;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Le nombre de paies ecrites de `mois`, celles des versions presentes des engagements.
 pub fn nombre(racine: &std::path::Path, mois: Mois) -> R<usize> {
     Ok(fichier(racine, mois)?.iter().flat_map(|f| &f.paies).filter(|e| e.presente.is_some()).count())
