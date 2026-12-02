@@ -291,13 +291,16 @@
     "quoi": "Les heures supplementaires d'un salarie a temps plein paye au mois, et les heures complementaires d'un salarie a temps partiel : leur majoration a defaut d'accord, la reduction de cotisations salariales, la deduction forfaitaire patronale et l'exoneration d'impot sur le revenu. Lu par `droit::heures_en_plus`.",
     "note": "Code du travail L3121-28, L3121-29, L3121-30, L3121-33, L3121-36, L3123-20, L3123-21, L3123-28, L3123-29 ; code de la securite sociale L241-17, L241-18, L241-18-1, D241-21, D241-22, D241-24 ; CGI 81 quater : releves le 02/11/2026 dans la base LEGI par `moteur releve-codes` (`atelier/reference/sources/code-du-travail/articles-20261102.md`, `code-de-la-securite-sociale/articles-20261102.md`, `code-general-des-impots/articles-20261102.md`). BOSS, exonerations heures supplementaires et complementaires, version en vigueur au 01/06/2026 (`atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt`).",
     "heures_supplementaires": {
+      "duree_legale_hebdomadaire": 35,
       "paliers_hebdomadaires": [
         {"heures": 8, "majoration": 25},
         {"heures": null, "majoration": 50}
       ],
       "source": {"sources": [
         {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-36.xml", "emetteur": "loi", "article": "L3121-36", "citation": "A défaut d'accord, les heures supplémentaires accomplies au-delà de la durée légale hebdomadaire […] donnent lieu à une majoration de salaire de 25 % pour chacune des huit premières heures supplémentaires. Les heures suivantes donnent lieu à une majoration de 50 %."},
-        {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml", "emetteur": "loi", "article": "L3121-29", "citation": "Les heures supplémentaires se décomptent par semaine."}
+        {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml", "emetteur": "loi", "article": "L3121-29", "citation": "Les heures supplémentaires se décomptent par semaine."},
+        {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-27.xml", "emetteur": "loi", "article": "L3121-27", "citation": "La durée légale de travail effectif des salariés à temps complet est fixée à trente-cinq heures par semaine."},
+        {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-28.xml", "emetteur": "loi", "article": "L3121-28", "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire"}
       ]},
       "note": "Elles se decomptent par semaine : les heures au-dela de la huitieme d'une semaine se disent (`heures_supplementaires_a_50`), le mois ne les distingue pas."
     },

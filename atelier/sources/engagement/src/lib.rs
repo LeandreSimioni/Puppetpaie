@@ -1264,7 +1264,7 @@ pub(crate) fn engagements(
             }
         }
     }
-    for carte in &data.engagements {
+    for (rang, carte) in saisie::RangDansLeMois::de_chacun(&data.engagements) {
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
@@ -1328,7 +1328,7 @@ pub(crate) fn engagements(
                 Some(l) => {
                     let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
                     // Les heures des journees de grande amplitude, majorees (`amplitude`).
-                    let l = amplitude::avec_les_majorations(ctx, carte, l, mois_dit)?;
+                    let l = amplitude::avec_les_majorations(ctx, &data.engagements, rang, l, mois_dit)?;
                     let (l, manque) = kilometres_au_bareme(ctx, carte, l, mois_dit, &mut kilometres, &qui)?;
                     kilometres_a_dire = manque;
                     Some(l)
