@@ -863,12 +863,6 @@ fn ce_qui_differe<T: Clone + PartialEq, K: Clone + PartialEq>(plan: &Ordonne<T, 
     (!v.is_empty()).then_some(Ordonne(v))
 }
 
-/// Les entrees de `plan` dont `livre` n'a pas la cle ; aucune : rien.
-fn hors_du_livre<T: Clone, K: Clone + PartialEq>(plan: &Ordonne<T, K>, livre: &Ordonne<T, K>) -> Option<Ordonne<T, K>> {
-    let v: Vec<(K, T)> = plan.0.iter().filter(|(k, _)| !livre.0.iter().any(|(lk, _)| lk == k)).cloned().collect();
-    (!v.is_empty()).then_some(Ordonne(v))
-}
-
 /// LES COMPTES DU PLAN `plan` QUI DIFFERENT DU PLAN LIVRE, poses sur ce que la compagnie ecrivait (`propre`) : ce qui n'est
 /// pas un compte (le journal, les sections, le poste analytique, le modele du sous-compte du net, les notes) reste tel
 /// qu'elle l'ecrivait. Un compte revenu a celui du plan livre ne s'ecrit plus.
@@ -890,11 +884,108 @@ fn propre_de(plan: &Plan, livre: &Plan, propre: Option<PlanPropre>) -> PlanPropr
     p
 }
 
+/// CE QUI EST UN COMPTE dans une entree du plan : ses numeros. Son libelle n'en est pas un : un libelle propre a la
+/// compagnie, ou un ancien libelle recopie dans son fichier, ne fait pas dire qu'un compte differe, et « Remettre les
+/// comptes livrés » le laisse. Le nom d'un organisme non plus : son compte est sa cle.
+trait SesComptes {
+    fn numeros(&self) -> Vec<&NumeroDeCompte>;
+    /// Elle-meme, aux comptes de `livre` ; le reste (le libelle) tel qu'elle le dit.
+    fn aux_comptes_de(&self, livre: &Self) -> Self;
+}
+
+impl SesComptes for Compte {
+    fn numeros(&self) -> Vec<&NumeroDeCompte> {
+        vec![&self.compte]
+    }
+    fn aux_comptes_de(&self, livre: &Self) -> Self {
+        Compte { compte: livre.compte.clone(), libelle: self.libelle.clone() }
+    }
+}
+
+impl SesComptes for CompteNet {
+    fn numeros(&self) -> Vec<&NumeroDeCompte> {
+        vec![&self.compte]
+    }
+    fn aux_comptes_de(&self, livre: &Self) -> Self {
+        CompteNet { compte: livre.compte.clone(), ..self.clone() }
+    }
+}
+
+impl SesComptes for Retenue {
+    fn numeros(&self) -> Vec<&NumeroDeCompte> {
+        vec![&self.compte]
+    }
+    fn aux_comptes_de(&self, livre: &Self) -> Self {
+        Retenue { compte: livre.compte.clone(), libelle: self.libelle.clone() }
+    }
+}
+
+impl SesComptes for RegleLigne {
+    fn numeros(&self) -> Vec<&NumeroDeCompte> {
+        vec![&self.charge, &self.tiers]
+    }
+    fn aux_comptes_de(&self, livre: &Self) -> Self {
+        RegleLigne { charge: livre.charge.clone(), tiers: livre.tiers.clone(), libelle: self.libelle.clone() }
+    }
+}
+
+impl SesComptes for ProvisionConges {
+    fn numeros(&self) -> Vec<&NumeroDeCompte> {
+        vec![&self.conges.compte, &self.dette.compte, &self.charges.compte, &self.dette_charges.compte]
+    }
+    fn aux_comptes_de(&self, livre: &Self) -> Self {
+        ProvisionConges {
+            conges: self.conges.aux_comptes_de(&livre.conges),
+            dette: self.dette.aux_comptes_de(&livre.dette),
+            charges: self.charges.aux_comptes_de(&livre.charges),
+            dette_charges: self.dette_charges.aux_comptes_de(&livre.dette_charges),
+        }
+    }
+}
+
+/// Les comptes de `a` sont-ils ceux de `b` ?
+fn memes_comptes<T: SesComptes>(a: &T, b: &T) -> bool {
+    a.numeros() == b.numeros()
+}
+
+/// Une entree de `plan` que `livre` a aussi, sous d'autres comptes ? Une entree que le plan livre n'a pas (la retenue
+/// d'une rubrique de la compagnie) n'a rien a quoi se comparer.
+fn un_compte_differe<T: SesComptes, K: PartialEq>(plan: &Ordonne<T, K>, livre: &Ordonne<T, K>) -> bool {
+    plan.0.iter().any(|(k, v)| livre.0.iter().any(|(lk, lv)| lk == k && !memes_comptes(v, lv)))
+}
+
+/// Les entrees que la compagnie ecrit (`propre`), remises aux comptes de `livre` : une entree qui n'en differait que par
+/// ses comptes ne s'ecrit plus ; son libelle propre reste ; une entree que le plan livre n'a pas reste telle quelle.
+fn remises<T: SesComptes + PartialEq + Clone, K: PartialEq + Clone>(propre: Option<Ordonne<T, K>>, livre: &Ordonne<T, K>) -> Option<Ordonne<T, K>> {
+    let v: Vec<(K, T)> = propre?
+        .0
+        .into_iter()
+        .filter_map(|(k, v)| match livre.0.iter().find(|(lk, _)| *lk == k) {
+            Some((_, lv)) => Some(v.aux_comptes_de(lv)).filter(|r| r != lv).map(|r| (k, r)),
+            None => Some((k, v)),
+        })
+        .collect();
+    (!v.is_empty()).then_some(Ordonne(v))
+}
+
+/// Une entree seule que la compagnie ecrit, remise aux comptes de `livre` (`remises`).
+fn remise<T: SesComptes + PartialEq>(propre: Option<T>, livre: &T) -> Option<T> {
+    propre.map(|v| v.aux_comptes_de(livre)).filter(|v| v != livre)
+}
+
 /// LES COMPTES DE LA COMPAGNIE DIFFERENT-ILS DU PLAN LIVRE ? (« Remettre les comptes livrés » n'a sinon rien a faire.)
+/// Seuls les comptes comptent (`SesComptes`).
 pub fn comptes_changes(ctx: &Contexte) -> R<bool> {
     let livre = plan_livre(ctx)?;
     let plan = plan_comptable(ctx)?;
-    Ok(propre_de(&plan, &livre, None) != PlanPropre::default())
+    Ok(!memes_comptes(&plan.brut, &livre.brut)
+        || !memes_comptes(&plan.net, &livre.net)
+        || !memes_comptes(&plan.frais, &livre.frais)
+        || !memes_comptes(&plan.pas, &livre.pas)
+        || !memes_comptes(&plan.provision_conges, &livre.provision_conges)
+        || un_compte_differe(&plan.retenues, &livre.retenues)
+        || un_compte_differe(&plan.lignes, &livre.lignes)
+        || un_compte_differe(&plan.regroupements, &livre.regroupements))
 }
 
 /// CE QUE LA PAGE ENVOIE, POSE SUR LE PLAN DE LA COMPAGNIE : chaque ligne prend ses comptes ; un organisme dont le compte
@@ -956,38 +1047,54 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
         }
     }
     // Le compte d'un organisme qui change : son nom passe au nouveau compte, et les cotisations qui le creditaient le
-    // creditent.
-    for (ancien, neuf) in organismes {
-        for (c, _) in plan.tiers.0.iter_mut().filter(|(c, _)| *c == ancien) {
-            *c = neuf.clone();
+    // creditent. Tous a la fois, chacun depuis son compte d'avant : deux organismes qui echangent leurs comptes ne se
+    // suivent pas.
+    let neuf_de = |c: &NumeroDeCompte| organismes.iter().find(|(ancien, _)| ancien == c).map(|(_, neuf)| neuf.clone());
+    // Chaque organisme qui change, par son nom (le plan l'a : la ligne ne passe qu'ainsi, plus haut).
+    let deplaces: Vec<(String, NumeroDeCompte)> =
+        plan.tiers.0.iter().filter_map(|(c, nom)| neuf_de(c).map(|n| (nom.clone(), n))).collect();
+    for (c, _) in plan.tiers.0.iter_mut() {
+        if let Some(n) = neuf_de(c) {
+            *c = n;
         }
-        for r in plan.lignes.0.iter_mut().map(|(_, r)| r).chain(plan.regroupements.0.iter_mut().map(|(_, r)| r)).filter(|r| r.tiers == ancien) {
-            r.tiers = neuf.clone();
+    }
+    for r in plan.lignes.0.iter_mut().map(|(_, r)| r).chain(plan.regroupements.0.iter_mut().map(|(_, r)| r)) {
+        if let Some(n) = neuf_de(&r.tiers) {
+            r.tiers = n;
+        }
+    }
+    // UN COMPTE, UN ORGANISME : un organisme passe au compte d'un autre les fondrait, et l'un perdrait son nom.
+    for (nom, neuf) in &deplaces {
+        if let Some((_, autre)) = plan.tiers.0.iter().find(|(c, n)| c == neuf && n != nom) {
+            return Err(socle::echec::refus(format!(
+                "{} : le compte {} est déjà celui de {} ; un compte de tiers ne crédite qu'un organisme. Choisissez-en un autre. Rien n'est écrit.",
+                nom, neuf, autre
+            )));
         }
     }
     let neuf = propre_de(&plan, &livre, propre.clone());
     Ok((Some(&neuf) != propre.as_ref() && !(propre.is_none() && neuf == PlanPropre::default())).then_some(PlanDeLaCompagnie(neuf)))
 }
 
-/// « REMETTRE LES COMPTES LIVRÉS » : le plan de la compagnie sans aucun compte qui recouvre le plan livre. Ce qui n'est pas
-/// un compte reste (le journal, les sections, le poste analytique, le modele du sous-compte du net), et ce que le plan
-/// livre n'a pas (une retenue d'une rubrique de la compagnie) aussi : le plan livre n'a rien a remettre a sa place. Rend
-/// le plan a ecrire, ou rien quand aucun compte ne differe du plan livre.
+/// « REMETTRE LES COMPTES LIVRÉS » : le plan de la compagnie, chaque compte remis a celui du plan livre (`remises`). Ce
+/// qui n'est pas un compte reste (le journal, les sections, le poste analytique, le modele du sous-compte du net, un
+/// libelle propre, le nom d'un organisme), et ce que le plan livre n'a pas (une retenue d'une rubrique de la compagnie)
+/// aussi : le plan livre n'a rien a remettre a sa place. Rend le plan a ecrire, ou rien quand aucun compte ne differe du
+/// plan livre.
 pub fn plan_livre_remis(ctx: &Contexte) -> R<Option<PlanDeLaCompagnie>> {
     let Some(mut p) = plan_propre(ctx)? else { return Ok(None) };
     if !comptes_changes(ctx)? {
         return Ok(None);
     }
     let livre = plan_livre(ctx)?;
-    p.brut = None;
-    p.frais = None;
-    p.pas = None;
-    p.provision_conges = None;
-    p.net = p.net.filter(|n| n.par_salarie != livre.net.par_salarie).map(|n| CompteNet { compte: livre.net.compte.clone(), libelle: livre.net.libelle.clone(), par_salarie: n.par_salarie });
-    p.retenues = p.retenues.and_then(|r| hors_du_livre(&r, &livre.retenues));
-    p.tiers = p.tiers.and_then(|r| hors_du_livre(&r, &livre.tiers));
-    p.lignes = p.lignes.and_then(|r| hors_du_livre(&r, &livre.lignes));
-    p.regroupements = p.regroupements.and_then(|r| hors_du_livre(&r, &livre.regroupements));
+    p.brut = remise(p.brut, &livre.brut);
+    p.frais = remise(p.frais, &livre.frais);
+    p.pas = remise(p.pas, &livre.pas);
+    p.net = remise(p.net, &livre.net);
+    p.provision_conges = remise(p.provision_conges, &livre.provision_conges);
+    p.retenues = remises(p.retenues, &livre.retenues);
+    p.lignes = remises(p.lignes, &livre.lignes);
+    p.regroupements = remises(p.regroupements, &livre.regroupements);
     Ok(Some(PlanDeLaCompagnie(p)))
 }
 

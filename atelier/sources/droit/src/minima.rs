@@ -2076,11 +2076,13 @@ pub enum Par {
 }
 
 /// Le minimum conventionnel d'une ligne de paie, tel que les avertissements le lisent : le montant, la grille d'ou il
-/// vient, ce qu'il compare.
+/// vient, ce qu'il compare, et les passages qui le fixent (`sources` : ceux du minimum releve, ou du tarif de l'avenant
+/// de salaires ; vide quand rien ne les situe), ou « Voir la convention » l'ouvre (`source::TexteALire::la_convention`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minimum {
     /// Le prix d'une unite de ce qu'il compare (`par`).
     pub montant: MontantUnitaire,
     pub quoi: String,
     pub par: Par,
+    pub sources: Vec<crate::source::Source>,
 }

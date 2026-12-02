@@ -862,6 +862,11 @@ pub struct Importation {
     pub parametrage: Vec<String>,
     pub declarations_dit: String,
     pub titre_dit: &'static str,
+    /// LES CONTRATS QUE L'HISTORIQUE GAGNE (ou gagnerait) : les engagements importes qui portent un contrat atteste, apres
+    /// moins avant (`routes::importation::ecrite`). Une piece et la DSN qui disent le meme contrat en font un ; les blocs
+    /// (`contrats_nouveaux`) comptent chacune.
+    #[serde(skip)]
+    pub contrats_gagnes: usize,
     /// Ce que le bouton reprendrait, que le compte rendu de l'import dit dans ce qui le clot (`routes::import`).
     #[serde(skip)]
     pub reprendre: String,
@@ -1066,7 +1071,7 @@ impl Importation {
         self.tri.fichiers.iter_mut().for_each(FichierVu::dire);
         self.titre_dit = if ecrit { "Repris" } else { "Serait repris" };
         // Ce que le bouton reprendrait.
-        let nc = self.contrats_nouveaux + self.bulletins.contrats_nouveaux;
+        let nc = self.contrats_gagnes;
         let np = self.bulletins.paies_nouvelles + self.bulletins.paies_completees;
         let compte = |l: &[FicheImportee]| l.iter().filter(|f| f.a_ecrire()).count();
         let quoi: Vec<String> = [

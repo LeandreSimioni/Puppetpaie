@@ -726,6 +726,7 @@ pub(crate) fn apercu_lu(
         parametrage: Vec::new(),
         declarations_dit: String::new(),
         titre_dit: "",
+        contrats_gagnes: 0,
         reprendre: String::new(),
         pastilles: import::reponse::pastilles_des_sorts(),
         encart: None,

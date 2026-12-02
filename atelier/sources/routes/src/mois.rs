@@ -35,6 +35,7 @@ use droit::natures::NatureDeContrat;
 use engagement::carte::{Brouillon, Changements};
 use engagement::saisie::{Carte as SaisieCarte, RangDansLeMois, VueDuMois};
 use engagement::stock::Identite;
+use engagement::importe::ActiviteDuMois;
 use engagement::viser::Cible;
 use droit::catalogue;
 use droit::contexte::{Contexte, IdSalarie};
@@ -388,14 +389,9 @@ struct Passe {
     salarie: IdSalarie,
     nom: String,
     periode: Periode,
-    /// Des cachets entiers ; des heures et des jours tels que les pieces les disent (la DSN : `151.67`), en nombre JSON,
-    /// entier quand ils le sont.
-    #[serde(serialize_with = "socle::grandeurs::ecrit::entier::option::serialize")]
-    cachets: Option<Cachets>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    heures: Option<Heures>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    jours: Option<Jours>,
+    /// Ses cachets, ses heures et ses jours du mois ; ce que les pieces taisent est vide.
+    #[serde(flatten)]
+    activite: ActiviteDuMois,
     titre: Option<String>,
     numero_objet: Option<NumeroObjetSpectacle>,
     spectacle: Option<droit::contexte::IdSpectacle>,
@@ -899,9 +895,7 @@ struct Atteste {
     salarie: IdSalarie,
     periode: Periode,
     numero_objet: Option<NumeroObjetSpectacle>,
-    cachets: Option<Cachets>,
-    heures: Option<Heures>,
-    jours: Option<Jours>,
+    activite: ActiviteDuMois,
 }
 
 /// Les contrats que les engagements importes attestent ; un contrat sans ses bornes ne se place dans aucun mois. LE
@@ -928,8 +922,7 @@ fn historique(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<String>)> {
 fn attestes_par(i: &engagement::importe::Importe, salarie: &IdSalarie) -> R<Vec<Atteste>> {
     let objet = i.contrat().and_then(|c| c.numero_objet.clone());
     let atteste = |periode: Periode, mois: Mois, numero_objet: Option<NumeroObjetSpectacle>| {
-        let a = i.activite_du_mois(mois);
-        Atteste { salarie: salarie.clone(), periode, numero_objet, cachets: a.cachets, heures: a.heures, jours: a.jours }
+        Atteste { salarie: salarie.clone(), periode, numero_objet, activite: i.activite_du_mois(mois) }
     };
     let entier = i.objet().carte().contrat()?.and_then(|o| o.fermee());
     if i.paies().is_empty() {
@@ -1006,9 +999,7 @@ fn contrats_passes(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>) -> R
                 nom: ctx.nomme(&cle),
                 salarie: cle.clone(),
                 periode,
-                cachets: Some(cachets),
-                heures: None,
-                jours: Some(jours),
+                activite: ActiviteDuMois { cachets: Some(cachets), heures: None, jours: Some(jours) },
                 titre,
                 numero_objet,
                 spectacle: e.spectacle.clone(),
@@ -1037,15 +1028,13 @@ fn contrats_passes(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>) -> R
         let trouve = a.numero_objet.as_ref().and_then(|n| spectacles.par_objet.get(n).copied());
         let spec = trouve.map(|(_, s)| s);
         out.push(Passe {
-            dit: dit_du_contrat(&a.periode, a.cachets, a.heures),
+            dit: dit_du_contrat(&a.periode, a.activite.cachets, a.activite.heures),
             nom: ctx.nomme(&a.salarie),
             titre: titre_de(spec, a.numero_objet.as_deref()),
             spectacle: trouve.map(|(k, _)| k.clone()),
             salarie: a.salarie,
             periode: a.periode,
-            cachets: a.cachets,
-            heures: a.heures,
-            jours: a.jours,
+            activite: a.activite,
             numero_objet: a.numero_objet,
             dates: Vec::new(),
             source: SourceDuContratPasse::Historique,

@@ -1270,6 +1270,11 @@ impl Choix {
         &self.code
     }
 
+    /// Ce que la liste en montre.
+    pub(crate) fn libelle(&self) -> &str {
+        &self.libelle
+    }
+
     /// Ce que le choix dit de lui-meme une fois choisi.
     pub(crate) fn disant(self, dit: Option<String>) -> Choix {
         Choix { dit, ..self }

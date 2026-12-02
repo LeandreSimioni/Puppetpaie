@@ -18,7 +18,7 @@ use socle::mois::Mois;
 use socle::date::Jour;
 use socle::paris::{InstantOuJour, Moment};
 use crate::journal::{chemin, Rangement};
-use crate::ligne::{Acte, AvenantParti, ContratAttendu, Ligne, PersonneCertifiee, RetourContrat, RetourOrganisme, VerdictDeLaPiece};
+use crate::ligne::{Acte, AvenantParti, ContratAttendu, EmbaucheDeclaree, Ligne, PersonneCertifiee, RetourContrat, RetourOrganisme, VerdictDeLaPiece};
 use declarations::dpae::EtatDeLaDpae;
 use socle::mode::Mode;
 use crate::retours::{self, Annonce, CleDuRetour, CompteRenduDuTest, IdDeFlux, NatureDuRetour, Verdict};
@@ -123,7 +123,7 @@ pub fn bilan_conforme(ligne: &Ligne) -> bool {
             let sans_bilan = !e.retours.iter().any(|r| r.nature_retour == NatureDuRetour::CertificatDeConformite);
             compte_rendu_du_depot(&e.retours) == CompteRenduDuTest::Ok || (sans_bilan && e.detail.reconstruit && e.detail.etat_declaration == Some(Verdict::Ok))
         }
-        Ligne::Dpae(e) => compte_rendu_du_depot(&e.retours) == CompteRenduDuTest::Ok,
+        Ligne::Dpae(e) => verdict_de_la_dpae(&e.detail.embauches, &e.retours) == CompteRenduDuTest::Ok,
         Ligne::Documents(_) | Ligne::ContratSignature(_) | Ligne::ContratContresigne(_) | Ligne::RegularisationCasc(_) | Ligne::DossierSalarie(_) | Ligne::FicheDemande(_) => false,
     }
 }
@@ -140,15 +140,40 @@ pub fn lettre_ou_chiffre(c: char) -> bool {
     socle::texte::dans_les_plages(ALNUM, c)
 }
 
-/// Ce que les retours d'une DPAE partie en disent : `(passee, refusee)`. Passee : le certificat (nature 41) ou un bilan OK ;
-/// refusee : un retour KO, sans certificat ni bilan OK.
-fn verdict_dpae(retours: &[RetourOrganisme]) -> (bool, bool) {
-    let (mut passee, mut ko) = (false, false);
-    for r in retours {
-        passee |= r.nature_retour == NatureDuRetour::CertificatDpae || (r.nature_retour == NatureDuRetour::CertificatDeConformite && r.verdict() == Some(Verdict::Ok));
-        ko |= r.ko();
+/// CE QUE LES RETOURS D'UNE DPAE PARTIE DISENT D'UNE EMBAUCHE QU'ELLE DECLARE, et la ligne du certificat qui la nomme.
+/// Le certificat de l'Urssaf (nature 41) dit chaque personne (`PersonneCertifiee`) : la derniere ligne pour son nom et
+/// son premier jour la dit enregistree ou deja existante (passee, `Ok`), ou refusee (`Ko`). Sans ligne qui la nomme, le
+/// compte rendu de la DPAE entiere (`compte_rendu_du_depot`) : OK a son bilan conforme, KO a un retour refuse, attendu
+/// sinon.
+fn verdict_de_l_embauche<'a>(retours: &'a [RetourOrganisme], x: &EmbaucheDeclaree) -> (CompteRenduDuTest, Option<&'a PersonneCertifiee>) {
+    let certifiee = retours
+        .iter()
+        .filter(|r| r.nature_retour == NatureDuRetour::CertificatDpae)
+        .flat_map(|r| r.personnes().into_iter().flatten())
+        .filter(|c| c.embauche == Some(x.contrat.debut()) && c.nom.as_deref().is_some_and(|nom| meme_nom(x.salarie.as_str(), nom)))
+        .last();
+    let verdict = match certifiee.map(|c| &c.etat) {
+        Some(EtatDeLaDpae::Refusee { .. }) => CompteRenduDuTest::Ko,
+        Some(EtatDeLaDpae::Enregistree { .. } | EtatDeLaDpae::DejaExistante { .. }) => CompteRenduDuTest::Ok,
+        None => compte_rendu_du_depot(retours),
+    };
+    (verdict, certifiee)
+}
+
+/// CE QUE LES RETOURS DISENT D'UNE DPAE PARTIE, de ses embauches (`verdict_de_l_embauche`) : refusee des qu'une embauche
+/// l'est, passee quand toutes le sont, attendue sinon ; une DPAE qui ne nomme aucune embauche, par son compte rendu.
+fn verdict_de_la_dpae(embauches: &[EmbaucheDeclaree], retours: &[RetourOrganisme]) -> CompteRenduDuTest {
+    if embauches.is_empty() {
+        return compte_rendu_du_depot(retours);
     }
-    (passee, ko && !passee)
+    let verdicts: Vec<CompteRenduDuTest> = embauches.iter().map(|x| verdict_de_l_embauche(retours, x).0).collect();
+    if verdicts.contains(&CompteRenduDuTest::Ko) {
+        CompteRenduDuTest::Ko
+    } else if verdicts.iter().all(|v| *v == CompteRenduDuTest::Ok) {
+        CompteRenduDuTest::Ok
+    } else {
+        CompteRenduDuTest::Attendu
+    }
 }
 
 /// CE QU'EST DEVENUE UNE EMBAUCHE DECLAREE (la derniere DPAE reelle partie qui la porte) : quand, son fichier, sa fin,
@@ -171,21 +196,18 @@ pub fn etat_des_embauches(lignes: &[Ligne]) -> HashMap<Paire, EtatEmbauche> {
     let mut etat = HashMap::new();
     for l in lignes {
         let Some(e) = l.dpae().filter(|e| e.mode == Mode::Reel && e.accepte) else { continue };
-        let (passee, refusee) = verdict_dpae(&e.retours);
         let anomalies: Vec<String> = e.retours.iter().filter(|r| r.ko()).flat_map(|r| r.anomalies().into_iter().flatten().cloned()).collect();
-        let certifiees: Vec<&PersonneCertifiee> = e.retours.iter().filter(|r| r.nature_retour == NatureDuRetour::CertificatDpae).flat_map(|r| r.personnes().into_iter().flatten()).collect();
         for x in &e.detail.embauches {
             let Some(n) = &x.numero else { continue };
-            // La derniere ligne du certificat pour ce nom et ce premier jour.
-            let cert = certifiees.iter().rev().find(|c| c.embauche == Some(x.contrat.debut()) && c.nom.as_deref().is_some_and(|nom| meme_nom(x.salarie.as_str(), nom)));
+            let (verdict, cert) = verdict_de_l_embauche(&e.retours, x);
             etat.insert(
                 paire(&x.salarie, Some(n)),
                 EtatEmbauche {
                     quand: e.quand.clone(),
                     fichier: e.fichier.clone(),
                     fin: x.contrat.fin(),
-                    passee,
-                    refusee,
+                    passee: verdict == CompteRenduDuTest::Ok,
+                    refusee: verdict == CompteRenduDuTest::Ko,
                     anomalies: anomalies.clone(),
                     retours: e.retours.clone(),
                     certifiee: cert.map(|c| c.etat.clone()),
@@ -672,11 +694,11 @@ fn resume_des_retours(retours: &[RetourOrganisme]) -> String {
 /// UNE DECLARATION REFUSEE AU BILAN n'a rien depose : « c'est seulement après avoir satisfait à l'ensemble des
 /// contrôles […] qu'une déclaration sera acceptée », et une annule-et-remplace « doit annuler une déclaration
 /// précédemment reçue » (cahier technique DSN, § 4.1 et 4.2, `atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`) :
-/// la suivante est une normale. Une DPAE : un retour KO sans certificat ni bilan OK (`verdict_dpae`). Une DSN : un retour
+/// la suivante est une normale. Une DPAE : une de ses embauches refusee (`verdict_de_la_dpae`). Une DSN : un retour
 /// KO ; pour un depot repris des retours (`reprise_journal`) sans bilan range en face, le verdict que la ligne garde.
 pub fn refuse_par_un_retour(ligne: &Ligne) -> bool {
     match ligne {
-        Ligne::Dpae(e) => verdict_dpae(&e.retours).1,
+        Ligne::Dpae(e) => verdict_de_la_dpae(&e.detail.embauches, &e.retours) == CompteRenduDuTest::Ko,
         Ligne::Dsn(e) => {
             if e.retours.iter().any(RetourOrganisme::ko) {
                 return true;

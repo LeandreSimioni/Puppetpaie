@@ -852,9 +852,9 @@ function poserLesRubriques(cible, r) {
     const p = t.choix[RUBRIQUES_POUR];
     const zone = document.getElementById("rubriques-citees");
     zone.innerHTML = `<div class="metiers-colonnes">${p.rubriques.map((x, i) => `
-        <span><label class="coche"${x.dit ? ` title="${echapper(x.dit)}"` : ""}>
+        <span><label class="coche">
           <input type="checkbox" data-citee="${i}"${x.proposee ? " checked" : ""}${x.cocher ? "" : " disabled"}>
-          ${echapper(x.libelle)}</label></span>`).join("")}</div>
+          ${echapper(x.libelle)}</label>${x.dit ? ` <span class="discret">${echapper(x.dit)}</span>` : ""}</span>`).join("")}</div>
       ${p.remettre ? `<p id="rubriques-remettre">${boutonsDesGestes([p.remettre])}</p>` : ""}`;
     zone.querySelectorAll("input[data-citee]").forEach((c) => {
       const x = p.rubriques[+c.dataset.citee];

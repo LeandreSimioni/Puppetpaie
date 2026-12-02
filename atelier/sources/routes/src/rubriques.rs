@@ -105,8 +105,8 @@ charge! {
 
 charge! {
     /// La charge de `rubrique-proposee` : pour qui (aucun metier : tous les salaries), la rubrique, et si elle est
-    /// proposee en tete de liste.
-    #[derive(Debug)]
+    /// proposee en tete de liste. Le geste qui coche ou decoche une rubrique citee la porte telle quelle.
+    #[derive(Debug, Clone, Serialize)]
     struct RubriqueAProposer {
         metier: Option<CodeEmploi> = dit("Pour", "le code du métier ; absent ou nul : tous les salariés"),
         rubrique: CodeDeRubrique = dit("Rubrique", "le code de la rubrique que la convention cite"),
@@ -154,17 +154,6 @@ struct RubriqueDesignee {
     code: CodeDeRubrique,
 }
 
-/// La charge du geste qui copie : rien ne le designe, ses cases disent tout.
-#[derive(Debug, Clone, Serialize)]
-struct AucuneRubrique {}
-
-/// La charge du geste qui coche ou decoche une rubrique citee : tout est dit, il part tel quel.
-#[derive(Debug, Clone, Serialize)]
-struct RubriqueCochee {
-    metier: Option<CodeEmploi>,
-    rubrique: CodeDeRubrique,
-    proposee: bool,
-}
 
 /// Ce que montre d'abord la case du nom d'un geste : le nom de la rubrique renommee.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -200,7 +189,7 @@ struct RubriqueCitee {
     libelle: String,
     proposee: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    cocher: Option<GesteDeRoute<RubriqueCochee>>,
+    cocher: Option<GesteDeRoute<RubriqueAProposer>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     dit: Option<&'static str>,
 }
@@ -232,7 +221,7 @@ struct OngletDesRubriques {
     titre: &'static str,
     colonnes: [&'static str; 2],
     rubriques: Vec<RubriqueDeLOnglet>,
-    gestes: Vec<GesteDeRoute<AucuneRubrique, NomDeDepart, RubriquesACopier>>,
+    gestes: Vec<GesteDeRoute<crate::SansCharge, NomDeDepart, RubriquesACopier>>,
     en_tete: EnTete,
 }
 
@@ -278,7 +267,7 @@ fn onglet(ctx: &Contexte, faite: Option<String>) -> R<OngletDesRubriques> {
         })
         .collect();
     let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
-    let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, AucuneRubrique {}, COPIER, vec!["copie_de", "libelle"], NomDeDepart::default(), RubriquesACopier { copie_de: Some(copiables) });
+    let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, crate::SansCharge {}, COPIER, vec!["copie_de", "libelle"], NomDeDepart::default(), RubriquesACopier { copie_de: Some(copiables) });
     let libelle = |c: &CodeDeRubrique| cat.iter().find(|r| r.code == *c).map(|r| r.libelle.clone());
     let mut choix = Vec::new();
     for (metier, nom, codes) in citees(ctx, &cat)? {
@@ -287,7 +276,7 @@ fn onglet(ctx: &Contexte, faite: Option<String>) -> R<OngletDesRubriques> {
             let Some(l) = libelle(&code) else { continue };
             let pour_tous = metier.is_some() && barre.pour_tous(&code);
             let proposee = !barre.sous_la_barre(metier.as_ref(), &code);
-            let cocher = (!pour_tous).then(|| GesteDeRoute::avec_cases(Route::RubriqueProposee, RubriqueCochee { metier: metier.clone(), rubrique: code.clone(), proposee: !proposee }, Affiche::new("En tête de liste"), Vec::new(), Default::default(), Default::default()));
+            let cocher = (!pour_tous).then(|| GesteDeRoute::avec_cases(Route::RubriqueProposee, RubriqueAProposer { metier: metier.clone(), rubrique: code.clone(), proposee: !proposee }, Affiche::new("En tête de liste"), Vec::new(), Default::default(), Default::default()));
             rubriques.push(RubriqueCitee { code, libelle: l, proposee, cocher, dit: pour_tous.then_some("Décochée pour tous les salariés.") });
         }
         let remettre = (!barre.de(metier.as_ref()).is_empty()).then(|| GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, PourQui { metier: metier.clone() }, REMETTRE, Vec::new(), Default::default(), Default::default()));

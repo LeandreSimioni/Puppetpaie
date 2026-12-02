@@ -957,7 +957,8 @@ impl Avis {
 }
 
 /// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur : `liens` ; ou, ecrit avant, `convention`, l'adresse de sa
-/// seule convention (un lien, `TexteALire::la_convention`), que le premier enregistrement reecrit en `liens`. L'avis du
+/// seule convention (un lien, `TexteALire::la_convention_gardee`, telle qu'elle etait), que le premier enregistrement
+/// reecrit en `liens`. L'avis du
 /// minimum conventionnel (`minima::a_verifier`) s'est ecrit d'abord avec cette adresse collee au bout de sa phrase
 /// (« … vérifiez-le sur le texte de la convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en
 /// mots et l'adresse a part. Les deux cles ensemble se refusent : aucune ecriture ne les a jamais portees ensemble.
@@ -977,7 +978,7 @@ impl TryFrom<AvisEcrit> for Avis {
         let (texte, info) = (a.texte, a.info);
         match (a.convention, a.liens) {
             (None, Some(liens)) => Ok(Avis { texte, info, liens }),
-            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![droit::source::TexteALire::la_convention(&adresse)] }),
+            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![droit::source::TexteALire::la_convention_gardee(&adresse)] }),
             (Some(_), Some(_)) => Err("un avis dit ses liens (`liens`) ou l'adresse de sa convention (`convention`), pas les deux".to_string()),
             (None, None) => {
                 // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une
@@ -989,7 +990,7 @@ impl TryFrom<AvisEcrit> for Avis {
                     Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
                 };
                 Ok(match ancienne() {
-                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![droit::source::TexteALire::la_convention(&adresse)] },
+                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![droit::source::TexteALire::la_convention_gardee(&adresse)] },
                     None => Avis { texte, info, liens: Vec::new() },
                 })
             }

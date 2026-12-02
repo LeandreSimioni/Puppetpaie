@@ -99,10 +99,11 @@ impl RubriquesSousLaBarre {
         RubriquesSousLaBarre { quoi: QUOI_SOUS_LA_BARRE.into(), tous: Vec::new(), metiers: Vec::new() }
     }
 
-    /// LA SEULE LECTURE de `config/rubriques-sous-la-barre.json`, stricte (`Classe::Illisible`) ; absent, aucune.
+    /// LA SEULE LECTURE de `config/rubriques-sous-la-barre.json`, stricte (`Classe::Illisible`) ; absent, aucune ; une
+    /// panne du disque remonte.
     pub fn lire(racine: &std::path::Path) -> R<RubriquesSousLaBarre> {
         let p = RUBRIQUES_SOUS_LA_BARRE.dans(racine);
-        if !socle::fichiers::existe(&p) {
+        if !socle::fichiers::existe_lu(&p)? {
             return Ok(RubriquesSousLaBarre::aucune());
         }
         socle::forme::lire_fichier(&p, "Les rubriques décochées par la compagnie ne se lisent pas : effacez leur fichier, puis décochez-les de nouveau dans Configuration › Rubriques.")
