@@ -1592,10 +1592,12 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
         Some(FaitDit::Depose(d)) => Some(format!("Déclaration notée faite le {}.", d.le.jj_mm_aaaa())),
         None => None,
     };
-    let connu = declaration.and_then(|o| o.depart.as_ref()).map(|d| {
+    // LE JOUR OU LA COMPAGNIE A CONNU L'ACCIDENT ne s'ecrit au recapitulatif que si elle l'a saisi : celui que le delai
+    // presume (le point de depart du delai a l'ecran) n'est pas un fait a recopier dans la declaration.
+    let connu = declaration.and_then(|o| o.depart.as_ref()).filter(|d| d.saisi).map(|d| {
         let (jour, heure) = jour_et_heure::champs(d.quand);
         let a_l_heure: String = heure.iter().map(|h| format!(" à {}", h)).collect();
-        format!("le {}{}{}", jour.jj_mm_aaaa(), a_l_heure, if d.saisi { "" } else { " (présumé)" })
+        format!("le {}{}", jour.jj_mm_aaaa(), a_l_heure)
     });
     let dit = documents::recapitulatif_accident::AccidentDit {
         motif: crate::imprevus::libelle_motif(&crate::metier::imprevus::nomenclatures()?, &a)?,

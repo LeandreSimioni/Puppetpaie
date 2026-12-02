@@ -122,7 +122,8 @@ pub(crate) fn refuser_si_des_paies_attendent(ctx: &Contexte, mois: Mois, departs
         return Err(erreur(Classe::Refuse, format!("{} {} se prépare une fois ces paies recalculées : « {} », sur le mois. Rien n'est écrit.", phrase, quoi, geste)));
     }
     let salaries: Vec<IdSalarie> = etats.iter().filter_map(|e| e.valide()?.objet().carte().salarie.clone()).filter(|s| pour(s)).collect();
-    if let Some((m, a)) = engagement::etats::declarees_avant_qui_attendent(ctx, mois, departs, &salaries)?.into_iter().next() {
+    let clos = |m: Mois| Ok(crate::rappels::exercice_clos(ctx, m.annee())?.is_some());
+    if let Some((m, a)) = engagement::etats::declarees_avant_qui_attendent(ctx, mois, departs, &salaries, &clos)?.into_iter().next() {
         let le_mois = m.libelle(Graphie::Accentuee);
         let refus = match a.refus() {
             Some(e) => format!(" ; elle ne se recalcule pas : {}", e.phrase),
@@ -1474,6 +1475,8 @@ pub(crate) struct Signature {
     pub(crate) pourquoi: &'static str,
     pub(crate) avenant: Option<envois::journal::AvenantParti>,
     pub(crate) avenant_attendu: bool,
+    /// Le contrat a ete signe hors du logiciel (`engagement::signe_ailleurs`) : il n'est jamais parti d'ici.
+    ailleurs: bool,
     cdi_en_cours: Option<CdiEnCours>,
 }
 
@@ -1481,6 +1484,14 @@ impl Signature {
     /// Le contrat est parti.
     pub(crate) fn parti(&self) -> bool {
         self.fait.is_some()
+    }
+
+    /// LE CONTRAT ATTEND SA SIGNATURE : parti d'ici (un contrat signe hors du logiciel ne l'est jamais : ce qui est parti
+    /// pour lui est un avenant), et pas revenu signe depuis son dernier envoi (un contrat renvoye attend une nouvelle
+    /// signature, `etat_signature`). La boite des contrats en attente, le carre Contrat d'un engagement et `contrat-recu`
+    /// le lisent ici (`contrats::PapierAttendu::attendus`).
+    pub(crate) fn contrat_attendu(&self) -> bool {
+        !self.ailleurs && self.parti() && self.recu.is_none()
     }
 }
 
@@ -1511,7 +1522,7 @@ impl Etats {
     fn sans_envoi() -> Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
-            signature: Signature { fait: None, par: None, recu: None, caduc: false, pourquoi: "", avenant: None, avenant_attendu: false, cdi_en_cours: None },
+            signature: Signature { fait: None, par: None, recu: None, caduc: false, pourquoi: "", avenant: None, avenant_attendu: false, ailleurs: false, cdi_en_cours: None },
             documents: EtatDocuments { fait: None, caduc: false, pourquoi: "" },
         }
     }
@@ -3054,9 +3065,10 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     let sien = p.salarie.clone().map(|s| vec![s]);
     // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : le contrat de l'embauche du mois d'abord, s'il attend aussi, puis l'avenant
     // (`contrats::PapierAttendu`, comme la boite des contrats en attente).
-    let contrat_attendu = matches!(debut_du_contrat, DebutDansLeMois::CeMois) && !ailleurs && p.contrat.ecrit() && s.parti() && s.recu.is_none();
-    let noter = crate::contrats::PapierAttendu::attendus(contrat_attendu, s.avenant.as_ref())
-        .first()
+    // Le contrat ne se note qu'au carre du mois de son embauche.
+    let noter = crate::contrats::PapierAttendu::attendus(s)
+        .into_iter()
+        .find(|papier| *papier != crate::contrats::PapierAttendu::Contrat || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
         .and_then(|papier| noter_recu(p, mois, &papier.libelle(), papier.avenant(), true))
         .and_then(&route);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
@@ -3359,6 +3371,7 @@ pub(crate) fn etat_signature(
         pourquoi,
         avenant: dernier,
         avenant_attendu: attendu,
+        ailleurs,
         cdi_en_cours: None,
     }
 }

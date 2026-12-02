@@ -218,10 +218,14 @@ pub fn fini(siens: &[Depart], mois: Mois) -> bool {
 /// LES PAIES DECLAREES AVANT `mois` QUI ATTENDENT LEUR RECALCUL, pour les salaries `salaries` : chaque mois paye d'avant
 /// se lit (`du_mois`), et chaque paie dont la DSN de son mois est partie et dont le recalcul attendu la retient
 /// (`Attente::retient_la_dsn`) se rend avec son mois. Sa correction part avec la DSN suivante de son salarie : celle-ci
-/// l'attend.
-pub fn declarees_avant_qui_attendent(ctx: &Contexte, mois: Mois, departs: &Departs, salaries: &[IdSalarie]) -> R<Vec<(Mois, Attente)>> {
+/// l'attend. Un mois d'un exercice clos (`clos`, ce que dit la cloture de l'exercice) ne se recalcule pas : sa paie
+/// n'attend rien, et il se saute.
+pub fn declarees_avant_qui_attendent(ctx: &Contexte, mois: Mois, departs: &Departs, salaries: &[IdSalarie], clos: &dyn Fn(Mois) -> R<bool>) -> R<Vec<(Mois, Attente)>> {
     let mut out = Vec::new();
     for m in crate::paies::mois_payes(&ctx.racine)?.into_iter().filter(|m| *m < mois) {
+        if clos(m)? {
+            continue;
+        }
         for e in du_mois(ctx, m, departs)? {
             let Some(v) = e.valide() else { continue };
             let Some(a) = v.attend().filter(|a| a.retient_la_dsn() && a.salarie.as_ref().is_some_and(|s| salaries.contains(s))) else { continue };
@@ -2722,11 +2726,13 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                 if clauses_changees && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
                 } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? {
-                    // L'AVENANT QUI NE SE COMPARE PAS (son apercu refuse) se demande : la carte du contrat dit « a refaire
-                    // signer », et l'avenant, quand on l'ouvre, dit son refus. La lecture du mois, elle, repond toujours.
+                    // L'AVENANT QUI NE SE COMPARE PAS (son apercu refuse, `Classe::Refuse`) se demande : la carte du contrat
+                    // dit « a refaire signer », et l'avenant, quand on l'ouvre, dit son refus. Une panne (le disque, une
+                    // valeur illisible) n'est pas un avenant : elle remonte, comme les autres refus de cette lecture.
                     let demande = match avenant_modifie(ctx, v, departs) {
                         Ok(modifie) => modifie,
-                        Err(_) => true,
+                        Err(e) if e.classe == Some(socle::echec::Classe::Refuse) => true,
+                        Err(e) => return Err(e),
                     };
                     if demande {
                         out.push(ARefaire::Avenant { depuis: Some(d.version) });

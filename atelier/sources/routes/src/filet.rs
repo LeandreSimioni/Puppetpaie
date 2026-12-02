@@ -215,16 +215,26 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// `--racine` ; le dossier garde le nom `.accueil` qu'il a dans les installations) : ses messages, leur depart et l'identite du poste, comme une compagnie les garde dans son
 /// dossier ; aucune compagnie n'y est lue, le message part sans ses renseignements.
 pub fn sans_compagnie(o: &super::enveloppe::Options) -> std::path::PathBuf {
-    super::accueil::installation(o).join(".accueil")
+    super::accueil::installation(o).join(SANS_COMPAGNIE)
+}
+
+/// Le nom du dossier `sans_compagnie`, dans l'installation.
+const SANS_COMPAGNIE: &str = ".accueil";
+
+/// `sans_compagnie`, pour l'installation de la compagnie `racine` : ce que l'ouverture de la compagnie recueille
+/// (`compagnie::problemes::recueillir`).
+pub(crate) fn sans_compagnie_de(racine: &std::path::Path) -> std::path::PathBuf {
+    compagnie::installation::IdDeCompagnie::installation_de(racine).join(SANS_COMPAGNIE)
 }
 
 /// Une route de ce module, sans compagnie (`sans_compagnie`).
 pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, charge: &Charge) -> R<Rendu> {
     let racine = sans_compagnie(o);
     std::fs::create_dir_all(&racine).map_err(|e| socle::echec::du_disque(&racine, &e))?;
-    // LES REPONSES DE L'EDITEUR aux messages ecrits sans compagnie : un poste, une personne (Leandre, 26/11/2026). Aucune
-    // ouverture de compagnie ne les releve : elles se relevent quand `signalements` se lit sans compagnie, et seulement
-    // s'il en attend (sinon rien ne part). Un releve qui echoue ne ferme pas la lecture : il se note au journal du moteur.
+    // LES REPONSES DE L'EDITEUR aux messages partis sans compagnie : un poste, une personne (Leandre, 26/11/2026). Elles
+    // se relevent quand `signalements` se lit sans compagnie, et seulement s'il en attend (sinon rien ne part). Ce qui
+    // attend encore de partir, la prochaine ouverture d'une compagnie le recueille (`sans_compagnie_de`). Un releve qui
+    // echoue ne ferme pas la lecture : il se note au journal du moteur.
     if nom == Route::Signalements {
         if let Err(e) = compagnie::problemes::relever_reponses(&racine) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, sans compagnie : {}", e));

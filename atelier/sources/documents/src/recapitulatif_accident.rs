@@ -21,6 +21,9 @@ use socle::echec::R;
 /// Ce qu'une case vide dit dans le récapitulatif.
 const VIDE: &str = "non renseigné";
 
+/// Ce que dit la case du jour où la compagnie a connu l'accident, qu'elle n'a pas saisi.
+const A_SAISIR: &str = "à saisir";
+
 /// LES RUBRIQUES DU FORMULAIRE QUE LE LOGICIEL NE SAIT PAS, dans l'ordre du cerfa 14463*03 : la personne les remplit
 /// elle-même sur net-entreprises.
 const A_REMPLIR: &[&str] = &[
@@ -45,7 +48,7 @@ const A_REMPLIR: &[&str] = &[
 
 /// CE QUE L'ARRET D'UN ACCIDENT DU TRAVAIL OU DE TRAJET DIT AU RECAPITULATIF (`ecrire`), tel que ses routes le
 /// lisent : son motif (accident du travail, de trajet), le jour de l'accident, le jour et l'heure où la compagnie l'a
-/// connu, le dernier jour travaillé, l'arrêt prescrit, le délai de la déclaration et sa date butoir, et la déclaration
+/// connu (`connu`, quand elle les a saisis ; sinon la case dit `A_SAISIR`), le dernier jour travaillé, l'arrêt prescrit, le délai de la déclaration et sa date butoir, et la déclaration
 /// quand la compagnie l'a dite faite. Chaque champ facultatif, seulement quand il est dit.
 #[derive(Debug, Clone)]
 pub struct AccidentDit {
@@ -133,7 +136,11 @@ fn victime(ctx: &Contexte, p: &Paie) -> R<Rubrique> {
 fn accident(a: &AccidentDit) -> Rubrique {
     let mut lignes = vec![("Déclaration", a.motif.clone())];
     lignes.push(("Date de l'accident", ou_vide(a.date_accident.map(|j| j.jj_mm_aaaa()).as_deref())));
-    lignes.push(("Accident connu par l'employeur", ou_vide(a.connu.as_deref())));
+    let connu = match a.connu.as_deref().filter(|t| !t.trim().is_empty()) {
+        Some(t) => t.to_string(),
+        None => A_SAISIR.to_string(),
+    };
+    lignes.push(("Accident connu par l'employeur", connu));
     lignes.push(("Dernier jour travaillé", a.dernier_jour.jj_mm_aaaa()));
     lignes.push(("Conséquences", format!("avec arrêt de travail, du {} au {}", a.debut.jj_mm_aaaa(), a.fin_prescrite.jj_mm_aaaa())));
     ("L'accident", lignes)

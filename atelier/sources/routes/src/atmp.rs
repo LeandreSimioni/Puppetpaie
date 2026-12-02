@@ -115,7 +115,17 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
             source, socle::texte::virgule(n.taux), n.code_risque, n.siren, n.nic
         )));
     }
-    let derniere_liste = fiche.etablissements.as_deref().and_then(|l| droit::fiche::valeurs_datees(l).last().copied()).and_then(|v| v.valeur.clone());
+    let derniere = fiche.etablissements.as_deref().and_then(|l| droit::fiche::valeurs_datees(l).last().copied());
+    // La derniere liste ne se pose au jour d'effet du taux que si elle ne change pas apres lui (la meme garde que le taux
+    // collectif, `inscrire_selon`) : une liste datee apres l'effet ecrirait, a l'effet, des etablissements qu'elle n'avait
+    // pas encore.
+    if let Some(apres) = derniere.and_then(|v| v.depuis).filter(|d| *d > n.date_effet) {
+        return Ok(Some(format!(
+            "{} : le taux {} (code risque {}) de l'établissement {}{} prend effet le {}, avant la liste des autres établissements datée du {} : rien n'est inscrit ; posez-le dans {}.",
+            source, socle::texte::virgule(n.taux), n.code_risque, n.siren, n.nic, n.date_effet.jj_mm_aaaa(), apres.jj_mm_aaaa(), ou
+        )));
+    }
+    let derniere_liste = derniere.and_then(|v| v.valeur.clone());
     let mut liste: Vec<Etablissement> = derniere_liste.into_iter().flatten().collect();
     let Some(e) = liste.iter_mut().find(|e| e.nic.dite() == Some(&n.nic)) else {
         return Ok(Some(format!(

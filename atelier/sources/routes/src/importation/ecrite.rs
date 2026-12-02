@@ -866,11 +866,16 @@ fn a_ecrire(ctx: &Contexte, imp: &crate::import::Apercu, fiche_de: &dyn Fn(&droi
 /// fiches a creer rattachees par leur NIR comme elles le seront. Rien ne s'ecrit.
 pub(crate) fn contrats_a_l_apercu(ctx: &Contexte, imp: &crate::import::Apercu) -> R<usize> {
     let par_nir = fiches_par_nir(ctx);
+    // LES FICHES QUE L'ECRITURE CREERA : celles de `a_creer`, toutes ecrites (`ecrire`). Un NIR qui n'a ni fiche ni fiche
+    // a creer ne rattache rien, a l'apercu comme a l'ecriture (une fiche se complete par son NIR, `a_completer` : elle
+    // n'en gagne jamais un).
+    let a_creer: HashSet<&droit::fiche::Nir> = imp.a_creer.iter().filter_map(crate::import::ACreer::nir).collect();
     // Une fiche que l'import creerait n'a pas encore de cle : son NIR la tient, le temps de compter.
     let fiche_de = |n: &droit::fiche::Nir| -> R<Option<IdSalarie>> {
         match par_nir.get(n) {
             Some(cle) => Ok(Some(cle.clone())),
-            None => IdSalarie::lire(&n.to_string()).map(Some),
+            None if a_creer.contains(n) => IdSalarie::lire(&n.to_string()).map(Some),
+            None => Ok(None),
         }
     };
     let AEcrire { engagements, contrats_avant, mut par_cle, .. } = a_ecrire(ctx, imp, &fiche_de, ctx.date)?;

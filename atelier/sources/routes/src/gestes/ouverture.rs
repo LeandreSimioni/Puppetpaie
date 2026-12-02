@@ -991,6 +991,11 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         if let Some(e) = compagnie::signal_de_vie::envoyer_si_du(ctx).erreur {
             compagnie::diagnostic::noter_moteur(&format!("Signal de vie chez l'éditeur : {}", e));
         }
+        // Les messages ecrits sans compagnie qui attendent encore de partir (`filet::sans_compagnie`) passent une fois dans
+        // la boite de la compagnie, et partent avec les siens.
+        if let Err(e) = compagnie::problemes::recueillir(&ctx.racine, &crate::filet::sans_compagnie_de(&ctx.racine)) {
+            r.incidents.push(format!("Messages écrits sans compagnie : {}", nomme(&ctx.racine, &e)));
+        }
         // Les messages « Un probleme, une idee ? » que l'envoi en fond n'a pas fait partir (serveur injoignable...).
         if let Some(e) = compagnie::problemes::partir(&ctx.racine).erreur {
             r.incidents.push(format!("Messages à l'éditeur : {}", e));

@@ -397,14 +397,14 @@ pub(crate) enum PapierAttendu {
 }
 
 impl PapierAttendu {
-    /// Ceux qui attendent, dans l'ordre ou ils se notent : le contrat (`contrat` : parti, pas revenu signe), puis le
-    /// dernier avenant parti (`dernier`), s'il n'est pas revenu signe.
-    pub(crate) fn attendus(contrat: bool, dernier: Option<&AvenantParti>) -> Vec<PapierAttendu> {
+    /// Ceux qui attendent, dans l'ordre ou ils se notent : le contrat (`etapes::Signature::contrat_attendu`), puis le
+    /// dernier avenant parti, s'il n'est pas revenu signe.
+    pub(crate) fn attendus(s: &crate::etapes::Signature) -> Vec<PapierAttendu> {
         let mut v = Vec::new();
-        if contrat {
+        if s.contrat_attendu() {
             v.push(PapierAttendu::Contrat);
         }
-        if let Some(a) = dernier.filter(|a| a.signe.is_none()) {
+        if let Some(a) = s.avenant.as_ref().filter(|a| a.signe.is_none()) {
             v.push(PapierAttendu::Avenant(a.numero));
         }
         v
@@ -435,14 +435,15 @@ impl PapierAttendu {
     }
 }
 
-/// LES PAPIERS DU CONTRAT `k` QUI ATTENDENT ENCORE leur signature, lus au journal : le contrat s'il est parti d'ici (un
-/// contrat signe hors du logiciel n'y est jamais parti) et que son dernier mot n'est pas « reçu », ou qu'il est reparti
-/// depuis sur une autre version ; puis son dernier avenant parti, pas revenu signe (`etapes::etat_signature`).
+/// LES PAPIERS DU CONTRAT `k` QUI ATTENDENT ENCORE leur signature, lus au journal (`etapes::etat_signature`) : le
+/// contrat s'il est parti d'ici (`etats::contrat_parti` : le contrat lui-meme, jamais un avenant ; un contrat signe hors
+/// du logiciel n'y est jamais parti), puis son dernier avenant parti, pas revenu signe.
 fn papiers_attendus(lignes: &[journal::Ligne], k: &etats::Paire) -> Vec<PapierAttendu> {
-    let parti_ici = etats::contrat_parti(lignes, &k.0, k.1.as_ref()).is_some();
-    let contrat = parti_ici && (!etats::contrats_recus(lignes).contains_key(k) || etats::renvoyes_depuis_la_signature(lignes).contains(k));
+    let parti = etats::contrat_parti(lignes, &k.0, k.1.as_ref()).map(|p| p.quand);
+    let recus = etats::contrats_recus(lignes);
     let avenants = etats::avenants_par_contrat(lignes);
-    PapierAttendu::attendus(contrat, avenants.get(k).and_then(|a| a.last()))
+    let s = crate::etapes::etat_signature(parti, None, recus.get(k), etats::renvoyes_depuis_la_signature(lignes).contains(k), avenants.get(k), false, false);
+    PapierAttendu::attendus(&s)
 }
 
 /// Un depart des contrats coches que la boite ouvre : imprimer, ou envoyer a la signature. Ses cases `contrats` et
@@ -1229,7 +1230,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         let numero = p.engagement.numero.clone();
         let demande_par_courriel = demandes_par_courriel.contains(&k);
         // LE PAPIER QUE « reçu signé » NOTE : le contrat d'abord, s'il attend aussi, puis l'avenant.
-        let premier = PapierAttendu::attendus(!caduc && !ailleurs && parti.is_some() && !recu, etat.avenant.as_ref()).first().copied();
+        let premier = PapierAttendu::attendus(&etat).first().copied();
         let (recu_g, relancer) = if let Some(papier) = premier.filter(|_| en_attente) {
             let charge = ChargeRecu { mois, salarie: p.salarie.id.clone(), debut, numero: numero.clone(), avenant: papier.avenant(), recu: true };
             // LA PIECE QUI ATTEND (l'avenant, sinon le contrat) : un courriel l'a deja demandee, la redemander est un
