@@ -868,22 +868,12 @@ function lignesDePaie(lignes, choixDe, o) {
       ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
       : "<span></span>";
-    // Ce qui se pose sous la ligne (ses cases à cocher, « Avancé ») monte dans la ligne même, à la place des premières
-    // colonnes qu'elle laisse vides après ses cases (le lieu et le montant d'un repas) ; sans colonne vide, sous elle.
-    const vide = (col) => !cles.some((c) => deLaColonne(c, col)) && !(col.cle === "montant" && rendue && rendue.montant != null);
-    const debut = sous.length ? colonnes.findIndex((c, k) => k > 0 && vide(c) && !vide(colonnes[k - 1])) : -1;
-    let fin = debut;
-    while (debut >= 0 && fin < colonnes.length && vide(colonnes[fin])) fin++;
-    const cellules = colonnes.map((c, k) => {
-      if (debut < 0 || k < debut || k >= fin) return cellule(c);
-      return k === debut ? `<div class="ligne-sous dans-la-ligne" style="grid-column: span ${fin - debut}">${sous.join("")}</div>` : "";
-    });
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
-      ${cellules.join("")}
+      ${colonnes.map(cellule).join("")}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
       ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null) : ""}
-      ${sous.length && debut < 0 ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
+      ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
