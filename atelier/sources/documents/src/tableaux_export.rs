@@ -1214,6 +1214,8 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
 
 const PAGE_LARGEUR: pdf::Mesure = mesure!("841.89");
 const PAGE_HAUTEUR: pdf::Mesure = mesure!("595.28");
+/// Un etat d'au plus tant de colonnes tient en A4 portrait (`description_pdf`).
+const COLONNES_EN_PORTRAIT: usize = 6;
 pub(crate) const ROUGE: &str = "#B22222";
 pub(crate) const ENCRE: &str = "#2C3E50";
 
@@ -1307,13 +1309,15 @@ pub(crate) fn ligne_de(cellules: Vec<String>) -> pdf::Ligne {
     }
 }
 
-/// La description (FORMAT.md) d'un etat -- A4 paysage, son titre, son tableau, ses
+/// La description (FORMAT.md) d'un etat -- A4 (portrait s'il est etroit, paysage sinon), son titre, son tableau, ses
 /// notes. `entetes` : (libelle, a droite) ; `rangees` : (cellules en texte, ce qu'est la rangee).
 pub(crate) fn description_pdf(
     titre: &str, periode: &str, nom: Option<&str>, sous_titre: &str, pied: &str, entetes: &[(String, bool)], rangees: &[(Vec<String>, Rangee)], notes: &[String],
     sources: &[String],
 ) -> pdf::Description {
-    let fr = fractions(entetes, rangees, PAGE_LARGEUR - mesure!("68"));
+    // A4 en portrait pour un etat etroit (l'etat des virements : six colonnes), en paysage au-dela.
+    let (largeur, hauteur) = if entetes.len() <= COLONNES_EN_PORTRAIT { (PAGE_HAUTEUR, PAGE_LARGEUR) } else { (PAGE_LARGEUR, PAGE_HAUTEUR) };
+    let fr = fractions(entetes, rangees, largeur - mesure!("68"));
     let colonnes = fr
         .iter()
         .zip(entetes)
@@ -1371,8 +1375,8 @@ pub(crate) fn description_pdf(
     pdf::Description {
         format: fabrique_pdf::FORMAT,
         page: Some(pdf::Page {
-            largeur: PAGE_LARGEUR,
-            hauteur: PAGE_HAUTEUR,
+            largeur,
+            hauteur,
             marges: pdf::Marges { haut: mesure!("40"), droite: mesure!("34"), bas: mesure!("40"), gauche: mesure!("34") },
         }),
         police: Some(pdf::Police { taille: mesure!("7"), interligne: mesure!("1.25"), couleur: ENCRE.to_string() }),
@@ -1410,7 +1414,7 @@ pub fn pdf_fabrique(description: &pdf::Description) -> R<Vec<u8>> {
     fabrique_pdf::fabriquer(description).map_err(|r| crate::fabrique::echec(r).reformuler(|p| format!("PDF impossible : la fabrique de PDF refuse cet état ({}). Aucun PDF n'est fait autrement.", p)))
 }
 
-/// `pdf_tableau` : A4 paysage, l'en-tete des colonnes a chaque page, un pied numerote.
+/// `pdf_tableau` : A4 (portrait ou paysage, `description_pdf`), l'en-tete des colonnes a chaque page, un pied numerote.
 pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let sous = format!("{}{}", t.periode, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
     let rangs: Vec<(Vec<String>, Rangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
@@ -1470,7 +1474,13 @@ pub fn ecrire(t: &mut Tableau, dossier: &Path, nom: &str, ctx: &Contexte) -> R<P
 
 /// « Septembre 2026 » (le nom en titre).
 pub fn libelle_mois(m: Mois) -> String {
-    m.libelle(socle::mois::Graphie::Titre)
+    // Un état se lit : le mois s'écrit avec ses accents, sa majuscule en tête (« Décembre 2026 »).
+    let accentue = m.libelle(socle::mois::Graphie::Accentuee);
+    let mut c = accentue.chars();
+    match c.next() {
+        Some(premiere) => premiere.to_uppercase().chain(c).collect(),
+        None => accentue,
+    }
 }
 
 /// AAAA-MM-JJ -> JJ/MM/AAAA ; le reste tel quel.
