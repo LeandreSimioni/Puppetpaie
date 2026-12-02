@@ -1571,7 +1571,9 @@ fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
     let pres = if ecart.est_nul() {
         " au centime près".to_string()
     } else {
-        format!(" ({}{} : un taux se paie au centime)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
+        // Aucun taux au dix-millieme n'atteint le montant au centime (un centime de brut fait bouger les cotisations de
+        // plusieurs centimes) : la visee rend le plus proche.
+        format!(" ({}{} : au plus près)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
     };
     // La ligne se nomme par sa rubrique (« ligne Cachet ») ; son rang n'est que celui de la charge.
     let de_la_ligne = match c.ligne {
