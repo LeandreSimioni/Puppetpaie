@@ -2202,8 +2202,8 @@ pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
 /// LE RECALCUL DE LUI-MEME, a la lecture de `mois` (`du_mois`) : chaque engagement valide du mois dont la paie de ce mois
 /// n'est plus juste (son empreinte ne tient plus, ou elle manque : un contrat sans terme qui entre dans un nouveau mois)
 /// se recalcule et se reecrit. Un chiffre qui change note pourquoi, et quand ; rien d'autre ne change. Si un envoi a
-/// emporte la paie de ce mois (sa DSN, ses documents), le chiffre qui change fait une version datee (`nouvelle_version`) :
-/// la version d'avant garde ce qui est parti.
+/// emporte la paie de ce mois (sa DSN, ses documents, le contrat parti sur sa version), le chiffre qui change fait une
+/// version datee (`nouvelle_version`) : la version d'avant garde ce qui est parti.
 ///
 /// Un mois dont les documents sont partis ne bouge que par une decision de l'editeur (le code qui calcule, une regle
 /// datee : `empreinte::code_ou_regle_change`, puis la raison du recalcul), et la paie refaite rectifie le bulletin parti.
@@ -2318,10 +2318,17 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passage: bool) -> R
         }
         // Un chiffre, ou ce que la paie a lu (la fiche, la saisie du mois), qui change sur une paie qu'un envoi a emportee
         // (la DSN du mois, ses documents) : la version sur laquelle il est parti se garde, datee, avec ce qu'il a emporte.
+        // Un contrat (ou un avenant) parti emporte les paies ecrites de sa version : c'est d'elles que l'avenant suivant
+        // relit ce que la salariee a recu a signer (`paie_ecrite_relue`) ; une paie de cette version qui se refait
+        // (une regle nouvelle, une fiche changee) ne les reecrit pas.
         if raison.is_some() || !ancienne.as_ref().is_some_and(|a| meme_lu(a, &nouvelle)) {
             let emportee: Vec<Depart> = ses_departs(&o, departs)
                 .iter()
-                .filter(|d| matches!(d.envoi, Envoi::Documents | Envoi::Dsn) && d.mois == Some(mois))
+                .filter(|d| match d.envoi {
+                    Envoi::Documents | Envoi::Dsn => d.mois == Some(mois),
+                    Envoi::Contrat => ancienne.is_some(),
+                    Envoi::Dpae | Envoi::Signalement => false,
+                })
                 .cloned()
                 .collect();
             // Une validation a revalider (`a_revalider`) n'a rien emporte : sa paie se refait, sans version.
