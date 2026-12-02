@@ -12,7 +12,7 @@ installation lit le fichier dans la forme de sa version, en strict. Quand `Texte
 une clé retirée, un type autre), `FORME_SERVIE` prend le numéro suivant et les fichiers s'écrivent dans un dossier neuf
 (`2/`) ; **l'ancien dossier reste tel quel** : les installations qui ne sont pas à jour continuent d'y prendre leur
 texte. Une installation à jour qui garde un fichier d'une ancienne forme ne le lit plus : la route `convention` répond
-que le texte n'est pas dans le dossier, et l'ouverture suivante le remplace.
+que le texte n'est pas dans le dossier, et l'ouverture suivante d'une compagnie du monde réel le remplace.
 
 ## Qui le prend
 
@@ -30,10 +30,26 @@ GitHub le sert brut, depuis `main`, à l'adresse
 
 Un fichier changé ici est servi dès qu'il est sur `main` ; les compagnies le prennent à leur ouverture suivante.
 
+**Les fictives livrées** (le Fil de Fer, l'Hôtel de Bourgogne, et la démo, qui prend le Fil de Fer) ne vont pas au
+réseau : leur livraison (`routes::scenario::livrer`, que « Publier » appelle) prend ici, dans le dépôt, le fichier de la
+convention que dit leur fiche Entreprise et le pose dans leur `config/conventions/<IDCC>.json`. Le fichier manque : la
+livraison refuse en le nommant.
+
 ## Comment les refaire
 
-Depuis `atelier/sources` (le réseau de la DILA est nécessaire ; la base entière, 180 Mo, et ses livraisons se lisent
-une fois pour toutes les conventions) :
+**Chaque semaine, tout seul** : le flux « Conventions » (`.github/workflows/conventions.yml`, le dimanche à 3 h 17 UTC,
+ou à la main depuis l'onglet Actions) tient l'entrepôt KALI à jour (`releve-conventions mettre-a-jour`, puis
+`empreintes`), refait le fichier de chaque convention suivie, et, si un texte a changé, ouvre une PR en brouillon vers
+`main` (branche `conventions-<AAAAMMJJ>`) qui nomme les conventions changées. Rien de changé : pas de PR.
+
+**Un fichier ne change que si son texte change** : la commande laisse tel quel le fichier qui dit déjà la même chose
+(la même convention, le même titre, le même plan, article par article) ; `source`, `fabrique_le` et `depuis` disent
+alors le jour où il a changé pour la dernière fois. Le texte change quand la DILA livre un article ou un texte neuf,
+modifié ou abrogé, et quand un article fini sort de la période gardée (douze mois après sa fin) : il quitte le fichier
+au premier passage qui suit.
+
+**À la main**, depuis `atelier/sources` (le réseau de la DILA est nécessaire ; la base entière, 180 Mo, et ses
+livraisons se lisent une fois pour toutes les conventions) :
 
 ```
 atelier/bin/linux/moteur-atelier releve-conventions fichier ../../conventions

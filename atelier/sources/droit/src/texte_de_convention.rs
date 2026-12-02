@@ -29,6 +29,11 @@ pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventi
 /// performant »). Il ne se lit que par `servi_sous` et `adresse_servie`.
 const TEXTES_SERVIS: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/conventions/");
 
+/// LE DOSSIER DES TEXTES SERVIS DANS LE DEPOT PUBLIC, relatif a sa racine : celui que `TEXTES_SERVIS` sert depuis `main`.
+/// L'atelier y ecrit (`moteur-atelier releve-conventions fichier`) ; une fictive livree y prend le texte de sa convention
+/// (`routes::scenario::livrer`), sans reseau.
+pub const DOSSIER_DU_DEPOT: &str = "conventions";
+
 /// LA FORME DU FICHIER SERVI (`TexteDeLaConvention`), ecrite dans son adresse : `conventions/<FORME_SERVIE>/<IDCC>.json`.
 /// Une installation lit le fichier dans la forme de sa version, en strict : une forme qui change (une cle de plus, une
 /// cle retiree, un type autre) prend le numero suivant, et ses fichiers un dossier neuf ; le dossier de l'ancienne forme

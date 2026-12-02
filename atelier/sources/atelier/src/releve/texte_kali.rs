@@ -783,6 +783,26 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
     Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, depuis, plan })
 }
 
+/// LE FICHIER DEJA ECRIT A `chemin` PORTE-T-IL LE MEME TEXTE QUE `texte` : la meme convention, le meme titre, le meme
+/// plan (ses textes, sections et articles, chacun avec ce qu'il dit). Ce qui depend du jour de la fabrication et non du
+/// texte (`source`, les archives lues ; `fabrique_le` ; `depuis`, douze mois avant) ne compte pas : un fichier servi ne
+/// change que si son texte change, et ces trois notes gardent le jour ou il a change pour la derniere fois. Le meme plan
+/// sous un `depuis` plus ancien dit vrai : aucun article n'a fini entre les deux. Absent, ou d'une autre forme que
+/// celle de cette version (`FORME_SERVIE`), il n'est pas le meme : il se reecrit.
+fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
+    let garde = match socle::fichiers::lire_texte(chemin) {
+        Ok(t) => t,
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidData) => return Ok(false),
+        Err(e) => return Err(socle::echec::du_disque(chemin, &e)),
+    };
+    let ancien: TexteDeLaConvention = match socle::forme::lire_texte(&garde, "Le texte de la convention ne se lit pas.") {
+        Ok(a) => a,
+        Err(_autre_forme) => return Ok(false),
+    };
+    let ce_qu_il_dit = |t: &TexteDeLaConvention| socle::ecriture::json_en_ligne(&(&t.idcc, &t.titre, &t.plan));
+    Ok(ce_qu_il_dit(&ancien) == ce_qu_il_dit(texte))
+}
+
 /// `fichier <dossier> [<IDCC>...]` : lit la base une fois, assemble le texte de chaque convention nommee (sans IDCC, de
 /// chaque convention suivie : celles que sert le depot public, `conventions/`), et l'ecrit dans le chemin ou il est servi,
 /// sous `<dossier>` (`texte_de_convention::servi_sous` : `<FORME_SERVIE>/<IDCC>.json`), chacun d'un coup et sur le disque
@@ -825,6 +845,17 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
             }
         };
         let chemin = dossier.join(droit::texte_de_convention::servi_sous(idcc));
+        match deja_ecrit(&chemin, &texte) {
+            Ok(true) => {
+                dit += &format!("{} : le même texte, laissé tel qu'il est.\n", chemin.display());
+                continue;
+            }
+            Ok(false) => {}
+            Err(e) => {
+                rates.push(format!("{} : {}", idcc, e.en_lignes()));
+                continue;
+            }
+        }
         let ecrit = format!("{}\n", socle::ecriture::json_en_ligne(&texte));
         if let Err(e) = socle::ecriture::ecrire_octets_sur_le_disque(&chemin, ecrit.as_bytes()) {
             rates.push(format!("{} : {}", idcc, e.en_lignes()));

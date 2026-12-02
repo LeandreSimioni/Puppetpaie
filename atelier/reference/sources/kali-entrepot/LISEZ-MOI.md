@@ -50,8 +50,9 @@ livraisons nouvelles ; `--reconstruire` relit la base entière, 180 Mo, pour une
 **Le texte d'une convention, pour la compagnie** : l'entrepôt ne garde que le texte à plat (un tableau y devient une case
 par ligne), ni l'ordre des articles ni le plan. Le fichier qu'une compagnie garde pour lire sa convention
 (`config/conventions/<IDCC>.json`, route `convention`) se fabrique donc depuis la base même :
-`moteur-atelier releve-conventions fichier <dossier> <IDCC>` relit l'archive globale et les livraisons parues depuis, et
-écrit `<dossier>/<IDCC>.json` (`atelier/sources/atelier/src/releve/texte_kali.rs`).
+`moteur-atelier releve-conventions fichier <dossier> [<IDCC>...]` relit l'archive globale et les livraisons parues depuis, et
+écrit `<dossier>/<forme>/<IDCC>.json` (`atelier/sources/atelier/src/releve/texte_kali.rs`) ; le flux « Conventions » le
+fait chaque semaine pour le dossier `conventions/` du dépôt (`conventions/LISEZ-MOI.md`).
 
 **Où le moteur s'en sert** : les sources qui le citent article par article (`…/articles.jsonl.gz#<IDCC>`, avec le
 KALIARTI) : ce que `minima-conventionnels.json` relève pour un métier de la 3090 et de la 1285 (`metiers` : chaque minimum

@@ -489,7 +489,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     let Some(texte) = lu else {
         let servi = TexteServi { adresse: adresse_servie(&c.idcc).to_string(), dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
         return Ok(LaConvention {
-            phrase: socle::phrase!("Le texte de la convention {} n'est pas dans le dossier : l'ouverture du logiciel l'y pose.", c.idcc),
+            phrase: socle::phrase!("Le texte de la convention {} n'est pas dans le dossier.", c.idcc),
             phrases: Vec::new(),
             convention: None,
             servi: Some(servi),
