@@ -766,12 +766,12 @@ fn choix_de(choix: &[String], libelles: Option<&Libelles>) -> Vec<Choix> {
 }
 
 /// LES LISTES QUE LA FICHE D'UN SALARIE OFFRE, lues une fois par reponse (la fiche rendue, ou toutes les lignes de
-/// « Pour démarrer ») : les pays de naissance (la table « Pays » de la DSN), les pays de nationalite (le COG de l'INSEE,
-/// chacun avec la nationalite DSN qui s'en deduit), les metiers qu'une fiche choisit (`metiers::metiers_d_une_fiche`), et
+/// « Pour démarrer ») : les pays de naissance (la table « Pays » de la DSN), les pays de nationalite (le COG de l'INSEE),
+/// les metiers qu'une fiche choisit (`metiers::metiers_d_une_fiche`), et
 /// ce que la fiche de l'entreprise dit de la deduction forfaitaire specifique (sa phrase, quand la compagnie l'exerce).
 pub(crate) struct ListesDuSalarie {
     pays_naissance: Vec<Choix>,
-    pays: Vec<droit::nationalite::PaysDeNationalite>,
+    pays: Vec<Choix>,
     metiers: Vec<Choix>,
     deduction_forfaitaire: Option<String>,
 }
@@ -839,15 +839,25 @@ fn garder_hors_liste(case: &mut CaseDeLaFiche) {
 /// CE QUE LA ROUTE PROPOSE DANS LA FICHE D'UN SALARIE `plate` (`SorteDeFiche::proposer`) : France dans un pays de
 /// naissance vide quand le numero de securite sociale dit une naissance en metropole (`ne_en_metropole`), « FR » de la
 /// table « Pays » de la DSN, a l'ouverture de la fiche et quand on vient de taper le numero (`changees` le nomme) : un
-/// pays qu'on vide ensuite reste vide. Rien ne l'ecrit d'autre que « Enregistrer ».
+/// pays qu'on vide ensuite reste vide. Et France dans la nationalite, a l'ouverture, d'une fiche qui ne dit que la
+/// nationalite DSN francaise (01), sans pays : la France est le seul pays qui se declare 01 (`droit::nationalite`).
+/// Rien ne l'ecrit d'autre que « Enregistrer ».
 pub(super) fn proposer_au_salarie(plate: &mut droit::fiche::ChampsSalarie, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
     use droit::fiche::CaseSalarie as S;
+    let mut proposees = Vec::new();
     let a_l_instant = changees.is_none_or(|l| l.contains(&S::Nir.into()));
-    if !a_l_instant || plate.pays_naissance.is_some() || !ne_en_metropole(plate) {
-        return Ok(Vec::new());
+    if a_l_instant && plate.pays_naissance.is_none() && ne_en_metropole(plate) {
+        plate.pays_naissance = Some(socle::pays::CodePays::france());
+        proposees.push(S::PaysNaissance.into());
     }
-    plate.pays_naissance = Some(socle::pays::CodePays::france());
-    Ok(vec![S::PaysNaissance.into()])
+    let francaise_sans_pays = plate.code_nationalite_dsn == Some(droit::fiche::CodeNationalite::Francaise)
+        && plate.pays_nationalite.is_none()
+        && plate.pays_nationalite_hors_liste.remplie().is_none();
+    if changees.is_none() && francaise_sans_pays {
+        plate.pays_nationalite = Some(socle::pays::CodePays::france());
+        proposees.push(S::PaysNationalite.into());
+    }
+    Ok(proposees)
 }
 
 impl ListesDuSalarie {
@@ -863,7 +873,7 @@ impl ListesDuSalarie {
             .collect();
         Ok(ListesDuSalarie {
             pays_naissance,
-            pays: droit::nationalite::servir()?,
+            pays: std::iter::once(a_choisir()).chain(droit::nationalite::servir()?.into_iter().map(|p| Choix::de(&p.code, &p.nom))).collect(),
             metiers,
             deduction_forfaitaire: crate::ouverture::deduction_forfaitaire_dite(ctx)?,
         })
@@ -873,9 +883,8 @@ impl ListesDuSalarie {
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE D'UN SALARIE `s` (telle qu'on la saisit), qu'il rend avec elle ;
 /// faux : il ne l'ouvre pas. Les pays se choisissent dans leurs listes ; le departement de naissance qu'une case vide
 /// prend du numero de securite sociale (le moteur l'ecrit a l'enregistrement, `SorteDeFiche::deriver`) ; sous le pays de
-/// naissance, ce que le numero dit d'une naissance en metropole (la route y propose France : `proposer_au_salarie`) ; avec un
-/// pays de nationalite de la liste, la nationalite DSN s'en deduit et ne s'ouvre pas, ce qui s'en deduit se dit sous le
-/// pays ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
+/// naissance, ce que le numero dit d'une naissance en metropole (la route y propose France : `proposer_au_salarie`) ; la
+/// nationalite DSN ne s'ouvre que pour un pays absent de la liste ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
 /// sante dit ses niveaux, ou pourquoi elle ne se choisit pas ici (ses cases ne s'ouvrent pas, sa valeur se garde) ; la
 /// deduction forfaitaire dit ce qu'en dit la fiche de l'entreprise, et y renvoie.
 fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, case: &mut CaseDeLaFiche) -> R<bool> {
@@ -883,7 +892,6 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
     let est = |k: S| case.cle == CaseDeFiche::from(k);
     let du_nir = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref()));
     let vide = case.valeur.is_none();
-    let pays_de_nationalite = s.pays_nationalite.dite().and_then(|code| listes.pays.iter().find(|p| p.code == *code));
     if est(S::PaysNaissance) {
         case.forme = Forme::ChoixRendu;
         case.choix = Some(listes.pays_naissance.clone());
@@ -898,20 +906,12 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
         }
     } else if est(S::PaysNationalite) {
         case.forme = Forme::ChoixRendu;
-        case.choix = Some(std::iter::once(Choix::de("", A_CHOISIR)).chain(listes.pays.iter().map(|p| Choix::de(&p.code, &p.nom))).collect());
+        case.choix = Some(listes.pays.clone());
         garder_hors_liste(case);
-        if let Some(p) = pays_de_nationalite {
-            let table = champs::champ(NomDeFiche::Salarie, S::CodeNationaliteDsn)?;
-            let code = p.codification_ue.to_string();
-            let libelle = table.as_ref().and_then(|c| c.libelles.as_ref()).and_then(|l| l.de(&code)).map(str::to_string);
-            let nationalite = match libelle {
-                Some(l) => l,
-                None => code,
-            };
-            case.dit.push(format!("Nationalité déclarée : {} — {}.", nationalite, p.deduit_dit));
-        }
     } else if est(S::CodeNationaliteDsn) {
-        return Ok(pays_de_nationalite.is_none());
+        // Elle ne se choisit que pour un pays absent de la liste ; sinon elle se deduit du pays, ou se lit telle qu'une
+        // fiche plus ancienne l'ecrit (`droit::nationalite`).
+        return Ok(s.pays_nationalite.is_none() && s.pays_nationalite_hors_liste.remplie().is_some());
     } else if est(S::CodeEmploiFt) {
         case.forme = Forme::ChoixRendu;
         let mut choix = listes.metiers.clone();

@@ -1461,10 +1461,13 @@
    "ecran": true
   },
   {
+   "note": "LA NATIONALITE, UNE SEULE CASE : le pays de la liste, d'ou se deduit S21.G00.30.013 (`droit::nationalite`). La DSN l'exige quand la fiche ne dit ni un pays hors de la liste, ni la nationalite DSN d'une fiche plus ancienne (qui se lit encore : `routes::fiches::rendue`).",
    "cle": "pays_nationalite", "bloc": "Naissance et nationalité", "largeur": "demie",
-   "libelle": "Pays de nationalité",
+   "exige_par": ["dsn"],
+   "exige_si": {"pays_nationalite_hors_liste": [""], "code_nationalite_dsn": [""]},
+   "libelle": "Nationalité",
    "forme": "pays",
-   "aide": "Le pays se choisit dans la liste (Code officiel géographique de l'INSEE). La nationalité que la DSN déclare s'en déduit : française, Union européenne, Espace économique européen hors Union, ou reste du monde. Un pays qui n'est pas dans la liste s'écrit dans la case suivante.",
+   "aide": "Le pays dont la personne a la nationalité, choisi dans la liste (Code officiel géographique de l'INSEE). Un pays qui n'est pas dans la liste (le Kosovo) s'écrit sous « Avancé ».",
    "longueur": 2,
    "exemple": "IT",
    "choix": [],
@@ -1479,9 +1482,10 @@
   {
    "note": "UN PAYS HORS DE LA LISTE : le Kosovo et quelques territoires n'ont pas de code ISO dans le COG de l'INSEE. Le pays s'ecrit ici, en texte, et la nationalite DSN (S21.G00.30.013) se choisit : elle ne se deduit pas. La DSN ne declare pas le pays de nationalite. Regle : `socle/src/codification_ue.rs`.",
    "cle": "pays_nationalite_hors_liste", "bloc": "Naissance et nationalité", "largeur": "demie",
+   "avance": "cas_particulier",
    "libelle": "Pays de nationalité absent de la liste",
    "forme": "texte",
-   "aide": "Seulement si le pays de nationalité n'est pas dans la liste (le Kosovo, par exemple) : l'écrire ici, laisser « Pays de nationalité » vide, et choisir la nationalité que la DSN déclare (Union européenne, EEE hors Union, ou reste du monde). Pour un pays de la liste, la nationalité se déduit et ne se choisit pas.",
+   "aide": "Seulement si le pays de nationalité n'est pas dans la liste (le Kosovo, par exemple) : l'écrire ici, laisser « Nationalité » vide, et choisir la nationalité que la DSN déclare.",
    "longueur": null,
    "exemple": "Kosovo",
    "choix": [],
@@ -1494,13 +1498,14 @@
    "ecran": true
   },
   {
-   "note": "LA NATIONALITE DSN SE DEDUIT DU PAYS : avec un pays de nationalite de la liste, la route `fiche` ne l'ouvre pas et dit sous le pays ce qui s'en deduit (`routes::fiches::rendue`) ; le moteur l'ecrit (`deriver`). Sans pays, ou avec un pays absent de la liste, elle se choisit.",
+   "note": "LA NATIONALITE DSN SE DEDUIT DU PAYS : avec un pays de nationalite de la liste, le moteur l'ecrit (`deriver`). Elle ne se choisit, et la route `fiche` ne l'ouvre, qu'avec un pays absent de la liste (`routes::fiches::rendue`).",
    "cle": "code_nationalite_dsn", "bloc": "Naissance et nationalité", "largeur": "demie",   "libelles": {"01": "Française", "02": "D'un pays de l'Union européenne", "03": "Islandaise, liechtensteinoise ou norvégienne (EEE hors Union)", "04": "D'un autre pays (Royaume-Uni et Suisse compris)"},
+   "avance": "cas_particulier",
    "exige_par": ["dsn"],
-   "exige_si": {"pays_nationalite": [""], "pays_nationalite_hors_liste": [""]},
-   "libelle": "Nationalité",
+   "exige_si": {"pays_nationalite": [""], "pays_nationalite_hors_liste": ["*"]},
+   "libelle": "Nationalité déclarée (DSN)",
    "forme": "choix",
-   "aide": "Ce que la DSN demande (S21.G00.30.013) : française, d'un pays de l'Union européenne, de l'Espace économique européen hors Union (Islande, Liechtenstein, Norvège), ou du reste du monde (Royaume-Uni et Suisse compris). Avec un pays de nationalité de la liste, elle se déduit et ne se choisit plus ; avec un pays absent de la liste, elle se choisit.",
+   "aide": "Ce que la DSN demande (S21.G00.30.013) pour un pays absent de la liste : d'un pays de l'Union européenne, de l'Espace économique européen hors Union (Islande, Liechtenstein, Norvège), ou du reste du monde.",
    "longueur": 2,
    "exemple": "",
    "choix": [

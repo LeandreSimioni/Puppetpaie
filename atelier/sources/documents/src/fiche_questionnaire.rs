@@ -339,7 +339,7 @@ impl Question {
                 q("lieu_naissance", "Commune de naissance", "Ou la ville, si tu es né ou née hors de France, comme sur ta pièce d'identité.", F::Texte, CaseSalarie::LieuNaissanceAffichage)
             }
             Question::PaysNaissance => q("pays_naissance", "Pays de naissance", "", F::PaysDeNaissance, CaseSalarie::PaysNaissance),
-            Question::Nationalite => q("nationalite", "Nationalité", "Le pays dont tu as la nationalité.", F::PaysDeNationalite, CaseSalarie::CodeNationaliteDsn),
+            Question::Nationalite => q("nationalite", "Nationalité", "Le pays dont tu as la nationalité.", F::PaysDeNationalite, CaseSalarie::PaysNationalite),
             Question::Nir => QuestionDeclaree {
                 aucun: AucunPropose::a_cocher("Je n'ai pas de numéro de sécurité sociale"),
                 ..q("nir", "Numéro de sécurité sociale", "Les 15 chiffres de ta carte Vitale ou de ton attestation de droits.", F::Nir, CaseSalarie::Nir)

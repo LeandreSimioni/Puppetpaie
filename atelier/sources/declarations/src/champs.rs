@@ -1693,7 +1693,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
             return Ok(Some(if naissance {
                 socle::pays::inconnu_naissance(&quoi, v)
             } else if est(CaseSalarie::PaysNationalite.into()) {
-                socle::pays::inconnu_nationalite(&quoi, v)
+                socle::pays::inconnu_nationalite("Le pays de nationalité", v)
             } else {
                 socle::pays::inconnu(&quoi, v)
             }));
@@ -1950,8 +1950,15 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         if let Some(m) = droit::nationalite::faute_hors_liste(&fiche)? {
             out.push(constat(S::PaysNationaliteHorsListe, Gravite::Erreur, m));
         } else if !pays_inconnu && (hors_liste || d.code_nationalite_dsn.est_dite() || d.pays_nationalite.est_dite()) {
-            if let Err(m) = droit::nationalite::codification_ue(&fiche) {
-                out.push(constat(S::CodeNationaliteDsn, Gravite::Erreur, m.phrase));
+            // Elle se dit sur la case qu'on saisit : la nationalite DSN choisie pour un pays hors de la liste, sinon le pays.
+            // Une fiche plus ancienne, ou ecrite par l'import d'une DSN, qui ne dit que la nationalite DSN d'un autre pays
+            // que la France : elle se declare telle quelle, et le pays se demande.
+            match droit::nationalite::codification_ue(&fiche) {
+                Err(m) => out.push(constat(if hors_liste { S::CodeNationaliteDsn } else { S::PaysNationalite }, Gravite::Erreur, m.phrase)),
+                Ok(code) if fiche.pays.is_none() && !hors_liste && code != droit::fiche::CodeNationalite::Francaise => {
+                    out.push(constat(S::PaysNationalite, Gravite::Avertissement, format!("choisir le pays de nationalité de {}", fiche.qui)))
+                }
+                Ok(_) => {}
             }
         }
         // LES BORNES D'UNE DISPENSE DE SANTE (Q13) : elles bornent un motif, et la fin ne precede pas le debut. Ce que

@@ -1201,9 +1201,9 @@ un libellé, chacun sa forme.
 - **licence** : la licence d'entrepreneur de spectacles (S21.G00.40.049) reste du texte : la norme ne lui donne qu'une
   longueur (`X [1,100]`), aucun texte déposé ne dit sa forme.
 - **nationalité déclarée** : la codification UE du salarié (S21.G00.30.013 : 01 France, 02 Union européenne, 03 EEE hors
-  Union, 04 reste du monde), un choix de la fiche. Elle se déduit du pays de nationalité de la liste, ou se choisit pour
-  un pays hors de la liste (`droit/src/nationalite.rs` : `codification`, `codification_ue`, la liste servie à la page,
-  `PaysDeNationalite`). Que portent la fiche, la DSN, l'état du personnel.
+  Union, 04 reste du monde). Elle se déduit du pays de nationalité de la liste (la case « Nationalité » de la fiche), ou
+  se choisit pour un pays hors de la liste (`droit/src/nationalite.rs` : `codification`, `codification_ue`, la liste
+  servie, `servir`). Que portent la fiche, la DSN, l'état du personnel.
 - **code risque AT/MP** : S21.G00.40.040, `X [5,6]` de la table RAT : trois chiffres, deux caractères, et le « B » du
   taux bureau ; `SANS_NOTIFICATION` (999ZZ). Il s'écrit comme la DSN l'écrit ; l'arrêté de tarification l'écrit avec un
   point (`92.3AD` : `de_l_arrete`, `a_l_arrete`) ; une saisie se range sans point ni blanc, en capitales. Que portent la
