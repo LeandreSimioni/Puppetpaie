@@ -254,6 +254,12 @@ trajet : `absence_accident_trajet`), L461-1 (la maladie professionnelle : `absen
 **Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
 `etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
 
+## Les conseils qui citent le relevé (lu le 02/12/2026)
+
+Les conseils de `logiciel/donnees/conseils.json` dont l'article est relevé le citent dans `articles-20261110.md`, avec son
+identifiant : L136-2, R133-14, R441-3. Ceux dont l'article n'est pas relevé (L241-2, L241-6, R243-6, L133-5-3,
+L133-5-3-1, L133-5-4), comme les barèmes, citent encore `../legi-entrepot/`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

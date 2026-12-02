@@ -44,7 +44,9 @@
     "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt": "net-entreprises, fiche 2062 (dérogations au signalement de fin de contrat)",
     "atelier/reference/sources/majoration-caisses-conges/audiens-fiche-pratique-conges-spectacles-202302.txt": "Audiens, fiche pratique Congés Spectacles (2023)",
     "atelier/reference/sources/conseils/cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.txt": "Cour des comptes, la Caisse des Congés Spectacles (S2021-1136)",
-    "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#evenements-dsn-2013": "Arrêté du 2 juillet 2013 (délai des signalements de la DSN)"
+    "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md": "Arrêté du 2 juillet 2013 (délai des signalements de la DSN)",
+    "atelier/reference/sources/code-du-travail/articles-20261202.md": "Code du travail",
+    "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md": "Code de la sécurité sociale"
   },
   "fenetres": {
     "quoi": "La fenêtre des droits que la phrase nomme, celle de l'affiliation (`allocation::affiliation_des_droits`) : elle finit à la dernière fin de contrat du salarié ; quand sa fiche porte la date anniversaire (`anniversaire_droits`), c'est la réadmission, pour le réexamen à cette date, et la fenêtre peut dépasser 12 mois (art. 9 §1 b) ; sinon les 12 mois qui précèdent cette fin.",
@@ -711,9 +713,9 @@
       "texte": "La Caisse des Congés Spectacles concerne les artistes et techniciens que vous n'avez pas employés de façon continue pendant les 12 mois qui précèdent leur demande de congé. Un salarié employé en continu chez vous toute l'année relève des congés payés ordinaires.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "D7121-41",
+          "legifrance": {"code": "travail", "article": "D7121-41", "id": "LEGIARTI000018521821"},
           "citation": "Les employeurs déclarent à la caisse de congés payés le personnel artistique et technique qu'ils n'ont pas employé de façon continue pendant les douze mois précédant la demande de congé."
         }
       ],
@@ -1036,9 +1038,9 @@
       "texte": "Pour vos salariés intermittents, la contribution à la formation professionnelle est unique et d'au moins 2 % de leurs rémunérations, dès le premier intermittent. Elle remplace la contribution légale habituelle, et c'est la Caisse des Congés Spectacles (Audiens) qui la déclare et la règle à l'Urssaf.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L6331-55",
+          "legifrance": {"code": "travail", "article": "L6331-55", "id": "LEGIARTI000043701729"},
           "citation": "Le pourcentage de la contribution ne peut être inférieur à 2 % des rémunérations versées pendant l'année en cours."
         }
       ],
@@ -1374,9 +1376,9 @@
       "texte": "La déclaration préalable à l'embauche (la DPAE) se fait avant que votre salarié commence, pas après : la loi dit que l'embauche « ne peut intervenir qu'après » cette déclaration. Pour un cachet, c'est donc avant le premier jour de répétition ou de représentation, pas le jour de la paie.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1221-10",
+          "legifrance": {"code": "travail", "article": "L1221-10", "id": "LEGIARTI000006900849"},
           "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur auprès des organismes de protection sociale désignés à cet effet."
         }
       ],
@@ -1391,9 +1393,9 @@
       "texte": "On ne peut pas déclarer une embauche trop tôt : la DPAE s'envoie au plus tôt dans les huit jours qui précèdent la date prévue. Pour un spectacle programmé dans trois mois, inutile de s'y prendre maintenant, mais ne laissez pas passer la fenêtre des huit jours.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "R1221-4",
+          "legifrance": {"code": "travail", "article": "R1221-4", "id": "LEGIARTI000024214323"},
           "citation": "La déclaration préalable à l'embauche est adressée au plus tôt dans les huit jours précédant la date prévisible de l'embauche."
         }
       ],
@@ -1425,9 +1427,9 @@
       "texte": "La DPAE demande la date et l'heure d'embauche, pas seulement le jour. Une répétition qui commence à 9 h se déclare à 9 h : c'est l'heure du début de travail du salarié qui compte, avant elle la déclaration doit être partie.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "R1221-1",
+          "legifrance": {"code": "travail", "article": "R1221-1", "id": "LEGIARTI000035492419"},
           "citation": "3° Date et heure d'embauche ;"
         }
       ],
@@ -1476,9 +1478,9 @@
       "texte": "Un contrat à durée déterminée, y compris un contrat d'usage, doit être écrit et dire précisément son motif. Sans écrit, la loi le considère comme un contrat à durée indéterminée : mieux vaut un contrat signé avant la première date qu'un CDI par accident.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1242-12",
+          "legifrance": {"code": "travail", "article": "L1242-12", "id": "LEGIARTI000006901206"},
           "citation": "Le contrat de travail à durée déterminée est établi par écrit et comporte la définition précise de son motif. A défaut, il est réputé conclu pour une durée indéterminée."
         }
       ],
@@ -1493,9 +1495,9 @@
       "texte": "Un contrat à durée déterminée doit notamment nommer le poste ou l'emploi occupé, la convention collective applicable, la rémunération avec ses composantes, la période d'essai s'il y en a une, et la caisse de retraite complémentaire ainsi que l'organisme de prévoyance.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1242-12",
+          "legifrance": {"code": "travail", "article": "L1242-12", "id": "LEGIARTI000006901206"},
           "citation": "4° La désignation du poste de travail […] la désignation de l'emploi occupé […] 5° L'intitulé de la convention collective applicable ; 6° La durée de la période d'essai éventuellement prévue ; 7° Le montant de la rémunération et de ses différentes composantes […] 8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
         }
       ],
@@ -1510,9 +1512,9 @@
       "texte": "Le contrat doit être remis au salarié au plus tard dans les deux jours ouvrables qui suivent l'embauche. Avec la signature par courriel de PuppetPaie, l'envoi et la preuve de la réponse se font en quelques clics.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1242-13",
+          "legifrance": {"code": "travail", "article": "L1242-13", "id": "LEGIARTI000006901207"},
           "citation": "Le contrat de travail est transmis au salarié, au plus tard, dans les deux jours ouvrables suivant l'embauche."
         }
       ],
@@ -1561,9 +1563,9 @@
       "texte": "Le « CDD d'usage » (CDDU) n'est pas un contrat à part : c'est un CDD autorisé pour les emplois où il est d'usage constant de ne pas faire de CDI, ce que le code du travail reconnaît expressément pour « les spectacles, l'action culturelle, l'audiovisuel, la production cinématographique, l'édition phonographique ». Dans ces secteurs, l'enchaînement de contrats courts est le cadre normal de l'emploi.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1242-2",
+          "legifrance": {"code": "travail", "article": "L1242-2", "id": "LEGIARTI000037312980"},
           "citation": "il est d'usage constant de ne pas recourir au contrat de travail à durée indéterminée en raison de la nature de l'activité exercée et du caractère par nature temporaire de ces emplois"
         }
       ],
@@ -1611,9 +1613,9 @@
       "texte": "Pour un contrat d'usage de moins d'un mois, la loi prévoit un seul bulletin de paie pour tout le contrat, et non un par date.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1242-2",
+          "legifrance": {"code": "travail", "article": "L1242-2", "id": "LEGIARTI000037312980"},
           "citation": "Lorsque la durée du contrat de travail est inférieure à un mois, un seul bulletin de paie est émis par l'employeur ;"
         }
       ],
@@ -1628,9 +1630,9 @@
       "texte": "La prime de précarité de 10 % de la rémunération brute, qui conclut la plupart des CDD, n'est pas due par la loi à la fin d'un contrat d'usage, sauf si une convention collective ou un usage prévoit mieux. Regardez ce que dit la vôtre avant de conclure qu'il n'y en a pas.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1243-8",
+          "legifrance": {"code": "travail", "article": "L1243-8", "id": "LEGIARTI000006901219"},
           "citation": "Cette indemnité est égale à 10 % de la rémunération totale brute versée au salarié."
         }
       ],
@@ -1645,9 +1647,9 @@
       "texte": "Un CDD, y compris d'usage, ne se rompt avant son terme que d'un commun accord, ou pour faute grave, force majeure ou inaptitude. Si vous annulez en dehors de ces cas, vous devez au salarié au moins les rémunérations prévues jusqu'à la fin du contrat. Une date annulée sans accord se paie.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1243-1",
+          "legifrance": {"code": "travail", "article": "L1243-1", "id": "LEGIARTI000029946319"},
           "citation": "Sauf accord des parties, le contrat de travail à durée déterminée ne peut être rompu avant l'échéance du terme qu'en cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail."
         }
       ],
@@ -1713,9 +1715,9 @@
       "texte": "Depuis 2019, la « licence d'entrepreneur de spectacles » n'est plus une autorisation à demander : c'est une déclaration d'activité faite en ligne auprès de la préfecture de région, qui délivre un récépissé « valant licence ». Le silence de l'administration pendant un mois après le récépissé vaut absence d'opposition.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L7122-3",
+          "legifrance": {"code": "travail", "article": "L7122-3", "id": "LEGIARTI000038723890"},
           "citation": "Cette déclaration donne lieu à la délivrance d'un récépissé de déclaration d'entrepreneur de spectacles vivants, valant licence."
         }
       ],
@@ -1831,9 +1833,9 @@
       "texte": "Tout établissement qui emploie des salariés tient un registre unique du personnel : les noms et prénoms y sont inscrits dans l'ordre des embauches, avec l'emploi, la qualification, les dates d'entrée et de sortie, et la mention « contrat à durée déterminée » pour un CDD. Il peut être tenu sur informatique, et doit être présentable à l'inspection du travail.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L1221-13",
+          "legifrance": {"code": "travail", "article": "L1221-13", "id": "LEGIARTI000033971569"},
           "citation": "Un registre unique du personnel est tenu dans tout établissement où sont employés des salariés."
         }
       ],
@@ -1865,9 +1867,9 @@
       "texte": "Vous devez conserver un double de chaque bulletin de paie pendant cinq ans, électronique ou papier. PuppetPaie garde les bulletins de chaque mois avec le dossier de paie, et la sauvegarde ne supprime jamais rien d'envoyé dans votre Drive.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L3243-4",
+          "legifrance": {"code": "travail", "article": "L3243-4", "id": "LEGIARTI000020625846"},
           "citation": "L'employeur conserve un double des bulletins de paie des salariés ou les bulletins de paie remis aux salariés sous forme électronique pendant cinq ans."
         }
       ],
@@ -1882,9 +1884,9 @@
       "texte": "Vous gardez les bulletins cinq ans, mais votre salarié doit les garder sans limitation de durée : le bulletin porte d'ailleurs en caractères apparents une mention qui l'y invite. Si un ancien salarié vous demande un duplicata, vous pouvez le lui donner.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "R3243-5",
+          "legifrance": {"code": "travail", "article": "R3243-5", "id": "LEGIARTI000018533798"},
           "citation": "Le bulletin de paie comporte en caractères apparents une mention incitant le salarié à le conserver sans limitation de durée."
         }
       ],
@@ -1899,9 +1901,9 @@
       "texte": "Vous ne pouvez exiger de votre salarié aucune signature ni émargement à la remise du bulletin, sauf pour constater la remise de la somme nette indiquée. Et accepter un bulletin sans réserve ne fait pas perdre au salarié son droit de réclamer ce qui lui est dû.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L3243-2",
+          "legifrance": {"code": "travail", "article": "L3243-2", "id": "LEGIARTI000033024092"},
           "citation": "Il ne peut exiger aucune formalité de signature ou d'émargement autre que celle établissant que la somme reçue correspond bien au montant net figurant sur ce bulletin."
         }
       ],
@@ -1916,9 +1918,9 @@
       "texte": "Vous pouvez remettre les bulletins sous forme électronique, sauf si le salarié s'y oppose. Les envoyer en pièce jointe à son adresse, comme le fait PuppetPaie, est donc possible sauf refus de sa part.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "L3243-2",
+          "legifrance": {"code": "travail", "article": "L3243-2", "id": "LEGIARTI000033024092"},
           "citation": "Sauf opposition du salarié, l'employeur peut procéder à la remise du bulletin de paie sous forme électronique, dans des conditions de nature à garantir l'intégrité, la disponibilité pendant une durée fixée par décret et la confidentialité des données"
         }
       ],
@@ -1933,9 +1935,9 @@
       "texte": "Le bulletin de paie doit aussi afficher le « montant total versé par l'employeur » : le salaire brut plus toutes les cotisations patronales, diminuées des exonérations. C'est le vrai coût de l'engagement, pas seulement le brut.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
           "emetteur": "loi",
-          "article": "R3243-1",
+          "legifrance": {"code": "travail", "article": "R3243-1", "id": "LEGIARTI000048841718"},
           "citation": "Le montant total versé par l'employeur, c'est-à-dire la somme de la rémunération mentionnée au 7° et des cotisations et contributions à la charge de l'employeur mentionnées au a du 8°, déduction faite des exonérations et exemptions des mêmes cotisations et contributions mentionnées au 13° ;"
         }
       ],
@@ -1984,9 +1986,9 @@
       "texte": "La CSG et la CRDS ne se calculent pas sur 100 % du brut : la loi retranche 1,75 % pour frais professionnels, ce qui donne une assiette de {bareme:abattement_csg*100} % (dans la limite de quatre plafonds de la Sécurité sociale). Si vous refaites un bulletin à la main, ne partez pas du brut tout rond.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "L136-2",
+          "legifrance": {"code": "securite-sociale", "article": "L136-2", "id": "LEGIARTI000042683568"},
           "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3"
         }
       ],
@@ -2391,9 +2393,9 @@
       "texte": "La DSN, la déclaration sociale mensuelle, se dépose chaque mois, même si vous n'avez versé aucun salaire pendant ce mois. Elle ne s'arrête que si vous demandez la radiation de votre compte à l'Urssaf ou obtenez l'autorisation de ne plus la déposer. Une compagnie en vacances d'été dépose donc une DSN « néant ».",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R133-14",
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
           "citation": "La déclaration sociale nominative est accomplie chaque mois même si aucune rémunération n'a été versée au cours de celui-ci tant que l'employeur n'a pas demandé la radiation de son compte auprès de l'organisme de recouvrement des cotisations de sécurité sociale dont il relève, ou obtenu de ce dernier l'autorisation de ne plus l'adresser en l'absence d'emploi salarié."
         }
       ],
@@ -2425,9 +2427,9 @@
       "texte": "Si le 5 ou le 15 tombe un samedi, un dimanche ou un jour férié, l'échéance de la DSN est reportée au premier jour ouvré suivant. PuppetPaie en tient compte dans ses rappels.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R133-14",
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
           "citation": "Si le délai imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour ouvrable suivant."
         }
       ],
@@ -2585,15 +2587,15 @@
       "texte": "La fin d'un contrat se signale dans la DSN dans les cinq jours ouvrés, sauf celle d'un CDD d'usage contenu dans le mois et arrivé à son terme : elle part dans la DSN mensuelle elle-même, par le circuit dérogatoire. Le retour de France Travail est l'attestation employeur rematérialisée (AER) : imprimez-la et remettez-la à la personne qui part.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R133-14",
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
           "citation": "sont déclarés dans un délai fixé par arrêté conjoint du ministre chargé de la sécurité sociale et du ministre chargé de l'emploi, qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail"
         },
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#evenements-dsn-2013",
+          "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
           "emetteur": "loi",
-          "article": "1",
+          "article": "art. 1",
           "citation": "Le délai prévu par le II de l'article R. 133-14 du code de la sécurité sociale est fixé à cinq jours ouvrés."
         },
         {
@@ -2613,15 +2615,15 @@
       "texte": "Sans subrogation, un arrêt de travail se signale dans la DSN dans les cinq jours ouvrés. Sans ce signalement, l'Assurance Maladie ne peut pas établir l'attestation de salaire qui permet de verser les indemnités journalières.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R133-14",
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
           "citation": "qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail ainsi que, lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières, le début et la fin de l'arrêt de travail"
         },
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#evenements-dsn-2013",
+          "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
           "emetteur": "loi",
-          "article": "1",
+          "article": "art. 1",
           "citation": "Le délai prévu par le II de l'article R. 133-14 du code de la sécurité sociale est fixé à cinq jours ouvrés."
         },
         {
@@ -2641,9 +2643,9 @@
       "texte": "Si vous êtes subrogé (vous maintenez le salaire pendant l'arrêt et touchez vous-même les indemnités de la Sécurité sociale), l'arrêt se signale au plus tard avec la DSN mensuelle du mois. Sans subrogation, c'est dans les cinq jours ouvrés : le signalement permet à la caisse de verser les indemnités.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R133-14",
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
           "citation": "est effectuée au plus tard en même temps que la déclaration sociale nominative relative au mois au cours duquel cet événement est survenu. […] lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières"
         },
         {
@@ -2732,9 +2734,9 @@
       "texte": "Un accident du travail se déclare à la Caisse primaire d'assurance maladie dans les 48 heures, sans compter les dimanches et jours fériés (les samedis comptent). Ce n'est pas une démarche de la DSN : elle se fait à part, en ligne ou par le cerfa.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R441-3",
+          "legifrance": {"code": "securite-sociale", "article": "R441-3", "id": "LEGIARTI000038423383"},
           "citation": "La déclaration de l'employeur ou l'un de ses préposés prévue à l'article L. 441-2 doit être faite, par tout moyen conférant date certaine à sa réception, dans les quarante-huit heures non compris les dimanches et jours fériés."
         }
       ],
@@ -2749,9 +2751,9 @@
       "texte": "Pour un accident survenu hors de vos locaux, par exemple en tournée, les 48 heures ne commencent à courir que du jour où vous en avez été informé. Prévenez vos équipes en déplacement de vous avertir tout de suite.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
           "emetteur": "loi",
-          "article": "R441-3",
+          "legifrance": {"code": "securite-sociale", "article": "R441-3", "id": "LEGIARTI000038423383"},
           "citation": "Pour la déclaration des accidents dont sont victimes hors des locaux de l'établissement les personnes mentionnées aux 1°, 2°, 4°, 6°, 8° et 13° de l'article L. 311-3 […] le délai imparti à l'employeur ne commence à courir que du jour où il a été informé de l'accident."
         }
       ],

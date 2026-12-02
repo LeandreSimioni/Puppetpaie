@@ -996,9 +996,9 @@
             "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
             "emetteur": "loi",
-            "article": "81",
+            "legifrance": {"code": "impots", "article": "81", "id": "LEGIARTI000053560507"},
             "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés"
           },
           {
@@ -2325,7 +2325,7 @@
   },
   "ruptures_d_un_cdi": {
     "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},
-    "indemnite_preavis_inaptitude": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1226-20", "citation": "Lorsque le salarié est titulaire d'un contrat à durée déterminée, les dispositions des deuxième et dernier alinéas de l'article L. 1226-12 et des articles L. 1226-14 à L. 1226-16, relatives aux conditions de licenciement d'un salarié victime d'un accident du travail ou d'une maladie professionnelle, ne sont pas applicables."}},
+    "indemnite_preavis_inaptitude": {"source": {"fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L1226-20", "id": "LEGIARTI000033024877"}, "citation": "Lorsque le salarié est titulaire d'un contrat à durée déterminée, les dispositions des deuxième et dernier alinéas de l'article L. 1226-12 et des articles L. 1226-14 à L. 1226-16, relatives aux conditions de licenciement d'un salarié victime d'un accident du travail ou d'une maladie professionnelle, ne sont pas applicables."}},
     "indemnite_rupture_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
     "indemnite_rupture_conventionnelle_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
     "indemnite_rupture_conventionnelle_supplement": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},

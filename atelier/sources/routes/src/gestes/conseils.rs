@@ -199,16 +199,17 @@ fn banque() -> R<Arc<Banque>> {
 }
 
 impl Banque {
-    /// La reference lisible d'une source : le titre du document, l'article. Un texte que la banque cite sans titre est
-    /// une banque mal ecrite.
+    /// La reference lisible d'une source : le titre du document, l'article ; un article de code, par son nom
+    /// (`Source::nom_du_passage`). Un texte que la banque cite sans titre est une banque mal ecrite.
     fn reference_de(&self, s: &Source) -> R<Phrase> {
         let titre = self.documents.get(&s.fichier).ok_or_else(|| {
             socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", s.fichier.texte())), detail: Some("le texte cité n'a pas de titre".to_string()), ..Default::default() })
         })?;
-        Ok(match (s.article_dit(), s.fichier.code()) {
-            (None, _) => socle::phrase!("{}", titre),
-            (Some(a), Some(_)) => socle::phrase!("{}, art. {}", titre, a),
-            (Some(a), None) => socle::phrase!("{}, {}", titre, a),
+        Ok(match (&s.legifrance, s.article_dit(), s.fichier.code()) {
+            (Some(l), _, _) => socle::phrase!("{}", l.nom()),
+            (None, None, _) => socle::phrase!("{}", titre),
+            (None, Some(a), Some(_)) => socle::phrase!("{}, art. {}", titre, a),
+            (None, Some(a), None) => socle::phrase!("{}, {}", titre, a),
         })
     }
 
