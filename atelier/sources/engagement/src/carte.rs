@@ -1032,11 +1032,11 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
         Ok(Some(x))
     };
     let Some(telle_qu_elle_s_ouvre) = neuve_avec_les_jours(ancienne)? else { return Ok(None) };
-    if crate::ligne::ranger(racine, mois, vec![telle_qu_elle_s_ouvre], qui)?.first() != Some(l) {
+    if crate::ligne::ranger(racine, mois, &[], vec![telle_qu_elle_s_ouvre], qui)?.first() != Some(l) {
         return Ok(None);
     }
     let Some(suivie) = neuve_avec_les_jours(nouvelle)? else { return Ok(None) };
-    Ok(crate::ligne::ranger(racine, mois, vec![suivie], qui)?.into_iter().next())
+    Ok(crate::ligne::ranger(racine, mois, &[], vec![suivie], qui)?.into_iter().next())
 }
 
 /// LE METIER DU DERNIER CONTRAT DU SALARIE `s`, d'ici ou repris d'un ancien logiciel (l'historique du salarie est d'un
@@ -1355,7 +1355,8 @@ impl Changements {
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let racine = &ctx.racine;
-        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger(racine, mois, l, q);
+        let avant = b.en_carte();
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger(racine, mois, avant.lignes(), l, q);
         self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 

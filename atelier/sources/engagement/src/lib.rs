@@ -1052,7 +1052,7 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
             LignePaie::UnitesEtHeures(x) => {
                 let par_jour = ligne::QuantiteDeLigne::se_compte_par_jour(unite);
                 let heures = if par_jour { None } else { x.heures };
-                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(par_jour))
+                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x }.tenue(par_jour, false))
             }
             LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
@@ -2030,7 +2030,7 @@ pub(crate) fn kilometres_au_bareme(
             continue;
         }
         x.marques.rang = Some(rang);
-        x.marques.aide = Some(AIDE_KILOMETRIQUE.to_string());
+        x.marques.aide = Some(ligne::Aide::de(AIDE_KILOMETRIQUE));
         let km = match x.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
             Some(_) => return Err(socle::refus!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres : le signaler au développeur.", qui)),
@@ -2241,8 +2241,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
                         marquer_les_cases(&mut f, &cases, None)
                     }
                 }
-                f.marques.aide = Some(AIDE_JOURNEE_A_L_ETRANGER.to_string());
-                f.marques.reference = Some(REFERENCE_JOURNEE_A_L_ETRANGER);
+                f.marques.aide = Some(ligne::Aide::citee(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER));
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -2530,7 +2529,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
             aides.push(regle.to_string());
         }
         if !aides.is_empty() {
-            l.marques.aide = Some(aides.join(" "));
+            l.marques.aide = Some(ligne::Aide::de(aides.join(" ")));
         }
         out.push(LignePaie::Frais(l));
     }
@@ -2618,7 +2617,7 @@ pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)>
 }
 
 /// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire, et, dessous,
-/// sa reference (`REFERENCE_JOURNEE_A_L_ETRANGER`, `ligne::Marques::reference`). La ligne d'une carte qui se calcule
+/// sa reference (`REFERENCE_JOURNEE_A_L_ETRANGER`, `ligne::Aide::reference`). La ligne d'une carte qui se calcule
 /// (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
 pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "L'indemnité journalière versée au salarié en déplacement à l'étranger, pour compenser ses dépenses supplémentaires de repas et de logement.";
 
@@ -2628,11 +2627,11 @@ pub const REFERENCE_JOURNEE_A_L_ETRANGER: &str = "Arrêté du 4 septembre 2025, 
 
 /// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer),
 /// et sa reference quand elle en a une : l'indemnite kilometrique, la journee a l'etranger.
-pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<(&'static str, Option<&'static str>)> {
+pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<ligne::Aide> {
     if *code == INDEMNITE_KILOMETRIQUE {
-        Some((AIDE_KILOMETRIQUE, None))
+        Some(ligne::Aide::de(AIDE_KILOMETRIQUE))
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some((AIDE_JOURNEE_A_L_ETRANGER, Some(REFERENCE_JOURNEE_A_L_ETRANGER)))
+        Some(ligne::Aide::citee(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER))
     } else {
         None
     }
@@ -2808,8 +2807,11 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
         if !aides.is_empty() {
             aides.push("Cocher « justificatif conservé » si la compagnie garde la facture.".to_string());
             let m = &mut frais(&mut lignes[e.rang])?.marques;
-            aides.splice(0..0, m.aide.take());
-            m.aide = Some(aides.join(" "));
+            // L'aide que la ligne disait deja vient d'abord, et garde sa reference.
+            let deja = m.aide.take();
+            let reference = deja.as_ref().and_then(|a| a.reference.clone());
+            aides.splice(0..0, deja.map(|a| a.aide));
+            m.aide = Some(ligne::Aide { aide: aides.join(" "), reference, lire: Vec::new() });
         }
     }
     Ok(parts)
