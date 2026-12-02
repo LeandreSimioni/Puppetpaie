@@ -997,9 +997,8 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
                     if r.paie.bulletin.is_none() {
                         return Err(manque(format!(
                             "{} : la paie reprise de votre ancien logiciel en {} n'a pas son bulletin, et l'indemnité \
-kilométrique se compte sur toute l'année : importez le bulletin de {}.",
+kilométrique se compte sur toute l'année : importez le bulletin de ce mois-là.",
                             cle,
-                            le_mois(m),
                             le_mois(m)
                         )));
                     }
