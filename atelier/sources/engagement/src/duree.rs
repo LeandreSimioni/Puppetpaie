@@ -8,7 +8,7 @@
 //!   frappe, 25 pour 2,5).
 //! - Le reste se dit sans se refuser, sur la carte qui fait passer le seuil : c'est l'employeur qui en repond (une
 //!   tournee a des journees longues). Les heures comptees sont celles de toutes les cartes du salarie dans la compagnie
-//!   (celles du mois qu'on saisit, et les engagements valides des mois voisins) : un regisseur a souvent deux cartes la
+//!   (la carte qu'on saisit, et ses engagements valides, du mois et des mois voisins) : un regisseur a souvent deux cartes la
 //!   meme semaine. Les textes : `atelier/reference/sources/code-du-travail/articles-20261030.md`, « La duree maximale du
 //!   travail et le repos quotidien » (L. 3121-18 a L. 3121-20), `articles-20261102.md` (L. 3121-35), et
 //!   `atelier/reference/sources/legi-entrepot/articles.jsonl.gz` (L. 3121-22, `LEGIARTI000033020402`).
@@ -123,8 +123,8 @@ fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Heures) 
 
 /// CE QUI SE DIT SANS SE REFUSER sur la carte `carte` de la saisie `vue`, celle du salarie `salarie` (nomme `qui`) : ses
 /// jours au-dela de 10 heures, puis de 12, ses semaines au-dela de 48 heures, et la premiere periode de douze semaines
-/// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont celles de toutes ses cartes : celles
-/// de `vue`, et ses engagements valides des mois voisins (`stock::mois_valides`).
+/// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont les siennes et celles de ses autres
+/// engagements valides : ceux de `vue`, et ceux des mois voisins (`stock::mois_valides`).
 pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
     let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {
@@ -136,7 +136,8 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Cart
     let depuis = lundi(premier)?.avant(Duree::jours(7 * (semaines - 1)))?;
     let jusqu_a = lundi(dernier)?.apres(Duree::jours(7 * semaines - 1))?;
     let mut tous = siens.clone();
-    for c in vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.salarie.as_ref() == Some(salarie)) {
+    // Les autres cartes du mois ne comptent que validees : ce qui n'est pas valide n'existe pas (`atelier/AGENTS.md`).
+    for c in vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee() && c.salarie.as_ref() == Some(salarie)) {
         ajouter(&mut tous, heures_par_jour(ctx, c.lignes())?);
     }
     for m in crate::stock::mois_valides(&ctx.racine, salarie, jusqu_a.mois_civil())?.iter() {
