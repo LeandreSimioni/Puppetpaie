@@ -342,6 +342,11 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .case-parties .partie textarea { flex: 1; min-width: 0; }
 /* Une fiche rendue : deux cases par ligne, une case « pleine » sur toute la ligne, un titre à chaque bloc. */
 .e-cases.fiche-cases { grid-template-columns: 1fr 1fr; align-items: start; }
+/* Les parties d'une case de fiche se rangent comme les cases de la fiche : deux colonnes, le libellé au-dessus de ce
+   qui se saisit (un oui-non garde le sien à côté). */
+.fiche-cases .case-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.fiche-cases .case-parties .partie:has(input[type=text], select, textarea) { flex-direction: column; align-items: stretch; gap: 3px; }
+.fiche-cases .case-parties .partie:has(textarea) { grid-column: 1 / -1; }
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
 .fiche-cases > .pleine, .fiche-cases > .bloc-titre { grid-column: 1 / -1; }
@@ -796,7 +801,7 @@ details.envoi > summary .discret { font-size: 12px; }
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
-  .champs, .e-cases.fiche-cases { grid-template-columns: 1fr; }
+  .champs, .e-cases.fiche-cases, .fiche-cases .case-parties { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 12px; }
