@@ -724,8 +724,18 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
     // Le fichier d'a cote est a cette ecriture seule (le processus, un numero) : la fenetre sert ses routes dans son
     // processus, et deux fils qui ecrivent le meme fichier ne s'ecrivent jamais l'un sur l'autre. En `.tmp` :
     // ni l'empreinte de l'etat d'un mois ni la sauvegarde ne le voient le temps qu'il existe.
+    ecrire_octets(chemin, texte.as_bytes())
+}
+
+/// Ecrit `octets` dans `chemin`, tels quels et d'un coup (le fichier provisoire d'a cote prend sa place : `ecrire_json`
+/// dit pourquoi) ; cree le dossier. Un fichier recu qui se garde octet pour octet (le texte servi d'une convention,
+/// `routes::convention::tenir_a_jour`) s'ecrit ainsi.
+pub fn ecrire_octets(chemin: &Path, octets: &[u8]) -> R<()> {
+    if let Some(dossier) = chemin.parent() {
+        std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
+    }
     let provisoire = provisoire(chemin);
-    std::fs::write(&provisoire, texte).map_err(|e| crate::echec::du_disque(&provisoire, &e))?;
+    std::fs::write(&provisoire, octets).map_err(|e| crate::echec::du_disque(&provisoire, &e))?;
     std::fs::rename(&provisoire, chemin).map_err(|e| crate::echec::du_disque(&chemin, &e))?;
     crate::forme::change_pendant_le_geste(chemin);
     Ok(())

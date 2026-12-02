@@ -1,7 +1,7 @@
 //! LE TEXTE D'UNE CONVENTION COLLECTIVE, TEL QUE LA DILA LE LIVRE (la base KALI), que la compagnie garde dans son dossier
 //! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
-//! releve-conventions fichier`) ; la route `convention` le montre ; plus tard, puppetpaie.fr servira le meme fichier,
-//! tel quel. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
+//! releve-conventions fichier`) ; le depot public le sert, tel quel (`TEXTES_SERVIS`), au logiciel qui le prend dans le
+//! dossier de la compagnie et a la page de puppetpaie.fr qui le montre ; la route `convention` le montre. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
 //! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
 //! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
 //! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. Un mois ferme n'a plus besoin de
@@ -22,6 +22,13 @@ use crate::fiche::Idcc;
 
 /// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
 pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
+
+/// OU LE TEXTE DE CHAQUE CONVENTION EST SERVI : le dossier `conventions/` du depot public, sur `main`, tel que GitHub le
+/// sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce que mon serveur il est pas très
+/// performant »). Un fichier par convention, `<IDCC>.json`, tel que l'atelier le fabrique : la compagnie le garde tel
+/// quel dans `CONVENTIONS` (`routes::convention::tenir_a_jour`), et la page de puppetpaie.fr qui montre une convention
+/// (`atelier/site/convention/`) le prend a la meme adresse.
+pub const TEXTES_SERVIS: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/conventions/");
 
 /// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
 /// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge

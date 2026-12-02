@@ -1,5 +1,7 @@
-//! `moteur-atelier releve-conventions fichier <dossier> <IDCC>` : LE TEXTE D'UNE CONVENTION, tel que la base KALI de la DILA
-//! le livre, dans le fichier que la compagnie garde (`droit::texte_de_convention`) : `<dossier>/<IDCC>.json`.
+//! `moteur-atelier releve-conventions fichier <dossier> [<IDCC>...]` : LE TEXTE D'UNE CONVENTION, tel que la base KALI de la
+//! DILA le livre, dans le fichier que la compagnie garde (`droit::texte_de_convention`) : `<dossier>/<IDCC>.json` ; sans
+//! IDCC, celui de chaque convention suivie, la base lue une fois (le dossier `conventions/` du depot public, que GitHub
+//! sert : `conventions/LISEZ-MOI.md`).
 //!
 //! POURQUOI une lecture a part de celle de l'entrepot (`conventions.rs`) : l'entrepot ne garde que le texte a plat de
 //! chaque article (`conventions::nettoyer` retire toutes les balises : chaque case d'un tableau y devient une ligne), ni
@@ -85,59 +87,69 @@ impl FichiersDeLaConvention {
         }
     }
 
-    /// Fait defiler une archive et garde, de chaque fichier de la convention, la version qu'elle sert. Le conteneur vient
-    /// en tete de chaque archive (puis les sections, les textes, les articles : l'ordre de la base, releve le 28/11/2026
-    /// dans la globale et une livraison) : les textes qu'il cite sont connus quand leurs fichiers passent. Une liste des
-    /// suppressions retire ce qu'elle nomme.
-    fn passer<L: Read>(&mut self, tar: &mut LecteurTar<L>) -> R<()> {
-        let cont = self.conteneur.texte().to_string();
-        while let Some(m) = tar.suivant()? {
-            if !m.fichier {
-                continue;
+}
+
+/// Fait defiler une archive et garde, de chaque fichier de chacune des conventions `toutes`, la version qu'elle sert : la
+/// base ne se lit qu'une fois pour toutes. Le conteneur vient en tete de chaque archive (puis les sections, les textes,
+/// les articles : l'ordre de la base, releve le 28/11/2026 dans la globale et une livraison) : les textes qu'il cite sont
+/// connus quand leurs fichiers passent. Une liste des suppressions retire ce qu'elle nomme.
+fn passer<L: Read>(toutes: &mut [FichiersDeLaConvention], tar: &mut LecteurTar<L>) -> R<()> {
+    let conteneurs: Vec<String> = toutes.iter().map(|f| f.conteneur.texte().to_string()).collect();
+    while let Some(m) = tar.suivant()? {
+        if !m.fichier {
+            continue;
+        }
+        if m.nom.ends_with(".dat") && m.nom.contains("suppression") {
+            let liste = String::from_utf8_lossy(&tar.lire()?).into_owned();
+            for l in socle::texte::lignes_du_texte(&liste).into_iter().map(dila::sans_blancs).filter(|l| !l.is_empty()) {
+                let id = id_du_membre(l);
+                for f in toutes.iter_mut() {
+                    f.structures.remove(id);
+                    f.versions.remove(id);
+                    f.sections.remove(id);
+                    f.articles.remove(id);
+                }
             }
-            if m.nom.ends_with(".dat") && m.nom.contains("suppression") {
-                let liste = String::from_utf8_lossy(&tar.lire()?).into_owned();
-                for l in socle::texte::lignes_du_texte(&liste).into_iter().map(dila::sans_blancs).filter(|l| !l.is_empty()) {
-                    let id = id_du_membre(l);
-                    self.structures.remove(id);
-                    self.versions.remove(id);
-                    self.sections.remove(id);
-                    self.articles.remove(id);
-                }
-                continue;
-            }
-            if !m.nom.ends_with(".xml") {
-                continue;
-            }
-            let id = id_du_membre(&m.nom).to_string();
-            if m.nom.contains("/conteneur/") {
-                if id == cont {
-                    let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
-                    self.noter_les_textes(&xml);
-                    self.fiche = Some(xml);
-                }
-            } else if m.nom.contains("/texte/struct/") {
-                if self.textes.contains(&id) {
-                    self.structures.insert(id, String::from_utf8_lossy(&tar.lire()?).into_owned());
-                }
-            } else if m.nom.contains("/texte/version/") {
-                if self.textes.contains(&id) {
-                    self.versions.insert(id, String::from_utf8_lossy(&tar.lire()?).into_owned());
-                }
-            } else if m.nom.contains("/section_ta/") {
+            continue;
+        }
+        if !m.nom.ends_with(".xml") {
+            continue;
+        }
+        let id = id_du_membre(&m.nom).to_string();
+        if m.nom.contains("/conteneur/") {
+            if conteneurs.contains(&id) {
                 let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
-                if texte_de_la_section(&xml).is_some_and(|t| self.textes.contains(t)) {
-                    self.sections.insert(id, xml);
+                for f in toutes.iter_mut().filter(|f| f.conteneur.texte() == id) {
+                    f.noter_les_textes(&xml);
+                    f.fiche = Some(xml.clone());
                 }
-            } else if m.nom.contains("/article/") {
+            }
+        } else if m.nom.contains("/texte/struct/") || m.nom.contains("/texte/version/") {
+            if toutes.iter().any(|f| f.textes.contains(&id)) {
                 let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+                let structure = m.nom.contains("/texte/struct/");
+                for f in toutes.iter_mut().filter(|f| f.textes.contains(&id)) {
+                    let ou = if structure { &mut f.structures } else { &mut f.versions };
+                    ou.insert(id.clone(), xml.clone());
+                }
+            }
+        } else if m.nom.contains("/section_ta/") {
+            let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+            if let Some(t) = texte_de_la_section(&xml) {
+                for f in toutes.iter_mut().filter(|f| f.textes.contains(t)) {
+                    f.sections.insert(id.clone(), xml.clone());
+                }
+            }
+        } else if m.nom.contains("/article/") {
+            let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+            for (f, cont) in toutes.iter_mut().zip(&conteneurs) {
                 if xml.contains(cont.as_str()) {
-                    self.articles.insert(id, xml);
+                    f.articles.insert(id.clone(), xml.clone());
                 }
             }
         }
-        Ok(())
     }
+    Ok(())
 }
 
 /// Le conteneur KALI de la convention `idcc`, tel que `sources.json` le cite.
@@ -149,21 +161,24 @@ fn conteneur_de(manifeste: &crate::sources::Manifeste, idcc: &Idcc) -> R<IdDila>
     }
 }
 
-/// Lit la base KALI (l'archive globale la plus recente, puis les livraisons parues depuis, dans l'ordre) et rend les
-/// fichiers de la convention, et ce qui a ete lu (la note `source` du fichier).
-fn lire_la_base(source: &dyn Source, conteneur: IdDila) -> R<(FichiersDeLaConvention, String)> {
-    let mut f = FichiersDeLaConvention {
-        conteneur,
-        fiche: None,
-        textes: HashSet::new(),
-        structures: HashMap::new(),
-        versions: HashMap::new(),
-        sections: HashMap::new(),
-        articles: HashMap::new(),
-    };
+/// Lit la base KALI (l'archive globale la plus recente, puis les livraisons parues depuis, dans l'ordre) une fois, et rend
+/// les fichiers de chaque convention de `conteneurs`, dans leur ordre, et ce qui a ete lu (la note `source` du fichier).
+fn lire_la_base(source: &dyn Source, conteneurs: Vec<IdDila>) -> R<(Vec<FichiersDeLaConvention>, String)> {
+    let mut f: Vec<FichiersDeLaConvention> = conteneurs
+        .into_iter()
+        .map(|conteneur| FichiersDeLaConvention {
+            conteneur,
+            fiche: None,
+            textes: HashSet::new(),
+            structures: HashMap::new(),
+            versions: HashMap::new(),
+            sections: HashMap::new(),
+            articles: HashMap::new(),
+        })
+        .collect();
     let glob = crate::releve::conventions::globale(source)?;
     dire(&format!("== base KALI entiere : {} ==", glob));
-    f.passer(&mut dila::tar_gz(source.flux(&format!("{}{}", crate::releve::conventions::BASE, glob))?))?;
+    passer(&mut f, &mut dila::tar_gz(source.flux(&format!("{}{}", crate::releve::conventions::BASE, glob))?))?;
     let date_globale = Regex::new(r"(\d{8})").expect("motif").captures(&glob).map(|c| c[1].to_string()).ok_or_else(|| refus!("« {} » : une archive globale sans date", glob))?;
     let livraisons: Vec<LivraisonDila> =
         dila::livraisons(&dila::page(source, crate::releve::conventions::BASE)?, "KALI")?.into_iter().filter(|l| l.jour().aaaammjj() >= date_globale).collect();
@@ -172,7 +187,7 @@ fn lire_la_base(source: &dyn Source, conteneur: IdDila) -> R<(FichiersDeLaConven
     let mut panne = None;
     dila::en_ordre(source, &urls, 8, |i, octets| {
         // Une livraison manquee arrete tout : la suivante ne s'applique pas par-dessus un trou.
-        let r = octets.and_then(|o| f.passer(&mut dila::archive(&o)));
+        let r = octets.and_then(|o| passer(&mut f, &mut dila::archive(&o)));
         match r {
             Ok(()) => true,
             Err(e) => {
@@ -768,21 +783,50 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
     Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, depuis, plan })
 }
 
-/// `fichier <dossier> <IDCC>` : lit la base, assemble le texte de la convention, et l'ecrit dans `<dossier>/<IDCC>.json` ;
-/// rend ce que la commande dit.
-pub fn fabriquer(dossier: &Path, idcc: &Idcc, manifeste: &crate::sources::Manifeste, source: &dyn Source, aujourdhui: Jour) -> R<String> {
-    let (fichiers, lu) = lire_la_base(source, conteneur_de(manifeste, idcc)?)?;
-    let texte = assembler(idcc, &fichiers, lu, aujourdhui)?;
-    let chemin = dossier.join(format!("{}.json", idcc));
+/// `fichier <dossier> [<IDCC>...]` : lit la base une fois, assemble le texte de chaque convention nommee (sans IDCC, de
+/// chaque convention suivie : celles que sert le depot public, `conventions/`), et l'ecrit dans `<dossier>/<IDCC>.json` ;
+/// rend ce que la commande dit. Une convention qui ne s'assemble pas n'arrete pas les autres : chacune est dite, et la
+/// commande refuse a la fin en les nommant.
+pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Manifeste, source: &dyn Source, aujourdhui: Jour) -> R<String> {
+    let idccs: Vec<Idcc> = if idccs.is_empty() {
+        let mut toutes: Vec<Idcc> = Vec::new();
+        for (_, i) in &crate::releve::conventions::suivies(manifeste).0 {
+            let i = Idcc::lire(i)?;
+            if !toutes.contains(&i) {
+                toutes.push(i);
+            }
+        }
+        toutes
+    } else {
+        idccs.to_vec()
+    };
+    let conteneurs = idccs.iter().map(|i| conteneur_de(manifeste, i)).collect::<R<Vec<IdDila>>>()?;
+    let (fichiers, lu) = lire_la_base(source, conteneurs)?;
     std::fs::create_dir_all(dossier).map_err(|e| socle::echec::du_disque(&dossier, &e))?;
-    let ecrit = socle::ecriture::json_en_ligne(&texte);
-    std::fs::write(&chemin, format!("{}\n", ecrit)).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
-    Ok(format!(
-        "{} : {} articles ({} textes) en vigueur ou depuis le {}, {} octets.\n",
-        chemin.display(),
-        texte.plan.iter().flat_map(|r| r.textes.iter()).map(|t| articles_portes(&t.contenu)).sum::<usize>(),
-        texte.plan.iter().map(|r| r.textes.len()).sum::<usize>(),
-        texte.depuis.jj_mm_aaaa(),
-        ecrit.len() + 1
-    ))
+    let mut dit = String::new();
+    let mut rates = Vec::new();
+    for (idcc, f) in idccs.iter().zip(&fichiers) {
+        let texte = match assembler(idcc, f, lu.clone(), aujourdhui) {
+            Ok(t) => t,
+            Err(e) => {
+                rates.push(format!("{} : {}", idcc, e.en_lignes()));
+                continue;
+            }
+        };
+        let chemin = dossier.join(format!("{}.json", idcc));
+        let ecrit = socle::ecriture::json_en_ligne(&texte);
+        std::fs::write(&chemin, format!("{}\n", ecrit)).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+        dit += &format!(
+            "{} : {} articles ({} textes) en vigueur ou depuis le {}, {} octets.\n",
+            chemin.display(),
+            texte.plan.iter().flat_map(|r| r.textes.iter()).map(|t| articles_portes(&t.contenu)).sum::<usize>(),
+            texte.plan.iter().map(|r| r.textes.len()).sum::<usize>(),
+            texte.depuis.jj_mm_aaaa(),
+            ecrit.len() + 1
+        );
+    }
+    if !rates.is_empty() {
+        return Err(refus!("{}Ces conventions ne se sont pas assemblées :\n{}", dit, rates.join("\n")));
+    }
+    Ok(dit)
 }

@@ -5,7 +5,8 @@ domaine (`index.html` est la page d'accueil, `utilisation/`, `confidentialite/` 
 ce que le logiciel ne fait pas, que demande la charte éditeurs DSN, art. 3), `fiche/` la page où
 un salarié prépare sa réponse à « Remplir ma fiche », `demo/` la démo du logiciel dans le navigateur, qui a sa propre
 politique de sécurité : `demo/LISEZ-MOI.md` ; `droits/` la page où un intermittent voit ses droits depuis ses
-bulletins, par le moteur de la démo, qui a aussi la sienne : `droits/LISEZ-MOI.md`).
+bulletins, par le moteur de la démo, qui a aussi la sienne : `droits/LISEZ-MOI.md` ; `convention/` le texte d'une
+convention collective, par la route `convention` du même moteur, qui a la sienne : `convention/LISEZ-MOI.md`).
 
 ## Comment il part en ligne
 

@@ -357,7 +357,20 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     /// UN CODE RISQUE « TC » INSCRIT SANS TAUX (siege ou autre etablissement) prend aussitot le taux collectif de
     /// l'arrete de l'annee, comme a l'ouverture (`routes::atmp::inscrire_l_arrete`, la meme regle et la meme ecriture) :
     /// la paie n'attend pas la prochaine ouverture.
+    ///
+    /// UNE CONVENTION QUI CHANGE prend aussitot son texte, comme a l'ouverture (`convention::tenir_a_jour`), sans un mot
+    /// de plus dans la reponse : sans reseau, l'ouverture suivante le prend.
     fn apres_ecriture(ctx: &Contexte, ecrites: &[CaseDeFiche]) -> R<Vec<String>> {
+        if ecrites.contains(&CaseEntreprise::Idcc.into()) {
+            match Contexte::nouveau(&ctx.racine, Some(ctx.aujourdhui)) {
+                Ok(apres) => {
+                    if let Some(injoignable) = apres.entreprise.idcc.dite().and_then(|idcc| crate::convention::tenir_a_jour(&ctx.racine, idcc)) {
+                        compagnie::diagnostic::noter_moteur(&injoignable);
+                    }
+                }
+                Err(e) => compagnie::diagnostic::noter_moteur(&format!("La convention enregistrée ne se relit pas pour prendre son texte : {}", e.phrase)),
+            }
+        }
         if !ecrites.iter().any(|c| Self::a_part().contains(c)) {
             return Ok(Vec::new());
         }
