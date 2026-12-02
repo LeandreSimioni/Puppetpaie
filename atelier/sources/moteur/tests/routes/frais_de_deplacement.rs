@@ -218,3 +218,40 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
     assert_eq!(m(&ligne(&p, "forfait_mobilites_durables_au_dela").expect("la part au-delà de la limite")["montant"]), grandeur("100"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
 }
+
+/// L'ABONNEMENT DE TRANSPORT PRIS EN CHARGE AU-DELA DE LA MOITIE : la prise en charge obligatoire, 50 % du cout du titre
+/// (C. trav. R. 3261-1, `atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail`), hors assiette et non
+/// imposable (CGI art. 81, 19° ter, a) ; au-dela, la prise en charge facultative, exoneree « dans la limite des frais
+/// réellement engagés » (BOSS, Frais professionnels, § 620, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
+/// l. 702-704) et imposable : le CGI n'exonere que l'obligatoire. FULLER, un abonnement de 86 € pris en charge a 100 % :
+/// 43 € d'obligatoire, 43 € de facultatif, hors du brut tous deux ; a 50 %, le net imposable a 43 € de moins.
+#[test]
+fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_part() {
+    let d = dossier_de_test("frais_de_deplacement", "abonnement");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
+    let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+    let novembre = le_mois("2026-11");
+    let paie_a = |part: u32| {
+        let lignes = json!([
+            {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
+            {"rubrique": "abonnement_transport", "taux_majoration": part, "base": 86},
+        ]);
+        let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+        reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
+        reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"))["paies"][0].clone()
+    };
+    let entiere = paie_a(100);
+    assert_eq!(m(&ligne(&entiere, "abonnement_transport").expect("la prise en charge obligatoire")["montant"]), grandeur("43"), "{}", entiere);
+    assert_eq!(m(&ligne(&entiere, "abonnement_transport_au_dela").expect("la prise en charge facultative")["montant"]), grandeur("43"), "{}", entiere);
+    assert_eq!(m(&entiere["brut"]), grandeur("300"), "{}", entiere);
+    let moitie = paie_a(50);
+    assert!(ligne(&moitie, "abonnement_transport_au_dela").is_none(), "{}", moitie);
+    assert_eq!(m(&moitie["brut"]), grandeur("300"), "{}", moitie);
+    assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("43"), "{} {}", entiere, moitie);
+}

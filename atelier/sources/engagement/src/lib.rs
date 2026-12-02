@@ -1231,11 +1231,12 @@ pub(crate) fn engagements(
     let (mut out, mut dits) = (Vec::new(), Vec::new());
     // Ce que les cartes du mois ont deja pris en charge des trajets de chaque salarie (`forfait_mobilites_au_dela`).
     let mut transports: BTreeMap<IdSalarie, TransportsDeLAnnee> = BTreeMap::new();
-    // L'abonnement de transport de chaque salarie dans toutes les cartes du mois (`forfait_mobilites_au_dela`).
+    // La prise en charge obligatoire de l'abonnement de transport de chaque salarie dans toutes les cartes du mois
+    // (`forfait_mobilites_au_dela`).
     let mut abonnements: BTreeMap<IdSalarie, Montant> = BTreeMap::new();
     for c in &data.engagements {
         if let (Some(s), Some(l)) = (c.salarie.as_ref(), c.lignes.as_ref()) {
-            *abonnements.entry(s.clone()).or_insert(Montant::ZERO) += montant_des_lignes(l, &ABONNEMENT_TRANSPORT)?;
+            *abonnements.entry(s.clone()).or_insert(Montant::ZERO) += abonnement_obligatoire_des_lignes(l);
         }
     }
     for carte in &data.engagements {
@@ -1296,12 +1297,17 @@ pub(crate) fn engagements(
         } else {
             dits.push(Vec::new());
             match &carte.lignes {
-                Some(l) => {
-                    let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
-                    Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports, &abonnements)?)
-                }
+                Some(l) => Some(frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?),
                 None => None,
             }
+        };
+        // L'abonnement et le forfait mobilites durables, sur la carte de tout salarie (`se_saisit_au_mois`).
+        let lignes = match lignes {
+            Some(l) => {
+                let l = abonnement_au_dela(l, &qui)?;
+                Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports, &abonnements)?)
+            }
+            None => None,
         };
         // Un contrat d'usage commence dans l'ancien logiciel et continue ici : les jours du contrat entier comptent ceux
         // que les pieces importees attestent (`importe::Importe::jours_du_contrat_continue`).
@@ -1699,6 +1705,15 @@ pub fn a_une_limite(code: &CodeDeRubrique) -> bool {
     FRAIS_LIMITES.iter().any(|x| x.rubrique == *code)
 }
 
+/// UNE LIGNE DE CETTE RUBRIQUE SE SAISIT-ELLE SUR LA CARTE D'UN CONTRAT PAYE AU MOIS ? Ses frais a limite (`a_une_limite`),
+/// la prise en charge de son abonnement de transport (C. trav. L. 3261-2 : « ses salariés ») et son forfait mobilites
+/// durables (R. 3261-13-2 : « l'ensemble des salariés de l'entreprise ») ; le reste de sa paie se compose de ses faits
+/// (`conges::lignes_du_mois`). Lu par le refus d'une autre ligne (`frais_d_un_mois_paye`), la comparaison d'une paie
+/// importee (`ecarts`) et la liste des rubriques de sa carte (`proposees`).
+pub fn se_saisit_au_mois(code: &CodeDeRubrique) -> bool {
+    a_une_limite(code) || *code == ABONNEMENT_TRANSPORT || *code == FORFAIT_MOBILITES
+}
+
 /// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
 /// deplacement) ? Sa ligne les dit alors (`ligne::FormeSaisie::Frais`) ; une limite seule n'a que la case du
 /// justificatif (`ligne::FormeSaisie::FraisALimiteSeule`).
@@ -1713,6 +1728,75 @@ const FORFAIT_MOBILITES_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("for
 /// La prise en charge obligatoire de l'abonnement de transport public (C. trav. L. 3261-2), que la limite du forfait
 /// mobilites durables compte avec lui (CGI art. 81, 19° ter, b).
 pub const ABONNEMENT_TRANSPORT: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport");
+/// La part de l'abonnement que la compagnie prend en charge au-dela de la prise en charge obligatoire
+/// (`abonnement_au_dela`) ; la deduction forfaitaire specifique la reintegre (`calcul::dfs_applicable`).
+pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport_au_dela");
+
+/// LA PRISE EN CHARGE OBLIGATOIRE DE L'ABONNEMENT : 50 % de son cout (C. trav. R. 3261-1, « est égale à 50 % du coût de ces
+/// titres pour le salarié », que cite le `fondement` d'`abonnement_transport` dans `rubriques-base.json`, verifie dans
+/// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail`). Ce que la ligne d'abonnement prend en charge
+/// jusqu'a elle est la prise en charge obligatoire, au-dela la facultative (`abonnement_au_dela`) ; une ligne neuve la
+/// propose (`routes::mois::lignes_preremplies`), et une part plus basse se dit sous la ligne (`avis_de_l_abonnement`).
+pub const PART_OBLIGATOIRE_DE_L_ABONNEMENT: socle::grandeurs::Taux = socle::grandeurs::Taux::points(50);
+
+/// CE QUE LA LIGNE D'ABONNEMENT `l` PREND EN CHARGE OBLIGATOIREMENT : son prix a sa part, jusqu'a la part obligatoire
+/// (`PART_OBLIGATOIRE_DE_L_ABONNEMENT`) ; `None` : ce n'est pas une ligne d'abonnement, ou elle ne dit pas encore son prix
+/// et sa part, et ne prend rien en charge : la carte qui la porte se refuse en le disant (`lignes_dites`).
+fn abonnement_obligatoire(l: &LignePaie) -> Option<Montant> {
+    let LignePaie::Pourcentage(x) = l else { return None };
+    match (x.rubrique == ABONNEMENT_TRANSPORT, x.base, x.taux_majoration) {
+        (true, Some(prix), Some(part)) => Some(prix.fois_taux(part.min(PART_OBLIGATOIRE_DE_L_ABONNEMENT))),
+        _ => None,
+    }
+}
+
+/// CE QUE DIT UNE LIGNE D'ABONNEMENT QUI PREND EN CHARGE MOINS QUE LA PART OBLIGATOIRE, sous elle (Leandre, 02/12/2026 :
+/// un avis, pas un refus) : la loi demande 50 % (C. trav. R. 3261-1), sauf pour un salarie qui travaille moins d'un
+/// mi-temps, a qui elle est due au prorata de ses heures sur la moitie de la duree a temps complet (R. 3261-9, que cite le
+/// `fondement` d'`abonnement_transport`). Le moteur ne compte pas ce prorata : la compagnie le connait. `None` : une
+/// autre ligne, ou une part dite qui n'est pas plus basse.
+pub fn avis_de_l_abonnement(l: &LignePaie) -> Option<&'static str> {
+    let LignePaie::Pourcentage(x) = l else { return None };
+    (x.rubrique == ABONNEMENT_TRANSPORT && x.taux_majoration.is_some_and(|p| p < PART_OBLIGATOIRE_DE_L_ABONNEMENT))
+        .then_some("Moins de la moitié : la loi demande 50 %, sauf pour un salarié qui travaille moins d'un mi-temps.")
+}
+
+/// LA PRISE EN CHARGE FACULTATIVE DE L'ABONNEMENT, a part. Ce que la ligne d'abonnement prend en charge au-dela de la part
+/// obligatoire (`PART_OBLIGATOIRE_DE_L_ABONNEMENT`) est une prise en charge facultative (BOSS, Frais professionnels, § 620,
+/// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` : « l’employeur peut prendre en charge une
+/// fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative) »), qui n'a
+/// pas le regime de l'obligatoire : elle est imposable (CGI art. 81, 19° ter, a n'exonere que « la prise en charge
+/// obligatoire ») et se reintegre sous deduction forfaitaire specifique (l'annexe 2, II, 1° de l'arrete du 4 septembre
+/// 2025 ne laisse dehors que « La prise en charge obligatoire de 50 % ») ; ce que dit sa rubrique
+/// (`abonnement_transport_au_dela` de `rubriques-base.json`). La ligne d'abonnement garde la part obligatoire, et une
+/// ligne que le moteur pose porte le reste, du meme prix, apres les lignes de la carte. Une part au-dela du prix entier
+/// ne rembourse plus un abonnement (§ 620 : « dans la limite des frais réellement engagés ») : refus, en disant quoi faire.
+pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, qui: &str) -> R<Vec<LignePaie>> {
+    let mut au_dela = Vec::new();
+    let mut out = Vec::with_capacity(lignes.len());
+    for l in lignes {
+        let LignePaie::Pourcentage(mut x) = l else {
+            out.push(l);
+            continue;
+        };
+        if let (true, Some(prix), Some(part)) = (x.rubrique == ABONNEMENT_TRANSPORT, x.base, x.taux_majoration) {
+            if part > socle::grandeurs::Taux::CENT_POUR_CENT {
+                return Err(socle::refus!(
+                    "{} : l'abonnement de transport est pris en charge à {} % : au-delà du prix entier, ce n'est plus un remboursement. Ramenez-le à 100 % au plus, et versez le reste en prime.",
+                    qui,
+                    socle::texte::virgule(part)
+                ));
+            }
+            if part > PART_OBLIGATOIRE_DE_L_ABONNEMENT {
+                x.taux_majoration = Some(PART_OBLIGATOIRE_DE_L_ABONNEMENT);
+                au_dela.push(LignePaie::composee(ABONNEMENT_TRANSPORT_AU_DELA, ligne::PaiementDeLigne::Base(prix, (part - PART_OBLIGATOIRE_DE_L_ABONNEMENT).en_coefficient())));
+            }
+        }
+        out.push(LignePaie::Pourcentage(x));
+    }
+    out.extend(au_dela);
+    Ok(out)
+}
 
 /// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS D'UN SALARIE ENTRE SA RESIDENCE ET SON TRAVAIL, pour la limite de
 /// l'annee civile du forfait mobilites durables (`forfait_mobilites_au_dela`) : la part du forfait restee hors assiette
@@ -1732,18 +1816,10 @@ impl TransportsDeLAnnee {
     }
 }
 
-/// Le montant des lignes au montant de la rubrique `code` (le forfait, l'abonnement) ; une ligne qui ne le dit pas se
-/// refuse en le nommant.
-fn montant_des_lignes(lignes: &[LignePaie], code: &CodeDeRubrique) -> R<Montant> {
-    let mut total = Montant::ZERO;
-    for l in lignes {
-        if let LignePaie::Montant(x) = l {
-            if x.rubrique == *code {
-                total += x.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
-            }
-        }
-    }
-    Ok(total)
+/// La prise en charge obligatoire des lignes d'abonnement de `lignes` (`abonnement_obligatoire`) : « l'avantage
+/// mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b).
+fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie]) -> Montant {
+    lignes.iter().filter_map(abonnement_obligatoire).sum()
 }
 
 /// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE. La prise en charge des frais de trajet de L. 3261-3-1
@@ -2305,18 +2381,19 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
     Ok(parts)
 }
 
-/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite, repas, nuitees, restauration (`FRAIS_LIMITES`). Le reste de sa paie se
-/// compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se refuse.
+/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite, repas, nuitees, restauration (`FRAIS_LIMITES`),
+/// son abonnement de transport et son forfait mobilites durables (`se_saisit_au_mois`). Le reste de sa paie se compose de
+/// ses faits (`conges::lignes_du_mois`) : une autre ligne se refuse, et sa carte seule.
 fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
         let code = l.rubrique();
-        if a_une_limite(code) {
+        if se_saisit_au_mois(code) {
             continue;
         }
         let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
         return Err(socle::refus!(
-            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais à limite (repas, nuitée, restauration, double \
-             résidence, installation) ; son \
+            "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
+             résidence, installation, abonnement de transport, forfait mobilités durables) ; son \
              salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
@@ -2350,6 +2427,10 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
             LignePaie::Unites(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::UnitesEtHeures(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
             LignePaie::Frais(x) => (Some(mesure(x.quantite)), x.taux.is_some(), "la quantité", "le montant"),
+            // L'abonnement de transport dit son prix et la part que la compagnie en rembourse (`ligne::FormeSaisie::Abonnement`).
+            LignePaie::Pourcentage(x) if x.rubrique == ABONNEMENT_TRANSPORT => {
+                (Some(x.base.map(|b| (b < Montant::ZERO, b.est_nul(), socle::texte::euros(b)))), x.taux_majoration.is_some(), "le prix", "la part remboursée")
+            }
             LignePaie::Pourcentage(x) => (Some(x.base.map(|b| (b < Montant::ZERO, b.est_nul(), socle::texte::euros(b)))), x.taux_majoration.is_some(), "la base", "le pourcentage"),
             LignePaie::Montant(x) => (None, x.montant.is_some(), "", "le montant"),
             LignePaie::AvantageEnNature(x) => (None, x.montant.is_some(), "", "le montant"),

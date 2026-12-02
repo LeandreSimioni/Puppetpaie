@@ -17,6 +17,9 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         // La prise en charge obligatoire de l'abonnement de transport public : un remboursement de frais (C. trav.
         // L. 3261-2 ; BOSS, Frais professionnels, chapitre 4).
         ("abonnement_transport", HorsAssiette::Frais),
+        // Sa part au-dela de la prise en charge obligatoire : un remboursement de frais aussi (BOSS, Frais professionnels,
+        // § 620 : « dans la limite des frais réellement engagés »).
+        ("abonnement_transport_au_dela", HorsAssiette::Frais),
         ("acompte", HorsAssiette::Mouvement),
         ("defraiement_forfait", HorsAssiette::Frais),
         ("defraiement_reel", HorsAssiette::Frais),

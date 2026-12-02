@@ -235,16 +235,17 @@ fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
 /// plancher des cachets de la convention : `engagement::minima::avertissements`).
 const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour ce métier.";
 
-/// LES RUBRIQUES DE SALAIRE QU'UNE CARTE PROPOSE AU METIER `code` au `jour` (`engagement::proposees::proposees`, pour
-/// son statut) : celles dont le travail se declare en heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`),
-/// que l'avertissement compare a un plancher quand la convention ne fixe pas de minimum au metier.
+/// LES RUBRIQUES DE SALAIRE QU'UNE CARTE EMPLOIE AU METIER `code` au `jour` (`engagement::proposees::proposees`, pour
+/// son statut, au-dessus de la barre) : celles dont le travail se declare en heures ou en cachets
+/// (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la convention ne fixe pas
+/// de minimum au metier.
 fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<CodeDeRubrique>> {
     let metier = code.metier(&ctx.racine)?;
     let proposees = engagement::proposees::proposees(ctx, None, Some(metier.statut()), Some(&metier), jour)?;
     let mut out = Vec::new();
-    for c in proposees.rubriques {
-        if droit::catalogue::rubrique(&ctx.racine, &c, jour)?.declaree_en().is_some() {
-            out.push(c);
+    for c in proposees.qu_elle_emploie() {
+        if droit::catalogue::rubrique(&ctx.racine, c, jour)?.declaree_en().is_some() {
+            out.push(c.clone());
         }
     }
     Ok(out)

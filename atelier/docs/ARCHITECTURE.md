@@ -450,7 +450,8 @@ un libellé, chacun sa forme.
   donne une base et la part qu'elle en paie, toute autre une quantité et un montant unitaire (`PaiementDeLigne::de`) ;
   une ligne composée d'une rubrique en pourcentage a la forme d'une ligne en
   pourcentage (`LignePaie::en_pourcentage`), et la saisie d'une rubrique dit une base et un pourcentage si, et seulement
-  si, son unité est le pourcentage (`FormeSaisie::de`). Une ligne importée n'est pas une ligne de paie : rattachée à sa rubrique, elle
+  si, son unité est le pourcentage (`FormeSaisie::de`) ; l'abonnement de transport se lit comme une ligne de cachet, sa
+  part remboursée sous la quantité, son prix sous le taux (`FormeSaisie::Abonnement`, `FormeSaisie::colonne`). Une ligne importée n'est pas une ligne de paie : rattachée à sa rubrique, elle
   garde le montant que son bulletin dit (`calcul::LigneRattachee`), qui ne se recompose pas ; sa quantité et son taux imprimés se lisent dans l'unité de sa
   rubrique (`PaiementDeLigne::imprime`).
 - **coefficient** : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG, le multiplicateur de
@@ -1501,7 +1502,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
 | place où se dit la remise | `PlaceDeLaRemise` | `envois/src/etats.rs` |
 | place du mois dans un contrat | `engagement::PlaceDuMois` | `engagement/src/lib.rs` |
-| ce que la compagnie a pris en charge des trajets d'un salarié dans l'année civile, pour la limite du forfait mobilités durables (la part du forfait restée hors assiette, l'abonnement ; `forfait_mobilites_au_dela`, `conges::transports_des_mois_anterieurs`) | `engagement::TransportsDeLAnnee` | `engagement/src/lib.rs` |
+| ce que la compagnie a pris en charge des trajets d'un salarié dans l'année civile, pour la limite du forfait mobilités durables (la part du forfait restée hors assiette, la prise en charge obligatoire de l'abonnement ; `forfait_mobilites_au_dela`, `conges::transports_des_mois_anterieurs`) | `engagement::TransportsDeLAnnee` | `engagement/src/lib.rs` |
 | ce que la DSN sait d'un contrat (infra DSN mensuelle, ou déjà déclaré) | `droit::natures::ConnuDeLaDsn` | `droit/src/natures.rs` |
 | une fin de la liste des fins à signaler : lue, ou sur une carte à corriger | `routes::imprevus::FinASignaler` (`FinLue`, `FinACorriger`) | `routes/src/imprevus.rs` |
 | début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
@@ -2979,7 +2980,9 @@ datée, vérifiable**.
   ni rubrique prévue ni pourcentage proposé, et ses lignes ne se comparent qu'aux planchers, comme celles d'un métier que
   rien ne relève. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
-  `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
+  `engagement::proposees`), puis les autres que ce genre de carte emploie, et sous la barre toutes les autres rubriques
+  qui se saisissent (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle »). Ajouter un
+  métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,
   éditeur, URL, description, version et d'où on la lit, date de relevé,
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le
@@ -3707,7 +3710,8 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   qui couvre le mois ; une paie que la DSN déclare a les dates du contrat, et le mois qu'elle paie se lit sur sa ligne
   (des heures égales à la quotité déclarée, ou le mois). Un bulletin qui n'imprime ses heures nulle part sans DSN qui
   les déclare, une ligne en heures qui n'en paie pas la quotité déclarée (une absence, des congés), un mois partiel, le
-  mois où le contrat finit ou une autre ligne que ses frais à limite (repas, nuitées, restauration) (ses congés, ses absences, ses primes, qui se
+  mois où le contrat finit ou une autre ligne que ses frais (repas, nuitées, restauration, abonnement de transport, forfait
+  mobilités durables : `engagement::se_saisit_au_mois`) (ses congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
   (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
   chaque paie importée se compare, la compagnie complète, sans écart, au taux AT/MP de la compagnie (celui que la DSN
