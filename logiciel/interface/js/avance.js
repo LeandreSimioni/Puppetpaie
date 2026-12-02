@@ -739,7 +739,7 @@ const LARGEUR_DE_COLONNE = {
 /** LE DÉTAIL DES JOURS D'UNE LIGNE (`p` : `par_jour` de ce que la route rend de la ligne) : replié, son titre (`titre`)
  *  et son étoile (`obligatoire`) ; ouvert, les titres de ses colonnes une fois (`tetes` : autant que la route en rend,
  *  chacun son nom, son étoile, son survol et son « i », `titreDeCase`), puis une rangée par jour : sa date, une case par
- *  colonne (`cases`, dans l'ordre des titres), chacune suivie de son mot (`mot`), et sa croix (`retirer`, son libellé),
+ *  colonne (`cases`, dans l'ordre des titres ; son nom n'est que sur sa colonne), et sa croix (`retirer`, son libellé),
  *  qui le retire de la ligne. Les aides des colonnes (`aide` : ce qu'elle demande, sa référence, ses textes à lire) se
  *  posent sous le détail, cachées, et le « i » de leur titre les ouvre. `ouverte` : on l'avait ouvert (le seul confort de
  *  la page : il ne décide rien) ; la route l'ouvre elle-même (`ouvert`). Une case d'un jour montre ce que la route en
@@ -753,7 +753,7 @@ function joursDeLaLigne(p, ouverte, unite, i) {
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
   const caseDuJour = (j, c) => `<span class="detail-case">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
-    .replace("data-case", marque(j, c))}${c.mot ? `<span class="detail-mot">${echapper(c.mot)}</span>` : ""}</span>`;
+    .replace("data-case", marque(j, c))}</span>`;
   const porte = (t, k) => (t.aide ? `<button type="button" class="lien bulle-i aide-i" data-aide-case="${i}-${k}" aria-expanded="false" title="${
     echapper(t.aide.aide)}">i</button>` : "");
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.

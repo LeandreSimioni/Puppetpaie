@@ -151,6 +151,10 @@ un calendrier, une case) ne crée pas de route et ne change pas ce qu'une route 
 vérifiait déjà, l'écran ne le lui redemande pas par un autre chemin. Si l'écran a besoin que le moteur dise quelque
 chose de plus, cela se présente à Léandre avant, en une ligne.
 
+**Le nom d'une case ne s'écrit qu'une fois** (Léandre, 02/12/2026 : « il y a marqué 2 fois heure […] il n'y a besoin
+que sur la colonne », « ça évite que ça soit trop large ») : une case sous une colonne n'est suivie d'aucun mot qui
+redit son titre (« heures de travail », « cachet », « oui ») ; la route ne le rend pas.
+
 **Ce sont les routes qui font la mise en page** (Léandre, 21/11/2026 : « c'est les routes qui doivent faire la mise
 en page », « regarde ce qu'on a fait pour la carte engagement »). La carte d'un engagement en est le modèle : un seul
 dessinateur (`js/avance.js`), et la route dit les cases ouvertes, la forme, le libellé, les choix, ce qui est
