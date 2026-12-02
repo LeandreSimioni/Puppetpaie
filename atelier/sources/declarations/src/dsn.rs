@@ -3886,6 +3886,9 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
             "taux_atmp.valeur",
         ));
     };
+    // L'ARTISTE : au bloc 23, « il convient de renseigner le taux abattu » ; en 40.043, le taux notifie, « donc non
+    // abattu » (fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-
+    // taux-atmp-20250409.txt`, l. 121-133). Aucune cotisation individuelle (bloc 81) ne porte le taux AT.
     let valeur = if ctp.statut == Some(droit::fiche::Statut::Artiste) { valeur * bareme::PART_DES_TAUX_D_UN_ARTISTE.en_coefficient() } else { valeur };
     Ok(Some(TauxDeLaLigne::AtMp(valeur.au_pair(2))))
 }
