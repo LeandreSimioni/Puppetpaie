@@ -51,6 +51,8 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         }
         e.jours_contrat = p.engagement.jours_contrat;
         e.suspensions = p.engagement.suspensions.clone();
+        // L'indemnite kilometrique se lit telle que la paie l'a payee, sans se recalculer au bareme d'aujourd'hui.
+        e.kilometres_ecrits(&p.engagement.lignes)?;
     }
     Ok(engs)
 }

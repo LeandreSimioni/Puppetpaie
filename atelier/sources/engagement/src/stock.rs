@@ -1200,7 +1200,7 @@ pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync:
         for o in &objets {
             let Some(mut v) = o.vue(mois)? else { continue };
             if let Some(x) = &o.brut.valide {
-                v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()) });
+                v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
             }
             vue.engagements.push(v);
         }

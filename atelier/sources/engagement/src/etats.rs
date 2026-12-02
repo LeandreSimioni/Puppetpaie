@@ -1603,11 +1603,21 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
     let mut gardes = Vec::new();
     // La place, dans le calcul, de chaque engagement du mois qu'il prend.
     let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();
+    let objets = stock::objets_du_mois(&ctx.racine, mois)?;
     for (i, mut e) in RangDansLeMois::de_chacun(tous) {
+        let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
+        // UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul
+        // qui la refait lit les lignes de sa paie ecrite du mois.
+        if des_siens {
+            if let Some(v) = e.valide.as_mut() {
+                if let Some(o) = i.dans(&objets) {
+                    v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
+                }
+            }
+        }
         if rangs.contains(&i) && e.valide.is_none() {
             e.valide = Some(crate::saisie::Validee::default());
         }
-        let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
         if des_siens && e.valide.is_some() {
             places.insert(i, gardes.len());
             gardes.push(e);
