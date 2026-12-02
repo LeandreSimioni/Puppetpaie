@@ -325,6 +325,13 @@ paie comprises, jamais d'un dessin ni d'un souvenir ; ce qui a un lecteur reste,
 fait se voit d'emblée et tient en peu de cases ; ce que peu de gens changent reste possible, sous « Avancé », et ne
 pèse sur personne d'autre. On ne retire pas une possibilité pour faire simple : on la range.
 
+**On ne coupe pas les cheveux en quatre** (Léandre, 02/12/2026, devant un plafond annuel dépassé seulement si une paie
+de novembre se valide après celle de décembre, pour plus de 30 000 € de brut : « C'est absurde », « Je comprends
+vraiment pas ce bordel »). Un cas qu'une compagnie ne rencontre pas, ou qu'elle ne rencontre qu'en faisant les choses
+dans le désordre, ne vaut ni mécanique, ni ticket, ni lot : avant de l'ouvrir, on le dit à Léandre avec son exemple
+chiffré, en une ligne, et on demande s'il existe. **Ce qui n'est pas validé n'existe pas** (« pas de DSN, pas de
+paiement ») : aucun calcul ne compte un engagement en saisie.
+
 **Le logiciel est neutre** (Léandre, 22/11/2026 : « on n'est pas du côté des patrons », « il y a une vraie
 neutralité du logiciel », « chacun sait exactement combien prend l'État, qu'est-ce qui va aux retraites, qu'est-ce
 qui va à la sécu »). Ce qu'il explique à un salarié, il le dit entier, chiffres à l'appui, calculés par le moteur :
