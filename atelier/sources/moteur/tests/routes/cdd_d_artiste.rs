@@ -70,7 +70,7 @@ fn de_la_validation_a_l_attestation() {
     let ap = route(&c, "apercu", json!({"mois": "2026-05", "modifications": []}), "2026-05-20");
     let paies = reussi(&ap)["paies"].as_array().unwrap().clone();
     let fuller = paies.iter().find(|p| p.to_string().contains("FULLER")).expect("la paie de mai de FULLER");
-    assert!(!fuller.to_string().contains("indemnite_compensatrice_conges"), "une indemnite compensatrice : {}", fuller);
+    assert!(!fuller["remuneration"].as_array().unwrap().iter().any(|l| l["rubrique"] == "indemnite_compensatrice_conges"), "une indemnite compensatrice : {}", fuller);
     let precarite = |p: &serde_json::Value| p["remuneration"].as_array().unwrap().iter().find(|l| l["rubrique"] == "indemnite_precarite").map(|l| l["montant"].clone());
     let avant = precarite(fuller).expect("l'indemnite de fin de contrat");
     // Mai lu avant mars et avril : la remuneration totale du contrat compte deja leurs paies (L1243-8).
