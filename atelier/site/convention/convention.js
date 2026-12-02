@@ -263,7 +263,7 @@
     var charge = chargeDe(recherche);
     return route("convention", charge).then(function (r) {
       var s = r.servi;
-      if (posees[charge.idcc]) return r;
+      if (posees[charge.idcc] || !s.adresse) return r;
       return fetch(s.adresse).then(function (reponse) {
         if (reponse.status === 404) throw new Error("Le texte de cette convention n'est pas publié.");
         if (!reponse.ok) throw new Error("Le texte de la convention ne se télécharge pas (code " + reponse.status + ").");

@@ -42,7 +42,8 @@ use droit::texte_de_convention::{
     AlignementDeConvention, AlignementVerticalDeConvention, AlineaDeConvention, ArticleDeLaConvention, BlocDuTexte, CaseDeConvention, ContenuDeCaseDeConvention,
     DivisionDeConvention, ElementDuPlan, MorceauDeConvention, RangeeDeConvention, RubriqueDuPlan, SectionDuPlan, StyleDeConvention, TableauDeConvention,
     TexteDeLaConvention, TexteDuPlan,
-};use socle::date::{Duree, Jour};
+};
+use socle::date::{Duree, Jour};
 use socle::echec::R;
 
 /// LA FIN QUE LA BASE ECRIT POUR « SANS FIN » : un article en vigueur porte `DATE_FIN` 2999-01-01 (releve le 28/11/2026
@@ -786,7 +787,14 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
     let aucun = HashSet::new();
     let mut a = Assemblage { fichiers: f, depuis, cites: &aucun, vus: HashSet::new() };
     let mut plan = plan_du_conteneur(&mut a, racine, ou)?;
-    let a_garder: HashSet<String> = f.articles.keys().filter(|id| cites.contains(*id) && !a.vus.contains(*id)).cloned().collect();
+    // Seuls les articles cites que la periode ecarte (finis avant `depuis`) : un article cite de la periode que le plan
+    // n'atteint pas va aux restes, comme tout article de la periode.
+    let mut a_garder: HashSet<String> = HashSet::new();
+    for (id, xml) in &f.articles {
+        if cites.contains(id) && !a.vus.contains(id) && article(xml, id)?.0.fin.is_some_and(|fin| fin < depuis) {
+            a_garder.insert(id.clone());
+        }
+    }
     if !a_garder.is_empty() {
         dire(&format!("  {} article(s) cité(s) par nos données que la période écarterait : gardé(s) à leur place", a_garder.len()));
         a = Assemblage { fichiers: f, depuis, cites: &a_garder, vus: HashSet::new() };
@@ -1194,12 +1202,12 @@ fn remplacants<'t>(texte: &'t TexteDuPlan, a: &ArticleDeLaConvention) -> Vec<&'t
 
 /// CE QUE LE PASSAGE DE LA SEMAINE A A TRAITER : les liens casses (un article cite absent du texte neuf de sa
 /// convention), puis les articles cites qui changent, chacun en une ligne.
-pub struct Comparaison {
+pub struct ComparaisonDesArticlesCites {
     pub casses: Vec<String>,
     pub changent: Vec<String>,
 }
 
-impl Comparaison {
+impl ComparaisonDesArticlesCites {
     /// Les deux listes, telles que le corps de la PR les porte.
     pub fn en_markdown(&self) -> String {
         let liste = |v: &[String], rien: &str| if v.is_empty() { format!("{}\n", rien) } else { v.iter().map(|l| format!("- {}\n", l)).collect() };
@@ -1217,8 +1225,8 @@ impl Comparaison {
 /// d'etat ou de contenu ; avec la donnee qui le cite et, si la base le dit, l'article qui le remplace. Une donnee d'une
 /// annee passee cite legitimement un article fini : un changement se traite avant de fusionner, il ne fait pas echouer
 /// le flux.
-pub fn comparer(sources: &Path, code: &Path, ancien: &Path, neuf: &Path) -> R<Comparaison> {
-    let mut c = Comparaison { casses: Vec::new(), changent: Vec::new() };
+pub fn comparer(sources: &Path, code: &Path, ancien: &Path, neuf: &Path) -> R<ComparaisonDesArticlesCites> {
+    let mut c = ComparaisonDesArticlesCites { casses: Vec::new(), changent: Vec::new() };
     let mut lus: Vec<(Idcc, Option<TexteDeLaConvention>, Option<TexteDeLaConvention>)> = Vec::new();
     for cite in articles_cites(code, sources)? {
         let Some(idcc) = &cite.convention else {

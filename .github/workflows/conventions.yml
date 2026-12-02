@@ -84,7 +84,8 @@ jobs:
         run: |
           set -o pipefail
           "$ATELIER" releve-conventions comparer atelier/reference/sources "$RUNNER_TEMP/ancien" "$DOSSIER" \
-            2> >(tee "$RUNNER_TEMP/cites-erreur.txt" >&2) | tee "$RUNNER_TEMP/cites.md"
+            2>"$RUNNER_TEMP/cites-erreur.txt" | tee "$RUNNER_TEMP/cites.md" || { S=$?; cat "$RUNNER_TEMP/cites-erreur.txt" >&2; exit $S; }
+          cat "$RUNNER_TEMP/cites-erreur.txt" >&2
 
       - name: Ce qui a change
         id: change
@@ -124,7 +125,7 @@ jobs:
               echo
             fi
             if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
-              echo "**Des conventions ne se sont pas refaites** (leur ancien texte reste servi) :"
+              echo "**Des conventions ne se sont pas refaites** (leur fichier reste celui de \`main\`) :"
               echo
               echo '```'
               tail -n 40 "$RUNNER_TEMP/fichier.txt"

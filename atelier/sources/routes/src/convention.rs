@@ -54,7 +54,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son adresse, son dossier, son nom) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
     refus: &[FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -116,7 +116,9 @@ struct LaConvention {
 /// ainsi, sans ecrire ni l'adresse ni le dossier.
 #[derive(Debug, Serialize)]
 struct TexteServi {
-    adresse: String,
+    /// Vide quand la version installee ne se lit pas (la cause va au diagnostic) : le texte pose se montre quand meme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    adresse: Option<String>,
     dossier: String,
     nom: String,
 }
@@ -521,8 +523,15 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
 /// `convention` : la convention du dossier, l'article demande (le premier du plan sans lui), le passage surligne.
 fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     // OU LE TEXTE EST SERVI, rendu a chaque fois : la page de puppetpaie.fr montre toujours le texte servi a la version
-    // qu'elle fait tourner.
-    let servi = TexteServi { adresse: adresse_servie(&c.idcc)?.to_string(), dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
+    // qu'elle fait tourner. C'est une lecture : une adresse qui ne se forme pas ne ferme pas le texte deja pose.
+    let adresse = match adresse_servie(&c.idcc) {
+        Ok(u) => Some(u.to_string()),
+        Err(e) => {
+            compagnie::diagnostic::noter_moteur(&format!("L'adresse du texte servi de la convention {} ne se forme pas : {}", c.idcc, e.en_lignes()));
+            None
+        }
+    };
+    let servi = TexteServi { adresse, dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
     let chemin = fichier_de(&ctx.racine, &c.idcc)?;
     // UN FICHIER ABSENT ET UN FICHIER QUI NE SE LIT PAS SONT DEUX CHOSES, chacune sa phrase : c'est une lecture, elle
     // repond toujours. Celui qui ne se lit pas (une ancienne forme, `FORME_SERVIE`) n'est pas « absent » : la cause va au

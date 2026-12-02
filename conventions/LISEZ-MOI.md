@@ -11,9 +11,10 @@ pas dans l'archive de mise à jour, mais il part à « Publier » : GitHub le se
 `<forme>` est le numéro de la forme du fichier (`droit::texte_de_convention::FORME_SERVIE`, aujourd'hui `1`). Une
 installation lit le fichier dans la forme de sa version, en strict. Quand `TexteDeLaConvention` change (une clé de plus,
 une clé retirée, un type autre), `FORME_SERVIE` prend le numéro suivant et les fichiers s'écrivent dans un dossier neuf
-(`2/`) ; **l'ancien dossier reste tel quel** : les installations qui ne sont pas à jour continuent d'y prendre leur
-texte. Une installation à jour qui garde un fichier d'une ancienne forme ne le lit plus : la route `convention` répond
-que le texte ne se lit pas dans cette version, et l'ouverture suivante d'une compagnie du monde réel le remplace.
+(`2/`). Chaque installation prend son texte au tag de sa version (« Qui le prend ») : c'est le tag qui sépare les
+versions, et le numéro de forme dit au dossier de la compagnie dans quelle forme s'écrit le fichier qu'il garde. Une
+installation à jour qui garde un fichier d'une ancienne forme ne le lit plus : la route `convention` répond que le
+texte ne se lit pas dans cette version, et l'ouverture suivante d'une compagnie du monde réel le remplace.
 
 ## Qui le prend
 
@@ -67,8 +68,9 @@ conventions changées, puis les deux listes de la comparaison, puis ce qui a rat
 
 Rien de changé : pas de PR. Le flux ne sert rien par lui-même : sa PR va sur `main`, et le texte part à la publication
 suivante. Une PR ouverte par le jeton de GitHub ne lance pas « Tests » : son texte dit comment le lancer à la main.
-Une PR faite à la main qui casserait un lien est rouge : le test `conventions_servies` de l'atelier vérifie que chaque
-article cité est dans le fichier servi de sa convention.
+Une PR faite à la main qui citerait un article absent du fichier servi de sa convention se voit au test
+`conventions_servies` de l'atelier : il est dans la crate `atelier`, hors de la suite de `atelier/sources` ; il se
+joue par `cargo test --profile essais -p atelier`, dans la cible de l'atelier.
 
 **Un fichier ne change que si son texte change** : la commande laisse tel quel le fichier qui dit déjà la même chose
 (la même convention, le même titre, le même plan, article par article) ; `source`, `fabrique_le` et `depuis` disent
