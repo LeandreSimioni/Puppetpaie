@@ -604,9 +604,7 @@ impl Fenetre {
     /// LES COMPAGNIES DE L'INSTALLATION, TENUES A JOUR DES LE LANCEMENT : n'importe quelle compagnie s'ouvre
     /// instantanement, meme a la premiere ouverture du jour. Chaque vraie compagnie de l'installation -- celles de
     /// l'administrateur, et celles qui ont garde leur mot de passe : toutes sont sur ce disque, en clair -- recoit sa file
-    /// sur le fil de la fenetre, qui y prend d'abord en compte la mise a jour sur ses mois finis
-    /// (`Cle::VersionDuCalcul`, en tete de toute file des sa creation, `Fil::file` : le jour d'une mise a jour, ses paies
-    /// reecrites avant ses etats, et non apres, au clic), puis verifie et refait en fond son etat d'ouverture, son tableau (une compagnie de
+    /// sur le fil de la fenetre, qui y verifie et refait en fond son etat d'ouverture, son tableau (une compagnie de
     /// l'administrateur), puis ses mois. La derniere ouverte d'abord (la date de son journal de la fenetre, que chaque
     /// ouverture recommence), puis chacune son tour.
     ///
@@ -1503,7 +1501,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         eprintln!("{}", e.en_lignes());
         return ExitCode::FAILURE;
     }
-    compagnie::incidents::brancher_l_engagement();
+    routes::brancher();
     // Le logiciel qui se deplace (`compagnie::deplacement`) : rien ne s'y ouvre avant la fin.
     if let Err(e) = compagnie::deplacement::refuser_s_il_se_deplace(&installation::base(), None) {
         eprintln!("{}", e.en_lignes());

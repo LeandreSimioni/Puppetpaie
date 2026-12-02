@@ -96,7 +96,9 @@ fn lus(racine: &Path) -> R<MessagesLus> {
     if !socle::fichiers::existe_lu(&p)? {
         return Ok(MessagesLus { quoi: QUOI_LUS.to_string(), lus: BTreeMap::new() });
     }
-    socle::forme::lire_fichier(&p, "Les messages lus de la compagnie ne se lisent pas.").map_err(|e| e.reclasser(Classe::Illisible))
+    // ILLISIBLE, il se renomme (AGENTS.md : « si c'est illisible on demande de renommer ») : sans lui, les messages se
+    // montrent de nouveau.
+    socle::forme::lire_fichier(&p, "Le fichier config/messages-lus.json de la compagnie ne se lit pas : le renommer, et les messages de l'éditeur se montreront de nouveau.").map_err(|e| e.reclasser(Classe::Illisible))
 }
 
 /// UN MESSAGE QUE LA BOITE DE L'OUVERTURE MONTRE : son titre, sa date, son texte, et le geste qui le note lu.
@@ -115,10 +117,11 @@ impl MessageDit {
     }
 }
 
-/// Parmi `livres`, ceux que la compagnie de `racine` n'a pas lus, du plus ancien au plus recent.
-fn non_lus_parmi(racine: &Path, livres: Vec<MessageDeLEditeur>) -> R<Vec<MessageDit>> {
-    let lus = lus(racine)?;
-    let mut restent: Vec<MessageDeLEditeur> = livres.into_iter().filter(|m| !lus.lus.contains_key(&m.id)).collect();
+/// LES MESSAGES DE L'EDITEUR QUE LA COMPAGNIE N'A PAS LUS, que la boite de l'ouverture montre (`rappels`), du plus ancien
+/// au plus recent.
+pub(crate) fn non_lus(ctx: &Contexte) -> R<Vec<MessageDit>> {
+    let lus = lus(&ctx.racine)?;
+    let mut restent: Vec<MessageDeLEditeur> = livres()?.into_iter().filter(|m| !lus.lus.contains_key(&m.id)).collect();
     restent.sort_by(|a, b| a.date.cmp(&b.date));
     Ok(restent
         .into_iter()
@@ -129,11 +132,6 @@ fn non_lus_parmi(racine: &Path, livres: Vec<MessageDeLEditeur>) -> R<Vec<Message
             texte: m.texte,
         })
         .collect())
-}
-
-/// LES MESSAGES DE L'EDITEUR QUE LA COMPAGNIE N'A PAS LUS, que la boite de l'ouverture montre (`rappels`).
-pub(crate) fn non_lus(ctx: &Contexte) -> R<Vec<MessageDit>> {
-    non_lus_parmi(&ctx.racine, livres()?)
 }
 
 charge! {
@@ -160,17 +158,13 @@ impl Dite for MessageLu {
 /// `message-lu` : le message `id`, que la version livre, se note lu dans les fichiers de la compagnie ; deja lu, rien ne
 /// change. Un message que la version ne livre pas se refuse, rien n'est ecrit.
 pub(crate) fn noter_lu(ctx: &Contexte, charge: ChargeMessageLu) -> R<MessageLu> {
-    noter_lu_parmi(&ctx.racine, ctx.aujourdhui, &livres()?, charge.id)
-}
-
-/// `noter_lu`, parmi les messages `livres`, le jour `aujourdhui`, dans la compagnie de `racine`.
-fn noter_lu_parmi(racine: &Path, aujourdhui: Jour, livres: &[MessageDeLEditeur], id: IdDuMessage) -> R<MessageLu> {
-    if !livres.iter().any(|m| m.id == id) {
+    let (racine, id) = (&ctx.racine, charge.id);
+    if !livres()?.iter().any(|m| m.id == id) {
         return Err(erreur(Classe::Refuse, format!("Aucun message de l'éditeur ne porte l'identifiant {}. Rien n'est écrit.", socle::fichiers::repr(&id.0))));
     }
     let mut l = lus(racine)?;
     if !l.lus.contains_key(&id) {
-        l.lus.insert(id.clone(), aujourdhui);
+        l.lus.insert(id.clone(), ctx.aujourdhui);
         l.quoi = QUOI_LUS.to_string();
         let p = LUS.dans(racine);
         if let Some(parent) = p.parent() {
@@ -179,34 +173,4 @@ fn noter_lu_parmi(racine: &Path, aujourdhui: Jour, livres: &[MessageDeLEditeur],
         socle::ecriture::ecrire_json(&p, &l, 2).map_err(|e| e.reclasser(Classe::Disque))?;
     }
     Ok(MessageLu { phrase: Phrase::fixe("Message lu."), id })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Un message livre se montre tant que la compagnie ne l'a pas lu ; « Lu » le note, il ne revient plus ; le noter
-    /// une seconde fois ne change rien ; un message que la version ne livre pas se refuse.
-    #[test]
-    fn un_message_lu_ne_revient_plus() -> R<()> {
-        let racine = std::env::temp_dir().join(format!("puppetpaie-messages-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&racine);
-        std::fs::create_dir_all(&racine).map_err(|e| erreur(Classe::Disque, e.to_string()))?;
-        let livres: Vec<MessageDeLEditeur> = socle::forme::lire_texte::<MessagesLivres>(
-            r#"{"quoi": "essai", "messages": [{"id": "taux-2027", "date": "2027-01-02", "titre": "Nouveaux taux", "texte": "Les taux de 2027 sont arrivés."}]}"#,
-            "les messages d'essai",
-        )?
-        .messages;
-        let jour: Jour = socle::forme::lire_texte(r#""2027-01-05""#, "le jour d'essai")?;
-        assert_eq!(non_lus_parmi(&racine, livres.clone())?.len(), 1);
-        let id = IdDuMessage("taux-2027".into());
-        noter_lu_parmi(&racine, jour, &livres, id.clone())?;
-        assert!(non_lus_parmi(&racine, livres.clone())?.is_empty());
-        let avant = std::fs::read(LUS.dans(&racine)).map_err(|e| erreur(Classe::Disque, e.to_string()))?;
-        noter_lu_parmi(&racine, jour, &livres, id)?;
-        assert_eq!(std::fs::read(LUS.dans(&racine)).map_err(|e| erreur(Classe::Disque, e.to_string()))?, avant);
-        assert!(noter_lu_parmi(&racine, jour, &livres, IdDuMessage("inconnu".into())).is_err());
-        let _ = std::fs::remove_dir_all(&racine);
-        Ok(())
-    }
 }

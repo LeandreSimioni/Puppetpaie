@@ -108,20 +108,68 @@ pub enum RecalculAttendu {
 }
 
 impl RecalculAttendu {
-    /// La decision de l'editeur que dit la raison `r` ; `None` : ce que la compagnie a fait.
-    fn de(r: RaisonDuRecalcul) -> Option<RecalculAttendu> {
-        match r {
-            RaisonDuRecalcul::RegleDu(j) => Some(RecalculAttendu::RegleDu(j)),
-            RaisonDuRecalcul::CalculCorrige => Some(RecalculAttendu::CalculCorrige),
-            _ => None,
+    /// LA DECISION DE L'EDITEUR QUI ATTEND, tiree de ce qui a change dans l'empreinte `ecrite` d'une paie de `mois` : la
+    /// regle datee la plus recente qui s'applique au mois et qu'elle n'avait pas, sinon le code qui calcule
+    /// (`empreinte::code_ou_regle_change`). Rien ne se calcule : une paie dont le recalcul refuse dit aussi pourquoi elle
+    /// attend.
+    fn de_l_empreinte(ctx: &Contexte, ecrite: &crate::paie_ecrite::Empreinte, mois: Mois) -> R<RecalculAttendu> {
+        let nouvelle = empreinte::regles(ctx, &mois.dernier_jour())?.into_iter().filter(|r| !ecrite.regles.contains(r)).max();
+        Ok(match nouvelle {
+            Some(j) => RecalculAttendu::RegleDu(j),
+            None => RecalculAttendu::CalculCorrige,
+        })
+    }
+
+    /// La raison que la paie refaite ecrit (`Recalcul::raison`) : la meme.
+    fn raison(self) -> RaisonDuRecalcul {
+        match self {
+            RecalculAttendu::RegleDu(j) => RaisonDuRecalcul::RegleDu(j),
+            RecalculAttendu::CalculCorrige => RaisonDuRecalcul::CalculCorrige,
         }
     }
 
-    /// Pourquoi la paie attend, pour une phrase : « une règle nouvelle s'applique depuis le 01/01/2027 ».
+    /// Pourquoi la paie attend, pour une phrase : la phrase de sa raison (« règle du 01/01/2027 », « calcul corrigé »).
     pub fn phrase(self) -> String {
-        match self {
-            RecalculAttendu::RegleDu(j) => format!("une règle nouvelle s'applique depuis le {}", j.jj_mm_aaaa()),
-            RecalculAttendu::CalculCorrige => "la mise à jour corrige le calcul".to_string(),
+        self.raison().to_string()
+    }
+}
+
+/// UNE PAIE QUI ATTEND SON RECALCUL (`Valide::attend`) : qui (`qui_de`), pourquoi (`RecalculAttendu`), et ce que son
+/// recalcul change (`CeQueChangeLeRecalcul`).
+#[derive(Debug, Clone)]
+pub struct Attente {
+    pub qui: String,
+    salarie: Option<IdSalarie>,
+    pub pourquoi: RecalculAttendu,
+    pub change: CeQueChangeLeRecalcul,
+}
+
+/// CE QUE CHANGE LE RECALCUL QU'UNE PAIE ATTEND : ce que la DSN declare (`PaieEcrite::ce_que_la_dsn_lit`), le bulletin
+/// seul, ou rien qu'on sache : le recalcul refuse, avec son refus, et la paie ne se refait pas.
+#[derive(Debug, Clone)]
+pub enum CeQueChangeLeRecalcul {
+    LaDsn,
+    LeBulletinSeul,
+    Refuse(Echec),
+}
+
+impl Attente {
+    /// LA DSN L'ATTEND-ELLE ? Oui quand ce qu'elle declare change, ou quand le recalcul refuse (rien ne dit qu'il ne le
+    /// change pas) ; non quand seul le bulletin change.
+    pub fn retient_la_dsn(&self) -> bool {
+        !matches!(self.change, CeQueChangeLeRecalcul::LeBulletinSeul)
+    }
+
+    /// Le salarie de la paie qui attend.
+    pub fn salarie(&self) -> Option<&IdSalarie> {
+        self.salarie.as_ref()
+    }
+
+    /// Le refus du recalcul, quand il refuse.
+    pub fn refus(&self) -> Option<&Echec> {
+        match &self.change {
+            CeQueChangeLeRecalcul::Refuse(e) => Some(e),
+            _ => None,
         }
     }
 }
@@ -167,19 +215,22 @@ pub fn fini(siens: &[Depart], mois: Mois) -> bool {
     documents_partis(siens, mois).is_some() && siens.iter().any(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois))
 }
 
-/// LE PASSAGE D'UNE VERSION SUR LES MOIS PAYES : chaque mois qui a des paies, du plus ancien au plus recent, se lit une
-/// fois (`du_mois`) : une paie que la version laisse juste renouvelle son empreinte, une paie qu'elle change attend son
-/// recalcul (`RecalculAttendu`) ; rien ne se refait. La couche du dessus l'appelle une fois par version installee.
-/// `avant_chaque_mois` passe avant chaque mois : le passage y dit qu'il vit (son verrou rafraichi) ; ce qu'il rend
-/// l'arrete, tel quel (`Err(arret)` : le verrou n'est plus le sien), comme son refus.
-pub fn relire_les_mois_payes<A>(ctx: &Contexte, departs: &Departs, avant_chaque_mois: &mut dyn FnMut() -> R<Result<(), A>>) -> R<Result<(), A>> {
-    for mois in crate::paies::mois_payes(&ctx.racine)? {
-        if let Err(arret) = avant_chaque_mois()? {
-            return Ok(Err(arret));
+/// LES PAIES DECLAREES AVANT `mois` QUI ATTENDENT LEUR RECALCUL, pour les salaries `salaries` : chaque mois paye d'avant
+/// se lit (`du_mois`), et chaque paie dont la DSN de son mois est partie et dont le recalcul attendu la retient
+/// (`Attente::retient_la_dsn`) se rend avec son mois. Sa correction part avec la DSN suivante de son salarie : celle-ci
+/// l'attend.
+pub fn declarees_avant_qui_attendent(ctx: &Contexte, mois: Mois, departs: &Departs, salaries: &[IdSalarie]) -> R<Vec<(Mois, Attente)>> {
+    let mut out = Vec::new();
+    for m in crate::paies::mois_payes(&ctx.racine)?.into_iter().filter(|m| *m < mois) {
+        for e in du_mois(ctx, m, departs)? {
+            let Some(v) = e.valide() else { continue };
+            let Some(a) = v.attend().filter(|a| a.retient_la_dsn() && a.salarie.as_ref().is_some_and(|s| salaries.contains(s))) else { continue };
+            if ses_departs(&v.objet, departs).iter().any(|d| d.envoi == Envoi::Dsn && d.mois == Some(m)) {
+                out.push((m, a.clone()));
+            }
         }
-        du_mois(ctx, mois, departs)?;
     }
-    Ok(Ok(()))
+    Ok(out)
 }
 
 /// Quand les documents de `mois` de cet engagement sont partis (le premier envoi) ; `None` s'ils ne le sont pas.
@@ -206,7 +257,7 @@ pub struct Valide {
     /// La paie d'un mois qu'une validation en cours vient de calculer (`valides_lues`) : elle se lit en place de l'ecrite.
     en_cours: Option<(Mois, Arc<PaieEcrite>)>,
     /// La paie du mois lu attend son recalcul (`du_mois`) : elle se lit telle qu'elle est ecrite.
-    attend: Option<RecalculAttendu>,
+    attend: Option<Attente>,
 }
 
 /// Un engagement valide dont les documents du mois `mois` sont partis le `le`.
@@ -231,9 +282,9 @@ impl Valide {
         Some(Valide { objet, le, refus: None, en_cours: None, attend: None })
     }
 
-    /// La paie du mois lu attend-elle son recalcul (`RecalculAttendu`) ? `None` : elle est juste, ou elle s'est refaite.
-    pub fn attend(&self) -> Option<RecalculAttendu> {
-        self.attend
+    /// La paie du mois lu attend-elle son recalcul (`Attente`) ? `None` : elle est juste, ou elle s'est refaite.
+    pub fn attend(&self) -> Option<&Attente> {
+        self.attend.as_ref()
     }
 
     /// L'engagement tel qu'il est ecrit.
@@ -458,14 +509,15 @@ pub fn du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<Vec<Etat>> {
 /// « RECALCULER LES PAIES » de `mois`, le geste de la personne : chaque paie qui attend son recalcul (`RecalculAttendu`)
 /// se refait par le meme chemin que le recalcul de lui-meme (`rafraichir`) : partie, elle rectifie son bulletin ; sur la
 /// version d'un contrat parti, elle en fait une version, d'ou l'avenant se compare (`a_refaire`). Rend ce qui attendait,
-/// dans l'ordre de l'ecran ; rien quand rien n'attendait, et rien ne change.
-pub fn recalculer(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<Vec<RecalculAttendu>> {
+/// dans l'ordre de l'ecran ; rien quand rien n'attendait, et rien ne change. Une paie dont le recalcul refuse ne s'est
+/// pas refaite : elle se rend avec son refus (`CeQueChangeLeRecalcul::Refuse`).
+pub fn recalculer(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<Vec<Attente>> {
     Ok(lu_et_rafraichi(ctx, mois, departs, Passe::Recalcul)?.1.into_iter().map(|(_, a)| a).collect())
 }
 
 /// Les paies qui attendent leur recalcul (`Valide::attend`) parmi les etats d'un mois lus par `du_mois`, dans l'ordre de
 /// l'ecran.
-pub fn attendus(etats: &[Etat]) -> Vec<RecalculAttendu> {
+pub fn attendus(etats: &[Etat]) -> Vec<&Attente> {
     etats.iter().filter_map(|e| e.valide()?.attend()).collect()
 }
 
@@ -483,11 +535,11 @@ enum Passe {
 struct Rafraichi {
     etats: Option<Vec<Etat>>,
     refus: Vec<(RangDansLeMois, Echec)>,
-    attendues: Vec<(RangDansLeMois, RecalculAttendu)>,
+    attendues: Vec<(RangDansLeMois, Attente)>,
 }
 
-fn lu_et_rafraichi(ctx: &Contexte, mois: Mois, departs: &Departs, passe: Passe) -> R<(Vec<Etat>, Vec<(RangDansLeMois, RecalculAttendu)>)> {
-    let (refus, attendues): (Vec<(Option<RangDansLeMois>, Echec)>, Vec<(RangDansLeMois, RecalculAttendu)>) = match rafraichir(ctx, mois, departs, passe) {
+fn lu_et_rafraichi(ctx: &Contexte, mois: Mois, departs: &Departs, passe: Passe) -> R<(Vec<Etat>, Vec<(RangDansLeMois, Attente)>)> {
+    let (refus, attendues): (Vec<(Option<RangDansLeMois>, Echec)>, Vec<(RangDansLeMois, Attente)>) = match rafraichir(ctx, mois, departs, passe) {
         // Rien ne s'est reecrit : les etats lus pour la verification sont ceux du mois.
         Ok(Rafraichi { etats: Some(mut etats), attendues, .. }) => {
             if passe == Passe::Lecture {
@@ -534,14 +586,14 @@ fn lu_et_rafraichi(ctx: &Contexte, mois: Mois, departs: &Departs, passe: Passe) 
 }
 
 /// Chaque paie qui attend son recalcul (`attendues`, par rang dans l'ecran) le porte (`Valide::attend`).
-fn poser_les_attentes(etats: &mut [Etat], attendues: &[(RangDansLeMois, RecalculAttendu)]) {
+fn poser_les_attentes(etats: &mut [Etat], attendues: &[(RangDansLeMois, Attente)]) {
     for (i, e) in RangDansLeMois::de_chacun(etats.iter_mut()) {
         let v = match e {
             Etat::Valide(v) => v,
             Etat::Partis(p) => &mut p.valide,
             Etat::EnSaisie(_) => continue,
         };
-        v.attend = attendues.iter().find(|(r, _)| *r == i).map(|(_, a)| *a);
+        v.attend = attendues.iter().find(|(r, _)| *r == i).map(|(_, a)| a.clone());
     }
 }
 
@@ -1795,9 +1847,9 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
 /// chiffre change renouvelle son empreinte sans rien dire (`rafraichir`) : selon que l'ecran a lu le mois entre deux
 /// gestes ou non, l'empreinte ecrite porte deja le code present ou encore l'ancien. Ce que la compagnie a fait (une
 /// saisie, une paie d'un autre mois, une valeur datee) dit donc pourquoi avant le code, qui ne se nomme que lorsque rien
-/// d'autre n'a change. Une paie partie (`parti`) ne bouge que par une decision de l'editeur : le code et les regles
-/// datees s'y nomment d'abord, puisque ce sont eux qui la refont.
-fn raison(avant: &PaieEcrite, apres: &PaieEcrite, parti: bool) -> R<RaisonDuRecalcul> {
+/// d'autre n'a change. Une paie que seule une decision de l'editeur change ne passe pas ici : elle attend son recalcul
+/// (`RecalculAttendu::de_l_empreinte`).
+fn raison(avant: &PaieEcrite, apres: &PaieEcrite) -> R<RaisonDuRecalcul> {
     if egales_sans_avis(&avant.paie, &apres.paie) && avant.conges_sans_avis() == apres.conges_sans_avis() && avant.pas != apres.pas {
         return Ok(RaisonDuRecalcul::TauxDePas);
     }
@@ -1810,9 +1862,6 @@ fn raison(avant: &PaieEcrite, apres: &PaieEcrite, parti: bool) -> R<RaisonDuReca
     // Le code a change : le moteur, ou un fichier livre que les deux calculs ont lu. Un fichier livre que seul l'un des
     // deux a lu dit que le calcul a pris un autre chemin (un arret saisi lit le bareme des arrets), pas que le code a change.
     let code = changees.iter().any(|k| matches!(k, CleLue::Moteur) || (empreinte::est_du_code(k) && ea.contains_key(*k) && eb.contains_key(*k)));
-    if code && parti {
-        return Ok(RaisonDuRecalcul::CalculCorrige);
-    }
     // La saisie dont la paie depend : ce que le mois pose et les engagements de son salarie (`stock::empreinte_de_saisie`),
     // lue des deux cotes ; une saisie que l'une des deux paies n'a pas lue ne dit pas qu'un engagement a change.
     let saisies: Vec<&CleLue> = changees.iter().copied().filter(|k| matches!(k, CleLue::Datee(LectureDatee::Saisie { .. })) && ea.contains_key(*k) && eb.contains_key(*k)).collect();
@@ -2293,7 +2342,7 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passe: Passe) -> R<
     let mut a_refaire: Vec<ARecalculer> = Vec::new();
     let mut relues = empreinte::Relues::default();
     let mut reecrit = false;
-    let mut attendues: Vec<(RangDansLeMois, RecalculAttendu)> = Vec::new();
+    let mut attendues: Vec<(RangDansLeMois, Attente)> = Vec::new();
     // CE DONT UNE PAIE DEPEND SE LIT TEL QU'IL EST ECRIT : la paie d'un mois d'avant qu'elle a lue (`paies <mois>
     // <salarie>`) se compare a son empreinte sans se recalculer d'abord. Qu'elle se reecrive, et l'empreinte de celle-ci
     // ne tient plus : elle se refait a sa prochaine lecture.
@@ -2363,24 +2412,41 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passe: Passe) -> R<
         let rangs: Vec<RangDansLeMois> = siens.iter().map(|x| x.rang).collect();
         match calculer_les_rangs(ctx, mois, &rangs) {
             Ok(nouvelles) => calculees.extend(siens.into_iter().zip(nouvelles)),
-            Err(m) => refus.extend(rangs.into_iter().map(|i| (i, m.clone()))),
+            Err(m) => {
+                // UN RECALCUL ATTENDU QUI REFUSE ne s'avale pas : la paie attend, avec son refus, au geste comme a la
+                // lecture.
+                for x in siens.iter().filter(|x| x.editeur_seul || x.parti) {
+                    if let Some(a) = &x.ancienne {
+                        let pourquoi = RecalculAttendu::de_l_empreinte(ctx, &a.empreinte, mois)?;
+                        attendues.push((x.rang, Attente { qui: qui_de(ctx, &x.objet), salarie: x.objet.carte().salarie.clone(), pourquoi, change: CeQueChangeLeRecalcul::Refuse(m.clone()) }));
+                    }
+                }
+                refus.extend(rangs.into_iter().map(|i| (i, m.clone())));
+            }
         }
     }
     for (ARecalculer { rang, objet: mut o, ancienne, parti, editeur_seul }, mut nouvelle) in calculees {
-        let raison = match &ancienne {
-            Some(a) if !chiffres_egaux(a, &nouvelle) => Some(raison(a, &nouvelle, parti || editeur_seul)?),
-            Some(a) => {
+        // SEULE UNE DECISION DE L'EDITEUR CHANGE SES CHIFFRES : ce qui a change dans l'empreinte dit pourquoi
+        // (`RecalculAttendu::de_l_empreinte`) ; a la lecture, elle attend la personne ; au geste, elle se refait et ecrit
+        // la meme raison.
+        let attendu = match &ancienne {
+            Some(a) if (editeur_seul || parti) && !chiffres_egaux(a, &nouvelle) => Some(RecalculAttendu::de_l_empreinte(ctx, &a.empreinte, mois)?),
+            _ => None,
+        };
+        let raison = match (&ancienne, attendu) {
+            (_, Some(at)) => Some(at.raison()),
+            (Some(a), None) if !chiffres_egaux(a, &nouvelle) => Some(raison(a, &nouvelle)?),
+            (Some(a), None) => {
                 if a.recalcul.is_some() {
                     nouvelle.recalcul = a.recalcul.clone();
                 }
                 None
             }
-            None => None,
+            (None, None) => None,
         };
-        // SEULE UNE DECISION DE L'EDITEUR CHANGE SES CHIFFRES : a la lecture, elle attend la personne ; au geste, elle se
-        // refait.
-        if let Some(attendu) = raison.filter(|_| editeur_seul || parti).and_then(RecalculAttendu::de) {
-            attendues.push((rang, attendu));
+        if let (Some(pourquoi), Some(a)) = (attendu, &ancienne) {
+            let change = if chiffres_egaux(&a.ce_que_la_dsn_lit(), &nouvelle.ce_que_la_dsn_lit()) { CeQueChangeLeRecalcul::LeBulletinSeul } else { CeQueChangeLeRecalcul::LaDsn };
+            attendues.push((rang, Attente { qui: qui_de(ctx, &o), salarie: o.carte().salarie.clone(), pourquoi, change }));
             if passe == Passe::Lecture {
                 continue;
             }
@@ -2392,14 +2458,12 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passe: Passe) -> R<
         match (&raison, parti, &ancienne) {
             // Partie, sans chiffre qui change : l'empreinte se renouvelle, la paie garde ses numeros.
             (None, true, Some(a)) => garder_les_numeros(a, &mut nouvelle),
-            // Partie, et une decision de l'editeur la change : un bulletin rectificatif.
-            (Some(r), true, a) if RecalculAttendu::de(*r).is_some() => {
+            // Partie, elle ne change que par une decision de l'editeur : un bulletin rectificatif.
+            (Some(_), true, a) => {
                 if let Some(b) = a.as_ref().and_then(|a| a.bulletin.clone().or_else(|| a.rectifie.clone())) {
                     nouvelle.rectifie = Some(b);
                 }
             }
-            // Partie, et autre chose que l'editeur la changerait : elle ne bouge pas.
-            (Some(_), true, _) => continue,
             (_, _, a) => {
                 if let Some(r) = a.as_ref().and_then(|a| a.rectifie.clone()) {
                     nouvelle.rectifie = Some(r);
@@ -2634,7 +2698,7 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                 let clauses_changees = clauses(partie, mensuel) != clauses(presente, mensuel);
                 if clauses_changees && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
-                } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? {
+                } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? && avenant_modifie(ctx, v, departs)? {
                     out.push(ARefaire::Avenant { depuis: Some(d.version) });
                 }
             }
@@ -2682,12 +2746,18 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
 /// obligatoirement déclencher un avenant »). Chaque mois que la version partie `passee` a ecrit se compare a la paie
 /// presente (`actuelle`) du meme mois : ses lignes de remuneration dont la rubrique change le contrat
 /// (`droit::catalogue::ne_change_pas_le_contrat`), leurs montants et ce qu'elles paient, hors de leur libelle et des
-/// heures qu'elles disent. Un mois que l'une des deux n'a pas ne se compare pas : ses clauses le disent.
+/// heures qu'elles disent. Les lignes d'un arret ou d'une suspension (`arret_de_travail`, `suspension`) et leur maintien
+/// (`retabli`) n'y entrent pas : ce qui arrive apres la signature ne change pas ce qui a ete convenu. Un mois que l'une
+/// des deux n'a pas ne se compare pas : ses clauses le disent. L'avenant ne se demande que s'il modifie un article
+/// (`avenant_modifie`).
 fn remuneration_changee(o: &Objet, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
     let Some(actuelle) = actuelle else { return Ok(false) };
-    let du_contrat = |p: &PaieEcrite| -> R<Vec<crate::calcul::LigneBrut>> {
+    let du_contrat = |p: &PaieEcrite, m: Mois| -> R<Vec<crate::calcul::LigneBrut>> {
         let mut out = Vec::new();
         for l in &p.paie.remuneration {
+            if l.arret_de_travail || l.retabli || droit::catalogue::rubrique(&o.racine, &l.code, &m.premier_jour())?.suspension {
+                continue;
+            }
             if !droit::catalogue::ne_change_pas_le_contrat(&droit::catalogue::regle_de(&o.racine, &l.code)?)? {
                 out.push(crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() });
             }
@@ -2696,11 +2766,28 @@ fn remuneration_changee(o: &Objet, passee: stock::Version, actuelle: Option<&sto
     };
     for m in crate::paies::mois_ecrits(o)? {
         let (Some(a), Some(b)) = (paie_ecrite_de_la_version(o, passee, m)?, paie_ecrite_de_la_version(o, stock::Version::Presente(actuelle), m)?) else { continue };
-        if !Arc::ptr_eq(&a, &b) && du_contrat(&a)? != du_contrat(&b)? {
+        if !Arc::ptr_eq(&a, &b) && du_contrat(&a, m)? != du_contrat(&b, m)? {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// L'AVENANT DU CONTRAT PARTI DE `v` MODIFIE-T-IL UN ARTICLE ? La couche qui ecrit l'avenant le dit (`poser_l_avenant`) :
+/// c'est elle qui sait ce que le contrat imprime, et un avenant sans article modifie ne se demande pas. La decision et
+/// ce que l'avenant imprime lisent ainsi la meme chose.
+pub type AvenantModifie = fn(&Contexte, &Valide, &Departs) -> R<bool>;
+
+static AVENANT: std::sync::OnceLock<AvenantModifie> = std::sync::OnceLock::new();
+
+/// Pose ce qui dit si l'avenant d'un contrat parti modifie un article (`AvenantModifie`), une fois pour le processus.
+pub fn poser_l_avenant(f: AvenantModifie) {
+    AVENANT.get_or_init(|| f);
+}
+
+fn avenant_modifie(ctx: &Contexte, v: &Valide, departs: &Departs) -> R<bool> {
+    let f = AVENANT.get().ok_or_else(|| socle::refus!("L'avenant d'un contrat parti ne se compare pas : le moteur n'a pas branché ce qui l'écrit. Le signaler au développeur."))?;
+    f(ctx, v, departs)
 }
 
 /// Ce qu'une rupture ecrit dans la saisie d'un engagement : sa fin, son motif, son preavis et ses dates.

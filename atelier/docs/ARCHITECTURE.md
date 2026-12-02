@@ -1588,7 +1588,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | paie importée qui ne se compare pas (la sorte de sa raison, tirée de l'endroit et de la classe du refus, jamais de sa phrase, et le refus qui la dit ; la sorte fait le genre de son incident, sans aucune valeur du cas) | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
 | raison d'un recalcul | `RaisonDuRecalcul` | `engagement/src/etats.rs` |
-| paie qui attend son recalcul (une décision de l'éditeur, une règle datée ou le code qui calcule, change seule ses chiffres : elle se lit telle qu'elle est écrite jusqu'au geste « Recalculer les paies ») | `RecalculAttendu` | `engagement/src/etats.rs` |
+| paie qui attend son recalcul (une décision de l'éditeur change seule ses chiffres, ou son recalcul refuse : elle se lit telle qu'elle est écrite jusqu'au geste « Recalculer les paies » ; qui, pourquoi, et ce que son recalcul change) | `Attente`, `CeQueChangeLeRecalcul` | `engagement/src/etats.rs` |
+| pourquoi une paie attend son recalcul (la règle datée la plus récente qui s'applique à son mois, sinon le code qui calcule ; la même raison que la paie refaite écrit) | `RecalculAttendu` | `engagement/src/etats.rs` |
+| ce qui dit si l'avenant d'un contrat parti modifie un article (la couche qui écrit l'avenant le dit à l'engagement, qui ne demande pas d'avenant vide) | `AvenantModifie` | `engagement/src/etats.rs` |
 | paies d'un mois qui attendent leur recalcul, telles que le mois les dit (leur phrase, et le geste qui les refait) | `routes::etapes::PaiesARecalculer` | `routes/src/etapes.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
@@ -3195,11 +3197,15 @@ suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
 version qui change le calcul ne refait aucune paie d'elle-même : une paie dont
 un montant payé, cotisé ou déclaré change (comparé par `etats::chiffres_egaux`,
 sans ses avertissements ni sa part abattue) attend son recalcul
-(`etats::RecalculAttendu`), le mois le dit et la DSN du mois attend ; le geste
-« Recalculer les paies » (`etats::recalculer`) la refait : partie, elle devient
+(`etats::Attente`), le mois le dit ; la DSN du mois (et le signalement de fin de
+contrat) attend quand ce qu'elle déclare change ou que le recalcul refuse, et la
+DSN suivante d'un salarié attend la paie d'un mois déjà déclaré dont la
+correction part avec elle ; le geste « Recalculer les paies »
+(`etats::recalculer`) la refait : partie, elle devient
 un bulletin rectificatif et une correction due à la DSN suivante
 (`etats::correction_due`), qui déclare la différence sans réécrire la DSN
-déposée ; sur un contrat parti dont elle change la rémunération, un avenant.
+déposée ; sur un contrat parti dont elle change la rémunération (hors des lignes
+d'un arrêt), un avenant, s'il modifie un article (`etats::AvenantModifie`).
 Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
 abattue, sans rectificatif ni correction.
 
@@ -4854,21 +4860,8 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
 - **Toutes les compagnies tenues à jour dès le lancement** (`Fenetre::prechauffer`, `etat_garde::Fil`) : chaque vraie
   compagnie de l'installation (pas les fictives) reçoit sa file des états sur **un seul fil de calcul** pour toute la
   fenêtre, la dernière ouverte d'abord (la date de son `journal/interface.log`), puis chacune son tour ; la compagnie
-  choisie passe devant dès son choix (pendant qu'on tape son mot de passe). La mise à jour s'y prend en compte d'abord :
-  toute file naît avec elle en tête (`Fil::file`, `Cle::VersionDuCalcul`, la même `passer_la_version` que la route
-  `ouverture`, qui ne fait plus rien ensuite), et rien de la compagnie ne se calcule avant : le jour d'une mise à jour,
-  les paies des mois finis se réécrivent avant que les états se fassent. **Rien d'autre ne touche une compagnie pendant
-  que sa mise à jour se prend en compte.** Dans la fenêtre, l'ordre fait la sûreté : la veille de la compagnie (relève,
-  envois, sauvegarde) ne fait son premier tour qu'après que sa file a fini la mise à jour
-  (`FileDesEtats::attendre_la_version`, sur le fil de la veille : la page voit « Prise en compte de la mise à jour… ») ;
-  les deux ne se croisent pas, et aucun verrou ne s'y dispute. Le verrou de la version
-  (`config/.version-du-calcul.verrou`, rafraîchi avant chaque mois, levé par un seul preneur quand il est abandonné) ne
-  garde que d'un autre processus : en ligne de commande, une route qui écrit refuse pendant un passage (« Prise en
-  compte de la mise à jour en cours : réessayer dans un instant. »), la route `ouverture` aussi ; un passage qui le
-  trouve tenu, ou qui le perd en route, l'apprend (`PriseEnCompte::EnCoursAilleurs`), et la file n'en calcule rien,
-  regardant à chaque tour (au plus chaque seconde) si l'autre a fini. Une valeur à saisir de nouveau retient la mise à
-  jour, comme à la route `ouverture` : elle se reprend après la réponse. Un refus se note, la route `ouverture` la
-  reprenant au tour de la veille. L'état d'ouverture, le tableau (compagnie de
+  choisie passe devant dès son choix (pendant qu'on tape son mot de passe). Une mise à jour ne réécrit rien d'elle-même :
+  une paie qu'elle change attend son recalcul, à la lecture de son mois (`etats::Attente`). L'état d'ouverture, le tableau (compagnie de
   l'administrateur, sous l'empreinte de l'ouverture) et les mois se refont en fond ; ouvrir sert un état frais sans
   attendre ; minuit passé, tout se revérifie. **Avant le mot de passe, du calcul local seulement** : le fil est marqué
   (`fil_de_fond`), et `garde_reseau` y refuse toute sortie, le coffre y refuse la clé du poste et toute dérivation de mot

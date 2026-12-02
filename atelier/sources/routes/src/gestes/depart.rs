@@ -547,15 +547,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     crate::mois::refuser_si_clos(ctx, mois)?;
     pas_avant(ctx, mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    // LA DSN ATTEND LES PAIES QU'UNE MISE A JOUR CHANGE : elle declarerait ce qu'elles disaient avant (Leandre,
-    // 02/12/2026 : « Il faut recalculer les payes avant d'envoyer la DSN »).
-    let attendus = engagement::etats::attendus(&engagement::etats::du_mois(ctx, mois, &departs)?);
-    if let Some(phrase) = crate::etapes::phrase_des_attendus(mois, &attendus) {
-        return Err(erreur(
-            Classe::Refuse,
-            format!("{} La DSN se prépare une fois ces paies recalculées : « {} », sur le mois. Rien n'est écrit.", phrase, crate::etapes::RECALCULER_LES_PAIES.texte()),
-        ));
-    }
+    // LA DSN ATTEND LES PAIES QU'UNE MISE A JOUR CHANGE : elle declarerait ce qu'elles disaient avant.
+    crate::etapes::refuser_si_des_paies_attendent(ctx, mois, &departs, &engagement::etats::du_mois(ctx, mois, &departs)?, &|_| true, "La DSN")?;
     let mut avertissements: Vec<Avis> = Vec::new();
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois.

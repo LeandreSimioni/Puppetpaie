@@ -2449,6 +2449,12 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, c: &ChargeFinContratSignaler, refa
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
+    // LE SIGNALEMENT ATTEND, COMME LA DSN, les paies de son salarie qu'une mise a jour change : il declarerait ce
+    // qu'elles disaient avant. La piece partie, refaite pour se lire, est ce qui est parti.
+    if !refaire {
+        let departs = envois::journal::lu(&ctx.racine)?.departs;
+        crate::etapes::refuser_si_des_paies_attendent(ctx, mois, &departs, &engagement::etats::du_mois(ctx, mois, &departs)?, &|s| *s == cle, "Le signalement de fin de contrat")?;
+    }
     if remplace.is_none() && !refaire {
         let journal = envois::journal::lu(&ctx.racine)?;
         if let Some(le) = crate::obligations::fin_signalee_le(&journal.lignes, &cle, &fin.fin)? {

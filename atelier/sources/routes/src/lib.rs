@@ -151,6 +151,14 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     }
 }
 
+/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : le temoin
+/// des recalculs refuses (`compagnie::incidents::brancher_l_engagement`) et ce qui dit si l'avenant d'un contrat parti
+/// modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
+pub fn brancher() {
+    compagnie::incidents::brancher_l_engagement();
+    ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
+}
+
 /// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`, `etat_garde::FileDesEtats`) : plus
 /// de mot de passe tape, aucun registre de lectures ouvert.
 pub(crate) fn remettre_le_fil() {
@@ -212,10 +220,6 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
                     return (Some(d.route), Reponse::de(d.route, Err(e)));
                 }
             }
-            // UNE MISE A JOUR SE PREND EN COMPTE dans un autre processus : une route qui ecrit attend qu'elle ait fini.
-            if let Err(e) = gestes::ouverture::porte_pendant_la_version(o, d.route) {
-                return (Some(d.route), Reponse::de(d.route, Err(e)));
-            }
             (Some(d.route), servir_la_route(o, d.route, &d.charge))
         }
         Err(e) => (None, Reponse::refusee(Refus::de(None, e))),
@@ -228,7 +232,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     let _code = socle::fichiers::code_fige();
     // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste (`socle::forme::geste`).
     let _geste = socle::forme::geste();
-    compagnie::incidents::brancher_l_engagement();
+    brancher();
     let journal_avant = envois::journal::ecritures_du_fil();
     let rendu = servir(o, route, charge).map_err(|e| case_nommee(route, e));
     let au_journal = envois::journal::ecritures_du_fil() != journal_avant;
