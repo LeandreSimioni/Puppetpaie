@@ -1294,6 +1294,16 @@ fn trier_et_lire(
                     ));
                     infos.contrat_bulletin = Some(ligne_contrat);
                     EtatContrat::Ecart
+                } else if pareils.len() > 1 {
+                    // Plusieurs AEM aux memes dates : le bulletin ne dit pas de laquelle il est la paie ; elles sont
+                    // gardees, et le sien n'est pas ajoute a cote (`import::attestes::Registre::ajouter`).
+                    phrases.push(format!(
+                        "plusieurs contrats attestés aux mêmes dates ({}) portent d'autres compteurs : ils sont gardés, celui du bulletin n'est pas ajouté (le bulletin dit {})",
+                        pareils.iter().map(|a| a.d_ou()).collect::<Vec<_>>().join(", "),
+                        en_mots
+                    ));
+                    infos.contrat_bulletin = Some(ligne_contrat);
+                    EtatContrat::Ecart
                 } else {
                     phrases.push("contrat attesté ajouté".into());
                     contrats_liste.push(ligne_contrat.clone());

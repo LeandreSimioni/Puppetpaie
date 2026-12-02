@@ -402,19 +402,24 @@ impl Registre {
 
     /// Retient le contrat `ligne` de la piece `source`, aux dates `periode`, compte au bloc `bloc`. Il remplace, du meme
     /// salarie et aux dates qui chevauchent les siennes, les mois des certificats qu'il atteste, et, pour un bulletin, le
-    /// contrat d'une AEM (l'appelant l'a compare : d'autres compteurs). Rend une phrase par contrat remplace.
+    /// contrat d'une AEM, la seule qui chevauche ses dates (l'appelant l'a compare : d'autres compteurs). Rend une phrase
+    /// par contrat remplace.
     pub fn ajouter(&mut self, nir: &Nir, ligne: ContratLu, periode: Periode, source: Source, bloc: BlocDImport) -> R<Remplaces> {
         let a = lu(nir, &ligne, periode, Attestant::Piece(source));
         let mut phrases = Vec::new();
         if !a.de_certificat() {
             let (objet, nature) = (a.contrat().numero_objet.as_ref(), a.contrat().nature);
+            // Une piece ne remplace jamais celle d'un autre contrat : l'AEM qu'un autre bulletin a confirmee reste.
+            let compatible = |x: &Atteste| x.chevauche(nir, &periode, objet, nature) && !x.d_un_autre_bulletin(a.contrat());
+            // Un bulletin ne remplace l'AEM que si elle est seule a chevaucher ses dates : face a plusieurs (deux
+            // spectacles aux dates qui se chevauchent, un bulletin qui n'imprime pas son numero d'objet), il ne sait
+            // pas laquelle il atteste, et deux pieces justes ne s'effacent jamais l'une l'autre.
+            let aem = |x: &Atteste| source == Source::Bulletin && x.contrat().atteste_par == Attestation::Aem;
+            let une_seule_aem = self.tous.iter().filter(|x| compatible(x) && aem(x)).count() == 1;
             let remplaces: Vec<usize> = (0..self.tous.len())
                 .filter(|i| {
                     let x = &self.tous[*i];
-                    // Une piece ne remplace jamais celle d'un autre contrat : l'AEM qu'un autre bulletin a confirmee reste.
-                    x.chevauche(nir, &periode, objet, nature)
-                        && !x.d_un_autre_bulletin(a.contrat())
-                        && (x.de_certificat() || (source == Source::Bulletin && x.contrat().atteste_par == Attestation::Aem))
+                    compatible(x) && (x.de_certificat() || (une_seule_aem && aem(x)))
                 })
                 .collect();
             for i in remplaces.into_iter().rev() {
