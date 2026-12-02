@@ -231,7 +231,19 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["baremes/2025.json", "baremes/2026.json", "permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
+    // Chaque bareme livre, quelle que soit son annee.
+    let mut baremes: Vec<String> = std::fs::read_dir(code_livre().join("baremes"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".json"))
+        .map(|n| format!("baremes/{}", n))
+        .collect();
+    baremes.sort();
+    assert!(!baremes.is_empty(), "aucun barème livré");
+    for nom in &baremes {
+        fondements(&lu(nom), nom, &mut tous);
+    }
+    for nom in ["permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");
