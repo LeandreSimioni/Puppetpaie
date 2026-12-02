@@ -1295,6 +1295,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | fait de la fin qu'un motif appelle (notification, engagement du licenciement, signature de la convention, transaction, droit à la retraite, préavis non effectué, précarité due) | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
 | carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend (sa place, sa quantité, la somme de ses jours quand ils disent la leur, son montant, s'il se vise, le « Détail » de ses jours, ce que le moteur pose sous elle, ses cases obligatoires vides, `a_remplir`, d'où l'étoile de chacune) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
+| faute qui empêche les lignes d'une carte de se rendre en entier, dite une fois sur la carte (le mois où elle vit qui ne se lit pas, la carte, ou l'une de ses lignes avec son `RangDeLigne`) | `routes::mois::FauteDesLignes` | `routes/src/mois.rs` |
 | ce qui se vise d'une paie (le brut, le net, le coût employeur, avec ou sans les indemnités de frais) | `engagement::viser::Cible` | `engagement/src/viser.rs` |
 | montant qui se vise, d'où l'on part (sa cible, son libellé, ce qu'il fait aujourd'hui ; pour une ligne, ce qu'elle ajoute à la carte) | `routes::mois::Depart` | `routes/src/mois.rs` |
 | ce que la visée d'un montant a trouvé (atteint, écart, taux qui changent) | `routes::mois::Trouve` | `routes/src/mois.rs` |

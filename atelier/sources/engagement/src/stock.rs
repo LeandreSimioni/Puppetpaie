@@ -757,15 +757,17 @@ impl Objet {
     /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une
     /// ligne ecrite avant que ses jours disent leurs heures les porte sur ses jours du mois, la ou la route les montre et
     /// ou la page les renvoie, et le calcul les lit de meme. Seule sa rubrique dit ou elles vont : une ligne dont la
-    /// rubrique n'est pas au catalogue de la compagnie reste telle qu'elle est ecrite, et le calcul et la route qui la
-    /// lisent disent pourquoi (`droit::catalogue::rubrique`) ; un catalogue qui ne se lit pas est une erreur, qui remonte.
+    /// rubrique ne se lit pas (absente du catalogue, ou un catalogue de la compagnie mal decrit) reste telle qu'elle est
+    /// ecrite, et la carte qui en a besoin dit pourquoi, elle seule : son calcul et le Detail de la route du mois lisent
+    /// la meme rubrique (`droit::catalogue::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien pour
+    /// elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`).
     fn heures_lues(&self, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
         if !matches!(l, crate::LignePaie::UnitesEtHeures(_)) {
             return Ok(l);
         }
-        let catalogue = droit::catalogue::catalogue(&self.racine, &l.jour_de_sa_rubrique(mois))?;
-        Ok(match catalogue.iter().find(|r| r.code == *l.rubrique()) {
-            Some(r) => l.heures_tenues(r),
+        let lue = socle::echec::de_cote(droit::catalogue::rubrique_du_code(&self.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois)))?;
+        Ok(match lue.flatten() {
+            Some(r) => l.heures_tenues(&r),
             None => l,
         })
     }
