@@ -74,7 +74,7 @@ forme! {
     /// seront majorées de 25 % », `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/` ; l'avenant de salaires du
     /// 21/07/2025, note [1] sous les grilles des techniciens de l'annexe 2 et de l'annexe 4). Elle vaut pour tout salarie
     /// qui n'est pas artiste (`amplitude_journaliere`). L'amplitude d'un jour, pauses comprises, ne se deduit pas toujours
-    /// de ses heures : elle se dit, jour par jour, sur la ligne d'heures (`engagement::ligne::CaseCocheeDuJour::Amplitude`) ;
+    /// de ses heures : elle se dit, jour par jour, sur la ligne d'heures (`engagement::ligne::CaseCochee::Amplitude`) ;
     /// mais un jour dont les heures de travail et la pause qu'elles imposent (`pause`) passent l'amplitude la passe
     /// forcement (`passe_forcement`). `article` : ce que la reference de la case en dit.
     pub struct AmplitudeJournaliere {

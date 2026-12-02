@@ -85,7 +85,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, avec les modifications en cours.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour un engagement des modifications en cours : sa carte telle que le moteur a appliqué ses changements, comme enregistrer-saisie la rend ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire quand une de ses cases l'est ; ouvert quand un jour dit son détail ou coche une case ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, obligatoire, survol (ses lecteurs : « Écrit au contrat ») et aide (ce qu'elle demande, sa référence, les textes à lire) ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, son detail, son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, ou une case qu'il coche (cle cases, son code, amplitude : le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne), posee (ce que le moteur pose sous elle, dit et montant : la majoration des heures des journées de plus de 10 heures d'amplitude à son taux, sous la première ligne qui le porte), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, au-dessus de la barre rien que celles qui sont citées pour le salarié (par la convention : celles qu'elle prévoit pour son métier, puis pour sa catégorie, puis pour tout le personnel ; ou, sur une carte au mois, par la loi), la rubrique d'une ligne neuve en tête quand elle en est ; puis toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, chaque groupe par ordre alphabétique, et trait_avant sur la première des autres (la barre ; aucune quand rien n'est cité) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
+        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour un engagement des modifications en cours : sa carte telle que le moteur a appliqué ses changements, comme enregistrer-saisie la rend ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire quand une de ses cases l'est ; ouvert quand un jour dit son détail ou coche une case, ou quand une case de son pied dit quelque chose ; rendu sans jour quand la ligne a des cases à son pied, pied_du_detail dans les cles de sa rubrique (route etat) ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, obligatoire, survol (ses lecteurs : « Écrit au contrat ») et aide (ce qu'elle demande, sa référence, les textes à lire) ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, son detail, son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, ou une case qu'il coche (cle cases, son code, amplitude, ou restaurant et justificatif d'un repas : le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne), posee (ce que le moteur pose sous elle, dit et montant : la majoration des heures des journées de plus de 10 heures d'amplitude à son taux, sous la première ligne qui le porte), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, au-dessus de la barre rien que celles qui sont citées pour le salarié (par la convention : celles qu'elle prévoit pour son métier, puis pour sa catégorie, puis pour tout le personnel ; ou, sur une carte au mois, par la loi), la rubrique d'une ligne neuve en tête quand elle en est ; puis toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, chaque groupe par ordre alphabétique, et trait_avant sur la première des autres (la barre ; aucune quand rien n'est cité) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
         refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -549,15 +549,23 @@ fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, saisie: VueDuMois) -
 }
 
 /// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`).
-fn libelle_de_case(case: engagement::CaseDeFrais) -> &'static str {
+fn libelle_de_case(case: engagement::CaseCochee) -> &'static str {
+    use engagement::CaseCochee as K;
     match case {
-        engagement::CaseDeFrais::Paris => "Paris ou petite couronne",
-        engagement::CaseDeFrais::Restaurant => "au restaurant",
-        engagement::CaseDeFrais::Loge => "hôtel payé par la compagnie",
-        engagement::CaseDeFrais::Justificatif => "justificatif conservé",
-        engagement::CaseDeFrais::MidiOffert => "repas de midi payé par la compagnie",
-        engagement::CaseDeFrais::SoirOffert => "repas du soir payé par la compagnie",
+        K::Paris => "Paris ou petite couronne",
+        K::Restaurant => "au restaurant",
+        K::Loge => "hôtel payé par la compagnie",
+        K::Justificatif => "justificatif conservé",
+        K::MidiOffert => "repas de midi payé par la compagnie",
+        K::SoirOffert => "repas du soir payé par la compagnie",
+        K::Amplitude => "amplitude",
     }
+}
+
+/// LE TITRE DE LA COLONNE D'UNE CASE QU'UN JOUR D'UN FRAIS COCHE, dans son « Détail » (maquette validee par Leandre le
+/// 02/12/2026 : « Au restaurant », « Justificatif conservé ») : le libelle de la case, capitalise.
+fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> String {
+    socle::texte::capitaliser(libelle_de_case(case))
 }
 
 /// LES LIGNES DE PAIE TELLES QUE LE MOTEUR LES A COMPRISES. `remuneration` suit les lignes du fichier une a une
@@ -2041,7 +2049,7 @@ pub(crate) enum CaseDuDetail {
     Cochee(CaseCocheeRendue),
 }
 
-/// UNE CASE QU'UN JOUR COCHE (`engagement::ligne::CaseCocheeDuJour`), dans la zone des cases du jour : la cle du jour ou
+/// UNE CASE QU'UN JOUR COCHE (`engagement::ligne::CaseCochee`), dans la zone des cases du jour : la cle du jour ou
 /// elle s'ecrit (`cle` : `cases`), son code (`code`, ce que le jour ecrit dans ses `cases` quand elle est cochee), sa
 /// forme (un oui-non), sa valeur (`valeur` : oui quand le jour l'ecrit, vide sinon), ce que la paie prend pour elle
 /// vide (`prerempli` : oui quand les heures du jour, sur toutes les lignes d'heures de la carte, passent forcement
@@ -2051,7 +2059,7 @@ pub(crate) enum CaseDuDetail {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseCocheeRendue {
     cle: &'static str,
-    code: engagement::ligne::CaseCocheeDuJour,
+    code: engagement::ligne::CaseCochee,
     forme: Forme,
     valeur: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2104,7 +2112,7 @@ fn titre_de_la_quantite(r: &droit::catalogue::Rubrique) -> String {
 }
 
 /// LE TITRE DE LA CASE DU JOUR « Amplitude de plus de 10 heures » (la regle `a`, `droit::clauses::AmplitudeJournaliere`) :
-/// la paie la lit (`CeQueLitUneCase::Amplitude`) ; il n'est obligatoire que sur une ligne dont un jour passe forcement
+/// la paie la lit (`CeQueLitUneCase::CaseDuJour`) ; il n'est obligatoire que sur une ligne dont un jour passe forcement
 /// l'amplitude (`lignes_rendues`) ; son aide dit ce qu'on coche et ce que le moteur en fait,
 /// avec les nombres de la regle, et sa reference, la convention, son annexe et son article, et le passage a lire.
 fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
@@ -2131,7 +2139,7 @@ fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere)
         reference,
         lire,
     };
-    Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude)), crate::ouverture::CeQueLitUneCase::Amplitude, Some(aide)))
+    Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude)), crate::ouverture::CeQueLitUneCase::CaseDuJour, Some(aide)))
 }
 
 /// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES (`LignePosee`) : une ligne de la majoration `m` sous la regle `a`, celle
@@ -2297,7 +2305,33 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
             }
             _ => None,
         };
-        let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
+        // LES CASES QU'UN FRAIS COCHE JOUR PAR JOUR (un repas, `engagement::ligne::frais_coches_par_jour`) : une colonne
+        // chacune, quand la paie dit qu'elle a lieu d'etre (`engagement::ligne::Marques::cases`) ou qu'un jour (ou la
+        // ligne ecrite avant, pour chacun de ses jours) la coche ; son aide est celle que la paie en dit, et sa reference
+        // le texte que le calcul cite (`engagement::reference_de_case`). Aucun mot ne suit la case.
+        let marques = paie.and_then(|p| p.engagement.lignes.iter().find_map(|x| x.marques().filter(|m| m.rang == Some(rang))));
+        let frais = l.frais();
+        let frais_du_jour: Vec<(engagement::CaseCochee, TeteDuDetail)> = engagement::ligne::frais_coches_par_jour(l.rubrique())
+            .iter()
+            .filter(|k| marques.is_some_and(|m| m.cases.contains(k)) || frais.is_some_and(|f| f.cochee_un_jour(**k)))
+            .map(|k| {
+                let dit = marques.and_then(|m| m.aides.get(k).cloned()).or_else(|| engagement::aide_de_case(*k, None));
+                let aide = match (dit, engagement::reference_de_case(*k)) {
+                    (Some(aide), Some(reference)) => Some(AideDeLaCase { aide, reference: reference.to_string(), lire: Vec::new() }),
+                    _ => None,
+                };
+                (*k, TeteDuDetail::de(titre_de_la_case_du_jour(*k), crate::ouverture::CeQueLitUneCase::CaseDuJour, aide))
+            })
+            .collect();
+        // Les cles que la route range au pied du « Détail » (le territoire et le palier d'un repas,
+        // `engagement::ligne::FormeSaisie::place`) : le detail se rend, meme sans jour, pour les porter, et s'ouvre de
+        // lui-meme quand l'une dit quelque chose.
+        let pied: Vec<Cle> = match forme {
+            Some(f) => cles.iter().copied().filter(|c| f.place(*c) == engagement::carte::PlaceDeLaCase::PiedDuDetail).collect(),
+            None => Vec::new(),
+        };
+        let pied_dit = frais.is_some_and(|f| (pied.contains(&Cle::Territoire) && f.territoire.is_some()) || (pied.contains(&Cle::Affectation) && f.affectation.is_some()));
+        let par_jour = if (l.dates().is_empty() && pied.is_empty()) || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
             None
         } else {
             let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
@@ -2326,6 +2360,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
             }
             let avec_l_amplitude = amplitude_du_jour.is_some();
             tetes.extend(amplitude_du_jour);
+            tetes.extend(frais_du_jour.iter().map(|(_, t)| t.clone()));
             let jours = l
                 .dates()
                 .iter()
@@ -2353,11 +2388,21 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
                         let de_base = au_dela.contains(&d.jour());
                         cases.push(CaseDuDetail::Cochee(CaseCocheeRendue {
                             cle: CLE_DES_CASES,
-                            code: engagement::ligne::CaseCocheeDuJour::Amplitude,
+                            code: engagement::ligne::CaseCochee::Amplitude,
                             forme: Forme::OuiNon,
-                            valeur: d.coche(engagement::ligne::CaseCocheeDuJour::Amplitude).then_some(true),
+                            valeur: d.coche(engagement::ligne::CaseCochee::Amplitude).then_some(true),
                             prerempli: de_base.then_some(true),
                             obligatoire: de_base,
+                        }));
+                    }
+                    for (k, _) in &frais_du_jour {
+                        cases.push(CaseDuDetail::Cochee(CaseCocheeRendue {
+                            cle: CLE_DES_CASES,
+                            code: *k,
+                            forme: Forme::OuiNon,
+                            valeur: frais.is_some_and(|f| f.cochee_le(*k, d)).then_some(true),
+                            prerempli: None,
+                            obligatoire: false,
                         }));
                     }
                     JourRendu { jour: d.jour(), dates: d.jour().en_bref(), cases, retirer: "retirer ce jour" }
@@ -2367,7 +2412,9 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
             Some(ParJour {
                 titre: "Détail",
                 obligatoire,
-                ouvert: l.dates().iter().any(|d| d.detail().is_some() || !d.cases().is_empty() || (avec_l_amplitude && au_dela.contains(&d.jour()))),
+                ouvert: pied_dit
+                    || frais_du_jour.iter().any(|(k, _)| frais.is_some_and(|f| f.cochee_un_jour(*k)))
+                    || l.dates().iter().any(|d| d.detail().is_some() || !d.cases().is_empty() || (avec_l_amplitude && au_dela.contains(&d.jour()))),
                 tetes,
                 jours,
             })
@@ -2786,7 +2833,7 @@ pub(crate) struct ContratVu {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDeFrais {
     ligne: engagement::ligne::RangDeLigne,
-    case: engagement::CaseDeFrais,
+    case: engagement::CaseCochee,
     libelle: &'static str,
     aide: Option<String>,
 }
@@ -3121,15 +3168,16 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
         // LES RUBRIQUES QUE SA CARTE PROPOSE : sa nature, et le statut et le metier de la fiche telle que la paie la lit
         // (le metier de la carte par-dessus celui du salarie).
         propose: Propose::de(ctx, engagement::proposees::proposees(ctx, Some(nat.mensuelle()), s.statut.dite().copied(), s.metier_de_la_paie()?.as_ref(), &data.mois.premier_jour(), dans_les_paies)?, &data.mois.premier_jour())?,
-        // LES CASES QU'UNE LIGNE DE FRAIS APPELLE : le lieu d'une nuitée, le restaurant d'un repas, le justificatif d'un
-        // frais au-delà de sa limite (`engagement::frais_au_dela`).
+        // LES CASES QU'UNE LIGNE DE FRAIS APPELLE : le lieu d'une nuitée, le justificatif d'un frais au-delà de sa limite
+        // (`engagement::frais_au_dela`). Celles qu'un repas coche jour par jour sont dans son « Détail »
+        // (`engagement::ligne::frais_coches_par_jour`, `lignes_rendues`).
         cases: e
             .lignes
             .iter()
-            .filter_map(|l| l.marques())
-            .filter_map(|m| Some((m.rang?, m)))
-            .flat_map(|(i, m)| {
-                m.cases.iter().map(move |k| CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k), aide: m.aides.get(k).cloned() })
+            .filter_map(|l| Some((engagement::ligne::frais_coches_par_jour(l.rubrique()), l.marques()?)))
+            .filter_map(|(du_jour, m)| Some((m.rang?, du_jour, m)))
+            .flat_map(|(i, du_jour, m)| {
+                m.cases.iter().filter(|k| !du_jour.contains(k)).map(move |k| CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k), aide: m.aides.get(k).cloned() })
             })
             .collect(),
         aides_de_ligne: e

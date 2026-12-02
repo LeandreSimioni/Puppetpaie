@@ -1308,7 +1308,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ligne que le moteur pose sous une ligne de la carte (ce qu'elle dit, son montant : la majoration des heures des journées de grande amplitude) ; elle n'est pas une case | `routes::mois::LignePosee` | `routes/src/mois.rs` |
 | ce que lit une case d'une ligne de paie (la paie, le contrat, la DSN, et si l'un ne se fait pas sans elle : son étoile, son survol « Écrit au contrat ») ; ses actes sont ceux de `declarations::champs::ActeExigeant`, et ce qu'elle sert `declarations::champs::Sert` | `routes::ouverture::CeQueLitUneCase` | `routes/src/ouverture.rs` |
 | colonne fixe des lignes d'une carte (« Rubrique, Jours, Quantité, Taux, Montant », toujours là, même vide : son rang, sa clé, son titre, sa forme, son étoile, son survol ; la liste, `engagement::ligne::COLONNES`) | `routes::ouverture::ColonneDeLigne` | `routes/src/ouverture.rs` |
-| case qu'un jour d'une ligne coche (l'amplitude de ce jour a passé celle que la convention fixe), écrite par son code dans les `cases` du jour | `engagement::ligne::CaseCocheeDuJour` | `engagement/src/ligne.rs` |
+| case cochée, d'une ligne (ses `cases`, qui valent pour chacun de ses jours : Paris, l'hôtel ou un repas payé par la compagnie, le justificatif conservé) comme d'un de ses jours (les `cases` du jour : l'amplitude de ce jour a passé celle que la convention fixe ; un repas au restaurant, son justificatif conservé), un seul type aux deux endroits, écrite par son code ; un jour ne coche que celles que sa rubrique se coche jour par jour (`cases_du_jour`, `frais_coches_par_jour`) | `engagement::ligne::CaseCochee` | `engagement/src/ligne.rs` |
+| jours d'une ligne de frais qui ont la même limite et le même justificatif (la limite du I, celle de leur palier, la case qui choisit la limite haute, ces jours), ce que le calcul de ce qui dépasse compte ensemble | `engagement::JoursALaMemeLimite` | `engagement/src/lib.rs` |
 | majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte (l'amplitude, les heures au-delà desquelles on majore, le pourcentage, la pause qui fixe le seuil au-delà duquel le jour la passe forcément, `passe_forcement` ; 3090 : annexe IV, art. 3.3.1 ; annexe 2, note [1] de l'avenant de salaires) | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
 | pause qu'une journée de travail impose (sa durée, dès que le travail du jour atteint tant d'heures ; 3090, annexe IV, art. 3.2.7 ; C. trav. L. 3121-16), celle que l'amplitude d'un jour compte | `droit::clauses::PauseDuJour` | `droit/src/clauses.rs` |
 | case d'un jour d'une ligne (sa quantité, son détail, son lieu : sa clé, celle du jour ou celle de la ligne, `de_la_ligne`, pour le lieu du premier jour, libellé, forme, valeur, pré-rempli, le mot qui la suit, et rien d'autre ; elle porte sa valeur, quand `engagement::carte::CaseOuverte` ne dit que quelle case de la carte s'ouvre et sa place, la valeur restant sur la carte ; elle n'a ni bloc, ni largeur, ni place, ni aide, que `routes::fiches::CaseDeLaFiche` exige d'une case de fiche : sa place est sa rangée dans le détail inscrit au contrat) | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
@@ -1373,7 +1374,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | avenant d'un engagement (les termes qui changent à partir d'un jour, et ceux qui se retirent ; sa forme écrite, `AvenantEcrit`, dont chaque retiré, `Retire`, est un champ de la carte ou la clé gardée `cadre`) | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
 | dernier jour engagé d'un spectacle (la fin la plus tardive des engagements actifs qui le nomment, importés compris, ou un contrat payé au mois sans fin qui le tient en cours ; seul le rangement des spectacles endormis le lit, `derniers_jours_engages`) | `engagement::stock::DernierJourEngage` | `engagement/src/stock.rs` |
 | ouverture d'une case (toujours, ou si un fait) | `engagement::carte::Ouverture` | `engagement/src/carte.rs` |
-| place d'une case ouverte (de base, « Avancé », « Imprévu… », rendue, sous sa ligne) | `PlaceDeLaCase` | `engagement/src/carte.rs` |
+| place d'une case ouverte (de base, « Avancé », « Imprévu… », rendue, sous sa ligne, au pied du « Détail » de sa ligne) | `PlaceDeLaCase` | `engagement/src/carte.rs` |
 | case ouverte pour un engagement (sa clé, un `saisie::Champ` ; sa place) | `CaseOuverte` | `engagement/src/carte.rs` |
 | modèle du bulletin | `ModeleBulletin` | `droit/src/fiche.rs` |
 | véhicule personnel, sur la fiche d'un salarié (voiture, moto, cyclomoteur) | `VehiculePersonnel` | `droit/src/fiche.rs` |
@@ -2681,7 +2682,9 @@ Ce que ça impose au moteur :
   refusé, avec ce que le moteur a vu et ce qu'une saisie porte.
 - Une date de ligne est une `engagement::ligne::DateDeLigne` : nue (un jour), ou détaillée
   `{"jour": …, "quantite": …, "lieu": …, "detail": …, "cases": ["amplitude"]}` (`JourDeLigne`, chacun ne s'écrivant
-  que s'il est dit ; `cases`, les cases que le jour coche, `CaseCocheeDuJour`, absente d'une ligne écrite avant elles) ;
+  que s'il est dit ; `cases`, les cases que le jour coche, `CaseCochee`, absente d'une ligne écrite avant elles ; une ligne de repas écrite
+  avant que ses cases se cochent jour par jour les porte sur elle, et elles valent pour chacun de ses jours jusqu'à ce
+  qu'elle se réécrive, `LigneDonnee::ranger`) ;
   une date détaillée est une date, tout ce qui parcourt des jours continue de marcher sans le savoir.
 - **Le détail inscrit au contrat** (Léandre, 29/11/2026) : chaque jour d'une ligne de travail dit, s'il le veut, ce que
   le contrat en écrit après sa quantité (`detail`, un texte libre : « 18/11/2026 (1 cachet de répétition, 2 services de

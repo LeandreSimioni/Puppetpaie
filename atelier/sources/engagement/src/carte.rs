@@ -197,7 +197,8 @@ use FaitQuiOuvre as F;
 /// (la fin du contrat), ou rendue (le moteur la tire d'autre chose et la montre, elle ne se saisit pas ; une cle d'une
 /// ligne de paie rendue, le lieu, n'a pas de colonne : la route la rend avec chaque jour de la ligne, ou elle se saisit,
 /// `engagement::ligne::Cle::place`), ou sous sa ligne, avec les cases a cocher de la ligne (le pays d'une journee a
-/// l'etranger).
+/// l'etranger), ou au pied du « Détail » de sa ligne, repliee (le territoire et le palier d'un repas,
+/// `engagement::ligne::FormeSaisie::place`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlaceDeLaCase {
@@ -206,6 +207,7 @@ pub enum PlaceDeLaCase {
     Imprevu,
     Rendue,
     SousLaLigne,
+    PiedDuDetail,
 }
 
 /// UNE NATURE DE CONTRAT ET SES CASES, declarees une fois : la structure (chaque case obligatoire une valeur, chaque case

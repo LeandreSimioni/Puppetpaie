@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, obligatoire et survol ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant, chacune son titre, obligatoire et survol), auteur (phrase, nom, adresse)",
+        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base, avance, sous_la_ligne, pied_du_detail : au pied du Détail de sa ligne), obligatoire et survol ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant, chacune son titre, obligatoire et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1416,7 +1416,8 @@ pub(crate) struct RubriqueDeLaPage {
 }
 
 /// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
-/// (`engagement::ligne::Cle::place` : le territoire d'un repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne
+/// (`engagement::ligne::FormeSaisie::place` : le territoire d'une nuitee sous « Avancé », celui d'un repas au pied de
+/// son « Détail ») et le rang de sa colonne
 /// parmi les colonnes fixes des lignes (`engagement::ligne::FormeSaisie::colonne`, `ColonneDeLigne` ; `None` : elle n'en
 /// a pas, elle se dit sous la ligne). S'il est obligatoire (`obligatoire`) et ce que dit son survol (`survol`) : ses
 /// lecteurs (`CeQueLitUneCase`).
@@ -1473,14 +1474,16 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 ///   l'ecrit ;
 /// - l'amplitude d'un jour : la paie la lit (`engagement::amplitude`) ; vide, elle vaut non, sauf un jour dont les
 ///   heures passent forcement l'amplitude, que la paie compte coche : elle n'est obligatoire que ce jour-la
-///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ;
+///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ; le restaurant et le justificatif d'un jour
+///   d'un repas : la paie les lit (`engagement::frais_au_dela`) ; vides, ils valent non ;
 /// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CeQueLitUneCase {
     DeLaCle(engagement::ligne::Cle),
     QuantiteDuJour,
     DetailDuJour,
-    Amplitude,
+    /// Une case qu'un jour coche (`engagement::ligne::CaseCochee`, `engagement::ligne::cases_du_jour`).
+    CaseDuJour,
 }
 
 impl CeQueLitUneCase {
@@ -1506,7 +1509,7 @@ impl CeQueLitUneCase {
             },
             CeQueLitUneCase::QuantiteDuJour => utile(&[A::Paie, A::Contrat]),
             CeQueLitUneCase::DetailDuJour => utile(&[A::Contrat]),
-            CeQueLitUneCase::Amplitude => utile(&[A::Paie]),
+            CeQueLitUneCase::CaseDuJour => utile(&[A::Paie]),
         }
     }
 
@@ -1606,7 +1609,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
                 cle: c.nom(),
                 libelle: libelle_dans(forme, *c),
                 forme: Forme::de_la_cle(*c),
-                place: c.place(),
+                place: forme.place(*c),
                 colonne: forme.colonne(*c),
                 obligatoire: lit.obligatoire(),
                 survol: lit.survol(),
@@ -1661,10 +1664,11 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         offerts.insert(engagement::ligne::Cle::Pays.nom(), pays);
     }
     // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
-    // sous « Avancé » : d'abord ce que le moteur compte depuis le lieu ecrit au contrat (rien a choisir), puis chaque
-    // palier, tel que sa liste le dit (`socle::liste::ListeFermee`).
+    // sous « Avancé » (au pied du « Détail » d'un repas) : d'abord ce que le moteur compte depuis le lieu du travail de
+    // chaque jour (rien a choisir, `engagement::affectation`), puis chaque palier, tel que sa liste le dit
+    // (`socle::liste::ListeFermee`).
     if saisie.contains(&engagement::ligne::Cle::Affectation) {
-        let mut paliers = vec![choix("", "Comptée par le logiciel (depuis le lieu écrit au contrat)")];
+        let mut paliers = vec![choix("", "Comptée par le logiciel (lieu du travail de chaque jour)")];
         for p in engagement::PalierDAffectation::TOUTES {
             paliers.push(choix(p.nom(), socle::liste::ListeFermee::libelle(p)?));
         }

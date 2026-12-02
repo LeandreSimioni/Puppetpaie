@@ -745,8 +745,9 @@ const LARGEUR_DE_COLONNE = {
  *  la page : il ne décide rien) ; la route l'ouvre elle-même (`ouvert`). Une case d'un jour montre ce que la route en
  *  rend (`valeur`, `prerempli`), sous sa clé : celle du jour, celle de la ligne quand la route le dit (`de_la_ligne` :
  *  le lieu du premier jour est celui de la ligne), ou, pour une case qu'il coche, son code dans les cases du jour
- *  (`code`). `i` : le rang de la ligne. */
-function joursDeLaLigne(p, ouverte, unite, i) {
+ *  (`code`). `i` : le rang de la ligne. Sous les jours, son pied (`pied` : les cases de la ligne que la route y place,
+ *  repliées). */
+function joursDeLaLigne(p, ouverte, unite, i, pied = "") {
   const croix = (j) => `<button type="button" class="lien retirer-jour" data-retirer-jour="${echapper(j.jour)}" title="${
     echapper(j.retirer)}" aria-label="${echapper(j.retirer)}">&times;</button>`;
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
@@ -764,10 +765,11 @@ function joursDeLaLigne(p, ouverte, unite, i) {
   const aides = p.tetes.map((t, k) => (t.aide ? `<div class="aide-case" data-aide="${i}-${k}" hidden><b>${echapper(t.titre)}</b><div>${
     echapper(t.aide.aide)}</div><div>${echapper(t.aide.reference)} ${textesALire(t.aide.lire)}</div></div>` : "")).join("");
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
-    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary><div class="detail-grille" style="--jours: ${gabarit}">
+    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
     <div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${titreDeCase(t, porte(t, k))}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
-      j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div></details>${aides}`;
+      j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
+      pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;
 }
 
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
@@ -848,11 +850,13 @@ function lignesDePaie(lignes, choixDe, o) {
     const coches = cles.filter((c) => c.forme === "liste" && c.place !== "avance" && choix[c.cle] && choix[c.cle].length);
     // Les clés que la route place sous « Avancé » (le territoire d'un repas ou d'une nuitée, le palier de son affectation
     // sur un même lieu) : chacune repliée sous la ligne, ouverte d'elle-même quand elle dit quelque chose.
-    const avancees = cles.filter((c) => c.place === "avance");
+    // Celles qu'elle place au pied du « Détail » (`pied_du_detail` : le territoire et le palier d'un repas), de même.
     const dit = (x) => x != null && x !== "" && !(Array.isArray(x) && !x.length);
-    const avance = avancees.map((c) => `<details class="ligne-avance"${dit(l[c.cle]) ? " open" : ""}><summary>${echapper(c.libelle)}</summary><label class="colonne"${
+    const repliee = (c) => `<details class="ligne-avance"${dit(l[c.cle]) ? " open" : ""}><summary>${echapper(c.libelle)}</summary><label class="colonne"${
       r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : ""}><span class="colonne-libelle">${
-        echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label></details>`);
+        echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label></details>`;
+    const avance = cles.filter((c) => c.place === "avance").map(repliee);
+    const pied = cles.filter((c) => c.place === "pied_du_detail").map(repliee).join("");
     // Les clés que la route place sous la ligne (`sous_la_ligne` : le pays d'une journée à l'étranger), avant ses cases.
     const dessous = cles.filter((c) => c.place === "sous_la_ligne").map((c) => `<label class="colonne"><span>${echapper(c.libelle)} : </span>${
       caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label>`);
@@ -874,7 +878,7 @@ function lignesDePaie(lignes, choixDe, o) {
       ${colonnes.map(cellule).join("")}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
-      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i) : ""}
+      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posee ? `<div class="ligne-posee"><span>${echapper(rendue.posee.dit)}</span><span class="montant-rendu">${echapper(euros(rendue.posee.montant))}</span></div>` : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}

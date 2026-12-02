@@ -9,7 +9,7 @@
 //! LA JOURNEE, TOUTES LIGNES COMPRISES : « La journée de travail s'écoule de 0 heure à 24 heures » (annexe IV, art.
 //! 3.2.5) ; les heures d'un jour sont la somme de ses heures sur toutes les lignes d'heures de travail de la carte
 //! (`ligne::paie_des_heures_de_travail`), chacune celles de son detail (`ligne::LignePaie::quantites_des_jours`). Un jour
-//! se majore quand une de ses lignes le coche (« Amplitude de plus de 10 heures », `ligne::CaseCocheeDuJour::Amplitude`),
+//! se majore quand une de ses lignes le coche (« Amplitude de plus de 10 heures », `ligne::CaseCochee::Amplitude`),
 //! ou quand ses heures et la pause qu'elles imposent passent l'amplitude (`AmplitudeJournaliere::passe_forcement` : au-dela
 //! de 9 h 40, coche sans qu'on l'ecrive). Ses heures majorees se paient au taux le plus haut des lignes qui y ont des
 //! heures (Leandre, 02/12/2026 : l'interet du salarie ; le texte ne dit pas lequel). Le moteur pose seul la ligne de la
@@ -26,7 +26,7 @@ use socle::echec::R;
 use socle::grandeurs::{Heures, MontantUnitaire};
 use socle::mois::Mois;
 
-use crate::ligne::{CaseCocheeDuJour, LignePaie, PaiementDeLigne, QuantiteDeLigne};
+use crate::ligne::{CaseCochee, LignePaie, PaiementDeLigne, QuantiteDeLigne};
 use crate::saisie::Carte;
 
 /// La rubrique que le moteur compose (`rubriques-base.json`).
@@ -64,7 +64,7 @@ fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool,
             };
             let jour = jours.entry(d.jour()).or_insert((Heures::ZERO, false, None));
             jour.0 += h;
-            jour.1 |= d.coche(CaseCocheeDuJour::Amplitude);
+            jour.1 |= d.coche(CaseCochee::Amplitude);
             if let Some(t) = taux.filter(|_| h > Heures::ZERO) {
                 if jour.2.is_none_or(|(haut, _)| t > haut) {
                     jour.2 = Some((t, k));

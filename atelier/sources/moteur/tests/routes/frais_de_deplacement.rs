@@ -62,11 +62,55 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let repas = paie(&[("repas", &[])]);
     assert_eq!(t(&ligne(&repas, "repas").unwrap()["taux"]), grandeur("10.4"));
     assert_eq!(n(&ligne(&repas, "repas_au_dela").expect("la part du repas au-delà")["montant"]), grandeur("14.90"));
-    assert_eq!(cases(&repas, 1), ["restaurant", "justificatif"]);
-    // Au restaurant : 17,85 sous 21,40, hors assiette au tarif de la convention.
+    // Ses cases se cochent jour par jour, dans son « Détail » : rien sous la ligne.
+    let detail = |p: &Value| p["carte"]["lignes"][1]["par_jour"].clone();
+    let titres = |p: &Value| detail(p)["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert!(cases(&repas, 1).is_empty(), "{}", repas["cases"]);
+    assert_eq!(titres(&repas), ["Repas", "Au restaurant", "Justificatif conservé"], "{}", detail(&repas));
+    // Au restaurant : 17,85 sous 21,40, hors assiette au tarif de la convention. Une ligne qui le dit d'elle-même (sa
+    // forme d'avant) : il vaut pour chacun de ses jours, et s'y écrit.
     let restaurant = paie(&[("repas", &["restaurant"])]);
     assert!(ligne(&restaurant, "repas_au_dela").is_none());
     assert_eq!((t(&ligne(&restaurant, "repas").unwrap()["taux"]), n(&restaurant["brut"])), (grandeur("17.85"), n(&sans["brut"])));
+    let vue = crate::outils::saisie(&c, le_mois("2026-11"));
+    let ecrite = vue["engagements"].as_array().unwrap().iter().flat_map(|e| e["lignes"].as_array().into_iter().flatten()).find(|l| l["rubrique"] == "repas").expect("la ligne du repas");
+    assert_eq!((&ecrite["cases"], &ecrite["dates"][0]["cases"], &ecrite["dates"][1]["cases"]), (&json!([]), &json!(["restaurant"]), &json!(["restaurant"])), "{}", ecrite);
+
+    // AU RESTAURANT, JUSTIFICATIF CONSERVÉ : JOUR PAR JOUR, chaque repas à sa limite (arrêté du 4 septembre 2025, art. 3,
+    // 1° et 3° : « par repas » ; BOSS § 240-270). Un repas le 20, au restaurant (17,85 sous 21,40 : rien), un le 21, pas
+    // au restaurant (17,85 au-delà de 10,40 : 7,45 € entrent dans le brut).
+    let un_repas = |jour: &str, cases: &[&str]| json!({"jour": jour, "quantite": {"unites": 1}, "cases": cases});
+    let cachets = json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []});
+    let repas_du_jour = |dates: Value| json!({"rubrique": "repas", "taux": null, "dates": dates, "planning": []});
+    let jour_par_jour = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), un_repas("2026-11-21", &[])]))]);
+    assert_eq!(n(&ligne(&jour_par_jour, "repas_au_dela").expect("la part du repas du 21 au-delà")["montant"]), grandeur("7.45"), "{}", jour_par_jour["remuneration"]);
+    assert_eq!(n(&jour_par_jour["brut"]), n(&sans["brut"]) + grandeur::<Montant>("7.45"));
+    let coche = |p: &Value, j: usize, k: usize| detail(p)["jours"][j]["cases"][k]["valeur"].clone();
+    assert_eq!((coche(&jour_par_jour, 0, 1), coche(&jour_par_jour, 1, 1), coche(&jour_par_jour, 1, 2)), (json!(true), json!(null), json!(null)), "{}", detail(&jour_par_jour));
+    // Le justificatif conservé le 21 : sa part reste hors de l'assiette.
+    let justifie_le_21 = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), un_repas("2026-11-21", &["justificatif"])]))]);
+    assert!(ligne(&justifie_le_21, "repas_au_dela").is_none());
+    assert_eq!(n(&justifie_le_21["brut"]), n(&sans["brut"]));
+
+    // UNE LIGNE DE REPAS ÉCRITE AVANT, ses cases sur elle, se lit telle quelle : elles valent pour chacun de ses jours.
+    let fichier = c.join("engagements/2026-11.json");
+    let mut ecrit: Value = serde_json::from_slice(&std::fs::read(&fichier).unwrap()).unwrap();
+    fn a_l_ancienne(v: &mut Value) {
+        match v {
+            Value::Object(m) if m.get("rubrique") == Some(&json!("repas")) => {
+                m.insert("cases".into(), json!(["restaurant"]));
+                m.insert("dates".into(), json!(["2026-11-20", "2026-11-21"]));
+            }
+            Value::Object(m) => m.values_mut().for_each(a_l_ancienne),
+            Value::Array(a) => a.iter_mut().for_each(a_l_ancienne),
+            _ => {}
+        }
+    }
+    a_l_ancienne(&mut ecrit);
+    std::fs::write(&fichier, serde_json::to_vec_pretty(&ecrit).unwrap()).unwrap();
+    let avant = reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"))["paies"][0].clone();
+    assert!(ligne(&avant, "repas_au_dela").is_none(), "{}", avant["remuneration"]);
+    assert_eq!((coche(&avant, 0, 1), coche(&avant, 1, 1)), (json!(true), json!(true)), "{}", detail(&avant));
 
     // En tournée hors de Paris : le repas en grand déplacement à 21,40 sans case ; la nuitée à 56,80, 13,48 au-delà.
     let tournee = paie(&[("repas", &[]), ("nuitee", &[])]);
