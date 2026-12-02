@@ -1239,8 +1239,9 @@ pub(crate) fn engagements(
     let mut transports: BTreeMap<IdSalarie, TransportsDeLAnnee> = BTreeMap::new();
     // L'abonnement de transport de chaque salarie dans toutes les cartes du mois (`forfait_mobilites_au_dela`).
     let mut abonnements: BTreeMap<IdSalarie, Montant> = BTreeMap::new();
-    // Les kilometres que les cartes du mois ont deja payes a chaque salarie (`kilometres_au_bareme`).
-    let mut kilometres: BTreeMap<IdSalarie, droit::kilometrique::KilometresDeLAnnee> = BTreeMap::new();
+    // Les kilometres que les cartes du mois ont deja payes a chaque salarie, et ce qui manque pour les compter
+    // (`kilometres_au_bareme`).
+    let mut kilometres: BTreeMap<IdSalarie, (droit::kilometrique::KilometresDeLAnnee, Option<Echec>)> = BTreeMap::new();
     for c in &data.engagements {
         if let (Some(s), Some(l)) = (c.salarie.as_ref(), c.lignes.as_ref()) {
             *abonnements.entry(s.clone()).or_insert(Montant::ZERO) += montant_des_lignes(l, &ABONNEMENT_TRANSPORT)?;
@@ -1829,7 +1830,7 @@ pub const INDEMNITE_KILOMETRIQUE: CodeDeRubrique = CodeDeRubrique::du_moteur("in
 
 /// CE QUE DIT UNE LIGNE DE L'INDEMNITE KILOMETRIQUE, son aide (`ligne::Marques::aide`) : la ligne d'une carte qui se
 /// calcule (`kilometres_au_bareme`) comme celle d'une carte a completer (`routes::mois`) la portent.
-pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie avec son véhicule. Le montant suit le barème des impôts, compté sur toute l'année : payer chaque mois ou tout en décembre revient au même.";
+pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie avec son véhicule. Le montant suit le barème des impôts.";
 
 /// L'INDEMNITE KILOMETRIQUE AU BAREME. Les indemnites forfaitaires kilometriques sont hors assiette « dans les limites
 /// fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » (BOSS, Frais
@@ -1843,14 +1844,26 @@ pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie ave
 /// paies versees des mois d'avant (`conges::kilometres_des_mois_anterieurs`), puis les cartes precedentes du meme mois
 /// (`du_mois`, dans l'ordre de la saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. La
 /// ligne prend pour taux son montant par kilometre (`Montant::par_unite`), qui le redonne au centime, et l'aide de la
-/// ligne : le taux qu'elle porte ne se lit pas.
+/// ligne : le taux qu'elle porte ne se lit pas. Une ligne sans kilometre n'a pas de taux.
+///
+/// UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE (AGENTS, « Une mise à jour ne ferme jamais une compagnie ») : la ligne d'une
+/// carte validee dont la paie ecrite du mois porte, a son rang, la meme ligne aux memes kilometres
+/// (`saisie::Validee::paie_ecrite`) reprend le taux ecrit, dans tout recalcul, passage d'une version compris ; le bareme
+/// ne fait que le taux d'une ligne qui n'a pas encore de paie validee. Ses kilometres comptent pour les lignes qui
+/// suivent, avec le vehicule que la fiche dit a son jour (`conges::vehicule_d_une_ligne_payee`).
 ///
 /// CE QUI MANQUE A L'INDEMNITE NE FERME QU'ELLE (AGENTS, « Le logiciel est doux ») : un vehicule que la fiche ne dit pas,
-/// une paie d'un mois d'avant qui ne dit pas ses kilometres (`Echec::manque_une_case`). Les lignes se rendent sans taux,
-/// et le refus se rend a part (`Engagement::kilometres_a_dire`) : le calcul de la paie le dit (`calcul::calculer_apres`) ;
-/// ce qui lit l'engagement sans le payer (le contrat, la DPAE, les contrats du mois) se lit. Toute autre erreur remonte.
+/// une paie d'avant qui ne dit pas ses kilometres ou leur vehicule (`Echec::manque_une_case`). Les lignes au bareme se
+/// rendent sans taux, et le refus se rend a part (`Engagement::kilometres_a_dire`) : le calcul de la paie le dit
+/// (`calcul::calculer_apres`) ; ce qui lit l'engagement sans le payer (le contrat, la DPAE, les contrats du mois) se lit.
+/// Une ligne qui garde son taux ecrit n'en a pas besoin. Toute autre erreur remonte.
 pub(crate) fn kilometres_au_bareme(
-    ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, droit::kilometrique::KilometresDeLAnnee>, qui: &str,
+    ctx: &Contexte,
+    carte: &saisie::Carte,
+    mut lignes: Vec<LignePaie>,
+    mois: Mois,
+    du_mois: &mut BTreeMap<IdSalarie, (droit::kilometrique::KilometresDeLAnnee, Option<Echec>)>,
+    qui: &str,
 ) -> R<(Vec<LignePaie>, Option<Echec>)> {
     if !lignes.iter().any(|l| *l.rubrique() == INDEMNITE_KILOMETRIQUE) {
         return Ok((lignes, None));
@@ -1860,18 +1873,24 @@ pub(crate) fn kilometres_au_bareme(
     let bareme = bar.bareme_kilometrique.as_ref().ok_or_else(|| {
         socle::echec::cle(format!("Le barème {} ne porte pas le barème kilométrique : le signaler au développeur.", mois.annee()), "bareme_kilometrique")
     })?;
-    let mut manque: Option<Echec> = None;
+    let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
+    // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
+    let mut avant_inconnu: Option<Echec> = None;
     let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, mois, salarie) {
-        Ok(k) => Some(k),
+        Ok(k) => k,
         Err(e) if e.manque_une_case() => {
-            manque = Some(e);
-            None
+            avant_inconnu = Some(e);
+            droit::kilometrique::KilometresDeLAnnee::default()
         }
         Err(e) => return Err(e),
     };
-    if let (Some(a), Some(d)) = (avant.as_mut(), du_mois.get(salarie)) {
-        a.joindre(d);
+    if let Some((d, inconnu)) = du_mois.get(salarie) {
+        avant.joindre(d);
+        if avant_inconnu.is_none() {
+            avant_inconnu = inconnu.clone();
+        }
     }
+    let mut manque: Option<Echec> = None;
     let mut ici = droit::kilometrique::KilometresDeLAnnee::default();
     for (rang, l) in ligne::RangDeLigne::de_chacun(lignes.iter_mut()) {
         let LignePaie::Frais(x) = l else { continue };
@@ -1880,7 +1899,6 @@ pub(crate) fn kilometres_au_bareme(
         }
         x.marques.rang = Some(rang);
         x.marques.aide = Some(AIDE_KILOMETRIQUE.to_string());
-        x.taux = None;
         let km = match x.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
             Some(_) => return Err(socle::refus!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres : le signaler au développeur.", qui)),
@@ -1890,6 +1908,27 @@ pub(crate) fn kilometres_au_bareme(
             Some(d) => d.jour(),
             None => mois.dernier_jour(),
         };
+        let ecrite = ecrites.and_then(|e| match rang.dans(e) {
+            Some(LignePaie::Frais(e)) if e.rubrique == INDEMNITE_KILOMETRIQUE && e.quantite == x.quantite => Some(e.taux),
+            _ => None,
+        });
+        if let Some(taux) = ecrite {
+            x.taux = taux;
+            match conges::vehicule_d_une_ligne_payee(ctx, salarie, qui, jour, mois) {
+                Ok(v) => ici.ajouter(v, km),
+                Err(e) if e.manque_une_case() => {
+                    if avant_inconnu.is_none() {
+                        avant_inconnu = Some(e);
+                    }
+                }
+                Err(e) => return Err(e),
+            }
+            continue;
+        }
+        x.taux = None;
+        if km.est_nul() {
+            continue;
+        }
         let fiche = ctx.salarie_au(salarie, &jour)?;
         let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs) {
             Ok(v) => v,
@@ -1900,17 +1939,25 @@ pub(crate) fn kilometres_au_bareme(
                 continue;
             }
         };
-        if let Some(a) = &avant {
-            let montant = droit::kilometrique::indemnite(bareme, &vehicule, a.avec(&vehicule) + ici.avec(&vehicule), km)?;
-            // Zero kilometre ne paie rien : zero euro par kilometre.
-            x.taux = Some(match montant.par_unite(km) {
-                Some(t) => t,
-                None => MontantUnitaire::ZERO,
-            });
+        match &avant_inconnu {
+            Some(e) => {
+                if manque.is_none() {
+                    manque = Some(e.clone());
+                }
+            }
+            None => {
+                let montant = droit::kilometrique::indemnite(bareme, &vehicule, avant.avec(&vehicule) + ici.avec(&vehicule), km)?;
+                x.taux = montant.par_unite(km);
+            }
         }
         ici.ajouter(vehicule, km);
     }
-    du_mois.entry(salarie.clone()).or_default().joindre(&ici);
+    // Les cartes suivantes du mois comptent ces kilometres ; ceux qu'on n'a pas su compter les ferment de meme.
+    let entree = du_mois.entry(salarie.clone()).or_default();
+    entree.0.joindre(&ici);
+    if entree.1.is_none() {
+        entree.1 = avant_inconnu.or_else(|| manque.clone());
+    }
     Ok((lignes, manque))
 }
 

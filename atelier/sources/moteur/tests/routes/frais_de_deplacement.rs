@@ -257,6 +257,18 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     assert_eq!(m(&ligne_ecrite(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
 
+    // Une paie validee garde ce qu'elle a paye : sa fiche qui change (une voiture 100 % electrique, 0,763 € le km) la
+    // relit sans changer son indemnite.
+    let electrique = |oui: bool| {
+        json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": "2026-11-02", "changements": [
+            {"case": "vehicule_electrique", "valeur": oui}]})
+    };
+    reussi(&route(&c, "enregistrer-fiche", electrique(true), "2026-11-02"));
+    reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"));
+    let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
+    assert_eq!(m(&ligne_ecrite(&p, "indemnite_kilometrique").expect("l'indemnité de novembre, relue")["montant"]), grandeur("1908"), "{}", p);
+    reussi(&route(&c, "enregistrer-fiche", electrique(false), "2026-11-02"));
+
     let changements = json!([
         {"case": "salarie", "valeur": "FULLER"},
         {"case": "spectacle", "valeur": "le-banc-des-menteurs"},

@@ -957,12 +957,7 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
     let mut annee = droit::kilometrique::KilometresDeLAnnee::default();
     let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
     let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
-    let vehicule_au = |jour: Jour, m: Mois| -> R<droit::kilometrique::Vehicule> {
-        let fiche = ctx.salarie_au(cle, &jour)?;
-        droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).map_err(|phrase| {
-            manque(format!("{} : indemnité kilométrique payée en {} (le {}). {}", cle, le_mois(m), jour.jj_mm_aaaa(), phrase))
-        })
-    };
+    let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, &cle.to_string(), jour, m);
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = paies_versees(ctx, m, cle).map_err(|e| {
             e.reformuler(|e| format!(
@@ -1021,6 +1016,27 @@ dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà
         }
     }
     Ok(annee)
+}
+
+/// LE VEHICULE D'UNE INDEMNITE KILOMETRIQUE DEJA PAYEE, le `jour` de sa ligne, dans la paie de `m` (`qui` : le salarie
+/// `cle` tel que la phrase le nomme) : celui que la fiche du salarie dit ce jour-la. Ses kilometres comptent pour les
+/// lignes qui suivent (`droit::kilometrique::KilometresDeLAnnee`). Une fiche datee d'apres ne le dit pas : le refus
+/// (`Classe::Manque`) dit la date de la modification a faire.
+pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &str, jour: Jour, m: Mois) -> R<droit::kilometrique::Vehicule> {
+    let fiche = ctx.salarie_au(cle, &jour)?;
+    droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).map_err(|phrase| {
+        socle::echec::erreur(
+            socle::echec::Classe::Manque,
+            format!(
+                "{} : indemnité kilométrique payée en {} (le {}). {} Datez la modification du {} ou d'avant.",
+                qui,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                jour.jj_mm_aaaa(),
+                phrase,
+                jour.jj_mm_aaaa()
+            ),
+        )
+    })
 }
 
 /// CE QUI PRECEDE LA PAIE DE `mois` DANS L'ANNEE CIVILE, POUR LA REGULARISATION DU PLAFOND (`droit::plafond::

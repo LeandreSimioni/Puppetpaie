@@ -649,6 +649,11 @@ pub struct Avant {
 pub struct Validee {
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     pub le: Option<socle::paris::Moment>,
+    /// LES LIGNES DE SA PAIE ECRITE DU MOIS (celles de son engagement), que le calcul qui la refait lit
+    /// (`etats::calculer_les_rangs`) : une paie validee garde ce qu'elle a paye d'indemnite kilometrique
+    /// (`crate::kilometres_au_bareme`). `None` : aucune paie ecrite. Elles ne s'ecrivent pas avec la vue.
+    #[serde(skip)]
+    pub paie_ecrite: Option<Vec<crate::LignePaie>>,
 }
 
 /// Ce que la saisie d'un mois pose pour tous ses engagements (le cachet par defaut), tel que la paie ecrite le garde
