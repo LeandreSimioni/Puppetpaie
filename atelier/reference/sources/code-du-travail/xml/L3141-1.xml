@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000033020838</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/33/02/08/LEGIARTI000033020838.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3141-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2016-08-10</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145403">Livre Ier : Durée du travail, repos et congés</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160756">Titre IV : Congés payés et autres congés</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178009">Chapitre Ier : Congés payés</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2016-08-10" id="LEGISCTA000006189647">Section 1 : Droit au congé.</TITRE_TM>
+<TITRE_TM debut="2016-08-10" fin="2999-01-01" id="LEGISCTA000033020841">Section 1 : Droit au congé</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2016-08-10" id="LEGIARTI000006902638" num="L3141-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2016-08-10" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000033020838" num="L3141-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<br/>
+<br/>
+<br/>
+<p>
+<br clear="none"/>
+</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Tout salarié a droit chaque année à un congé payé à la charge de l'employeur. </p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000465978" datesignatexte="2007-03-12" id="JORFTEXT000000465978" naturetexte="ORDONNANCE" nortexte="SOCX0700017R" num="" numtexte="2007-329" sens="source" typelien="CODIFICATION">Ordonnance n°2007-329 du 12 mars 2007</LIEN>
+<LIEN cidtexte="JORFTEXT000020310050" datesignatexte="2009-02-02" id="LEGIARTI000033202271" naturetexte="ARRETE" nortexte="ECED0830266A" num="Annexe I" numtexte="" sens="cible" typelien="CITATION">Arrêté du 2 février 2009 - art. Annexe I (V)</LIEN>
+
+
+
+
+
+
+
+
+
+
+<LIEN cidtexte="JORFTEXT000030978561" datesignatexte="2015-08-06" id="LEGIARTI000030981867" naturetexte="LOI" nortexte="EINX1426821L" num="296" numtexte="2015-990" sens="cible" typelien="CITATION">LOI n°2015-990 du 6 août 2015 - art. 296 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000032983213" datesignatexte="2016-08-08" id="LEGIARTI000033001006" naturetexte="LOI" nortexte="ETSX1604461L" num="8" numtexte="2016-1088" sens="cible" typelien="MODIFIE">LOI n°2016-1088 du 8 août 2016 - art. 8 (V)</LIEN>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<LIEN cidtexte="LEGITEXT000006074073" datesignatexte="2999-01-01" id="LEGIARTI000038610189" naturetexte="CODE" nortexte="" num="L411-1" numtexte="" sens="cible" typelien="CITATION">Code du tourisme. - art. L411-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000030436220" naturetexte="CODE" nortexte="" num="L1254-15" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L1254-15 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000030436520" naturetexte="CODE" nortexte="" num="L1254-21" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L1254-21 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006647419" naturetexte="CODE" nortexte="" num="L223-1" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L223-1 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018765098" naturetexte="CODE" nortexte="" num="L3142-102" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3142-102 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033021040" naturetexte="CODE" nortexte="" num="L5125-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L5125-1 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000021342274" naturetexte="CODE" nortexte="" num="L6222-35" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L6222-35 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006904204" naturetexte="CODE" nortexte="" num="L6322-46" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L6322-46 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000047293314" naturetexte="CODE" nortexte="" num="L7221-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L7221-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018765053" naturetexte="CODE" nortexte="" num="L7322-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L7322-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018765057" naturetexte="CODE" nortexte="" num="L7322-7" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L7322-7 (MMN)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033471401" naturetexte="CODE" nortexte="" num="R3143-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3143-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGITEXT000006072050" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail L223-1 alinéa 1</LIEN>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</LIENS>
+</ARTICLE>

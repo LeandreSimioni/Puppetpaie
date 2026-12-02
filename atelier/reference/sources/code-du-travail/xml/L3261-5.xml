@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000039785043</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/39/78/50/LEGIARTI000039785043.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3261-5</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145404">Livre II : Salaire et avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160765">Titre VI : Avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178036">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2020-01-01" fin="2999-01-01" id="LEGISCTA000039681587"> Section 4 : Titre-mobilité</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2008-12-19" id="LEGIARTI000006902935" num="L3261-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-12-19" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000019950560" num="L3261-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000039785043" num="L3261-5" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au VI de l’article 82 de la loi n° 2019-1428 du 24 décembre 2019, ces dispositions entrent en vigueur le 1er janvier 2020.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>La prise en charge mentionnée aux articles L. 3261-3 et L. 3261-3-1 peut prendre la forme d'une solution de paiement spécifique, dématérialisée et prépayée, intitulée “ titre-mobilité ”. Ce titre est émis par une société spécialisée qui les cède à l'employeur contre paiement de leur valeur libératoire et, le cas échéant, d'une commission.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="JORFTEXT000000880224" naturetexte="LOI" nortexte="" num="" numtexte="82-684" sens="source" typelien="CONCORDANCE">Loi 82-684 1982-08-04 art. 3 I alinéa 1</LIEN>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="LEGIARTI000006338623" naturetexte="LOI" nortexte="" num="3" numtexte="82-684" sens="cible" typelien="CONCORDE">Loi n°82-684 du 4 août 1982 - art. 3 (AbD)</LIEN>
+<LIEN cidtexte="JORFTEXT000039666574" datesignatexte="2019-12-24" id="LEGIARTI000039668729" naturetexte="LOI" nortexte="TRET1821032L" num="82" numtexte="2019-1428" sens="cible" typelien="TRANSFERE">LOI n°2019-1428 du 24 décembre 2019 - art. 82 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000039666574" datesignatexte="2019-12-24" id="LEGIARTI000039668729" naturetexte="LOI" nortexte="TRET1821032L" num="82" numtexte="2019-1428" sens="cible" typelien="MODIFIE">LOI n°2019-1428 du 24 décembre 2019 - art. 82 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000044505665" datesignatexte="2021-12-16" id="LEGITEXT000044507226" naturetexte="DECRET" nortexte="ECOC2122036D" num="" numtexte="2021-1663" sens="cible" typelien="CITATION">Décret n°2021-1663 du 16 décembre 2021 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018533568" naturetexte="CODE" nortexte="" num="D3261-22" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D3261-22 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902932" naturetexte="CODE" nortexte="" num="L3261-3" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031051377" naturetexte="CODE" nortexte="" num="L3261-3-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-3-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044507381" naturetexte="CODE" nortexte="" num="R3261-13-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-5 (V)</LIEN>
+</LIENS>
+</ARTICLE>

@@ -35,3 +35,21 @@ Déposés le 01/12/2026, apportés par Léandre (impressions de Légifrance fait
   (`moteur-atelier releve-codes`, l'entrepôt `../legi-entrepot/`) : un seuil ou un taux a pu changer depuis.
 - La page du SNAM-CGT parle encore de « Pôle Emploi » : elle n'est pas datée, et ne fonde rien seule ; elle converge
   avec la circulaire (deux émetteurs distincts) sur les 9 et 36 cachets et l'abattement de 21 %.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `ameli-conge-paternite-accueil-enfant-ij-20260601.pdf` : `8c1441dbe4c0d1f88d907c4b751466bb251a9695d4d837fa049964fd52403a63`
+- `ameli-conge-paternite-accueil-enfant-ij-20260601.txt` : `1ee27c24556c2ff42df7b9eead6655052b9b2c3ab45c3b7754084592dd8b5287`
+- `dss-circulaire-2013-163-professions-discontinues-20130416.pdf` : `5e393e9ff32b9573bfe5322bb78f23f00d70cf1d3ec48c9650b82317de3a4066`
+- `dss-circulaire-2013-163-professions-discontinues-20130416.txt` : `c5ac86c7d27283b0f3e8a9bd6fbb3b4f16287c71eb3cea474c25aafb099bdfb9`
+- `dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.pdf` : `a268f9e361148cb4979ca8ed3960c1e8ac1a08038a60d137ead98966bb138007`
+- `dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.txt` : `8a4e463d0345f2cfdd93f9f318df8961bbf843d2a81f1f6121af10bffe6db49c`
+- `legifrance-arrete-2013-03-28-taux-forfaitaire-r331-5-20261201.pdf` : `2438513cdc618f09c1541e4067070166f2b4f20cfee72def42e658b2313a2912`
+- `legifrance-arrete-2013-03-28-taux-forfaitaire-r331-5-20261201.txt` : `af9d3962739a269fd081bc8eb0c75e704adbf6b14f889805309f3e64a5f9a8ea`
+- `legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.pdf` : `1d64c9afa4d24664051d2e8a1114f9d0f72e24e1c3abc1936a2daa660232ce89`
+- `legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.txt` : `dd0cbced23e221a38d0506e30bdf940c1d1e1334ab8cd4aeacb3aa5bd0ff3eb4`
+- `legifrance-decret-2013-266-dsn-20261201.pdf` : `63d9fff4a78bc7e228a8474446063160ee28560756e569af54343f294e22d112`
+- `legifrance-decret-2013-266-dsn-20261201.txt` : `f338a4f5ee6009885eef8348fcfc791d1d0773bbd330a6bcad753bda959ed59d`
+- `snam-cgt-conge-maternite-paternite-20261127.txt` : `e320623ea96cf22d2a789eef8405ddef7dac4ec576d5405d649cdc927318a22c`

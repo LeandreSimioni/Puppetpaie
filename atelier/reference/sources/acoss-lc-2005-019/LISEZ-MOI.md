@@ -17,5 +17,7 @@ Nulle part : lue le 24/11/2026 en cherchant comment se proratise le plafond d'un
 
 ## Empreintes
 
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
 - `acoss-lettre-circulaire-2005-019-20050120.pdf` : `29bba3c90654863a20fe358c9d31c0f7e0aff8279dd29b5d0ffdf489094b0ae1`
 - `acoss-lettre-circulaire-2005-019-20050120.txt` : `8664aeed7c8ecaae98df5cf48cbc9923576034a77b21278740bc4de5872506ed`

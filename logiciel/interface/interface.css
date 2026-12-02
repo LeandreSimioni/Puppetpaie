@@ -432,6 +432,13 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }
+/* D'où vient la rubrique, dans sa bulle ; en ocre quand seule une autre convention la définit (`d_une_autre_convention`) :
+   sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
+.ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
+.ligne-bulle .bulle-fondement.autre-convention { background: #efeacb; border-left: 3px solid #a8994a; color: #5e5426;
+  padding: 6px 10px; margin: -6px -10px 0 -13px; }
+/* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
+.ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
 .ligne-bulle .bulle-annexe { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
 .ligne-bulle .bulle-tete { font-weight: bold; }
 .ligne-bulle summary { cursor: pointer; }

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000042913106</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/42/91/31/LEGIARTI000042913106.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3261-3-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2022-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145404">Livre II : Salaire et avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160765">Titre VI : Avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178036">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2008-12-19" id="LEGISCTA000006189676">Section 3 : Chèques-transport</TITRE_TM>
+<TITRE_TM debut="2008-12-19" fin="2999-01-01" id="LEGISCTA000019950564">Section 3 : Prise en charge des frais de transports personnels.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-07-01" etat="MODIFIE" fin="2016-01-01" id="LEGIARTI000031051461" num="L3261-3-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE" fin="2018-12-31" id="LEGIARTI000031814859" num="L3261-3-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2018-12-31" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000037985601" num="L3261-3-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-01-01" etat="MODIFIE" fin="2022-01-01" id="LEGIARTI000039785083" num="L3261-3-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2022-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000042913106" num="L3261-3-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au II de l'article 119 de la loi n° 2020-1721 du 29 décembre 2020, ces dispositions entrent en vigueur le 1er janvier 2022.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>L'employeur peut prendre en charge, dans les conditions prévues pour les frais de carburant à l'article L. 3261-4, tout ou partie des frais engagés par ses salariés se déplaçant entre leur résidence habituelle et leur lieu de travail avec leur cycle ou cycle à pédalage assisté personnel ou leur engin de déplacement personnel motorisé ou en tant que conducteur ou passager en covoiturage, ou en transports publics de personnes à l'exception des frais d'abonnement mentionnés à l'article L. 3261-2, ou à l'aide d'autres services de mobilité partagée définis par décret sous la forme d'un “ forfait mobilités durables ” dont les modalités sont fixées par décret.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000032036463" datesignatexte="2016-02-11" id="LEGITEXT000032040725" naturetexte="DECRET" nortexte="DEVT1532134D" num="" numtexte="2016-144" sens="cible" typelien="CITATION">Décret n°2016-144 du 11 février 2016 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000033079819" datesignatexte="2016-08-31" id="LEGIARTI000033082702" naturetexte="DECRET" nortexte="DEVK1617563D" num="1" numtexte="2016-1184" sens="cible" typelien="CITATION">Décret n°2016-1184 du 31 août 2016 - art. 1 (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000033079819" datesignatexte="2016-08-31" id="LEGIARTI000033082710" naturetexte="DECRET" nortexte="DEVK1617563D" num="4" numtexte="2016-1184" sens="cible" typelien="CITATION">Décret n°2016-1184 du 31 août 2016 - art. 4 (VT)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000037301309" datesignatexte="2018-08-03" id="LEGITEXT000037303578" naturetexte="DECRET" nortexte="TREK1816577D" num="" numtexte="2018-716" sens="cible" typelien="CITATION">Décret n°2018-716 du 3 août 2018 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000037444514" datesignatexte="2018-09-27" id="LEGITEXT000037446854" naturetexte="DECRET" nortexte="CPAS1808550D" num="" numtexte="2018-821" sens="cible" typelien="CITATION">Décret n°2018-821 du 27 septembre 2018 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000039698548" datesignatexte="2019-12-30" id="LEGITEXT000039765739" naturetexte="DECRET" nortexte="TREK1929697D" num="" numtexte="2019-1520" sens="cible" typelien="CITATION">Décret n°2019-1520 du 30 décembre 2019 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858450" datesignatexte="2020-05-09" id="LEGITEXT000041862761" naturetexte="DECRET" nortexte="TRET2003078D" num="" numtexte="2020-541" sens="cible" typelien="CITATION">Décret n°2020-541 du 9 mai 2020 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858450" datesignatexte="2020-05-09" id="LEGIARTI000041862773" naturetexte="DECRET" nortexte="TRET2003078D" num="2" numtexte="2020-541" sens="cible" typelien="CITATION">Décret n°2020-541 du 9 mai 2020 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858525" datesignatexte="2020-05-09" id="LEGITEXT000041862812" naturetexte="DECRET" nortexte="CPAF2006446D" num="" numtexte="2020-543" sens="cible" typelien="CITATION">Décret n°2020-543 du 9 mai 2020 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858525" datesignatexte="2020-05-09" id="LEGIARTI000046735487" naturetexte="DECRET" nortexte="CPAF2006446D" num="1" numtexte="2020-543" sens="cible" typelien="CITATION">Décret n°2020-543 du 9 mai 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858525" datesignatexte="2020-05-09" id="LEGIARTI000041862848" naturetexte="DECRET" nortexte="CPAF2006446D" num="11" numtexte="2020-543" sens="cible" typelien="CITATION">Décret n°2020-543 du 9 mai 2020 - art. 11</LIEN>
+<LIEN cidtexte="JORFTEXT000042636614" datesignatexte="2020-12-09" id="LEGITEXT000046734392" naturetexte="DECRET" nortexte="TERB2021322D" num="" numtexte="2020-1547" sens="cible" typelien="CITATION">Décret n°2020-1547 du 9 décembre 2020 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042636614" datesignatexte="2020-12-09" id="LEGIARTI000046735466" naturetexte="DECRET" nortexte="TERB2021322D" num="1" numtexte="2020-1547" sens="cible" typelien="CITATION">Décret n°2020-1547 du 9 décembre 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042636881" datesignatexte="2020-12-09" id="LEGIARTI000046734851" naturetexte="DECRET" nortexte="SSAH2028815D" num="1" numtexte="2020-1554" sens="cible" typelien="CITATION">Décret n°2020-1554 du 9 décembre 2020 - art. 1 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000042753580" datesignatexte="2020-12-29" id="LEGIARTI000042778611" naturetexte="LOI" nortexte="ECOX2023814L" num="119" numtexte="2020-1721" sens="cible" typelien="MODIFIE">LOI n°2020-1721 du 29 décembre 2020 - art. 119 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000046186661" datesignatexte="2022-08-16" id="LEGIARTI000053545291" naturetexte="LOI" nortexte="ECOX2218099L" num="2" numtexte="2022-1157" sens="cible" typelien="CITATION">LOI n°2022-1157 du 16 août 2022 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000047506236" datesignatexte="2023-04-27" id="LEGIARTI000047511312" naturetexte="DECRET" nortexte="ARMD2307525D" num="9" numtexte="2023-321" sens="cible" typelien="CITATION">Décret n°2023-321 du 27 avril 2023 - art. 9 (VD)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000049496781" datesignatexte="2024-05-02" id="LEGITEXT000049497091" naturetexte="DECRET" nortexte="TFPF2405150D" num="" numtexte="2024-406" sens="cible" typelien="CITATION">Décret n°2024-406 du 2 mai 2024 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049745992" datesignatexte="2024-06-18" id="LEGITEXT000049749970" naturetexte="DECRET" nortexte="IOMB2400053D" num="" numtexte="2024-558" sens="cible" typelien="CITATION">Décret n°2024-558 du 18 juin 2024 (V)</LIEN>
+
+
+
+<LIEN cidtexte="JORFTEXT000055002911" datesignatexte="2026-10-20" id="LEGITEXT000055003912" naturetexte="DECRET" nortexte="CPPS2621386D" num="" numtexte="2026-973" sens="cible" typelien="CITATION">Décret n°2026-973 du 20 octobre 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055002925" datesignatexte="2026-10-20" id="LEGITEXT000055004138" naturetexte="DECRET" nortexte="CPPS2624143D" num="" numtexte="2026-974" sens="cible" typelien="CITATION">Décret n°2026-974 du 20 octobre 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055002925" datesignatexte="2026-10-20" id="LEGIARTI000055004147" naturetexte="DECRET" nortexte="CPPS2624143D" num="1" numtexte="2026-974" sens="cible" typelien="CITATION">Décret n°2026-974 du 20 octobre 2026 - art. 1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000039785105" naturetexte="CODE" nortexte="" num="L1214-8-2" numtexte="" sens="cible" typelien="CITATION">Code des transports - art. L1214-8-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000032042673" naturetexte="CODE" nortexte="" num="D3261-15-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D3261-15-1 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000043893940" naturetexte="CODE" nortexte="" num="L2242-17" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L2242-17 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902931" naturetexte="CODE" nortexte="" num="L3261-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000039785077" naturetexte="CODE" nortexte="" num="L3261-4" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3261-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000039785043" naturetexte="CODE" nortexte="" num="L3261-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3261-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044338432" naturetexte="CODE" nortexte="" num="R3261-13-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000041863015" naturetexte="CODE" nortexte="" num="R3261-13-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044507381" naturetexte="CODE" nortexte="" num="R3261-13-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044507388" naturetexte="CODE" nortexte="" num="R3261-13-6" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044510762" naturetexte="CODE" nortexte="" num="R3261-14" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-14 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044510758" naturetexte="CODE" nortexte="" num="R3261-15" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-15 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044338426" naturetexte="CODE" nortexte="" num="R3423-12" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3423-12 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000055032575" naturetexte="CODE" nortexte="" num="81" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 81 (VT)</LIEN>
+</LIENS>
+</ARTICLE>

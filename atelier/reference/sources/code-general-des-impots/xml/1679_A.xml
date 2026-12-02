@@ -164,11 +164,14 @@
 </CONTENU>
 </BLOC_TEXTUEL>
 <LIENS>
-<LIEN cidtexte="LEGITEXT000006069570" datesignatexte="" id="LEGITEXT000006069570" naturetexte="" nortexte="" num="" numtexte="" sens="source" typelien="CITATION"/>
+<LIEN cidtexte="JORFTEXT000000497458" datesignatexte="1901-07-01" id="JORFTEXT000000497458" naturetexte="LOI" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Loi du 1er juillet 1901 (V)</LIEN>
 
 <LIEN cidtexte="JORFTEXT000054341109" datesignatexte="2026-06-29" id="LEGIARTI000054355937" naturetexte="DECRET" nortexte="ECOE2609183D" num="2" numtexte="2026-562" sens="cible" typelien="MODIFIE">Décret n°2026-562 du 29 juin 2026 - art. 2</LIEN>
 <LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000022179520" naturetexte="CODE" nortexte="" num="383" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 2, CGIAN2. - art. 383 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000026848794" naturetexte="CODE" nortexte="" num="369" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 369 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006160729" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail -  Titre III : Statut juridique, ressources et moyens</LIEN>
 <LIEN cidtexte="LEGITEXT000006072665" datesignatexte="2999-01-01" id="LEGIARTI000006691181" naturetexte="CODE" nortexte="" num="L6162-1" numtexte="" sens="source" typelien="CITATION">Code de la santé publique - art. L6162-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006074067" datesignatexte="2999-01-01" id="LEGITEXT000006074067" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code de la mutualité</LIEN>
+<LIEN cidtexte="LEGITEXT000006074067" datesignatexte="2999-01-01" id="LEGISCTA000006128408" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code de la mutualité -  Livre III : Mutuelles et unions pratiquant la p...</LIEN>
 </LIENS>
 </ARTICLE>

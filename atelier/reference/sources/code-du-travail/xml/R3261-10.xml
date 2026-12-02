@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000020080248</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/20/08/02/LEGIARTI000020080248.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R3261-10</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2009-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018534660">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533916">Livre II : Salaire et avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533626">Titre VI : Avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533624">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2009-01-01" id="LEGISCTA000018533622"> Section 1  Prise en charge des frais de transports publics  dans la région Ile-de-france</TITRE_TM>
+<TITRE_TM debut="2009-01-01" fin="2999-01-01" id="LEGISCTA000020080275">Section 1 : Prise en charge des frais de transports publics</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2009-01-01" id="LEGIARTI000018533602" num="D3261-10" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2009-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000020080248" num="R3261-10" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Le salarié qui exerce son activité sur plusieurs lieux de travail au sein d'une même entreprise qui n'assure pas le transport entre ces différents lieux et entre ces lieux et la résidence habituelle du salarié peut prétendre à la prise en charge du ou des titres de transport lui permettant de réaliser l'ensemble des déplacements qui lui sont imposés entre sa résidence habituelle et ses différents lieux de travail, ainsi qu'entre ces lieux de travail. </p>
+<br/>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000334638" datesignatexte="1982-09-30" id="LEGIARTI000018504288" naturetexte="DECRET" nortexte="" num="5" numtexte="82-835" sens="source" typelien="CONCORDANCE">Décret n°82-835 du 30 septembre 1982 - art. 5 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000020017814" datesignatexte="2008-12-30" id="LEGIARTI000020053933" naturetexte="DECRET" nortexte="MTST0829547D" num="2" numtexte="2008-1501" sens="cible" typelien="MODIFIE">Décret n°2008-1501
+ du 30 décembre 2008 - art. 2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018487480" naturetexte="CODE" nortexte="" num="R3261-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R3261-1</LIEN>
+</LIENS>
+</ARTICLE>
