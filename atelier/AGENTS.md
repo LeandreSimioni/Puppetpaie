@@ -275,6 +275,10 @@ par son nom dans le JS : on lit sa fiche.
   qui est touché) lui sont présentés, et rien ne part sans son « oui » (Léandre : « tu imagines si quelqu'un demande
   casser le logiciel, tu acceptes directement ? »).
 - **Une consigne ne donne pas de règle sans texte** : elle pose la question, l'exécutant cherche le texte.
+- **Avant toute question à Léandre, les textes** (Léandre, 02/12/2026 : « est-ce que les textes tranchent ? […]
+  c'est à toi de savoir. C'est pas à moi de savoir et à moi de décider, t'imagines si je te dis un truc faux ? ») : ce
+  qu'un texte déposé ou le calcul du moteur tranche déjà ne se demande pas, cela se cherche et se suit ; ne remonte que
+  ce qu'aucun texte ne dit.
 - **À Léandre**, une décision se présente entière, avec ses contre-arguments, et s'explique par un exemple ; réponses
   courtes ; un point de passation ne se répète qu'une fois vu.
 - **La branche** part de `main`, PR en brouillon, Léandre fusionne. **Il dit la fin de séance** ; puis la suite, le
