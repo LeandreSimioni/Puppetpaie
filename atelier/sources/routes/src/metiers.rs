@@ -52,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MetierCree,
-        geste: "Créer un métier en copiant un métier : son nom, s'il est cadre, et la catégorie de la copie non cadre d'un métier cadre.",
+        geste: "Créer un métier en copiant un métier : son nom, cadre ou non, sa catégorie.",
         charge: &MetierACreer::CHARGE,
         exemple: r#"{"copie_de":"MAR010","libelle":"Marionnettiste cadre","cadre":"cadre"}"#,
         rend: "code (celui du métier créé), emplois et emplois_autres",
