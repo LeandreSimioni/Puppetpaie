@@ -901,37 +901,37 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "La prise en charge de l'abonnement de transport public (ou de location de velos) du salarie entre sa residence habituelle et son lieu de travail (C. trav. L. 3261-2). La ligne se lit comme une ligne de cachet (Leandre, 02/12/2026) : sa base est le prix de l'abonnement du mois, sous la colonne du taux ; son pourcentage, la part que la compagnie en rembourse, sous la colonne de la quantite ; le montant se calcule (`engagement::ligne::FormeSaisie::Abonnement`). Elle vaut pour le mois, sans jour, et revient chaque mois d'un contrat paye au mois jusqu'a ce qu'on la change (`engagement::stock::Objet::lignes_qui_reviennent`). Une ligne neuve propose la prise en charge obligatoire, 50 % (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`) ; une part plus basse se dit sous la ligne, sans refus (`engagement::avis_de_l_abonnement`) : elle est due a un salarie qui travaille moins d'un mi-temps (R. 3261-9), et le moteur ne compte pas ce prorata. Cette ligne garde la prise en charge obligatoire ; ce qui depasse la moitie du prix est la prise en charge facultative (BOSS § 620 et 770), qu'une ligne du moteur porte a part (`abonnement_transport_au_dela`, `engagement::abonnement_au_dela`). Ce que dit le texte : 50 % du cout du titre (R. 3261-1), au tarif de deuxieme classe et pour le trajet le plus court (R. 3261-3), sur les abonnements annuels, mensuels, hebdomadaires ou a renouvellement tacite, pas les billets a l'unite (R. 3261-2 ; BOSS, Frais professionnels, § 560-570, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 649-667) ; sur remise ou presentation du titre (R. 3261-5) ; remboursee au plus tard a la fin du mois suivant celui pour lequel le titre a ete valide, un titre annuel reparti par mois (R. 3261-4). Un temps partiel de moins de la moitie de la duree a temps complet : a proportion des heures sur cette moitie (R. 3261-9 ; BOSS § 630, l. 708-731 : 15 h sur 17,5 h) ; une embauche ou un depart pendant la validite du titre : limitee a la periode couverte par le contrat (BOSS § 660, l. 754-755) ; plusieurs employeurs : chacun selon ces regles (§ 650). Le bulletin en porte le montant (C. trav. R. 3243-1 ; BOSS § 670). Hors assiette des cotisations et de la CSG/CRDS (CSS L. 136-1-1, III, 4°, d ; BOSS § 620 et 700), meme sous deduction forfaitaire specifique (arrete du 4 septembre 2025, annexe 2, II, 1°, atelier/reference/sources/dfs/annexes-2025/ ; `calcul::dfs_applicable`, `avantages_hors_assiette` des baremes), et non imposable (CGI art. 81, 19° ter, a). Elle est « l'avantage mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b ; `engagement::forfait_mobilites_au_dela`). Textes du code du travail lus dans atelier/reference/sources/legi-entrepot/. S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69).",
+      "source": "La prise en charge de l'abonnement de transport public (ou de location de velos) du salarie entre sa residence habituelle et son lieu de travail (C. trav. L. 3261-2). La ligne se lit comme une ligne de cachet (Leandre, 02/12/2026) : sa base est le prix de l'abonnement du mois, sous la colonne du taux ; son pourcentage, la part que la compagnie en rembourse, sous la colonne de la quantite ; le montant se calcule (`engagement::ligne::FormeSaisie::Abonnement`). Elle vaut pour le mois, sans jour, et revient chaque mois d'un contrat paye au mois jusqu'a ce qu'on la change (`engagement::stock::Objet::lignes_qui_reviennent`). Une ligne neuve propose la prise en charge obligatoire, 50 % (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`) ; une part plus basse se dit sous la ligne, sans refus (`engagement::avis_de_l_abonnement`) : elle est due a un salarie qui travaille moins d'un mi-temps (R. 3261-9), et le moteur ne compte pas ce prorata. Cette ligne garde la prise en charge obligatoire ; ce qui depasse la moitie du prix est la prise en charge facultative (BOSS § 620 et 770), qu'une ligne du moteur porte a part (`abonnement_transport_au_dela`, `engagement::abonnement_au_dela`). Ce que dit le texte : 50 % du cout du titre (R. 3261-1), au tarif de deuxieme classe et pour le trajet le plus court (R. 3261-3), sur les abonnements annuels, mensuels, hebdomadaires ou a renouvellement tacite, pas les billets a l'unite (R. 3261-2 ; BOSS, Frais professionnels, § 560-570, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 649-667) ; sur remise ou presentation du titre (R. 3261-5) ; remboursee au plus tard a la fin du mois suivant celui pour lequel le titre a ete valide, un titre annuel reparti par mois (R. 3261-4). Un temps partiel de moins de la moitie de la duree a temps complet : a proportion des heures sur cette moitie (R. 3261-9 ; BOSS § 630, l. 708-731 : 15 h sur 17,5 h) ; une embauche ou un depart pendant la validite du titre : limitee a la periode couverte par le contrat (BOSS § 660, l. 754-755) ; plusieurs employeurs : chacun selon ces regles (§ 650). Le bulletin en porte le montant (C. trav. R. 3243-1 ; BOSS § 670). Hors assiette des cotisations et de la CSG/CRDS (CSS L. 136-1-1, III, 4°, d ; BOSS § 620 et 700), meme sous deduction forfaitaire specifique (arrete du 4 septembre 2025, annexe 2, II, 1°, atelier/reference/sources/dfs/annexes-2025/ ; `calcul::dfs_applicable`, `avantages_hors_assiette` des baremes), et non imposable (CGI art. 81, 19° ter, a). Elle est « l'avantage mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b ; `engagement::forfait_mobilites_au_dela`). Textes du code du travail lus dans atelier/reference/sources/code-du-travail/articles-20261202.md. S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69).",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "L3261-2",
+            "legifrance": {"code": "travail", "article": "L3261-2", "id": "LEGIARTI000019950566"},
             "citation": "L'employeur prend en charge, dans une proportion et des conditions déterminées par voie réglementaire, le prix des titres d'abonnements souscrits par ses salariés pour leurs déplacements entre leur résidence habituelle et leur lieu de travail accomplis au moyen de transports publics de personnes ou de services publics de location de vélos."
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "R3261-1",
+            "legifrance": {"code": "travail", "article": "R3261-1", "id": "LEGIARTI000020080272"},
             "citation": "La prise en charge par l'employeur des titres d'abonnement, prévue à l'article L. 3261-2, est égale à 50 % du coût de ces titres pour le salarié."
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "R3261-9",
+            "legifrance": {"code": "travail", "article": "R3261-9", "id": "LEGIARTI000020080251"},
             "citation": "bénéficie d'une prise en charge calculée à due proportion du nombre d'heures travaillées par rapport à la moitié de la durée du travail à temps complet."
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
             "emetteur": "loi",
-            "article": "L136-1-1",
+            "legifrance": {"code": "securite-sociale", "article": "L136-1-1", "id": "LEGIARTI000055004433"},
             "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code"
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
             "emetteur": "loi",
-            "article": "81",
+            "legifrance": {"code": "impots", "article": "81", "id": "LEGIARTI000053560507"},
             "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de transports publics de voyageurs ou de services publics de location de vélos entre leur résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du travail"
           },
           {
@@ -1012,33 +1012,33 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "L3261-3-1",
+            "legifrance": {"code": "travail", "article": "L3261-3-1", "id": "LEGIARTI000042913106"},
             "citation": "tout ou partie des frais engagés par ses salariés se déplaçant entre leur résidence habituelle et leur lieu de travail avec leur cycle ou cycle à pédalage assisté personnel"
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "R3261-13-2",
+            "legifrance": {"code": "travail", "article": "R3261-13-2", "id": "LEGIARTI000041863015"},
             "citation": "il en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise remplissant les conditions prévues à l'article L. 3261-3-1"
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "R3261-13-2",
+            "legifrance": {"code": "travail", "article": "R3261-13-2", "id": "LEGIARTI000041863015"},
             "citation": "Elle est réputée utilisée conformément à son objet si l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur l'honneur"
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
             "emetteur": "loi",
-            "article": "L136-1-1",
+            "legifrance": {"code": "securite-sociale", "article": "L136-1-1", "id": "LEGIARTI000055004433"},
             "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret"
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
             "emetteur": "loi",
-            "article": "81",
+            "legifrance": {"code": "impots", "article": "81", "id": "LEGIARTI000053560507"},
             "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an"
           },
           {

@@ -509,9 +509,10 @@ d'après les paies reprises (`engagement/src/effectif_repris.rs`) ne peut pas l'
 
 ## La prise en charge de l'abonnement de transport : L3261-1 à L3261-5, R3261-1 à R3261-10 (01/12/2026, #349)
 
-Ajoutés à `TEXTES` (domaine `frais_de_transport`, `atelier/src/releve/codes/textes.rs`) ; déjà dans l'entrepot
-(`../legi-entrepot/articles.jsonl.gz`, clés `travail`), où la rubrique les cite en attendant que `moissonner` puis
-`rapport travail` écrivent leur relevé ici (`xml/`, `articles-<date>.md`).
+Ajoutés à `TEXTES` (domaine `frais_de_transport`, `atelier/src/releve/codes/textes.rs`) et relevés le 02/12/2026
+(`moteur-atelier releve-codes moissonner`, puis `rapport travail`) : `articles-20261202.md`, `xml/L3261-1.xml` à
+`xml/L3261-5.xml`, `xml/R3261-1.xml` à `xml/R3261-10.xml`. La rubrique cite L3261-2 (`LEGIARTI000019950566`), R3261-1
+(`LEGIARTI000020080272`) et R3261-9 (`LEGIARTI000020080251`) dans ce relevé.
 
 - **L3261-2** : l'employeur prend en charge, « dans une proportion et des conditions déterminées par voie
   réglementaire », le prix des titres d'abonnement du trajet entre la résidence habituelle et le lieu de travail, en
@@ -536,9 +537,10 @@ Ajoutés à `TEXTES` (domaine `frais_de_transport`, `atelier/src/releve/codes/te
 
 ## Le forfait mobilités durables : L3261-3-1, L3261-4, R3261-11 à R3261-13-2 (01/12/2026)
 
-R3261-11 à R3261-13-2 ajoutés à `TEXTES` (domaine `frais_de_transport`) ; déjà dans l'entrepot
-(`../legi-entrepot/articles.jsonl.gz`, clés `travail`), où la rubrique les cite en attendant que `moissonner` puis
-`rapport travail` écrivent leur relevé ici.
+R3261-11 à R3261-13-2 ajoutés à `TEXTES` (domaine `frais_de_transport`) et relevés le 02/12/2026 (`moissonner`, puis
+`rapport travail`) : `articles-20261202.md`, `xml/R3261-11.xml` à `xml/R3261-13-2.xml`. La rubrique
+`forfait_mobilites_durables` cite L3261-3-1 (`LEGIARTI000042913106`) et R3261-13-2 (`LEGIARTI000041863015`) dans ce
+relevé.
 
 - **L3261-3-1** (depuis le 01/01/2022) : l'employeur « peut prendre en charge, dans les conditions prévues pour les
   frais de carburant à l'article L. 3261-4, tout ou partie des frais » du trajet entre la résidence habituelle et le

@@ -536,8 +536,9 @@ pub static TEXTES: &[Texte] = &[
     Texte {
         cle: "impots",
         legitext: IdDila::du_moteur("LEGITEXT000006069577"),
-        nom: "Code general des impots",
-        dossier: "code-general-des-impots",
+        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
+        nom: droit::dila::CodeDeLoi::Impots.nom(),
+        dossier: droit::dila::CodeDeLoi::Impots.dossier(),
         titre: "Code general des impots -- ce que la paie lit",
         domaines: &[
             Domaine { cle: "rupture", titre: "Le regime fiscal des indemnites de rupture", numeros: &["80 duodecies"] },

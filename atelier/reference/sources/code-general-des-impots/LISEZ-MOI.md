@@ -99,7 +99,9 @@ peut dépasser le montant maximal entre 900 € par an et le montant de l'avanta
 
 **Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
 (`logiciel/donnees/rubriques-base.json`), la section `forfait_mobilites_durables` des barèmes, et
-`engagement::forfait_mobilites_au_dela`.
+`engagement::forfait_mobilites_au_dela`. Le `fondement` des rubriques `abonnement_transport` et
+`forfait_mobilites_durables` cite l'article dans le relevé `articles-20261110.md` (« 81 », `LEGIARTI000053560507`),
+avec son nom et son lien sur Légifrance (`droit::dila::CodeDeLoi::Impots`).
 
 ## Empreintes
 

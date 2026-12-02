@@ -241,7 +241,8 @@ déposé ; la limite que le moteur prend est celle du CGI (art. 81, 19° ter, b)
 § 1130, 1140), qui convergent (600 € par an ; 900 € avec l'abonnement).
 
 **Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
-(`logiciel/donnees/rubriques-base.json`).
+(`logiciel/donnees/rubriques-base.json`) ; celui-ci et celui d'`abonnement_transport` citent l'article dans le relevé
+`articles-20261110.md` (L136-1-1, `LEGIARTI000055004433`), avec son nom et son lien sur Légifrance.
 
 ## Le « i » des rubriques : ce que chacune paie (02/12/2026, lot « i »)
 
