@@ -1073,11 +1073,13 @@ fn contrats_passes_route(ctx: &Contexte, c: ChargeContratsPasses) -> R<ContratsP
 pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
     let annee = mois.annee();
     if let Some(clos) = crate::rappels::exercice_clos(ctx, annee)? {
-        let le = clos.le.jour_de_paris().iso();
+        let le = clos.le.jour_de_paris().jj_mm_aaaa();
         return Err(refus(format!(
-            "L'exercice {} est cloture depuis le {} : {} ne se modifie plus. Rouvrir l'exercice (Historique > L'exercice) \
-             avant de toucher a ce mois.",
-            annee, le, mois
+            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus. Rouvrir l'exercice (Historique › L'exercice) \
+             avant de toucher à ce mois.",
+            annee,
+            le,
+            mois.libelle(Graphie::Accentuee)
         )));
     }
     Ok(())

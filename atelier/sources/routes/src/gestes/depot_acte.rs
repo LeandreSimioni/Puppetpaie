@@ -437,7 +437,7 @@ pub fn deposer_dsn_dans(
             return Err(erreur(
                 Classe::Refuse,
                 format!(
-                    "{} : {}. Rien n'est parti. Reecrire le mois, deposer la nouvelle DSN en test, puis l'envoyer.",
+                    "{} : {}. Rien n'est parti. Réécrire le mois, déposer la nouvelle DSN en test, puis l'envoyer.",
                     NomDeFichier::du(&chemin)?,
                     c
                 ),
