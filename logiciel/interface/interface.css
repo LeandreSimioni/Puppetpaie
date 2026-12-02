@@ -404,7 +404,11 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Un filet entre deux lignes de paie. */
 .ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); padding-top: 6px; }
 /* Les cases à cocher d'une ligne, montées dans ses colonnes vides. */
-.ligne-paie .ligne-sous.dans-la-ligne { flex-wrap: nowrap; align-items: center; gap: 14px; padding: 0; min-width: 0; }
+/* Chacune garde sa largeur, et ce qui n'y tient pas passe dessous : rien n'en recouvre une autre (le pays d'une journée
+   à l'étranger reçoit son clic, à côté de « Durée sur ce lieu »). */
+.ligne-paie .ligne-sous.dans-la-ligne { flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0; min-width: 0; }
+.ligne-sous.dans-la-ligne > * { flex: none; }
+.ligne-paie .ligne-sous.dans-la-ligne > .colonne > input.liste-tape { flex: none; width: auto; field-sizing: content; }
 .ligne-sous.dans-la-ligne [data-liste="coches"] { display: flex; flex-direction: column; gap: 2px; }
 .ligne-sous.dans-la-ligne .coche, .ligne-sous.dans-la-ligne summary { white-space: nowrap; font-size: 11px; }
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--discret); }
