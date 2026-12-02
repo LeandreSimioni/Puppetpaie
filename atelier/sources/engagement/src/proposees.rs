@@ -1,6 +1,7 @@
-//! LES RUBRIQUES QU'UNE CARTE PROPOSE : toutes celles qui se saisissent (Leandre, 02/12/2026 : « Toutes les rubriques
-//! accessibles, ça doit être la règle. Juste pas dans celle avant la barre »), celles que ce genre de carte emploie
-//! au-dessus de la barre, toutes les autres en dessous. Les faits qui decident de celles qu'elle emploie sont ceux que le
+//! LES RUBRIQUES QU'UNE CARTE PROPOSE (Leandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle.
+//! Juste pas dans celle avant la barre ») : celles que ce genre de carte emploie au-dessus de la barre, les autres en
+//! dessous : sur une carte au mois toutes les autres qui se saisissent, sur celle d'un intermittent l'abonnement de
+//! transport (voir `proposees`). Les faits qui decident de celles qu'elle emploie sont ceux que le
 //! calcul lit : la nature du contrat (la forme de paie : un contrat d'usage paie son activite, une carte au mois ne
 //! porte que ses frais, `se_saisit_au_mois` ; `Rubrique::reservee_a`), le statut que son metier lui donne (le service et
 //! le cachet, unites des seuls artistes : `Rubrique::reservee_au_statut`, que `unites_du_statut` refuse sinon), et, pour la
@@ -53,7 +54,11 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
         let forme = mensuelle.is_none_or(|m| if m { crate::se_saisit_au_mois(&r.code) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.code != crate::ABONNEMENT_TRANSPORT });
         forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.code != clauses::RUBRIQUE_PRIME_ANCIENNETE)
     };
-    let (mut siennes, autres): (Vec<&Rubrique>, Vec<&Rubrique>) = cat.iter().filter(se_saisit).partition(|r| employee(r));
+    // Sous la barre d'une carte au mois, toutes les autres : une ligne que son calcul ne paie pas se refuse en disant quoi
+    // faire (`frais_d_un_mois_paye`). Sous celle d'une carte d'intermittent, l'abonnement seul : le calcul d'un contrat
+    // d'usage n'a pas de refus qui dise qu'une rubrique d'un salarie au mois n'est pas la sienne.
+    let sous_la_barre = |r: &Rubrique| mensuelle == Some(true) || r.code == crate::ABONNEMENT_TRANSPORT;
+    let (mut siennes, autres): (Vec<&Rubrique>, Vec<&Rubrique>) = cat.iter().filter(se_saisit).filter(|r| employee(r) || sous_la_barre(r)).partition(|r| employee(r));
     // Celles que la convention prevoit pour le metier viennent en tete, dans l'ordre de son releve ; les autres suivent,
     // toutes possibles.
     let prevues = match metier {

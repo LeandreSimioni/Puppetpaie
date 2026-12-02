@@ -2980,8 +2980,9 @@ datée, vérifiable**.
   ni rubrique prévue ni pourcentage proposé, et ses lignes ne se comparent qu'aux planchers, comme celles d'un métier que
   rien ne relève. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
-  `engagement::proposees`), puis les autres que ce genre de carte emploie, et sous la barre toutes les autres rubriques
-  qui se saisissent (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle »). Ajouter un
+  `engagement::proposees`), puis les autres que ce genre de carte emploie, et sous la barre les autres (Léandre,
+  02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle ») : sur une carte au mois toutes celles qui se
+  saisissent, sur celle d'un intermittent l'abonnement de transport. Ajouter un
   métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,
   éditeur, URL, description, version et d'où on la lit, date de relevé,
