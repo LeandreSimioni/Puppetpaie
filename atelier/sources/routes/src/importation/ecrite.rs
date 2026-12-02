@@ -656,6 +656,11 @@ struct Ecrit {
     contrats_bulletins: usize,
     contrats_certificats: usize,
     contrats_aem_pdf: usize,
+    /// LES CONTRATS QUE L'HISTORIQUE GAGNE, comptes comme `importation-etat` les compte (les engagements importes qui
+    /// portent un contrat atteste, `engagement::importe::contrats_lus`, apres l'ecriture moins avant) : une piece et la
+    /// DSN qui disent le meme contrat font un seul engagement (`engagements_importes`), et les blocs ci-dessus comptent
+    /// chacune.
+    contrats: usize,
     paies: usize,
     restent_a_creer: usize,
     /// Les fiches existantes completees.
@@ -742,6 +747,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     // CE QUE L'IMPORT A DEJA ECRIT, relu de ses engagements importes : les contrats attestes, les paies versees.
     let importes_avant = engagement::importe::tous(&ctx.racine)?;
     let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.racine)?.into_iter().map(ContratRelu::a_l_apercu).collect();
+    let contrats_avant = engagements.len();
     let le = aujourdhui;
     // LES CONTRATS QUE L'IMPORT RETIENT (`import::attestes` en a decide), rattaches par NIR a la fiche qui existe
     // maintenant, comptes par bloc du compte rendu.
@@ -812,14 +818,18 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         }
     }
     // Un contrat de l'historique que le registre change (un certificat relu) s'ecrit aussi.
+    let mut contrats = 0;
     if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || !imp.contrats_changes.is_empty() || importes_avant.is_empty() {
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
+        // Les engagements importes, tous reecrits : ceux qui portent un contrat atteste sont ceux que
+        // `engagement::importe::contrats_lus` relira.
+        contrats = importes.iter().filter(|e| e.pieces.contrat.is_some()).count().saturating_sub(contrats_avant);
         for p in engagement::importe::ecrire_tous(&ctx.racine, importes)? {
             fichiers.push(p);
         }
     }
-    Ok(Ecrit { fichiers, contrats_aem, contrats_bulletins, contrats_certificats, contrats_aem_pdf, paies: neuves, restent_a_creer, completees, avertissements, arrivees })
+    Ok(Ecrit { fichiers, contrats_aem, contrats_bulletins, contrats_certificats, contrats_aem_pdf, contrats, paies: neuves, restent_a_creer, completees, avertissements, arrivees })
 }
 
 // ------------------------------------------------------------------ la route
@@ -1030,7 +1040,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let b = &reponse.bulletins;
     reponse.phrase = socle::phrase!(
         "Repris : {}, {} ; fiches écrites : {}.{}{}{}{}",
-        socle::ecran::compte(reponse.contrats_nouveaux + b.contrats_nouveaux, "contrat", "contrats"),
+        socle::ecran::compte(e.contrats, "contrat", "contrats"),
         socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
         if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") },
         archives,
