@@ -1602,6 +1602,22 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
     }
 }
 
+/// LA CLE `c` D'UNE LIGNE DE LA RUBRIQUE `r` (de forme `forme`) EST-ELLE OBLIGATOIRE ? La paie ou une declaration ne se
+/// fait pas sans elle, tire de ce que le moteur refuse sans elle : ses lecteurs (`CeQueLitUneCase::obligatoire`), sauf
+/// - les jours d'un frais, qui ne font ni le contrat ni la DSN (`engagement::LignePaie::fait_des_jours`) : la paie s'en
+///   passe, sauf celle d'une journee a l'etranger, dont la limite est celle d'un jour (`engagement::journees_a_l_etranger`
+///   refuse sans eux) ;
+/// - les heures par unite d'une rubrique qui n'a pas de forfait d'heures (`Rubrique::heures_a_saisir`) : l'engagement se
+///   refuse sans elles (`engagement::engagements`, `heures_dites`).
+pub(crate) fn cle_obligatoire(r: &Rubrique, forme: engagement::ligne::FormeSaisie, c: engagement::ligne::Cle) -> bool {
+    use engagement::ligne::Cle;
+    match c {
+        Cle::Dates if forme.frais_sans_jours_exiges() => false,
+        Cle::Heures => r.heures_a_saisir(),
+        c => CeQueLitUneCase::de_la_cle(c).obligatoire(),
+    }
+}
+
 pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
         return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle));
@@ -1631,11 +1647,8 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
                 forme: Forme::de_la_cle(*c),
                 place: forme.place(*c),
                 colonne: forme.colonne(*c),
-                // Les jours d'un frais ne font ni le contrat ni la DSN (`engagement::LignePaie::fait_des_jours`) : la paie
-                // s'en passe, sauf celle d'une journee a l'etranger, dont la limite est celle d'un jour
-                // (`engagement::journees_a_l_etranger` refuse sans eux).
                 // La rubrique porte son etoile sur sa colonne, en haut (`colonnes_de_ligne`), et la seule.
-                obligatoire: lit.obligatoire() && *c != engagement::ligne::Cle::Rubrique && !(*c == engagement::ligne::Cle::Dates && forme.frais_sans_jours_exiges()),
+                obligatoire: *c != engagement::ligne::Cle::Rubrique && cle_obligatoire(r, forme, *c),
                 survol: lit.survol(),
                 aide: aide_de_la_cle(*c),
             }
@@ -1661,10 +1674,11 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     } else {
         vec![]
     };
-    // LE TERRITOIRE D'UNE LIGNE DE NUITEE OU DE REPAS (`engagement::ligne::Frais::territoire`), sous « Avancé » : la
-    // metropole d'abord (rien a choisir), puis l'outre-mer et Monaco.
+    // LE TERRITOIRE D'UNE LIGNE DE FRAIS QUI LE DIT (`engagement::ligne::Frais::territoire` : le repas, la nuitee, la
+    // double residence, dont la limite hors de la metropole change, `engagement::a_un_lieu`), au pied de son « Détail » :
+    // la metropole d'abord (rien a choisir), puis l'outre-mer et Monaco.
     let choix = |code: &str, libelle: &str| Choix::de(code, libelle);
-    let lieux: Vec<Choix> = if [engagement::NUITEE, engagement::REPAS].contains(&r.code) {
+    let lieux: Vec<Choix> = if saisie.contains(&engagement::ligne::Cle::Territoire) {
         std::iter::once(choix("", "Métropole")).chain(engagement::TerritoireHorsMetropole::TOUS.into_iter().map(|t| choix(t.texte(), t.dit()))).collect()
     } else {
         vec![]
@@ -1725,7 +1739,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         origine: r.origine,
         non_appliques,
         source: r.source.clone(),
-        d_ou_elle_vient: r.fondement.as_ref().map(|f| DOuVientLaRubrique::de(f)).transpose()?,
+        d_ou_elle_vient: r.fondement.as_ref().and_then(DOuVientLaRubrique::de),
         dit: r.dit.clone(),
         mots,
     })
@@ -1745,7 +1759,12 @@ pub(crate) struct DOuVientLaRubrique {
 }
 
 impl DOuVientLaRubrique {
-    fn de(f: &droit::source::Fondement) -> R<DOuVientLaRubrique> {
+    /// D'ou vient la rubrique, de ses sources `f`, avec ce qu'elles disent (une route de lecture repond toujours) : chaque
+    /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
+    /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
+    /// convention dont le releve ne se lit pas se dit par son numero ; un numero qui ne se lit pas, par son fichier.
+    /// `None` : aucune source.
+    fn de(f: &droit::source::Fondement) -> Option<DOuVientLaRubrique> {
         let sources = f.sources();
         let mut d_ou: Vec<String> = Vec::new();
         let mut citations = Vec::new();
@@ -1753,17 +1772,19 @@ impl DOuVientLaRubrique {
         for s in &sources {
             // La convention d'un article de l'entrepot des conventions : son numero est celui du fichier depose.
             let idcc = match (&s.article, s.fichier.code()) {
-                (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => Some(droit::fiche::Idcc::lire(code)?),
+                (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => droit::fiche::Idcc::lire(code).ok(),
                 _ => None,
             };
             let nom = match &idcc {
-                Some(i) => match droit::clauses::releve(Some(i))? {
-                    Some(c) => format!("{} (IDCC {})", c.libelle, i),
-                    None => format!("convention collective (IDCC {})", i),
+                Some(i) => match droit::clauses::releve(Some(i)) {
+                    Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                    Ok(None) => format!("convention collective (IDCC {})", i),
+                    // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
+                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
                 },
                 None => match s.nom_du_passage() {
                     Some(n) => n,
-                    None => continue,
+                    None => s.fichier.texte().to_string(),
                 },
             };
             if idcc.is_some() {
@@ -1774,8 +1795,11 @@ impl DOuVientLaRubrique {
             }
             cites.push((*s, idcc));
         }
+        if d_ou.is_empty() {
+            return None;
+        }
         let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, i.as_ref())));
-        Ok(DOuVientLaRubrique { d_ou: d_ou.join(" ; "), citations, lire })
+        Some(DOuVientLaRubrique { d_ou: d_ou.join(" ; "), citations, lire })
     }
 }
 

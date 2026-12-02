@@ -413,6 +413,12 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie { column-gap: 18px; }
 .ligne-paie .colonne > .colonne-libelle + .mot { margin-left: -14px; width: 10px; }
 .ligne-paie .taux-rendu { flex: none; color: var(--texte); }
+/* Une majoration d'heures (« [10] % de 10,00 € », maquette validée le 02/12/2026) : la case du pourcentage garde sa
+   largeur, ce que la route écrit la suit entier, sans se couper ni la tasser. */
+.ligne-paie .colonne-majoree { white-space: nowrap; overflow: visible; }
+.ligne-paie .colonne-majoree > label.colonne:first-child { flex: 0 0 4rem; }
+.ligne-paie .colonne-majoree > label.colonne + .mot + label.colonne { flex: none; }
+.ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: 18px; justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
@@ -467,7 +473,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Le lieu prend la place qui reste, pour se lire entier. */
 .detail-contrat .detail-case:has(> input[data-forme="texte_propose"]) { width: 100%; }
 .detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
-.detail-contrat .detail-case > input[data-jour-cle="quantite"] { width: 2.8rem; text-align: center; }
+/* La quantité d'un jour et ses heures par unité, des nombres courts : étroites (maquette validée le 02/12/2026). */
+.detail-contrat .detail-case > input[data-jour-cle="quantite"], .detail-contrat .detail-case > input[data-jour-cle="heures"] { width: 2.8rem; text-align: center; }
 .detail-contrat .detail-case input[type="checkbox"] { width: auto; }
 .detail-contrat .detail-pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin-top: 8px; }
 /* L'aide d'une colonne du détail, que son « i » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */

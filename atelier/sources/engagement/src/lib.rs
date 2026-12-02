@@ -1027,7 +1027,8 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 /// (`stock::Objet::lignes_du_planning`) : une ligne par ligne qui a des jours au planning de `mois` ou apres, a la meme
 /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; un cachet, une
 /// journee ou un service par date (une autre unite, des heures, ne se deduit pas d'un nombre de jours : quantite 0, a
-/// completer).
+/// completer) ; les heures par unite d'une ligne qui les dit, celles que font ses jours de `mois` (vides tant qu'un d'eux
+/// ne dit pas les siennes).
 pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
     let mut lignes = Vec::new();
@@ -1046,9 +1047,12 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
         };
         lignes.push(match l.avec_les_jours(dedans, apres) {
             LignePaie::Unites(x) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
+            // Ses heures sont celles de ses propres jours (`UnitesEtHeures::heures_de_ses_jours`), des qu'elle est reprise ; une
+            // ligne qui ne se compte pas jour par jour n'en reprend aucune.
             LignePaie::UnitesEtHeures(x) => {
-                let heures = x.heures.filter(|h| par_date && !h.est_nul());
-                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures, ..x })
+                let mut y = ligne::UnitesEtHeures { quantite, ..x };
+                y.heures = if par_date { y.heures_de_ses_jours() } else { None };
+                LignePaie::UnitesEtHeures(y)
             }
             LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
@@ -2946,13 +2950,22 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
         if quantite.est_nul() || l.heures().is_some_and(|h| !h.est_nul()) {
             continue;
         }
+        // Ou se dit la case : le jour du « Détail » qui n'a pas ses heures, sur une ligne qui les dit jour par jour
+        // (`ligne::JourDeLigne::heures`) ; sinon le pied du « Détail » (une semaine, un mois, une ligne sans jour).
+        let par_jour = ligne::QuantiteDeLigne::se_compte_par_jour(r.unite) && !l.dates().is_empty();
+        let ou = match l.dates().iter().find(|d| d.heures().is_none_or(|h| h.est_nul())) {
+            Some(d) if par_jour => format!("le {}, dans le Détail", d.jour().en_bref()),
+            _ if par_jour => "dans le Détail".to_string(),
+            _ => "au pied du Détail".to_string(),
+        };
         return Err(a_finir(format!(
-            "{}{}ses heures par {} sur sa ligne {} (« {} »).\nCette rubrique n'a pas de forfait d'heures, comme le \
+            "{}{}ses heures par {} {} de sa ligne {} (« {} »).\nCette rubrique n'a pas de forfait d'heures, comme le \
              cachet en a un : ses heures sont un fait, que la DSN, l'AEM, les Congés Spectacles et l'assurance chômage \
              comptent, et le logiciel ne les devine pas.",
             qui,
             LIGNE_A_DIRE,
             r.unite,
+            ou,
             i + 1,
             r.libelle
         )));
