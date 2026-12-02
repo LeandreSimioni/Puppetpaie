@@ -358,8 +358,8 @@ Le domaine `modification_du_contrat` (L1221-1, L1222-6) ajouté à `atelier/src/
 `rapport`) : `articles-20261102.md`, l. 972-980 ; XML : `xml/L1221-1.xml`, `xml/L1222-6.xml`.
 
 - **L1221-1** (`LEGIARTI000006900839`) : « Le contrat de travail est soumis aux règles du droit commun. » Le droit commun
-  (code civil, article 1193 : « Les contrats ne peuvent être modifiés ou révoqués que du consentement mutuel des parties », déposé
-  dans `../code-civil/legifrance-code-civil-art1193-force-obligatoire-20261102.md`, relevé par Léandre le 02/11/2026) : un
+  (code civil, article 1193 : « Les contrats ne peuvent être modifiés ou révoqués que du consentement mutuel des parties », relevé
+  dans `../code-civil/` par `moteur-atelier releve-codes`, `xml/1193.xml`) : un
   terme du contrat (salaire, durée du travail, emploi) qui change se fait signer
   par le salarié, d'où l'avenant envoyé à la signature.
 - **L1222-6** (`LEGIARTI000028724382`) : la modification d'un élément essentiel pour motif économique se propose par lettre
@@ -611,6 +611,13 @@ sa garantie de rémunération ; L1225-12, `LEGIARTI000006900891`, que L1225-14 s
 **Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
 des sources ; aucun calcul ne le lit.
 
+## Les conseils qui citent le relevé (lu le 02/12/2026)
+
+Les conseils de `logiciel/donnees/conseils.json` dont l'article est relevé le citent dans `articles-20261202.md`, avec son
+identifiant : D7121-41, L6331-55, L1221-10, L1221-13, R1221-1, R1221-4, L1242-2, L1242-12, L1242-13, L1243-1, L1243-8,
+L3243-2, L3243-4, R3243-1, R3243-5, L7122-3. La route `conseils` les nomme par leur article (`droit::dila::CodeDeLoi`).
+Ceux dont l'article n'est pas relevé citent encore `../legi-entrepot/`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -632,12 +639,12 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261102.md` : `f6c01912b3f4ddb46598cf72eeba29b46779e7901fd8714e95a93caa1369d656`
 - `articles-20261103.md` : `c8b8f90709205c049ad1e8185506d087d770172d9ac9639719e86b63c62be066`
 - `articles-20261110.md` : `da26ce0e65042c9cccfac66b206ea04a07db366907647054f6aac1f43bc819c9`
-- `articles-20261202.md` : `c4573344831ca75a63e7f41adb4c9aeb4170684fd6e482973118d503bdb5b572`
+- `articles-20261202.md` : `1cccb564ba81f88c081b576c808b978bd47b7c834ab9ca3b227c78c7e479887a`
 - `legifrance-code-du-travail-L1111-3-20261118.pdf` : `6f877dd1a86df1c3c5aefe77b97ad0509e577321d701c52e32874258db68ad88`
 - `legifrance-code-du-travail-L1111-3-20261118.txt` : `781049694678fefbeb8db30c7d356d3bf5fac544344df05bec8934b23128f8b8`
 - `oeth-articles-20260925.md` : `b7c3fbab2052b29d6bd6f100635d754528af097d9dc3a323b38f89eb29e1b829`
 - `permanents-articles-20260918.md` : `9fc9b957ab2332934faa6ce422d93f3d563b874a156378d4a4ef73f72cee60a6`
-- `releve.json` : `fecbc725335d13bcc0f141d2ea91e70bfcd226fd8fb6b6667967c9379a16aa90`
+- `releve.json` : `90f725b5060de8e7ed56eba180ad360a554afbd87bbefea2a4cfc385c6b70fbc`
 - `xml/D1221-23.xml` : `5ed56c43915ba969ebe234b15ca834a0b71b106b70f16c36fba3e9a5d53658dc`
 - `xml/D1221-24.xml` : `405da960d426fe170e51f4d7dc72e025181f749d465fe96c9a0954e387d8d833`
 - `xml/D1226-1.xml` : `e38480b66c2550800da291e63d28194d7e601846a1993f8d1623cba068d08633`
@@ -745,6 +752,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/L3121-18.xml` : `b6d510efc24c1b6173799e93099848f0aaa03675b34d16888d7b74ab930fb42f`
 - `xml/L3121-19.xml` : `f09be13001185f9318b022e64cc4582e7a3425cd666dd772405008003771ac45`
 - `xml/L3121-20.xml` : `d9ab6c0f17e227280915b6ff2c3b01fb451e553a9169438f3379544fadae177b`
+- `xml/L3121-22.xml` : `2f7a8a6858f13f7f967cd06f35592ba8e110c55fcfca615514e6cfa629735a6a`
 - `xml/L3121-27.xml` : `593ba3a18127eec9b27e0b7216b5f957a3b5376625a57cffc6180e4ff82d53ab`
 - `xml/L3121-28.xml` : `7e97ad9b8ec05fabeea5e1cff10cd14c8cbcfe81b1f8e473b75ac0d6720b9876`
 - `xml/L3121-29.xml` : `4ba7be4f2d6ebdccc77f5625e1e178229c8e6179cbccc8adb3b071bde007d2d1`

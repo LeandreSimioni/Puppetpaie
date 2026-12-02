@@ -1,6 +1,6 @@
 {
  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
- "global": "Freemium_legi_global_20250713-140000.tar.gz",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code du travail",
  "legitext": "LEGITEXT000006072050",
  "livraisons_lues": 27,
@@ -601,6 +601,11 @@
    "debut": "2016-08-10",
    "en_vigueur": true,
    "id": "LEGIARTI000033020414"
+  },
+  "L3121-22": {
+   "debut": "2016-08-10",
+   "en_vigueur": true,
+   "id": "LEGIARTI000033020402"
   },
   "L3121-27": {
    "debut": "2016-08-10",

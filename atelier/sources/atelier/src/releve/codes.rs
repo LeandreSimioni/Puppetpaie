@@ -70,8 +70,10 @@ use socle::echec::{Echec, R};
 use socle::temps::ecrit::secondes_dites;
 
 pub const BASE: &str = "https://echanges.dila.gouv.fr/OPENDATA/LEGI/";
-pub const GLOBAL: &str = "Freemium_legi_global_20250713-140000.tar.gz";
-pub const DEPUIS: &str = "20250713";
+/// L'archive globale que le serveur sert (il n'en garde qu'une : la precedente, du 13/07/2025, rend 404 depuis), et son
+/// estampille : les livraisons qui la suivent sont celles qu'on applique par-dessus.
+pub const GLOBAL: &str = "Freemium_legi_global_20261108-140000.tar.gz";
+pub const DEPUIS: &str = "20261108-140000";
 /// Le sous-dossier des pieces justificatives.
 pub const XML: &str = "xml";
 /// Les versions d'avant, a cote des pieces (`comparer`).
@@ -109,7 +111,8 @@ impl dila::Article for ArticleLegi {
 }
 
 /// L'ETAT DE L'ENTREPOT LEGI (`etat.json`, cles triees) : les changements de version notes par les livraisons, le jour
-/// de sa construction, l'archive globale lue, les livraisons appliquees, le jour de la derniere sauvegarde.
+/// de sa construction, l'archive globale lue, les livraisons appliquees, le jour de la derniere sauvegarde, et celles que
+/// le serveur servait a la derniere moisson (absent : aucune moisson ne l'a encore note).
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EtatLegi {
@@ -119,6 +122,8 @@ pub struct EtatLegi {
     lues: Vec<LivraisonDila>,
     #[serde(skip_serializing_if = "Option::is_none")]
     mis_a_jour_le: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    servies: Option<Vec<LivraisonDila>>,
 }
 
 impl dila::Etat for EtatLegi {
@@ -162,8 +167,8 @@ struct ReleveDUnTexte {
     livraisons_totales: usize,
     /// Ce qui reste a lire quand un passage s'interrompt : le document le dira, plutot que de se donner pour complet.
     complet: bool,
-    /// Le trou entre ce que l'entrepot avait lu et la premiere livraison que le serveur sert encore : ce qui y est paru ne
-    /// se lit plus nulle part, et le releve n'est pas complet. Absent : pas de trou.
+    /// Les livraisons qu'on sait parues et que l'entrepot n'a pas lues, alors que le serveur ne les sert plus : elles ne
+    /// se lisent plus nulle part, et le releve n'est pas complet. Absent : pas de trou.
     #[serde(skip_serializing_if = "Option::is_none")]
     trou: Option<TrouAvantLesServies>,
     derniere_livraison: Option<LivraisonDila>,
@@ -172,28 +177,35 @@ struct ReleveDUnTexte {
     articles: EnOrdre<ArticleReleve>,
 }
 
-/// LE TROU AVANT LES LIVRAISONS SERVIES : le serveur ne garde que ses dernieres livraisons, et l'entrepot n'avait lu que
-/// jusqu'a `lu_jusqu_au` (la derniere livraison lue avant `premiere_servie`, ou l'archive globale), plus tot que la veille
-/// de `premiere_servie`. Ce qui est paru entre les deux ne se lit plus.
+/// LE TROU AVANT LES LIVRAISONS SERVIES : le serveur ne garde que ses dernieres livraisons, et la DILA ne publie pas tous
+/// les jours. Un ecart de dates entre deux livraisons lues ne dit donc rien ; un trou, c'est une livraison qu'on SAIT
+/// parue -- le serveur la servait a la moisson precedente -- que l'entrepot n'a pas lue, et que le serveur ne sert plus.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TrouAvantLesServies {
-    lu_jusqu_au: LivraisonDila,
-    premiere_servie: LivraisonDila,
+    manquees: Vec<LivraisonDila>,
 }
 
 impl TrouAvantLesServies {
-    /// Le trou entre `lues` (les livraisons que l'entrepot a appliquees) et `servies` (celles que le serveur sert
-    /// encore) : aucun si l'entrepot avait lu, avant la premiere servie, une livraison de sa veille ou de son jour (ou
-    /// si l'archive globale est de ce jour-la), ou si le serveur n'en sert aucune.
-    fn entre(lues: &[LivraisonDila], servies: &[LivraisonDila]) -> R<Option<TrouAvantLesServies>> {
-        let Some(premiere) = servies.iter().min() else { return Ok(None) };
-        let lu_jusqu_au = match lues.iter().filter(|l| *l < premiere).max() {
-            Some(l) => l.clone(),
-            None => LivraisonDila::lire(GLOBAL.trim_start_matches("Freemium_legi_global_").trim_end_matches(".tar.gz"))?,
-        };
-        let veille = premiere.jour().avant(socle::date::Duree::jours(1))?;
-        Ok(if lu_jusqu_au.jour() >= veille { None } else { Some(TrouAvantLesServies { lu_jusqu_au, premiere_servie: premiere.clone() }) })
+    /// Le trou entre `servies_avant` (ce que le serveur servait a la moisson precedente, que l'entrepot a garde),
+    /// `lues` (les livraisons que l'entrepot a appliquees) et `servies` (celles que le serveur sert aujourd'hui) : les
+    /// livraisons d'avant, plus recentes que l'archive globale, absentes des lues et qui ne se servent plus. Aucun si
+    /// l'entrepot n'a rien garde d'une moisson precedente : on ne sait alors d'aucune livraison qu'elle est parue. Une
+    /// livraison encore servie et pas lue n'est pas un trou : elle reste a lire.
+    fn entre(servies_avant: Option<&[LivraisonDila]>, lues: &HashSet<LivraisonDila>, servies: &[LivraisonDila]) -> Option<TrouAvantLesServies> {
+        let mut manquees: Vec<LivraisonDila> = servies_avant?
+            .iter()
+            .filter(|l| l.texte() > DEPUIS && !lues.contains(*l) && !servies.contains(*l))
+            .cloned()
+            .collect();
+        manquees.sort();
+        manquees.dedup();
+        (!manquees.is_empty()).then_some(TrouAvantLesServies { manquees })
+    }
+
+    /// Les livraisons manquees, telles que le document les nomme.
+    fn dites(&self) -> String {
+        self.manquees.iter().map(|l| format!("`{}`", l)).collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -398,7 +410,7 @@ fn livraisons(source: &dyn Source) -> R<Vec<LivraisonDila>> {
     if toutes.is_empty() {
         return Err(refus!("l'index LEGI ({}) ne liste aucune livraison : la page a change ?", BASE));
     }
-    Ok(toutes.into_iter().filter(|n| n.jour().aaaammjj().as_str() > DEPUIS).collect())
+    Ok(toutes.into_iter().filter(|n| n.texte() > DEPUIS).collect())
 }
 
 /// L'archive globale en flux, rejouee trois fois : elle fait 1,1 Go, et une coupure de transport n'est pas une reponse.
@@ -457,7 +469,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     } else {
         dire("== archive globale (construction de l'entrepot) ==");
         // L'ARCHIVE GLOBALE EST LE SOCLE : sans elle il n'y a rien a comparer.
-        let etat = EtatLegi { changes: Vec::new(), construit_le: jour, global: GLOBAL.to_string(), lues: Vec::new(), mis_a_jour_le: None };
+        let etat = EtatLegi { changes: Vec::new(), construit_le: jour, global: GLOBAL.to_string(), lues: Vec::new(), mis_a_jour_le: None, servies: None };
         let mut ent: EntrepotLegi = Entrepot::neuf(&dossier, etat);
         let (vus, sec) = passer_le_global(&mut ent, &mut journal, source, None)?;
         dire(&format!("  {} fichiers d'article lus en {}s ; {} articles gardes", vus, secondes_dites(sec), ent.articles.len()));
@@ -503,6 +515,10 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         return Err(e);
     }
     ent.etat.changes.append(&mut changes);
+    // CE QUE LE SERVEUR SERVAIT A LA MOISSON PRECEDENTE dit les livraisons qu'on sait parues ; celles d'aujourd'hui le
+    // diront a la suivante.
+    let trou = TrouAvantLesServies::entre(ent.etat.servies.as_deref(), &ent.lues(), &toutes);
+    ent.etat.servies = Some(toutes.clone());
     ent.sauver(jour)?;
     let articles: Vec<&ArticleLegi> = ent.articles.0.iter().map(|(_, a)| a).filter(|a| voulu(&a.cle[0], &a.cle[1])).collect();
     let changes_voulus: Vec<&ChangeLegi> = ent.etat.changes.iter().filter(|c| voulu(&c.texte, &c.article)).collect();
@@ -512,7 +528,6 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     // en a applique bien d'autres avant elles.
     let servies: HashSet<&LivraisonDila> = toutes.iter().collect();
     let lues_servies = lues.iter().filter(|l| servies.contains(l)).count();
-    let trou = TrouAvantLesServies::entre(&lues, &toutes)?;
     ecrire(racine, &articles, &lues, lues_servies, toutes.len(), trou.as_ref(), &changes_voulus, jour)?;
     let gardes: HashSet<(&str, &str)> = articles.iter().map(|a| (a.cle[0].as_str(), a.cle[1].as_str())).collect();
     let mut manque: Vec<String> = TEXTES
@@ -531,7 +546,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     dire("== fini ==");
     dire(&format!("  livraisons : {} appliquees sur {}", lues_servies, toutes.len()));
     if let Some(t) = &trou {
-        dire(&format!("  trou      : l'entrepot n'avait lu que jusqu'a {}, et la premiere servie est {} -- releve incomplet", t.lu_jusqu_au, t.premiere_servie));
+        dire(&format!("  trou      : {} -- parues, pas lues, plus servies : releve incomplet", t.dites()));
     }
     dire(&format!("  manquants : {}", if manque.is_empty() { "aucun".to_string() } else { manque.join(" ") }));
     // LE GARDE-FOU : un article garde dans une version perimee ferait appliquer un droit abroge sans que rien ne le signale.
@@ -550,7 +565,8 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
     dire(&format!("== textes ajoutes depuis la construction : {} ==", absents.join(", ")));
     let (vus, sec) = passer_le_global(ent, journal, source, Some(absents))?;
     dire(&format!("  {} fichiers d'article de ces textes lus en {}s", vus, secondes_dites(sec)));
-    let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().collect();
+    // Seules les livraisons qui suivent l'archive globale : celles d'avant y sont deja.
+    let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().filter(|l| l.texte() > DEPUIS).collect();
     lues.sort();
     let urls: Vec<String> = lues.iter().map(|n| format!("{}LEGI_{}.tar.gz", BASE, n)).collect();
     let mut panne: Option<Echec> = None;
@@ -724,14 +740,14 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
     // complet, et c'est precisement ce qu'on ne veut pas d'une source.
     if let Some(trou) = &meta.trou {
         lignes.push(format!(
-            "**PASSAGE INCOMPLET.** L'entrepot n'avait lu les livraisons que jusqu'a `{}`, et la premiere que le serveur \
-             sert encore est `{}` : ce qui est paru entre les deux ne se lit plus. Ce qui suit peut donc manquer un \
-             changement de cette periode.",
-            trou.lu_jusqu_au, trou.premiere_servie
+            "**PASSAGE INCOMPLET.** Ces livraisons sont parues, l'entrepot ne les a pas lues, et le serveur ne les sert \
+             plus : {}. Ce qui suit peut donc manquer un changement qu'elles portaient.",
+            trou.dites()
         ));
         lignes.push(String::new());
-    } else if !meta.complet {
-        let reste = totales.checked_sub(lues).ok_or_else(|| refus!("{} : {} livraisons lues sur {}.", dossier.join("releve.json").display(), lues, totales))?;
+    }
+    if lues < totales {
+        let reste = totales - lues;
         let au = match &meta.derniere_livraison {
             Some(l) => format!("au {}", l.jour().jj_mm_aaaa()),
             None => "avant toute livraison".to_string(),

@@ -1777,7 +1777,7 @@ pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::
 
 /// LA PRISE EN CHARGE OBLIGATOIRE DE L'ABONNEMENT : 50 % de son cout (C. trav. R. 3261-1, « est égale à 50 % du coût de ces
 /// titres pour le salarié », que cite le `fondement` d'`abonnement_transport` dans `rubriques-base.json`, verifie dans
-/// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail`). Ce que la ligne d'abonnement prend en charge
+/// `atelier/reference/sources/code-du-travail/articles-20261202.md`). Ce que la ligne d'abonnement prend en charge
 /// jusqu'a elle est la prise en charge obligatoire, au-dela la facultative (`abonnement_au_dela`) ; une ligne neuve la
 /// propose (`routes::mois::lignes_preremplies`), et une part plus basse se dit sous la ligne (`avis_de_l_abonnement`).
 pub const PART_OBLIGATOIRE_DE_L_ABONNEMENT: socle::grandeurs::Taux = socle::grandeurs::Taux::points(50);
@@ -1894,7 +1894,7 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], qui: &str) -> R<Monta
 /// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE. La prise en charge des frais de trajet de L. 3261-3-1
 /// du code du travail est hors de l'assiette des cotisations (BOSS, Frais professionnels, § 1130,
 /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`), de la CSG et de la CRDS (CSS L. 136-1-1,
-/// III, 4°, e) et de l'impot (CGI art. 81, 19° ter, b ; `legi-entrepot/articles.jsonl.gz`) « dans la limite globale de
+/// III, 4°, e) et de l'impot (CGI art. 81, 19° ter, b ; `code-general-des-impots/articles-20261110.md`) « dans la limite globale de
 /// 600 € par an », par salarie ; avec la prise en charge obligatoire de l'abonnement (`ABONNEMENT_TRANSPORT`), « l'avantage
 /// résultant de ces deux prises en charge ne peut dépasser le montant maximal entre 900 € par an et le montant de
 /// l'avantage mentionné au a » (§ 1140 : 900 − 465 = 435). Les limites sont au bareme de l'annee
