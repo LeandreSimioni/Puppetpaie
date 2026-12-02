@@ -444,6 +444,7 @@ fn rubrique_de_la_piece(sorte: SorteDePieceProduite) -> RubriqueDeLHistorique {
         | SorteDePieceProduite::SignalementArret
         | SorteDePieceProduite::SignalementReprise
         | SorteDePieceProduite::SignalementFinContrat
+        | SorteDePieceProduite::RecapitulatifAccident
         | SorteDePieceProduite::Compta
         | SorteDePieceProduite::Exercice
         | SorteDePieceProduite::FicheDeSalarie => R::Autres,

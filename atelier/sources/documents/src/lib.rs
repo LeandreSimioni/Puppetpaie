@@ -24,6 +24,7 @@ pub mod fiche_recapitulative;
 pub mod libelles_courts;
 pub mod plan_comptable;
 pub mod prelevement;
+pub mod recapitulatif_accident;
 pub mod tableaux_export;
 pub mod sorties_du_mois;
 pub mod taxe_sur_les_salaires;
@@ -342,6 +343,9 @@ sortes_de_pieces_produites! {
         SignalementReprise = "SignalementReprise_", Sorties;
         /// Le signalement d'une fin de contrat (`SignalementFinContrat_<cle>_<AAAAMMJJ>….dsn`).
         SignalementFinContrat = "SignalementFinContrat_", Sorties;
+        /// Le récapitulatif d'un accident du travail ou de trajet, à recopier dans la déclaration d'accident
+        /// (`RecapitulatifAccident_<cle>_<AAAAMMJJ>.pdf`, `recapitulatif_accident`).
+        RecapitulatifAccident = "RecapitulatifAccident_", Sorties;
     }
     hors du mois {
         /// Le dossier d'un salarie (`Dossier_<nom>_<periode>…`).

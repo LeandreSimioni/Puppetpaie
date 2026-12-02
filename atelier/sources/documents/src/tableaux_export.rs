@@ -1214,8 +1214,8 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
 
 const PAGE_LARGEUR: pdf::Mesure = mesure!("841.89");
 const PAGE_HAUTEUR: pdf::Mesure = mesure!("595.28");
-const ROUGE: &str = "#B22222";
-const ENCRE: &str = "#2C3E50";
+pub(crate) const ROUGE: &str = "#B22222";
+pub(crate) const ENCRE: &str = "#2C3E50";
 
 const CHASSE: pdf::Mesure = mesure!("3.9");
 const CHASSE_ENTETE: pdf::Mesure = mesure!("4.2");
@@ -1276,12 +1276,12 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Ran
         .collect()
 }
 
-fn filets(couleur: &str, epaisseur: pdf::Mesure) -> Option<pdf::Filet> {
+pub(crate) fn filets(couleur: &str, epaisseur: pdf::Mesure) -> Option<pdf::Filet> {
     Some(pdf::Filet { couleur: couleur.to_string(), epaisseur })
 }
 
 /// Un paragraphe d'un seul morceau droit, à gauche ; sans couleur, celle de la police.
-fn paragraphe(texte: String, gras: bool, taille: pdf::Mesure, couleur: Option<&str>, majuscules: bool, avant: pdf::Mesure, apres: pdf::Mesure) -> pdf::Bloc {
+pub(crate) fn paragraphe(texte: String, gras: bool, taille: pdf::Mesure, couleur: Option<&str>, majuscules: bool, avant: pdf::Mesure, apres: pdf::Mesure) -> pdf::Bloc {
     pdf::Bloc::Paragraphe(pdf::Paragraphe {
         morceaux: vec![pdf::Morceau { texte, gras, italique: false, couleur: None }],
         taille: Some(taille),
@@ -1295,7 +1295,7 @@ fn paragraphe(texte: String, gras: bool, taille: pdf::Mesure, couleur: Option<&s
 }
 
 /// Une ligne maigre de cellules en texte, sans rien d'autre.
-fn ligne_de(cellules: Vec<String>) -> pdf::Ligne {
+pub(crate) fn ligne_de(cellules: Vec<String>) -> pdf::Ligne {
     pdf::Ligne {
         cellules: cellules.into_iter().map(pdf::Cellule::Texte).collect(),
         gras: false,

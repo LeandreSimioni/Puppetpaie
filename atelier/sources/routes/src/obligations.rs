@@ -131,6 +131,19 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         ecran: Ecran::GesteAvance(Place::Paie),
     },
+    Fiche {
+        route: Route::AccidentRecapitulatif,
+        geste: "Écrire le récapitulatif d'un accident, à recopier dans sa déclaration.",
+        charge: &ChargeRecapitulatif::CHARGE,
+        exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02"}"#,
+        rend: "chemin (le PDF, dans sorties/<mois>/, relatif à la compagnie)",
+        refus: &[NON_ECRIT, MANQUE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // `imprevus` la rend en geste, sur un arrêt pour accident du travail ou de trajet.
+        ecran: GESTE,
+    },
 ];
 
 /// OU EN EST UNE OBLIGATION : due par la compagnie (a faire, en retard, un delai qui ne se compte pas encore), faite, a
@@ -1315,6 +1328,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::ArretConnaissance => en_json(arret_connaissance(ctx, charge.lire()?)?),
         Route::AccidentDeclare => en_json(accident_declare(ctx, charge.lire()?)?),
+        Route::AccidentRecapitulatif => en_json(accident_recapitulatif(ctx, charge.lire()?)?),
         Route::AttestationDeclare => en_json(attestation_declare(ctx, charge.lire()?)?),
         Route::ArretObligations => en_json(arret_obligations(ctx, charge.lire()?)?),
         autre => Err(route_inconnue(autre.nom())),
@@ -1510,6 +1524,94 @@ fn attestation_declare(ctx: &Contexte, charge: ChargeFaite) -> R<ObligationsDeLA
         dite: "Attestation de salaire",
         avant: "que la compagnie ait connu l'arret",
         accident: false,
+    })
+}
+
+charge! {
+    /// La charge de `accident-recapitulatif` : l'arret (le salarie et son dernier jour travaille).
+    #[derive(Debug)]
+    pub(crate) struct ChargeRecapitulatif {
+        salarie: SalarieDesigne = SALARIE_ARRETE,
+        dernier_jour: Jour = DERNIER_JOUR,
+    }
+}
+
+/// Ce que rend `accident-recapitulatif` : sa phrase, et le PDF ecrit, relatif a la compagnie (il s'ouvre par la porte des
+/// sorties du mois).
+#[derive(Debug, Serialize)]
+pub(crate) struct RecapitulatifEcrit {
+    phrase: Phrase,
+    chemin: CheminRelatif,
+}
+
+impl Dite for RecapitulatifEcrit {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// `accident-recapitulatif` : LE RECAPITULATIF D'UN ACCIDENT DU TRAVAIL OU DE TRAJET (`documents::recapitulatif_accident`),
+/// a recopier dans la declaration d'accident que la compagnie saisit sur net-entreprises : ce que les fiches, la paie
+/// validee de l'engagement que l'arret suspend et l'arret lui-meme disent, et le delai de la declaration tel que son
+/// obligation le compte (`de_l_arret`). Ecrit dans les sorties du mois du dernier jour travaille. Un arret qui n'est pas
+/// un accident (motifs 04 et 06) se refuse, et rien n'est ecrit.
+fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<RecapitulatifEcrit> {
+    let (cle, a) = l_arret_de(ctx, &c.salarie, &c.dernier_jour)?;
+    if !motif_appelle_la_declaration(a.motif)? {
+        return Err(refus(format!("L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'a pas de récapitulatif d'accident. Rien n'est écrit.", ctx.nomme(&cle), a.motif)));
+    }
+    let mois = a.dernier_jour_travaille.mois_civil();
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    // Un mois sans paie validee n'a pas celle du contrat suspendu : le refus plus bas le dit.
+    let paies = match engagement::etats::validees_du_mois(ctx, mois, &departs)? {
+        Some((_, p)) => p,
+        None => Vec::new(),
+    };
+    let du_contrat = |p: &&engagement::calcul::Paie| match &a.contrat_numero {
+        Some(n) => p.engagement.numero.as_ref() == Some(n),
+        None => p.engagement.contrat().debut() == a.contrat_debut,
+    };
+    let Some(p) = paies.iter().filter(|p| p.salarie.id == cle).find(du_contrat) else {
+        return Err(refus(format!(
+            "Aucune paie validée de {} en {} pour le contrat que l'arrêt suspend : valider son engagement de ce mois. Rien n'est écrit.",
+            ctx.nomme(&cle),
+            mois.libelle(socle::mois::Graphie::Accentuee)
+        )));
+    };
+    let obligations = de_l_arret(ctx, &a, &Suivi::lire(ctx)?, ctx.aujourdhui)?;
+    let declaration = obligations.iter().find(|o| o.cle == CleDObligation::DeclarationAccident);
+    let lieux = base()?.obligations.de(CleDObligation::DeclarationAccident).lieux().to_vec();
+    let declaree = match declaration.and_then(|o| o.fait.as_ref()) {
+        Some(FaitDit::Dit(f)) => {
+            let (jour, heure) = jour_et_heure::champs(f.quand);
+            let a_l_heure: String = heure.iter().map(|h| format!(" à {}", h)).collect();
+            let ou: String = lieux.iter().filter(|l| l.code == f.depot).map(|l| format!(", {}", l.court)).collect();
+            let reference: String = f.reference.iter().map(|r| format!(", référence {}", r)).collect();
+            Some(format!("Déclaration notée faite le {}{}{}{}.", jour.jj_mm_aaaa(), a_l_heure, ou, reference))
+        }
+        Some(FaitDit::Depose(d)) => Some(format!("Déclaration notée faite le {}.", d.le.jj_mm_aaaa())),
+        None => None,
+    };
+    let connu = declaration.and_then(|o| o.depart.as_ref()).map(|d| {
+        let (jour, heure) = jour_et_heure::champs(d.quand);
+        let a_l_heure: String = heure.iter().map(|h| format!(" à {}", h)).collect();
+        format!("le {}{}{}", jour.jj_mm_aaaa(), a_l_heure, if d.saisi { "" } else { " (présumé)" })
+    });
+    let dit = documents::recapitulatif_accident::AccidentDit {
+        motif: crate::imprevus::libelle_motif(&crate::metier::imprevus::nomenclatures()?, &a)?,
+        date_accident: a.date_accident,
+        connu,
+        dernier_jour: a.dernier_jour_travaille,
+        debut: a.debut,
+        fin_prescrite: a.fin_previsionnelle,
+        delai: declaration.and_then(Obligation::delai_en_clair),
+        butoir: declaration.and_then(|o| o.butoir_dit.clone()),
+        declaree,
+    };
+    let ecrit = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| documents::recapitulatif_accident::ecrire(ctx, p, &dit, d))?;
+    Ok(RecapitulatifEcrit {
+        phrase: socle::phrase!("Récapitulatif de l'accident de {} écrit : à recopier dans la déclaration d'accident sur net-entreprises.", ctx.nomme(&cle)),
+        chemin: documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &ecrit)?,
     })
 }
 

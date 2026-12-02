@@ -221,6 +221,7 @@ routes! {
         ArretObligations = "arret-obligations",
         ArretConnaissance = "arret-connaissance",
         AccidentDeclare = "accident-declare",
+        AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
         CompagnieAjouter = "compagnie-ajouter",

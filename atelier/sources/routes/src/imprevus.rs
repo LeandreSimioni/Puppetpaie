@@ -1351,6 +1351,11 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
         GesteDeRoute { rang: RangDuGeste::Principal, ..self }
     }
 
+    /// Le meme geste, en bouton secondaire.
+    pub(crate) fn secondaire(self) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { rang: RangDuGeste::Secondaire, ..self }
+    }
+
     /// Le meme geste, sa case `cle` faite des parties `parties`.
     pub(crate) fn en_parties(mut self, cle: &'static str, parties: Vec<crate::fiches::PartieDeLaFiche>) -> GesteDeRoute<C, V, X> {
         self.parties.insert(cle, parties);
@@ -1431,6 +1436,7 @@ const INDEMNITES_DITES: Affiche = Affiche::new("Indemnités journalières");
 const INDEMNITES_A_DIRE: Affiche = Affiche::new("Indemnités journalières…");
 const CHANGER_LA_FIN: Affiche = Affiche::new("Changer la fin");
 const RETIRER: Affiche = Affiche::new("Retirer");
+const RECAPITULATIF: Affiche = Affiche::new("Récapitulatif de l'accident");
 
 impl<C> GesteDeRoute<C> {
     /// Le geste, sans case a saisir : il part avec sa charge.
@@ -1530,6 +1536,10 @@ fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool
         g.push(geste_de_reprise(&d, a, n, CORRIGER_LA_REPRISE));
     }
     g.extend(indemnites.cloned());
+    // Un accident du travail ou de trajet : son recapitulatif, a recopier dans la declaration d'accident.
+    if crate::obligations::motif_appelle_la_declaration(a.motif)? {
+        g.push(d.geste(Route::AccidentRecapitulatif, RECAPITULATIF));
+    }
     if !base.signale && base.reporte_par.is_empty() {
         g.push(d.geste(Route::ArretOublier, RETIRER));
     }
@@ -2668,7 +2678,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, c: &ChargeArretSignaler, alors: O
 
 /// Le libelle du motif d'arret dans les codes de la norme. Un motif inconnu ne s'enregistre pas (`verifier`) : dans le
 /// magasin, il se refuse.
-fn libelle_motif(n: &Bloc60, a: &ArretSaisi) -> R<String> {
+pub(crate) fn libelle_motif(n: &Bloc60, a: &ArretSaisi) -> R<String> {
     match n.motifs_arret.code(a.motif) {
         Some(c) => Ok(c.libelle.clone()),
         None => Err(erreur(
