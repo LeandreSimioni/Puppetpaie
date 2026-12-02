@@ -730,6 +730,8 @@
 
 
 
+
+
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006307082" naturetexte="CODE" nortexte="" num="80 bis" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 bis</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006302559" naturetexte="CODE" nortexte="" num="80 quaterdecies" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 quaterdecies</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006302540" naturetexte="CODE" nortexte="" num="80 ter" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 ter</LIEN>
@@ -933,6 +935,7 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031086951" naturetexte="CODE" nortexte="" num="L4162-20" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4162-20 (Ab)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000036262858" naturetexte="CODE" nortexte="" num="L4162-4" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4162-4 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000028496483" naturetexte="CODE" nortexte="" num="L4163-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4163-2 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000048701187" naturetexte="CODE" nortexte="" num="L4163-21" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4163-21 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006649393" naturetexte="CODE" nortexte="" num="L441-4" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L441-4 (AbD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006649940" naturetexte="CODE" nortexte="" num="L443-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L443-5 (AbD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006649956" naturetexte="CODE" nortexte="" num="L443-7" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L443-7 (AbD)</LIEN>
@@ -957,7 +960,7 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018515852" naturetexte="CODE" nortexte="" num="R783-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R783-2 (VT)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000042914225" naturetexte="CODE" nortexte="" num="1599 ter A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1599 ter A (MMN)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033024687" naturetexte="CODE" nortexte="" num="214" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 214 (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000044989528" naturetexte="CODE" nortexte="" num="244 quater C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 244 quater C (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053544478" naturetexte="CODE" nortexte="" num="244 quater C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 244 quater C</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000025842523" naturetexte="CODE" nortexte="" num="82" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 82 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373766" naturetexte="CODE" nortexte="" num="83" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 83 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072026" datesignatexte="2999-01-01" id="LEGIARTI000039714946" naturetexte="CODE" nortexte="" num="D224-12-1" numtexte="" sens="cible" typelien="CITATION">Code monétaire et financier - art. D224-12-1 (VD)</LIEN>

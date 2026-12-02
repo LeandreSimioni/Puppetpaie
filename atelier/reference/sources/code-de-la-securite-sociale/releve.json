@@ -1,12 +1,12 @@
 {
  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
  "global": "Freemium_legi_global_20250713-140000.tar.gz",
- "texte": "Code de la securite sociale",
+ "texte": "Code de la sécurité sociale",
  "legitext": "LEGITEXT000006073189",
- "livraisons_lues": 485,
- "livraisons_totales": 2,
- "complet": false,
- "derniere_livraison": "20261109-212854",
+ "livraisons_lues": 27,
+ "livraisons_totales": 27,
+ "complet": true,
+ "derniere_livraison": "20261201-220211",
  "changes_depuis_le_global": [
   {
    "apres": "LEGIARTI000006741897",
@@ -6415,9 +6415,17 @@
    "depuis": "2026-10-22",
    "livraison": "20261021-213023",
    "texte": "securite-sociale"
+  },
+  {
+   "apres": "LEGIARTI000055077174",
+   "article": "D241-7",
+   "avant": "LEGIARTI000054252241",
+   "depuis": "2026-11-11",
+   "livraison": "20261110-213159",
+   "texte": "securite-sociale"
   }
  ],
- "releve_le": "2026-11-10",
+ "releve_le": "2026-12-02",
  "articles": {
   "D241-10": {
    "debut": "2026-06-15",
@@ -6445,9 +6453,9 @@
    "id": "LEGIARTI000051434553"
   },
   "D241-7": {
-   "debut": "2026-06-15",
+   "debut": "2026-11-11",
    "en_vigueur": true,
-   "id": "LEGIARTI000054252241"
+   "id": "LEGIARTI000055077174"
   },
   "D242-17": {
    "debut": "2021-07-30",

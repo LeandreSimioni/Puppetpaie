@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000053271696</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/53/27/16/LEGIARTI000053271696.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L1225-46-2</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2025-12-31</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132321">Première partie : Les relations individuelles de travail</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145393">Livre II : Le contrat de travail</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160709">Titre II : Formation et exécution du contrat de travail</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006177854">Chapitre V : Maternité, paternité, adoption et éducation des enfants</TITRE_TM>
+<TM>
+<TITRE_TM debut="2025-12-31" fin="2999-01-01" id="LEGISCTA000053271681">Section 3 bis : Congé supplémentaire de naissance</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2025-12-31" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000053271696" num="L1225-46-2" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément à la formule exécutoire de la loi n° 2025-1403 du 30 décembre 2025, ces dispositions, dans leur rédaction résultant de la loi précitée, entrent en vigueur immédiatement.</p>
+<p>Conformément au X de l'article 99 de la loi n° 2025-1403 du 30 décembre 2025, ces dispositions, dans leur rédaction résultant de l'article précité, sont applicables pour les enfants nés ou adoptés à compter du 1<sup>er</sup> janvier 2026 ainsi que pour les enfants nés avant cette date dont la naissance était censée intervenir à compter de cette date.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p align="left">Le salarié qui a bénéficié, en application du présent chapitre, d'un congé de maternité, de paternité et d'accueil de l'enfant ou d'adoption bénéficie, après avoir épuisé ce droit à congé, d'un congé supplémentaire de naissance.</p>
+<p align="left">Toutefois, la condition d'avoir épuisé son droit à congé ne s'applique pas au salarié qui n'a pas exercé tout ou partie de ce droit faute de pouvoir bénéficier des indemnités et allocations versées dans les conditions prévues aux articles L. 331-3 à L. 331-8 du code de la sécurité sociale ou par d'autres dispositions législatives ou réglementaires.</p>
+<p align="left">Le congé supplémentaire de naissance entraîne la suspension du contrat de travail.</p>
+<p align="left">La durée de ce congé est soit d'un mois, soit de deux mois, au choix du salarié. Ce congé peut être fractionné en deux périodes d'un mois chacune, selon des modalités définies par décret.</p>
+<p align="left">Le délai de prévenance de l'employeur quant à la date de prise du congé et à sa durée et le délai dans lequel les jours de congé sont pris sont fixés par décret. Le délai de prévenance, qui peut être réduit lorsque le congé est pris immédiatement après le congé de paternité et d'accueil de l'enfant ou le congé d'adoption, est compris entre quinze jours et un mois. La fixation du délai dans lequel le congé peut être pris tient compte de l'augmentation de la durée des congés de maternité, de paternité et d'accueil de l'enfant et d'adoption en application des articles L. 1225-17 à L. 1225-22 du présent code ou d'une convention ou d'un accord collectif de travail.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="LEGITEXT000044416551" datesignatexte="2999-01-01" id="LEGIARTI000053548456" naturetexte="CODE" nortexte="" num="L631-3" numtexte="" sens="cible" typelien="CITATION">Code général de la fonction publique - art. L631-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000044416551" datesignatexte="2999-01-01" id="LEGIARTI000053279077" naturetexte="CODE" nortexte="" num="L631-8" numtexte="" sens="cible" typelien="CITATION">Code général de la fonction publique - art. L631-8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000044416551" datesignatexte="2999-01-01" id="LEGIARTI000053279069" naturetexte="CODE" nortexte="" num="L631-9" numtexte="" sens="cible" typelien="CITATION">Code général de la fonction publique - art. L631-9 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000053226384" datesignatexte="2025-12-30" id="LEGIARTI000053265444" naturetexte="LOI" nortexte="CPPX2521641L" num="99" numtexte="2025-1403" sens="cible" typelien="CREE">LOI n°2025-1403 du 30 décembre 2025 - art. 99 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000054153815" datesignatexte="2026-05-30" id="LEGITEXT000054158911" naturetexte="DECRET" nortexte="TRST2612422D" num="" numtexte="2026-419" sens="cible" typelien="CITATION">Décret n°2026-419 du 30 mai 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000054154232" datesignatexte="2026-05-30" id="LEGITEXT000054160052" naturetexte="DECRET" nortexte="SFHS2609386D" num="" numtexte="2026-426" sens="cible" typelien="CITATION">Décret n°2026-426 du 30 mai 2026 (VD)</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000054159547" naturetexte="CODE" nortexte="" num="D1225-11-3" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D1225-11-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900897" naturetexte="CODE" nortexte="" num="L1225-17" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1225-17 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000053271625" naturetexte="CODE" nortexte="" num="L1225-4-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L1225-4-5 (V)</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGISCTA000006172598" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale.</LIEN>
+</LIENS>
+</ARTICLE>

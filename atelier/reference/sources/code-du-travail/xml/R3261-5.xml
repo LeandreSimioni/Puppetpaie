@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000020080261</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/20/08/02/LEGIARTI000020080261.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R3261-5</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2009-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018534660">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533916">Livre II : Salaire et avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533626">Titre VI : Avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533624">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2009-01-01" id="LEGISCTA000018533622"> Section 1  Prise en charge des frais de transports publics  dans la région Ile-de-france</TITRE_TM>
+<TITRE_TM debut="2009-01-01" fin="2999-01-01" id="LEGISCTA000020080275">Section 1 : Prise en charge des frais de transports publics</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2009-01-01" id="LEGIARTI000018533612" num="D3261-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2009-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000020080261" num="R3261-5" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>La prise en charge des frais de transport par l'employeur est subordonnée à la remise ou, à défaut, à la présentation des titres par le salarié. </p>
+<p>Pour être admis à la prise en charge, les titres doivent permettre d'identifier le titulaire et être conformes aux règles de validité définies par l'établissement public, la régie, l'entreprise ou la personne mentionnés à l'article R. 3261-2, ou, le cas échéant, par la personne chargée de la gestion du service public de location de vélos. </p>
+<p>Lorsque le titre d'abonnement à un service public de location de vélos ne comporte pas les noms et prénoms du bénéficiaire, une attestation sur l'honneur du salarié suffit pour ouvrir droit à la prise en charge des frais d'abonnement. </p>
+<p>Pour les salariés intérimaires, une attestation sur l'honneur adressée à l'entreprise de travail temporaire mentionnée à l'article L. 1251-45, qui est leur employeur, suffit pour ouvrir droit à la prise en charge des frais d'abonnement à un service de transport public de voyageurs ou à un service public de location de vélos.</p>
+<br/>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000334638" datesignatexte="1982-09-30" id="LEGIARTI000018504292" naturetexte="DECRET" nortexte="" num="3" numtexte="82-835" sens="source" typelien="CONCORDANCE">Décret n°82-835 du 30 septembre 1982 - art. 3 al 1 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000020017814" datesignatexte="2008-12-30" id="LEGIARTI000020053933" naturetexte="DECRET" nortexte="MTST0829547D" num="2" numtexte="2008-1501" sens="cible" typelien="MODIFIE">Décret n°2008-1501
+ du 30 décembre 2008 - art. 2</LIEN>
+
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018487482" naturetexte="CODE" nortexte="" num="D3261-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. D3261-2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018533608" naturetexte="CODE" nortexte="" num="D3261-7" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D3261-7 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901301" naturetexte="CODE" nortexte="" num="L1251-45" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1251-45</LIEN>
+</LIENS>
+</ARTICLE>

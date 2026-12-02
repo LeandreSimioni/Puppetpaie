@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000041865029</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/41/86/50/LEGIARTI000041865029.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R3261-12</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-05-11</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018534660">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533916">Livre II : Salaire et avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533626">Titre VI : Avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533624">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2009-01-01" id="LEGISCTA000018533596"> Section 2  Chèques-transport</TITRE_TM>
+<TITRE_TM debut="2009-01-01" fin="2999-01-01" id="LEGISCTA000020080213">Section 2 : Prise en charge des frais de transports personnels</TITRE_TM>
+<TM>
+<TITRE_TM debut="2020-05-11" fin="2999-01-01" id="LEGISCTA000041862997">Sous-section 1 : Frais de carburant et frais exposés pour l'alimentation de véhicules électriques, hybrides rechargeables ou hydrogène</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2009-01-01" id="LEGIARTI000018533598" num="D3261-12" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2009-01-01" etat="MODIFIE" fin="2020-05-11" id="LEGIARTI000020080208" num="R3261-12" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-05-11" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000041865029" num="R3261-12" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Sont exclus du bénéfice de la prise en charge des frais mentionnés à l'article R. 3261-11 : </p>
+<p>1° Les salariés bénéficiant d'un véhicule mis à disposition permanente par l'employeur avec prise en charge par l'employeur des dépenses de carburant ou d'alimentation électrique d'un véhicule ; </p>
+<p>2° Les salariés logés dans des conditions telles qu'ils ne supportent aucun frais de transport pour se rendre à leur travail ; </p>
+<p>3° Les salariés dont le transport est assuré gratuitement par l'employeur.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000334638" datesignatexte="1982-09-30" id="LEGIARTI000018504284" naturetexte="DECRET" nortexte="" num="7" numtexte="82-835" sens="source" typelien="CONCORDANCE">Décret n°82-835 du 30 septembre 1982 - art. 7 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858450" datesignatexte="2020-05-09" id="LEGIARTI000041862771" naturetexte="DECRET" nortexte="TRET2003078D" num="1" numtexte="2020-541" sens="cible" typelien="MODIFIE">Décret n°2020-541 du 9 mai 2020 - art. 1</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018487501" naturetexte="CODE" nortexte="" num="D3261-11" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R3261-11 (V)</LIEN>
+</LIENS>
+</ARTICLE>
