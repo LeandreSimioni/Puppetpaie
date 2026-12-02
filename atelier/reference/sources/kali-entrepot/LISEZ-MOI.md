@@ -79,7 +79,14 @@ cachet, le cachet de répétition (X.3) et le service de répétition (XV.2) de 
 représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et
 l'indemnité spéciale CDII, la prime de feux, le feu parlé, la partie soliste, le dépassement du temps d'un service,
 l'intéressement à la recette, la majoration de service supplémentaire et l'indemnité de rupture pendant l'essai de la
-1285). Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
+1285, dont la 3090 fonde aussi le feu de participation au jeu (son « indemnité de feux », annexe 1), l'indemnité
+d'équipement (art. 15.2), l'indemnité spéciale CDII (annexe 1, 4.4), le dépassement du temps d'un service (annexe 1,
+2.14), l'intéressement à la recette (annexe 5, 3.5.2) et la majoration de service supplémentaire (annexes 2 et 5) ; les
+indemnités de transport d'instruments volumineux (annexe 2, art. 6), de bleu (avenant du 21/07/2025, annexe 1),
+d'astreinte (annexe 2, III.3, art. 8 ; annexe 5, 4.1.1), compensatrice de repos (annexe 4, 2.2 ; annexe 5, 2.2), les
+primes de capitaine remplaçant, de swing (annexe 3, 4.3.1) et sur les ventes (annexe 1, 4.6 et 4.9), la majoration d'un
+jour férié (art. 10.2) et le salaire de création (annexe 6, 3.2) de la 3090 ; et, dans les barèmes, l'indemnité
+d'équipement de la 3090, 1 € par jour (`tarifs_conventionnels`, art. 15.2)). Les autres règles entrent par une transcription citée (`kali-<IDCC>-…` dans le dossier
 au-dessus), faite d'après cet entrepôt. Les minima et clauses relevés ne couvrent que la 1285 et la 3090 (ticket #437
 du privé).
 
