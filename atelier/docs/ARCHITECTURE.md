@@ -450,7 +450,8 @@ un libellé, chacun sa forme.
   donne une base et la part qu'elle en paie, toute autre une quantité et un montant unitaire (`PaiementDeLigne::de`) ;
   une ligne composée d'une rubrique en pourcentage a la forme d'une ligne en
   pourcentage (`LignePaie::en_pourcentage`), et la saisie d'une rubrique dit une base et un pourcentage si, et seulement
-  si, son unité est le pourcentage (`FormeSaisie::de`). Une ligne importée n'est pas une ligne de paie : rattachée à sa rubrique, elle
+  si, son unité est le pourcentage (`FormeSaisie::de`) ; l'abonnement de transport se lit comme une ligne de cachet, sa
+  part remboursée sous la quantité, son prix sous le taux (`FormeSaisie::Abonnement`, `FormeSaisie::colonne`). Une ligne importée n'est pas une ligne de paie : rattachée à sa rubrique, elle
   garde le montant que son bulletin dit (`calcul::LigneRattachee`), qui ne se recompose pas ; sa quantité et son taux imprimés se lisent dans l'unité de sa
   rubrique (`PaiementDeLigne::imprime`).
 - **coefficient** : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG, le multiplicateur de
@@ -1503,7 +1504,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
 | place où se dit la remise | `PlaceDeLaRemise` | `envois/src/etats.rs` |
 | place du mois dans un contrat | `engagement::PlaceDuMois` | `engagement/src/lib.rs` |
-| ce que la compagnie a pris en charge des trajets d'un salarié dans l'année civile, pour la limite du forfait mobilités durables (la part du forfait restée hors assiette, l'abonnement ; `forfait_mobilites_au_dela`, `conges::transports_des_mois_anterieurs`) | `engagement::TransportsDeLAnnee` | `engagement/src/lib.rs` |
+| ce que la compagnie a pris en charge des trajets d'un salarié dans l'année civile, pour la limite du forfait mobilités durables (la part du forfait restée hors assiette, la prise en charge obligatoire de l'abonnement ; `forfait_mobilites_au_dela`, `conges::transports_des_mois_anterieurs`) | `engagement::TransportsDeLAnnee` | `engagement/src/lib.rs` |
 | ce que la DSN sait d'un contrat (infra DSN mensuelle, ou déjà déclaré) | `droit::natures::ConnuDeLaDsn` | `droit/src/natures.rs` |
 | une fin de la liste des fins à signaler : lue, ou sur une carte à corriger | `routes::imprevus::FinASignaler` (`FinLue`, `FinACorriger`) | `routes/src/imprevus.rs` |
 | début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
@@ -1539,6 +1540,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce qui enregistre une case d'une fiche rendue hors de sa fiche (une ligne de « Pour démarrer », une carte) : `enregistrer-fiche`, la fiche et sa clé ; la case part dans ses `changements` | `EnregistrerLaCase` | `routes/src/redire.rs` |
 | la case du taux qu'une majoration d'heures majore, que la route rend quand les lignes d'heures de la carte ont plusieurs taux, ou que le taux écrit n'est plus le leur (`engagement::ligne::taux_a_choisir`), et seulement alors (ses choix : ces taux) | `CaseDuTauxMajore` | `routes/src/mois.rs` |
 | rubrique dont les heures sont déjà comptées par la ligne de travail qui les paie (les heures de nuit, les heures majorées) : rangée dans `heures_deja_comptees` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`Rubrique::heures_par_unite`, zéro heure par unité) ; ses lignes n'entrent dans aucun compte d'heures (déclarées, des annexes 8 et 10, du mois, du bulletin, la durée quotidienne) | `HeuresDejaComptees` | `droit/src/catalogue.rs` |
+| rubrique de la rupture d'un contrat à durée indéterminée (préavis d'un licenciement, rupture conventionnelle, départ ou mise à la retraite ; l'indemnité de L. 1226-14) : rangée dans `ruptures_d_un_cdi` de `rubriques-base.json` avec le texte qui le fonde (C. trav. titre III du livre II, L. 1234-5, L. 1237-7, L. 1237-9, L. 1237-11 ; L. 1226-20), lue par un seul chemin (`Rubrique::hors_d_un_contrat_d_usage`) ; une de ses lignes se refuse sur un contrat d'usage (`engagement::lignes_d_un_contrat_d_usage`) | `RuptureDUnCdi` | `droit/src/catalogue.rs` |
+| pourquoi une ligne ne se paie pas sur un contrat d'usage : un texte (la rupture d'un CDI), ou ce que son calcul ne sait pas payer (une pièce du salarié au mois, le salaire d'un mois, des congés pris, ce qu'une absence ou un arrêt retire d'un salaire du mois) ; rendu par `Rubrique::hors_d_un_contrat_d_usage`, dit par le refus de la ligne, sur sa carte seule (`engagement::lignes_d_un_contrat_d_usage`) | `HorsDUnContratDUsage` | `droit/src/catalogue.rs` |
 | rubrique qui paie une répétition (le cachet de répétition, le service de répétition) : rangée dans `repetitions` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une rubrique de la compagnie n'en est jamais une | `PaieUneRepetition` | `droit/src/catalogue.rs` |
 | rubrique du cachet de représentation (le cachet) : rangée dans `representations` de `rubriques-base.json` avec le texte qui le fonde, lue par un seul chemin (`catalogue::travail_du_spectacle`) ; une de ses lignes dit que le spectacle a été joué, et c'est elle que les grilles de cachets comparent et que leurs paliers comptent (`engagement::minima`) ; une rubrique de la compagnie n'en est jamais une | `CachetDeRepresentation` | `droit/src/catalogue.rs` |
 | ce que le travail qu'une ligne paie fait du spectacle : le répéter (une rubrique de `repetitions`) ou le jouer (une rubrique de `representations`) ; rien pour toute autre (`catalogue::travail_du_spectacle`, par le code de la rubrique, la livraison lue une fois) ; la première représentation prévue d'un spectacle se dit pour un engagement qui le répète sans le jouer, quand aucun engagement validé et actif de la compagnie ne l'a joué avant lui (`engagement::premiere::se_dit_pour`) | `TravailDuSpectacle` | `droit/src/catalogue.rs` |
@@ -2984,7 +2987,12 @@ datée, vérifiable**.
   ni rubrique prévue ni pourcentage proposé, et ses lignes ne se comparent qu'aux planchers, comme celles d'un métier que
   rien ne relève. Une
   carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
-  `engagement::proposees`). Ajouter un métier, c'est ajouter son entrée, texte par texte.
+  `engagement::proposees`), puis les autres que ce genre de carte emploie, et sous la barre les autres (Léandre,
+  02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle ») : toutes celles qui se saisissent. Une ligne
+  que le calcul de ce genre de carte ne paie pas se refuse, sa carte seule, en disant quoi faire (au mois :
+  `frais_d_un_mois_paye` ; d'usage : `lignes_d_un_contrat_d_usage`, `Rubrique::hors_d_un_contrat_d_usage`) ; une paie
+  écrite se relit sans ce refus (`LectureDesCartes::Relecture`). Ajouter un
+  métier, c'est ajouter son entrée, texte par texte.
 - `logiciel/donnees/sources.json` — le **manifeste** : pour chaque source, titre,
   éditeur, URL, description, version et d'où on la lit, date de relevé,
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le
@@ -3712,7 +3720,8 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   qui couvre le mois ; une paie que la DSN déclare a les dates du contrat, et le mois qu'elle paie se lit sur sa ligne
   (des heures égales à la quotité déclarée, ou le mois). Un bulletin qui n'imprime ses heures nulle part sans DSN qui
   les déclare, une ligne en heures qui n'en paie pas la quotité déclarée (une absence, des congés), un mois partiel, le
-  mois où le contrat finit ou une autre ligne que ses frais à limite (repas, nuitées, restauration) (ses congés, ses absences, ses primes, qui se
+  mois où le contrat finit ou une autre ligne que ses frais (repas, nuitées, restauration, abonnement de transport, forfait
+  mobilités durables : `engagement::se_saisit_au_mois`) (ses congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
   (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
   chaque paie importée se compare, la compagnie complète, sans écart, au taux AT/MP de la compagnie (celui que la DSN

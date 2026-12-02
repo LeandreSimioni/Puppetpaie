@@ -609,12 +609,13 @@
     },
     "abonnement_transport": {
       "libelle": "Abonnement de transport",
-      "unite": "forfait",
+      "unite": "pourcentage",
       "nature": "frais",
       "sens": "+", "compte_pour": "droits_et_montant",
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "saisie": [
-        "montant"
+        "base",
+        "taux_majoration"
       ],
       "heures_forfait": null,
       "plafond": null,
@@ -624,8 +625,7 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "dit": "La moitié de l'abonnement (2e classe), pour la durée du contrat ; moins si moins de 17 h 30 par semaine.",
-      "source": "La prise en charge obligatoire de l'abonnement de transport public (ou de location de velos) du salarie entre sa residence habituelle et son lieu de travail (C. trav. L. 3261-2) : la compagnie saisit ce qu'elle rembourse, le moteur ne le calcule pas. Ce que dit le texte : 50 % du cout du titre (R. 3261-1), au tarif de deuxieme classe et pour le trajet le plus court (R. 3261-3), sur les abonnements annuels, mensuels, hebdomadaires ou a renouvellement tacite, pas les billets a l'unite (R. 3261-2 ; BOSS, Frais professionnels, § 560-570, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 649-667) ; sur remise ou presentation du titre (R. 3261-5) ; remboursee au plus tard a la fin du mois suivant celui pour lequel le titre a ete valide, un titre annuel reparti par mois (R. 3261-4). Un temps partiel de moins de la moitie de la duree a temps complet : a proportion des heures sur cette moitie (R. 3261-9 ; BOSS § 630, l. 708-731 : 15 h sur 17,5 h) ; une embauche ou un depart pendant la validite du titre : limitee a la periode couverte par le contrat (BOSS § 660, l. 754-755) ; plusieurs employeurs : chacun selon ces regles (§ 650). Le bulletin en porte le montant (C. trav. R. 3243-1 ; BOSS § 670). Hors assiette des cotisations et de la CSG/CRDS (CSS L. 136-1-1, III, 4°, d ; BOSS § 620 et 700), meme sous deduction forfaitaire specifique (arrete du 4 septembre 2025, annexe 2, II, 1°, atelier/reference/sources/dfs/annexes-2025/ ; `calcul::dfs_applicable`, `avantages_hors_assiette` des baremes), et non imposable (CGI art. 81, 19° ter, a). Ce qui depasse les 50 % (prise en charge facultative, § 620 et 770) n'est pas cette ligne. Textes du code du travail lus dans atelier/reference/sources/legi-entrepot/. S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69).",
+      "source": "La prise en charge de l'abonnement de transport public (ou de location de velos) du salarie entre sa residence habituelle et son lieu de travail (C. trav. L. 3261-2). La ligne se lit comme une ligne de cachet (Leandre, 02/12/2026) : sa base est le prix de l'abonnement du mois, sous la colonne du taux ; son pourcentage, la part que la compagnie en rembourse, sous la colonne de la quantite ; le montant se calcule (`engagement::ligne::FormeSaisie::Abonnement`). Elle vaut pour le mois, sans jour, et revient chaque mois d'un contrat paye au mois jusqu'a ce qu'on la change (`engagement::stock::Objet::lignes_qui_reviennent`). Une ligne neuve propose la prise en charge obligatoire, 50 % (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`) ; une part plus basse se dit sous la ligne, sans refus (`engagement::avis_de_l_abonnement`) : elle est due a un salarie qui travaille moins d'un mi-temps (R. 3261-9), et le moteur ne compte pas ce prorata. Cette ligne garde la prise en charge obligatoire ; ce qui depasse la moitie du prix est la prise en charge facultative (BOSS § 620 et 770), qu'une ligne du moteur porte a part (`abonnement_transport_au_dela`, `engagement::abonnement_au_dela`). Ce que dit le texte : 50 % du cout du titre (R. 3261-1), au tarif de deuxieme classe et pour le trajet le plus court (R. 3261-3), sur les abonnements annuels, mensuels, hebdomadaires ou a renouvellement tacite, pas les billets a l'unite (R. 3261-2 ; BOSS, Frais professionnels, § 560-570, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 649-667) ; sur remise ou presentation du titre (R. 3261-5) ; remboursee au plus tard a la fin du mois suivant celui pour lequel le titre a ete valide, un titre annuel reparti par mois (R. 3261-4). Un temps partiel de moins de la moitie de la duree a temps complet : a proportion des heures sur cette moitie (R. 3261-9 ; BOSS § 630, l. 708-731 : 15 h sur 17,5 h) ; une embauche ou un depart pendant la validite du titre : limitee a la periode couverte par le contrat (BOSS § 660, l. 754-755) ; plusieurs employeurs : chacun selon ces regles (§ 650). Le bulletin en porte le montant (C. trav. R. 3243-1 ; BOSS § 670). Hors assiette des cotisations et de la CSG/CRDS (CSS L. 136-1-1, III, 4°, d ; BOSS § 620 et 700), meme sous deduction forfaitaire specifique (arrete du 4 septembre 2025, annexe 2, II, 1°, atelier/reference/sources/dfs/annexes-2025/ ; `calcul::dfs_applicable`, `avantages_hors_assiette` des baremes), et non imposable (CGI art. 81, 19° ter, a). Elle est « l'avantage mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b ; `engagement::forfait_mobilites_au_dela`). Textes du code du travail lus dans atelier/reference/sources/legi-entrepot/. S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69).",
       "fondement": {
         "sources": [
           {
@@ -672,6 +672,46 @@
           }
         ],
         "raisonnement": "La loi oblige la prise en charge (C. trav. L. 3261-2), en fixe la part et sa proportion d'un temps partiel (R. 3261-1, R. 3261-9), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot (CGI art. 81, 19° ter, a) ; le BOSS dit l'exoneration de cotisations, meme sous deduction forfaitaire specifique (§ 620), et la limite a la periode couverte par le contrat quand il commence ou finit pendant la validite du titre (§ 660)."
+      }
+    },
+    "abonnement_transport_au_dela": {
+      "libelle": "Abonnement de transport, part facultative",
+      "unite": "pourcentage",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "18",
+      "soumis": false,
+      "imposable": true,
+      "conges_spectacles": false,
+      "source": "La part de l'abonnement de transport que la compagnie prend en charge au-dela de la prise en charge obligatoire (`abonnement_transport`, 50 % : C. trav. R. 3261-1) : la prise en charge facultative (BOSS, Frais professionnels, § 620, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 702-704). Le moteur la pose, du meme prix, a la part au-dela de 50 % (`engagement::abonnement_au_dela`) ; une part au-dela du prix entier se refuse : ce n'est plus le remboursement de frais reellement engages. Hors assiette des cotisations et de la CSG/CRDS « dans la limite des frais réellement engagés » (§ 620 et 770, l. 854-855) : la part ne depasse pas le prix. Le moteur ne lit pas la condition du § 770 pour un salarie qui travaille dans une autre region administrative que celle ou il reside (l'eloignement qui ne releve pas de la convenance personnelle), un cas rare : la compagnie qui y est soumet elle-meme la part. Imposable : CGI art. 81, 19° ter, a n'exonere que « la prise en charge obligatoire » ; INFERENCE, ecrite comme telle, aucun texte depose ne dit son sort a l'impot. Sous deduction forfaitaire specifique, elle se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais : l'annexe 2, II, 1° de l'arrete du 4 septembre 2025 ne laisse dehors que « La prise en charge obligatoire de 50 % » (`calcul::dfs_applicable`). S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69) : la norme ne distingue pas la part obligatoire de la facultative.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 620",
+            "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
+          },
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+            "emetteur": "loi",
+            "article": "81",
+            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés"
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
+            "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés"
+          }
+        ],
+        "raisonnement": "Le BOSS dit la prise en charge au-dela de 50 % facultative, exoneree de cotisations et de contributions dans la limite des frais reellement engages (§ 620) ; le CGI n'exonere d'impot que la prise en charge obligatoire (art. 81, 19° ter, a), et l'arrete du 4 septembre 2025 ne laisse hors de l'assiette sous deduction forfaitaire specifique que la prise en charge obligatoire de 50 % (annexe 2, II, 1°) : la part facultative est imposable et se reintegre."
       }
     },
     "forfait_mobilites_durables": {
@@ -1769,6 +1809,18 @@
   "heures_deja_comptees": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}}
+  },
+  "ruptures_d_un_cdi": {
+    "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},
+    "indemnite_preavis_inaptitude": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1226-20", "citation": "Lorsque le salarié est titulaire d'un contrat à durée déterminée, les dispositions des deuxième et dernier alinéas de l'article L. 1226-12 et des articles L. 1226-14 à L. 1226-16, relatives aux conditions de licenciement d'un salarié victime d'un accident du travail ou d'une maladie professionnelle, ne sont pas applicables."}},
+    "indemnite_rupture_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_rupture_conventionnelle_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_rupture_conventionnelle_supplement": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_rupture_conventionnelle_supplement_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_mise_a_la_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-7", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 2 : Mise à la retraite."}},
+    "indemnite_mise_a_la_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-7", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 2 : Mise à la retraite."}},
+    "indemnite_depart_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}},
+    "indemnite_depart_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}}
   },
   "repetitions": {
     "cachet_repetition": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},

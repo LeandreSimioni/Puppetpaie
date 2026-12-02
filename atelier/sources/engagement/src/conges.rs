@@ -896,7 +896,8 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalari
 
 /// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS DU SALARIE `cle` DANS LES MOIS DE L'ANNEE CIVILE, strictement avant
 /// `mois`, pour la limite du forfait mobilites durables (`crate::forfait_mobilites_au_dela` ; CGI art. 81, 19° ter, b :
-/// « dans la limite globale de 600 € par an ») : la part du forfait restee hors assiette et l'abonnement, sur chaque paie
+/// « dans la limite globale de 600 € par an ») : la part du forfait restee hors assiette et la prise en charge obligatoire
+/// de l'abonnement (sa ligne ; la facultative a la sienne, `crate::abonnement_au_dela`), sur chaque paie
 /// versee (`paies_versees`). Une paie validee les porte en lignes de remuneration ; une paie reprise d'un ancien logiciel,
 /// en lignes de son bulletin que l'import rattache a ces rubriques (`importe::LigneImprimee::rubrique`) : sans bulletin,
 /// elle ne dit pas ce qu'elle a verse, et le calcul refuse en nommant son mois. Un mois sans paie n'a rien pris en charge.

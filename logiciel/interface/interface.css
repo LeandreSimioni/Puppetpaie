@@ -418,6 +418,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
 .ligne-sous input[type="checkbox"] { width: auto; }
+/* L'avis que la route rend d'une ligne, sous elle : en orange, un avis, pas un refus. */
+.ligne-sous .avis-ligne { color: var(--alerte); font-size: 13px; }
 /* Le « i » au bout d'une ligne, et la bulle qu'il ouvre sous elle : ce que la convention fixe au métier. */
 .ligne-paie .bulle-i { border: 1px solid var(--action); border-radius: 50%; width: 1.2rem; height: 1.2rem; padding: 0;
   font: italic bold 11px Georgia, serif; color: var(--action); justify-self: center; text-decoration: none; }

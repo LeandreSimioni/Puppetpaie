@@ -731,7 +731,7 @@ impl CarteLue {
                 CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
                 Ok(CarteLue::CdduSansSpectacle(preuve))
             }
-            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie => Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie | crate::LectureDesCartes::Relecture =>Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
         }
     }
 

@@ -214,8 +214,10 @@ au régime AGIRC-ARRCO »).
    Ni la CSG (INFÉRENCE : l'Urssaf dit que la DFS « ne s'applique pas au calcul de la CSG et de la CRDS », dont l'assiette
    reste la sienne, frais exclus ; aucun texte déposé ne dit la réintégration pour elle) ni les Congés Spectacles, la
    prévoyance ou les contributions conventionnelles, dont l'assiette est le brut, ne les comptent. Restent dehors, pour
-   toute profession, la prise en charge des titres de transport et la part patronale des titres-restaurant (annexe 2, II,
-   1° et 2° ; reconnues au type 18 ou 17 de leur rubrique, `avantages_hors_assiette` du barème). Reste refusée
+   toute profession, la prise en charge obligatoire des titres de transport et la part patronale des titres-restaurant
+   (annexe 2, II, 1° et 2° ; reconnues au type 18 ou 17 de leur rubrique, `avantages_hors_assiette` du barème) ; la part
+   de l'abonnement au-delà de 50 % (`abonnement_transport_au_dela`, type 18 aussi) n'est pas « obligatoire » et se
+   réintègre. Reste refusée
    (`calcul::dfs_applicable`) une ligne hors assiette qui n'est pas un remboursement de frais (une rubrique de nature
    `indemnite`) : le rescrit BOSS-RES-000010 (`../boss/boss-frais-professionnels-20261013.txt`, § 2325) veut une indemnité
    de transport conventionnelle dans l'assiette « dès le 1er euro », et aucun texte déposé ne dit ce qu'une autre

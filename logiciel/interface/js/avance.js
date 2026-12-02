@@ -770,7 +770,8 @@ function joursDeLaLigne(p, ouverte, unite) {
 
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
  *  sa case, puis la croix qui retire la ligne, au bout. Sous la ligne : ses cases à cocher (une liste, quand des valeurs
- *  sont offertes : sans elles, rien ne se coche et la valeur reste), et ce que sa rubrique dit d'elle-même (`dit`). Les
+ *  sont offertes : sans elles, rien ne se coche et la valeur reste), ce que sa rubrique dit d'elle-même (`dit`), puis,
+ *  à part, l'avis que la route rend de la ligne (`avis` : un abonnement pris en charge à moins de la moitié). Les
  *  mots de la rubrique (`mots` : « à », « € ») suivent ses nombres. `o.choix` : ce que les choix offrent à toutes les
  *  lignes (la rubrique) ; `choixDe(i)` : ce qu'ils offrent en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
  *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
@@ -812,8 +813,11 @@ function lignesDePaie(lignes, choixDe, o) {
         .replace("data-case", `data-case data-cle="${echapper(m.cle)}" data-cles="${echapper(m.cle)}"`)}</label>` : "";
       return `${choisir}${maj.mot ? mot(maj.mot) : ""}${maj.taux ? `<span class="taux-rendu">${echapper(maj.taux)}</span>` : ""}`;
     };
+    // Les clés de la ligne sous une colonne : celles de son rang (une même clé peut se ranger ailleurs sur une autre forme
+    // de ligne : la part remboursée d'un abonnement sous la quantité, le pourcentage d'une majoration sous le taux).
+    const deLaColonne = (c, col) => col.cles.includes(c.cle) && (col.forme === "jours" || c.colonne === col.colonne);
     const cellule = (col) => {
-      const siennes = cles.filter((c) => col.cles.includes(c.cle));
+      const siennes = cles.filter((c) => deLaColonne(c, col));
       if (!siennes.length && col.cle === "montant" && rendue && rendue.montant != null) {
         // Un montant que la route dit se viser (`se_vise`, sa cible) se clique : la carte ouvre sous lui la boîte qui le
         // vise, sur cette cible.
@@ -862,7 +866,7 @@ function lignesDePaie(lignes, choixDe, o) {
       : "<span></span>";
     // Ce qui se pose sous la ligne (ses cases à cocher, « Avancé ») monte dans la ligne même, à la place des premières
     // colonnes qu'elle laisse vides après ses cases (le lieu et le montant d'un repas) ; sans colonne vide, sous elle.
-    const vide = (col) => !cles.some((c) => col.cles.includes(c.cle)) && !(col.cle === "montant" && rendue && rendue.montant != null);
+    const vide = (col) => !cles.some((c) => deLaColonne(c, col)) && !(col.cle === "montant" && rendue && rendue.montant != null);
     const debut = sous.length ? colonnes.findIndex((c, k) => k > 0 && vide(c) && !vide(colonnes[k - 1])) : -1;
     let fin = debut;
     while (debut >= 0 && fin < colonnes.length && vide(colonnes[fin])) fin++;
@@ -876,6 +880,7 @@ function lignesDePaie(lignes, choixDe, o) {
       ${porte}
       ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null) : ""}
       ${sous.length && debut < 0 ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
+      ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
   }).join("")}</div>`;

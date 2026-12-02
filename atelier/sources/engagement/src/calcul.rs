@@ -871,9 +871,11 @@ silence vaut accord >>). Dire lequel ({}, {}) ou son refus ({}). Rien n'est calc
 ///   transport des salariés ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les
 ///   titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts >> (2°) : une ligne
 ///   dont la rubrique declare le type 18 (transports publics) ou 17 (titres-restaurant) reste dehors, ni reintegree ni
-///   refusee (`DfsDuBareme::avantages_hors_assiette`). INFERENCE, ecrite comme telle : la ligne hors assiette d'une
-///   rubrique de type 18 est la prise en charge obligatoire (le moteur ne connait pas le cout du titre, et ne voit pas une
-///   part au-dela de 50 %) ; celle de type 17 est dans les limites du CGI, puisque la compagnie l'a mise hors assiette.
+///   refusee (`DfsDuBareme::avantages_hors_assiette`). La part de l'abonnement au-dela de la prise en charge obligatoire
+///   (`crate::abonnement_au_dela`), du meme type 18, n'est pas « obligatoire » : elle se reintegre comme un frais.
+///   INFERENCE, ecrite comme telle : la ligne hors assiette d'une autre rubrique de type 18 (une rubrique de la
+///   compagnie) est la prise en charge obligatoire ; celle de type 17 est dans les limites du CGI, puisque la compagnie
+///   l'a mise hors assiette.
 ///   La prime de transport de 4 euros (arrete du 28 septembre 1948, que l'annexe de 2005 nommait) n'a pas de type a
 ///   elle : le type 19 (transports personnels) porte aussi d'autres prises en charge, il n'en est pas.
 /// Une ligne hors assiette se classe par ce qu'elle est, la nature de sa rubrique (`Rubrique::hors_assiette`), pas par
@@ -912,7 +914,7 @@ l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atel
         let r = rubrique(racine, &l.code, jour)?;
         // L'annexe 2, II, pour toute profession : la prise en charge des titres de transport, la part patronale des
         // titres-restaurant (`DfsDuBareme::avantages_hors_assiette`), reconnues au type que leur rubrique declare.
-        if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) {
+        if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) && l.code != crate::ABONNEMENT_TRANSPORT_AU_DELA {
             continue;
         }
         let genre = r.hors_assiette()?;

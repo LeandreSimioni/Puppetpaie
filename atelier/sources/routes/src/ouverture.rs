@@ -1418,7 +1418,7 @@ pub(crate) struct RubriqueDeLaPage {
 
 /// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
 /// (`engagement::ligne::Cle::place` : le territoire d'un repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne
-/// parmi celles des lignes (`engagement::ligne::Cle::colonne`), et le titre qu'elle donne a sa colonne, en tete des
+/// parmi celles des lignes (`engagement::ligne::FormeSaisie::colonne`), et le titre qu'elle donne a sa colonne, en tete des
 /// lignes (`titre_de_la_colonne` ; `None` : elle n'en donne pas, la colonne prend celui d'une autre cle).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CleDeLaLigne {
@@ -1432,10 +1432,25 @@ pub(crate) struct CleDeLaLigne {
 
 /// LE TITRE QU'UNE CLE DONNE A SA COLONNE, en tete des lignes : son libelle ; le pourcentage n'en donne pas, il n'a pas de
 /// colonne a lui (Leandre, 29/11/2026 : « × [15] % » se lit seul ; `engagement::ligne::Cle::colonne`).
-fn titre_de_la_colonne(c: engagement::ligne::Cle) -> Option<&'static str> {
-    match c {
-        engagement::ligne::Cle::TauxMajoration => None,
-        autre => Some(libelle_de_la_cle(autre)),
+/// Sur l'abonnement de transport, chaque cle donne le titre de la colonne ou elle se range (`FormeSaisie::colonne` : sa
+/// part remboursee sous « Quantité », son prix sous « Taux »).
+fn titre_de_la_colonne(forme: engagement::ligne::FormeSaisie, c: engagement::ligne::Cle) -> Option<&'static str> {
+    use engagement::ligne::{Cle, FormeSaisie};
+    match (forme, c) {
+        (FormeSaisie::Abonnement, Cle::TauxMajoration) => Some(libelle_de_la_cle(Cle::Quantite)),
+        (FormeSaisie::Abonnement, Cle::Base) => Some(libelle_de_la_cle(Cle::Taux)),
+        (_, Cle::TauxMajoration) => None,
+        (_, autre) => Some(libelle_de_la_cle(autre)),
+    }
+}
+
+/// Ce que l'ecran ecrit au-dessus de la case d'une cle sur une ligne de la forme `forme` : celui de la cle
+/// (`libelle_de_la_cle`), sauf le prix de l'abonnement de transport, qui n'est pas une base.
+fn libelle_dans(forme: engagement::ligne::FormeSaisie, c: engagement::ligne::Cle) -> &'static str {
+    use engagement::ligne::{Cle, FormeSaisie};
+    match (forme, c) {
+        (FormeSaisie::Abonnement, Cle::Base) => "Prix",
+        (_, autre) => libelle_de_la_cle(autre),
     }
 }
 
@@ -1476,9 +1491,14 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         // Ses kilometres seuls, « km » apres eux (Leandre, 01/12/2026 : « Km est écrit à côté comme € ») : le moteur en
         // calcule le montant.
         engagement::ligne::FormeSaisie::FraisAuBareme => ["", "", "km"],
+        // « 100 % Abonnement de transport à 86,00 € » (Leandre, 02/12/2026).
+        engagement::ligne::FormeSaisie::Abonnement => ["%", "à", "€"],
         _ => ["", "à", "€"],
     };
-    let cles: Vec<CleDeLaLigne> = saisie.iter().map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: c.colonne(), titre: titre_de_la_colonne(*c) }).collect();
+    let cles: Vec<CleDeLaLigne> = saisie
+        .iter()
+        .map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_dans(forme, *c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: forme.colonne(*c), titre: titre_de_la_colonne(forme, *c) })
+        .collect();
     let non_appliques: Vec<&'static str> = [
         ("annexe", r.annexe.is_some()),
         ("plafond", r.plafond.is_some()),
