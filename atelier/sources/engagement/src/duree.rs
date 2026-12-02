@@ -11,7 +11,7 @@
 //!   (la carte qu'on saisit, et ses engagements valides, du mois et des mois voisins) : un regisseur a souvent deux cartes la
 //!   meme semaine. Les textes : `atelier/reference/sources/code-du-travail/articles-20261030.md`, « La duree maximale du
 //!   travail et le repos quotidien » (L. 3121-18 a L. 3121-20), `articles-20261102.md` (L. 3121-35), et
-//!   `atelier/reference/sources/legi-entrepot/articles.jsonl.gz` (L. 3121-22, `LEGIARTI000033020402`).
+//!   `articles-20261202.md` (L. 3121-22, `LEGIARTI000033020402`).
 //!   - Un jour de plus de 10 heures : « La duree quotidienne de travail effectif par salarie ne peut exceder dix heures,
 //!     sauf » une derogation de l'inspecteur du travail, l'urgence, ou une convention ou un accord qui la porte au plus a
 //!     douze heures (L. 3121-18, L. 3121-19). Au-dela de 12 heures, aucune convention ne le peut : la phrase

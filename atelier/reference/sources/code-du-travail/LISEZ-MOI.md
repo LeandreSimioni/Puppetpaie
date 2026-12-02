@@ -436,11 +436,10 @@ pour un travailleur de nuit (`KALIARTI000028157401`, titre VIII, 8.14). Aucune n
 
 La semaine civile : **L3121-35** (`articles-20261102.md`, l. 769-771) : « la semaine débute le lundi à 0 heure et se
 termine le dimanche à 24 heures », sauf convention ou accord (L3121-32 ; aucune relevée ne le fait pour nos conventions).
-La moyenne : **L3121-22** (`LEGIARTI000033020402`, depuis le 10/08/2016), lu dans l'entrepôt LEGI déposé
-(`../legi-entrepot/articles.jsonl.gz`, clé `["travail", "L3121-22"]`) : « La durée hebdomadaire de travail calculée sur une
-période quelconque de douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux
-articles L. 3121-23 à L. 3121-25. » Il n'est pas encore dans le domaine `duree_maximale` de `textes.rs`, donc ni dans
-`releve.json` ni dans un `articles-<date>.md`.
+La moyenne : **L3121-22** (`LEGIARTI000033020402`, depuis le 10/08/2016), relevé dans le domaine `duree_maximale`
+(`articles-20261202.md`, `xml/L3121-22.xml`) : « La durée hebdomadaire de travail calculée sur une période quelconque de
+douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux articles L. 3121-23 à
+L. 3121-25. »
 
 Les exceptions, imprimées par Léandre sur Légifrance le 02/12/2026 (`legifrance-code-du-travail-l3121-20-a-26-20261202.pdf`
 et sa transcription `.txt`, la sous-section « Durées hebdomadaires maximales », version en vigueur au 02/12/2026), en
