@@ -384,6 +384,7 @@ impl RubriqueDUnPersonnel {
             regles: Vec::new(),
             pourcentage: None,
             du_personnel: vec![self.clone()],
+            par_le_personnel_seul: true,
         }
     }
 
@@ -491,6 +492,10 @@ pub struct RubriqueDeLAnnexe {
     /// `Annexe::a_tout_un_personnel`.
     #[serde(skip)]
     pub du_personnel: Vec<RubriqueDUnPersonnel>,
+    /// L'annexe ne la fixe pas au metier : seul ce qu'elle fixe a tout un personnel dont il est la porte dans son releve
+    /// (`RubriqueDUnPersonnel::dans_l_annexe`). Il ne s'ecrit pas : une rubrique ecrite dans un releve est fixee au metier.
+    #[serde(skip)]
+    pub par_le_personnel_seul: bool,
 }
 
 /// UN MINIMUM QU'UNE ANNEXE FIXE, pour une unite de sa rubrique : ce qu'il paie, en peu de mots (`quoi`), le palier ou
@@ -997,6 +1002,29 @@ impl MetierDansLaConvention {
     pub fn rubriques_de(&self, annexe: Option<&PartieDeLaConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
         let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
         for code in self.annexes_de(annexe).flat_map(|a| &a.rubriques).map(|r| &r.rubrique).chain(self.generales.iter().map(|r| &r.rubrique)) {
+            if !codes.contains(code) {
+                codes.push(code.clone());
+            }
+        }
+        codes
+    }
+
+    /// LES MEMES RUBRIQUES (`rubriques_de`), ETAGE PAR ETAGE (Leandre, 02/12/2026 : « Les plus cités pour le métier /
+    /// catégorie / loi, et qui correspond au métier ») : celles que ces annexes fixent au metier, que son releve nomme
+    /// pour lui (`MetierDansLAnnexe::rubriques`, sauf ce que seul un personnel y porte :
+    /// `RubriqueDeLAnnexe::par_le_personnel_seul`) ; puis celles que ces annexes et les clauses generales fixent aux
+    /// personnels qu'elles nomment, dont il est (`APersonnel::Nommes`) ; puis celles qu'elles fixent a tout le personnel
+    /// (`APersonnel::ToutLePersonnel`). Chaque etage dans l'ordre du releve, l'annexe avant les clauses generales ; une
+    /// rubrique une fois, a son premier etage.
+    pub fn rubriques_par_etage(&self, annexe: Option<&PartieDeLaConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
+        let nommes = |r: &RubriqueDUnPersonnel| matches!(r.pour, APersonnel::Nommes(_));
+        let rubriques = || self.annexes_de(annexe).flat_map(|a| &a.rubriques);
+        let du_metier = rubriques().filter(|r| !r.par_le_personnel_seul).map(|r| &r.rubrique);
+        let de_l_annexe = |pour_des_nommes: bool| rubriques().filter(move |r| r.par_le_personnel_seul && r.du_personnel.iter().any(|p| nommes(p) == pour_des_nommes)).map(|r| &r.rubrique);
+        let generales = |pour_des_nommes: bool| self.generales.iter().filter(move |r| nommes(r) == pour_des_nommes).map(|r| &r.rubrique);
+        let etages = du_metier.chain(de_l_annexe(true)).chain(generales(true)).chain(de_l_annexe(false)).chain(generales(false));
+        let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
+        for code in etages {
             if !codes.contains(code) {
                 codes.push(code.clone());
             }

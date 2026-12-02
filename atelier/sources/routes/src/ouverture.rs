@@ -1207,8 +1207,8 @@ pub(crate) struct Choix {
     dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     groupe: Option<String>,
-    /// Un petit trait le separe des choix d'avant (`apres_un_trait` : la premiere des rubriques que la convention ne
-    /// prevoit pas pour le metier, apres celles qu'elle prevoit, `rubriques_proposees`).
+    /// Un trait le separe des choix d'avant (`apres_un_trait` : la premiere des rubriques sous la barre, apres celles
+    /// qui sont citees pour le salarie, `mois::Propose`).
     #[serde(skip_serializing_if = "Option::is_none")]
     trait_avant: Option<bool>,
     /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du

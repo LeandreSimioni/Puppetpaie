@@ -138,8 +138,12 @@ il se montre en maquette tirée d'une capture de l'écran réel, et attend son o
 changement visible sans cette maquette validée ; elle dit « rien ne change à l'écran », ou joint la maquette. Une case
 pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert. **Toutes les
 rubriques restent accessibles sur toutes les cartes** (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit
-être la règle. Juste pas dans celle avant la barre ») : la liste d'une ligne met au-dessus de la barre celles que ce
-genre de carte emploie, et toutes les autres en dessous ; on ne retire jamais une rubrique d'une liste.
+être la règle. Juste pas dans celle avant la barre ») : la liste d'une ligne a une seule barre ; au-dessus, rien que
+celles qui sont citées pour le salarié (« on garantit que ce qui y est est ce qui est cité ») : par la convention, celles
+de son métier, puis de sa catégorie, puis de tout le personnel, ou par la loi sur une carte au mois, la rubrique d'une
+ligne neuve en tête quand elle en est ; rien de cité, pas de barre ; en dessous, toutes les autres, celles que les paies
+de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, par ordre alphabétique ; on
+ne retire jamais une rubrique d'une liste.
 
 **L'écran sert le logiciel, et reste le plus simple possible** (Léandre, 20/11/2026 : « il y a un logiciel et après,
 il y a un écran qui sert le logiciel. Mais il doit être le plus simple possible »). Un lot d'écran (une mise en page,

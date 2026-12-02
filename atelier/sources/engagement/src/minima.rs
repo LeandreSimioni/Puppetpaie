@@ -1853,13 +1853,13 @@ pub fn tarifs_repris<'m>(ctx: &Contexte, minima: impl IntoIterator<Item = &'m dr
 }
 
 /// LES RUBRIQUES QUE LA CONVENTION DE LA COMPAGNIE PREVOIT POUR LE METIER `code` au `jour`, dans son annexe ou, quand
-/// elle ne la dit pas, dans toutes celles qui le nomment (`MetierDansLaConvention::rubriques_de`) : celles qu'une carte
-/// propose en tete (`proposees`). Aucune pour un metier que rien ne releve, ni pour un metier qu'elle nomme sans rien
-/// lui fixer (`MetierDansLaConvention::ne_fixe_rien`) : ce qu'elle fixe a tout un personnel ne lui prevoit rien en
-/// propre.
+/// elle ne la dit pas, dans toutes celles qui le nomment, etage par etage : le metier, sa categorie, tout le personnel
+/// (`MetierDansLaConvention::rubriques_par_etage`) : celles qu'une carte propose au-dessus de sa barre, dans cet ordre
+/// (`proposees`). Aucune pour un metier que rien ne releve, ni pour un metier qu'elle nomme sans rien lui fixer
+/// (`MetierDansLaConvention::ne_fixe_rien`) : ce qu'elle fixe a tout un personnel ne lui prevoit rien en propre.
 pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour) -> R<Vec<CodeDeRubrique>> {
     Ok(match ce_que_fixe_la_convention(ctx, code, None, jour.mois_civil(), None)? {
-        Some(f) if !f.releve.ne_fixe_rien() => f.releve.rubriques_de(f.annexe.as_ref()),
+        Some(f) if !f.releve.ne_fixe_rien() => f.releve.rubriques_par_etage(f.annexe.as_ref()),
         _ => Vec::new(),
     })
 }

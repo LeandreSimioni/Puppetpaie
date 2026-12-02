@@ -243,8 +243,8 @@ select[data-cherchee] { display: none; }
 .liste-groupe { padding: 6px 10px 2px; font-size: 11px; font-weight: bold; color: var(--discret); }
 /* Le titre de ce qu'une case propose pendant qu'on tape (« Lieux déjà écrits ») : discret, sans gras. */
 .liste-titre { font-weight: normal; }
-/* Un choix que la route sépare des précédents (`trait_avant` : les rubriques que la convention ne prévoit pas pour le
-   métier, après celles qu'elle prévoit) : un petit trait centré. */
+/* Un choix que la route sépare des précédents (`trait_avant` : la première des rubriques sous la barre,
+   `mois::Propose`) : un trait centré. */
 .liste-trait { width: 80px; margin: 5px auto; border-top: 1px solid var(--discret); }
 /* Un acte en cours : le bouton reste lisible et dit ce qui se passe. */
 button.occupe:disabled { opacity: .8; cursor: progress; }
@@ -403,10 +403,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .lignes-paie .jours-coches { display: block; width: 100%; text-align: left; }
 /* Un filet entre deux lignes de paie. */
 .ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); padding-top: 6px; }
-/* Les cases à cocher d'une ligne, montées dans ses colonnes vides. */
-.ligne-paie .ligne-sous.dans-la-ligne { flex-wrap: nowrap; align-items: center; gap: 14px; padding: 0; min-width: 0; }
-.ligne-sous.dans-la-ligne [data-liste="coches"] { display: flex; flex-direction: column; gap: 2px; }
-.ligne-sous.dans-la-ligne .coche, .ligne-sous.dans-la-ligne summary { white-space: nowrap; font-size: 11px; }
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }

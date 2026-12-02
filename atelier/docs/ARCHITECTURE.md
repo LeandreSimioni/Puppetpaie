@@ -1351,6 +1351,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | coût de l'année qu'une fiche rendue montre en tête (où le lire dans la route `couts` : le côté et la clé de la fiche, un spectacle par son titre, un salarié par sa clé) | `routes::fiches::CoutDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | pré-remplissage d'une carte (ce que le moteur prend pour une case vide ; il ne s'écrit pas, sauf la fin d'un contrat aux cachets qui se rompt, que le moteur écrit avec le motif) | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend (le taux d'un cachet), sous le code de sa rubrique | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
+| rubriques que la compagnie emploie dans ses paies, et combien de lignes portent chacune (sous la barre de la liste d'une ligne, elles viennent d'abord) | `engagement::proposees::RubriquesDesPaies` | `engagement/src/proposees.rs` |
 | fin du contrat telle que la route la rend (aucune, la rupture lue, ou une rupture qui ne se lit pas) | `routes::mois::FinDuContrat` | `routes/src/mois.rs` |
 | ce que le moteur sait d'un engagement pour rendre sa carte (contrat appelé, rupture, modalité du temps de travail d'un contrat payé au mois, `droit::natures::ModaliteDuTempsDeTravail`, pré-remplissage et ce qui ne se pré-remplit pas) | `routes::mois::CeQueLeMoteurSait` | `routes/src/mois.rs` |
 | ce que le contrat écrit d'un engagement appelle sur sa carte (contrat signé ici, modèles au choix, numéro à dire) | `routes::mois::ContratAppelle` | `routes/src/mois.rs` |
@@ -2989,9 +2990,11 @@ datée, vérifiable**.
   pas de minimum fixé par la convention pour ce métier. », sous ce que la convention fixe à tout son personnel ; il n'a
   ni rubrique prévue ni pourcentage proposé, et ses lignes ne se comparent qu'aux planchers, comme celles d'un métier que
   rien ne relève. Une
-  carte propose en tête les rubriques que la convention prévoit pour son métier (`engagement::minima::rubriques_prevues`,
-  `engagement::proposees`), puis les autres que ce genre de carte emploie, et sous la barre les autres (Léandre,
-  02/12/2026 : « Toutes les rubriques accessibles, ça doit être la règle ») : toutes celles qui se saisissent. Une ligne
+  carte propose au-dessus de sa barre rien que les rubriques citées pour le salarié : celles que la convention prévoit
+  pour son métier, puis pour sa catégorie, puis pour tout le personnel (`engagement::minima::rubriques_prevues`,
+  `MetierDansLaConvention::rubriques_par_etage`), ou, sur une carte au mois, celles que la loi y cite ; et sous la barre
+  toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord (Léandre, 02/12/2026 :
+  « Toutes les rubriques accessibles, ça doit être la règle », `engagement::proposees`). Une ligne
   que le calcul de ce genre de carte ne paie pas se refuse, sa carte seule, en disant quoi faire (au mois :
   `frais_d_un_mois_paye` ; d'usage : `lignes_d_un_contrat_d_usage`, `Rubrique::hors_d_un_contrat_d_usage`) ; une paie
   écrite se relit sans ce refus (`LectureDesCartes::Relecture`). Ajouter un

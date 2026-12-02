@@ -62,9 +62,19 @@ fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
     }
 }
 
-/// Une ligne de remuneration au bulletin : sa designation, a son taux.
-fn ligne_au_bulletin(l: &engagement::calcul::LigneBrut) -> String {
-    format!("{} à {}", l.designation(), fmt_taux_de_ligne(l.paiement.taux()))
+/// La ligne `i` de la remuneration de `j.paie` au bulletin : sa designation, a son taux. Une ligne que le calcul pose
+/// d'un montant dans une rubrique en pourcentage (`Jeu::sans_taux` : la part facultative de l'abonnement de transport)
+/// n'a pas de taux a dire : « à 100 % » d'une base qui est son montant ne dit rien de plus que lui. Elle s'imprime par sa
+/// nature et son montant, ce que le texte demande d'un versement (C. trav. R. 3243-1, 8°, b : « La nature et le montant
+/// des versements et retenues autres que celles mentionnées au a effectués sur la période, notamment au titre de la prise
+/// en charge des frais de transport public », `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`).
+fn ligne_au_bulletin(j: &Jeu, i: usize) -> String {
+    let l = &j.paie.remuneration[i];
+    if j.sans_taux.contains(&i) {
+        l.designation()
+    } else {
+        format!("{} à {}", l.designation(), fmt_taux_de_ligne(l.paiement.taux()))
+    }
 }
 
 
@@ -939,6 +949,9 @@ pub struct Jeu<'a> {
     /// Ce que les mentions de l'engagement font dire au bulletin, en nombre du mois (`mentions`) : le libelle de sa
     /// rubrique et sa quantite, quand le texte qui fonde la rubrique veut que le bulletin la dise (sa `source`).
     pub mentions: Vec<String>,
+    /// Les indices, dans `paie.remuneration`, des lignes que le calcul pose d'un montant dans une rubrique en pourcentage
+    /// qui ne se saisit pas (`sans_taux`) : elles s'impriment par leur nature et leur montant, sans taux (`ligne_au_bulletin`).
+    pub sans_taux: Vec<usize>,
 }
 
 /// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique lu
@@ -1186,12 +1199,11 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     let entete =
         vec![ligne(vec![cell("LIBELLÉ", 1, true, None), s("Base"), s("Taux"), s("Salarié"), s("Employeur")], th())];
     let mut corps = Vec::new();
-    let rem: Vec<&engagement::calcul::LigneBrut> =
-        p.remuneration.iter().enumerate().filter(|(i, _)| !j.remboursements.contains(i)).map(|(_, l)| l).collect();
+    let rem: Vec<usize> = (0..p.remuneration.len()).filter(|i| !j.remboursements.contains(i)).collect();
     // « MONTANT BRUT » (art. 1, I ; VI : mis en valeur).
     if rem.len() <= 1 {
         let titre = match rem.first() {
-            Some(l) => ligne_au_bulletin(l),
+            Some(i) => ligne_au_bulletin(j, *i),
             None => "SALAIRE".to_string(),
         };
         corps.push(ligne(
@@ -1199,9 +1211,9 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             vec![gras(), Opt::Fond(FOND_BRUT)],
         ));
     } else {
-        for l in &rem {
+        for i in &rem {
             corps.push(ligne(
-                vec![s(ligne_au_bulletin(l)), s(chiffres_en_euros(l.montant))],
+                vec![s(ligne_au_bulletin(j, *i)), s(chiffres_en_euros(p.remuneration[*i].montant))],
                 vec![],
             ));
         }
@@ -1218,8 +1230,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     if !j.remboursements.is_empty() || !j.en_nature.is_empty() {
         corps.push(ligne(vec![cel("REMBOURSEMENTS ET DÉDUCTIONS DIVERSES", n)], style_section()));
         for i in &j.remboursements {
-            let l = &p.remuneration[*i];
-            corps.push(ligne(vec![s(ligne_au_bulletin(l)), s(chiffres_en_euros(l.montant))], vec![]));
+            corps.push(ligne(vec![s(ligne_au_bulletin(j, *i)), s(chiffres_en_euros(p.remuneration[*i].montant))], vec![]));
         }
         // L'avantage en nature, deja dans le brut, se deduit : le salarie l'a recu en nature.
         for i in &j.en_nature {
@@ -1355,6 +1366,22 @@ pub fn remboursements(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     Ok(out)
 }
 
+/// Les lignes de remuneration d'une paie que le calcul pose d'un montant (`PaiementDeLigne::une_fois`) dans une rubrique en
+/// pourcentage qu'on ne saisit pas (`Rubrique::saisie` vide : la part facultative de l'abonnement de transport,
+/// `engagement::abonnement_au_dela`) : sa base entiere, « à 100 % » d'une base qui est son montant. Une ligne saisie en
+/// pourcentage garde son taux, meme a 100 % (une majoration a 100 % dit que les heures sont payees double).
+pub fn sans_taux(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
+    let mut out = Vec::new();
+    for (i, l) in p.remuneration.iter().enumerate() {
+        if matches!(l.paiement, engagement::ligne::PaiementDeLigne::Base(_, c) if c == socle::grandeurs::Coefficient::UN)
+            && droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.saisie.is_empty()
+        {
+            out.push(i);
+        }
+    }
+    Ok(out)
+}
+
 /// Les lignes de remuneration d'une paie qui sont un avantage en nature (la nature de leur rubrique) : elles se deduisent
 /// sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES » (`Jeu::en_nature`).
 pub fn en_nature(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
@@ -1433,6 +1460,7 @@ pub fn jeux_et_description(
             en_nature: en_nature(ctx, p)?,
             prevoyance: engagement::calcul::garanties_de_prevoyance(ctx, p)?,
             mentions: mentions(ctx, p)?,
+            sans_taux: sans_taux(ctx, p)?,
         });
     }
     if jeux.is_empty() {
