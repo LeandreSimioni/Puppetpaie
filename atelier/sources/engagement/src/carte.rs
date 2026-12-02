@@ -1276,6 +1276,23 @@ impl Changements {
         Changements(Vec::new())
     }
 
+    /// LES JOURS DONT CES CHANGEMENTS DISENT LES HEURES, dans leurs lignes (`JourDeLigne::heures`), du mois ou a venir.
+    /// Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas (`ligne::UnitesEtHeures::tenue`) : la
+    /// reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`).
+    pub fn jours_aux_heures(&self) -> Vec<socle::date::Jour> {
+        self.0
+            .iter()
+            .filter_map(|ch| match ch {
+                Changement::Lignes(Some(l)) => Some(l),
+                _ => None,
+            })
+            .flatten()
+            .flat_map(|l| l.dates.iter().flatten().chain(l.planning.iter().flatten()))
+            .filter(|d| d.heures().is_some())
+            .map(crate::DateDeLigne::jour)
+            .collect()
+    }
+
     /// LA LIGNE D'UNE CARTE NEUVE : une ligne de la rubrique `rubrique`, ses autres cles vides (Leandre, 30/11/2026 :
     /// « on n'ouvre jamais une carte si c'est pas pour ouvrir une ligne »). La carte neuve s'ouvre avec elle, comme si
     /// l'on avait demande « + une ligne ».

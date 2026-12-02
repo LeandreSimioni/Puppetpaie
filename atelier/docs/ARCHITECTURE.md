@@ -2690,12 +2690,15 @@ Ce que ça impose au moteur :
   résidence, journée à l'étranger) les porte sur elle : elle se lit, à la porte, ces cases portées sur chacun de ses
   jours, `engagement::ligne::Frais` lu par sa forme écrite, et s'écrit ainsi au premier enregistrement ; un frais sans
   jour les garde sur lui, sous sa ligne ; `heures`, les heures par unité du jour d'une ligne qui dit ses heures :
-  leur place n'a qu'une règle, `engagement::ligne::UnitesEtHeures::tenue`, à la porte comme à la lecture : jour par
-  jour sur une ligne qui se compte jour par jour et a des jours du mois, un jour qui n'a pas les siennes recevant celles
-  que la ligne porte, la ligne portant celles que ses jours font (`UnitesEtHeures::heures_de_ses_jours`), qu'elle
-  n'écrit pas sur elle ; une semaine, un mois, une ligne sans jour du mois les disent sur elles, au pied de leur Détail ;
-  une ligne écrite avant les disait sur elle seule, sa quantité écrite ou non, et se lit ces heures portées sur chacun
-  de ses jours ; une indemnité kilométrique écrite avec des jours se lit sans eux) ;
+  leur place n'a qu'une règle, `engagement::ligne::UnitesEtHeures::tenue`, à la porte comme là où la carte se lit avec
+  sa rubrique (`engagement::stock::Objet::vue`) : jour par jour sur une ligne qui se compte jour par jour et a des jours
+  du mois où sa carte vit, quand aucun n'a les siennes chacun recevant celles que la ligne porte, la ligne portant
+  celles que ses jours font (`UnitesEtHeures::heures_de_ses_jours`), qu'elle n'écrit pas sur elle ; une semaine, un
+  mois, une ligne sans jour du mois les disent sur elles, en tête de leur Détail ; un jour d'un mois suivant n'en porte
+  jamais : elles se saisissent quand son mois vient, et ce mois-là ses jours prennent celles que la ligne portait en
+  tête (`engagement::lignes_du_planning`) ; une ligne écrite avant les disait sur elle seule, et se lit telle, ses
+  heures portées sur ses jours là où sa rubrique se lit ; une indemnité kilométrique écrite avec des jours se lit sans
+  eux) ;
   une date détaillée est une date, tout ce qui parcourt des jours continue de marcher sans le savoir.
 - **Le détail inscrit au contrat** (Léandre, 29/11/2026) : chaque jour d'une ligne de travail dit, s'il le veut, ce que
   le contrat en écrit après sa quantité (`detail`, un texte libre : « 18/11/2026 (1 cachet de répétition, 2 services de
