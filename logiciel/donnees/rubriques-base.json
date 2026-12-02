@@ -94,9 +94,9 @@
       "conges_spectacles": true,
       "source": "CSS L.242-1. Les heures declarees sont les heures faites.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L3121-1",
+        "legifrance": {"code": "travail", "article": "L3121-1", "id": "LEGIARTI000033020517"},
         "citation": "La durée du travail effectif est le temps pendant lequel le salarié est à la disposition de l'employeur et se conforme à ses directives sans pouvoir vaquer librement à des occupations personnelles."
       }
     },
@@ -1186,9 +1186,9 @@
       "conges_spectacles": true,
       "source": "Regime commun. Les primes a regime propre (partage de la valeur, pouvoir d'achat) sont des rubriques distinctes parce que leur assujettissement differe : ce ne sont pas des variantes de celle-ci.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L3221-3",
+        "legifrance": {"code": "travail", "article": "L3221-3", "id": "LEGIARTI000006902819"},
         "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
@@ -1684,9 +1684,9 @@
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 02 « maternite » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L1225-17",
+        "legifrance": {"code": "travail", "article": "L1225-17", "id": "LEGIARTI000018764596"},
         "citation": "La salariée a le droit de bénéficier d'un congé de maternité pendant une période qui commence six semaines avant la date présumée de l'accouchement et se termine dix semaines après la date de celui-ci."
       }
     },
@@ -1697,9 +1697,9 @@
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 03 « paternite / accueil de l'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L1225-35",
+        "legifrance": {"code": "travail", "article": "L1225-35", "id": "LEGIARTI000042685498"},
         "citation": "Après la naissance de l'enfant, le père salarié ainsi que, le cas échéant, le conjoint ou concubin salarié de la mère ou la personne salariée liée à elle par un pacte civil de solidarité bénéficient d'un congé de paternité et d'accueil de l'enfant"
       }
     },
@@ -1751,15 +1751,15 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "L1225-12",
+            "legifrance": {"code": "travail", "article": "L1225-12", "id": "LEGIARTI000006900891"},
             "citation": "L'employeur propose à la salariée qui occupe un poste de travail l'exposant à des risques déterminés par voie réglementaire un autre emploi compatible avec son état"
           },
           {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
             "emetteur": "loi",
-            "article": "L1225-14",
+            "legifrance": {"code": "travail", "article": "L1225-14", "id": "LEGIARTI000006900893"},
             "citation": "Lorsque l'employeur est dans l'impossibilité de proposer un autre emploi à la salariée, […] Le contrat de travail de la salariée est alors suspendu jusqu'à la date du début du congé de maternité"
           }
         ]
@@ -1772,9 +1772,9 @@
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 09 « adoption » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L1225-37",
+        "legifrance": {"code": "travail", "article": "L1225-37", "id": "LEGIARTI000045205243"},
         "citation": "Le salarié à qui l'autorité administrative ou tout organisme désigné par voie réglementaire confie un enfant en vue de son adoption a le droit de bénéficier d'un congé d'adoption"
       }
     },
@@ -1798,9 +1798,9 @@
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 20 « conge supplementaire de naissance » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L1225-46-2",
+        "legifrance": {"code": "travail", "article": "L1225-46-2", "id": "LEGIARTI000053271696"},
         "citation": "Le salarié qui a bénéficié, en application du présent chapitre, d'un congé de maternité, de paternité et d'accueil de l'enfant ou d'adoption bénéficie, après avoir épuisé ce droit à congé, d'un congé supplémentaire de naissance."
       }
     },
@@ -1862,9 +1862,9 @@
       "conges_spectacles": false,
       "source": "Les jours de conges payes pris dans le mois, retires du salaire de base — l'autre moitie du couple, l'indemnite, les repaie. `quantite` est en JOURS OUVRABLES, l'unite du compteur (art. L3141-3). La paire absence / indemnite est la facon dont un bulletin montre un conge paye : elle rend visible que l'indemnite n'est pas le salaire, et c'est ce qui permet au dixieme (L3141-24 I) de depasser le maintien (II) sans que personne ne se demande d'ou vient la difference. Un conge paye N'EST PAS une suspension du contrat : rien n'en part en bloc 65.",
       "fondement": {
-        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
-        "article": "L3141-1",
+        "legifrance": {"code": "travail", "article": "L3141-1", "id": "LEGIARTI000033020838"},
         "citation": "Tout salarié a droit chaque année à un congé payé à la charge de l'employeur."
       }
     },

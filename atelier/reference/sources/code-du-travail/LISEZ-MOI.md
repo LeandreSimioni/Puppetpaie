@@ -571,12 +571,13 @@ son article de Legifrance) : `heure_supplementaire` et `majoration` (L3121-28), 
 `indemnite_compensatrice_conges` (L3141-28), `indemnite_precarite` (L1243-8), `indemnite_preavis` (L1234-5),
 `indemnite_preavis_inaptitude` (L1226-14), `indemnite_delai_prevenance` (L1221-25), `indemnite_licenciement` (L1234-9),
 `indemnite_rupture_conventionnelle` et sa jumelle imposable (L1237-13), `indemnite_mise_a_la_retraite` (L1237-7),
-`indemnite_depart_retraite` (L1237-9). De l'entrepôt LEGI (`../legi-entrepot/articles.jsonl.gz#travail`), les articles
-que ce relevé ne porte pas encore (ils sont au domaine `rubriques` de `atelier/src/releve/codes/textes.rs` depuis le
-02/12/2026 : le prochain `moteur-atelier releve-codes moissonner` puis `rapport` les relève, et leur `fondement` passe
-alors au relevé, avec son article de Legifrance) : `heure` (L3121-1), `prime` (L3221-3), `absence_maternite` (L1225-17), `absence_paternite`
-(L1225-35), `absence_adoption` (L1225-37), `absence_dispense_grossesse` (L1225-12, L1225-14), `absence_conge_naissance`
-(L1225-46-2), `absence_conges_payes` (L3141-1).
+`indemnite_depart_retraite` (L1237-9). Du relevé `articles-20261202.md`, section « Ce que paie une rubrique » (le
+domaine `rubriques` de `atelier/src/releve/codes/textes.rs` ; `xml/`), cités de même avec leur article de Legifrance :
+`heure` (L3121-1, `LEGIARTI000033020517`), `prime` (L3221-3, `LEGIARTI000006902819`), `absence_maternite` (L1225-17,
+`LEGIARTI000018764596`), `absence_paternite` (L1225-35, `LEGIARTI000042685498`), `absence_adoption` (L1225-37,
+`LEGIARTI000045205243`), `absence_dispense_grossesse` (L1225-12, `LEGIARTI000006900891` ; L1225-14,
+`LEGIARTI000006900893`), `absence_conge_naissance` (L1225-46-2, `LEGIARTI000053271696`), `absence_conges_payes`
+(L3141-1, `LEGIARTI000033020838`).
 
 **Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
 des sources ; aucun calcul ne le lit.
