@@ -120,7 +120,10 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert!(ligne(&tournee, "repas_au_dela").is_none());
     assert_eq!(t(&ligne(&tournee, "nuitee").unwrap()["taux"]), grandeur("56.8"));
     assert_eq!(n(&ligne(&tournee, "nuitee_au_dela").expect("la part de la nuitée au-delà")["montant"]), grandeur("26.96"));
-    assert_eq!((cases(&tournee, 1), cases(&tournee, 2)), (Vec::<String>::new(), vec!["paris".to_string(), "justificatif".into()]));
+    // Ses cases se cochent jour par jour, dans son « Détail », comme celles du repas : rien sous la ligne.
+    assert_eq!((cases(&tournee, 1), cases(&tournee, 2)), (Vec::<String>::new(), Vec::<String>::new()));
+    let titres_de_la_nuitee = tournee["carte"]["lignes"][2]["par_jour"]["tetes"].as_array().unwrap().iter().map(|x| x["titre"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(titres_de_la_nuitee, ["Nuitée", "Paris ou petite couronne", "Justificatif conservé"], "{}", tournee["carte"]["lignes"][2]);
     // À Paris : 70,28 sous 76,60 ; tout est hors assiette.
     let paris = paie(&[("repas", &[]), ("nuitee", &["paris"])]);
     assert!(ligne(&paris, "nuitee_au_dela").is_none());

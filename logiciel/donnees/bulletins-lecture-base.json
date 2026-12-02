@@ -150,6 +150,7 @@
     "Indemnités compensatrice de congés payés": "indemnite_compensatrice_conges",
     "Indemnité de fin de contrat (précarité)": "indemnite_precarite",
     "Indemnités de fin de contrat (précarité)": "indemnite_precarite",
+    "Indemnité de précarité": "indemnite_precarite",
     "Journée(s) de 7 Heures": {"rubrique": "journee", "heures": 7}
   }
 }

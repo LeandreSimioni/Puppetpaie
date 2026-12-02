@@ -1543,7 +1543,7 @@
       "source": "Art. L3141-28 : les conges acquis et non pris, payes a la fin du contrat. « L'indemnite est due que cette rupture resulte du fait du salarie ou du fait de l'employeur » — demission comprise, faute grave comprise. Soumise a cotisations et imposable comme un salaire. Declaree en S21.G00.52.001 = « 020 - Indemnite compensatrice de conges payes »."
     },
     "indemnite_precarite": {
-      "libelle": "Indemnité de fin de contrat (précarité)",
+      "libelle": "Indemnité de précarité",
       "unite": "pourcentage",
       "nature": "indemnite",
       "sens": "+", "compte_pour": "droits_et_montant",
