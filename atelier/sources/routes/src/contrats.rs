@@ -1584,6 +1584,17 @@ impl AvenantLu {
 }
 
 
+/// L'AVENANT DU CONTRAT PARTI DE `v` MODIFIE-T-IL UN ARTICLE (`engagement::etats::AvenantModifie`) ? Celui que rendrait
+/// `avenant-apercu` (`avenant_d_un_contrat_parti`) : la decision et ce que l'avenant imprime lisent la meme chose.
+pub(crate) fn avenant_modifie(ctx: &Contexte, v: &engagement::etats::Valide, _departs: &engagement::departs::Departs) -> R<bool> {
+    let o = v.objet();
+    let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let numero = o.carte().numero.clone().ok_or_else(|| socle::fichiers::absent("numero"))?;
+    let debut = engagement::debut_brut(&o.brut).ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let c = ChargeAvenant { salarie, debut, numero: Some(numero), mois: None };
+    Ok(avenant_d_un_contrat_parti(ctx, &c)?.is_some_and(|a| !a.modifications.is_empty()))
+}
+
 /// L'AVENANT D'UN CONTRAT PARTI D'ICI : ce qu'il modifierait, article par article. `None` : aucun contrat de ce numero
 /// n'est parti.
 fn avenant_d_un_contrat_parti(ctx: &Contexte, c: &ChargeAvenant) -> R<Option<AvenantLu>> {

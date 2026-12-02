@@ -577,7 +577,6 @@ un libellé, chacun sa forme.
 | qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (elle, ou l'administrateur auquel elle est rattachée ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
 | demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page, la fenêtre du système et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
 | échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
-| prise en compte d'une mise à jour sur les mois finis d'une compagnie (faite ici, déjà à jour, ou en cours dans un autre passage, qui tient son verrou : `socle::verrou::Verrouille`, à la prise comme au rafraîchissement) | `routes::gestes::ouverture::PriseEnCompte` | `routes/src/gestes/ouverture.rs` |
 | numéro du ticket qui suit un retour chez l'éditeur (que le serveur du filet rend ; pas le numéro du retour, `NumeroDeRetour`) | `NumeroDeTicket` | `compagnie/src/editeur.rs` |
 | système | `Systeme` | `compagnie/src/maj.rs` |
 | clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
@@ -1319,6 +1318,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | case cochée, d'une ligne (ses `cases`, qui valent pour chacun de ses jours : Paris, l'hôtel ou un repas payé par la compagnie, le justificatif conservé) comme d'un de ses jours (les `cases` du jour : l'amplitude de ce jour a passé celle que la convention fixe ; un repas au restaurant, son justificatif conservé), un seul type aux deux endroits, écrite par son code ; un jour ne coche que celles que sa rubrique se coche jour par jour (`cases_du_jour`, `frais_coches_par_jour`) | `engagement::ligne::CaseCochee` | `engagement/src/ligne.rs` |
 | majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte (l'amplitude, les heures au-delà desquelles on majore, le pourcentage, la pause qui fixe le seuil au-delà duquel le jour la passe forcément, `passe_forcement` ; 3090 : annexe IV, art. 3.3.1 ; annexe 2, note [1] de l'avenant de salaires) | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
 | pause qu'une journée de travail impose (sa durée, dès que le travail du jour atteint tant d'heures ; 3090, annexe IV, art. 3.2.7 ; C. trav. L. 3121-16), celle que l'amplitude d'un jour compte | `droit::clauses::PauseDuJour` | `droit/src/clauses.rs` |
+| heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte (au-delà de tant d'heures, les paliers de majoration, si la majoration d'amplitude de la semaine s'en déduit ; 3090 : annexe IV, art. 3.2.9 ; annexe II, III.3, art. 3) ; le moteur en pose la majoration (`engagement::heures_en_plus::de_la_semaine`) | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | case d'un jour d'une ligne (sa quantité, son détail, son lieu : sa clé, celle du jour ou celle de la ligne, `de_la_ligne`, pour le lieu du premier jour, libellé, forme, valeur, pré-rempli, si elle est obligatoire et si elle manque, obligatoire et vide, d'où son étoile, et rien d'autre ; elle porte sa valeur, quand `engagement::carte::CaseOuverte` ne dit que quelle case de la carte s'ouvre et sa place, la valeur restant sur la carte ; elle n'a ni bloc, ni largeur, ni place, ni aide, que `routes::fiches::CaseDeLaFiche` exige d'une case de fiche : sa place est sa rangée dans le détail inscrit au contrat) | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
 | carte proposée à un autre salarié (la copie d'un engagement du mois sans son salarié ni ce qui est au salarié ou à un acte, `Brouillon::proposee_a_un_autre_salarie` : les changements qui la font d'une carte neuve ; la route `copier-engagement` la rend avec le geste qui l'écrit, `enregistrer-saisie` sur une carte neuve. Ni la copie d'une paie versée, `Copie` d'une pièce importée, ni une copie de compagnie, `SorteDeCopie`) | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
 | fiche telle que la route la rend, telle qu'on la saisit (route `fiche` : son en-tête, l'encart de ses erreurs, ses cases ouvertes dans l'ordre de `champs-base.json`, si « Avancé » s'ouvre, les cases dont la route a récrit la saisie, l'historique de ses cases datées en mots) | `routes::fiches::FicheRendue` | `routes/src/fiches/rendue.rs` |
@@ -1520,6 +1520,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
+| message de l'éditeur (livré avec la mise à jour, `donnees/messages.json` : son identifiant, sa date, son titre, son texte), tel que la boîte de l'ouverture le montre avec son geste « Lu », et ceux que la compagnie a lus (`config/messages-lus.json`) | `IdDuMessage`, `MessageDeLEditeur`, `MessageDit`, `MessagesLus` | `routes/src/messages.rs` |
 | ce que vise l'échéance d'un salarié | `QuoiDuSalarie` | `routes/src/rappels.rs` |
 | étape d'une échéance | `EtapeDEcheance` | `routes/src/rappels.rs` |
 | tournure d'une échéance | `droit::echeances::Tournure` | `droit/src/echeances.rs` |
@@ -1586,6 +1587,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | paie importée qui ne se compare pas (la sorte de sa raison, tirée de l'endroit et de la classe du refus, jamais de sa phrase, et le refus qui la dit ; la sorte fait le genre de son incident, sans aucune valeur du cas) | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
 | raison d'un recalcul | `RaisonDuRecalcul` | `engagement/src/etats.rs` |
+| paie qui attend son recalcul (une décision de l'éditeur change seule ses chiffres, ou son recalcul refuse : elle se lit telle qu'elle est écrite jusqu'au geste « Recalculer les paies » ; qui, pourquoi, et ce que son recalcul change) | `Attente`, `CeQueChangeLeRecalcul` | `engagement/src/etats.rs` |
+| pourquoi une paie attend son recalcul (la règle datée la plus récente qui s'applique à son mois, sinon le code qui calcule ; la même raison que la paie refaite écrit) | `RecalculAttendu` | `engagement/src/etats.rs` |
+| ce qui dit si l'avenant d'un contrat parti modifie un article (la couche qui écrit l'avenant le dit à l'engagement, qui ne demande pas d'avenant vide) | `AvenantModifie` | `engagement/src/etats.rs` |
+| paies d'un mois qui attendent leur recalcul, telles que le mois les dit (leur phrase, et le geste qui les refait) | `routes::etapes::PaiesARecalculer` | `routes/src/etapes.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
@@ -3187,15 +3192,21 @@ pas dans la tranche 2, la CET ni la T2 conventionnelle d'un CDI. Les paies repri
 d'un ancien logiciel n'entrent pas dans le cumul (la régularisation commence
 au premier mois payé ici) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
 Une paie corrigée (une saisie d'un mois passé) n'est pas reprise par les
-suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Au
-passage d'une version qui change le calcul, chaque mois fini se recalcule
-(`etats::corriger_les_mois_finis`) : une paie partie dont un montant payé,
-cotisé ou déclaré change (comparé par `etats::chiffres_egaux`, sans ses
-avertissements ni sa part abattue) devient un bulletin rectificatif et une
-correction due à la DSN suivante (`etats::correction_due`), qui déclare la
-différence sans réécrire la DSN déposée ; une paie dont aucun montant ne
-change garde ses numéros et s'écrit avec sa part abattue, sans rectificatif ni
-correction.
+suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
+version qui change le calcul ne refait aucune paie d'elle-même : une paie dont
+un montant payé, cotisé ou déclaré change (comparé par `etats::chiffres_egaux`,
+sans ses avertissements ni sa part abattue) attend son recalcul
+(`etats::Attente`), le mois le dit ; la DSN du mois (et le signalement de fin de
+contrat) attend quand ce qu'elle déclare change ou que le recalcul refuse, et la
+DSN suivante d'un salarié attend la paie d'un mois déjà déclaré dont la
+correction part avec elle ; le geste « Recalculer les paies »
+(`etats::recalculer`) la refait : partie, elle devient
+un bulletin rectificatif et une correction due à la DSN suivante
+(`etats::correction_due`), qui déclare la différence sans réécrire la DSN
+déposée ; sur un contrat parti dont elle change la rémunération (hors des lignes
+d'un arrêt), un avenant, s'il modifie un article (`etats::AvenantModifie`).
+Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
+abattue, sans rectificatif ni correction.
 
 **Une valeur du barème peut être datée** : le SMIC (`smic_horaire`, liste de `{depuis, valeur}`), et toute autre
 valeur — un taux, un plafond —, parce que le droit change en cours d'année (AGS 0,20 → 0,25 au 01/07/2024,
@@ -4848,21 +4859,8 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
 - **Toutes les compagnies tenues à jour dès le lancement** (`Fenetre::prechauffer`, `etat_garde::Fil`) : chaque vraie
   compagnie de l'installation (pas les fictives) reçoit sa file des états sur **un seul fil de calcul** pour toute la
   fenêtre, la dernière ouverte d'abord (la date de son `journal/interface.log`), puis chacune son tour ; la compagnie
-  choisie passe devant dès son choix (pendant qu'on tape son mot de passe). La mise à jour s'y prend en compte d'abord :
-  toute file naît avec elle en tête (`Fil::file`, `Cle::VersionDuCalcul`, la même `passer_la_version` que la route
-  `ouverture`, qui ne fait plus rien ensuite), et rien de la compagnie ne se calcule avant : le jour d'une mise à jour,
-  les paies des mois finis se réécrivent avant que les états se fassent. **Rien d'autre ne touche une compagnie pendant
-  que sa mise à jour se prend en compte.** Dans la fenêtre, l'ordre fait la sûreté : la veille de la compagnie (relève,
-  envois, sauvegarde) ne fait son premier tour qu'après que sa file a fini la mise à jour
-  (`FileDesEtats::attendre_la_version`, sur le fil de la veille : la page voit « Prise en compte de la mise à jour… ») ;
-  les deux ne se croisent pas, et aucun verrou ne s'y dispute. Le verrou de la version
-  (`config/.version-du-calcul.verrou`, rafraîchi avant chaque mois, levé par un seul preneur quand il est abandonné) ne
-  garde que d'un autre processus : en ligne de commande, une route qui écrit refuse pendant un passage (« Prise en
-  compte de la mise à jour en cours : réessayer dans un instant. »), la route `ouverture` aussi ; un passage qui le
-  trouve tenu, ou qui le perd en route, l'apprend (`PriseEnCompte::EnCoursAilleurs`), et la file n'en calcule rien,
-  regardant à chaque tour (au plus chaque seconde) si l'autre a fini. Une valeur à saisir de nouveau retient la mise à
-  jour, comme à la route `ouverture` : elle se reprend après la réponse. Un refus se note, la route `ouverture` la
-  reprenant au tour de la veille. L'état d'ouverture, le tableau (compagnie de
+  choisie passe devant dès son choix (pendant qu'on tape son mot de passe). Une mise à jour ne réécrit rien d'elle-même :
+  une paie qu'elle change attend son recalcul, à la lecture de son mois (`etats::Attente`). L'état d'ouverture, le tableau (compagnie de
   l'administrateur, sous l'empreinte de l'ouverture) et les mois se refont en fond ; ouvrir sert un état frais sans
   attendre ; minuit passé, tout se revérifie. **Avant le mot de passe, du calcul local seulement** : le fil est marqué
   (`fil_de_fond`), et `garde_reseau` y refuse toute sortie, le coffre y refuse la clé du poste et toute dérivation de mot

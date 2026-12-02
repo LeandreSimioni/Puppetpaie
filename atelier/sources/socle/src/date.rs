@@ -451,6 +451,14 @@ impl Periode {
         Periode { debut: j, fin: j }
     }
 
+    /// LA SEMAINE CIVILE DU JOUR `j`, du lundi au dimanche (CCN 3090, annexe IV, art. 3.2.5 : « La semaine civile
+    /// s'écoule du lundi matin à 0 heure au dimanche soir 24 heures ») ; refus hors des annees 1 a 9999.
+    #[track_caller]
+    pub fn semaine_civile(j: Jour) -> R<Periode> {
+        let lundi = j.plus_jours(-(j.jour_de_la_semaine() as i64))?;
+        Ok(Periode { debut: lundi, fin: lundi.plus_jours(6)? })
+    }
+
     /// Le mois civil `m` entier.
     pub fn du_mois(m: crate::mois::Mois) -> Periode {
         Periode { debut: m.premier_jour(), fin: m.dernier_jour() }

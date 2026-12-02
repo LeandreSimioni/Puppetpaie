@@ -145,6 +145,30 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     Ok(r)
 }
 
+/// LES HEURES SUPPLEMENTAIRES D'UNE SEMAINE, par majoration, sous la regle `s` d'une annexe
+/// (`clauses::HeuresSupplementairesDeLaSemaine`) : `heures` faites dans la semaine apres `avant` heures deja faites ;
+/// les heures de rang au-dela de `s.au_dela` sont supplementaires, et chacune prend la majoration du palier ou tombe son
+/// rang (« de la 36e à la 43e heure », puis « à compter de la 44e heure »).
+pub fn de_la_semaine(s: &crate::clauses::HeuresSupplementairesDeLaSemaine, avant: Heures, heures: Heures) -> Vec<Palier> {
+    let mut out = Vec::new();
+    let (debut, fin) = (avant, avant + heures);
+    let mut seuil = s.au_dela;
+    for p in [&s.paliers.0, &s.paliers.1] {
+        let haut = p.heures.map(|h| seuil + h);
+        let bas = debut.max(seuil);
+        let ici = match haut {
+            Some(haut) => fin.min(haut) - bas,
+            None => fin - bas,
+        };
+        ajouter(&mut out, ici, p.majoration);
+        match haut {
+            Some(haut) => seuil = haut,
+            None => break,
+        }
+    }
+    out
+}
+
 fn ajouter(v: &mut Vec<Palier>, heures: Heures, majoration: Taux) {
     if heures <= Heures::ZERO {
         return;

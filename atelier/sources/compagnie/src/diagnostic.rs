@@ -439,8 +439,11 @@ fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
     if let Some(pourquoi) = &p.inconnues {
         return format!("(texte de {} retiré : {})", car(n), pourquoi);
     }
-    let tete: String = s.chars().take(200).collect();
-    if n > 200 && !tete.chars().any(char::is_whitespace) {
+    // UNE DONNEE ENCODEE (une capture en `data:`, un fichier en base64 ou en hexadecimal) : son en-tete `data:`, ou rien
+    // que des caracteres de son alphabet. Un JSON compact (le detail d'un ecart d'import) a ses guillemets et ses
+    // deux-points : il passe, mis en forme.
+    let tete: String = s.trim_start().chars().take(200).collect();
+    if n > 200 && (tete.starts_with("data:") || tete.chars().all(|c| c.is_ascii_alphanumeric() || "+/=_-".contains(c))) {
         return format!("(données de {})", car(n));
     }
     let (t, _) = crate::incidents::caviarder(s);

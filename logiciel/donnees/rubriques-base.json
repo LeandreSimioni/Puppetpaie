@@ -173,6 +173,50 @@
         "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
       }
     },
+    "majoration_heures_supplementaires": {
+      "libelle": "Heures supplémentaires (majoration)",
+      "unite": "heure",
+      "nature": "salaire",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Les heures de la semaine civile au-dela de celles que l'annexe fixe, deja payees par les lignes d'heures d'un salarie dont les heures sont ses lignes, majorees du pourcentage de leur palier : CCN 3090, annexe IV, art. 3.2.9 (KALIARTI000028157839) et annexe II, III.3, art. 3 (KALIARTI000028157686) ; `heures_supplementaires_de_la_semaine` de clauses-conventionnelles-base.json. Le moteur la compose (`engagement::heures_en_plus::de_la_semaine`), jamais une saisie de ligne. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`). Ses heures et leur remuneration entiere (l'heure de la ligne d'heures et sa majoration) ouvrent la reduction de cotisations salariales (L241-17), la deduction patronale (L241-18) et l'exoneration d'impot (CGI 81 quater), et se declarent en S21.G00.51.011 = 017, comme les heures supplementaires d'un salarie paye au mois (`engagement::heures_en_plus::apres_les_cotisations`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157839",
+        "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure."
+      }
+    },
+    "majoration_amplitude_deduite": {
+      "libelle": "Majoration d'amplitude déduite des heures supplémentaires",
+      "unite": "forfait",
+      "nature": "salaire",
+      "sens": "-", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La majoration des journees de grande amplitude de la semaine (`majoration_amplitude`), deduite de la majoration de ses heures supplementaires (`majoration_heures_supplementaires`), dans sa limite : CCN 3090, annexe IV, art. 3.3.1 (KALIARTI000028157846) ; annexe 2, note [1] de l'avenant de salaires du 21/07/2025 (KALIARTI000053721753). Le moteur la compose (`engagement::heures_en_plus::de_la_semaine`), jamais une saisie de ligne ; elle ne change pas le contrat (`hors_du_contrat`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157846",
+        "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
+      }
+    },
     "heure_supplementaire": {
       "libelle": "Heures supplémentaires",
       "unite": "heure",
@@ -2683,12 +2727,15 @@
   "hors_du_contrat": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}},
-    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}}
+    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}},
+    "majoration_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157697", "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."}},
+    "majoration_amplitude_deduite": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"}}
   },
   "heures_deja_comptees": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
-    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}}
+    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}},
+    "majoration_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure hebdomadaire."}}
   },
   "ruptures_d_un_cdi": {
     "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},

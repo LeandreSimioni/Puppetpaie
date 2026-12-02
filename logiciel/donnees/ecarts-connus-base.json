@@ -46,6 +46,49 @@
     },
     {
       "logiciel": "coolpaie",
+      "cotisation": "convention",
+      "constate": { "grandeur": "taux_employeur", "applique": 0.25, "texte": 0.4 },
+      "de": "2025-01",
+      "a": "2025-01",
+      "pour": "les activités sociales et culturelles du spectacle vivant privé (CASC-SVP, IDCC 3090)",
+      "explication": "en janvier 2025, Coolpaie appliquait encore un taux remplacé de la convention.",
+      "note": "Le taux de 2025 (0,40 %) est celui du barème 2025 livré (`baremes/2025.json`, `ccn`). Incident #796 (02/12/2026) : l'écart relatif de montant observé est -0,375, 0,25 / 0,40 - 1 ; la version remplacée de l'article 4.22 (entrepôt KALI) disait 0,25 %.",
+      "source": {
+        "fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md",
+        "emetteur": "convention",
+        "article": "CCN 3090, art. 4.22 A",
+        "citation": "à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025"
+      }
+    },
+    {
+      "logiciel": "coolpaie",
+      "cotisation": "chomage",
+      "constate": { "grandeur": "taux_employeur", "applique": 9.8, "texte": 9.75 },
+      "de": "2025-05",
+      "a": "2025-05",
+      "pour": "l'assurance chômage de ses salariés",
+      "explication": "en mai 2025, Coolpaie appliquait encore la contribution patronale de 4,05 %, ramenée à 4 % au 1er mai 2025.",
+      "note": "Le taux de mai 2025 (9,75 % : 4 + 5 + 0,5 + AGS 0,25) est celui du barème 2025 livré (`baremes/2025.json`, `chomage`, depuis le 2025-05-01). Incidents #794 et #795 (02/12/2026) : trois paies de mai 2025 à 9,80 %, 9,80 / 9,75 - 1 = +0,51 % ; dès juin 2025, Coolpaie applique 9,75 %.",
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+            "emetteur": "unedic",
+            "article": "circulaire 2025-05, l. 42",
+            "citation": "est ramené à 4 %, au lieu de 4,05%. Cette baisse entre en vigueur au 1er mai 2025"
+          },
+          {
+            "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+            "emetteur": "boss",
+            "article": "COT_CH_UN_METROP, l. 114",
+            "citation": "4;01/05/2025;31/12/2025;OK"
+          }
+        ],
+        "raisonnement": "L'Unédic et le BOSS : la contribution patronale de droit commun passe de 4,05 % à 4 % au 1er mai 2025 ; la ligne des intermittents (9,80 %) devient 9,75 %."
+      }
+    },
+    {
+      "logiciel": "coolpaie",
       "cotisation": "maladie",
       "constate": { "grandeur": "taux_employeur", "applique": 4.9, "texte": 9.1 },
       "de": "2026-01",
