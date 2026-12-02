@@ -165,6 +165,65 @@ pub fn lire_reponse_tiers<T: ReponseDUnTiers>(texte: &str, phrase: &str) -> R<T>
     lire_texte(texte, phrase)
 }
 
+/// UN TEXTE QU'ECRIT UN JSON, A SON ENDROIT : une valeur texte ou une cle, son pointeur (RFC 6901), et ce que dit l'objet
+/// d'une liste le plus proche au-dessus (`entree` : ses valeurs simples, dans l'ordre du fichier, `(cle, valeur)`). Ce
+/// n'est pas une lecture : un balayage qui cherche un motif dans un fichier, quelle que soit sa forme
+/// (`atelier::releve::texte_kali::citations`, les articles de convention que citent nos donnees, notes comprises).
+#[derive(Debug, Clone)]
+pub struct TexteDuJson {
+    pub pointeur: String,
+    pub texte: String,
+    pub entree: Vec<(String, String)>,
+}
+
+/// Chaque texte du JSON `texte` (`TexteDuJson`), dans l'ordre du fichier ; un texte qui n'est pas du JSON refuse.
+#[track_caller]
+pub fn textes_du_json(texte: &str, phrase: &str) -> R<Vec<TexteDuJson>> {
+    let mut d = serde_json::Deserializer::from_str(texte);
+    let v: Value = match serde_path_to_error::deserialize(&mut d) {
+        Ok(v) => v,
+        Err(e) => return Err(refus(phrase, None, &e)),
+    };
+    let mut out = Vec::new();
+    balayer(&v, "", &[], &mut out);
+    Ok(out)
+}
+
+/// Les valeurs simples (texte, nombre, booleen) de l'objet `o`, dans son ordre.
+fn valeurs_simples(o: &serde_json::Map<String, Value>) -> Vec<(String, String)> {
+    o.iter()
+        .filter_map(|(k, x)| match x {
+            Value::String(s) => Some((k.clone(), s.clone())),
+            Value::Number(n) => Some((k.clone(), n.to_string())),
+            Value::Bool(b) => Some((k.clone(), b.to_string())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn balayer(v: &Value, pointeur: &str, entree: &[(String, String)], out: &mut Vec<TexteDuJson>) {
+    match v {
+        Value::String(s) => out.push(TexteDuJson { pointeur: pointeur.to_string(), texte: s.clone(), entree: entree.to_vec() }),
+        Value::Array(a) => {
+            for (i, x) in a.iter().enumerate() {
+                let ici = format!("{}/{}", pointeur, i);
+                match x {
+                    Value::Object(o) => balayer(x, &ici, &valeurs_simples(o), out),
+                    _ => balayer(x, &ici, entree, out),
+                }
+            }
+        }
+        Value::Object(o) => {
+            for (k, x) in o {
+                let ici = format!("{}/{}", pointeur, k.replace('~', "~0").replace('/', "~1"));
+                out.push(TexteDuJson { pointeur: ici.clone(), texte: k.clone(), entree: entree.to_vec() });
+                balayer(x, &ici, entree, out);
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
 /// UNE FORME ECRITE (`Serialize`) RELUE EN `T` : ce qu'elle ecrit, lu par `lire`.
 #[track_caller]
 pub fn relire<T: DeserializeOwned>(t: &(impl serde::Serialize + ?Sized), phrase: &str) -> R<T> {

@@ -996,73 +996,15 @@ fn tous_les_fichiers(dossier: &Path, out: &mut Vec<std::path::PathBuf>) -> R<()>
     Ok(())
 }
 
-/// Ce que dit une entree : ses valeurs simples, dans l'ordre du fichier (`clé : valeur`), sans ses notes (un texte de
-/// plus de 80 caracteres, ou qui cite lui-meme un article) ni ce qu'elle porte en dessous.
-fn dire_l_entree(o: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
-    use serde_json::Value;
-    let v: Vec<String> = o
-        .iter()
-        .filter_map(|(k, x)| match x {
-            Value::String(s) if s.chars().count() <= 80 && !motif_kaliarti().is_match(s.as_bytes()) => Some(format!("{} : {}", k, s)),
-            Value::Number(n) => Some(format!("{} : {}", k, n)),
-            Value::Bool(b) => Some(format!("{} : {}", k, b)),
-            _ => None,
-        })
-        .collect();
+/// Ce que dit une entree : ses valeurs simples (`socle::forme::TexteDuJson::entree`, `clé : valeur`), sans ses notes
+/// (un texte de plus de 80 caracteres, ou qui cite lui-meme un article). Rien a dire : aucune entree.
+fn dire_l_entree(entree: &[(String, String)]) -> Option<String> {
+    let v: Vec<String> =
+        entree.iter().filter(|(_, x)| x.chars().count() <= 80 && !motif_kaliarti().is_match(x.as_bytes())).map(|(k, x)| format!("{} : {}", k, x)).collect();
     if v.is_empty() {
         None
     } else {
         Some(v.join(" · "))
-    }
-}
-
-/// Un segment d'un pointeur JSON (RFC 6901 : `~` s'ecrit `~0`, `/` s'ecrit `~1`).
-fn segment(k: &str) -> String {
-    k.replace('~', "~0").replace('/', "~1")
-}
-
-/// Ajoute a `out` chaque article que cite la valeur `v` (ses textes, ses cles, ce qu'elle porte), a l'endroit `pointeur`
-/// ; `entree` : l'objet d'une liste le plus proche au-dessus.
-fn dans_la_valeur(
-    v: &serde_json::Value,
-    pointeur: &str,
-    entree: Option<&serde_json::Map<String, serde_json::Value>>,
-    fichier: &str,
-    out: &mut Vec<CitationDeConvention>,
-) -> R<()> {
-    use serde_json::Value;
-    let noter = |texte: &str, ou: &str, out: &mut Vec<CitationDeConvention>| -> R<()> {
-        for m in motif_kaliarti().find_iter(texte.as_bytes()) {
-            out.push(CitationDeConvention {
-                article: droit::dila::Kaliarti::lire(&String::from_utf8_lossy(m.as_bytes()))?,
-                fichier: fichier.to_string(),
-                endroit: if ou.is_empty() { "/".to_string() } else { ou.to_string() },
-                entree: entree.and_then(dire_l_entree),
-            });
-        }
-        Ok(())
-    };
-    match v {
-        Value::String(s) => noter(s, pointeur, out),
-        Value::Array(a) => {
-            for (i, x) in a.iter().enumerate() {
-                let e = match x {
-                    Value::Object(o) => Some(o),
-                    _ => entree,
-                };
-                dans_la_valeur(x, &format!("{}/{}", pointeur, i), e, fichier, out)?;
-            }
-            Ok(())
-        }
-        Value::Object(o) => {
-            for (k, x) in o {
-                let ici = format!("{}/{}", pointeur, segment(k));
-                noter(k, &ici, out)?;
-                dans_la_valeur(x, &ici, entree, fichier, out)?;
-            }
-            Ok(())
-        }
-        Value::Null | Value::Bool(_) | Value::Number(_) => Ok(()),
     }
 }
 
@@ -1084,11 +1026,24 @@ pub fn citations(code: &Path) -> R<Vec<CitationDeConvention>> {
         if !motif_kaliarti().is_match(&octets) {
             continue;
         }
-        let rel = chemin.strip_prefix(code).unwrap_or(&chemin).to_string_lossy().replace('\\', "/");
+        let rel = chemin
+            .strip_prefix(code)
+            .map_err(|_| socle::echec::au_chemin("Ce fichier n'est pas sous le dossier des données.", &chemin))?
+            .to_string_lossy()
+            .replace('\\', "/");
         if chemin.extension().is_some_and(|e| e == "json") {
             let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), &chemin))?;
-            let v: serde_json::Value = serde_json::from_str(texte).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du JSON ({}).", e), &chemin))?;
-            dans_la_valeur(&v, "", None, &rel, &mut out)?;
+            let textes = socle::forme::textes_du_json(texte, &format!("{} n'est pas du JSON.", rel))?;
+            for t in textes {
+                for m in motif_kaliarti().find_iter(t.texte.as_bytes()) {
+                    out.push(CitationDeConvention {
+                        article: droit::dila::Kaliarti::lire(&String::from_utf8_lossy(m.as_bytes()))?,
+                        fichier: rel.clone(),
+                        endroit: if t.pointeur.is_empty() { "/".to_string() } else { t.pointeur.clone() },
+                        entree: dire_l_entree(&t.entree),
+                    });
+                }
+            }
         } else {
             for (n, ligne) in socle::texte::lignes_du_texte(&String::from_utf8_lossy(&octets)).into_iter().enumerate() {
                 for m in motif_kaliarti().find_iter(ligne.as_bytes()) {
@@ -1178,7 +1133,10 @@ fn ce_qui_change(ancien: &ArticleDeLaConvention, neuf: &ArticleDeLaConvention) -
         _ => {}
     }
     if ancien.etat != neuf.etat {
-        let dit = |e: Option<EtatDuTexteDila>| e.map(|e| e.to_string()).unwrap_or_else(|| "sans état".to_string());
+        let dit = |e: Option<EtatDuTexteDila>| match e {
+            Some(e) => e.to_string(),
+            None => "sans état".to_string(),
+        };
         v.push(format!("état {} → {}", dit(ancien.etat), dit(neuf.etat)));
     }
     let contenu = |a: &ArticleDeLaConvention| socle::ecriture::json_en_ligne(&(&a.blocs, &a.nota));
