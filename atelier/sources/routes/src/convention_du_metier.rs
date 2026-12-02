@@ -238,13 +238,14 @@ const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour
 /// LES RUBRIQUES DE SALAIRE QU'UNE CARTE EMPLOIE AU METIER `code` au `jour`
 /// (`engagement::proposees::que_ce_genre_de_carte_emploie`, pour son statut) : celles dont le travail se declare en
 /// heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la
-/// convention ne fixe pas de minimum au metier.
-fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<CodeDeRubrique>> {
+/// convention ne fixe pas de minimum au metier ; chaque regle une fois (`Rubrique::regle`).
+fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<droit::catalogue::RegleDeRubrique>> {
     let metier = code.metier(&ctx.racine)?;
     let mut out = Vec::new();
     for c in &engagement::proposees::que_ce_genre_de_carte_emploie(ctx, Some(metier.statut()), Some(&metier), jour)? {
-        if droit::catalogue::rubrique(&ctx.racine, c, jour)?.declaree_en().is_some() {
-            out.push(c.clone());
+        let r = droit::catalogue::rubrique(&ctx.racine, c, jour)?;
+        if r.declaree_en().is_some() && !out.contains(&r.regle()) {
+            out.push(r.regle());
         }
     }
     Ok(out)
@@ -468,8 +469,12 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
             codes.push(s.clone());
         }
     }
+    // L'aide d'une regle vaut pour chaque rubrique qui la suit : l'originale et ses copies (`Rubrique::regle`), chacune
+    // sous son code, celui de sa ligne.
+    let cat = droit::catalogue::catalogue(&ctx.racine, &jour)?;
+    let paires: Vec<(droit::catalogue::RegleDeRubrique, CodeDeRubrique)> = codes.iter().flat_map(|g| cat.iter().filter(move |r| r.regle() == *g).map(move |r| (g.clone(), r.code.clone()))).collect();
     let mut rubriques = Vec::new();
-    for code in codes {
+    for (code, de_la_ligne) in paires {
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
         // Ce que les clauses generales fixent a tout un personnel dont est le metier : une fois, au-dessus des annexes.
@@ -558,7 +563,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
             }
         });
         let (tete, manque_du_compte) = compte_du_groupe(comptent_d_emblee);
-        rubriques.push(AideDeLaRubrique { rubrique: code, tete, manque: manque_du_compte, convention, annexes, autres });
+        rubriques.push(AideDeLaRubrique { rubrique: de_la_ligne, tete, manque: manque_du_compte, convention, annexes, autres });
     }
     Ok(ConventionDuMetier { phrase: socle::phrase!("Ce que la convention {} fixe au métier, rubrique par rubrique.", f.idcc), manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
 }

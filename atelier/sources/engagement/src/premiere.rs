@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use droit::catalogue::{travail_du_spectacle, TravailDuSpectacle};
+use droit::catalogue::{travail_du_spectacle, Regles, TravailDuSpectacle};
 use droit::contexte::IdSpectacle;
 use socle::date::Jour;
 use socle::echec::R;
@@ -22,8 +22,9 @@ use crate::LignePaie;
 /// prime) ne disent rien du spectacle.
 pub fn se_dit_pour(racine: &Path, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
     let mut repete = false;
+    let regles = Regles::lire(racine)?;
     for l in lignes {
-        match travail_du_spectacle(racine, l.rubrique())? {
+        match travail_du_spectacle(&regles.de(l.rubrique()))? {
             Some(TravailDuSpectacle::Representation) => return Ok(false),
             Some(TravailDuSpectacle::Repetition) => repete = true,
             None => {}
@@ -56,6 +57,7 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
 fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
+    let regles = Regles::lire(racine)?;
     for o in crate::stock::objets(racine)?.iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {
@@ -64,7 +66,7 @@ fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
         let cartes = std::iter::once((o.fichier, &s.carte)).chain(s.faits.iter().map(|(m, c)| (*m, c)));
         for (mois, carte) in cartes {
             for l in carte.lignes() {
-                if travail_du_spectacle(racine, l.rubrique())? != Some(TravailDuSpectacle::Representation) {
+                if travail_du_spectacle(&regles.de(l.rubrique()))? != Some(TravailDuSpectacle::Representation) {
                     continue;
                 }
                 let mut jours = l.dates().iter().chain(l.planning()).map(DateDeLigne::jour).peekable();

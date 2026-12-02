@@ -421,7 +421,8 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
             // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
             // (l'aide le dit ; son travail se compare a un plancher, `Rubrique::declaree_en`) : une
             // regle porte le passage qui dit comment la convention la paie.
-            let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
+            // La rubrique que le releve cite est une regle, lue comme la convention la lit.
+            let code: droit::catalogue::RegleDeRubrique = serde_json::from_value(serde_json::Value::String(rubrique.to_string())).unwrap();
             if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
                 fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
             }

@@ -38,7 +38,7 @@ use droit::permanents::{duree_du_conge, jours_acquis, periode_de_reference, plaf
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique du salaire d'un mois (ou de sa part), et celle de la retenue des conges payes pris.
-pub(crate) const MOIS_PAYE: CodeDeRubrique = CodeDeRubrique::du_moteur("mois");
+pub(crate) const MOIS_PAYE: droit::catalogue::RegleDeRubrique = droit::catalogue::RegleDeRubrique::du_moteur("mois");
 const ABSENCE_CONGES_PAYES: CodeDeRubrique = CodeDeRubrique::du_moteur("absence_conges_payes");
 
 // ------------------------------------------------------------ les aides
@@ -913,10 +913,11 @@ pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
                 e
             ))
         })?;
+        let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
         for p in &paies {
-            let de = |code: &CodeDeRubrique| -> R<Montant> {
+            let de = |code: &droit::catalogue::RegleDeRubrique| -> R<Montant> {
                 match p {
-                    PaieAnterieure::Validee(v) => Ok(v.remuneration.iter().filter(|l| l.code == *code).map(|l| l.montant).sum()),
+                    PaieAnterieure::Validee(v) => Ok(v.remuneration.iter().filter(|l| regles.de(&l.code) == *code).map(|l| l.montant).sum()),
                     PaieAnterieure::Reprise(r) => {
                         if r.paie.bulletin.is_none() {
                             return Err(socle::refus!(
@@ -927,7 +928,7 @@ bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
                             ));
                         }
                         let mut total = Montant::ZERO;
-                        for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(code)) {
+                        for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref().is_some_and(|c| regles.de(c) == *code)) {
                             total += l.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
                         }
                         Ok(total)
@@ -959,6 +960,8 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
     let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
     let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
     let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, &cle.to_string(), jour, m);
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let kilometrique = |c: &droit::catalogue::CodeDeRubrique| regles.de(c) == crate::INDEMNITE_KILOMETRIQUE;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = paies_versees(ctx, m, cle).map_err(|e| {
             e.reformuler(|e| format!(
@@ -971,7 +974,7 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
         for p in &paies {
             match p {
                 PaieAnterieure::Validee(v) => {
-                    for l in v.engagement.lignes.iter().filter(|l| *l.rubrique() == crate::INDEMNITE_KILOMETRIQUE) {
+                    for l in v.engagement.lignes.iter().filter(|l| kilometrique(l.rubrique())) {
                         let km = match l.frais().and_then(|f| f.quantite) {
                             Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
                             _ => {
@@ -998,7 +1001,7 @@ kilométrique se compte sur toute l'année : importez le bulletin de ce mois-là
                             le_mois(m)
                         )));
                     }
-                    for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(&crate::INDEMNITE_KILOMETRIQUE)) {
+                    for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref().is_some_and(kilometrique)) {
                         let km = match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
                             Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
                             _ => {
@@ -1116,15 +1119,16 @@ sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est c
 /// heures ; une ligne qu'elle ne rattache pas peut en payer : la reprise des cumuls de la fiche les dit
 /// (`CumulsReprise::heures_supplementaires`), sinon le cumul refuse.
 pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<Heures> {
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     let de = |p: &PaieAnterieure| -> R<Option<Heures>> {
         let lignes = match p {
-            PaieAnterieure::Validee(p) => return crate::heures_en_plus::supplementaires_payees(&p.remuneration).map(Some),
+            PaieAnterieure::Validee(p) => return crate::heures_en_plus::supplementaires_payees(&p.remuneration, &regles).map(Some),
             PaieAnterieure::Reprise(r) => &r.paie.lignes,
         };
         let Some(rattachees) = lignes_rattachees(lignes) else { return Ok(None) };
         let mut total = Heures::ZERO;
         for (rubrique, l) in rattachees {
-            if rubrique != &crate::heures_en_plus::HEURE_SUPPLEMENTAIRE {
+            if regles.de(rubrique) != crate::heures_en_plus::HEURE_SUPPLEMENTAIRE {
                 continue;
             }
             match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
@@ -1445,7 +1449,7 @@ pub(crate) fn lignes_du_mois(
     // `heures` est par unite (`QuantiteDeLigne::heures`) : un mois vaut la quotite,
     // et la fraction, en `quantite`, en fait la part ; `precision` la dit sur le bulletin.
     let mois_paye = LignePaie::Composee(crate::ligne::Composee {
-        rubrique: MOIS_PAYE,
+        rubrique: MOIS_PAYE.code().clone(),
         paiement: PaiementDeLigne::PartDuMois(courte(fraction), courte(salaire)),
         heures: Some(quotite.par_mois()),
         precision: part.sur_le_bulletin(heures_par_jour),
@@ -1598,8 +1602,8 @@ pub(crate) fn lignes_du_mois(
         // § 920 ne vaut que pour un element du ce mois-la ; aucun texte depose ne la dit due pendant une absence non
         // remuneree.
         // Une prime se paie en une fois, dans l'unite de sa rubrique.
-        let unite = droit::catalogue::rubrique(&ctx.racine, &clauses::RUBRIQUE_PRIME_ANCIENNETE, &fin_mois)?.unite;
-        lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE, PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
+        let unite = droit::catalogue::rubrique(&ctx.racine, clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;
+        lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
         let proratise = if quotite != reference { format!(" proratisé à {} h", virgule(quotite)) } else { String::new() };
         avert.push(info(format!(
             "{} : prime d'ancienneté {} % ({} an(s) de présence) du salaire \

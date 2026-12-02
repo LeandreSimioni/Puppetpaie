@@ -739,7 +739,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             paie,
         });
     }
-    let forfait_cachet = droit::catalogue::rubrique(racine_catalogue, &droit::catalogue::CACHET, &droit::contexte::jour_reel())?
+    let forfait_cachet = droit::catalogue::rubrique(racine_catalogue, droit::catalogue::CACHET.code(),&droit::contexte::jour_reel())?
         .heures_forfait
         .ok_or_else(|| refus("le cachet du catalogue livré ne dit pas ses heures"))?;
     Ok(Description { gabarit, entreprise: e, salaries, bulletins, forfait_cachet })

@@ -16,6 +16,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use droit::contexte::Contexte;
 use droit::fiche::CodeAnalytique;
+use droit::catalogue::RegleDeRubrique;
 use droit::forme_bareme::IdDeCotisation;
 use engagement::ecarts::RegroupementDeComparaison;
 use socle::echec::{erreur, Classe, Echec, R};
@@ -502,7 +503,8 @@ pub struct Plan {
     pub net: CompteNet,
     pub frais: Compte,
     pub pas: Compte,
-    pub retenues: Ordonne<Retenue>,
+    /// La regle d'une rubrique de retenue -> son compte : une copie va au compte de son originale (`Regles::de`).
+    pub retenues: Ordonne<Retenue, RegleDeRubrique>,
     /// Le compte d'un tiers -> son nom.
     pub tiers: Ordonne<String, NumeroDeCompte>,
     /// La cotisation d'une ligne du bulletin -> ses comptes.
@@ -543,7 +545,7 @@ struct PlanPropre {
     #[serde(skip_serializing_if = "Option::is_none")]
     pas: Option<Compte>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    retenues: Option<Ordonne<Retenue>>,
+    retenues: Option<Ordonne<Retenue, RegleDeRubrique>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tiers: Option<Ordonne<String, NumeroDeCompte>>,
     #[serde(default, deserialize_with = "cotisations_seules_dites", skip_serializing_if = "Option::is_none")]
@@ -663,7 +665,7 @@ pub enum LigneDuPlan {
     Frais,
     Net,
     Pas,
-    Retenue(String),
+    Retenue(RegleDeRubrique),
     Organisme(NumeroDeCompte),
     Cotisation(IdDeCotisation),
     Regroupement(RegroupementDeComparaison),
@@ -719,7 +721,12 @@ impl LigneDuPlan {
             "provision_conges.conges" => LigneDuPlan::Conges,
             "provision_conges.charges" => LigneDuPlan::ChargesConges,
             _ => match texte.split_once('.') {
-                Some(("retenues", r)) if !r.is_empty() => LigneDuPlan::Retenue(r.to_string()),
+                // La rubrique qu'une ligne du plan cite est une regle, lue comme le plan la lit.
+                Some(("retenues", r)) if !r.is_empty() => {
+                    use serde::de::IntoDeserializer;
+                    let lue: Result<RegleDeRubrique, serde::de::value::Error> = RegleDeRubrique::deserialize(r.into_deserializer());
+                    LigneDuPlan::Retenue(lue.map_err(|e| socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable : {}.", texte, e)))?)
+                }
                 Some(("tiers", c)) => LigneDuPlan::Organisme(NumeroDeCompte::lire(c)?),
                 Some(("lignes", c)) => LigneDuPlan::Cotisation(IdDeCotisation::lire(c)?),
                 Some(("regroupements", r)) => LigneDuPlan::Regroupement(RegroupementDeComparaison::lire(r)?),
@@ -798,12 +805,11 @@ pub struct LigneMontree {
 
 /// Le libelle d'une retenue : celui que le plan lui donne, sinon celui de sa rubrique au catalogue de la compagnie ;
 /// une retenue dont la rubrique n'est pas au catalogue se dit par sa cle.
-fn libelle_de_la_retenue(ctx: &Contexte, cle: &str, r: &Retenue) -> R<String> {
+fn libelle_de_la_retenue(ctx: &Contexte, cle: &RegleDeRubrique, r: &Retenue) -> R<String> {
     if let Some(l) = &r.libelle {
         return Ok(l.clone());
     }
-    let code = droit::catalogue::CodeDeRubrique::lire(cle)?;
-    Ok(match droit::catalogue::rubrique_du_code(&ctx.racine, &code, &ctx.aujourdhui)? {
+    Ok(match droit::catalogue::rubrique_du_code(&ctx.racine, cle.code(), &ctx.aujourdhui)? {
         Some(rub) => rub.libelle,
         None => cle.to_string(),
     })

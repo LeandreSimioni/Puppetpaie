@@ -754,6 +754,7 @@ pub(crate) fn engagements_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<(IdSalari
 fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
     let mut out: Vec<EnCours> = Vec::new();
     let mut vus: HashSet<(IdSalarie, Jour, NumeroContrat)> = HashSet::new();
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     for i in engagement::importe::qui_continuent(&ctx.racine, mois)? {
         let b = i.objet().carte();
         // Un contrat qui continue ici porte le salarie, les bornes et le numero que la DSN deposee lui a donnes.
@@ -773,7 +774,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
         let taux_cachet = derniere
             .into_iter()
             .flat_map(|p| p.lignes.iter())
-            .find(|l| l.rubrique.as_ref() == Some(&droit::catalogue::CACHET))
+            .find(|l| l.rubrique.as_ref().is_some_and(|c| regles.de(c) == droit::catalogue::CACHET))
             .and_then(|l| match l.paiement {
                 Some(engagement::ligne::PaiementDeLigne::Cachets(_, t)) => Some(t),
                 _ => None,
@@ -1327,7 +1328,7 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
     let mois = c.mois;
     let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
     let n = source.nature();
-    let changements = source.proposee_a_un_autre_salarie();
+    let changements = source.proposee_a_un_autre_salarie(&droit::catalogue::Regles::lire(&ctx.racine)?);
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
     changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
@@ -2097,7 +2098,7 @@ fn pied_de_la_ligne(l: &LignePaie, r: &droit::catalogue::Rubrique, forme: engage
 /// pas.
 fn cases_qui_manquent(l: &LignePaie, r: &droit::catalogue::Rubrique, forme: engagement::ligne::FormeSaisie, pied: &[CleAuPied], au_tarif: bool) -> Vec<engagement::ligne::Cle> {
     use engagement::ligne::Cle;
-    let Some(d) = l.donnee() else { return Vec::new() };
+    let Some(d) = l.donnee(&r.regle()) else { return Vec::new() };
     forme
         .cles()
         .iter()
@@ -2567,7 +2568,7 @@ fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Optio
     let mut tarifs = Vec::with_capacity(toutes.len());
     for ((rang, l), r) in RangDeLigne::de_chacun(&toutes).zip(&rubriques) {
         tarifs.push(match (l.taux(), l.quantite(r.unite)) {
-            (None, Some(q)) => match engagement::tarif_lu(ctx, l.rubrique(), &engagement::jour_du_tarif(l.dates(), mois)).map_err(de_la_ligne(rang))? {
+            (None, Some(q)) => match engagement::tarif_lu(ctx, &r.regle(), &engagement::jour_du_tarif(l.dates(), mois)).map_err(de_la_ligne(rang))? {
                 Ok(Some(t)) => (Some((q, t)), None),
                 Ok(None) => (None, None),
                 Err(m) if m.vient_du_disque() => return Err(de_la_ligne(rang)(m)),
@@ -2680,10 +2681,11 @@ fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Optio
         // paie en dit, avec sa reference, le texte que le calcul cite (`engagement::aide_de_case`). Aucun mot ne suit la
         // case.
         let marques = paie.and_then(|p| p.engagement.lignes.iter().find_map(|x| x.marques().filter(|m| m.rang == Some(rang))));
-        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l).into_iter().map(|(k, _)| k).collect();
+        let regle = r.regle();
+        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l, &regle).into_iter().map(|(k, _)| k).collect();
         let frais = l.frais();
         // Un frais sans jour du mois n'a pas de colonne : ses cases sont sous sa ligne (`VuePaie::cases`).
-        let par_jour_du_mois = if au_detail.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) };
+        let par_jour_du_mois = if au_detail.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regle) };
         let frais_du_jour: Vec<(engagement::CaseCochee, TeteDuDetail)> = par_jour_du_mois
             .iter()
             .filter(|k| match marques {
@@ -2820,7 +2822,7 @@ fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Optio
             })
         };
         let se_vise = se_visent.contains(&rang).then_some(engagement::viser::D_UNE_LIGNE[0]);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque, avis: engagement::avis_de_l_abonnement(l), posee, a_remplir });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque, avis: engagement::avis_de_l_abonnement(l, &regle), posee, a_remplir });
     }
     Ok(out)
 }
@@ -2888,8 +2890,12 @@ fn avec_les_pourcentages(ctx: &Contexte, lignes: &LignesPreremplies, e: &SaisieC
     let Some(code) = code else { return Ok(lignes.clone()) };
     let Some(f) = crate::convention_du_metier::de_la_carte(ctx, code, e.niveau.as_ref(), mois, e.salarie.as_ref(), e.spectacle.as_ref())? else { return Ok(lignes.clone()) };
     let mut out = lignes.clone();
-    for (rubrique, taux) in f.pourcentages_proposes() {
-        out.entry(rubrique).or_default().taux_majoration = Some(taux);
+    // Une copie prend le pourcentage de son originale (`droit::catalogue::Rubrique::regle`).
+    let cat = droit::catalogue::catalogue(&ctx.racine, &mois.premier_jour())?;
+    for (regle, taux) in f.pourcentages_proposes() {
+        for r in cat.iter().filter(|r| r.regle() == regle) {
+            out.entry(r.code.clone()).or_default().taux_majoration = Some(taux);
+        }
     }
     Ok(out)
 }
@@ -2912,8 +2918,14 @@ fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, 
 /// dossier qui ne se lit pas fait la faute de chaque carte (`CarteRendue::faute`, par `Prerempli`), pas de l'apercu. Et
 /// la part d'une ligne d'abonnement de transport neuve : la prise en charge obligatoire (C. trav. R. 3261-1).
 pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPreremplies> {
-    // L'abonnement de transport propose la prise en charge obligatoire (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`).
-    let mut out: LignesPreremplies = BTreeMap::from([(engagement::ABONNEMENT_TRANSPORT, LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) })]);
+    // L'abonnement de transport, et chacune de ses copies, propose la prise en charge obligatoire
+    // (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`).
+    let cat = droit::catalogue::catalogue(&ctx.racine, &data.mois.premier_jour())?;
+    let mut out: LignesPreremplies = cat
+        .iter()
+        .filter(|r| r.regle() == engagement::ABONNEMENT_TRANSPORT)
+        .map(|r| (r.code.clone(), LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) }))
+        .collect();
     let taux = match engagement::stock::taux_du_mois(ctx, data)? {
         Some(t) => t,
         None => match engagement::stock::dernier_taux(ctx)? {
@@ -2921,12 +2933,7 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
             None => return Ok(out),
         },
     };
-    out.extend(
-        droit::catalogue::catalogue(&ctx.racine, &data.mois.premier_jour())?
-            .iter()
-            .filter(|r| r.unite == droit::catalogue::Unite::Cachet)
-            .map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })),
-    );
+    out.extend(cat.iter().filter(|r| r.unite == droit::catalogue::Unite::Cachet).map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })));
     Ok(out)
 }
 
@@ -3433,6 +3440,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
     let e = &p.engagement;
     let nat = e.nat()?;
     let s = &p.salarie;
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     let exige = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(c.clone()) };
     let salarie = SalarieVu {
         cle: s.id.clone(),
@@ -3581,7 +3589,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
         cases: e
             .lignes
             .iter()
-            .filter_map(|l| Some((if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) }, l.marques()?)))
+            .filter_map(|l| Some((if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regles.de(l.rubrique())) }, l.marques()?)))
             .filter_map(|(du_jour, m)| Some((m.rang?, du_jour, m)))
             .flat_map(|(i, du_jour, m)| {
                 m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| Some(CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k)?, aide: m.aides.get(k).cloned() }))
@@ -3947,6 +3955,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
     let complete = VueDuMois { engagements: tous.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(e, _)| e.clone()).collect(), ..data.clone() };
     let ids_complets: Vec<Identite> = ids.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(id, _)| id.clone()).collect();
     let mut r = apercu_de(ctx, &complete, &ids_complets, lignes, dans_les_paies)?;
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.blocs).into_iter();
     let mois = data.mois;
@@ -3985,14 +3994,15 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                     contrat_dit: e.debut_lu().map(|d| bornes_dites(d, e.fin_lue(), false, None)),
                     propose: Propose::de(ctx, engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour(), dans_les_paies)?, &data.mois.premier_jour())?,
                     aides_de_ligne: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
-                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(l.rubrique()).map(|aide| AideDeLigne { ligne, aide }))
+                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(&regles.de(l.rubrique())).map(|aide| AideDeLigne { ligne, aide }))
                         .collect(),
                     // Celles qu'un frais coche jour par jour sont dans son « Détail », quand il a des jours du mois
                     // (`lignes_rendues`).
                     cases: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
                         .flat_map(|(ligne, l)| {
-                            let du_jour = if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) };
-                            engagement::cases_avant_le_calcul(l)
+                            let regle = regles.de(l.rubrique());
+                            let du_jour = if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regle) };
+                            engagement::cases_avant_le_calcul(l, &regle)
                                 .into_iter()
                                 .filter(move |(case, _)| !du_jour.contains(case))
                                 .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))

@@ -698,8 +698,9 @@ fn gain_repetition(ctx: &Contexte, p: &Paie, heures_cachet: HeuresParUnite) -> R
     let minimum_du_jour = min.montant;
     let saisies = p.saisies();
     let (mut heures_avant, mut gain, mut jours, mut montant) = (Heures::ZERO, Heures::ZERO, Jours::ZERO, Montant::ZERO);
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     for (l, s) in p.remuneration.iter().zip(saisies) {
-        if l.code != droit::catalogue::REPETITION || l.heures_annexes.est_nul() {
+        if regles.de(&l.code) != droit::catalogue::REPETITION || l.heures_annexes.est_nul() {
             continue;
         }
         let Some(engagement::ligne::QuantiteDeLigne::Services(services)) = l.paiement.quantite() else { continue };

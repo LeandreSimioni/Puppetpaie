@@ -39,7 +39,7 @@ pub struct Constantes {
 
 impl Constantes {
     pub fn lire(racine: &Path, jour: &Jour) -> R<Constantes> {
-        let cachet = rubrique(racine, &crate::catalogue::CACHET, jour)?;
+        let cachet = rubrique(racine, crate::catalogue::CACHET.code(), jour)?;
         let a = annexes()?;
         let l = &a.limite_mensuelle;
         Ok(Constantes {
