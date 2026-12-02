@@ -944,22 +944,24 @@ bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
 /// LES KILOMETRES QUE LA COMPAGNIE A DEJA PAYES AU SALARIE `cle` EN INDEMNITE KILOMETRIQUE DANS LES MOIS DE L'ANNEE
 /// CIVILE, strictement avant `mois` (`crate::kilometres_au_bareme` : le bareme se lit sur « la distance annuelle
 /// parcourue à titre professionnel », `atelier/reference/sources/impots-bareme-kilometrique/`), sur chaque paie versee
-/// (`paies_versees`), comme `transports_des_mois_anterieurs` : une paie validee par les kilometres de ses lignes de
-/// remuneration ; une paie reprise d'un ancien logiciel par ceux des lignes de son bulletin que l'import rattache a la
-/// rubrique (une telle ligne qui n'imprime pas ses kilometres refuse, en nommant son mois) ; sans bulletin, elle ne dit
-/// pas ce qu'elle a verse, et le calcul refuse en nommant son mois. Un mois sans paie n'en a paye aucun.
-pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<socle::grandeurs::Unites> {
+/// (`paies_versees`), comme `transports_des_mois_anterieurs`, chacun avec le vehicule que la fiche du salarie dit au jour
+/// de sa ligne (`droit::kilometrique::KilometresDeLAnnee`) : une paie validee par les kilometres des lignes de son
+/// engagement, au premier jour de chacune, sinon au dernier du mois (comme `crate::kilometres_au_bareme`) ; une paie
+/// reprise d'un ancien logiciel par ceux des lignes de son bulletin que l'import rattache a la rubrique, au dernier jour
+/// de son mois (INFERENCE : une ligne de bulletin repris ne dit pas ses jours). Ce qui manque refuse en disant quoi
+/// faire et en nommant le mois (`Classe::Manque` : seul le calcul de l'indemnite en a besoin) : une paie reprise sans son
+/// bulletin ne dit pas ce qu'elle a verse (importer le bulletin de ce mois-la) ; une ligne de bulletin qui n'imprime pas
+/// ses kilometres ; une fiche qui ne dit pas le vehicule au jour d'une ligne payee. Un mois sans paie n'en a paye aucun.
+pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<droit::kilometrique::KilometresDeLAnnee> {
     let _derivation = Derivation::ouvrir();
-    let mut annee = socle::grandeurs::nulle::<socle::grandeurs::Unites>();
-    let kilometres = |p: Option<crate::ligne::PaiementDeLigne>, m: Mois| -> R<socle::grandeurs::Unites> {
-        match p.and_then(crate::ligne::PaiementDeLigne::quantite) {
-            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => Ok(u),
-            _ => Err(socle::refus!(
-                "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés. Rien n'est calculé.",
-                cle,
-                m.libelle(socle::mois::Graphie::Accentuee)
-            )),
-        }
+    let mut annee = droit::kilometrique::KilometresDeLAnnee::default();
+    let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
+    let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
+    let vehicule_au = |jour: Jour, m: Mois| -> R<droit::kilometrique::Vehicule> {
+        let fiche = ctx.salarie_au(cle, &jour)?;
+        droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).map_err(|phrase| {
+            manque(format!("{} : indemnité kilométrique payée en {} (le {}). {}", cle, le_mois(m), jour.jj_mm_aaaa(), phrase))
+        })
     };
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = paies_versees(ctx, m, cle).map_err(|e| {
@@ -973,21 +975,47 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &I
         for p in &paies {
             match p {
                 PaieAnterieure::Validee(v) => {
-                    for l in v.remuneration.iter().filter(|l| l.code == crate::INDEMNITE_KILOMETRIQUE) {
-                        annee += kilometres(Some(l.paiement), m)?;
+                    for l in v.engagement.lignes.iter().filter(|l| *l.rubrique() == crate::INDEMNITE_KILOMETRIQUE) {
+                        let km = match l.frais().and_then(|f| f.quantite) {
+                            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                            _ => {
+                                return Err(socle::refus!(
+                                    "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés : le signaler au développeur.",
+                                    cle,
+                                    le_mois(m)
+                                ))
+                            }
+                        };
+                        let jour = match l.dates().first() {
+                            Some(d) => d.jour(),
+                            None => m.dernier_jour(),
+                        };
+                        annee.ajouter(vehicule_au(jour, m)?, km);
                     }
                 }
                 PaieAnterieure::Reprise(r) => {
                     if r.paie.bulletin.is_none() {
-                        return Err(socle::refus!(
-                            "Indemnité kilométrique de {} : la paie reprise de l'ancien logiciel en {} n'a pas son \
-bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
+                        return Err(manque(format!(
+                            "{} : la paie reprise de votre ancien logiciel en {} n'a pas son bulletin, et l'indemnité \
+kilométrique se compte sur toute l'année : importez le bulletin de {}.",
                             cle,
-                            m.libelle(socle::mois::Graphie::Accentuee)
-                        ));
+                            le_mois(m),
+                            le_mois(m)
+                        )));
                     }
                     for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(&crate::INDEMNITE_KILOMETRIQUE)) {
-                        annee += kilometres(l.paiement, m)?;
+                        let km = match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
+                            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                            _ => {
+                                return Err(manque(format!(
+                                    "{} : le bulletin de {} de votre ancien logiciel paie une indemnité kilométrique sans \
+dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà.",
+                                    cle,
+                                    le_mois(m)
+                                )))
+                            }
+                        };
+                        annee.ajouter(vehicule_au(m.dernier_jour(), m)?, km);
                     }
                 }
             }

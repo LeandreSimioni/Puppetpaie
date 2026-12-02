@@ -1,12 +1,12 @@
 //! L'INDEMNITE KILOMETRIQUE AU BAREME DE L'ADMINISTRATION FISCALE. Les indemnites forfaitaires kilometriques « sont
 //! réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement
-//! publiés par l'administration fiscale » (BOSS, Frais professionnels, § 390,
+//! publiés par l’administration fiscale » (BOSS, Frais professionnels, § 390,
 //! `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`). Le bareme (brochure pratique de l'impot sur
 //! le revenu, tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/` ; `forme_bareme::BaremeKilometrique`)
 //! se lit par vehicule, par puissance, selon qu'il est 100 % electrique, sur « la distance annuelle parcourue à titre
 //! professionnel ». Le moteur paie le bareme : sur une ligne, ce que le bareme donne aux kilometres de l'annee jusqu'a
-//! elle comprise, moins ce qu'il donne aux kilometres de l'annee avant elle (`indemnite`). Payer chaque mois ou tout en
-//! decembre revient au meme.
+//! elle comprise, moins ce qu'il donne aux kilometres de l'annee avant elle (`indemnite`), les kilometres comptes avec le
+//! vehicule de la ligne (`KilometresDeLAnnee`). Payer chaque mois ou tout en decembre revient au meme.
 
 use socle::echec::R;
 use socle::grandeurs::{Montant, Unites};
@@ -88,8 +88,47 @@ pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<M
     Err(mal_livre("n'a pas de tranche pour cette distance"))
 }
 
-/// L'INDEMNITE D'UNE LIGNE DE `ici` KILOMETRES, quand l'annee en compte deja `avant` : le bareme aux kilometres de
-/// l'annee jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle (`montant_au_bareme`).
+/// L'INDEMNITE D'UNE LIGNE DE `ici` KILOMETRES, quand l'annee en compte deja `avant` avec le meme vehicule : le bareme
+/// aux kilometres de l'annee jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle (`montant_au_bareme`).
 pub fn indemnite(b: &BaremeKilometrique, v: &Vehicule, avant: Unites, ici: Unites) -> R<Montant> {
     Ok(montant_au_bareme(b, v, avant + ici)? - montant_au_bareme(b, v, avant)?)
+}
+
+/// LES KILOMETRES DE L'ANNEE CIVILE D'UN SALARIE DANS LA COMPAGNIE, VEHICULE PAR VEHICULE : le bareme d'une ligne est
+/// celui de son vehicule, sur les kilometres de l'annee faits avec ce vehicule. INFERENCE, avec la decision de l'editeur :
+/// la brochure (tableaux 5 a 7) lit « la distance annuelle parcourue à titre professionnel » par vehicule et ne dit rien
+/// d'un salarie qui en change dans l'annee ; Leandre (02/12/2026) : « il suffit de dater la modification », le vehicule
+/// est une case datee de la fiche, chaque ligne prend celui de son jour, et les kilometres se comptent par vehicule. Deux
+/// vehicules que la fiche dit pareils (meme genre, meme puissance, 100 % electrique ou non) se comptent ensemble.
+#[derive(Debug, Clone, Default)]
+pub struct KilometresDeLAnnee {
+    par_vehicule: Vec<(Vehicule, Unites)>,
+}
+
+impl KilometresDeLAnnee {
+    /// `km` de plus, faits avec `v`.
+    pub fn ajouter(&mut self, v: Vehicule, km: Unites) {
+        match self.par_vehicule.iter_mut().find(|(x, _)| *x == v) {
+            Some((_, deja)) => *deja += km,
+            None => self.par_vehicule.push((v, km)),
+        }
+    }
+
+    /// Ceux de `autre` en plus, vehicule par vehicule.
+    pub fn joindre(&mut self, autre: &KilometresDeLAnnee) {
+        for (v, km) in &autre.par_vehicule {
+            self.ajouter(*v, *km);
+        }
+    }
+
+    /// Les kilometres faits avec `v` ; aucun : zero.
+    pub fn avec(&self, v: &Vehicule) -> Unites {
+        let mut total = socle::grandeurs::nulle::<Unites>();
+        for (x, km) in &self.par_vehicule {
+            if x == v {
+                total += *km;
+            }
+        }
+        total
+    }
 }

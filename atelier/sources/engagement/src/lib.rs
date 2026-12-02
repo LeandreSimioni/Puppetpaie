@@ -154,6 +154,10 @@ pub struct Engagement {
     /// n'en designent aucun, et elle se calcule sans lui (`calcul::calculer_periode`). `None` : tout autre engagement,
     /// dont un CDDU joue toujours son spectacle (`carte::Cddu`).
     pub(crate) sans_spectacle: Option<ecarts::PourLaComparaison>,
+    /// CE QUI MANQUE A SON INDEMNITE KILOMETRIQUE POUR SE CALCULER (`kilometres_au_bareme`) : le vehicule que la fiche
+    /// ne dit pas, une paie d'un mois d'avant qui ne dit pas ses kilometres. Le calcul de sa paie refuse avec lui
+    /// (`calcul::calculer_apres`) ; ce qui lit l'engagement sans le payer ne le lit pas. `None` : rien ne manque.
+    pub(crate) kilometres_a_dire: Option<Echec>,
 }
 
 /// QUI LIT LES CARTES D'UNE SAISIE (`engagements`, `charger_donnees`) : ce qui se saisit, se valide, se montre ou se
@@ -582,6 +586,7 @@ impl Engagement {
                 modele_contrat: v.modele_contrat.clone(),
             },
             sans_spectacle: None,
+            kilometres_a_dire: None,
         })
     }
 
@@ -918,6 +923,7 @@ impl Engagement {
                 None => ContratEcrit::default(),
             },
             sans_spectacle: None,
+            kilometres_a_dire: None,
         }
     }
 }
@@ -1234,7 +1240,7 @@ pub(crate) fn engagements(
     // L'abonnement de transport de chaque salarie dans toutes les cartes du mois (`forfait_mobilites_au_dela`).
     let mut abonnements: BTreeMap<IdSalarie, Montant> = BTreeMap::new();
     // Les kilometres que les cartes du mois ont deja payes a chaque salarie (`kilometres_au_bareme`).
-    let mut kilometres: BTreeMap<IdSalarie, socle::grandeurs::Unites> = BTreeMap::new();
+    let mut kilometres: BTreeMap<IdSalarie, droit::kilometrique::KilometresDeLAnnee> = BTreeMap::new();
     for c in &data.engagements {
         if let (Some(s), Some(l)) = (c.salarie.as_ref(), c.lignes.as_ref()) {
             *abonnements.entry(s.clone()).or_insert(Montant::ZERO) += montant_des_lignes(l, &ABONNEMENT_TRANSPORT)?;
@@ -1289,6 +1295,7 @@ pub(crate) fn engagements(
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
+        let mut kilometres_a_dire = None;
         let lignes = if nat.mensuelle() {
             let (lignes, avis, jours_travailles, sans) = lignes_permanent(ctx, carte, mois_dit)?;
             dits.push(avis);
@@ -1301,7 +1308,9 @@ pub(crate) fn engagements(
                 Some(l) => {
                     let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
                     let l = forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports, &abonnements)?;
-                    Some(kilometres_au_bareme(ctx, carte, l, mois_dit, &mut kilometres, &qui)?)
+                    let (l, manque) = kilometres_au_bareme(ctx, carte, l, mois_dit, &mut kilometres, &qui)?;
+                    kilometres_a_dire = manque;
+                    Some(l)
                 }
                 None => None,
             }
@@ -1362,6 +1371,7 @@ pub(crate) fn engagements(
         };
         let mut eng = Engagement::nouveau(&ctx.racine, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
+        eng.kilometres_a_dire = kilometres_a_dire;
         eng.sans_spectacle = match valide {
             carte::CarteLue::CdduSansSpectacle(preuve) => Some(preuve),
             carte::CarteLue::Valide(_) => None,
@@ -1817,43 +1827,60 @@ pub(crate) fn forfait_mobilites_au_dela(
 /// L'indemnite kilometrique (`rubriques-base.json`) : ses kilometres seuls, au bareme (`kilometres_au_bareme`).
 pub const INDEMNITE_KILOMETRIQUE: CodeDeRubrique = CodeDeRubrique::du_moteur("indemnite_kilometrique");
 
-/// CE QUE DIT UNE LIGNE DE L'INDEMNITE KILOMETRIQUE, son aide (`ligne::Marques::aide`).
-const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie avec son véhicule. Le montant suit le barème des impôts, compté sur toute l'année : payer chaque mois ou tout en décembre revient au même.";
+/// CE QUE DIT UNE LIGNE DE L'INDEMNITE KILOMETRIQUE, son aide (`ligne::Marques::aide`) : la ligne d'une carte qui se
+/// calcule (`kilometres_au_bareme`) comme celle d'une carte a completer (`routes::mois`) la portent.
+pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie avec son véhicule. Le montant suit le barème des impôts, compté sur toute l'année : payer chaque mois ou tout en décembre revient au même.";
 
 /// L'INDEMNITE KILOMETRIQUE AU BAREME. Les indemnites forfaitaires kilometriques sont hors assiette « dans les limites
-/// fixées par les barèmes kilométriques annuellement publiés par l'administration fiscale » (BOSS, Frais
+/// fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » (BOSS, Frais
 /// professionnels, § 390, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) : le moteur paie le
 /// bareme, rien ne va au-dela. Le bareme est celui de l'annee de la paie (`bareme_kilometrique`), pour le vehicule que la
 /// fiche du salarie dit au jour de la ligne (son premier jour, sinon le dernier du mois ; `droit::kilometrique::Vehicule`),
-/// sur les kilometres de l'annee civile dans la compagnie (« d représente la distance annuelle parcourue à titre
-/// professionnel », brochure IR, `atelier/reference/sources/impots-bareme-kilometrique/`) : chaque ligne paie le bareme
-/// aux kilometres de l'annee jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle
-/// (`droit::kilometrique::indemnite`). Les kilometres d'avant : les paies versees des mois d'avant
-/// (`conges::kilometres_des_mois_anterieurs`), puis les cartes precedentes du meme mois (`du_mois`, dans l'ordre de la
-/// saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. Le taux qu'une ligne ecrite avant
-/// porte ne dit plus rien : la ligne prend pour taux son montant par kilometre (`Montant::par_unite`), qui le redonne
-/// au centime, et l'aide de la ligne. Sans vehicule entier sur la fiche, la carte refuse en disant quoi remplir.
+/// sur les kilometres de l'annee civile dans la compagnie faits avec ce vehicule (« d représente la distance annuelle
+/// parcourue à titre professionnel », brochure IR, `atelier/reference/sources/impots-bareme-kilometrique/` ;
+/// `droit::kilometrique::KilometresDeLAnnee`) : chaque ligne paie le bareme aux kilometres de l'annee jusqu'a elle
+/// comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`). Les kilometres d'avant : les
+/// paies versees des mois d'avant (`conges::kilometres_des_mois_anterieurs`), puis les cartes precedentes du meme mois
+/// (`du_mois`, dans l'ordre de la saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. La
+/// ligne prend pour taux son montant par kilometre (`Montant::par_unite`), qui le redonne au centime, et l'aide de la
+/// ligne : le taux qu'elle porte ne se lit pas.
+///
+/// CE QUI MANQUE A L'INDEMNITE NE FERME QU'ELLE (AGENTS, « Le logiciel est doux ») : un vehicule que la fiche ne dit pas,
+/// une paie d'un mois d'avant qui ne dit pas ses kilometres (`Echec::manque_une_case`). Les lignes se rendent sans taux,
+/// et le refus se rend a part (`Engagement::kilometres_a_dire`) : le calcul de la paie le dit (`calcul::calculer_apres`) ;
+/// ce qui lit l'engagement sans le payer (le contrat, la DPAE, les contrats du mois) se lit. Toute autre erreur remonte.
 pub(crate) fn kilometres_au_bareme(
-    ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, socle::grandeurs::Unites>, qui: &str,
-) -> R<Vec<LignePaie>> {
+    ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, droit::kilometrique::KilometresDeLAnnee>, qui: &str,
+) -> R<(Vec<LignePaie>, Option<Echec>)> {
     if !lignes.iter().any(|l| *l.rubrique() == INDEMNITE_KILOMETRIQUE) {
-        return Ok(lignes);
+        return Ok((lignes, None));
     }
     let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let bar = ctx.bareme(&mois.premier_jour())?;
     let bareme = bar.bareme_kilometrique.as_ref().ok_or_else(|| {
         socle::echec::cle(format!("Le barème {} ne porte pas le barème kilométrique : le signaler au développeur.", mois.annee()), "bareme_kilometrique")
     })?;
-    let mut avant = conges::kilometres_des_mois_anterieurs(ctx, mois, salarie)?;
-    if let Some(d) = du_mois.get(salarie) {
-        avant += *d;
+    let mut manque: Option<Echec> = None;
+    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, mois, salarie) {
+        Ok(k) => Some(k),
+        Err(e) if e.manque_une_case() => {
+            manque = Some(e);
+            None
+        }
+        Err(e) => return Err(e),
+    };
+    if let (Some(a), Some(d)) = (avant.as_mut(), du_mois.get(salarie)) {
+        a.joindre(d);
     }
-    let mut ici = socle::grandeurs::nulle::<socle::grandeurs::Unites>();
+    let mut ici = droit::kilometrique::KilometresDeLAnnee::default();
     for (rang, l) in ligne::RangDeLigne::de_chacun(lignes.iter_mut()) {
         let LignePaie::Frais(x) = l else { continue };
         if x.rubrique != INDEMNITE_KILOMETRIQUE {
             continue;
         }
+        x.marques.rang = Some(rang);
+        x.marques.aide = Some(AIDE_KILOMETRIQUE.to_string());
+        x.taux = None;
         let km = match x.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
             Some(_) => return Err(socle::refus!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres : le signaler au développeur.", qui)),
@@ -1864,21 +1891,48 @@ pub(crate) fn kilometres_au_bareme(
             None => mois.dernier_jour(),
         };
         let fiche = ctx.salarie_au(salarie, &jour)?;
-        let vehicule = droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs)
-            .map_err(|phrase| socle::echec::erreur(socle::echec::Classe::Manque, format!("{} : {}", qui, phrase)))?;
-        let montant = droit::kilometrique::indemnite(bareme, &vehicule, avant + ici, km)?;
-        // Zero kilometre ne paie rien : zero euro par kilometre.
-        x.taux = Some(match montant.par_unite(km) {
-            Some(t) => t,
-            None => MontantUnitaire::ZERO,
-        });
-        x.marques.rang = Some(rang);
-        x.marques.aide = Some(AIDE_KILOMETRIQUE.to_string());
-        ici += km;
+        let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs) {
+            Ok(v) => v,
+            Err(phrase) => {
+                if manque.is_none() {
+                    manque = Some(socle::echec::erreur(socle::echec::Classe::Manque, format!("{} : {}", qui, phrase)));
+                }
+                continue;
+            }
+        };
+        if let Some(a) = &avant {
+            let montant = droit::kilometrique::indemnite(bareme, &vehicule, a.avec(&vehicule) + ici.avec(&vehicule), km)?;
+            // Zero kilometre ne paie rien : zero euro par kilometre.
+            x.taux = Some(match montant.par_unite(km) {
+                Some(t) => t,
+                None => MontantUnitaire::ZERO,
+            });
+        }
+        ici.ajouter(vehicule, km);
     }
-    let deja = du_mois.entry(salarie.clone()).or_insert(socle::grandeurs::nulle::<socle::grandeurs::Unites>());
-    *deja += ici;
-    Ok(lignes)
+    du_mois.entry(salarie.clone()).or_default().joindre(&ici);
+    Ok((lignes, manque))
+}
+
+impl Engagement {
+    /// LES LIGNES DE L'INDEMNITE KILOMETRIQUE TELLES QUE LA PAIE ECRITE LES A PAYEES (`ecrites`, les lignes de son
+    /// engagement, dans le meme ordre) : un document se fabrique depuis l'engagement valide, sans recalcul. Chaque ligne
+    /// kilometrique reprend le taux ecrit a son rang, et rien ne manque plus a l'indemnite (`kilometres_a_dire`). Une
+    /// ligne ecrite d'une autre rubrique a ce rang : la paie ecrite ne se lit pas.
+    pub(crate) fn kilometres_ecrits(&mut self, ecrites: &[LignePaie]) -> R<()> {
+        for (i, l) in self.lignes.iter_mut().enumerate() {
+            let LignePaie::Frais(x) = l else { continue };
+            if x.rubrique != INDEMNITE_KILOMETRIQUE {
+                continue;
+            }
+            match ecrites.get(i) {
+                Some(LignePaie::Frais(e)) if e.rubrique == INDEMNITE_KILOMETRIQUE => x.taux = e.taux,
+                _ => return Err(socle::echec::paie_illisible("lignes")),
+            }
+        }
+        self.kilometres_a_dire = None;
+        Ok(())
+    }
 }
 
 /// La reduction de l'indemnite de mission a l'etranger quand le salarie est loge gratuitement (arrete du 3 juillet
@@ -2775,6 +2829,10 @@ pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::
     for p in paies.iter_mut() {
         let p = p.ecrire();
         if !p.engagement.nat()?.mensuelle() {
+            // Une indemnite kilometrique qui ne se calcule pas n'a pas de montant : ce qui lui manque se dit.
+            if let Some(manque) = &p.engagement.kilometres_a_dire {
+                return Err(manque.clone());
+            }
             p.remuneration = calcul::lignes_brut(&p.engagement, ctx)?;
         }
     }

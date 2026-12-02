@@ -2034,10 +2034,12 @@ impl FormeSaisie {
 
     /// LES CLES GARDEES de cette forme : une ligne peut les dire (facultatives) et les garde telles qu'elles sont
     /// ecrites, mais aucune case ne les montre ni ne les saisit (elles ne sont pas dans `cles`). Le lieu d'une ligne de
-    /// frais : rien ne le lit, et une ligne ecrite le porte.
+    /// frais : rien ne le lit, et une ligne ecrite le porte. Le taux d'une ligne de l'indemnite kilometrique : une ligne
+    /// ecrite le porte, rien ne le lit, et `LigneDonnee::ranger` ne le garde pas (le moteur paie le bareme).
     pub fn gardees(self) -> &'static [Cle] {
         match self {
-            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu | FormeSaisie::FraisAuBareme => &[Cle::Lieu],
+            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
+            FormeSaisie::FraisAuBareme => &[Cle::Lieu, Cle::Taux],
             FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature | FormeSaisie::Mention | FormeSaisie::MajorationDHeures => &[],
         }
     }
@@ -2407,7 +2409,8 @@ impl LigneDonnee {
                 planning: jours(self.planning),
                 marques: Marques::default(),
             }),
-            // Une ligne de l'indemnite kilometrique n'a pas de taux : une ligne ecrite avec le sien se reecrit sans lui.
+            // L'indemnite kilometrique ne dit que ses kilometres : le moteur en paie le bareme (`crate::kilometres_au_bareme`),
+            // et le taux qu'une ligne donne ne se garde pas.
             FormeSaisie::FraisAuBareme => LignePaie::Frais(Frais {
                 rubrique,
                 quantite: dit(self.quantite),

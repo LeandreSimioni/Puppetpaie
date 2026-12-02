@@ -269,3 +269,52 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
     assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("1986"), "{}", p);
 }
+
+/// L'INDEMNITE KILOMETRIQUE D'UN SALARIE QUI CHANGE DE VEHICULE : le vehicule est une case datee de sa fiche, chaque
+/// ligne prend celui de son jour, et les kilometres de l'annee se comptent vehicule par vehicule (INFERENCE avec la
+/// decision de l'editeur, Leandre, 02/12/2026 : « il suffit de dater la modification » ; la brochure IR 2026 ne dit rien
+/// de plusieurs vehicules, `atelier/reference/sources/impots-bareme-kilometrique/LISEZ-MOI.md`). FULLER fait 3 000 km
+/// en voiture de 5 CV en novembre 2026 (`d × 0,636` : 1 908 €), puis, a moto de 3 a 5 CV depuis le 1er decembre,
+/// 2 000 km en decembre : le tableau 6 (`d × 0,468` jusqu'a 3 000 km) sur ses seuls 2 000 km a moto, 936 € (et non
+/// 164 €, le bareme moto de 5 000 km moins celui de 3 000 km).
+#[test]
+fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
+    let d = dossier_de_test("frais_de_deplacement", "deux_vehicules");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
+    let vehicule = |genre: &str, puissance: &str, depuis: &str| {
+        json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": depuis, "changements": [
+            {"case": "vehicule_personnel", "valeur": genre}, {"case": "puissance_vehicule", "valeur": puissance}, {"case": "vehicule_electrique", "valeur": false}]})
+    };
+    reussi(&route(&c, "enregistrer-fiche", vehicule("voiture", "5_cv", "2026-11-02"), "2026-11-02"));
+    let novembre = le_mois("2026-11");
+    let lignes = json!([
+        {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
+        {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 3000}, "dates": ["2026-11-20"], "planning": []},
+    ]);
+    let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
+    reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
+    let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
+    let ecrite = p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["code"] == "indemnite_kilometrique")).cloned();
+    assert_eq!(m(&ecrite.expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
+
+    reussi(&route(&c, "enregistrer-fiche", vehicule("moto", "3_4_ou_5_cv", "2026-12-01"), "2026-12-01"));
+    let changements = json!([
+        {"case": "salarie", "valeur": "FULLER"},
+        {"case": "spectacle", "valeur": "le-banc-des-menteurs"},
+        {"case": "lignes", "valeur": [
+            {"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-12-10"], "planning": []},
+            {"rubrique": "indemnite_kilometrique", "quantite": {"unites": 2000}, "dates": ["2026-12-10"], "planning": []},
+        ]},
+    ]);
+    reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
+    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
+    let ligne = p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == "indemnite_kilometrique")).cloned();
+    assert_eq!(m(&ligne.expect("l'indemnité de décembre")["montant"]), grandeur("936"), "{}", p);
+}
