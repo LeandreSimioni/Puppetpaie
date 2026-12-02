@@ -1040,19 +1040,17 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
         }
         let unite = rubrique(racine, l.rubrique(), &mois.dernier_jour())?.unite;
         let par_dates = ligne::QuantiteDeLigne::par_dates(unite, dedans.len());
-        let par_date = par_dates.is_some();
         let quantite = match par_dates {
             Some(q) => Some(q),
             None => ligne::QuantiteDeLigne::nulle(unite),
         };
         lignes.push(match l.avec_les_jours(dedans, apres) {
             LignePaie::Unites(x) => LignePaie::Unites(ligne::Unites { quantite, ..x }),
-            // Ses heures sont celles de ses propres jours (`UnitesEtHeures::heures_de_ses_jours`), des qu'elle est reprise ; une
-            // ligne qui ne se compte pas jour par jour n'en reprend aucune.
+            // Ses heures sont celles de ses propres jours, des qu'elle est reprise (`UnitesEtHeures::tenue`) : celles de la
+            // ligne du mois d'avant ne passent pas a un jour qui n'a pas les siennes ; une ligne qui ne se compte pas jour par
+            // jour n'en reprend aucune.
             LignePaie::UnitesEtHeures(x) => {
-                let mut y = ligne::UnitesEtHeures { quantite, ..x };
-                y.heures = if par_date { y.heures_de_ses_jours() } else { None };
-                LignePaie::UnitesEtHeures(y)
+                LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { quantite, heures: None, ..x }.tenue(ligne::QuantiteDeLigne::se_compte_par_jour(unite)))
             }
             LignePaie::Frais(x) => LignePaie::Frais(ligne::Frais { quantite, ..x }),
             autre => return Err(socle::refus!("la ligne {} n'a pas de planning : le signaler au développeur", autre.rubrique())),
@@ -2242,6 +2240,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
                     }
                 }
                 f.marques.aide = Some(AIDE_JOURNEE_A_L_ETRANGER.to_string());
+                f.marques.reference = Some(REFERENCE_JOURNEE_A_L_ETRANGER);
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -2616,17 +2615,22 @@ pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)>
     }
 }
 
-/// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire. La ligne d'une
-/// carte qui se calcule (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
-pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "L'indemnité journalière versée au salarié en déplacement à l'étranger, pour compenser ses dépenses supplémentaires de repas et de logement.\nArrêté du 4 septembre 2025, art. 5, I, 4° : « les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement » ; BOSS, frais professionnels, § 1380 : « l'indemnité journalière pour les déplacements temporaires à l'étranger ».";
+/// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire, et, dessous,
+/// sa reference (`REFERENCE_JOURNEE_A_L_ETRANGER`, `ligne::Marques::reference`). La ligne d'une carte qui se calcule
+/// (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
+pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "L'indemnité journalière versée au salarié en déplacement à l'étranger, pour compenser ses dépenses supplémentaires de repas et de logement.";
 
-/// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer) :
-/// l'indemnite kilometrique, la journee a l'etranger.
-pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<&'static str> {
+/// LA REFERENCE DE L'AIDE D'UNE JOURNEE A L'ETRANGER, les textes qui la fondent, cites
+/// (`atelier/reference/sources/dfs/`).
+pub const REFERENCE_JOURNEE_A_L_ETRANGER: &str = "Arrêté du 4 septembre 2025, art. 5, I, 4° : « les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement » ; BOSS, frais professionnels, § 1380 : « l'indemnité journalière pour les déplacements temporaires à l'étranger ».";
+
+/// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer),
+/// et sa reference quand elle en a une : l'indemnite kilometrique, la journee a l'etranger.
+pub fn aide_de_la_rubrique(code: &CodeDeRubrique) -> Option<(&'static str, Option<&'static str>)> {
     if *code == INDEMNITE_KILOMETRIQUE {
-        Some(AIDE_KILOMETRIQUE)
+        Some((AIDE_KILOMETRIQUE, None))
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some(AIDE_JOURNEE_A_L_ETRANGER)
+        Some((AIDE_JOURNEE_A_L_ETRANGER, Some(REFERENCE_JOURNEE_A_L_ETRANGER)))
     } else {
         None
     }
@@ -3288,7 +3292,18 @@ pub(crate) fn lignes_coupees_a_la_fin(partie: &[LignePaie], presentes: &[LignePa
         attendues.push((l.avec_les_jours(gardes, planning), coupee));
     }
     presentes.len() == attendues.len()
-        && presentes.iter().zip(&attendues).all(|(p, (a, coupee))| if *coupee { p.sans_quantite() == a.sans_quantite() && pas_plus(quantite_datee(p), quantite_datee(a)) } else { p == a })
+        && presentes.iter().zip(&attendues).all(|(p, (a, coupee))| if *coupee { sur_ses_jours(p) == sur_ses_jours(a) && pas_plus(quantite_datee(p), quantite_datee(a)) } else { p == a })
+}
+
+/// UNE LIGNE COUPEE, TELLE QU'ELLE SE COMPARE SUR SES JOURS GARDES : sans sa quantite (`pas_plus` la compare), et sans les
+/// heures par unite qu'une ligne porte quand ses jours disent les leurs (`ligne::UnitesEtHeures::heures_de_ses_jours`) :
+/// celles de la ligne entiere (un service de 4 h le 5 et un de 3 h le 19 : 3,5 h) ne sont pas celles de ses jours gardes
+/// (le 5 seul : 4 h), et les jours, eux, se comparent avec leurs heures.
+fn sur_ses_jours(l: &LignePaie) -> LignePaie {
+    match l.sans_quantite() {
+        LignePaie::UnitesEtHeures(x) if x.dates.iter().any(|d| d.heures().is_some()) => LignePaie::UnitesEtHeures(ligne::UnitesEtHeures { heures: None, ..x }),
+        autre => autre,
+    }
 }
 
 /// La quantite `p` d'une ligne coupee ne croit pas depuis `a` : une case vide n'est pas plus qu'aucune ; une quantite

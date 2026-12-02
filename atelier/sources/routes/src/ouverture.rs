@@ -1419,8 +1419,8 @@ pub(crate) struct RubriqueDeLaPage {
 }
 
 /// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
-/// (`engagement::ligne::FormeSaisie::place` : le territoire d'une nuitee sous « Avancé », celui d'un repas au pied de
-/// son « Détail ») et le rang de sa colonne
+/// (`engagement::ligne::Cle::place` : le territoire d'un frais au pied de son « Détail » ; `rendue` : la route du mois la
+/// rend ligne par ligne) et le rang de sa colonne
 /// parmi les colonnes fixes des lignes (`engagement::ligne::FormeSaisie::colonne`, `ColonneDeLigne` ; `None` : elle n'en
 /// a pas, elle se dit ailleurs, `place`). S'il est obligatoire (`obligatoire` : son etoile rouge se pose a cote de sa
 /// case tant qu'elle est vide) et ce que dit son survol (`survol`) : ses lecteurs (`CeQueLitUneCase`) ; son aide, sous
@@ -1471,7 +1471,8 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
         .iter()
         .enumerate()
         .map(|(colonne, c)| {
-            let lit = CeQueLitUneCase::de_la_cle(*c);
+            // Une colonne fixe n'est pas celle des heures (`engagement::ligne::COLONNES`) : rien de sa rubrique ne la change.
+            let lit = CeQueLitUneCase::DeLaCle(*c);
             // En haut, seule « Rubrique » porte l'etoile (maquette validee par Leandre le 02/12/2026) : celle d'une autre
             // case se pose a cote d'elle tant qu'elle est vide (`CleDeLaLigne::obligatoire`).
             ColonneDeLigne { colonne, cle: c.nom(), titre: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), obligatoire: *c == Cle::Rubrique && lit.obligatoire(), survol: lit.survol() }
@@ -1488,7 +1489,10 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 ///   quantite s'ecrivent au contrat et a la DSN, le taux au contrat (`documents::avenant`, `declarations::dsn`) ;
 /// - les jours : une ligne sans jour ne fait ni contrat ni DSN (`engagement::engagements`, « Sans eux il n'y a ni début,
 ///   ni fin, ni contrat ») ; ceux des mois suivants s'ecrivent au contrat ;
-/// - les heures par unite, le genre d'un avantage : la DSN les lit, et prend sans eux ce que la rubrique dit ;
+/// - les heures par unite d'une rubrique qui n'a pas de forfait d'heures (`HeuresExigees`, `Rubrique::heures_a_saisir`) :
+///   la paie ne se calcule pas sans elles (`engagement::engagements`, `heures_dites`), et la DSN les declare ;
+/// - les heures par unite d'une rubrique qui a son forfait, le genre d'un avantage : la DSN les lit, et prend sans eux ce
+///   que la rubrique dit ;
 /// - le lieu et le detail d'un jour : seul le contrat les ecrit (`documents::avenant`) ;
 /// - la quantite d'un jour : la paie la lit (la part de la ligne, sinon : `LignePaie::quantites_des_jours`), le contrat
 ///   l'ecrit ;
@@ -1500,6 +1504,8 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CeQueLitUneCase {
     DeLaCle(engagement::ligne::Cle),
+    /// Les heures par unite d'une rubrique qui n'a pas de forfait d'heures (`Rubrique::heures_a_saisir`).
+    HeuresExigees,
     QuantiteDuJour,
     DetailDuJour,
     /// Une case qu'un jour coche (`engagement::ligne::CaseCochee`, `engagement::ligne::cases_du_jour`).
@@ -1507,8 +1513,12 @@ pub(crate) enum CeQueLitUneCase {
 }
 
 impl CeQueLitUneCase {
-    pub(crate) fn de_la_cle(c: engagement::ligne::Cle) -> CeQueLitUneCase {
-        CeQueLitUneCase::DeLaCle(c)
+    /// Ce que lit la cle `c` d'une ligne de la rubrique `r` : ses heures, exigees quand elle n'a pas de forfait d'heures.
+    pub(crate) fn de_la_cle(r: &Rubrique, c: engagement::ligne::Cle) -> CeQueLitUneCase {
+        match c {
+            engagement::ligne::Cle::Heures if r.heures_a_saisir() => CeQueLitUneCase::HeuresExigees,
+            c => CeQueLitUneCase::DeLaCle(c),
+        }
     }
 
     /// Ses lecteurs (`declarations::champs::Sert`).
@@ -1527,6 +1537,7 @@ impl CeQueLitUneCase {
                 C::Heures | C::Genre => utile(&[A::Dsn]),
                 C::Territoire | C::Affectation | C::Cases => utile(&[A::Paie]),
             },
+            CeQueLitUneCase::HeuresExigees => exigee(&[A::Paie, A::Dsn]),
             CeQueLitUneCase::QuantiteDuJour => utile(&[A::Paie, A::Contrat]),
             CeQueLitUneCase::DetailDuJour => utile(&[A::Contrat]),
             CeQueLitUneCase::CaseDuJour => utile(&[A::Paie]),
@@ -1603,18 +1614,15 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
 }
 
 /// LA CLE `c` D'UNE LIGNE DE LA RUBRIQUE `r` (de forme `forme`) EST-ELLE OBLIGATOIRE ? La paie ou une declaration ne se
-/// fait pas sans elle, tire de ce que le moteur refuse sans elle : ses lecteurs (`CeQueLitUneCase::obligatoire`), sauf
-/// - les jours d'un frais, qui ne font ni le contrat ni la DSN (`engagement::LignePaie::fait_des_jours`) : la paie s'en
-///   passe, sauf celle d'une journee a l'etranger, dont la limite est celle d'un jour (`engagement::journees_a_l_etranger`
-///   refuse sans eux) ;
-/// - les heures par unite d'une rubrique qui n'a pas de forfait d'heures (`Rubrique::heures_a_saisir`) : l'engagement se
-///   refuse sans elles (`engagement::engagements`, `heures_dites`).
+/// fait pas sans elle, tire de ce que le moteur refuse sans elle : ses lecteurs (`CeQueLitUneCase::de_la_cle`, ce que sa
+/// rubrique en lit : ses heures), sauf les jours d'un frais, qui ne font ni le contrat ni la DSN
+/// (`engagement::LignePaie::fait_des_jours`) : la paie s'en passe, sauf celle d'une journee a l'etranger, dont la limite
+/// est celle d'un jour (`engagement::journees_a_l_etranger` refuse sans eux).
 pub(crate) fn cle_obligatoire(r: &Rubrique, forme: engagement::ligne::FormeSaisie, c: engagement::ligne::Cle) -> bool {
     use engagement::ligne::Cle;
     match c {
         Cle::Dates if forme.frais_sans_jours_exiges() => false,
-        Cle::Heures => r.heures_a_saisir(),
-        c => CeQueLitUneCase::de_la_cle(c).obligatoire(),
+        c => CeQueLitUneCase::de_la_cle(r, c).obligatoire(),
     }
 }
 
@@ -1640,12 +1648,12 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     let cles: Vec<CleDeLaLigne> = saisie
         .iter()
         .map(|c| {
-            let lit = CeQueLitUneCase::de_la_cle(*c);
+            let lit = CeQueLitUneCase::de_la_cle(r, *c);
             CleDeLaLigne {
                 cle: c.nom(),
                 libelle: libelle_dans(forme, *c),
                 forme: Forme::de_la_cle(*c),
-                place: forme.place(*c),
+                place: c.place(),
                 colonne: forme.colonne(*c),
                 // La rubrique porte son etoile sur sa colonne, en haut (`colonnes_de_ligne`), et la seule.
                 obligatoire: *c != engagement::ligne::Cle::Rubrique && cle_obligatoire(r, forme, *c),
@@ -1762,7 +1770,8 @@ impl DOuVientLaRubrique {
     /// D'ou vient la rubrique, de ses sources `f`, avec ce qu'elles disent (une route de lecture repond toujours) : chaque
     /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
-    /// convention dont le releve ne se lit pas se dit par son numero ; un numero qui ne se lit pas, par son fichier.
+    /// convention dont le releve ne se lit pas se dit par son numero, un numero qui ne se lit pas par son fichier, chacun
+    /// suivi de ce qui l'empeche.
     /// `None` : aucune source.
     fn de(f: &droit::source::Fondement) -> Option<DOuVientLaRubrique> {
         let sources = f.sources();
@@ -1771,20 +1780,24 @@ impl DOuVientLaRubrique {
         let mut cites = Vec::new();
         for s in &sources {
             // La convention d'un article de l'entrepot des conventions : son numero est celui du fichier depose.
-            let idcc = match (&s.article, s.fichier.code()) {
-                (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => droit::fiche::Idcc::lire(code).ok(),
+            let lu = match (&s.article, s.fichier.code()) {
+                (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => Some(droit::fiche::Idcc::lire(code)),
                 _ => None,
             };
-            let nom = match &idcc {
-                Some(i) => match droit::clauses::releve(Some(i)) {
-                    Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
-                    Ok(None) => format!("convention collective (IDCC {})", i),
-                    // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
-                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
-                },
+            // Ce qui empeche de lire son numero ou son releve se dit avec elle : la bulle ne le tait pas.
+            let (nom, idcc) = match lu {
+                Some(Ok(i)) => {
+                    let nom = match droit::clauses::releve(Some(&i)) {
+                        Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                        Ok(None) => format!("convention collective (IDCC {})", i),
+                        Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
+                    };
+                    (nom, Some(i))
+                }
+                Some(Err(e)) => (format!("{} : {}", s.fichier.texte(), e.phrase), None),
                 None => match s.nom_du_passage() {
-                    Some(n) => n,
-                    None => s.fichier.texte().to_string(),
+                    Some(n) => (n, None),
+                    None => (s.fichier.texte().to_string(), None),
                 },
             };
             if idcc.is_some() {
