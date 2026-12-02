@@ -947,7 +947,8 @@ fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::
 // ------------------------------------------------------------------ suivre-depot
 
 /// `suivre_le_depot` : juste apres un depot REEL, relever ses retours et dire s'il est tranche. Une LECTURE. Fini quand
-/// chaque embauche du depot est passee ou refusee (DPAE), quand le bilan du mois est la (DSN).
+/// chaque embauche du depot est passee ou refusee (DPAE), quand le bilan du mois est la (DSN), ou quand rien n'est parti
+/// (aucune ligne du journal pour ce flux, ni DSN du mois deposee) : il n'y a rien a attendre.
 pub(crate) fn suivre_depot(ctx: &Contexte, c: ChargeSuivre) -> R<Suivi> {
     let ChargeSuivre { quoi, flux, mois } = c;
     let dpae = quoi == Quoi::Dpae;
@@ -964,17 +965,20 @@ pub(crate) fn suivre_depot(ctx: &Contexte, c: ChargeSuivre) -> R<Suivi> {
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     // La ligne du journal du depot que le flux nomme ; sans flux, aucune.
     let du_flux = |q: documents::Acte| flux.as_ref().and_then(|f| lignes.iter().rev().find(|l| l.acte() == q && l.flux() == Some(f)));
-    let (passe, refuse);
+    let (passe, refuse, parti);
     // UN ENVOI QUI N'EST PAS LA MENSUELLE (un signalement : arret, fin de contrat, demande de taux) se juge sur sa propre
     // ligne et se nomme par sa nature ; la mensuelle, sur l'etat de la DSN du mois.
     let signalement = if dpae { None } else { du_flux(Quoi::Dsn.acte()).filter(|l| l.signalement()).and_then(|l| l.nature_dsn().map(|n| (l, n))) };
     if let Some((ligne, _)) = signalement {
         refuse = !ligne.accepte() || etats::refuse_par_un_retour(ligne);
         passe = !refuse && etats::bilan_conforme(ligne);
+        parti = true;
     } else if dpae {
         let etat = etats::etat_des_embauches(&lignes);
+        let ligne = du_flux(Quoi::Dpae.acte());
+        parti = ligne.is_some();
         // Une embauche que l'etat ne connait pas (une ligne non acceptee) n'est ni passee ni refusee.
-        let embauches: Vec<Option<&etats::EtatEmbauche>> = du_flux(Quoi::Dpae.acte())
+        let embauches: Vec<Option<&etats::EtatEmbauche>> = ligne
             .and_then(Ligne::dpae)
             .into_iter()
             .flat_map(|e| e.detail.embauches.iter().map(|x| etat.get(&(x.salarie.clone(), x.numero.clone()))))
@@ -988,10 +992,15 @@ pub(crate) fn suivre_depot(ctx: &Contexte, c: ChargeSuivre) -> R<Suivi> {
         let e = mois.map(|m| compagnie::etat_dsn::du_mois(ctx, m, nic)).transpose()?;
         passe = e.as_ref().is_some_and(|e| e.etat == compagnie::etat_dsn::Etat::Passee);
         refuse = e.as_ref().is_some_and(|e| e.refusee());
+        // Partie : sa ligne au journal, ou la DSN du mois que le journal dit deposee.
+        use compagnie::etat_dsn::Etat;
+        parti = ligne.is_some() || e.as_ref().is_some_and(|e| matches!(e.etat, Etat::Passee | Etat::Attente | Etat::Refusee));
     }
     // Ce que l'ecran en dit, et en quelle couleur, une fois le depot tranche.
     let nom = if dpae { "La DPAE" } else { "La DSN" };
-    let (phrase, etat) = if let Some((_, nature)) = signalement {
+    let (phrase, etat) = if !parti {
+        (socle::phrase!("{} n'est pas partie : aucun dépôt à suivre.", nom), socle::ecran::EtatDEcran::Information)
+    } else if let Some((_, nature)) = signalement {
         let nom = nature.libelle();
         if passe {
             (socle::phrase!("{} — retour conforme reçu.", nom), socle::ecran::EtatDEcran::Fait)
@@ -1007,7 +1016,7 @@ pub(crate) fn suivre_depot(ctx: &Contexte, c: ChargeSuivre) -> R<Suivi> {
     } else {
         (socle::phrase!("{} attend le retour de l'organisme.", nom), socle::ecran::EtatDEcran::EnAttente)
     };
-    Ok(Suivi { fini: passe || refuse, passe, refuse, a_dire, phrase, couleur: socle::ecran::couleur_de_l_etat(etat) })
+    Ok(Suivi { fini: passe || refuse || !parti, passe, refuse, a_dire, phrase, couleur: socle::ecran::couleur_de_l_etat(etat) })
 }
 
 // ------------------------------------------------------------------ bilan-repetition
