@@ -10,8 +10,8 @@
 //! - Hors déduction forfaitaire spécifique, un artiste suit ces limites comme tout salarié : l'annexe 2 de l'arrêté ne
 //!   joue qu'« en cas de déduction forfaitaire spécifique »
 //!   (`atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt`, l. 5).
-//! - Hors de la métropole : l'arrêté du 3 juillet 2006 (art. 1, a), et l'indemnité de mission à l'étranger de son annexe,
-//!   réduite de 65 % quand le salarié est logé gratuitement (art. 2 ; BOSS § 1340-1390).
+//! - Hors de la métropole : l'arrêté du 3 juillet 2006 (art. 1, a) ; à l'étranger, la journée, à l'indemnité de mission
+//!   du pays de son annexe, réduite de ce que la compagnie paie elle-même (art. 2 ; BOSS § 1340-1390).
 //! Les Tréteaux du Banc (3090), FULLER, comédienne sans DFS, en tournée en novembre 2026.
 
 use serde_json::{json, Value};
@@ -116,15 +116,16 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!(n(&ligne(&dom, "repas_au_dela").unwrap()["montant"]), grandeur("20.00"));
     let noumea = ailleurs(&[("repas", "25", "pacifique", &[])]);
     assert_eq!(t(&ligne(&noumea, "repas").unwrap()["taux"]), grandeur("24"));
-    // À l'étranger : une limite par jour pour la nuitée et les repas, l'indemnité de mission du lieu (BOSS § 1380-1390 ;
-    // annexe de l'arrêté : New York, du 1er septembre au 31 décembre, 490 USD), au taux de chancellerie du jour
-    // (`atelier/reference/sources/dgfip-frais-de-mission/`, 0,8807 au 01/10/2026) : 431,54 € ; 400 + 2 × 60 = 520 €
-    // par jour, 88,46 € au-delà, sur la nuitée. Logé par la compagnie, réduite de 65 % (art. 2) : 151,04 €.
-    let new_york = ailleurs(&[("nuitee", "400", "NY", &[]), ("repas", "60", "NY", &[])]);
-    assert_eq!(n(&ligne(&new_york, "nuitee_au_dela").unwrap()["montant"]), grandeur("176.92"));
-    assert!(ligne(&new_york, "repas_au_dela").is_none());
-    let loge = ailleurs(&[("repas", "90", "NY", &["loge"])]);
-    assert_eq!(n(&ligne(&loge, "repas_au_dela").unwrap()["montant"]), grandeur("57.92"));
+    // UNE JOURNÉE À L'ÉTRANGER : le logement et les repas du jour, dans la limite de l'indemnité de mission du pays (BOSS
+    // § 1380-1390 ; l'Allemagne, 240 € depuis le 27/11/2025, `logiciel/donnees/missions/indemnites.csv`), réduite de
+    // 17,5 % quand la compagnie paie elle-même un repas (arrêté du 3 juillet 2006, art. 2) : 198 € par jour. Trois jours à
+    // 240 €, le repas de midi payé par la compagnie : 3 × 42 = 126 € entrent dans le brut.
+    let trois = json!(["2026-11-20", "2026-11-21", "2026-11-22"]);
+    let cachets = json!({"rubrique": "cachet", "quantite": {"cachets": 3}, "taux": 150, "lieu": null, "dates": trois, "planning": []});
+    let journee = json!({"rubrique": "journee_a_l_etranger", "quantite": {"unites": 3}, "taux": 240, "pays": "DE", "cases": ["midi_offert"], "dates": trois, "planning": []});
+    let allemagne = apercu_de(vec![cachets, journee]);
+    assert_eq!(t(&ligne(&allemagne, "journee_a_l_etranger").unwrap()["taux"]), grandeur("198"));
+    assert_eq!(n(&ligne(&allemagne, "journee_a_l_etranger_au_dela").expect("la part de la journée au-delà")["montant"]), grandeur("126.00"));
 }
 
 /// SOUS DEDUCTION FORFAITAIRE SPECIFIQUE, LE REMBOURSEMENT DE FRAIS ENTRE DANS L'ASSIETTE AVANT L'ABATTEMENT : arrete du

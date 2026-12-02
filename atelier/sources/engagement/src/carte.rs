@@ -196,7 +196,8 @@ use FaitQuiOuvre as F;
 /// LA PLACE D'UNE CASE OUVERTE SUR LA CARTE : de base (sur la carte), sous « Avancé », derriere la porte « Imprévu… »
 /// (la fin du contrat), ou rendue (le moteur la tire d'autre chose et la montre, elle ne se saisit pas ; une cle d'une
 /// ligne de paie rendue, le lieu, n'a pas de colonne : la route la rend avec chaque jour de la ligne, ou elle se saisit,
-/// `engagement::ligne::Cle::place`).
+/// `engagement::ligne::Cle::place`), ou sous sa ligne, avec les cases a cocher de la ligne (le pays d'une journee a
+/// l'etranger).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlaceDeLaCase {
@@ -204,6 +205,7 @@ pub enum PlaceDeLaCase {
     Avance,
     Imprevu,
     Rendue,
+    SousLaLigne,
 }
 
 /// UNE NATURE DE CONTRAT ET SES CASES, declarees une fois : la structure (chaque case obligatoire une valeur, chaque case

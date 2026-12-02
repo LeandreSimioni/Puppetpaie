@@ -1192,7 +1192,7 @@ fn genre_en_clair(a: AutreElementDeRevenuBrut) -> Option<&'static str> {
 }
 
 /// L'aide du choix « Lieu » d'une ligne de frais.
-const LIEU_AIDE: &str = "Où dort et mange le salarié : hors de la métropole, la limite exonérée change ; à l'étranger, c'est l'indemnité du pays pour la nuitée et les repas du jour.";
+const LIEU_AIDE: &str = "Où dort et mange le salarié : hors de la métropole, la limite exonérée change.";
 
 /// Un code et son libelle, dans une liste ou l'on choisit (le genre d'un avantage, le lieu d'une ligne de frais, un
 /// metier, un motif) ; ce que le choix dit de lui-meme une fois choisi (`dit` : un motif de rupture) ; le groupe sous
@@ -1452,6 +1452,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Montant => "Montant",
         C::Genre => "Genre",
         C::Territoire => "Hors métropole",
+        C::Pays => "Pays",
         C::Affectation => "Durée sur ce lieu",
         C::Cases => "Cases",
         C::Lieu => "Lieu",
@@ -1499,14 +1500,18 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     } else {
         vec![]
     };
-    // LE LIEU D'UNE LIGNE DE NUITEE OU DE REPAS (`engagement::LignePaie::territoire`), sous « Avancé » : la metropole d'abord (rien
-    // a choisir), l'outre-mer et Monaco, puis chaque lieu de la table des missions a l'etranger (`droit::missions::lieux`).
+    // LE TERRITOIRE D'UNE LIGNE DE NUITEE OU DE REPAS (`engagement::ligne::Frais::territoire`), sous « Avancé » : la
+    // metropole d'abord (rien a choisir), puis l'outre-mer et Monaco.
     let choix = |code: &str, libelle: &str| Choix::de(code, libelle);
     let lieux: Vec<Choix> = if [engagement::NUITEE, engagement::REPAS].contains(&r.code) {
-        std::iter::once(choix("", "Métropole"))
-            .chain(engagement::TerritoireHorsMetropole::TOUS.into_iter().map(|t| choix(t.texte(), t.dit())))
-            .chain(droit::missions::lieux()?.into_iter().map(|(c, l)| choix(c.texte(), &l)))
-            .collect()
+        std::iter::once(choix("", "Métropole")).chain(engagement::TerritoireHorsMetropole::TOUS.into_iter().map(|t| choix(t.texte(), t.dit()))).collect()
+    } else {
+        vec![]
+    };
+    // LE PAYS D'UNE JOURNEE A L'ETRANGER (`engagement::ligne::Frais::pays`) : chaque lieu de la table des missions
+    // (`droit::missions::lieux`).
+    let pays: Vec<Choix> = if saisie.contains(&engagement::ligne::Cle::Pays) {
+        droit::missions::lieux()?.into_iter().map(|(c, l)| choix(c.texte(), &l)).collect()
     } else {
         vec![]
     };
@@ -1518,6 +1523,9 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     if !lieux.is_empty() {
         offerts.insert(engagement::ligne::Cle::Territoire.nom(), lieux);
         aides_des_choix.insert(engagement::ligne::Cle::Territoire.nom(), LIEU_AIDE);
+    }
+    if !pays.is_empty() {
+        offerts.insert(engagement::ligne::Cle::Pays.nom(), pays);
     }
     // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
     // sous « Avancé » : d'abord ce que le moteur compte depuis le lieu ecrit au contrat (rien a choisir), puis chaque

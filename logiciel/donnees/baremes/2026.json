@@ -3235,6 +3235,7 @@
           "defraiement_forfait",
           "repas",
           "nuitee",
+          "journee_a_l_etranger",
           "defraiement_reel"
         ]
       },
@@ -3245,6 +3246,7 @@
           "defraiement_forfait",
           "repas",
           "nuitee",
+          "journee_a_l_etranger",
           "defraiement_reel"
         ]
       },
@@ -3255,6 +3257,7 @@
           "defraiement_forfait",
           "repas",
           "nuitee",
+          "journee_a_l_etranger",
           "defraiement_reel"
         ]
       },
@@ -3264,7 +3267,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_dramatique": {
@@ -3273,7 +3277,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_lyrique": {
@@ -3282,7 +3287,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_choregraphique": {
@@ -3291,7 +3297,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_cinematographique": {

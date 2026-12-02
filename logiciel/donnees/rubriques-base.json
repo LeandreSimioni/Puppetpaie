@@ -524,6 +524,42 @@
         "citation": "Le personnel engagé à l'essai et justifiant la nécessité d'une double résidence percevra au cours de cette période d'essai une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle."
       }
     },
+    "journee_a_l_etranger": {
+      "libelle": "Journée à l'étranger",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "07",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "Le logement et les repas d'un jour de deplacement a l'etranger, rembourses au forfait : la quantite est le nombre de jours, le taux ce que la compagnie verse par jour, la ligne dit le pays et ce que la compagnie a paye elle-meme (l'hotel, le repas de midi, le repas du soir). Hors assiette dans la limite par jour de l'indemnite journaliere de mission du pays, « la fraction qui n'excède pas le taux de l'indemnité journalière pour les déplacements temporaires à l'étranger des personnels civils de l'État » (BOSS, Frais professionnels, § 1380-1390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1620-1645 ; tables de la DGFiP, missions/), reduite de 65 % quand le salarie est loge gratuitement, de 17,5 % par repas du midi ou du soir ou il est nourri gratuitement (arrete du 3 juillet 2006, art. 2, atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt l. 41 ; droit::missions::reduite) ; la part au-dela en `journee_a_l_etranger_au_dela` (engagement::journees_a_l_etranger) ; sous DFS, arrete du 4 septembre 2025, annexe 2, I, 2° et 5° (bareme, `frais_hors_assiette`). Des frais professionnels, comme la nuitee et le repas : S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+    },
+    "journee_a_l_etranger_au_dela": {
+      "libelle": "Journée à l'étranger au-delà de la limite",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La part d'une journee a l'etranger (`journee_a_l_etranger`) au-dela de la limite d'exoneration du jour, l'indemnite journaliere de mission du pays reduite de ce que la compagnie a paye elle-meme (BOSS, Frais professionnels, § 1380-1390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1620-1645 ; arrete du 3 juillet 2006, art. 2) : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::journees_a_l_etranger), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+    },
     "nuitee_au_dela": {
       "libelle": "Nuitée au-delà de la limite",
       "unite": "forfait",

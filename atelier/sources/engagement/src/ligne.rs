@@ -116,9 +116,10 @@ impl DateDeLigne {
 }
 
 /// UNE CASE D'UNE LIGNE DE FRAIS, cochee : la compagnie garde le justificatif de la depense ; la nuit est a Paris ou en
-/// petite couronne ; le salarie est contraint de prendre son repas au restaurant ; la compagnie a paye l'hotel d'un repas
-/// a l'etranger ; le salarie a ete nourri gratuitement le midi, le soir, un jour a l'etranger (arrete du 3 juillet 2006,
-/// art. 2 : « nourri à l'un des repas du midi ou du soir » ; `droit::missions::RepasOfferts`) (`crate::frais_au_dela`).
+/// petite couronne ; le salarie est contraint de prendre son repas au restaurant (`crate::frais_au_dela`) ; sur une
+/// journee a l'etranger, la compagnie a paye elle-meme l'hotel, le repas de midi, le repas du soir, chacun des jours de la
+/// ligne (arrete du 3 juillet 2006, art. 2 : « logé gratuitement », « nourri à l'un des repas du midi ou du soir » ;
+/// `droit::missions::Gratuites`, `crate::journees_a_l_etranger`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaseDeFrais {
@@ -175,8 +176,8 @@ pub struct UnitesEtHeures {
     pub planning: Vec<DateDeLigne>,
 }
 
-/// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son lieu hors de la metropole
-/// (`LieuDeFrais` ; `null` : la metropole) et ses cases cochees.
+/// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son territoire hors de la metropole
+/// (`TerritoireHorsMetropole` ; `null` : la metropole), le pays d'une journee a l'etranger, et ses cases cochees.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Frais {
@@ -184,7 +185,11 @@ pub struct Frais {
     pub quantite: Option<QuantiteDeLigne>,
     #[serde(with = "texte_option")]
     pub taux: Option<MontantUnitaire>,
-    pub territoire: Option<LieuDeFrais>,
+    pub territoire: Option<TerritoireHorsMetropole>,
+    /// LE PAYS D'UNE JOURNEE A L'ETRANGER (`FormeSaisie::JourneeALEtranger`), un lieu de la table des missions ; vide tant
+    /// qu'il n'est pas choisi. Il ne s'ecrit que choisi.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pays: Option<droit::missions::LieuDeMission>,
     /// Le palier de l'affectation sur un meme lieu que la compagnie choisit (`PalierDAffectation`, le choix « Même lieu
     /// depuis plus de 3 mois », sous « Avancé ») ; absent : le moteur le compte depuis le lieu ecrit au contrat
     /// (`affectation::palier_du_jour`). Il ne s'ecrit que choisi.
@@ -209,47 +214,12 @@ impl Frais {
     }
 }
 
-/// LE LIEU D'UNE LIGNE DE NUITEE OU DE REPAS HORS DE LA METROPOLE (le choix « Lieu », sous « Avancé » ; absent : la
-/// metropole) : un territoire hors metropole (`TerritoireHorsMetropole`), ou un lieu a l'etranger, par son code de la
-/// table des missions (`droit::missions::LieuDeMission`). Il s'ecrit par son texte (`dom`, `pacifique`, `taaf`,
-/// `monaco`, ou le code du lieu) et se lit a la porte par lui.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// UN TERRITOIRE HORS DE LA METROPOLE qu'une ligne de nuitee ou de repas dit (le choix « Hors métropole », sous
+/// « Avancé » ; absent : la metropole) : un territoire de `frais_hors_metropole` du bareme (`dom`, `pacifique`,
+/// `monaco`), ou les Terres australes et antarctiques (`taaf`), ou aucun forfait ne vaut. Le choix les propose apres la
+/// metropole, dans cet ordre (`TOUS`), chacun dit par `dit`. Il s'ecrit par sa cle et se lit a la porte par elle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
-pub enum LieuDeFrais {
-    HorsMetropole(TerritoireHorsMetropole),
-    Etranger(droit::missions::LieuDeMission),
-}
-
-impl std::fmt::Display for LieuDeFrais {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            LieuDeFrais::HorsMetropole(t) => f.write_str(t.texte()),
-            LieuDeFrais::Etranger(l) => f.write_str(l.texte()),
-        }
-    }
-}
-
-impl From<LieuDeFrais> for String {
-    fn from(l: LieuDeFrais) -> String {
-        l.to_string()
-    }
-}
-
-impl TryFrom<String> for LieuDeFrais {
-    type Error = Echec;
-    /// Un territoire hors metropole par sa cle, sinon un lieu a l'etranger par son code.
-    fn try_from(texte: String) -> R<LieuDeFrais> {
-        match TerritoireHorsMetropole::TOUS.into_iter().find(|t| t.texte() == texte) {
-            Some(t) => Ok(LieuDeFrais::HorsMetropole(t)),
-            None => Ok(LieuDeFrais::Etranger(droit::missions::LieuDeMission::lire(&texte)?)),
-        }
-    }
-}
-
-/// UN TERRITOIRE HORS DE LA METROPOLE qu'une ligne de frais dit : un territoire de `frais_hors_metropole` du bareme
-/// (`dom`, `pacifique`, `monaco`), ou les Terres australes et antarctiques (`taaf`), ou aucun forfait ne vaut. Le choix
-/// « Lieu » les propose avant les lieux a l'etranger, dans cet ordre (`TOUS`), chacun dit par `dit`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TerritoireHorsMetropole {
     Dom,
     Pacifique,
@@ -278,6 +248,22 @@ impl TerritoireHorsMetropole {
             TerritoireHorsMetropole::Taaf => "Outre-mer : Terres australes et antarctiques françaises",
             TerritoireHorsMetropole::Monaco => "Monaco",
         }
+    }
+}
+
+impl From<TerritoireHorsMetropole> for String {
+    fn from(t: TerritoireHorsMetropole) -> String {
+        t.texte().to_string()
+    }
+}
+
+impl TryFrom<String> for TerritoireHorsMetropole {
+    type Error = Echec;
+    fn try_from(texte: String) -> R<TerritoireHorsMetropole> {
+        TerritoireHorsMetropole::TOUS
+            .into_iter()
+            .find(|t| t.texte() == texte)
+            .ok_or_else(|| socle::refus!("« {} » n'est pas un territoire hors de la métropole : dom, pacifique, taaf ou monaco.", texte))
     }
 }
 
@@ -1863,6 +1849,8 @@ pub enum Cle {
     Montant,
     Genre,
     Territoire,
+    /// Le pays d'une journee a l'etranger (`Frais::pays`).
+    Pays,
     /// Le palier de l'affectation sur un meme lieu qu'une ligne de frais choisit (`Frais::affectation`).
     Affectation,
     Cases,
@@ -1893,6 +1881,7 @@ impl Cle {
             Cle::Montant => "montant",
             Cle::Genre => "genre",
             Cle::Territoire => "territoire",
+            Cle::Pays => "pays",
             Cle::Affectation => "affectation",
             Cle::Cases => "cases",
             Cle::Lieu => "lieu",
@@ -1920,7 +1909,7 @@ impl Cle {
             Cle::Taux | Cle::Majore | Cle::TauxMajoration => 5,
             Cle::Heures => 7,
             Cle::Lieu => 8,
-            Cle::Territoire | Cle::Affectation => 9,
+            Cle::Territoire | Cle::Pays | Cle::Affectation => 9,
             Cle::Cases => 10,
             Cle::Genre => 11,
             Cle::Montant => 12,
@@ -1932,11 +1921,13 @@ impl Cle {
     /// 30/11/2026 : « elle doit absolument être dans avancé ») sont sous « Avancé » ; le lieu n'a pas de colonne : il se dit
     /// jour par jour, dans le detail inscrit au contrat que la route rend sous la ligne (Leandre, 29/11/2026 : « elle
     /// pourrait arriver aussi dans les détails inscrits au contrat » ; `routes::mois::JourRendu`) ; les autres cles de sa
-    /// forme sont de base.
+    /// forme sont de base ; le pays d'une journee a l'etranger se choisit sous sa ligne, avant ses cases (maquette validee
+    /// par Leandre le 02/12/2026 : « Pays : Allemagne ▾ », puis les trois cases).
     pub fn place(self) -> crate::carte::PlaceDeLaCase {
         use crate::carte::PlaceDeLaCase as P;
         match self {
             Cle::Territoire | Cle::Affectation => P::Avance,
+            Cle::Pays => P::SousLaLigne,
             Cle::Lieu => P::Rendue,
             // Le taux majore n'est une case que quand il se choisit (`taux_a_choisir`) : la route la rend sur la ligne, avec
             // ses choix (`routes::mois::LigneRendue`).
@@ -1954,6 +1945,9 @@ pub enum FormeSaisie {
     /// Un frais de deplacement (repas, nuitee, double residence) : sa limite d'exoneration se choisit par le lieu et les
     /// cases (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
+    /// Une journee a l'etranger (`crate::JOURNEE_A_L_ETRANGER`) : son pays, et ce que la compagnie a paye elle-meme, qui
+    /// reduisent sa limite (`crate::journees_a_l_etranger`).
+    JourneeALEtranger,
     /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, l'installation, `frais_au_dela`) : ni lieu ni case
     /// qui choisisse sa limite, la seule case du justificatif conserve.
     FraisALimiteSeule,
@@ -1993,6 +1987,7 @@ impl FormeSaisie {
                 ))
             }
             ([C::Quantite, C::Taux], false) if !pourcentage => FormeSaisie::Unites,
+            ([C::Quantite, C::Taux], true) if !pourcentage && r.code == crate::JOURNEE_A_L_ETRANGER => FormeSaisie::JourneeALEtranger,
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_un_lieu(&r.code) => FormeSaisie::Frais,
             ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.code) => FormeSaisie::FraisALimiteSeule,
             ([C::Quantite, C::Taux], true) if !pourcentage => FormeSaisie::FraisSansLieu,
@@ -2024,6 +2019,7 @@ impl FormeSaisie {
             // metropole, qui change sa limite, est son territoire ; sa limite de grand deplacement suit le palier de
             // l'affectation sur un meme lieu (`Frais::affectation`).
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
+            FormeSaisie::JourneeALEtranger => &[Dates, Planning, Quantite, Rubrique, Taux, Pays, Cases],
             FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
             FormeSaisie::FraisAuBareme => &[Dates, Planning, Quantite, Rubrique],
@@ -2045,7 +2041,7 @@ impl FormeSaisie {
         match self {
             FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
             FormeSaisie::FraisAuBareme => &[Cle::Lieu, Cle::Taux],
-            FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature | FormeSaisie::Mention | FormeSaisie::MajorationDHeures => &[],
+            FormeSaisie::JourneeALEtranger | FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Montant | FormeSaisie::AvantageEnNature | FormeSaisie::Mention | FormeSaisie::MajorationDHeures => &[],
         }
     }
 }
@@ -2064,7 +2060,8 @@ pub struct LigneDonnee {
     pub taux_majoration: Option<Option<Taux>>,
     pub montant: Option<Option<Montant>>,
     pub genre: Option<Option<AutreElementDeRevenuBrut>>,
-    pub territoire: Option<Option<LieuDeFrais>>,
+    pub territoire: Option<Option<TerritoireHorsMetropole>>,
+    pub pays: Option<Option<droit::missions::LieuDeMission>>,
     pub affectation: Option<Option<PalierDAffectation>>,
     pub cases: Option<Vec<CaseDeFrais>>,
     pub lieu: Option<Option<String>>,
@@ -2108,7 +2105,8 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::TauxMajoration => une(&mut l.taux_majoration, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::Montant => une(&mut l.montant, m.next_value::<Nombre<_>>()?.0, cle)?,
                         Cle::Genre => une(&mut l.genre, m.next_value::<Option<AutreElementDeRevenuBrut>>()?, cle)?,
-                        Cle::Territoire => une(&mut l.territoire, m.next_value::<Option<LieuDeFrais>>()?, cle)?,
+                        Cle::Territoire => une(&mut l.territoire, m.next_value::<Option<TerritoireHorsMetropole>>()?, cle)?,
+                        Cle::Pays => une(&mut l.pays, m.next_value::<Option<droit::missions::LieuDeMission>>()?, cle)?,
                         Cle::Affectation => une(&mut l.affectation, m.next_value::<Option<PalierDAffectation>>()?, cle)?,
                         Cle::Cases => une(&mut l.cases, m.next_value::<Vec<CaseDeFrais>>()?, cle)?,
                         Cle::Lieu => une(&mut l.lieu, m.next_value::<Option<String>>()?, cle)?,
@@ -2163,6 +2161,9 @@ impl Serialize for LigneDonnee {
         }
         if let Some(x) = &self.territoire {
             m.serialize_entry(Cle::Territoire.nom(), x)?;
+        }
+        if let Some(x) = &self.pays {
+            m.serialize_entry(Cle::Pays.nom(), x)?;
         }
         if let Some(x) = &self.affectation {
             m.serialize_entry(Cle::Affectation.nom(), x)?;
@@ -2235,7 +2236,9 @@ impl LignePaie {
                 // L'indemnite kilometrique n'a pas de taux (`FormeSaisie::FraisAuBareme`) : celui qu'une ligne ecrite
                 // avant porte ne dit plus rien.
                 taux: (l.rubrique != crate::INDEMNITE_KILOMETRIQUE).then_some(l.taux),
-                territoire: l.territoire.clone().map(Some),
+                territoire: l.territoire.map(Some),
+                // Le pays est une case d'une journee a l'etranger, et d'elle seule (`FormeSaisie::JourneeALEtranger`).
+                pays: (l.rubrique == crate::JOURNEE_A_L_ETRANGER).then(|| l.pays.clone()),
                 affectation: l.affectation.map(Some),
                 cases: (!l.cases.is_empty()).then(|| l.cases.clone()),
                 lieu: texte(&l.lieu),
@@ -2272,6 +2275,7 @@ impl LigneDonnee {
                 Cle::Montant => l.montant = Some(None),
                 Cle::Genre => l.genre = Some(None),
                 Cle::Territoire => l.territoire = Some(None),
+                Cle::Pays => l.pays = Some(None),
                 Cle::Affectation => l.affectation = Some(None),
                 Cle::Cases => l.cases = Some(Vec::new()),
                 Cle::Lieu => l.lieu = Some(None),
@@ -2299,6 +2303,7 @@ impl LigneDonnee {
         si(self.montant.is_some(), Cle::Montant);
         si(self.genre.is_some(), Cle::Genre);
         si(self.territoire.is_some(), Cle::Territoire);
+        si(self.pays.is_some(), Cle::Pays);
         si(self.affectation.is_some(), Cle::Affectation);
         si(self.cases.is_some(), Cle::Cases);
         si(self.lieu.is_some(), Cle::Lieu);
@@ -2385,7 +2390,7 @@ impl LigneDonnee {
                 dates: jours(self.dates),
                 planning: jours(self.planning),
             }),
-            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule => {
+            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::JourneeALEtranger => {
                 let mut cases = self.cases.into_iter().flatten().collect::<Vec<_>>();
                 cases.sort();
                 cases.dedup();
@@ -2394,6 +2399,7 @@ impl LigneDonnee {
                     quantite: dit(self.quantite),
                     taux: dit(self.taux),
                     territoire: self.territoire.flatten(),
+                    pays: self.pays.flatten(),
                     affectation: self.affectation.flatten(),
                     cases,
                     lieu: texte(self.lieu),
@@ -2407,6 +2413,7 @@ impl LigneDonnee {
                 quantite: dit(self.quantite),
                 taux: dit(self.taux),
                 territoire: None,
+                pays: None,
                 affectation: None,
                 cases: Vec::new(),
                 lieu: texte(self.lieu),
@@ -2421,6 +2428,7 @@ impl LigneDonnee {
                 quantite: dit(self.quantite),
                 taux: None,
                 territoire: None,
+                pays: None,
                 affectation: None,
                 cases: Vec::new(),
                 lieu: texte(self.lieu),

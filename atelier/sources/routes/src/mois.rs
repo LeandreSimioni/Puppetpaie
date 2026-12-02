@@ -555,8 +555,8 @@ fn libelle_de_case(case: engagement::CaseDeFrais) -> &'static str {
         engagement::CaseDeFrais::Restaurant => "au restaurant",
         engagement::CaseDeFrais::Loge => "hôtel payé par la compagnie",
         engagement::CaseDeFrais::Justificatif => "justificatif conservé",
-        engagement::CaseDeFrais::MidiOffert => "repas du midi offert",
-        engagement::CaseDeFrais::SoirOffert => "repas du soir offert",
+        engagement::CaseDeFrais::MidiOffert => "repas de midi payé par la compagnie",
+        engagement::CaseDeFrais::SoirOffert => "repas du soir payé par la compagnie",
     }
 }
 
@@ -3068,8 +3068,8 @@ struct PaieACompleter {
     carte: CarteRendue,
     /// Les rubriques que sa carte propose deja, lues sur sa saisie (`engagement::proposees::de_la_carte`, `Propose`).
     propose: Propose,
-    /// Ce qu'une ligne dit d'elle-meme avant que la paie se calcule : l'aide de l'indemnite kilometrique
-    /// (`engagement::AIDE_KILOMETRIQUE`), sous le « i » de sa ligne, comme sur une carte qui se calcule.
+    /// Ce qu'une ligne dit d'elle-meme avant que la paie se calcule : l'aide de l'indemnite kilometrique, de la journee a
+    /// l'etranger (`engagement::aide_de_la_rubrique`), sous le « i » de sa ligne, comme sur une carte qui se calcule.
     aides_de_ligne: Vec<AideDeLigne>,
 }
 
@@ -3308,8 +3308,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                     contrat_dit: e.debut_lu().map(|d| bornes_dites(d, e.fin_lue(), false, None)),
                     propose: Propose::de(ctx, engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour())?, &data.mois.premier_jour())?,
                     aides_de_ligne: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
-                        .filter(|(_, l)| *l.rubrique() == engagement::INDEMNITE_KILOMETRIQUE)
-                        .map(|(ligne, _)| AideDeLigne { ligne, aide: engagement::AIDE_KILOMETRIQUE.to_string() })
+                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(l.rubrique()).map(|aide| AideDeLigne { ligne, aide: aide.to_string() }))
                         .collect(),
                 }));
                 // Une carte a completer n'a pas de total.
