@@ -6172,8 +6172,15 @@
               "valeur": 70.28
             }
           ],
+          "indemnite_equipement": 1,
           "source": {
             "sources": [
+              {
+                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000028157470",
+                "citation": "verser une indemnité fixée à 1 € par jour travaillé"
+              },
               {
                 "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
                 "emetteur": "convention",
@@ -6188,7 +6195,7 @@
               }
             ]
           },
-          "note": "Indemnités journalières de déplacement de la CCN 3090 : 70,28 € la chambre et le petit-déjeuner, 17,85 € le repas principal, à compter du 1er septembre 2025 ; rien de conventionnel avant.\nAvant le 1er septembre 2025 : l'avenant precedent n'est pas depose ; le taux se saisit."
+          "note": "Indemnités journalières de déplacement de la CCN 3090 : 70,28 € la chambre et le petit-déjeuner, 17,85 € le repas principal, à compter du 1er septembre 2025 ; rien de conventionnel avant.\nAvant le 1er septembre 2025 : l'avenant precedent n'est pas depose ; le taux se saisit.\nL'indemnité d'équipement (art. 15.2) : 1 € par jour travaillé, qu'aucun avenant de salaires n'a revalorisée."
         },
         "rubriques": {
           "ccn": {
