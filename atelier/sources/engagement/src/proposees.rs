@@ -49,7 +49,7 @@ pub struct Proposees {
 /// (`paies::compter_les_lignes`), puis celles des paies que ses pieces importees disent, chaque ligne rattachee a une
 /// rubrique (`importe::LigneImprimee::rubrique`). Une rubrique qu'aucune ligne ne porte n'y est pas. Il se lit une fois
 /// par geste, pour toutes les cartes qu'il rend (`proposees`).
-pub fn lignes_par_rubrique(racine: &std::path::Path) -> R<BTreeMap<CodeDeRubrique, usize>> {
+pub fn lignes_par_rubrique(racine: &std::path::Path) -> R<RubriquesDesPaies> {
     let mut compte = BTreeMap::new();
     crate::paies::compter_les_lignes(racine, &mut compte)?;
     for i in crate::importe::tous(racine)? {
@@ -59,7 +59,19 @@ pub fn lignes_par_rubrique(racine: &std::path::Path) -> R<BTreeMap<CodeDeRubriqu
             }
         }
     }
-    Ok(compte)
+    Ok(RubriquesDesPaies(compte))
+}
+
+/// LES RUBRIQUES QUE LA COMPAGNIE EMPLOIE DANS SES PAIES, et combien de lignes de paie portent chacune
+/// (`lignes_par_rubrique`) : sous la barre, elles viennent d'abord, de la plus employee a la moins employee.
+#[derive(Debug, Clone, Default)]
+pub struct RubriquesDesPaies(BTreeMap<CodeDeRubrique, usize>);
+
+impl RubriquesDesPaies {
+    /// Combien de lignes de paie portent `code` ; aucune : `None`.
+    pub fn lignes(&self, code: &CodeDeRubrique) -> Option<usize> {
+        self.0.get(code).copied()
+    }
 }
 
 /// Les rubriques que ce genre de carte emploie, celles que la convention prevoit pour le metier en tete, etage par
@@ -105,7 +117,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
 /// Les rubriques que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier de la
 /// paie (`droit::emplois::metier_paye` ; `None` : pas encore dits) d'un engagement prennent, au catalogue de la
 /// compagnie a `jour` ; `dans_les_paies` : combien de lignes de ses paies portent chacune (`lignes_par_rubrique`).
-pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour, dans_les_paies: &BTreeMap<CodeDeRubrique, usize>) -> R<Proposees> {
+pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
     let cat = catalogue(&ctx.racine, jour)?;
     let Employees { saisissables, employees, prevues, par_defaut } = employees(ctx, &cat, mensuelle, statut, metier, jour)?;
     let au_mois = mensuelle == Some(true);
@@ -115,7 +127,7 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
         dessus.insert(0, d);
     }
     let mut dessous: Vec<&Rubrique> = saisissables.into_iter().filter(|r| !dessus.iter().any(|d| d.code == r.code)).collect();
-    dessous.sort_by_cached_key(|r| (std::cmp::Reverse(dans_les_paies.get(&r.code).copied()), socle::texte::cle_recherche(&r.libelle)));
+    dessous.sort_by_cached_key(|r| (std::cmp::Reverse(dans_les_paies.lignes(&r.code)), socle::texte::cle_recherche(&r.libelle)));
     Ok(Proposees {
         par_defaut: par_defaut.map(|r| r.code.clone()),
         au_dessus: dessus.len(),
@@ -149,7 +161,7 @@ fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>, Option<dro
 
 /// Les rubriques d'une carte qui ne se calcule pas encore, lues sur sa saisie (`lu_sur_la_carte`) ; `dans_les_paies` :
 /// comme `proposees`.
-pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, dans_les_paies: &BTreeMap<CodeDeRubrique, usize>) -> R<Proposees> {
+pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
     let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
     proposees(ctx, mensuelle, statut, metier.as_ref(), jour, dans_les_paies)
 }

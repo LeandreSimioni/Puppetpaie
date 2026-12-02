@@ -2770,7 +2770,7 @@ impl MontantsQuiSeVisent {
 /// Une paie pour l'ecran. `brut` : la carte de l'engagement, `id` : son identite dans l'ecran du mois ; `data` : la
 /// saisie du mois (son `taux_cachet`) ; `lignes` : ce qu'une ligne neuve prend (`lignes_preremplies`), lu une fois pour
 /// le mois.
-pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &BTreeMap<droit::catalogue::CodeDeRubrique, usize>) -> R<VuePaie> {
+pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<VuePaie> {
     let e = &p.engagement;
     let nat = e.nat()?;
     let s = &p.salarie;
@@ -3358,7 +3358,7 @@ fn phrase_du_mois(paies: &[PaieVue], aucun_chiffre: bool) -> Option<String> {
 
 /// L'apercu de la saisie `data` : chaque engagement se calcule. `lignes` : ce qu'une ligne neuve prend
 /// (`lignes_preremplies`, de la saisie entiere).
-fn apercu_de(ctx: &Contexte, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &BTreeMap<droit::catalogue::CodeDeRubrique, usize>) -> R<Calcul> {
+fn apercu_de(ctx: &Contexte, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<Calcul> {
     let mois = data.mois;
     let lu = data.mois;
     let montrees = paies_de_l_ecran(ctx, data, mois)?;
