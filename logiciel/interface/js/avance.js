@@ -747,7 +747,7 @@ const LARGEUR_DE_COLONNE = {
  *  le lieu du premier jour est celui de la ligne), ou, pour une case qu'il coche, son code dans les cases du jour
  *  (`code`). `i` : le rang de la ligne. Sous les jours, son pied (`pied` : les cases de la ligne que la route y place,
  *  repliées). */
-function joursDeLaLigne(p, ouverte, unite, i, pied = "") {
+function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   const croix = (j) => `<button type="button" class="lien retirer-jour" data-retirer-jour="${echapper(j.jour)}" title="${
     echapper(j.retirer)}" aria-label="${echapper(j.retirer)}">&times;</button>`;
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
@@ -771,7 +771,8 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "") {
   const rangeeDesGroupes = groupes.some((g) => g.groupe) ? `<div class="detail-jour groupe"><span></span>${groupes.map((g) => (g.groupe
     ? `<span class="detail-groupe" style="grid-column: span ${g.n}">${echapper(g.groupe)}</span>` : "<span></span>".repeat(g.n))).join("")}<span></span></div>` : "";
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
-    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
+    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
+      tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
     ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`) : "")}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
       j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
@@ -928,7 +929,9 @@ function lignesDePaie(lignes, choixDe, o) {
         echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label></details>`;
     const visible = (c) => `<label class="colonne${manque(c) ? " requise" : ""}"><span>${titreDeCase({ titre: c.libelle, survol: c.survol })} : </span>${
       caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}${etoileDeLaCase(manque(c))}</label>`;
-    const pied = ((rendue && rendue.par_jour && rendue.par_jour.pied) || [])
+    const cles_du_detail = (rendue && rendue.par_jour && rendue.par_jour.pied) || [];
+    const tete = cles_du_detail.filter((x) => x.place === "tete_du_detail_visible").map(visible).join("");
+    const pied = cles_du_detail.filter((x) => x.place !== "tete_du_detail_visible")
       .map((x) => (x.place === "pied_du_detail_visible" ? visible(x) : repliee(x))).join("");
     const sous = [
       ...coches.map((c) => `<span class="colonne">${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] })
@@ -947,7 +950,7 @@ function lignesDePaie(lignes, choixDe, o) {
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
       ${aidesSurLaLigne}
-      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied) : ""}
+      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posee ? `<div class="ligne-posee"><span>${echapper(rendue.posee.dit)}</span><span class="montant-rendu">${echapper(euros(rendue.posee.montant))}</span></div>` : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}

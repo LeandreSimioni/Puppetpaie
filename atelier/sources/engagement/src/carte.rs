@@ -198,6 +198,9 @@ use FaitQuiOuvre as F;
 /// ligne de paie rendue, le lieu, les heures, n'a pas de colonne : la route la rend ligne par ligne, avec chaque jour de
 /// la ligne ou au pied de son « Détail », ou elle se saisit, `engagement::ligne::Cle::place`), ou au pied du « Détail » de
 /// sa ligne, repliee (le territoire et le palier d'un frais de deplacement) ou visible (`PiedDuDetailVisible` : le pays d'une journee a l'etranger), ou
+/// en tete de son « Détail », visible, avant les jours (`TeteDuDetailVisible` : les heures d'une semaine, d'un mois ou
+/// d'une ligne sans jour du mois, « une des premières infos dont on a besoin », maquette validee par Leandre le
+/// 02/12/2026, « Heures par semaine * »), ou
 /// sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant (`SurLaLigne` : le genre d'un avantage en
 /// nature, la seule case de plus d'une ligne sans jours, sans quantite et sans taux ; maquette validee par Leandre le
 /// 02/12/2026 : « Genre (i) : [autres ▾] »).
@@ -210,6 +213,7 @@ pub enum PlaceDeLaCase {
     Rendue,
     PiedDuDetail,
     PiedDuDetailVisible,
+    TeteDuDetailVisible,
     SurLaLigne,
 }
 
