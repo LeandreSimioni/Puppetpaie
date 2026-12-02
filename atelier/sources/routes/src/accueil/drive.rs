@@ -615,7 +615,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
         Ok((c, v)) => socle::phrase!("Le Drive de {} : {} compagnie(s) à reprendre.", c, v.len()),
         Err(p) => p,
     };
-    Ok(CompagniesDuDrive { phrase, ecran: EcranRendu { encarts, rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None }, detail_du_drive })
+    Ok(CompagniesDuDrive { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None }, detail_du_drive })
 }
 
 /// LIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-lier`) : la meme autorisation que celle d'une compagnie, scellee sous
@@ -842,7 +842,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
     Reprise {
         phrase: socle::phrase!("La reprise de « {} » ne continue pas : rien n'est écrit.", vu.nom),
         apres: ApresLeGeste::PoserLEcran,
-        ecran: EcranRendu { encarts, rangs: vec![rang], cases: Vec::new(), historique: Vec::new(), enregistrer: None },
+        ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), historique: Vec::new(), enregistrer: None },
         id,
         nom: vu.nom.clone(),
         chemin: None,
@@ -921,7 +921,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
     } else {
         rangs.push(rang_a_abandonner(nom.to_string(), vec!["Reprise pas finie : la compagnie ne s'ouvre pas.".to_string()], id, &vu.nom));
     }
-    EcranRendu { encarts, rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None }
+    EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None }
 }
 
 /// OUVRIR UNE COMPAGNIE DE CE POSTE (`compagnie-ouvrir`) : une tuile de l'accueil seulement (`installation::racine_choisie`

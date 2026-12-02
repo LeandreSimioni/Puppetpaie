@@ -70,6 +70,8 @@ mod modeles_contrat;
 pub mod fiches;
 pub mod identite;
 mod metiers;
+mod plan_comptable;
+mod rubriques;
 mod convention_du_metier;
 pub mod convention;
 pub mod bulletin;
@@ -315,6 +317,8 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
         // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
         _ if dans(bulletin::ROUTES) => bulletin::route(&porte, charge),
         _ if dans(metiers::ROUTES) => metiers::route(&porte, charge),
+        _ if dans(rubriques::ROUTES) => rubriques::route(&porte, charge),
+        _ if dans(plan_comptable::ROUTES) => plan_comptable::route(&porte, charge),
         _ if dans(libelles_courts::ROUTES) => libelles_courts::route(&porte, charge),
         // L'etat d'un mois : l'etat garde, ecrit apres chaque ecriture, lu tel quel (`etat_garde`).
         _ if dans(crate::etat_garde::ROUTES) => crate::etat_garde::route(o, &porte, charge),
