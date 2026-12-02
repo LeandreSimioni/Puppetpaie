@@ -19,7 +19,8 @@
 //! d'une section finie avant ne se garde pas non plus (`Assemblage::de_la_periode`).
 //!
 //! RIEN NE SE PERD EN SILENCE : une section ou un article que la structure range dans la periode et que la base ne porte
-//! pas, un article dont le texte n'est pas dans le conteneur refusent la commande en les nommant.
+//! pas, un article dont le texte n'est pas dans le conteneur refusent la commande en les nommant. Une section sans titre
+//! n'en perd rien : elle garde sa place et ses articles, sans titre.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -72,8 +73,9 @@ fn id_du_membre(nom: &str) -> &str {
     }
 }
 
-/// Le texte (KALITEXT) auquel une section appartient : le premier `cid` d'un texte de son XML, celui de son contexte.
-fn texte_de_la_section(xml: &str) -> Option<&str> {
+/// Le texte (KALITEXT) auquel une section ou un article appartient : le premier `cid` d'un texte de son XML, celui de son
+/// contexte (`CONTEXTE/TEXTE cid` ; ses metadonnees, avant, n'en portent aucun).
+fn texte_du_contexte(xml: &str) -> Option<&str> {
     static M: OnceLock<Regex> = OnceLock::new();
     M.get_or_init(|| Regex::new(r#"cid="(KALITEXT[0-9]{12})""#).expect("motif")).captures(xml).and_then(|c| c.get(1)).map(|m| m.as_str())
 }
@@ -93,6 +95,13 @@ impl FichiersDeLaConvention {
 /// base ne se lit qu'une fois pour toutes. Le conteneur vient en tete de chaque archive (puis les sections, les textes,
 /// les articles : l'ordre de la base, releve le 28/11/2026 dans la globale et une livraison) : les textes qu'il cite sont
 /// connus quand leurs fichiers passent. Une liste des suppressions retire ce qu'elle nomme.
+///
+/// UN ARTICLE EST A LA CONVENTION dont le conteneur cite son texte (`CONTEXTE/TEXTE cid`), ou que son contexte nomme. Un
+/// texte que deux conteneurs citent (`LIEN_TXT`) n'a qu'un fichier par article, et le contexte de chacun n'y nomme qu'un
+/// conteneur : l'accord du 01/07/2019 sur la CPPNI (KALITEXT000039332783), cite par le conteneur de la 2121
+/// (KALICONT000005635096) et par celui de la 2770 (KALICONT000023974024), a des articles dont le contexte ne nomme que
+/// celui de la 2770 (releve le 02/12/2026 dans l'archive globale du 08/11/2026 : KALIARTI000039332810, 039332787,
+/// 039332807). Inference des pieces : la documentation de la DILA n'est pas deposee.
 fn passer<L: Read>(toutes: &mut [FichiersDeLaConvention], tar: &mut LecteurTar<L>) -> R<()> {
     let conteneurs: Vec<String> = toutes.iter().map(|f| f.conteneur.texte().to_string()).collect();
     while let Some(m) = tar.suivant()? {
@@ -135,15 +144,16 @@ fn passer<L: Read>(toutes: &mut [FichiersDeLaConvention], tar: &mut LecteurTar<L
             }
         } else if m.nom.contains("/section_ta/") {
             let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
-            if let Some(t) = texte_de_la_section(&xml) {
+            if let Some(t) = texte_du_contexte(&xml) {
                 for f in toutes.iter_mut().filter(|f| f.textes.contains(t)) {
                     f.sections.insert(id.clone(), xml.clone());
                 }
             }
         } else if m.nom.contains("/article/") {
             let xml = String::from_utf8_lossy(&tar.lire()?).into_owned();
+            let texte = texte_du_contexte(&xml);
             for (f, cont) in toutes.iter_mut().zip(&conteneurs) {
-                if xml.contains(cont.as_str()) {
+                if texte.is_some_and(|t| f.textes.contains(t)) || xml.contains(cont.as_str()) {
                     f.articles.insert(id.clone(), xml.clone());
                 }
             }
@@ -637,10 +647,10 @@ impl Assemblage<'_> {
                     };
                     let doc = document(xml, id)?;
                     let racine = doc.root_element();
-                    let titre = match texte_au_bout(racine, &["TITRE_TA"]) {
-                        Some(t) => t,
-                        None => texte_simple(c).ok_or_else(|| refus!("{} : une section sans titre", id))?,
-                    };
+                    // Une section sans titre se garde telle quelle, a sa place, avec ses articles : la base en livre
+                    // (`<TITRE_TA/>`, un lien sans texte), dans la 1922 (KALISCTA000018121818, qui porte les annexes I
+                    // et II de l'avenant n° 10 du 05/07/2007) comme dans la 2642 (KALISCTA000049812223, vide).
+                    let titre = texte_au_bout(racine, &["TITRE_TA"]).or_else(|| texte_simple(c));
                     let contenu = match enfant(racine, "STRUCTURE_TA") {
                         Some(s) => self.contenu(s, id)?,
                         None => Vec::new(),

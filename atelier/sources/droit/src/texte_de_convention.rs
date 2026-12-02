@@ -147,12 +147,15 @@ pub enum ElementDuPlan {
     Article(ArticleDeLaConvention),
 }
 
-/// Une section d'un texte (un KALISCTA) : son titre et ce qu'elle porte.
+/// Une section d'un texte (un KALISCTA) : son titre, si la base lui en donne un, et ce qu'elle porte. La base livre des
+/// sections sans titre (`<TITRE_TA/>`, et un lien `LIEN_SECTION_TA` sans texte : la 1922, KALISCTA000018121818, qui
+/// porte les annexes de salaires de l'avenant n° 10) : elle garde sa place et ses articles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SectionDuPlan {
     pub id: IdDila,
-    pub titre: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub titre: Option<String>,
     pub contenu: Vec<ElementDuPlan>,
 }
 

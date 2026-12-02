@@ -23,7 +23,7 @@ use droit::contexte::Contexte;
 use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    adresse_servie, fichier_de, nom_du_fichier, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
+    adresse_servie, fichier_de, nom_du_fichier, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan,
     CONVENTIONS,
 };
 
@@ -221,18 +221,19 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// UN ARTICLE A SA PLACE DANS LE PLAN : le texte et les sections qui le portent, du plus large au plus proche.
+/// UN ARTICLE A SA PLACE DANS LE PLAN : le texte qui le porte, et les titres des sections qui le portent, du plus large au
+/// plus proche (une section sans titre n'en a pas a dire).
 struct ALaPlace<'t> {
     texte: &'t TexteDuPlan,
-    sections: Vec<&'t SectionDuPlan>,
+    sections: Vec<&'t str>,
     article: &'t ArticleDeLaConvention,
 }
 
 impl ALaPlace<'_> {
-    /// Ce qui le porte au plus pres : sa section, sinon son texte (`nom_du_texte`).
+    /// Ce qui le porte au plus pres : sa section titree, sinon son texte (`nom_du_texte`).
     fn porte_par(&self) -> String {
         match self.sections.last() {
-            Some(s) => s.titre.clone(),
+            Some(s) => s.to_string(),
             None => nom_du_texte(self.texte),
         }
     }
@@ -241,15 +242,18 @@ impl ALaPlace<'_> {
 /// Les articles du texte de la convention, chacun a sa place, dans l'ordre du plan lu de haut en bas : l'ordre des liens
 /// precedent et suivant.
 fn a_leur_place(t: &TexteDeLaConvention) -> Vec<ALaPlace<'_>> {
-    fn dans<'t>(texte: &'t TexteDuPlan, sections: &mut Vec<&'t SectionDuPlan>, contenu: &'t [ElementDuPlan], out: &mut Vec<ALaPlace<'t>>) {
+    fn dans<'t>(texte: &'t TexteDuPlan, sections: &mut Vec<&'t str>, contenu: &'t [ElementDuPlan], out: &mut Vec<ALaPlace<'t>>) {
         for e in contenu {
             match e {
                 ElementDuPlan::Article(article) => out.push(ALaPlace { texte, sections: sections.clone(), article }),
-                ElementDuPlan::Section(s) => {
-                    sections.push(s);
-                    dans(texte, sections, &s.contenu, out);
-                    sections.pop();
-                }
+                ElementDuPlan::Section(s) => match &s.titre {
+                    Some(t) => {
+                        sections.push(t);
+                        dans(texte, sections, &s.contenu, out);
+                        sections.pop();
+                    }
+                    None => dans(texte, sections, &s.contenu, out),
+                },
             }
         }
     }
@@ -343,22 +347,26 @@ impl Montrer<'_> {
         }
     }
 
-    /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre.
+    /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre. Une
+    /// section sans titre n'a rien a montrer d'elle-meme : ce qu'elle porte se montre a sa place, nomme par ce qui la porte.
     fn elements(&self, contenu: &[ElementDuPlan], porte_par: &str) -> Vec<ElementMontre> {
         contenu
             .iter()
-            .map(|e| match e {
-                ElementDuPlan::Section(s) => ElementMontre::Section(SectionMontree {
-                    titre: s.titre.clone(),
-                    ouvert: self.autour(porte(e, self.ouvert)),
-                    contenu: self.elements(&s.contenu, &s.titre),
-                }),
-                ElementDuPlan::Article(a) => ElementMontre::Article(ArticleDuPlan {
+            .flat_map(|e| match e {
+                ElementDuPlan::Section(s) => match &s.titre {
+                    Some(t) => vec![ElementMontre::Section(SectionMontree {
+                        titre: t.clone(),
+                        ouvert: self.autour(porte(e, self.ouvert)),
+                        contenu: self.elements(&s.contenu, t),
+                    })],
+                    None => self.elements(&s.contenu, porte_par),
+                },
+                ElementDuPlan::Article(a) => vec![ElementMontre::Article(ArticleDuPlan {
                     libelle: libelle(a, porte_par.to_string()),
                     ouvert: if &a.id == self.ouvert { Some(Ouvert::Ici) } else { None },
                     charge: self.vers(&a.id),
                     adresse: self.adresse_de(&a.id),
-                }),
+                })],
             })
             .collect()
     }
@@ -548,7 +556,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             Some(t) => format!("{} · {}", nom, t),
             None => nom.clone(),
         },
-        chemin: ici.sections.iter().map(|s| s.titre.clone()).collect(),
+        chemin: ici.sections.iter().map(|s| s.to_string()).collect(),
         etat: etat_dit(a),
         blocs: a.blocs.clone(),
         nota: a.nota.clone(),
