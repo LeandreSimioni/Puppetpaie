@@ -3205,8 +3205,9 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
                 p.ecrire().avertissements.push(Avis::de(v.dit.clone(), true));
             }
         }
-        // Une journee au-dela de la duree quotidienne maximale : on le dit, l'employeur en repond.
-        if let Some(texte) = duree::au_dela_du_maximum(ctx, e.lignes(), &qui_de(&p.salarie)?)? {
+        // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
+        // comprises : on le dit, l'employeur en repond.
+        for texte in duree::au_dela_des_maximums(ctx, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }

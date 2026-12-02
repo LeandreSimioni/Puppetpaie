@@ -434,13 +434,37 @@ tournées », dans une amplitude de 15 heures (`KALIARTI000028157839`, titre III
 (`KALIARTI000028157882`, 2.2.3) ; 12 heures pour la filière salle et restauration (`KALIARTI000028157805`, 7.1.2) ; 8 heures
 pour un travailleur de nuit (`KALIARTI000028157401`, titre VIII, 8.14). Aucune ne dépasse les 12 heures de L3121-19.
 
-**Où le moteur s'en sert** : `atelier/sources/engagement/src/duree.rs`. Une journée saisie au-delà de 10 heures se dit sur la
-carte de l'engagement (`au_dela_du_maximum`, un avertissement : la phrase cite L3121-18 et L3121-19, sans refuser — c'est
-l'employeur qui en répond, et une annexe de sa convention peut la porter à 12 heures) ; au-delà de 24 heures, la saisie se
-refuse (`plus_d_une_journee` : une journée n'en a que 24, aucun texte n'est nécessaire). **Inférence** : une ligne qui paie
-des heures sur plusieurs jours les répartit également ; la journée la plus chargée en compte au moins cette moyenne.
-Test : `moteur/tests/routes/duree_du_travail.rs`. L3121-20 (la semaine) et L3131-1 (le repos) ne sont pas encore contrôlés :
-la saisie ne dit pas les heures de début et de fin d'une journée.
+La semaine civile : **L3121-35** (`articles-20261102.md`, l. 769-771) : « la semaine débute le lundi à 0 heure et se
+termine le dimanche à 24 heures », sauf convention ou accord (L3121-32 ; aucune relevée ne le fait pour nos conventions).
+La moyenne : **L3121-22** (`LEGIARTI000033020402`, depuis le 10/08/2016), lu dans l'entrepôt LEGI déposé
+(`../legi-entrepot/articles.jsonl.gz`, clé `["travail", "L3121-22"]`) : « La durée hebdomadaire de travail calculée sur une
+période quelconque de douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux
+articles L. 3121-23 à L. 3121-25. » Il n'est pas encore dans le domaine `duree_maximale` de `textes.rs`, donc ni dans
+`releve.json` ni dans un `articles-<date>.md`.
+
+Les exceptions, imprimées par Léandre sur Légifrance le 02/12/2026 (`legifrance-code-du-travail-l3121-20-a-26-20261202.pdf`
+et sa transcription `.txt`, la sous-section « Durées hebdomadaires maximales », version en vigueur au 02/12/2026), en
+attendant que `releve-codes` les relève : **L3121-21**, « En cas de circonstances exceptionnelles […] le dépassement de la
+durée maximale définie à l'article L. 3121-20 peut être autorisé par l'autorité administrative […] sans toutefois que ce
+dépassement puisse avoir pour effet de porter la durée du travail à plus de soixante heures par semaine » ;
+**L3121-23**, une convention ou un accord d'entreprise, d'établissement ou à défaut de branche peut prévoir le
+dépassement des 44 heures sur douze semaines, sans porter cette durée « à plus de quarante-six heures » ; **L3121-24**, à
+défaut d'accord, le dépassement « est autorisé par l'autorité administrative […] dans la limite d'une durée totale
+maximale de quarante-six heures » ; **L3121-25**, au-delà de 46 heures, « à titre exceptionnel » seulement.
+
+**Où le moteur s'en sert** : `atelier/sources/engagement/src/duree.rs`, `au_dela_des_maximums`, appelé pour chaque carte
+du mois (`engagement/src/lib.rs`, `charger_donnees`). Les heures comptées sont les heures réelles de chaque jour (les
+lignes à l'heure, à la journée, au service, chaque jour avec sa quantité ; jamais le forfait d'un cachet), de toutes les
+cartes du salarié : celles du mois saisi, et ses engagements validés des mois voisins. Trois avertissements, jamais un
+refus (c'est l'employeur qui en répond) : un jour au-delà de 10 heures (la phrase cite L3121-18 et L3121-19 : une annexe
+de sa convention peut la porter à 12 heures), et au-delà de 12 heures une autre phrase, qui ne cite que la dérogation de
+l'inspection du travail et l'urgence (L3121-18) ; une semaine civile au-delà de 48 heures, sauf circonstances
+exceptionnelles jusqu'à 60 heures (L3121-20, L3121-21) ; douze semaines de suite au-delà de 44 heures en moyenne, qu'un
+accord ou l'administration peut porter à 46 heures (L3121-22 à L3121-24). Les phrases sont celles que Léandre a validées
+le 02/12/2026. La semaine et les douze semaines se disent une fois, sur la carte qui travaille le
+jour où leur cumul passe le seuil. Au-delà de 24 heures sur une seule carte, la saisie se refuse (`plus_d_une_journee` :
+une journée n'en a que 24, aucun texte n'est nécessaire). Test : `moteur/tests/routes/duree_du_travail.rs`. L3131-1 (le
+repos de 11 heures) n'est pas contrôlé : la saisie ne dit pas les heures de début et de fin d'une journée.
 
 ## Les jours fériés chômés d'un permanent : L3133-3, L3133-5 (relevé LEGI du 29/10/2026, séance 8, lot Q2)
 
@@ -591,6 +615,8 @@ des sources ; aucun calcul ne le lit.
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
+- `legifrance-code-du-travail-l3121-20-a-26-20261202.pdf` : `0c44e9a4518a4f7066abdf3c9f833c2586bb9a5ff875f1d0f875ff7fad050da9`
+- `legifrance-code-du-travail-l3121-20-a-26-20261202.txt` : `864a3082dcf8e92febe04c4a3dce7c7da98370b0d710ab457de2e192b0204dda`
 - `articles-20260919.md` : `27e08f8e4dc71e9627e2223a0b89bbad3d95386d700516398b6c1f1168b3ba70`
 - `articles-20260921.md` : `b012dbe94513122c5b001780193ff7868026cc714b29abd034ca6d6e7b37a5d7`
 - `articles-20260923.md` : `3e2323c0a813690cb8b42d9e6e00c2b6de69cc965151717704b4e65351a6ca88`
