@@ -62,9 +62,18 @@ fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
     }
 }
 
-/// Une ligne de remuneration au bulletin : sa designation, a son taux.
+/// Une ligne de remuneration au bulletin : sa designation, a son taux. Une ligne en pourcentage qui paie sa base entiere
+/// (`PaiementDeLigne::une_fois` : un montant que le moteur pose une fois, la part facultative de l'abonnement de
+/// transport, `engagement::abonnement_au_dela`) n'a pas de taux a dire : « à 100 % » d'une base qui est son montant ne
+/// dit rien de plus que lui. Elle s'imprime par sa nature et son montant, ce que le texte demande d'un versement (C. trav.
+/// R. 3243-1, 8°, b : « La nature et le montant des versements et retenues autres que celles mentionnées au a effectués
+/// sur la période, notamment au titre de la prise en charge des frais de transport public »,
+/// `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`).
 fn ligne_au_bulletin(l: &engagement::calcul::LigneBrut) -> String {
-    format!("{} à {}", l.designation(), fmt_taux_de_ligne(l.paiement.taux()))
+    match l.paiement {
+        engagement::ligne::PaiementDeLigne::Base(_, c) if c == socle::grandeurs::Coefficient::UN => l.designation(),
+        _ => format!("{} à {}", l.designation(), fmt_taux_de_ligne(l.paiement.taux())),
+    }
 }
 
 
