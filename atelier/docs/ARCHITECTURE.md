@@ -1587,6 +1587,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | paie importée qui ne se compare pas (la sorte de sa raison, tirée de l'endroit et de la classe du refus, jamais de sa phrase, et le refus qui la dit ; la sorte fait le genre de son incident, sans aucune valeur du cas) | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
 | raison d'un recalcul | `RaisonDuRecalcul` | `engagement/src/etats.rs` |
+| paie qui attend son recalcul (une décision de l'éditeur, une règle datée ou le code qui calcule, change seule ses chiffres : elle se lit telle qu'elle est écrite jusqu'au geste « Recalculer les paies ») | `RecalculAttendu` | `engagement/src/etats.rs` |
+| paies d'un mois qui attendent leur recalcul, telles que le mois les dit (leur phrase, et le geste qui les refait) | `routes::etapes::PaiesARecalculer` | `routes/src/etapes.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
@@ -3188,15 +3190,17 @@ pas dans la tranche 2, la CET ni la T2 conventionnelle d'un CDI. Les paies repri
 d'un ancien logiciel n'entrent pas dans le cumul (la régularisation commence
 au premier mois payé ici) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
 Une paie corrigée (une saisie d'un mois passé) n'est pas reprise par les
-suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Au
-passage d'une version qui change le calcul, chaque mois fini se recalcule
-(`etats::corriger_les_mois_finis`) : une paie partie dont un montant payé,
-cotisé ou déclaré change (comparé par `etats::chiffres_egaux`, sans ses
-avertissements ni sa part abattue) devient un bulletin rectificatif et une
-correction due à la DSN suivante (`etats::correction_due`), qui déclare la
-différence sans réécrire la DSN déposée ; une paie dont aucun montant ne
-change garde ses numéros et s'écrit avec sa part abattue, sans rectificatif ni
-correction.
+suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
+version qui change le calcul ne refait aucune paie d'elle-même : une paie dont
+un montant payé, cotisé ou déclaré change (comparé par `etats::chiffres_egaux`,
+sans ses avertissements ni sa part abattue) attend son recalcul
+(`etats::RecalculAttendu`), le mois le dit et la DSN du mois attend ; le geste
+« Recalculer les paies » (`etats::recalculer`) la refait : partie, elle devient
+un bulletin rectificatif et une correction due à la DSN suivante
+(`etats::correction_due`), qui déclare la différence sans réécrire la DSN
+déposée ; sur un contrat parti dont elle change la rémunération, un avenant.
+Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
+abattue, sans rectificatif ni correction.
 
 **Une valeur du barème peut être datée** : le SMIC (`smic_horaire`, liste de `{depuis, valeur}`), et toute autre
 valeur — un taux, un plafond —, parce que le droit change en cours d'année (AGS 0,20 → 0,25 au 01/07/2024,

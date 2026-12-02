@@ -54,19 +54,97 @@ use crate::gestes::signature::ContratSigneDit;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// La route de ce module, et sa fiche ; les deux etats d'un mois se servent de l'etat garde (`etat_garde::ROUTES`).
-pub const ROUTES: &[Fiche] = &[Fiche {
-    route: Route::MoisAOuvrir,
-    geste: "Dire quel mois ouvrir : le plus ancien dont une étape reste à faire.",
-    charge: &SansCharge::CHARGE,
-    exemple: "{}",
-    rend: "mois (celui à ouvrir), courant, reste (les étapes qui restent)",
-    refus: &[crate::catalogue::ILLISIBLE],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-    acte: Acte::Lit,
-    phrase: 0,
-    ecran: ECRAN,
-}];
+/// Les routes de ce module, et leurs fiches ; les deux etats d'un mois se servent de l'etat garde (`etat_garde::ROUTES`).
+pub const ROUTES: &[Fiche] = &[
+    Fiche {
+        route: Route::MoisAOuvrir,
+        geste: "Dire quel mois ouvrir : le plus ancien dont une étape reste à faire.",
+        charge: &SansCharge::CHARGE,
+        exemple: "{}",
+        rend: "mois (celui à ouvrir), courant, reste (les étapes qui restent)",
+        refus: &[crate::catalogue::ILLISIBLE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: ECRAN,
+    },
+    Fiche {
+        route: Route::RecalculerLesPaies,
+        geste: "Recalculer les paies du mois qu'une mise à jour change (un taux nouveau, un calcul corrigé).",
+        charge: &ChargeMois::CHARGE,
+        exemple: r#"{"mois":"2026-11"}"#,
+        rend: "mois, recalculees (le nombre de paies refaites ; aucune quand rien n'attendait, et rien ne change), phrase",
+        refus: &[crate::catalogue::ILLISIBLE, crate::catalogue::OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: Ecran::Geste(crate::catalogue::Place::Paie),
+    },
+];
+
+/// Le libelle du geste qui refait les paies qui attendent leur recalcul (`recalculer-les-paies`), que le refus de la DSN
+/// nomme.
+pub(crate) const RECALCULER_LES_PAIES: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Recalculer les paies");
+
+/// LES PAIES DU MOIS QUI ATTENDENT LEUR RECALCUL (`engagement::etats::RecalculAttendu`), en une phrase : « 2 paies de
+/// novembre 2026 à recalculer : une règle nouvelle s'applique depuis le 01/01/2027. » ; `None` quand aucune n'attend.
+pub(crate) fn phrase_des_attendus(mois: Mois, attendus: &[engagement::etats::RecalculAttendu]) -> Option<String> {
+    if attendus.is_empty() {
+        return None;
+    }
+    let raisons: BTreeSet<engagement::etats::RecalculAttendu> = attendus.iter().copied().collect();
+    let raisons: Vec<String> = raisons.into_iter().map(engagement::etats::RecalculAttendu::phrase).collect();
+    Some(format!(
+        "{} de {} à recalculer : {}.",
+        socle::ecran::compte(attendus.len(), "paie", "paies"),
+        mois.libelle(Graphie::Accentuee),
+        raisons.join(" ; ")
+    ))
+}
+
+/// CE QUE LE MOIS DIT DE SES PAIES QUI ATTENDENT LEUR RECALCUL, sous lui (`OuEnEstLeMois`) : la phrase
+/// (`phrase_des_attendus`) et le geste qui les refait.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct PaiesARecalculer {
+    phrase: String,
+    gestes: Vec<crate::imprevus::GesteDeRoute<ChargeMois, SansCharge, SansCharge>>,
+}
+
+impl PaiesARecalculer {
+    /// Ce que `mois` dit de `attendus` ; `None` quand aucune paie n'attend.
+    fn de(mois: Mois, attendus: &[engagement::etats::RecalculAttendu]) -> Option<PaiesARecalculer> {
+        let phrase = phrase_des_attendus(mois, attendus)?;
+        let geste = crate::imprevus::GesteDeRoute::avec_cases(Route::RecalculerLesPaies, ChargeMois { mois }, RECALCULER_LES_PAIES, Vec::new(), SansCharge {}, SansCharge {}).principal();
+        Some(PaiesARecalculer { phrase, gestes: vec![geste] })
+    }
+}
+
+/// Ce que rend `recalculer-les-paies` : le mois, le nombre de paies refaites, et la phrase.
+#[derive(Debug, Serialize)]
+struct PaiesRecalculees {
+    phrase: Phrase,
+    mois: Mois,
+    recalculees: usize,
+}
+
+impl Dite for PaiesRecalculees {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// « RECALCULER LES PAIES » de `mois` (`engagement::etats::recalculer`) : celles qui attendaient se refont ; rien
+/// n'attendait, rien ne change.
+fn recalculer_les_paies(ctx: &Contexte, mois: Mois) -> R<PaiesRecalculees> {
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let refaites = engagement::etats::recalculer(ctx, mois, &departs)?;
+    let le_mois = mois.libelle(Graphie::Accentuee);
+    let phrase = match refaites.len() {
+        0 => socle::phrase!("Aucune paie de {} n'attendait son recalcul : rien ne change.", le_mois),
+        n => socle::phrase!("{} en {}.", socle::ecran::compte(n, "paie recalculée", "paies recalculées"), le_mois),
+    };
+    Ok(PaiesRecalculees { phrase, mois, recalculees: refaites.len() })
+}
 
 pub(crate) type Paire = (IdSalarie, NumeroContrat);
 
@@ -432,11 +510,15 @@ pub(crate) struct OuEnEstLeMois {
     /// etape a sa place (`Bilan::pendant_les_envois`).
     #[serde(skip)]
     prochaine_de: Option<(QuelleEtape, usize)>,
+    /// Les paies du mois qui attendent leur recalcul, et le geste qui les refait ; aucune : rien ne se dit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_recalculer: Option<PaiesARecalculer>,
 }
 
 impl OuEnEstLeMois {
-    /// Le cadre de `mois` : `lignes`, le journal (`envois::journal::lu`), ses etapes deja faites.
-    fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape]) -> OuEnEstLeMois {
+    /// Le cadre de `mois` : `lignes`, le journal (`envois::journal::lu`), ses etapes deja faites, et les paies qui
+    /// attendent leur recalcul (`attendus`).
+    fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape], attendus: &[engagement::etats::RecalculAttendu]) -> OuEnEstLeMois {
         let du_mois: Vec<&envois::journal::Ligne> = envois::journal::filtrer(lignes, None, Some(mois), None).collect();
         // Le plus recent ; a la meme heure, le reel devant son test (l'ordre de l'Historique).
         let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l, lignes));
@@ -448,7 +530,7 @@ impl OuEnEstLeMois {
             (None, Some((e, p))) => (Some(format!("En attente — {}.", p)), Some(e)),
             (None, None) => (None, None),
         };
-        OuEnEstLeMois { titre: format!("Où en est {}", mois.libelle(Graphie::Accentuee)), dernier, prochaine, prochaine_de }
+        OuEnEstLeMois { titre: format!("Où en est {}", mois.libelle(Graphie::Accentuee)), dernier, prochaine, prochaine_de, a_recalculer: PaiesARecalculer::de(mois, attendus) }
     }
 }
 
@@ -2438,7 +2520,7 @@ impl<'a> Moteur<'a> {
                 .collect();
             let etapes = suivante(etapes);
             let lignes = envois::journal::lu(&self.ctx.racine)?.lignes;
-            let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
+            let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes, &[]);
             return Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(None, &etapes), colonnes, etapes, ou_en_est });
         }
         let paies = self.etat_par_engagement(le_mois)?;
@@ -2595,7 +2677,9 @@ impl<'a> Moteur<'a> {
         let noms: Vec<String> = cols.iter().map(|c| c.nom.clone()).collect();
         let etapes = suivante(etapes);
         let lignes = envois::journal::lu(&self.ctx.racine)?.lignes;
-        let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
+        // Lu tel qu'il est ecrit, le mois n'a rien recalcule : aucune paie n'y attend.
+        let attendus = if self.ecrit { Vec::new() } else { engagement::etats::attendus(&self.etats_du_mois(le_mois)?) };
+        let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes, &attendus);
         Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(debut, &etapes), colonnes: noms, etapes, ou_en_est })
     }
 
@@ -3277,6 +3361,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::MoisAOuvrir => {
             let SansCharge {} = charge.lire()?;
             en_json(Moteur::nouveau(porte.ctx).mois_a_ouvrir()?)
+        }
+        Route::RecalculerLesPaies => {
+            let ChargeMois { mois } = charge.lire()?;
+            en_json(recalculer_les_paies(porte.ctx, mois)?)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }

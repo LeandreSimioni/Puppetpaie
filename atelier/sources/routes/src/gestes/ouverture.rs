@@ -710,12 +710,11 @@ fn souci_de_la_sauvegarde(ctx: &Contexte, r: &mut Ouverture) -> Option<String> {
 /// Ou la compagnie garde la version qui a passe sur ses mois finis : `config/.version-du-calcul.json`.
 const VERSION_DU_CALCUL: &str = ".version-du-calcul.json";
 
-/// LES MOIS FINIS ET LA VERSION QUI CALCULE : un mois fini (ses documents et sa DSN partis) ne se relit plus de lui-meme
-/// (`engagement::etats::fini`). Une version qui change ce qui calcule (son numero, `VERSION`, et la marque du code,
-/// `engagement::empreinte::MOTEUR`) passe une fois sur eux, a la premiere ouverture de la compagnie qui la porte
-/// (`engagement::etats::corriger_les_mois_finis`) : une decision de l'editeur y refait la paie d'un mois, en
-/// rectificatif ; puis plus rien jusqu'a la version suivante. La marque ne s'ecrit qu'apres un passage entier : un
-/// passage interrompu se refait.
+/// LES MOIS PAYES ET LA VERSION QUI CALCULE : une version qui change ce qui calcule (son numero, `VERSION`, et la marque
+/// du code, `engagement::empreinte::MOTEUR`) passe une fois sur eux, a la premiere ouverture de la compagnie qui la porte
+/// (`engagement::etats::relire_les_mois_payes`) : une paie qu'elle laisse juste renouvelle son empreinte, une paie
+/// qu'elle change attend son recalcul, que la personne fait (« Recalculer les paies ») ; puis plus rien jusqu'a la
+/// version suivante. La marque ne s'ecrit qu'apres un passage entier : un passage interrompu se refait.
 ///
 /// DEUX CHEMINS L'APPELLENT, et elle seule prend en compte une version : la route `ouverture` (`dire` y entre dans son
 /// etape), et la file des etats de chaque compagnie, en tete, avant tout etat (`etat_garde::Cle::VersionDuCalcul`, qui
@@ -744,7 +743,7 @@ pub(crate) fn passer_la_version(ctx: &Contexte, dire: impl FnOnce() -> R<()>) ->
     }
     dire()?;
     let j = envois::journal::lu(&ctx.racine)?;
-    if let Err(socle::verrou::Verrouille { .. }) = engagement::etats::corriger_les_mois_finis(ctx, &j.departs, &mut || verrou.rafraichir())? {
+    if let Err(socle::verrou::Verrouille { .. }) = engagement::etats::relire_les_mois_payes(ctx, &j.departs, &mut || verrou.rafraichir())? {
         return Ok(PriseEnCompte::EnCoursAilleurs);
     }
     socle::ecriture::ecrire_json(&p, &marque, 1).map_err(|m| m.reclasser(socle::echec::Classe::Disque))?;
@@ -781,7 +780,7 @@ fn prendre_en_compte_la_version(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
         }
         Ok(PriseEnCompte::DejaAJour) => Ok(()),
         Err(e) => {
-            r.incidents.push(format!("Mois finis : {}", nomme(&ctx.racine, &e)));
+            r.incidents.push(format!("Mois payés : {}", nomme(&ctx.racine, &e)));
             Ok(())
         }
     }
