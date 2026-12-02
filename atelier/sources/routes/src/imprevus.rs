@@ -72,7 +72,9 @@ const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType,
 
 const ORDRE: Legende = dit("Numéro d'ordre", "son numéro d'ordre ; sinon le suivant de ceux déjà partis").avancee();
 const REMPLACE: Legende = dit("Remplace", "le signalement qu'il remplace").avancee();
-const MODE: Legende = dit("Test ou réel", "un test écrit un fichier d'essai, marqué comme tel").avancee();
+/// LE MODE QU'UN SIGNALEMENT ECRIT (S10.G00.00.005) : le reel, toujours ; son depot de test le bascule en memoire
+/// (`envois::depot::basculer_dsn`), comme la demande de taux (`depot_acte::deposer_les_amorcages`).
+const MODE_DU_FICHIER: Mode = Mode::Reel;
 const CONSTITUE_LE: Legende = dit("Constitué le", "le jour de constitution ; sinon aujourd'hui").avancee();
 
 /// La nature d'un signalement d'arret (`declarations::signalement::NatureSignalement`) : 04 l'arret, 05 la reprise.
@@ -228,8 +230,6 @@ charge! {
         #[serde(default, skip_serializing_if = "Option::is_none", with = "droit::natures::en_nombre::option")]
         ordre: Option<NumeroDOrdre> = ORDRE,
         #[serde(skip_serializing_if = "Option::is_none")]
-        mode: Option<Mode> = MODE,
-        #[serde(skip_serializing_if = "Option::is_none")]
         le: Option<Jour> = CONSTITUE_LE,
     }
 }
@@ -237,22 +237,13 @@ charge! {
 impl ChargeArretSignaler {
     /// Le signalement de l'arret de `salarie` qui suit `dernier_jour`, de sa `nature` : le suivant, constitue aujourd'hui.
     pub(crate) fn de(salarie: IdSalarie, dernier_jour: Jour, nature: NatureSignalement) -> ChargeArretSignaler {
-        ChargeArretSignaler { salarie: salarie.into(), dernier_jour, nature, remplace: None, ordre: None, mode: None, le: None }
+        ChargeArretSignaler { salarie: salarie.into(), dernier_jour, nature, remplace: None, ordre: None, le: None }
     }
 
     /// Le signalement parti, refait pour se lire (`gestes::depart::refaire_le_signalement`) : son numero d'ordre et son
     /// jour de constitution, tels que le journal les dit.
     pub(crate) fn refait(salarie: IdSalarie, dernier_jour: Jour, nature: NatureSignalement, ordre: NumeroDOrdre, le: Jour) -> ChargeArretSignaler {
         ChargeArretSignaler { ordre: Some(ordre), le: Some(le), ..ChargeArretSignaler::de(salarie, dernier_jour, nature) }
-    }
-}
-
-/// Le mode qu'un signalement ecrit (S10.G00.00.005) : celui que la charge dit (`test`, le fichier d'essai) ; une charge
-/// qui ne demande pas d'essai ecrit le fichier reel, que son depot de test bascule en memoire.
-fn mode_du_fichier(dit: Option<Mode>) -> Mode {
-    match dit {
-        Some(m) => m,
-        None => Mode::Reel,
     }
 }
 
@@ -320,7 +311,7 @@ charge! {
 }
 
 charge! {
-    /// La charge de `fin-contrat-signaler` (`remplace`, `ordre`, `test`, `le` : comme `arret-signaler`). Le geste
+    /// La charge de `fin-contrat-signaler` (`remplace`, `ordre`, `le` : comme `arret-signaler`). Le geste
     /// qu'offre le rappel d'une fin de contrat l'ecrit aussi (`ChargeFinContratSignaler::de`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeFinContratSignaler {
@@ -331,8 +322,6 @@ charge! {
         #[serde(default, skip_serializing_if = "Option::is_none", with = "droit::natures::en_nombre::option")]
         ordre: Option<NumeroDOrdre> = ORDRE,
         #[serde(skip_serializing_if = "Option::is_none")]
-        mode: Option<Mode> = MODE,
-        #[serde(skip_serializing_if = "Option::is_none")]
         le: Option<Jour> = CONSTITUE_LE,
     }
 }
@@ -340,7 +329,7 @@ charge! {
 impl ChargeFinContratSignaler {
     /// Le signalement de la fin du contrat de `salarie` en `mois` : le suivant, constitue aujourd'hui.
     pub(crate) fn de(mois: Mois, salarie: IdSalarie) -> ChargeFinContratSignaler {
-        ChargeFinContratSignaler { mois, salarie: salarie.into(), remplace: None, ordre: None, mode: None, le: None }
+        ChargeFinContratSignaler { mois, salarie: salarie.into(), remplace: None, ordre: None, le: None }
     }
 
     /// Le signalement parti, refait pour se lire (`gestes::depart::refaire_le_signalement`).
@@ -2461,7 +2450,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, c: &ChargeFinContratSignaler, refa
     let mois = c.mois;
     let salarie = c.salarie.as_str();
     let remplace = c.remplace;
-    let mode = mode_du_fichier(c.mode);
+    let mode = MODE_DU_FICHIER;
 
     let (saisie, paies) = validees(ctx, mois)?;
     let cle = cle_du_nom(ctx, &c.salarie)?;
@@ -2650,7 +2639,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, c: &ChargeArretSignaler, alors: O
         type_declaration,
         ordre,
         remplace,
-        mode: mode_du_fichier(c.mode),
+        mode: MODE_DU_FICHIER,
         date_constitution: Some(constitution),
     };
     let (texte, trace) = signalement::generer(ctx, &dsn_arret, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(echec_fctu)?;
