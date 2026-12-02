@@ -2214,12 +2214,25 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
         }
         // Une ligne au taux vide prend le tarif de la convention (`engagement::lignes_au_tarif`), au jour ou le calcul le
         // pose : son montant se dit au meme taux. Un bareme illisible le tait : le calcul, lui, le dit.
-        let au_tarif = match (l.taux(), l.quantite(r.unite)) {
+        let tarif = match (l.taux(), l.quantite(r.unite)) {
             (None, Some(q)) => match engagement::tarif_lu(ctx, l.rubrique(), &engagement::jour_du_tarif(l.dates(), mois))? {
-                Ok(Some(t)) => Some(engagement::ligne::PaiementDeLigne::de(q, t).montant()),
+                Ok(Some(t)) => Some((q, t)),
                 Ok(None) | Err(_) => None,
             },
             _ => None,
+        };
+        let au_tarif = tarif.map(|(q, t)| engagement::ligne::PaiementDeLigne::de(q, t).montant());
+        // Ce que le moteur pose sous elle, a son taux, ou au tarif qu'il prend quand elle n'en dit pas (comme le calcul,
+        // `engagement::lignes_au_tarif`).
+        let posee = match &amplitude {
+            Some(a) => {
+                let mut au_taux = l.clone();
+                if let (Some(taux @ None), Some((_, t))) = (au_taux.taux_saisi_mut(), tarif) {
+                    *taux = Some(t);
+                }
+                engagement::amplitude::ligne_majoree(&au_taux, &r, a).map(|m| ligne_posee(&m, a)).transpose()?
+            }
+            None => None,
         };
         let forme = FormeSaisie::de(&r)?;
         let montant = if forme == Some(FormeSaisie::FraisAuBareme) {
@@ -2247,10 +2260,6 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
         let amplitude_du_jour = match (&amplitude, &tete_de_l_amplitude) {
             (Some(_), Some(t)) if engagement::amplitude::se_coche_sur(&r) => Some(t.clone()),
             _ => None,
-        };
-        let posee = match &amplitude {
-            Some(a) => engagement::amplitude::ligne_majoree(l, &r, a).map(|m| ligne_posee(&m, a)).transpose()?,
-            None => None,
         };
         let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
             None
