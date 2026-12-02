@@ -2382,38 +2382,74 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
         // La limite du I que la ligne dit (celle de son premier jour).
         let limite_du_i = groupes.first().and_then(|g| g.limite_du_i);
         if let (Some(taux), [_, _, ..]) = (taux, groupes.as_slice()) {
-            // DES JOURS A PLUSIEURS LIMITES : ce qui depasse celle de chacun entre dans le brut, sauf les jours au
-            // justificatif conserve.
+            // DES JOURS A PLUSIEURS LIMITES : chaque groupe au-dessus de la sienne, sans justificatif conserve, se coupe
+            // comme une ligne a une seule limite : ses jours se paient a sa limite, et ce qui la depasse entre dans le brut
+            // (une ligne au-dela a lui). Les autres jours restent sur la ligne, a son taux : un taux saisi ne se
+            // reecrit pas en une moyenne qu'aucun texte ne dit. Une ligne de frais a lui porte les jours d'un groupe coupe ;
+            // la ligne saisie garde son rang (la case de l'ecran le lit), et devient le premier groupe coupe quand aucun
+            // jour ne reste a son taux.
             if groupes.iter().any(|g| g.plafond.is_some_and(|p| taux > p)) {
                 cases.push(JUSTIFICATIF);
                 let unites = unites_des_jours(l.quantite, &dates)?;
                 let unites_de = |jours: &[DateDeLigne]| dates.iter().zip(&unites).filter(|(d, _)| jours.contains(d)).filter_map(|(_, u)| *u).reduce(|s, u| s + u);
-                let mut soumis = Montant::ZERO;
-                for g in groupes.iter().filter(|g| !g.justificatif) {
-                    let Some(plafond) = g.plafond.filter(|p| taux > *p) else { continue };
-                    let Some(q) = unites_de(&g.jours).filter(|q| !q.est_nul()) else { continue };
-                    soumis = soumis + q * (taux - plafond);
-                    au_dela.push(LignePaie::Composee(ligne::Composee {
-                        rubrique: lim.au_dela.clone(),
-                        paiement: ligne::PaiementDeLigne::Unites(socle::grandeurs::sans_zero(q), socle::grandeurs::sans_zero(taux - plafond)),
-                        heures: None,
-                        precision: None,
-                        libelle: None,
-                        dates: g.jours.clone(),
-                    }));
+                let mut restent: Vec<DateDeLigne> = Vec::new();
+                let mut coupes: Vec<(&JoursALaMemeLimite, MontantUnitaire, socle::grandeurs::Unites)> = Vec::new();
+                for g in &groupes {
+                    match (g.plafond.filter(|p| taux > *p && !g.justificatif), unites_de(&g.jours).filter(|q| !q.est_nul())) {
+                        (Some(plafond), Some(q)) => coupes.push((g, plafond, q)),
+                        _ => restent.extend(g.jours.iter().cloned()),
+                    }
                 }
-                if !soumis.est_nul() {
-                    let par_unite = unites_de(&dates)
-                        .and_then(|toutes| soumis.par_unite(toutes))
-                        .ok_or_else(|| refus("une ligne de frais au-dessus des limites de ses jours sans quantité : le signaler au développeur"))?;
+                if !coupes.is_empty() {
+                    let soumis = coupes.iter().fold(Montant::ZERO, |s, (_, plafond, q)| s + *q * (taux - *plafond));
+                    let dans_l_ordre = |jours: &[DateDeLigne]| dates.iter().filter(|d| jours.contains(d)).cloned().collect::<Vec<_>>();
+                    let a_cocher = match case_de_la_ligne {
+                        Some(k) if ou.is_none() && coupes.iter().any(|(g, _, _)| !g.coche && g.limite_du_i != metropole.map(|m| m.0)) => {
+                            if k == PARIS { "« Paris ou petite couronne » si c'est le lieu, ou " } else { "« au restaurant » s'il y est contraint, ou " }
+                        }
+                        _ => "",
+                    };
                     aides.push(format!(
-                        "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. Cocher « justificatif conservé » si la compagnie garde la facture.",
+                        "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. Cocher {}« justificatif conservé » si la compagnie garde la facture.",
                         quoi,
                         socle::texte::euros(taux),
-                        socle::texte::euros(soumis)
+                        socle::texte::euros(soumis),
+                        a_cocher
                     ));
-                    l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
-                    l.taux = Some(socle::grandeurs::sans_zero(taux - par_unite));
+                    let au_taux = unites_de(&restent).filter(|q| !q.est_nul());
+                    let mut coupes = coupes.into_iter();
+                    l.marques.quantite_saisie = l.quantite;
+                    match au_taux {
+                        Some(q) => {
+                            l.quantite = Some(ligne::QuantiteDeLigne::Unites(q));
+                            l.dates = dans_l_ordre(&restent);
+                        }
+                        None => {
+                            if let Some((g, plafond, q)) = coupes.next() {
+                                l.marques.taux_saisi = Some(socle::grandeurs::sans_zero(taux));
+                                l.taux = Some(socle::grandeurs::sans_zero(plafond));
+                                l.quantite = Some(ligne::QuantiteDeLigne::Unites(q));
+                                l.dates = dans_l_ordre(&g.jours.iter().chain(&restent).cloned().collect::<Vec<_>>());
+                                au_dela.push(au_dela_du_groupe(&lim.au_dela, q, taux - plafond, g.jours.clone()));
+                            }
+                        }
+                    }
+                    for (g, plafond, q) in coupes {
+                        au_dela.push(LignePaie::Frais(ligne::Frais {
+                            rubrique: l.rubrique.clone(),
+                            quantite: Some(ligne::QuantiteDeLigne::Unites(q)),
+                            taux: Some(socle::grandeurs::sans_zero(plafond)),
+                            territoire: l.territoire,
+                            pays: l.pays.clone(),
+                            affectation: l.affectation,
+                            cases: l.cases.clone(),
+                            lieu: l.lieu.clone(),
+                            dates: g.jours.clone(),
+                            planning: Vec::new(),
+                            marques: ligne::Marques { taux_saisi: Some(socle::grandeurs::sans_zero(taux)), ..Default::default() },
+                        }));
+                        au_dela.push(au_dela_du_groupe(&lim.au_dela, q, taux - plafond, g.jours.clone()));
+                    }
                 }
             }
         }
@@ -2505,6 +2541,19 @@ struct JoursALaMemeLimite {
     limite_du_i: Option<MontantUnitaire>,
     plafond: Option<MontantUnitaire>,
     jours: Vec<DateDeLigne>,
+}
+
+/// LA PART AU-DELA D'UN GROUPE DE JOURS COUPE A SA LIMITE (`frais_au_dela`) : `q` unites a ce qui depasse la limite
+/// (`depasse`), sous la rubrique au-dela de la ligne (`rubrique`), sur ces jours.
+fn au_dela_du_groupe(rubrique: &CodeDeRubrique, q: socle::grandeurs::Unites, depasse: MontantUnitaire, jours: Vec<DateDeLigne>) -> LignePaie {
+    LignePaie::Composee(ligne::Composee {
+        rubrique: rubrique.clone(),
+        paiement: ligne::PaiementDeLigne::Unites(socle::grandeurs::sans_zero(q), socle::grandeurs::sans_zero(depasse)),
+        heures: None,
+        precision: None,
+        libelle: None,
+        dates: jours,
+    })
 }
 
 /// LES UNITES DE CHACUN DES JOURS `dates` D'UNE LIGNE DE FRAIS de quantite `quantite`, au forfait

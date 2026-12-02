@@ -548,24 +548,25 @@ fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, saisie: VueDuMois) -
     Ok((VueDuMois { engagements, ..saisie }, a_completer))
 }
 
-/// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`).
-fn libelle_de_case(case: engagement::CaseCochee) -> &'static str {
+/// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`) ; `None` pour l'amplitude,
+/// qui n'est pas une case de frais : sa colonne prend le titre que la convention lui donne (`tete_de_l_amplitude`).
+fn libelle_de_case(case: engagement::CaseCochee) -> Option<&'static str> {
     use engagement::CaseCochee as K;
-    match case {
+    Some(match case {
         K::Paris => "Paris ou petite couronne",
         K::Restaurant => "au restaurant",
         K::Loge => "hôtel payé par la compagnie",
         K::Justificatif => "justificatif conservé",
         K::MidiOffert => "repas de midi payé par la compagnie",
         K::SoirOffert => "repas du soir payé par la compagnie",
-        K::Amplitude => "amplitude",
-    }
+        K::Amplitude => return None,
+    })
 }
 
 /// LE TITRE DE LA COLONNE D'UNE CASE QU'UN JOUR D'UN FRAIS COCHE, dans son « Détail » (maquette validee par Leandre le
 /// 02/12/2026 : « Au restaurant », « Justificatif conservé ») : le libelle de la case, capitalise.
-fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> String {
-    socle::texte::capitaliser(libelle_de_case(case))
+fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> Option<String> {
+    libelle_de_case(case).map(socle::texte::capitaliser)
 }
 
 /// LES LIGNES DE PAIE TELLES QUE LE MOTEUR LES A COMPRISES. `remuneration` suit les lignes du fichier une a une
@@ -586,8 +587,10 @@ fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec
             continue;
         }
         let Some((i, l)) = payees.next() else { break };
-        let saisi = p.engagement.lignes.get(i).and_then(|x| x.marques()).and_then(|m| m.taux_saisi);
-        let quantite = l.paiement.quantite();
+        let marques = p.engagement.lignes.get(i).and_then(|x| x.marques());
+        let saisi = marques.and_then(|m| m.taux_saisi);
+        // Une ligne de frais dont des jours se paient a part (coupes a leur limite) garde la quantite saisie.
+        let quantite = marques.and_then(|m| m.quantite_saisie).or_else(|| l.paiement.quantite());
         let taux = match saisi {
             Some(t) => Some(t),
             None => l.paiement.taux().par_unite(),
@@ -2306,21 +2309,22 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
             _ => None,
         };
         // LES CASES QU'UN FRAIS COCHE JOUR PAR JOUR (un repas, `engagement::ligne::frais_coches_par_jour`) : une colonne
-        // chacune, quand la paie dit qu'elle a lieu d'etre (`engagement::ligne::Marques::cases`) ou qu'un jour (ou la
-        // ligne ecrite avant, pour chacun de ses jours) la coche ; son aide est celle que la paie en dit, et sa reference
+        // chacune, quand la paie dit qu'elle a lieu d'etre (`engagement::ligne::Marques::cases`) ou qu'un jour la coche ; son aide est celle que la paie en dit, et sa reference
         // le texte que le calcul cite (`engagement::reference_de_case`). Aucun mot ne suit la case.
         let marques = paie.and_then(|p| p.engagement.lignes.iter().find_map(|x| x.marques().filter(|m| m.rang == Some(rang))));
         let frais = l.frais();
-        let frais_du_jour: Vec<(engagement::CaseCochee, TeteDuDetail)> = engagement::ligne::frais_coches_par_jour(l.rubrique())
+        // Un repas sans jour du mois n'a pas de colonne : ses cases sont sous sa ligne (`VuePaie::cases`).
+        let par_jour_du_mois = if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) };
+        let frais_du_jour: Vec<(engagement::CaseCochee, TeteDuDetail)> = par_jour_du_mois
             .iter()
             .filter(|k| marques.is_some_and(|m| m.cases.contains(k)) || frais.is_some_and(|f| f.cochee_un_jour(**k)))
-            .map(|k| {
+            .filter_map(|k| {
                 let dit = marques.and_then(|m| m.aides.get(k).cloned()).or_else(|| engagement::aide_de_case(*k, None));
                 let aide = match (dit, engagement::reference_de_case(*k)) {
                     (Some(aide), Some(reference)) => Some(AideDeLaCase { aide, reference: reference.to_string(), lire: Vec::new() }),
                     _ => None,
                 };
-                (*k, TeteDuDetail::de(titre_de_la_case_du_jour(*k), crate::ouverture::CeQueLitUneCase::CaseDuJour, aide))
+                Some((*k, TeteDuDetail::de(titre_de_la_case_du_jour(*k)?, crate::ouverture::CeQueLitUneCase::CaseDuJour, aide)))
             })
             .collect();
         // Les cles que la route range au pied du « Détail » (le territoire et le palier d'un repas,
@@ -2331,7 +2335,9 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
             None => Vec::new(),
         };
         let pied_dit = frais.is_some_and(|f| (pied.contains(&Cle::Territoire) && f.territoire.is_some()) || (pied.contains(&Cle::Affectation) && f.affectation.is_some()));
-        let par_jour = if (l.dates().is_empty() && pied.is_empty()) || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
+        // Une ligne qui a des cles a son pied a toujours son detail : elles n'ont pas d'autre place.
+        let sans_detail = l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat);
+        let par_jour = if sans_detail && pied.is_empty() {
             None
         } else {
             let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
@@ -3169,15 +3175,16 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
         // (le metier de la carte par-dessus celui du salarie).
         propose: Propose::de(ctx, engagement::proposees::proposees(ctx, Some(nat.mensuelle()), s.statut.dite().copied(), s.metier_de_la_paie()?.as_ref(), &data.mois.premier_jour(), dans_les_paies)?, &data.mois.premier_jour())?,
         // LES CASES QU'UNE LIGNE DE FRAIS APPELLE : le lieu d'une nuitée, le justificatif d'un frais au-delà de sa limite
-        // (`engagement::frais_au_dela`). Celles qu'un repas coche jour par jour sont dans son « Détail »
-        // (`engagement::ligne::frais_coches_par_jour`, `lignes_rendues`).
+        // (`engagement::frais_au_dela`). Celles qu'un repas coche jour par jour sont dans son « Détail », sur chacun de
+        // ses jours du mois (`engagement::ligne::frais_coches_par_jour`, `lignes_rendues`) ; un repas sans jour du mois
+        // les porte sous sa ligne, d'ou elles se renvoient (sa cle `cases`).
         cases: e
             .lignes
             .iter()
-            .filter_map(|l| Some((engagement::ligne::frais_coches_par_jour(l.rubrique()), l.marques()?)))
+            .filter_map(|l| Some((if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) }, l.marques()?)))
             .filter_map(|(du_jour, m)| Some((m.rang?, du_jour, m)))
             .flat_map(|(i, du_jour, m)| {
-                m.cases.iter().filter(|k| !du_jour.contains(k)).map(move |k| CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k), aide: m.aides.get(k).cloned() })
+                m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| Some(CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k)?, aide: m.aides.get(k).cloned() }))
             })
             .collect(),
         aides_de_ligne: e
@@ -3582,7 +3589,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                         .collect(),
                     cases: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
                         .flat_map(|(ligne, l)| {
-                            engagement::cases_avant_le_calcul(l).into_iter().map(move |(case, aide)| CaseDeFrais { ligne, case, libelle: libelle_de_case(case), aide })
+                            engagement::cases_avant_le_calcul(l).into_iter().filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
                         })
                         .collect(),
                 }));

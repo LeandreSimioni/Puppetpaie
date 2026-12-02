@@ -244,9 +244,11 @@ pub struct UnitesEtHeures {
 }
 
 /// UNE LIGNE DE FRAIS AU FORFAIT (nature `frais`, `saisie` : `quantite`, `taux`) : son territoire hors de la metropole
-/// (`TerritoireHorsMetropole` ; `null` : la metropole), le pays d'une journee a l'etranger, et ses cases cochees.
+/// (`TerritoireHorsMetropole` ; `null` : la metropole), le pays d'une journee a l'etranger, et ses cases cochees. Elle se
+/// lit par sa forme ecrite (`FraisEcrit`), qui porte une ligne de repas ecrite avant que ses cases se cochent jour par
+/// jour dans la forme d'aujourd'hui.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(from = "FraisEcrit")]
 pub struct Frais {
     pub rubrique: CodeDeRubrique,
     pub quantite: Option<QuantiteDeLigne>,
@@ -263,8 +265,7 @@ pub struct Frais {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub affectation: Option<PalierDAffectation>,
     /// Les cases cochees de la ligne, qui valent pour chacun de ses jours. Un repas coche les siennes jour par jour
-    /// (`frais_coches_par_jour`, `JourDeLigne::cases`) : une ligne de repas ecrite avant les porte ici, et elles valent
-    /// pour chacun de ses jours (`cochee_le`) jusqu'a ce qu'elle se reecrive (`LigneDonnee::ranger`).
+    /// (`frais_coches_par_jour`, `JourDeLigne::cases`) : un repas n'en porte ici que sans jour.
     pub cases: Vec<CaseCochee>,
     /// UNE CLE GARDEE, QUI N'EST PAS UNE CASE (`FormeSaisie::gardees`) : le lieu qu'une ligne de frais disait. Rien ne le
     /// lit (un frais ne fait aucun jour du contrat ; le lieu qui change la limite d'un repas ou d'une nuitee est son
@@ -275,6 +276,57 @@ pub struct Frais {
     /// Ce que le moteur pose sur elle pour l'ecran ; rien ne s'ecrit.
     #[serde(skip)]
     pub marques: Marques,
+}
+
+/// UNE LIGNE DE FRAIS TELLE QU'ELLE S'ECRIT, et telle qu'une ligne de repas ecrite avant s'ecrivait : ses cases sur elle,
+/// qui valaient pour chacun de ses jours. Elle se lit dans la forme d'aujourd'hui (`Frais`), ces cases portees sur
+/// chacun de ses jours, ceux du mois et ceux d'apres (`frais_coches_par_jour`) ; une ligne sans jour les garde. Le
+/// premier enregistrement l'ecrit dans cette forme.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FraisEcrit {
+    rubrique: CodeDeRubrique,
+    quantite: Option<QuantiteDeLigne>,
+    #[serde(with = "texte_option")]
+    taux: Option<MontantUnitaire>,
+    territoire: Option<TerritoireHorsMetropole>,
+    #[serde(default)]
+    pays: Option<droit::missions::LieuDeMission>,
+    #[serde(default)]
+    affectation: Option<PalierDAffectation>,
+    cases: Vec<CaseCochee>,
+    lieu: Option<String>,
+    dates: Vec<DateDeLigne>,
+    planning: Vec<DateDeLigne>,
+}
+
+impl From<FraisEcrit> for Frais {
+    fn from(f: FraisEcrit) -> Frais {
+        let du_jour = frais_coches_par_jour(&f.rubrique);
+        let (mut dates, mut planning, mut cases) = (f.dates, f.planning, f.cases);
+        let a_porter: Vec<CaseCochee> = cases.iter().filter(|k| du_jour.contains(k)).copied().collect();
+        if !a_porter.is_empty() && !(dates.is_empty() && planning.is_empty()) {
+            for d in dates.iter_mut().chain(planning.iter_mut()) {
+                let mut toutes = d.cases().to_vec();
+                toutes.extend(a_porter.iter().filter(|k| !d.coche(**k)));
+                *d = DateDeLigne::avec(d.jour(), d.quantite(), d.lieu(), d.detail(), toutes);
+            }
+            cases.retain(|k| !du_jour.contains(k));
+        }
+        Frais {
+            rubrique: f.rubrique,
+            quantite: f.quantite,
+            taux: f.taux,
+            territoire: f.territoire,
+            pays: f.pays,
+            affectation: f.affectation,
+            cases,
+            lieu: f.lieu,
+            dates,
+            planning,
+            marques: Marques::default(),
+        }
+    }
 }
 
 impl Frais {
@@ -288,9 +340,10 @@ impl Frais {
         d.coche(case) || self.cochee(case)
     }
 
-    /// La case `case` est-elle cochee par la ligne, ou par un de ses jours ?
+    /// La case `case` est-elle cochee par la ligne, ou par un de ses jours du mois (`dates`, ceux que le calcul compte et
+    /// que le « Détail » montre ; un jour d'un mois suivant se compte dans le sien) ?
     pub fn cochee_un_jour(&self, case: CaseCochee) -> bool {
-        self.cochee(case) || self.dates.iter().chain(&self.planning).any(|d| d.coche(case))
+        self.cochee(case) || self.dates.iter().any(|d| d.coche(case))
     }
 }
 
@@ -659,6 +712,9 @@ pub struct Marques {
     pub cases: Vec<CaseCochee>,
     pub aides: BTreeMap<CaseCochee, String>,
     pub taux_saisi: Option<MontantUnitaire>,
+    /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
+    /// (`crate::frais_au_dela`) : la ligne de la paie n'en garde que celle de ses jours restants.
+    pub quantite_saisie: Option<QuantiteDeLigne>,
     /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
     /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait) : l'aide de la ligne, pas un avertissement.
     pub aide: Option<String>,
@@ -2029,7 +2085,7 @@ pub const COLONNES: [Cle; 5] = [Cle::Rubrique, Cle::Dates, Cle::Quantite, Cle::T
 pub enum FormeSaisie {
     Unites,
     UnitesEtHeures,
-    /// Un frais de deplacement (repas, nuitee, double residence) : sa limite d'exoneration se choisit par le lieu et les
+    /// Un frais de deplacement (nuitee, double residence) : sa limite d'exoneration se choisit par le lieu et les
     /// cases (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
     /// Un repas (`crate::REPAS`) : un frais de deplacement dont les cases se cochent jour par jour, dans son « Détail »
@@ -2118,8 +2174,9 @@ impl FormeSaisie {
             // metropole, qui change sa limite, est son territoire ; sa limite de grand deplacement suit le palier de
             // l'affectation sur un meme lieu (`Frais::affectation`).
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
-            // Ses cases se cochent jour par jour (`JourDeLigne::cases`), dans ses dates : la ligne n'en a pas.
-            FormeSaisie::Repas => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation],
+            // Ses cases se cochent jour par jour (`JourDeLigne::cases`), dans ses dates ; une ligne sans jour les porte
+            // sur elle (`Cases`), sous la ligne, et `LigneDonnee::ranger` les porte sur chacun des jours qu'elle prend.
+            FormeSaisie::Repas => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
             // Une journee a l'etranger : son pays, le palier de son affectation sur un meme lieu (sous « Avancé », comme
             // celui d'une nuitee), et ses cases (ce que la compagnie a paye, le justificatif conserve).
             FormeSaisie::JourneeALEtranger => &[Dates, Planning, Quantite, Rubrique, Taux, Pays, Affectation, Cases],
@@ -2144,10 +2201,7 @@ impl FormeSaisie {
     /// ecrite le porte, rien ne le lit, et `LigneDonnee::ranger` ne le garde pas (le moteur paie le bareme).
     pub fn gardees(self) -> &'static [Cle] {
         match self {
-            FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
-            // Les cases qu'une ligne de repas ecrite avant disait d'elle-meme : elles valent pour chacun de ses jours, et
-            // `LigneDonnee::ranger` les y porte.
-            FormeSaisie::Repas => &[Cle::Lieu, Cle::Cases],
+            FormeSaisie::Frais | FormeSaisie::Repas | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu => &[Cle::Lieu],
             FormeSaisie::FraisAuBareme => &[Cle::Lieu, Cle::Taux],
             FormeSaisie::JourneeALEtranger | FormeSaisie::Unites | FormeSaisie::UnitesEtHeures | FormeSaisie::Pourcentage | FormeSaisie::Abonnement | FormeSaisie::Montant | FormeSaisie::AvantageEnNature | FormeSaisie::Mention | FormeSaisie::MajorationDHeures => &[],
         }
@@ -2538,8 +2592,9 @@ impl LigneDonnee {
                     marques: Marques::default(),
                 })
             }
-            // UN REPAS coche ses cases jour par jour. Une ligne ecrite avant le disait d'elle-meme (`cases`) : ses cases
-            // valent pour chacun de ses jours, et s'y ecrivent ; une ligne sans jour les garde.
+            // UN REPAS coche ses cases jour par jour. Celles qu'il dit sur la ligne (`cases` : une ligne sans jour, ou un
+            // appelant qui la donne telle qu'elle s'ecrivait avant) valent pour chacun de ses jours, et s'y ecrivent ; une
+            // ligne sans jour les garde.
             FormeSaisie::Repas => {
                 let (mut dates, mut planning) = (jours(self.dates), jours(self.planning));
                 let mut cases = self.cases.into_iter().flatten().collect::<Vec<_>>();

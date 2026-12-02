@@ -848,7 +848,7 @@ function lignesDePaie(lignes, choixDe, o) {
       return ecrit ? `<span class="colonne">${ecrit}${saisie}</span>` : saisie;
     };
     const coches = cles.filter((c) => c.forme === "liste" && c.place !== "avance" && choix[c.cle] && choix[c.cle].length);
-    // Les clés que la route place sous « Avancé » (le territoire d'un repas ou d'une nuitée, le palier de son affectation
+    // Les clés que la route place sous « Avancé » (le territoire d'une nuitée, le palier de son affectation
     // sur un même lieu) : chacune repliée sous la ligne, ouverte d'elle-même quand elle dit quelque chose.
     // Celles qu'elle place au pied du « Détail » (`pied_du_detail` : le territoire et le palier d'un repas), de même.
     const dit = (x) => x != null && x !== "" && !(Array.isArray(x) && !x.length);
