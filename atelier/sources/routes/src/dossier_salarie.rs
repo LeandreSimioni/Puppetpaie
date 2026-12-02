@@ -422,11 +422,11 @@ pub(crate) fn contrat_du_certificat(p: &Paie) -> R<ContratDuCertificat> {
 /// jours que le bulletin imprime) et les jours travailles. `None` sans bulletin qui donne ses jours et ses cachets : le
 /// mois reste parmi les manquants (rien ne se devine). `plafonne` : un plafond de la convention s'applique a ce contrat
 /// (`engagement::calcul::plafond_conges_spectacles`).
-fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, mois: socle::mois::Mois, plafonne: bool) -> Option<MoisPaye> {
+fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit::catalogue::Regles, mois: socle::mois::Mois, plafonne: bool) -> Option<MoisPaye> {
     let p = i.paies().get(&mois)?;
     let brut = p.brut?;
     let dates: Vec<Jour> = p.dates.iter().flat_map(|d| d.jours()).collect();
-    let ligne = p.lignes.iter().find(|l| l.rubrique.as_ref() == Some(&droit::catalogue::CACHET))?;
+    let ligne = p.lignes.iter().find(|l| l.rubrique.as_ref().is_some_and(|c| regles.de(c) == droit::catalogue::CACHET))?;
     // Les cachets que la ligne paie.
     let Some(engagement::ligne::PaiementDeLigne::Cachets(cachets, _)) = ligne.paiement else { return None };
     if dates.is_empty() {
@@ -456,6 +456,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
     let importe = engagement::importe::continue_par(&ctx.racine, &cherche).map_err(|e| e.reclasser(Classe::Illisible))?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).map_err(|e| e.reclasser(Classe::Illisible))?;
     let plafonne = engagement::calcul::plafond_conges_spectacles(ctx, p.spectacle.as_ref(), &p.salarie)?.is_some();
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     let mut mois_payes: Vec<MoisPaye> = Vec::new();
     for &m in eng.mois_du_contrat()?.iter().filter(|m| **m < eng.mois) {
         let ecrite = match eng.numero.as_ref() {
@@ -464,7 +465,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
         };
         let lu = match ecrite {
             Some(x) => Some(MoisPaye::de_la_paie_ecrite(&x.paie)?),
-            None => importe.as_ref().and_then(|i| verse_par_l_ancien_logiciel(i, m, plafonne)),
+            None => importe.as_ref().and_then(|i| verse_par_l_ancien_logiciel(i, &regles, m, plafonne)),
         };
         match lu {
             Some(mp) => mois_payes.push(mp),

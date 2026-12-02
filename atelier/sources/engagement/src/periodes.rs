@@ -52,10 +52,11 @@ pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
 /// encore ; le logiciel ne choisit pas.
 pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes: &[Periode]) -> R<Vec<Engagement>> {
     // Le salaire mensuel, seule ligne de la paie : la part du mois, a son salaire (`conges::lignes_du_mois`).
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     let salaire_apres = match eng.lignes.as_slice() {
-        [LignePaie::Composee(crate::ligne::Composee { rubrique, paiement: crate::ligne::PaiementDeLigne::PartDuMois(_, salaire), .. })] if *rubrique == crate::conges::MOIS_PAYE => *salaire,
+        [LignePaie::Composee(crate::ligne::Composee { rubrique, paiement: crate::ligne::PaiementDeLigne::PartDuMois(_, salaire), .. })] if regles.de(rubrique) == crate::conges::MOIS_PAYE => *salaire,
         _ => {
-            let autres: Vec<String> = eng.lignes.iter().filter(|l| *l.rubrique() != crate::conges::MOIS_PAYE).map(|l| l.rubrique().to_string()).collect();
+            let autres: Vec<String> = eng.lignes.iter().filter(|l| regles.de(l.rubrique()) != crate::conges::MOIS_PAYE).map(|l| l.rubrique().to_string()).collect();
             return Err(socle::refus!(
                 "{} : la paie de ce mois se decoupe en periodes elementaires (un changement de statut, de categorie ou de \
 duree du travail le {}), et elle porte {} en plus du salaire mensuel. A quelle periode une telle ligne se rattache (avant \
@@ -93,7 +94,7 @@ mensuel. Refus : la reporter sur le mois suivant, ou dater le changement au prem
         let q = socle::grandeurs::courte(part.fraction);
         let h = quotite.par_mois();
         e.lignes = vec![LignePaie::Composee(crate::ligne::Composee {
-            rubrique: crate::conges::MOIS_PAYE,
+            rubrique: crate::conges::MOIS_PAYE.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::PartDuMois(q, socle::grandeurs::courte(salaire)),
             heures: Some(h),
             precision: part.sur_le_bulletin(droit::conges::heures_par_jour(quotite, &horaire.jours)),
@@ -102,7 +103,7 @@ mensuel. Refus : la reporter sur le mois suivant, ou dater le changement au prem
         })];
         // Les heures que la DSN mesure (S21.G00.53, « heures » d'un contrat paye au mois) : celles de la ligne de la
         // periode, comme `Engagement::nouveau` les tire des lignes du mois (`cachets_et_heures`).
-        let par_unite = droit::catalogue::rubrique(&ctx.racine, &crate::conges::MOIS_PAYE, &ctx.lue_au)?.heures_par_unite(Some(h));
+        let par_unite = droit::catalogue::rubrique(&ctx.racine, crate::conges::MOIS_PAYE.code(), &ctx.lue_au)?.heures_par_unite(Some(h));
         let quantite = crate::ligne::QuantiteDeLigne::PartDuMois(q);
         (_, e.heures) = crate::cachets_et_heures([(Some(quantite), quantite.heures(par_unite))], true);
         out.push(e);

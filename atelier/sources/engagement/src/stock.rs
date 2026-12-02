@@ -722,7 +722,7 @@ impl Objet {
         } else {
             let mut v = premiere.du_groupe(&[Groupe::Terme, Groupe::Partage]);
             if mensuel {
-                v.recouvrir(&self.lignes_qui_reviennent(mois));
+                v.recouvrir(&self.lignes_qui_reviennent(mois)?);
             }
             match self.faits_de(mois) {
                 Some(f) => v.recouvrir(f),
@@ -888,17 +888,18 @@ impl Objet {
     /// premier), telles qu'il les dit. Un mois qui dit ses lignes sans abonnement l'arrete, un mois qui le change le change
     /// pour la suite. Les autres lignes d'un mois (un repas, une nuitee) sont ses faits : elles ne reviennent pas. Rendues
     /// en carte (`Carte::default()` quand aucune ne revient), ce que le mois tient seul (`vue`, `poser_le_mois`).
-    fn lignes_qui_reviennent(&self, mois: Mois) -> Carte {
+    fn lignes_qui_reviennent(&self, mois: Mois) -> R<Carte> {
         let dites = self.brut.saisie.faits.range(..mois).rev().find_map(|(_, f)| f.lignes.as_deref());
         let source = match dites {
             Some(l) => l,
             None => self.carte().lignes(),
         };
-        let reviennent: Vec<crate::LignePaie> = source.iter().filter(|l| *l.rubrique() == crate::ABONNEMENT_TRANSPORT).cloned().collect();
+        let regles = droit::catalogue::Regles::lire(&self.racine)?;
+        let reviennent: Vec<crate::LignePaie> = source.iter().filter(|l| regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT).cloned().collect();
         if reviennent.is_empty() {
-            return Carte::default();
+            return Ok(Carte::default());
         }
-        Carte { lignes: Some(reviennent), ..Carte::default() }
+        Ok(Carte { lignes: Some(reviennent), ..Carte::default() })
     }
 }
 
@@ -1838,7 +1839,7 @@ fn poser_le_mois(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) ->
             }
         }
         let faits = reste.du_groupe(&[Groupe::Fait, Groupe::Fin]);
-        let seul = if o.mensuel()? { o.lignes_qui_reviennent(mois) } else { Carte { lignes: Some(o.lignes_du_planning(mois)?), ..Carte::default() } };
+        let seul = if o.mensuel()? { o.lignes_qui_reviennent(mois)? } else { Carte { lignes: Some(o.lignes_du_planning(mois)?), ..Carte::default() } };
         if socle::ecriture::comparable(&faits) == socle::ecriture::comparable(&seul) {
             o.brut_mut().saisie.faits.remove(&mois);
         } else {

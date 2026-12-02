@@ -14,7 +14,7 @@ use crate::conges::{avertir, info, qui};
 use crate::ligne::QuantiteDeLigne;
 use crate::saisie::Carte;
 use crate::Avis;
-use droit::catalogue::CodeDeRubrique;
+use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles};
 use droit::contexte::Contexte;
 use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_DEPLAF, VIEIL_PLAF};
 use socle::texte::euros;
@@ -24,8 +24,8 @@ use socle::grandeurs::{courte, Heures, Montant, MontantUnitaire, Taux};
 use socle::texte::virgule;
 
 /// Les rubriques que le moteur compose (`rubriques-base.json`).
-pub const HEURE_SUPPLEMENTAIRE: CodeDeRubrique = CodeDeRubrique::du_moteur("heure_supplementaire");
-pub const HEURE_COMPLEMENTAIRE: CodeDeRubrique = CodeDeRubrique::du_moteur("heure_complementaire");
+pub const HEURE_SUPPLEMENTAIRE: RegleDeRubrique = RegleDeRubrique::du_moteur("heure_supplementaire");
+pub const HEURE_COMPLEMENTAIRE: RegleDeRubrique = RegleDeRubrique::du_moteur("heure_complementaire");
 
 /// Les lignes du bulletin qui portent la reduction salariale et la deduction patronale.
 pub const REDUCTION: IdDeCotisation = IdDeCotisation::du_moteur("reduction_heures_en_plus");
@@ -88,7 +88,7 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
         // Le taux horaire majore : le taux horaire fois cent pour cent plus la majoration.
         let taux = horaire.fois_taux(Taux::CENT_POUR_CENT + p.majoration).a_quatre_decimales();
         out.push(crate::LignePaie::Composee(crate::ligne::Composee {
-            rubrique: rubrique.clone(),
+            rubrique: rubrique.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::Heures(courte(p.heures), courte(taux)),
             heures: None,
             precision: Some(format!("majorées de {} %", virgule(p.majoration))),
@@ -118,21 +118,22 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
 /// heures en plus `rubrique` : leurs rubriques comptent des heures (`rubriques-base.json`) ; une autre grandeur se
 /// refuse. Le seul chemin : la deduction patronale, la base des heures, le cumul de l'annee
 /// (`conges::heures_supplementaires_des_mois_anterieurs`) et la duree d'un temps partiel (`calcul::duree_du_temps_partiel`).
-pub(crate) fn payees<'a>(rubrique: &CodeDeRubrique, lignes: impl IntoIterator<Item = (&'a CodeDeRubrique, Option<QuantiteDeLigne>)>) -> R<Heures> {
-    lignes.into_iter().filter(|(code, _)| *code == rubrique).try_fold(Heures::ZERO, |a, (code, q)| match q {
+/// Chaque ligne se reconnait par sa regle (`regles`).
+pub(crate) fn payees<'a>(rubrique: &RegleDeRubrique, regles: &Regles, lignes: impl IntoIterator<Item = (&'a CodeDeRubrique, Option<QuantiteDeLigne>)>) -> R<Heures> {
+    lignes.into_iter().filter(|(code, _)| regles.de(code) == *rubrique).try_fold(Heures::ZERO, |a, (code, q)| match q {
         Some(QuantiteDeLigne::Heures(h)) => Ok(a + h),
         _ => Err(socle::refus!("La ligne {} des heures en plus ne compte pas des heures : le signaler au développeur.", code)),
     })
 }
 
 /// LES HEURES SUPPLEMENTAIRES QUE PAIENT les lignes de remuneration `lb` d'une paie (`HEURE_SUPPLEMENTAIRE`).
-pub(crate) fn supplementaires_payees(lb: &[LigneBrut]) -> R<Heures> {
-    payees(&HEURE_SUPPLEMENTAIRE, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
+pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heures> {
+    payees(&HEURE_SUPPLEMENTAIRE, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
 }
 
 /// Les heures complementaires que paient les lignes de remuneration `lb` d'une paie (`HEURE_COMPLEMENTAIRE`).
-fn complementaires_payees(lb: &[LigneBrut]) -> R<Heures> {
-    payees(&HEURE_COMPLEMENTAIRE, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
+fn complementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heures> {
+    payees(&HEURE_COMPLEMENTAIRE, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
 }
 
 /// Ce que les heures en plus d'une paie font apres ses cotisations.
@@ -168,13 +169,14 @@ pub(crate) struct Suites {
 pub(crate) fn apres_les_cotisations(
     ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
 ) -> R<Option<Suites>> {
-    let siennes: Vec<&LigneBrut> = lb.iter().filter(|l| l.code == HEURE_SUPPLEMENTAIRE || l.code == HEURE_COMPLEMENTAIRE).collect();
+    let regles = Regles::lire(&ctx.racine)?;
+    let siennes: Vec<&LigneBrut> = lb.iter().filter(|l| [HEURE_SUPPLEMENTAIRE, HEURE_COMPLEMENTAIRE].contains(&regles.de(&l.code))).collect();
     let remuneration = siennes.iter().fold(Montant::ZERO, |a, l| a + l.montant);
     if remuneration <= Montant::ZERO || brut <= Montant::ZERO {
         return Ok(None);
     }
-    let supplementaires = supplementaires_payees(lb)?;
-    let heures = supplementaires + complementaires_payees(lb)?;
+    let supplementaires = supplementaires_payees(lb, &regles)?;
+    let heures = supplementaires + complementaires_payees(lb, &regles)?;
     let sal = |f: &dyn Fn(&LigneCotisation) -> bool| lignes.iter().filter(|l| f(l)).fold(Montant::ZERO, |a, l| a + l.montant_sal);
     let mut avis = Vec::new();
 

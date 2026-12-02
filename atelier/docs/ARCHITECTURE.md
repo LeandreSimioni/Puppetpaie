@@ -2019,8 +2019,15 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 - **case** : un champ d'une fiche ; `engagement::ligne::Case` (un `Option<Decimal>`) est mal nommé.
 - **rubrique** : une ligne du catalogue de paie ; `droit::catalogue::Rubrique` est sa définition. Son code,
   `CodeDeRubrique` (`droit/src/catalogue.rs`), que portent une ligne de paie (`engagement::ligne`), une ligne du brut
-  (`LigneBrut.code`), les frais d'une profession au barème (`frais_hors_assiette`), une prime saisie, une ligne imprimée
-  d'un bulletin importé ; un code que le moteur compose est une constante (`CodeDeRubrique::du_moteur`).
+  (`LigneBrut.code`), une prime saisie, une ligne imprimée d'un bulletin importé ; un code que le moteur compose sans
+  jamais le reconnaître est une constante (`CodeDeRubrique::du_moteur`).
+- **règle d'une rubrique** : la rubrique dont une ligne suit la règle : l'originale pour une copie de la compagnie
+  (« la copie se paie et se déclare exactement comme l'originale, seul son nom change »), elle-même sinon :
+  `RegleDeRubrique` (`droit/src/catalogue.rs`). Seule elle se compare à une rubrique que le moteur reconnaît (les
+  constantes `CACHET`, `HEURE`, `REPAS`…, ce qu'une convention cite dans `minima`, les frais d'une profession au
+  barème `frais_hors_assiette`, les retenues du plan comptable) ; d'une ligne, on ne l'obtient que par les copies de
+  la compagnie, `Regles` (lues une fois, `Regles::lire` ; `regle_de`), ou par sa rubrique au catalogue
+  (`Rubrique::regle`).
 - **unité d'une rubrique** : ce que la quantité d'une ligne compte : cachet, heure, jour, semaine, mois, service,
   forfait, pourcentage (`rubriques-base.json`). Que portent la rubrique, ses cases `unite`, `plafond` et `aem`, une ligne du brut (`LigneBrut`,
   sa forme écrite), une ligne de rémunération d'un mois, une grille des minima (`droit::minima::Grille::unite`, ce que

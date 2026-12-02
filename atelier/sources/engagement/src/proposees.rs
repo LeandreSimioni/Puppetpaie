@@ -26,7 +26,7 @@
 
 use std::collections::BTreeMap;
 
-use droit::catalogue::{catalogue, CodeDeRubrique, Rubrique};
+use droit::catalogue::{catalogue, CodeDeRubrique, RegleDeRubrique, Rubrique};
 use droit::clauses;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
@@ -167,7 +167,7 @@ impl RubriquesSousLaBarre {
 struct Employees<'c> {
     saisissables: Vec<&'c Rubrique>,
     employees: Vec<&'c Rubrique>,
-    prevues: Vec<CodeDeRubrique>,
+    prevues: Vec<RegleDeRubrique>,
     par_defaut: Option<&'c Rubrique>,
 }
 
@@ -181,8 +181,8 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
     // Une rubrique sortie des choix (`Rubrique::hors_des_choix`) ne se propose plus : une ligne qui la porte la garde.
     let se_saisit = |r: &&Rubrique| r.se_choisit();
     let emploie = |r: &Rubrique| {
-        let forme = mensuelle.is_none_or(|m| if m { crate::se_saisit_au_mois(&r.code) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.code != crate::ABONNEMENT_TRANSPORT });
-        forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.code != clauses::RUBRIQUE_PRIME_ANCIENNETE)
+        let forme = mensuelle.is_none_or(|m| if m { crate::se_saisit_au_mois(&r.regle()) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.regle() != crate::ABONNEMENT_TRANSPORT });
+        forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.regle() != clauses::RUBRIQUE_PRIME_ANCIENNETE)
     };
     let saisissables: Vec<&Rubrique> = cat.iter().filter(se_saisit).collect();
     let prevues = match metier {
@@ -192,7 +192,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
     let mut employees: Vec<&Rubrique> = saisissables.iter().copied().filter(|r| emploie(r)).collect();
     // Celles que le releve ne prevoit pas (`None`) apres les autres.
     employees.sort_by_key(|r| {
-        let rang = prevues.iter().position(|c| *c == r.code);
+        let rang = prevues.iter().position(|c| *c == r.regle());
         (rang.is_none(), rang)
     });
     let par_defaut = match mensuelle {
@@ -212,7 +212,7 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     // Ce que la compagnie a decoche passe sous la barre.
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let decochee = |r: &Rubrique| barre.sous_la_barre(metier.map(|m| &m.code), &r.code);
-    let mut dessus: Vec<&Rubrique> = employees.into_iter().filter(|r| (prevues.contains(&r.code) && !decochee(r)) || (au_mois && crate::se_saisit_au_mois(&r.code))).collect();
+    let mut dessus: Vec<&Rubrique> = employees.into_iter().filter(|r| (prevues.contains(&r.regle()) && !decochee(r)) || (au_mois && crate::se_saisit_au_mois(&r.regle()))).collect();
     if let Some(i) = par_defaut.and_then(|d| dessus.iter().position(|r| r.code == d.code)) {
         let d = dessus.remove(i);
         dessus.insert(0, d);

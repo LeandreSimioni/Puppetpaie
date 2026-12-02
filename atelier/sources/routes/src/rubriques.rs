@@ -239,14 +239,14 @@ struct OngletDesRubriques {
 /// LES RUBRIQUES QUE LA CONVENTION CITE POUR CHAQUE « POUR » : pour un metier de la compagnie
 /// (`metiers::metiers`), celles qu'elle prevoit pour lui, sa categorie et tout le personnel
 /// (`engagement::minima::rubriques_prevues`) ; pour tous les salaries, chacune de celles-la, une fois. Seules celles du
-/// catalogue qui se choisissent sur une carte (`Rubrique::se_choisit`) ; un metier dont elle ne cite rien n'a pas de
-/// choix.
+/// catalogue qui se choisissent sur une carte (`Rubrique::se_choisit`) ; une copie est citee la ou son originale l'est
+/// (`Rubrique::regle`), a sa place, dans l'ordre du catalogue. Un metier dont elle ne cite rien n'a pas de choix.
 fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String, Vec<CodeDeRubrique>)>> {
-    let se_choisit = |c: &CodeDeRubrique| cat.iter().any(|r| r.code == *c && r.se_choisit());
+    let de_la_regle = |regle: &droit::catalogue::RegleDeRubrique| cat.iter().filter(|r| r.regle() == *regle && r.se_choisit()).map(|r| r.code.clone()).collect::<Vec<_>>();
     let mut tous: Vec<CodeDeRubrique> = Vec::new();
     let mut par_metier = Vec::new();
     for m in crate::metiers::metiers(ctx)? {
-        let siennes: Vec<CodeDeRubrique> = engagement::minima::rubriques_prevues(ctx, &m.code, ctx.aujourdhui)?.into_iter().filter(|c| se_choisit(c)).collect();
+        let siennes: Vec<CodeDeRubrique> = engagement::minima::rubriques_prevues(ctx, &m.code, ctx.aujourdhui)?.iter().flat_map(de_la_regle).collect();
         if siennes.is_empty() {
             continue;
         }

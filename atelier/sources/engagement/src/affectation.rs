@@ -165,14 +165,15 @@ fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> O
 
 /// LES JOURS D'UNE CARTE JUSQU'AU `jusqu_au`, et leur lieu ecrit : ceux de la periode de son contrat, suspensions
 /// comprises (BOSS § 1300, l. 1551-1552), et ceux de ses lignes de travail et de frais de deplacement.
-fn jours_de_la_carte(carte: &Carte, des: Option<Jour>, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
-    if !carte.lignes().iter().any(|l| l.frais().is_some_and(|f| crate::est_un_deplacement(&f.rubrique))) {
+fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Option<Jour>, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
+    let deplacement = |l: &crate::LignePaie| l.frais().is_some_and(|f| crate::est_un_deplacement(&regles.de(&f.rubrique)));
+    if !carte.lignes().iter().any(deplacement) {
         return Ok(Vec::new());
     }
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {
-        if l.frais().is_some_and(|f| crate::est_un_deplacement(&f.rubrique)) {
+        if deplacement(l) {
             jours.extend(l.dates().iter().map(DateDeLigne::jour));
         }
     }
@@ -203,8 +204,8 @@ fn poser(par_lieu: &mut BTreeMap<String, BTreeSet<Jour>>, jours: impl IntoIterat
 }
 
 /// LES JOURS DE CHAQUE MOIS VALIDE de l'historique, chacun dans son mois (la vue d'un mois porte le contrat entier).
-fn jours_du_mois_valide(v: &crate::stock::MoisValide) -> R<Vec<(Jour, String)>> {
-    Ok(jours_de_la_carte(&v.carte, Some(v.mois.premier_jour()), v.mois.dernier_jour())?.into_iter().filter(|(j, _)| v.mois.contient(j)).collect())
+fn jours_du_mois_valide(v: &crate::stock::MoisValide, regles: &droit::catalogue::Regles) -> R<Vec<(Jour, String)>> {
+    Ok(jours_de_la_carte(&v.carte, regles, Some(v.mois.premier_jour()), v.mois.dernier_jour())?.into_iter().filter(|(j, _)| v.mois.contient(j)).collect())
 }
 
 /// LA LECTURE QUE NOTE UNE PAIE QUI COMPTE UNE AFFECTATION : `affectations <mois> <salarie>`.
@@ -217,8 +218,9 @@ fn cle(mois: Mois, salarie: &IdSalarie) -> droit::contexte::CleLue {
 /// brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne refait pas ses paies.
 pub(crate) fn empreinte(racine: &std::path::Path, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
+    let regles = droit::catalogue::Regles::lire(racine)?;
     for v in crate::stock::mois_valides(racine, salarie, mois)?.iter() {
-        poser(&mut par_lieu, jours_du_mois_valide(v)?);
+        poser(&mut par_lieu, jours_du_mois_valide(v, &regles)?);
     }
     Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::canonique(&par_lieu).as_bytes()))
 }
@@ -241,13 +243,14 @@ pub(crate) fn affectations<'a>(ctx: &Contexte, salarie: &IdSalarie, carte: &'a C
     socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&ctx.racine, mois, salarie)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     for v in valides.iter() {
         if sa_version_ecrite.is_some() && v.numero.as_ref() == sa_version_ecrite && v.mois == mois {
             continue;
         }
-        poser(&mut par_lieu, jours_du_mois_valide(v)?);
+        poser(&mut par_lieu, jours_du_mois_valide(v, &regles)?);
     }
-    let siens = jours_de_la_carte(carte, None, mois.dernier_jour())?;
+    let siens = jours_de_la_carte(carte, &regles, None, mois.dernier_jour())?;
     match sa_version_ecrite {
         Some(_) => poser(&mut par_lieu, siens.into_iter().filter(|(j, _)| mois.contient(j))),
         None => poser(&mut par_lieu, siens),

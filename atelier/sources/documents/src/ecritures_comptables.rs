@@ -144,16 +144,18 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            if catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).and_then(|r| r.hors_assiette()).map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
+            let rubrique = catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?;
+            if rubrique.hors_assiette().map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
                 continue;
             }
-            let Some(regle) = plan.retenues.get(code.as_str()) else {
+            // Une copie va au compte de son originale.
+            let Some(regle) = plan.retenues.get(&rubrique.regle()) else {
                 return Err(manque_au_plan(
                     format!(
                         "La retenue « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi les retenues : un compte 425 pour un acompte ou une avance, 427 pour une saisie ou une opposition.",
                         code, l_libelle
                     ),
-                    format!("retenues.{}", code),
+                    format!("retenues.{}", rubrique.regle()),
                 ));
             };
             // Le libelle du plan, sinon celui de la rubrique.
