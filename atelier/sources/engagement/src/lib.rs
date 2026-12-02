@@ -1232,11 +1232,17 @@ pub(crate) fn engagements(
     // Ce que les cartes du mois ont deja pris en charge des trajets de chaque salarie (`forfait_mobilites_au_dela`).
     let mut transports: BTreeMap<IdSalarie, TransportsDeLAnnee> = BTreeMap::new();
     // La prise en charge obligatoire de l'abonnement de transport de chaque salarie dans toutes les cartes du mois
-    // (`forfait_mobilites_au_dela`).
-    let mut abonnements: BTreeMap<IdSalarie, Montant> = BTreeMap::new();
+    // (`forfait_mobilites_au_dela`) ; le refus d'une ligne qui ne dit pas son prix ou sa part, pour la carte qui le compte.
+    let mut abonnements: BTreeMap<IdSalarie, R<Montant>> = BTreeMap::new();
     for c in &data.engagements {
         if let (Some(s), Some(l)) = (c.salarie.as_ref(), c.lignes.as_ref()) {
-            *abonnements.entry(s.clone()).or_insert(Montant::ZERO) += abonnement_obligatoire_des_lignes(l);
+            let total = abonnements.entry(s.clone()).or_insert(Ok(Montant::ZERO));
+            if let Ok(t) = total {
+                match abonnement_obligatoire_des_lignes(l, &salarie_nomme(ctx, Some(s))) {
+                    Ok(m) => *t += m,
+                    Err(e) => *total = Err(e),
+                }
+            }
         }
     }
     for carte in &data.engagements {
@@ -1283,6 +1289,8 @@ pub(crate) fn engagements(
         }
         if nat.mensuelle() {
             frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?;
+        } else {
+            lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?;
         }
         lignes_dites(ctx, carte.lignes(), &qui)?;
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
@@ -1740,14 +1748,17 @@ pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::
 pub const PART_OBLIGATOIRE_DE_L_ABONNEMENT: socle::grandeurs::Taux = socle::grandeurs::Taux::points(50);
 
 /// CE QUE LA LIGNE D'ABONNEMENT `l` PREND EN CHARGE OBLIGATOIREMENT : son prix a sa part, jusqu'a la part obligatoire
-/// (`PART_OBLIGATOIRE_DE_L_ABONNEMENT`) ; `None` : ce n'est pas une ligne d'abonnement, ou elle ne dit pas encore son prix
-/// et sa part, et ne prend rien en charge : la carte qui la porte se refuse en le disant (`lignes_dites`).
-fn abonnement_obligatoire(l: &LignePaie) -> Option<Montant> {
-    let LignePaie::Pourcentage(x) = l else { return None };
-    match (x.rubrique == ABONNEMENT_TRANSPORT, x.base, x.taux_majoration) {
-        (true, Some(prix), Some(part)) => Some(prix.fois_taux(part.min(PART_OBLIGATOIRE_DE_L_ABONNEMENT))),
-        _ => None,
+/// (`PART_OBLIGATOIRE_DE_L_ABONNEMENT`), au centime comme la ligne le paie. `Ok(None)` : ce n'est pas une ligne
+/// d'abonnement. `Err` : ce qu'elle ne dit pas encore (le prix, la part remboursee), que la limite du forfait mobilites
+/// durables ne peut pas compter.
+fn abonnement_obligatoire(l: &LignePaie) -> Result<Option<Montant>, &'static str> {
+    let LignePaie::Pourcentage(x) = l else { return Ok(None) };
+    if x.rubrique != ABONNEMENT_TRANSPORT {
+        return Ok(None);
     }
+    let prix = x.base.ok_or("le prix")?;
+    let part = x.taux_majoration.ok_or("la part remboursée")?;
+    Ok(Some(prix.fois_taux(part.min(PART_OBLIGATOIRE_DE_L_ABONNEMENT)).au_centime()))
 }
 
 /// CE QUE DIT UNE LIGNE D'ABONNEMENT QUI PREND EN CHARGE MOINS QUE LA PART OBLIGATOIRE, sous elle (Leandre, 02/12/2026 :
@@ -1788,8 +1799,15 @@ pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, qui: &str) -> R<Vec<Lig
                 ));
             }
             if part > PART_OBLIGATOIRE_DE_L_ABONNEMENT {
+                // Chaque ligne se paie au centime : la part facultative est le total au centime moins la part obligatoire
+                // au centime, et les deux ensemble ne depassent jamais le prix a sa part (86,01 € a 100 % : 43,01 + 43,00).
+                let total = prix.fois_taux(part).au_centime();
+                let obligatoire = prix.fois_taux(PART_OBLIGATOIRE_DE_L_ABONNEMENT).au_centime();
                 x.taux_majoration = Some(PART_OBLIGATOIRE_DE_L_ABONNEMENT);
-                au_dela.push(LignePaie::composee(ABONNEMENT_TRANSPORT_AU_DELA, ligne::PaiementDeLigne::Base(prix, (part - PART_OBLIGATOIRE_DE_L_ABONNEMENT).en_coefficient())));
+                au_dela.push(LignePaie::composee(
+                    ABONNEMENT_TRANSPORT_AU_DELA,
+                    ligne::PaiementDeLigne::une_fois(droit::catalogue::Unite::Pourcentage, total - obligatoire),
+                ));
             }
         }
         out.push(LignePaie::Pourcentage(x));
@@ -1817,9 +1835,23 @@ impl TransportsDeLAnnee {
 }
 
 /// La prise en charge obligatoire des lignes d'abonnement de `lignes` (`abonnement_obligatoire`) : « l'avantage
-/// mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b).
-fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie]) -> Montant {
-    lignes.iter().filter_map(abonnement_obligatoire).sum()
+/// mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b). Une ligne qui ne dit pas
+/// encore son prix ou sa part se refuse en nommant ce qui manque (`qui` : le salarie), pour la carte qui compte cette
+/// limite : celle qui la porte se refuse deja elle-meme (`lignes_dites`).
+fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], qui: &str) -> R<Montant> {
+    let mut total = Montant::ZERO;
+    for l in lignes {
+        match abonnement_obligatoire(l) {
+            Ok(m) => total += m.unwrap_or(Montant::ZERO),
+            Err(quoi) => {
+                return Err(a_finir(format!(
+                    "{}{}{} de son abonnement de transport, sur son autre carte du mois : la limite du forfait mobilités durables le compte.",
+                    qui, LIGNE_A_DIRE, quoi
+                )))
+            }
+        }
+    }
+    Ok(total)
 }
 
 /// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE. La prise en charge des frais de trajet de L. 3261-3-1
@@ -1842,14 +1874,14 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie]) -> Montant {
 /// l'abattement (BOSS § 1170 ; `calcul::dfs_applicable`) : sa limite reste celle de la CSG et de l'impot.
 pub(crate) fn forfait_mobilites_au_dela(
     ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, TransportsDeLAnnee>,
-    abonnements: &BTreeMap<IdSalarie, Montant>,
+    abonnements: &BTreeMap<IdSalarie, R<Montant>>,
 ) -> R<Vec<LignePaie>> {
     if !lignes.iter().any(|l| *l.rubrique() == FORFAIT_MOBILITES) {
         return Ok(lignes);
     }
     let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let mut ici = TransportsDeLAnnee::RIEN;
-    let abonnement_du_mois = abonnements.get(salarie).copied().ok_or_else(|| socle::fichiers::absent("abonnement du mois"))?;
+    let abonnement_du_mois = abonnements.get(salarie).ok_or_else(|| socle::fichiers::absent("abonnement du mois"))?.clone()?;
     let bar = ctx.bareme(&mois.premier_jour())?;
     let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
         socle::echec::cle(
@@ -2399,6 +2431,24 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
             i + 1,
             libelle
         ));
+    }
+    Ok(())
+}
+
+/// LES LIGNES DE LA CARTE D'UN CONTRAT D'USAGE : toutes, sauf celles d'une rubrique qu'il ne paie pas
+/// (`Rubrique::hors_d_un_contrat_d_usage` : le salaire d'un mois et ce qu'une absence, un arret ou des conges pris en
+/// retirent, la rupture d'un contrat a duree indeterminee). Une telle ligne se refuse, et sa carte seule.
+fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
+    for (i, l) in lignes.iter().enumerate() {
+        let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        if r.hors_d_un_contrat_d_usage() {
+            return Err(socle::refus!(
+                "{} : retirez sa ligne {} (« {} ») : un contrat d'usage paie ses jours de travail, sans salaire au mois, absence, congés pris ni rupture d'un CDI.",
+                qui,
+                i + 1,
+                r.libelle
+            ));
+        }
     }
     Ok(())
 }

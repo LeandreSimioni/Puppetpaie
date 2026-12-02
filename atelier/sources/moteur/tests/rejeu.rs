@@ -452,6 +452,64 @@ fn le_compte_rendu_d_une_dsn_ne_refait_pas_la_paie_qu_elle_declare() {
     assert_eq!(outils::paie_ecrite(&racine, "2026-11", "FULLER", None)["pas"]["identifiant"], json!("190151266"), "la paie de novembre garde son taux");
 }
 
+/// UNE PAIE PARTIE QUI PORTE L'ABONNEMENT DE TRANSPORT ECRIT AU MONTANT NE SE RECTIFIE PAS AU PASSAGE D'UNE VERSION (AGENTS,
+/// regle de travail 2). Les Treteaux, FULLER avec un abonnement de transport en novembre, ses documents et sa DSN partis ;
+/// puis ses fichiers recoivent la forme qu'une installation ecrivait avant (la ligne au montant, 43 €, et sa ligne de
+/// remuneration au forfait) et une autre marque du code, comme une version passee. Le passage relit la ligne au prix et a
+/// sa part, « 86 € × 50 % = 43 € » : aucun montant ne change, la paie partie garde son bulletin, sans rectificatif.
+#[test]
+fn l_abonnement_ecrit_au_montant_ne_rectifie_pas_une_paie_partie() {
+    let d = outils::dossier_de_test("rejeu", "abonnement_ecrit_au_montant");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(outils::rejeu::scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let cachet = r#"{"rubrique":"cachet","quantite":{"cachets":2},"taux":150,"lieu":"Salle fictive de Rezé","dates":["2026-11-20","2026-11-21"],"planning":[]}"#;
+    let avec = format!(r#"{},{{"rubrique":"abonnement_transport","base":86,"taux_majoration":50}}"#, cachet);
+    let gestes: Vec<String> = gestes.lines().map(|l| if l.contains("\"case\":\"lignes\"") { l.replace(cachet, &avec) } else { l.to_string() }).collect();
+    assert!(gestes.iter().any(|l| l.contains("abonnement_transport")), "la ligne de cachet de FULLER est celle du scenario");
+    std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
+    let (_, racine) = outils::rejeu::rejouer_dossier(&sc, &d);
+    let avant = outils::paie_ecrite(&racine, "2026-11", "FULLER", None);
+    assert!(avant["bulletin"].is_string() && avant["rectifie"].is_null(), "les documents de novembre sont partis : {}", avant);
+    assert!(avant.to_string().contains("abonnement_transport"), "{}", avant);
+
+    // La forme d'avant : la ligne au montant, sa remuneration au forfait, et la marque d'un autre code.
+    fn a_l_ancienne(v: &mut Value) {
+        match v {
+            Value::Object(o) => {
+                if o.get("rubrique") == Some(&json!("abonnement_transport")) && o.get("forme") == Some(&json!("pourcentage")) {
+                    *v = json!({"forme": "montant", "rubrique": "abonnement_transport", "montant": "43"});
+                    return;
+                }
+                if o.get("code") == Some(&json!("abonnement_transport")) && o.get("unite") == Some(&json!("pourcentage")) {
+                    o.insert("unite".into(), json!("forfait"));
+                    o.insert("paiement".into(), json!({"unites": ["1", "43"]}));
+                }
+                if let Some(Value::Object(e)) = o.get_mut("entrees") {
+                    if e.contains_key("moteur") {
+                        e.insert("moteur".into(), json!("0.0.0+ancien"));
+                    }
+                }
+                o.values_mut().for_each(a_l_ancienne);
+            }
+            Value::Array(a) => a.iter_mut().for_each(a_l_ancienne),
+            _ => {}
+        }
+    }
+    for f in ["engagements/2026-11.json", "paies/2026-11.json"] {
+        let mut v = outils::lire(&racine, f);
+        a_l_ancienne(&mut v);
+        outils::ecrire(&racine, f, &v);
+    }
+
+    let ctx = droit::contexte::Contexte::nouveau(&racine, Some(le_jour("2026-12-16"))).unwrap();
+    let departs = envois::journal::lu(&racine).unwrap().departs;
+    let refaits = engagement::etats::corriger_les_mois_finis(&ctx, &departs, &mut || -> socle::echec::R<Result<(), ()>> { Ok(Ok(())) }).unwrap().unwrap();
+    let apres = outils::paie_ecrite(&racine, "2026-11", "FULLER", None);
+    assert!(!refaits.contains(&novembre()), "novembre s'est refait : {}", apres);
+    assert_eq!((&apres["bulletin"], &apres["rectifie"]), (&avant["bulletin"], &Value::Null), "{}", apres);
+}
+
 /// UNE FICTIVE DE REFERENCE (`atelier/fictives/<nom>/`), PREUVE COMMUNE EN LIGNE DE COMMANDE : une compagnie venue d'un
 /// logiciel precedent, qui importe ses papiers de 2025, remplit « Pour démarrer », puis vit 2026 par les routes seulement :
 /// chaque engagement valide avant son premier jour, sa DPAE (test puis reel), ses contrats a la signature, la DSN de chaque

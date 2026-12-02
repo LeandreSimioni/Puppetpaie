@@ -367,6 +367,9 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
+    /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
+    /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
+    pub rupture_d_un_cdi: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -434,6 +437,16 @@ impl Rubrique {
             return Some(crate::natures::Paie::Activite);
         }
         None
+    }
+
+    /// UNE LIGNE DE CETTE RUBRIQUE NE SE PAIE PAS SUR UN CONTRAT D'USAGE : elle compose le salaire d'un mois (le salaire
+    /// mensuel de base, ce qu'une absence, un arret ou des conges pris en retirent ou en retablissent : les cases
+    /// `salaire_de_base`, `retabli`, `suspension`, `arret_de_travail`, `conges_pris`), que le contrat d'usage n'a pas, il
+    /// paie ses jours de travail ; ou elle paie la rupture d'un contrat a duree indeterminee (`rupture_d_un_cdi`). Les
+    /// autres indemnites de la fin d'un contrat (fin de contrat, conges payes, delai de prevenance, rupture pendant
+    /// l'essai) peuvent etre dues a un contrat a duree determinee : elles se paient.
+    pub fn hors_d_un_contrat_d_usage(&self) -> bool {
+        self.salaire_de_base || self.retabli || self.suspension || self.arret_de_travail || self.conges_pris || self.rupture_d_un_cdi
     }
 
     /// Le statut auquel la rubrique est reservee : le service et le cachet ne sont des unites de paie que pour un
@@ -530,6 +543,10 @@ struct Base {
     /// chemin, `Rubrique::heures_par_unite`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
+    /// LES RUBRIQUES DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`RuptureDUnCdi`), chacune avec le texte qui le fonde :
+    /// leur place le dit. Lues par un seul chemin, `Rubrique::hors_d_un_contrat_d_usage`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    ruptures_d_un_cdi: Vec<(CodeDeRubrique, RuptureDUnCdi)>,
     /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
     /// dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
@@ -578,6 +595,16 @@ pub struct HeuresDejaComptees {
     pub source: crate::source::Fondement,
 }
 
+/// UNE RUBRIQUE DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`ruptures_d_un_cdi` de `rubriques-base.json`) : le
+/// licenciement, son preavis, la rupture conventionnelle, le depart ou la mise a la retraite. Un contrat a duree
+/// determinee, d'usage compris, ne se rompt pas ainsi (C. trav. L. 1243-1) : une de ses lignes ne se paie pas sur un
+/// contrat d'usage (`Rubrique::hors_d_un_contrat_d_usage`). `source` : le texte qui le dit.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuptureDUnCdi {
+    pub source: crate::source::Fondement,
+}
+
 /// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
 /// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
 /// signe. Ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats` : aucun avenant) ; un contrat
@@ -594,9 +621,11 @@ impl Base {
     /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et son fondement.
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
+        let ruptures: Vec<CodeDeRubrique> = self.ruptures_d_un_cdi.into_iter().map(|(c, _)| c).collect();
         let place = |c: &CodeDeRubrique, piece: Option<Piece>, fondement: Option<crate::source::Fondement>| Place {
             piece,
             heures_deja_comptees: comptees.contains(c),
+            rupture_d_un_cdi: ruptures.contains(c),
             fondement,
         };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
@@ -618,6 +647,7 @@ impl Base {
 struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
+    rupture_d_un_cdi: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -677,6 +707,7 @@ fn verifiee(b: Base) -> R<Base> {
     for (cle, codes) in [
         ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
+        ("ruptures_d_un_cdi", b.ruptures_d_un_cdi.iter().map(|(c, _)| c).collect()),
         ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
@@ -847,6 +878,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
+        rupture_d_un_cdi: place.rupture_d_un_cdi,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),
