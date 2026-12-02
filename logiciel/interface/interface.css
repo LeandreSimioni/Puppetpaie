@@ -456,6 +456,11 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-date { color: var(--discret); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .detail-contrat .detail-jour input[type="text"] { width: 9rem; }
+/* Le lieu se lit entier ; le mot de la quantité a une largeur fixe : les colonnes tombent au même endroit sur chaque
+   ligne. */
+.detail-contrat .detail-case:has(> input[data-forme="texte_propose"]) { width: 100%; }
+.detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
+.detail-contrat .detail-mot { min-width: 6.5rem; }
 .detail-contrat .detail-case > input[data-jour-cle="quantite"] { width: 2.8rem; text-align: center; }
 .detail-contrat .detail-case input[type="checkbox"] { width: auto; }
 /* L'aide d'une colonne du détail, que son « i » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */

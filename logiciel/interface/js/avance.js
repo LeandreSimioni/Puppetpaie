@@ -756,7 +756,11 @@ function joursDeLaLigne(p, ouverte, unite, i) {
     .replace("data-case", marque(j, c))}${c.mot ? `<span class="detail-mot">${echapper(c.mot)}</span>` : ""}</span>`;
   const porte = (t, k) => (t.aide ? `<button type="button" class="lien bulle-i aide-i" data-aide-case="${i}-${k}" aria-expanded="false" title="${
     echapper(t.aide.aide)}">i</button>` : "");
-  const gabarit = ["6.5rem", ...p.tetes.map(() => "auto"), "minmax(1.2rem, 1fr)"].join(" ");
+  // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
+  const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
+  const souple = p.tetes.some((t, k) => forme(k) === "texte_propose");
+  const gabarit = ["6.5rem", ...p.tetes.map((t, k) => (forme(k) === "texte_propose" ? "minmax(9rem, 1fr)" : "auto")),
+    souple ? "1.2rem" : "minmax(1.2rem, 1fr)"].join(" ");
   const aides = p.tetes.map((t, k) => (t.aide ? `<div class="aide-case" data-aide="${i}-${k}" hidden><b>${echapper(t.titre)}</b><div>${
     echapper(t.aide.aide)}</div><div>${echapper(t.aide.reference)} ${textesALire(t.aide.lire)}</div></div>` : "")).join("");
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
