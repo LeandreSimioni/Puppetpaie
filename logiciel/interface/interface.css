@@ -439,6 +439,12 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .montant-rendu { justify-content: flex-end; color: var(--texte); font-variant-numeric: tabular-nums; }
 /* L'ÉTOILE ROUGE d'une case obligatoire, après son nom ; un nom qui a un survol se souligne en pointillé au survol. */
 .etoile { color: var(--erreur); margin-left: 3px; }
+/* L'étoile d'une case obligatoire, à côté d'elle, tant qu'elle est vide (`brancherLesEtoiles`). */
+.requise.remplie > .etoile-case { visibility: hidden; }
+/* Une case que la route pose sur la ligne (le genre d'un avantage), son nom devant, dans les colonnes vides. */
+.ligne-paie .sur-la-ligne-place { display: flex; gap: 8px; min-width: 0; }
+.ligne-paie .sur-la-ligne { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-size: 12px; color: var(--discret); }
+.ligne-paie .sur-la-ligne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .survol { cursor: help; }
 .survol:hover { text-decoration: underline dotted; }
 /* LE DÉTAIL sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en trop ; ouvert, un
@@ -453,6 +459,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-jour { display: contents; }
 .detail-contrat .detail-jour.tete > * { font-size: 12px; color: var(--discret); }
 .detail-contrat .detail-tete { padding-left: 4px; display: inline-flex; align-items: center; gap: 4px; }
+/* Le titre commun de colonnes voisines, au-dessus d'elles, souligné sur leur largeur. */
+.detail-contrat .detail-groupe { padding-left: 4px; border-bottom: 1px solid var(--bord); font-size: 12px; color: var(--discret); }
 .detail-contrat .detail-date { color: var(--discret); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .detail-contrat .detail-jour input[type="text"] { width: 9rem; }

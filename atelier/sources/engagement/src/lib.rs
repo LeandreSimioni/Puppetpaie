@@ -1964,7 +1964,7 @@ pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie ave
 /// fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » (BOSS, Frais
 /// professionnels, § 390, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`) : le moteur paie le
 /// bareme, rien ne va au-dela. Le bareme est celui de l'annee de la paie (`bareme_kilometrique`), pour le vehicule que la
-/// fiche du salarie dit au jour de la ligne (son premier jour, sinon le dernier du mois ; `droit::kilometrique::Vehicule`),
+/// fiche du salarie dit au dernier jour du mois (la ligne n'a pas de jours ; `droit::kilometrique::Vehicule`),
 /// sur les kilometres de l'annee civile dans la compagnie faits avec ce vehicule (« d représente la distance annuelle
 /// parcourue à titre professionnel », brochure IR, `atelier/reference/sources/impots-bareme-kilometrique/` ;
 /// `droit::kilometrique::KilometresDeLAnnee`) : chaque ligne paie le bareme aux kilometres de l'annee jusqu'a elle
@@ -2032,10 +2032,7 @@ pub(crate) fn kilometres_au_bareme(
             Some(_) => return Err(socle::refus!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres : le signaler au développeur.", qui)),
             None => return Err(socle::fichiers::absent("quantite")),
         };
-        let jour = match x.dates.first() {
-            Some(d) => d.jour(),
-            None => mois.dernier_jour(),
-        };
+        let jour = mois.dernier_jour();
         let ecrite = ecrites.and_then(|e| match rang.dans(e) {
             Some(LignePaie::Frais(e)) if e.rubrique == INDEMNITE_KILOMETRIQUE && e.quantite == x.quantite => Some(e.taux),
             _ => None,
@@ -2053,8 +2050,7 @@ pub(crate) fn kilometres_au_bareme(
             }
             continue;
         }
-        // Une ligne sans kilometre ce mois-ci (ses jours sont au planning d'un autre mois) ne paie rien ce mois : zero euro
-        // par kilometre, sans vehicule a lire.
+        // Une ligne sans kilometre ne paie rien : zero euro par kilometre, sans vehicule a lire.
         if km.est_nul() {
             x.taux = Some(MontantUnitaire::ZERO);
             continue;
@@ -2113,13 +2109,19 @@ impl Engagement {
     }
 }
 
-/// LE TEXTE QUI FONDE UNE CASE QU'UN REPAS COCHE JOUR PAR JOUR (`ligne::frais_coches_par_jour`), celui que le calcul
-/// cite (`frais_au_dela`) : la limite du repas au restaurant (arrete du 4 septembre 2025, art. 3, 1° ; BOSS, Frais
-/// professionnels, § 240-260, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 306-330),
-/// l'exoneration de ce qui la depasse quand la compagnie le justifie (BOSS, § 120, l. 195-196 ; § 270).
+/// LE TEXTE QUI FONDE UNE CASE QU'UN FRAIS COCHE JOUR PAR JOUR (`ligne::frais_coches_par_jour`), celui que le calcul
+/// cite (`frais_au_dela`, `journees_a_l_etranger`) : la limite du repas au restaurant (arrete du 4 septembre 2025, art.
+/// 3, 1° ; BOSS, Frais professionnels, § 240-260, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
+/// l. 306-330), celle du logement a Paris et dans les Hauts-de-Seine, la Seine-Saint-Denis et le Val-de-Marne (art. 5,
+/// I, 1°, `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`), la limite d'un jour a
+/// l'etranger reduite quand le salarie est loge ou nourri (arrete du 3 juillet 2006, art. 2,
+/// `atelier/reference/sources/arrete-2006-indemnites-de-mission/` ; art. 5, I, 4° de l'arrete de 2025), l'exoneration de
+/// ce qui la depasse quand la compagnie le justifie (BOSS, § 120, l. 195-196 ; § 270).
 pub fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     match case {
         RESTAURANT => Some("Arrêté du 4 septembre 2025, art. 3, 1° ; BOSS, frais professionnels, § 240 à 260."),
+        PARIS => Some("Arrêté du 4 septembre 2025, art. 5, I, 1°."),
+        LOGE | MIDI_OFFERT | SOIR_OFFERT => Some("Arrêté du 3 juillet 2006, art. 2 ; arrêté du 4 septembre 2025, art. 5, I, 4°."),
         JUSTIFICATIF => Some("BOSS, frais professionnels, § 120 et § 270."),
         _ => None,
     }
@@ -2142,9 +2144,9 @@ pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantU
         )),
         (RESTAURANT, None) => Some("Le salarié ne pouvait pas rentrer et a dû manger au restaurant : le repas est exonéré jusqu'à une limite plus haute.".to_string()),
         (JUSTIFICATIF, _) => Some("La compagnie garde la facture : tout le montant est exonéré.".to_string()),
-        (LOGE, _) => Some("Cochez si la compagnie a payé l'hôtel elle-même, chacun des jours de cette ligne.".to_string()),
-        (MIDI_OFFERT, _) => Some("Cochez si la compagnie a payé le repas de midi elle-même, chacun des jours de cette ligne.".to_string()),
-        (SOIR_OFFERT, _) => Some("Cochez si la compagnie a payé le repas du soir elle-même, chacun des jours de cette ligne.".to_string()),
+        (LOGE, _) => Some("Cochez le jour où la compagnie a payé l'hôtel elle-même.".to_string()),
+        (MIDI_OFFERT, _) => Some("Cochez le jour où la compagnie a payé le repas de midi elle-même.".to_string()),
+        (SOIR_OFFERT, _) => Some("Cochez le jour où la compagnie a payé le repas du soir elle-même.".to_string()),
         _ => None,
     }
 }
@@ -2353,8 +2355,8 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
         }
         // LA LIMITE DE CHAQUE JOUR, ET SON JUSTIFICATIF. La limite et ce qui la depasse se comptent par repas, par nuit
         // (arrete du 4 septembre 2025, art. 3, 1° : « pour la fraction qui n'excède pas » son montant « par repas » ; art.
-        // 5) ; la case d'un repas se coche jour par jour (`ligne::frais_coches_par_jour`), celle d'une autre ligne vaut pour
-        // chacun de ses jours (`ligne::Frais::cochee_le`). Chaque jour a la limite du I que sa case choisit, a son palier
+        // 5) ; la case d'un frais de deplacement se coche jour par jour (`ligne::frais_coches_par_jour`), celle qu'une ligne
+        // porte vaut pour chacun de ses jours (`ligne::Frais::cochee_le`). Chaque jour a la limite du I que sa case choisit, a son palier
         // (des jours a plusieurs paliers : le 4e mois commence au milieu de la ligne), et ses jours se groupent par limite
         // et justificatif ; une ligne sans jour, une fois, avec ses cases.
         let faits: Vec<(bool, bool, Option<DateDeLigne>)> = if dates.is_empty() {
@@ -2582,8 +2584,8 @@ fn marquer_les_cases(l: &mut ligne::Frais, cases: &[CaseCochee], metropole: Opti
     l.marques.aides = cases.iter().filter_map(|k| aide_de_case(*k, metropole).map(|a| (*k, a))).collect();
 }
 
-/// LES CASES D'UNE JOURNEE A L'ETRANGER, toujours : ce que la compagnie a paye elle-meme, chacun des jours de la ligne
-/// (l'hotel, le repas de midi, le repas du soir ; arrete du 3 juillet 2006, art. 2).
+/// LES CASES D'UNE JOURNEE A L'ETRANGER, toujours : ce que la compagnie a paye elle-meme, jour par jour (l'hotel, le
+/// repas de midi, le repas du soir ; arrete du 3 juillet 2006, art. 2).
 const CASES_D_UNE_JOURNEE: [CaseCochee; 3] = [LOGE, MIDI_OFFERT, SOIR_OFFERT];
 
 /// Les cases qu'une journee a l'etranger porte avant de savoir si elle depasse sa limite : les siennes
@@ -2591,7 +2593,7 @@ const CASES_D_UNE_JOURNEE: [CaseCochee; 3] = [LOGE, MIDI_OFFERT, SOIR_OFFERT];
 /// (`journees_a_l_etranger`).
 fn cases_d_une_journee(f: &ligne::Frais) -> Vec<CaseCochee> {
     let mut cases = CASES_D_UNE_JOURNEE.to_vec();
-    if f.cochee(JUSTIFICATIF) {
+    if f.cochee_un_jour(JUSTIFICATIF) {
         cases.push(JUSTIFICATIF);
     }
     cases
@@ -2609,7 +2611,7 @@ pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)>
 
 /// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire. La ligne d'une
 /// carte qui se calcule (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
-pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "Une ligne par séjour à l'étranger : les jours, ce que la compagnie verse par jour, le pays. Cochez ce que la compagnie a payé elle-même (l'hôtel, un repas) : chaque case vaut pour tous les jours de la ligne.";
+pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "Une ligne par séjour à l'étranger : les jours, ce que la compagnie verse par jour, le pays. Cochez, jour par jour, ce que la compagnie a payé elle-même (l'hôtel, un repas).";
 
 /// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer) :
 /// l'indemnite kilometrique, la journee a l'etranger.
@@ -2655,12 +2657,13 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
         taux: MontantUnitaire,
         /// Le palier de l'affectation de chacun de ses jours, dans l'ordre de `jours`.
         paliers: Vec<PalierDAffectation>,
-        loge: bool,
-        midi: bool,
-        soir: bool,
-        /// La compagnie garde le justificatif (`JUSTIFICATIF`) : ce qui depasse la limite du jour ne s'impute pas sur
-        /// elle.
-        justificatif: bool,
+        /// Ce que la compagnie a paye elle-meme chacun de ses jours, dans l'ordre de `jours` (`ligne::Frais::cochee_le`).
+        loge: Vec<bool>,
+        midi: Vec<bool>,
+        soir: Vec<bool>,
+        /// La compagnie garde le justificatif de ce jour (`JUSTIFICATIF`) : ce qui depasse sa limite ne s'impute pas sur
+        /// lui.
+        justificatif: Vec<bool>,
     }
     let mut es: Vec<Journee> = Vec::new();
     for (i, par_jour) in journees {
@@ -2688,7 +2691,10 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
             .iter()
             .map(|(j, _)| par_jour.get(j).copied().ok_or_else(|| refus("un jour à l'étranger sans palier d'affectation : le signaler au développeur")))
             .collect::<R<Vec<_>>>()?;
-        let (loge, midi, soir, justificatif) = (f.cochee(LOGE), f.cochee(MIDI_OFFERT), f.cochee(SOIR_OFFERT), f.cochee(JUSTIFICATIF));
+        // Chaque jour dit ce que la compagnie a paye ce jour-la (maquette validee par Leandre le 02/12/2026 : une case par
+        // jour ; arrete du 3 juillet 2006, art. 2 : la limite de chaque jour se reduit de ce qui est offert ce jour).
+        let par_jour_coche = |k: CaseCochee| jours.iter().map(|(_, d)| f.cochee_le(k, d)).collect::<Vec<bool>>();
+        let (loge, midi, soir, justificatif) = (par_jour_coche(LOGE), par_jour_coche(MIDI_OFFERT), par_jour_coche(SOIR_OFFERT), par_jour_coche(JUSTIFICATIF));
         es.push(Journee { rang: i, pays, jours, par_jour: unites * taux, unites, taux, paliers, loge, midi, soir, justificatif });
     }
     let mut tous_les_jours: Vec<Jour> = es.iter().flat_map(|e| e.jours.iter().map(|(j, _)| *j)).collect();
@@ -2707,8 +2713,8 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
         let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         socle::fichiers::noter_lecture(&droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mission { lieu: lieu.clone(), jour: *j }), indemnite.empreinte());
         let du_palier = es[*k].paliers[*p].limite_du_jour(indemnite.euros);
-        let paye = |case: fn(&Journee) -> bool| du_jour.iter().any(|(k, _)| case(&es[*k]));
-        let gratuites = droit::missions::Gratuites { loge: paye(|e| e.loge), repas: droit::missions::RepasOfferts::de(paye(|e| e.midi), paye(|e| e.soir)) };
+        let paye = |case: fn(&Journee) -> &Vec<bool>| du_jour.iter().any(|(k, p)| case(&es[*k])[*p]);
+        let gratuites = droit::missions::Gratuites { loge: paye(|e| &e.loge), repas: droit::missions::RepasOfferts::de(paye(|e| &e.midi), paye(|e| &e.soir)) };
         let limite = droit::missions::reduite(du_palier, gratuites);
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
         let mut reste = (total - limite).max(Montant::ZERO);
@@ -2716,11 +2722,11 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
         // excedentaire d'une allocation forfaitaire s'exonere quand l'employeur justifie son utilisation (BOSS, Frais
         // professionnels, `boss-frais-professionnels-20261013.txt`, § 120, l. 195-196 ; § 270), comme en France
         // (`frais_au_dela`).
-        for (k, _) in &du_jour {
-            depassent[*k] |= reste > Montant::ZERO;
+        for (k, p) in &du_jour {
+            depassent[*k] |= reste > Montant::ZERO && !es[*k].justificatif[*p];
         }
         for (k, p) in du_jour.iter().copied() {
-            if reste <= Montant::ZERO || es[k].justificatif {
+            if reste <= Montant::ZERO || es[k].justificatif[p] {
                 continue;
             }
             let pris = reste.min(es[k].par_jour);
@@ -2736,12 +2742,15 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
     }
     let mut parts = Vec::new();
     for (k, e) in es.iter().enumerate() {
-        // Une ligne d'un jour qui depasse appelle le justificatif conserve, comme une ligne de frais au-dela de sa limite.
-        if depassent[k] && !e.justificatif {
+        // Une ligne dont un jour sans justificatif depasse appelle le justificatif conserve, comme une ligne de frais
+        // au-dela de sa limite.
+        if depassent[k] {
             let l = frais(&mut lignes[e.rang])?;
-            let mut cases = l.marques.cases.clone();
-            cases.push(JUSTIFICATIF);
-            marquer_les_cases(l, &cases, None);
+            if !l.marques.cases.contains(&JUSTIFICATIF) {
+                let mut cases = l.marques.cases.clone();
+                cases.push(JUSTIFICATIF);
+                marquer_les_cases(l, &cases, None);
+            }
         }
         // Les jours groupes par ecart : une part soumise par groupe ; la ligne garde ce qui reste exonere, sur toute sa
         // quantite.

@@ -175,10 +175,7 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
 
     let ap = route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), JOUR);
     let lignes = reussi(&ap)["paies"][0]["carte"]["lignes"].clone();
-    let colonne = |l: &Value| l["par_jour"]["tetes"].as_array().unwrap().last().unwrap().clone();
     let case = |l: &Value, j: usize| l["par_jour"]["jours"][j]["cases"].as_array().unwrap().last().unwrap().clone();
-    assert_eq!(colonne(&lignes[0])["obligatoire"], json!(true), "{}", lignes);
-    assert_eq!(colonne(&lignes[1])["obligatoire"], json!(false), "{}", lignes);
     let le_25 = case(&lignes[0], 1);
     assert_eq!((&le_25["valeur"], &le_25["prerempli"], &le_25["obligatoire"]), (&json!(null), &json!(true), &json!(true)), "{}", lignes);
     assert_eq!(case(&lignes[0], 2)["obligatoire"], json!(false), "{}", lignes);

@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base, avance, sous_la_ligne, pied_du_detail : au pied du Détail de sa ligne), obligatoire et survol ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant, chacune son titre, obligatoire et survol), auteur (phrase, nom, adresse)",
+        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; et d_ou_elle_vient, sous le « i » de la ligne : d_ou, citations, lire ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1402,6 +1402,9 @@ pub(crate) struct RubriqueDeLaPage {
     /// CE QUE LA RUBRIQUE PROMET SANS QUE RIEN NE LE TIENNE.
     non_appliques: Vec<&'static str>,
     source: String,
+    /// D'ou elle vient, sous le « i » de sa ligne (`DOuVientLaRubrique`) ; `None` : son fondement n'est pas releve.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    d_ou_elle_vient: Option<DOuVientLaRubrique>,
     dit: Option<String>,
     /// Les mots autour des nombres de sa ligne (Leandre, 25/11/2026 : « d'abord la quantité, ensuite quoi, et ensuite le
     /// taux. Comme ça suit la phrase ») : apres le premier, avant le second, apres le second (« 10 Heure de travail à
@@ -1419,8 +1422,9 @@ pub(crate) struct RubriqueDeLaPage {
 /// (`engagement::ligne::FormeSaisie::place` : le territoire d'une nuitee sous « Avancé », celui d'un repas au pied de
 /// son « Détail ») et le rang de sa colonne
 /// parmi les colonnes fixes des lignes (`engagement::ligne::FormeSaisie::colonne`, `ColonneDeLigne` ; `None` : elle n'en
-/// a pas, elle se dit sous la ligne). S'il est obligatoire (`obligatoire`) et ce que dit son survol (`survol`) : ses
-/// lecteurs (`CeQueLitUneCase`).
+/// a pas, elle se dit ailleurs, `place`). S'il est obligatoire (`obligatoire` : son etoile rouge se pose a cote de sa
+/// case tant qu'elle est vide) et ce que dit son survol (`survol`) : ses lecteurs (`CeQueLitUneCase`) ; son aide, sous
+/// son « i », quand elle en a une (`aide` : le genre d'un avantage en nature, `aide_de_la_cle`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CleDeLaLigne {
     cle: &'static str,
@@ -1430,12 +1434,26 @@ pub(crate) struct CleDeLaLigne {
     colonne: Option<usize>,
     obligatoire: bool,
     survol: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aide: Option<crate::mois::AideDeLaCase>,
+}
+
+/// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i » (`crate::mois::AideDeLaCase`) : le genre d'un avantage en nature, que la
+/// DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ; aucune ailleurs.
+fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<crate::mois::AideDeLaCase> {
+    match c {
+        engagement::ligne::Cle::Genre => Some(crate::mois::AideDeLaCase::de(
+            "Ce que la compagnie fournit au salarié : la DSN déclare l'avantage sous ce genre.",
+            "Cahier technique de la DSN, S21.G00.54.001 « Type d'autre élément de revenu brut ».",
+        )),
+        _ => None,
+    }
 }
 
 /// UNE COLONNE FIXE DES LIGNES D'UNE CARTE (`engagement::ligne::COLONNES` : « Rubrique, Jours, Quantité, Taux,
 /// Montant »), toujours la, meme vide, sur toutes les lignes : son rang (`colonne`), la cle qui la titre (`cle`), son titre, la forme de la cle qui la
-/// titre (sa largeur), son etoile et son survol, ceux de cette cle (`CeQueLitUneCase`). Le montant que le moteur calcule
-/// d'une ligne s'y montre sans qu'on le saisisse : sa colonne n'a pas d'etoile.
+/// titre (sa largeur), son etoile (celle de la seule rubrique) et son survol, ceux de cette cle (`CeQueLitUneCase`). Le
+/// montant que le moteur calcule d'une ligne s'y montre toujours, en texte.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ColonneDeLigne {
     colonne: usize,
@@ -1454,7 +1472,9 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
         .enumerate()
         .map(|(colonne, c)| {
             let lit = CeQueLitUneCase::de_la_cle(*c);
-            ColonneDeLigne { colonne, cle: c.nom(), titre: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), obligatoire: *c != Cle::Montant && lit.obligatoire(), survol: lit.survol() }
+            // En haut, seule « Rubrique » porte l'etoile (maquette validee par Leandre le 02/12/2026) : celle d'une autre
+            // case se pose a cote d'elle tant qu'elle est vide (`CleDeLaLigne::obligatoire`).
+            ColonneDeLigne { colonne, cle: c.nom(), titre: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), obligatoire: *c == Cle::Rubrique && lit.obligatoire(), survol: lit.survol() }
         })
         .collect()
 }
@@ -1590,9 +1610,9 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     // Les mots autour de ses nombres, selon sa forme : une mention n'a que sa quantite, et rien ne la suit.
     let mots = match forme {
         engagement::ligne::FormeSaisie::Mention => ["", "", ""],
-        // Ses heures, puis « à » le taux horaire que la route ecrit (`routes::mois::MajorationRendue`), « × » son
-        // pourcentage, « % ».
-        engagement::ligne::FormeSaisie::MajorationDHeures => ["", "×", "%"],
+        // Ses heures, puis son pourcentage, « % », et « de » le taux horaire que la route ecrit apres lui
+        // (`routes::mois::MajorationRendue`) : « [10] % de 10,00 € ».
+        engagement::ligne::FormeSaisie::MajorationDHeures => ["", "", "%"],
         engagement::ligne::FormeSaisie::Pourcentage => ["€", "à", "%"],
         // Ses kilometres seuls, « km » apres eux (Leandre, 01/12/2026 : « Km est écrit à côté comme € ») : le moteur en
         // calcule le montant.
@@ -1611,8 +1631,13 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
                 forme: Forme::de_la_cle(*c),
                 place: forme.place(*c),
                 colonne: forme.colonne(*c),
-                obligatoire: lit.obligatoire(),
+                // Les jours d'un frais ne font ni le contrat ni la DSN (`engagement::LignePaie::fait_des_jours`) : la paie
+                // s'en passe, sauf celle d'une journee a l'etranger, dont la limite est celle d'un jour
+                // (`engagement::journees_a_l_etranger` refuse sans eux).
+                // La rubrique porte son etoile sur sa colonne, en haut (`colonnes_de_ligne`), et la seule.
+                obligatoire: lit.obligatoire() && *c != engagement::ligne::Cle::Rubrique && !(*c == engagement::ligne::Cle::Dates && forme.frais_sans_jours_exiges()),
                 survol: lit.survol(),
+                aide: aide_de_la_cle(*c),
             }
         })
         .collect();
@@ -1700,9 +1725,58 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         origine: r.origine,
         non_appliques,
         source: r.source.clone(),
+        d_ou_elle_vient: r.fondement.as_ref().map(|f| DOuVientLaRubrique::de(f)).transpose()?,
         dit: r.dit.clone(),
         mots,
     })
+}
+
+/// D'OU VIENT UNE RUBRIQUE, sous le « i » de sa ligne (maquette validee par Leandre le 02/12/2026 : « on doit savoir
+/// d'où vient la rubrique et qu'est-ce qu'elle veut dire ») : les textes qui la fondent (`d_ou` : la convention et son
+/// IDCC, ou le passage d'un autre texte, chacun une fois), ce qu'en dit un article de convention (`citations`), et
+/// chaque passage a lire (`lire`, `droit::source::lus` : la convention ouverte a son article, ou le passage d'un autre
+/// texte recopie avec son nom). Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct DOuVientLaRubrique {
+    d_ou: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    citations: Vec<String>,
+    lire: Vec<droit::source::TexteALire>,
+}
+
+impl DOuVientLaRubrique {
+    fn de(f: &droit::source::Fondement) -> R<DOuVientLaRubrique> {
+        let sources = f.sources();
+        let mut d_ou: Vec<String> = Vec::new();
+        let mut citations = Vec::new();
+        let mut cites = Vec::new();
+        for s in &sources {
+            // La convention d'un article de l'entrepot des conventions : son numero est celui du fichier depose.
+            let idcc = match (&s.article, s.fichier.code()) {
+                (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => Some(droit::fiche::Idcc::lire(code)?),
+                _ => None,
+            };
+            let nom = match &idcc {
+                Some(i) => match droit::clauses::releve(Some(i))? {
+                    Some(c) => format!("{} (IDCC {})", c.libelle, i),
+                    None => format!("convention collective (IDCC {})", i),
+                },
+                None => match s.nom_du_passage() {
+                    Some(n) => n,
+                    None => continue,
+                },
+            };
+            if idcc.is_some() {
+                citations.push(format!("« {} »", s.citation));
+            }
+            if !d_ou.contains(&nom) {
+                d_ou.push(nom);
+            }
+            cites.push((*s, idcc));
+        }
+        let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, i.as_ref())));
+        Ok(DOuVientLaRubrique { d_ou: d_ou.join(" ; "), citations, lire })
+    }
 }
 
 /// UNE NATURE DE CONTRAT telle que l'ecran la propose : ce que `contrats-base.json` en dit, et ce que la page en tire sans

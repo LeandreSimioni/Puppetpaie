@@ -1299,8 +1299,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | montant qui se vise, d'où l'on part (sa cible, son libellé, ce qu'il fait aujourd'hui ; pour une ligne, ce qu'elle ajoute à la carte) | `routes::mois::Depart` | `routes/src/mois.rs` |
 | ce que la visée d'un montant a trouvé (atteint, écart, taux qui changent) | `routes::mois::Trouve` | `routes/src/mois.rs` |
 | montants d'une carte qui se visent (son net, son brut, son coût employeur, chacun sous sa cible, ou rien) | `routes::mois::MontantsQuiSeVisent` | `routes/src/mois.rs` |
-| détail des jours du mois d'une ligne (« Détail », son étoile quand une de ses cases est obligatoire, replié, ouvert de lui-même quand un jour dit son détail ou coche une case ; ouvert, les titres de ses colonnes une fois, autant que la ligne en demande, puis une rangée par jour) | `routes::mois::ParJour` | `routes/src/mois.rs` |
-| titre d'une colonne du détail des jours (son nom, son étoile, son survol, son aide : le « i » et le survol se posent sur le nom de la case, jamais sur une valeur) | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
+| détail des jours du mois d'une ligne (« Détail », son étoile tant qu'une case obligatoire y est vide, replié, ouvert de lui-même quand un jour dit son détail ou coche une case ; ouvert, les titres de ses colonnes une fois, autant que la ligne en demande, puis une rangée par jour, puis son pied) | `routes::mois::ParJour` | `routes/src/mois.rs` |
+| titre d'une colonne du détail des jours (son nom, son survol, son aide, et le titre commun qu'elle partage avec ses voisines : le « i » et le survol se posent sur le nom de la case, jamais sur une valeur ; l'étoile, sur chaque case vide) | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
+| d'où vient une rubrique, sous le « i » de sa ligne (les textes qui la fondent, ce qu'en dit l'article de convention, les passages à lire : tout du fondement que le catalogue livre) | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
 | aide d'une case, sous son « i » (ce qu'elle demande, sa référence, le texte déposé qui la fonde : la convention, son annexe, son article, et les passages à lire) ; ni l'aide d'une ligne, `routes::mois::AideDeLigne`, ni celle d'une case de fiche, qui est un texte | `routes::mois::AideDeLaCase` | `routes/src/mois.rs` |
 | rangée d'un jour d'une ligne, dans son détail (sa date, une case par colonne, la croix qui retire le jour) | `routes::mois::JourRendu` | `routes/src/mois.rs` |
 | case d'un jour sous une colonne du détail (sa quantité suivie du mot de sa rubrique accordé, son détail, son lieu, ou une case qu'il coche) | `routes::mois::CaseDuDetail` | `routes/src/mois.rs` |
@@ -1373,7 +1374,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | avenant d'un engagement (les termes qui changent à partir d'un jour, et ceux qui se retirent ; sa forme écrite, `AvenantEcrit`, dont chaque retiré, `Retire`, est un champ de la carte ou la clé gardée `cadre`) | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
 | dernier jour engagé d'un spectacle (la fin la plus tardive des engagements actifs qui le nomment, importés compris, ou un contrat payé au mois sans fin qui le tient en cours ; seul le rangement des spectacles endormis le lit, `derniers_jours_engages`) | `engagement::stock::DernierJourEngage` | `engagement/src/stock.rs` |
 | ouverture d'une case (toujours, ou si un fait) | `engagement::carte::Ouverture` | `engagement/src/carte.rs` |
-| place d'une case ouverte (de base, « Avancé », « Imprévu… », rendue, sous sa ligne, au pied du « Détail » de sa ligne) | `PlaceDeLaCase` | `engagement/src/carte.rs` |
+| place d'une case ouverte (de base, « Avancé », « Imprévu… », rendue, au pied du « Détail » de sa ligne, repliée ou visible, sur sa ligne dans les colonnes qu'elle laisse vides) | `PlaceDeLaCase` | `engagement/src/carte.rs` |
 | case ouverte pour un engagement (sa clé, un `saisie::Champ` ; sa place) | `CaseOuverte` | `engagement/src/carte.rs` |
 | modèle du bulletin | `ModeleBulletin` | `droit/src/fiche.rs` |
 | véhicule personnel, sur la fiche d'un salarié (voiture, moto, cyclomoteur) | `VehiculePersonnel` | `droit/src/fiche.rs` |
@@ -2680,11 +2681,15 @@ Ce que ça impose au moteur :
   engagement portant `dates`, `cachets`, `heures` ou `taux_horaire` est
   refusé, avec ce que le moteur a vu et ce qu'une saisie porte.
 - Une date de ligne est une `engagement::ligne::DateDeLigne` : nue (un jour), ou détaillée
-  `{"jour": …, "quantite": …, "lieu": …, "detail": …, "cases": ["amplitude"]}` (`JourDeLigne`, chacun ne s'écrivant
-  que s'il est dit ; `cases`, les cases que le jour coche, `CaseCochee`, absente d'une ligne écrite avant elles ; une ligne de repas écrite
-  avant que ses cases se cochent jour par jour les porte sur elle : elle se lit, à la porte, ces cases portées sur
-  chacun de ses jours, `engagement::ligne::Frais` lu par sa forme écrite, et s'écrit ainsi au premier enregistrement ;
-  un repas sans jour les garde sur lui, sous sa ligne) ;
+  `{"jour": …, "quantite": …, "heures": …, "lieu": …, "detail": …, "cases": ["amplitude"]}` (`JourDeLigne`, chacun ne
+  s'écrivant que s'il est dit ; `cases`, les cases que le jour coche, `CaseCochee`, absente d'une ligne écrite avant
+  elles ; une ligne de frais de déplacement écrite avant que ses cases se cochent jour par jour (repas, nuitée, double
+  résidence, journée à l'étranger) les porte sur elle : elle se lit, à la porte, ces cases portées sur chacun de ses
+  jours, `engagement::ligne::Frais` lu par sa forme écrite, et s'écrit ainsi au premier enregistrement ; un frais sans
+  jour les garde sur lui, sous sa ligne ; `heures`, les heures par unité du jour d'une ligne qui dit ses heures :
+  une ligne écrite avant les disait sur elle seule et se lit ces heures portées sur chacun de ses jours,
+  `engagement::ligne::UnitesEtHeures` lu par sa forme écrite, la ligne portant celles que ses jours font,
+  `LignePaie::heures_tenues` ; une indemnité kilométrique écrite avec des jours se lit sans eux) ;
   une date détaillée est une date, tout ce qui parcourt des jours continue de marcher sans le savoir.
 - **Le détail inscrit au contrat** (Léandre, 29/11/2026) : chaque jour d'une ligne de travail dit, s'il le veut, ce que
   le contrat en écrit après sa quantité (`detail`, un texte libre : « 18/11/2026 (1 cachet de répétition, 2 services de
