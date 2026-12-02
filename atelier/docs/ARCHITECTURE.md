@@ -602,7 +602,7 @@ un libellé, chacun sa forme.
 | numéro d'un article de code (« L1243-2 », « 81 ») : la lettre de sa partie, quand son code en a une, et son numéro, lus à sa porte ; il se lit « L. 1243-2 » | `ArticleDeCode` | `droit/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI (`travail`, `securite-sociale`, `impots`) : son nom et le dossier des sources de son relevé, les seuls, que l'atelier reprend (`atelier/src/releve/codes/textes.rs`) | `CodeDeLoi` | `droit/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
-| trou entre les livraisons de LEGI que l'entrepôt a lues et la première que le serveur sert encore (la dernière lue avant elle, ou l'archive globale, est d'avant sa veille) : le relevé d'un code n'est alors pas complet | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
+| trou dans les livraisons de LEGI : celles que le serveur servait à la moisson précédente (l'entrepôt en garde la liste), que l'entrepôt n'a pas lues et que le serveur ne sert plus ; le relevé d'un code n'est alors pas complet | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
 | rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
