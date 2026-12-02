@@ -56,7 +56,9 @@ impl std::fmt::Display for Unite {
     }
 }
 
-impl crate::fiche::FormeDeCase for Unite {}
+impl crate::fiche::FormeDeCase for Unite {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// Les natures juridiques. Elles ne commandent pas l'assujettissement (`soumis`, `imposable` le disent, rubrique par
 /// rubrique) ; d'une ligne HORS assiette, elles disent ce qu'elle est pour le montant net social
@@ -121,7 +123,9 @@ impl std::fmt::Display for NatureDeRubrique {
     }
 }
 
-impl crate::fiche::FormeDeCase for NatureDeRubrique {}
+impl crate::fiche::FormeDeCase for NatureDeRubrique {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// Ce qu'est une ligne hors assiette (`soumis` faux) pour le montant net social (S21.G00.58.004, type 03). Decret
 /// n° 2023-1378 du 28/12/2023 : CSS R. 844-1 II (atelier/reference/sources/code-de-la-securite-sociale/
@@ -137,7 +141,9 @@ pub enum HorsAssiette {
     Mouvement,
 }
 
-impl crate::fiche::FormeDeCase for socle::grandeurs::Signe {}
+impl crate::fiche::FormeDeCase for socle::grandeurs::Signe {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 socle::noms_fermes! {
     /// LA SORTE DSN D'UNE RUBRIQUE, un mot du logiciel que `dsn_type` ecrit a la place d'un type de remuneration de la
@@ -157,7 +163,9 @@ pub enum DsnTypeDeRubrique {
     Sorte(SorteDsnDeRubrique),
 }
 
-impl crate::fiche::FormeDeCase for DsnTypeDeRubrique {}
+impl crate::fiche::FormeDeCase for DsnTypeDeRubrique {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 impl serde::Serialize for DsnTypeDeRubrique {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -203,7 +211,9 @@ impl ComptePour {
     }
 }
 
-impl crate::fiche::FormeDeCase for ComptePour {}
+impl crate::fiche::FormeDeCase for ComptePour {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// UNE CASE QU'UNE RUBRIQUE FAIT SAISIR sur sa ligne (`saisie` de `rubriques-base.json`) : la quantite, le taux, les
 /// heures, les jours (les dates de la ligne), la base, le taux de majoration, le montant, le genre d'un avantage en
@@ -238,7 +248,9 @@ impl CaseSaisie {
     }
 }
 
-impl crate::fiche::FormeDeCase for CaseSaisie {}
+impl crate::fiche::FormeDeCase for CaseSaisie {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// D'OU VIENT UNE RUBRIQUE : livree avec le logiciel (`rubriques-base.json`), ou propre a la compagnie
 /// (`config/rubriques-compagnie.json`). Une liste du logiciel, ecrite `base`, `compagnie`.

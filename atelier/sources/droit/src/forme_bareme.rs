@@ -1512,6 +1512,7 @@ impl OrganisationPatronale {
 
 /// Une organisation saisie se range en sigle : « Scène Ensemble » se lit « SCENE ENSEMBLE ».
 impl crate::fiche::FormeDeCase for OrganisationPatronale {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(socle::texte::sigle);
 }
 

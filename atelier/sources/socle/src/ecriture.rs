@@ -109,6 +109,39 @@ impl ValeurDeCase {
         }
     }
 
+    /// LA MEME VALEUR, LE NOMBRE AU BOUT DE `chemin` DIT PAR `dire` (les cles des structures qui y menent, dans chaque
+    /// rangee d'une liste ; vide : la valeur elle-meme) : une grandeur d'une case telle que la route la montre
+    /// (`texte::dans_sa_case`), et que la personne retape telle quelle (`grandeurs::lu::tapee`). Ce que le chemin
+    /// n'atteint pas, ou qui n'est pas un nombre, reste tel qu'il est ecrit.
+    pub fn nombre_dit_au_chemin(self, chemin: &[&str], dire: &dyn Fn(crate::num::Decimal) -> String) -> ValeurDeCase {
+        fn poser(v: &mut Value, chemin: &[&str], dire: &dyn Fn(crate::num::Decimal) -> String) {
+            if let Value::Array(l) = v {
+                l.iter_mut().for_each(|x| poser(x, chemin, dire));
+                return;
+            }
+            match chemin.split_first() {
+                None => {
+                    // Un nombre JSON que le logiciel ecrit est un decimal (`nombre_json`) : il se lit exactement.
+                    let lu = match &*v {
+                        Value::Number(n) => crate::num::dec_texte(&nombre_ecrit(n)).ok(),
+                        Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => None,
+                    };
+                    if let Some(d) = lu {
+                        *v = Value::String(dire(d));
+                    }
+                }
+                Some((cle, reste)) => {
+                    if let Some(x) = v.as_object_mut().and_then(|o| o.get_mut(*cle)) {
+                        poser(x, reste, dire);
+                    }
+                }
+            }
+        }
+        let mut v = self.0;
+        poser(&mut v, chemin, dire);
+        ValeurDeCase(v)
+    }
+
     /// Le nombre qu'elle dit : un nombre, ou un texte qui en ecrit un (`num::dec_texte`).
     fn nombre(&self) -> Option<crate::num::Decimal> {
         let ecrit = match &self.0 {

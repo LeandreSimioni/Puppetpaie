@@ -52,6 +52,7 @@ impl<'de> serde::Deserialize<'de> for NumeroContrat {
 }
 
 impl droit::fiche::FormeDeCase for NumeroContrat {
+    const SORTE: droit::fiche::SorteDeCase = droit::fiche::SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(NumeroContrat::rangee);
 }
 

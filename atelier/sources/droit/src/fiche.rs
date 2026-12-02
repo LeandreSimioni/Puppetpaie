@@ -293,7 +293,7 @@ macro_rules! texte_borne {
     (@ranger $ranger:path) => {
         Some($ranger)
     };
-    (@commun $nom:ident, $unite:literal $(, rangee par $ranger:path)?) => {
+    (@commun $nom:ident, $sorte:ident, $unite:literal $(, rangee par $ranger:path)?) => {
         impl $nom {
             /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
             pub fn lire(texte: &str) -> R<$nom> {
@@ -339,12 +339,13 @@ macro_rules! texte_borne {
         }
 
         impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::$sorte;
             const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
             const LONGUEUR: Option<(usize, &'static str)> = Some(($nom::LONGUEUR, $unite));
             const RANGER: Option<fn(&str) -> String> = texte_borne!(@ranger $($ranger)?);
         }
     };
-    ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, $phrase:literal;) => {
+    ($(#[$m:meta])* pub struct $nom:ident : $borne:ident $max:literal $unite:literal par $mesure:ident $(rangee par $ranger:path)?, sorte $sorte:ident, $phrase:literal;) => {
         $(#[$m])*
         #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
         #[serde(transparent)]
@@ -360,7 +361,7 @@ macro_rules! texte_borne {
             }
         }
 
-        texte_borne!(@commun $nom, $unite $(, rangee par $ranger)?);
+        texte_borne!(@commun $nom, $sorte, $unite $(, rangee par $ranger)?);
     };
 }
 
@@ -370,7 +371,7 @@ texte_borne! {
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 262-276) ; la DSN, 50 (S21.G00.06.004 et .007,
     /// S21.G00.11.003 et .006, S10.G00.01.004 et .009, X [1,50] : `atelier/reference/norme-dsn/texte/bloc-S21.G00.06.txt`,
     /// `bloc-S21.G00.11.txt`, `bloc-S10.G00.01.txt`).
-    pub struct LigneAdresse : AuPlus 32 "caractères" par caracteres,
+    pub struct LigneAdresse : AuPlus 32 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : une ligne d'adresse en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Adresse de l'établissement »). Passez la suite à la ligne suivante, « Complément d'adresse », ou abrégez";
 }
@@ -379,7 +380,7 @@ texte_borne! {
     /// LA COMMUNE DECLAREE de l'entreprise ou d'un etablissement : 27 caracteres au plus. La DPAE en ecrit 27
     /// (L_BUR_DIST_EMP, positions 257-283 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 284-292) ; la DSN,
     /// 50 (S10.G00.01.006, S21.G00.06.006, S21.G00.11.005, X [1,50] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct CommuneEmployeur : AuPlus 27 "caractères" par caracteres,
+    pub struct CommuneEmployeur : AuPlus 27 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : la commune d'un établissement en a {max} au plus, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Commune de l'établissement »). Abrégez-la";
 }
@@ -388,7 +389,7 @@ texte_borne! {
     /// LE CODE POSTAL de l'entreprise ou d'un etablissement : 5 caracteres. La DPAE en ecrit 5 (C_POSTAL_EMP, positions
     /// 252-256 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 277-283) ; la DSN aussi (S10.G00.01.005,
     /// S21.G00.06.005, S21.G00.11.004, X [5,5] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct CodePostal : Exactement 5 "caractères" par caracteres,
+    pub struct CodePostal : Exactement 5 "caractères" par caracteres, sorte Chiffres,
         "« {texte} » a {n} caractères : un code postal en a {max}, ce que la DPAE et la DSN écrivent (norme DPAE v5.3, \
 zone « Code postal de l'établissement » ; DSN, S21.G00.11.004). Corrigez-le";
 }
@@ -397,7 +398,7 @@ texte_borne! {
     /// LE CODE APE (NAF) de l'entreprise : 5 caracteres. La DPAE en ecrit 5 (C_NAF_NN, positions 661-665 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 397-403) ; la DSN aussi (S21.G00.06.003, S21.G00.11.002,
     /// X [5,5] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct CodeNaf : Exactement 5 "caractères" par caracteres,
+    pub struct CodeNaf : Exactement 5 "caractères" par caracteres, sorte Texte,
         "« {texte} » a {n} caractères : un code APE en a {max}, quatre chiffres et une lettre, sans point, ce que la DPAE et \
 la DSN écrivent (norme DPAE v5.3, zone « Code NAF » ; DSN, S21.G00.06.003). Corrigez-le";
 }
@@ -432,7 +433,7 @@ texte_borne! {
     /// l. 200-215). La table est celle de l'Insee (`atelier/reference/sources/insee-pcs-ese-2017-liste.xls`), non livree :
     /// la forme est celle du cahier, quatre caracteres, et rien de plus (regle 7). La fiche du salarie, la carte,
     /// l'engagement et le catalogue des metiers le portent.
-    pub struct CodePcsEse : Exactement 4 "caractères" par caracteres,
+    pub struct CodePcsEse : Exactement 4 "caractères" par caracteres, sorte Texte,
         "« {texte} » a {n} caractères : un code PCS-ESE en a {max} (465b), ce que la DSN écrit \
 (S21.G00.40.004). Corrigez-le";
 }
@@ -564,7 +565,9 @@ du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (
     }
 }
 
-texte_borne!(@commun CodeMedecine, "caractères");
+// Le service de sante au travail se choisit dans le referentiel de l'Urssaf (`declarations::spst`), que la ligne de sa
+// case dit.
+texte_borne!(@commun CodeMedecine, Choix, "caractères");
 
 /// L'IDENTIFIANT D'UN SERVICE DE PREVENTION ET DE SANTE AU TRAVAIL (SPST) : la colonne `mt_lib_court` du referentiel
 /// « sst_dpae » de l'Urssaf (`atelier/reference/sources/urssaf-sst-dpae/`), « MT » et trois chiffres (MT176), ou MT01
@@ -632,7 +635,7 @@ texte_borne! {
     /// au plus (N_TEL_EMP, positions 542-552 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 380-385) ; la
     /// DSN, le texte, 20 caracteres au plus (S10.G00.02.005, S20.G00.07.002, X [10,20] :
     /// `logiciel/donnees/formats-dsn-base.json`), que son controle des formats tient.
-    pub struct Telephone : AuPlus 11 "chiffres" par chiffres,
+    pub struct Telephone : AuPlus 11 "chiffres" par chiffres, sorte Texte,
         "« {texte} » a {n} chiffres : un téléphone en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, zone « Numéro de téléphone »). \
 Écrivez-le sans l'indicatif international, en dix chiffres (0102030405)";
 }
@@ -641,7 +644,7 @@ texte_borne! {
     /// LE NOM DECLARE d'un salarie, son nom de famille (`nom`) : 32 caracteres au plus. La DPAE en ecrit 32
     /// (L_NOM_PATRO_SAL, positions 284-315 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 293-300) ; la DSN,
     /// 80 (S21.G00.30.002, X [1,80] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct NomDeclare : AuPlus 32 "caractères" par caracteres,
+    pub struct NomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : un nom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Nom du salarié »). Abrégez-le";
 }
@@ -649,7 +652,7 @@ zone « Nom du salarié »). Abrégez-le";
 texte_borne! {
     /// LE NOM D'USAGE d'un salarie (`nom_usage`) : 80 caracteres au plus, ce que la DSN en ecrit (S21.G00.30.003, X [1,80] :
     /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 138-144). La DPAE ne l'ecrit pas.
-    pub struct NomDUsage : AuPlus 80 "caractères" par caracteres,
+    pub struct NomDUsage : AuPlus 80 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : un nom d'usage en a {max} au plus, ce que la DSN écrit (S21.G00.30.003). Abrégez-le";
 }
 
@@ -657,7 +660,7 @@ texte_borne! {
     /// LE PRENOM DECLARE d'un salarie : 32 caracteres au plus. La DPAE en ecrit 32 (L_PRENOMS_SAL, positions 316-347 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 301-308) ; la DSN, 80 (S21.G00.30.004, X [1,80] :
     /// `logiciel/donnees/formats-dsn-base.json`).
-    pub struct PrenomDeclare : AuPlus 32 "caractères" par caracteres,
+    pub struct PrenomDeclare : AuPlus 32 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : un prénom déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE v5.3, \
 zone « Prénom du salarié »). Abrégez-le";
 }
@@ -666,7 +669,7 @@ texte_borne! {
     /// LE LIEU DE NAISSANCE DECLARE d'un salarie (la commune ou le pays) : 24 caracteres au plus. La DPAE en ecrit 24
     /// (L_LIEU_NAISS_SAL, positions 369-392 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 323-332) ; la
     /// DSN, 30 (S21.G00.30.007, X [1,30] : `logiciel/donnees/formats-dsn-base.json`).
-    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres,
+    pub struct LieuNaissance : AuPlus 24 "caractères" par caracteres, sorte Officiel,
         "« {texte} » a {n} caractères : un lieu de naissance déclaré en a {max} au plus, ce que la DPAE écrit (norme DPAE \
 v5.3, zone « Lieu de naissance du salarié »). Abrégez-le";
 }
@@ -675,7 +678,7 @@ texte_borne! {
     /// LE DEPARTEMENT DE NAISSANCE d'un salarie : 2 caracteres. La DPAE en ecrit 2 (C_DEPT_NAISS_SAL, positions 828-829 :
     /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 427-433) ; la DSN aussi (S21.G00.30.014, X [2,2] :
     /// `logiciel/donnees/formats-dsn-base.json`).
-    pub struct DepartementNaissance : Exactement 2 "caractères" par caracteres,
+    pub struct DepartementNaissance : Exactement 2 "caractères" par caracteres, sorte Texte,
         "« {texte} » a {n} caractères : un département de naissance en a {max} (75, 2A, 99 pour une naissance à \
 l'étranger), ce que la DPAE et la DSN écrivent (norme DPAE v5.3, zone « Code du département de naissance » ; DSN, S21.G00.30.014). Corrigez-le";
 }
@@ -700,7 +703,7 @@ texte_borne! {
     /// 348-360 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 309-315) ; la DSN aussi (S21.G00.30.001,
     /// X [13,13] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun blanc et en capitales
     /// (`Nir::rangee`) : un departement corse saisi « 2a » s'ecrit « 2A ».
-    pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee,
+    pub struct Nir : Exactement 13 "caractères" par caracteres rangee par Nir::rangee, sorte Chiffres,
         "« {texte} » a {n} caractères : un numéro de sécurité sociale en a {max}, sans sa clé, ce que la DPAE et la DSN \
 écrivent (norme DPAE v5.3, zone « Numéro de sécurité sociale » ; DSN, S21.G00.30.001). Les deux derniers chiffres vont dans la case « Clé »";
 }
@@ -788,7 +791,7 @@ fn tel_quel(texte: &str) -> String {
 /// (`$ranger`, `FormeDeCase::RANGER`), qu'elle soit la case d'une fiche ou la valeur d'une charge
 /// (`socle::forme::range_si_saisi`) ; elle s'ecrit telle qu'elle a ete lue.
 macro_rules! notion_lue {
-    ($nom:ident rangee par $ranger:path, faute a part) => {
+    ($nom:ident rangee par $ranger:path, sorte $sorte:ident, faute a part) => {
         impl AsRef<str> for $nom {
             fn as_ref(&self) -> &str {
                 &self.0
@@ -815,6 +818,7 @@ macro_rules! notion_lue {
         }
 
         impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::$sorte;
             const FAUTE: Option<fn(&str) -> Option<String>> = Some($nom::faute);
             const RANGER: Option<fn(&str) -> String> = Some($nom::rangee);
         }
@@ -826,8 +830,8 @@ macro_rules! notion_lue {
             }
         }
     };
-    ($nom:ident rangee par $ranger:path) => {
-        notion_lue!($nom rangee par $ranger, faute a part);
+    ($nom:ident rangee par $ranger:path, sorte $sorte:ident) => {
+        notion_lue!($nom rangee par $ranger, sorte $sorte, faute a part);
 
         impl $nom {
             /// Ce qui refuse `texte` a la saisie, en une phrase qui dit quoi faire ; rien pour un texte vide (la case vide
@@ -880,7 +884,7 @@ macro_rules! identifiant_de_chiffres {
             }
         }
 
-        notion_lue!($nom rangee par sans_blancs);
+        notion_lue!($nom rangee par sans_blancs, sorte Chiffres);
     };
 }
 
@@ -974,7 +978,7 @@ impl Idcc {
     }
 }
 
-notion_lue!(Idcc rangee par sans_blancs);
+notion_lue!(Idcc rangee par sans_blancs, sorte Chiffres);
 
 /// Les conventions que le moteur nomme lui-meme (une regle propre a l'une d'elles), par leur IDCC ; la CCNEAC :
 /// `clauses::IDCC_CCNEAC`.
@@ -1038,7 +1042,7 @@ impl Iban {
     }
 }
 
-notion_lue!(Iban rangee par socle::iban::iban_compact);
+notion_lue!(Iban rangee par socle::iban::iban_compact, sorte Texte);
 
 /// UN BIC (ISO 9362) : sa forme est celle de `socle::iban::faute_bic` (S21.G00.20.003 de la DSN), qui le lit compacte.
 /// Il se garde tel qu'il est ecrit ; sa saisie s'ecrit compacte (`FormeDeCase::RANGER`).
@@ -1056,7 +1060,7 @@ impl Bic {
     }
 }
 
-notion_lue!(Bic rangee par socle::iban::iban_compact);
+notion_lue!(Bic rangee par socle::iban::iban_compact, sorte Texte);
 
 /// UNE ADRESSE DE COURRIEL : de 6 a 100 caracteres, ce que dit la norme DSN, et rien d'autre (« Adresse mél »,
 /// S21.G00.30.018, X [6,100] : `atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.30.txt`, l. 294-300 ; « Adresse mél
@@ -1089,7 +1093,7 @@ impl Courriel {
     }
 }
 
-notion_lue!(Courriel rangee par sans_blancs_de_bord);
+notion_lue!(Courriel rangee par sans_blancs_de_bord, sorte Courriel);
 
 /// LA CLE D'UN NIR, a cote de lui (`Nir`) : « le complément à 97 du reste de la division par 97 » du NIR, deux chiffres,
 /// de 01 a 97 (INSEE, schema NIR, 4.1 : `atelier/reference/sources/insee-nir-siret/`). Qu'elle soit celle de son NIR se
@@ -1157,7 +1161,7 @@ fn valeur_decimale(c: char) -> Option<u32> {
     ZEROS.iter().find(|z| (**z..**z + 10).contains(&p)).map(|z| p - z).or_else(|| (0x1FBF0..0x1FBFA).contains(&p).then(|| p - 0x1FBF0))
 }
 
-notion_lue!(CleNir rangee par sans_blancs_de_bord);
+notion_lue!(CleNir rangee par sans_blancs_de_bord, sorte Chiffres);
 
 /// LE NUMERO D'OBJET D'UN SPECTACLE : « le numéro unique constitué de 12 caractères alphanumériques qui est attribué par le
 /// CNCS pour chaque spectacle ou chaque production » (S21.G00.40.050, X [12,12] :
@@ -1215,7 +1219,7 @@ impl NumeroObjetSpectacle {
     }
 }
 
-notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord);
+notion_lue!(NumeroObjetSpectacle rangee par sans_blancs_de_bord, sorte Texte);
 
 /// LE CODE INSEE D'UNE COMMUNE : cinq caracteres, ce que dit la norme DSN, et rien d'autre (« Code INSEE commune »,
 /// « Nomenclature INSEE des communes de France », S21.G00.81.005, X [5,5] :
@@ -1243,10 +1247,10 @@ impl CodeInsee {
     }
 }
 
-notion_lue!(CodeInsee rangee par socle::texte::en_capitales);
+notion_lue!(CodeInsee rangee par socle::texte::en_capitales, sorte Texte);
 
-notion_lue!(CodeEmploiFt rangee par socle::texte::en_capitales);
-notion_lue!(Matricule rangee par tel_quel);
+notion_lue!(CodeEmploiFt rangee par socle::texte::en_capitales, sorte Texte);
+notion_lue!(Matricule rangee par tel_quel, sorte Texte);
 
 /// L'ECHELON D'UN EMPLOI AUTRE QU'ARTISTIQUE DE LA CCNEAC : un entier de 1 a 12, « échelon 1 : coefficient 100 [...]
 /// échelon 12 : coefficient 133 », « attribué par l'employeur » (art. X.4.1,
@@ -1294,6 +1298,7 @@ impl<'de> Deserialize<'de> for EchelonCcneac {
 }
 
 impl FormeDeCase for EchelonCcneac {
+    const SORTE: SorteDeCase = SorteDeCase::Chiffres;
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(EchelonCcneac::faute);
 }
 
@@ -1345,7 +1350,7 @@ Abrégez-la",
     }
 }
 
-texte_borne!(@commun RaisonSociale, "caractères");
+texte_borne!(@commun RaisonSociale, Officiel, "caractères");
 
 /// L'adresse d'un document en une ligne : la voie, puis son complement quand la fiche le dit (`LigneAdresse`).
 pub fn avec_complement(adresse: String, complement: Option<&str>) -> String {
@@ -1663,6 +1668,8 @@ pub struct Declaree<K = NomDeCase> {
     pub longueur: Option<(usize, &'static str)>,
     /// La forme que son type donne a un texte saisi (`FormeDeCase::RANGER`), que `rangee` applique.
     pub ranger: Option<fn(&str) -> String>,
+    /// Sa sorte (`FormeDeCase::SORTE`) : ce que sa valeur est.
+    pub sorte: SorteDeCase,
 }
 
 impl<K> Declaree<K> {
@@ -1689,8 +1696,77 @@ fn rangee_au_chemin(case: &Declaree, chemin: &[String], texte: &str) -> Option<S
     }
 }
 
+/// LA SORTE D'UNE CASE DE FICHE : ce que sa valeur est, que le type de la case dit (`FormeDeCase::SORTE`), et lui seul.
+/// Elle dit comment la case se saisit et se montre (la route `fiche` en tire sa forme, `routes::fiches`) et ce que la
+/// table des fiches en verifie (`declarations::champs`). Un texte libre (`String`) ne dit que `Texte` : ce que la table
+/// des fiches dit de plus de lui (des chiffres, un texte declare, du HTML colle) est sa ligne (`champs::SorteDeTexte`),
+/// faute d'un type qui le tienne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SorteDeCase {
+    /// Un texte de toute ecriture.
+    Texte,
+    /// UN TEXTE DECLARE : en majuscules sans accents, ce que les formats a largeur fixe (AEM, DPAE, DSN) ecrivent.
+    Officiel,
+    /// Des chiffres seulement (un identifiant).
+    Chiffres,
+    /// Une adresse de courriel.
+    Courriel,
+    /// Du HTML colle depuis une messagerie (la signature des courriels) : le moteur le nettoie a l'ecriture et a l'ecran
+    /// (`envois::signature_courriel::nettoyer`), et n'en verifie que le poids.
+    Html,
+    /// Un jour (AAAA-MM-JJ).
+    Jour,
+    /// Un mois (AAAA-MM).
+    Mois,
+    /// Un moment (un jour et une heure).
+    Moment,
+    /// Un montant, en euros.
+    Montant,
+    /// Un taux, en pourcent.
+    Taux,
+    /// Un nombre (des jours, des heures, un compte).
+    Nombre,
+    /// Une valeur d'une liste fermee : celle de son type (`FormeDeCase::VALEURS`), ou celle que la table des fiches dit.
+    Choix,
+    /// Un pays, par son code ISO a deux lettres.
+    Pays,
+    /// Un code risque AT/MP de l'arrete de l'annee.
+    CodeRisque,
+    /// Oui ou non.
+    OuiNon,
+    /// Une structure (des cases, ou une liste).
+    Structure,
+}
+
+impl SorteDeCase {
+    /// Ce que la description des fiches en dit (`declarations::champs::Description`).
+    pub fn libelle(self) -> &'static str {
+        match self {
+            SorteDeCase::Texte => "texte libre",
+            SorteDeCase::Officiel => "MAJUSCULES SANS ACCENTS (format declaratif a largeur fixe)",
+            SorteDeCase::Chiffres => "chiffres uniquement",
+            SorteDeCase::Courriel => "adresse de courriel",
+            SorteDeCase::Html => "du HTML colle, nettoye par le moteur, 150 Ko au plus",
+            SorteDeCase::Jour => "AAAA-MM-JJ",
+            SorteDeCase::Mois => "AAAA-MM",
+            SorteDeCase::Moment => "un jour et une heure",
+            SorteDeCase::Montant => "un montant en euros",
+            SorteDeCase::Taux => "un taux en pourcent",
+            SorteDeCase::Nombre => "un nombre",
+            SorteDeCase::Choix => "une valeur de la liste",
+            SorteDeCase::Pays => "un pays de la liste (code ISO a deux lettres)",
+            SorteDeCase::CodeRisque => "un code risque AT/MP de l'arrete de l'annee",
+            SorteDeCase::OuiNon => "oui ou non",
+            SorteDeCase::Structure => "sous-objet ou liste : edition libre",
+        }
+    }
+}
+
 /// La forme d'un type de case.
 pub trait FormeDeCase {
+    /// SA SORTE (`SorteDeCase`) : ce que sa valeur est, que chaque type de case dit, sans valeur d'office.
+    const SORTE: SorteDeCase;
     /// Les valeurs d'un choix ; aucune hors d'un choix.
     const VALEURS: &'static [&'static str] = &[];
     /// Ce que le type refuse d'un texte saisi, en une phrase qui dit quoi corriger (`LigneAdresse`) ; rien d'ordinaire.
@@ -1707,44 +1783,75 @@ pub trait FormeDeCase {
 }
 
 fn declaree<T: FormeDeCase>(cle: &'static str) -> Declaree {
-    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER }
+    Declaree { cle: nom_ecrit(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
 }
 
 /// La case d'une fiche, hors de ses pieces.
 fn declaree_de_fiche<T: FormeDeCase>(cle: &'static str) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER }
+    Declaree { cle: CaseDeFiche::Case(nom_ecrit(cle)), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
 }
 
 /// La case d'une piece d'une fiche.
 fn declaree_de_piece<T: FormeDeCase>(cle: CaseDePiece) -> Declaree<CaseDeFiche> {
-    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER }
+    Declaree { cle: CaseDeFiche::Piece(cle), valeurs: T::VALEURS, cases: T::cases(), faute: T::FAUTE, longueur: T::LONGUEUR, ranger: T::RANGER, sorte: T::SORTE }
 }
 
-impl FormeDeCase for String {}
-impl FormeDeCase for bool {}
-impl FormeDeCase for Jour {}
-impl FormeDeCase for Mois {}
-impl FormeDeCase for usize {}
+impl FormeDeCase for String {
+    const SORTE: SorteDeCase = SorteDeCase::Texte;
+}
+impl FormeDeCase for bool {
+    const SORTE: SorteDeCase = SorteDeCase::OuiNon;
+}
+impl FormeDeCase for Jour {
+    const SORTE: SorteDeCase = SorteDeCase::Jour;
+}
+impl FormeDeCase for Mois {
+    const SORTE: SorteDeCase = SorteDeCase::Mois;
+}
+impl FormeDeCase for usize {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
 // Une grandeur s'ecrit en nombre (`ecrit::nombre_json` : l'attribut de sa case dans une structure, son
 // `socle::ecriture::EcritureDeCase` en case d'une fiche) ; tapee, elle se lit a la porte de la route qui ecrit la fiche
 // (`socle::grandeurs::lu::tapee`).
-impl FormeDeCase for Taux {}
-impl FormeDeCase for Montant {}
-impl FormeDeCase for Jours {}
-impl FormeDeCase for HeuresParUnite {}
-impl FormeDeCase for Heures {}
-impl FormeDeCase for Cachets {}
-impl FormeDeCase for socle::paris::Moment {}
-impl FormeDeCase for crate::forme_bareme::NiveauDeGarantie {}
+impl FormeDeCase for Taux {
+    const SORTE: SorteDeCase = SorteDeCase::Taux;
+}
+impl FormeDeCase for Montant {
+    const SORTE: SorteDeCase = SorteDeCase::Montant;
+}
+impl FormeDeCase for Jours {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
+impl FormeDeCase for HeuresParUnite {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
+impl FormeDeCase for Heures {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
+impl FormeDeCase for Cachets {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
+impl FormeDeCase for socle::paris::Moment {
+    const SORTE: SorteDeCase = SorteDeCase::Moment;
+}
+/// Un niveau de garantie se choisit parmi ceux que le bareme sante de la convention dit (la ligne de sa case).
+impl FormeDeCase for crate::forme_bareme::NiveauDeGarantie {
+    const SORTE: SorteDeCase = SorteDeCase::Choix;
+}
 impl FormeDeCase for crate::bareme::CodeRisqueAt {
+    const SORTE: SorteDeCase = SorteDeCase::CodeRisque;
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(crate::bareme::CodeRisqueAt::faute);
     const RANGER: Option<fn(&str) -> String> = Some(crate::bareme::CodeRisqueAt::rangee);
 }
 impl FormeDeCase for socle::pays::CodePays {
+    const SORTE: SorteDeCase = SorteDeCase::Pays;
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::pays::CodePays::faute);
     const RANGER: Option<fn(&str) -> String> = Some(socle::pays::CodePays::rangee);
 }
+/// Une liste (des jours de la semaine, des etablissements) est une structure.
 impl<T: FormeDeCase> FormeDeCase for Vec<T> {
+    const SORTE: SorteDeCase = SorteDeCase::Structure;
     const VALEURS: &'static [&'static str] = T::VALEURS;
     const RANGER: Option<fn(&str) -> String> = T::RANGER;
     fn cases() -> Vec<Declaree> {
@@ -1752,7 +1859,7 @@ impl<T: FormeDeCase> FormeDeCase for Vec<T> {
     }
 }
 
-/// UN CHOIX (`forme: "choix"` dans `champs-base.json`) : une valeur de la liste, ecrite telle quelle. La ligne vide d'une
+/// UN CHOIX (`SorteDeCase::Choix`) : une valeur de la liste, ecrite telle quelle. La ligne vide d'une
 /// liste est une case vide (nulle), pas une valeur.
 macro_rules! choix {
     ($(#[$m:meta])* pub enum $nom:ident { $( $(#[$vm:meta])* $var:ident = $txt:literal ),* $(,)? }) => {
@@ -1779,6 +1886,7 @@ macro_rules! choix {
             }
         }
         impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Choix;
             const VALEURS: &'static [&'static str] = &[$($txt),*];
         }
         impl Choix for $nom {
@@ -1807,6 +1915,7 @@ macro_rules! cases {
             $( $(#[$fm])* #[serde(rename = $ecrit, skip_serializing_if = "Option::is_none")] pub $champ: Option<$t>, )*
         }
         impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Structure;
             fn cases() -> Vec<Declaree> {
                 vec![$(declaree::<$t>($ecrit)),*]
             }
@@ -1834,6 +1943,7 @@ macro_rules! cases {
             $( $( $(#[$nm])* #[serde(skip_serializing_if = "Option::is_none")] pub $note: Option<String>, )* )?
         }
         impl FormeDeCase for $nom {
+            const SORTE: SorteDeCase = SorteDeCase::Structure;
             fn cases() -> Vec<Declaree> {
                 vec![$(declaree::<$t>(stringify!($champ))),*]
             }
@@ -2964,6 +3074,7 @@ use socle::date::JourDeLaSemaine;
 
 /// Un jour de la semaine est un choix d'une case (les jours travailles) : ses valeurs sont ses noms.
 impl FormeDeCase for JourDeLaSemaine {
+    const SORTE: SorteDeCase = SorteDeCase::Choix;
     const VALEURS: &'static [&'static str] = &JourDeLaSemaine::NOMS;
 }
 
@@ -3119,6 +3230,7 @@ impl<'de> Deserialize<'de> for NumeroCongesSpectacles {
 }
 
 impl FormeDeCase for NumeroCongesSpectacles {
+    const SORTE: SorteDeCase = SorteDeCase::Structure;
     fn cases() -> Vec<Declaree> {
         vec![declaree::<String>("numero"), declaree::<bool>("sans_numero")]
     }
@@ -3196,6 +3308,7 @@ cases! {
 }
 
 impl FormeDeCase for crate::pas::TauxRecu {
+    const SORTE: SorteDeCase = SorteDeCase::Structure;
     fn cases() -> Vec<Declaree> {
         vec![
             declaree::<crate::pas::TauxDePas>("taux"),
@@ -3547,6 +3660,7 @@ crate::cle_opaque! {
 }
 
 impl FormeDeCase for CodeAnalytique {
+    const SORTE: SorteDeCase = SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(sans_blancs_de_bord);
 }
 
@@ -3578,8 +3692,12 @@ fiche! {
     }
 }
 
-impl FormeDeCase for crate::catalogue::PlafondAnnuelHeures {}
-impl FormeDeCase for crate::emplois::AnnexeChomage {}
+impl FormeDeCase for crate::catalogue::PlafondAnnuelHeures {
+    const SORTE: SorteDeCase = SorteDeCase::Structure;
+}
+impl FormeDeCase for crate::emplois::AnnexeChomage {
+    const SORTE: SorteDeCase = SorteDeCase::Choix;
+}
 
 fiche! {
     /// UNE RUBRIQUE TELLE QU'UN FICHIER L'ECRIT, case par case : livree (`rubriques-base.json`, de tout temps), ou la

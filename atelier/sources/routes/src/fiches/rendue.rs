@@ -14,7 +14,7 @@ use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Case, Champ, CheminDeFiche, FicheAJuger, Gravite, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
-use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheDatee as _, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, ValeurDeCase};
+use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheDatee as _, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::imprevus::GesteDeRoute;
 use engagement::carte::PlaceDeLaCase;
 use socle::echec::{Classe, R};
@@ -649,21 +649,23 @@ fn case_du_champ(ctx: &Contexte, c: &Champ, valeur: Option<ValeurDeCase>, ecrite
     let parties_decrites = c.champs.as_deref().filter(|l| !l.is_empty());
     // UNE LISTE DE VALEURS D'UNE LISTE FERMEE (les jours travailles) : sa forme les declare (`Declaree::valeurs`), elle se
     // coche valeur par valeur.
+    // La ligne de l'histoire n'est pas une case : elle n'a pas de sorte.
+    let Some(sorte) = c.sorte() else { return Ok(None) };
     let valeurs = c.declaree.as_ref().map(|d| d.valeurs).filter(|v| !v.is_empty());
-    let forme = match (c.forme, parties_decrites, &c.ligne, valeurs) {
-        (champs::Forme::Histoire, _, _, _) => return Ok(None),
-        (champs::Forme::Structure, Some(_), Some(_), _) => Forme::Rangees,
-        (champs::Forme::Structure, Some(_), None, _) => Forme::Parties(&[]),
-        (champs::Forme::Structure, None, _, Some(_)) => Forme::Liste,
-        (f, _, _, _) => forme_de(f),
+    let forme = match (sorte, parties_decrites, &c.ligne, valeurs) {
+        (SorteDeCase::Structure, Some(_), Some(_), _) => Forme::Rangees,
+        (SorteDeCase::Structure, Some(_), None, _) => Forme::Parties(&[]),
+        (SorteDeCase::Structure, None, _, Some(_)) => Forme::Liste,
+        (s, _, _, _) => forme_de(s),
     };
-    let choix = match (c.forme, valeurs) {
-        (champs::Forme::Choix, _) => Some(choix_de(&c.choix, c.libelles.as_ref())),
-        (champs::Forme::Structure, Some(v)) if parties_decrites.is_none() => Some(v.iter().map(|x| Choix::de(x, x)).collect()),
+    let choix = match (sorte, valeurs) {
+        (SorteDeCase::Choix, _) => Some(choix_de(&c.choix, c.libelles.as_ref())),
+        (SorteDeCase::Structure, Some(v)) if parties_decrites.is_none() => Some(v.iter().map(|x| Choix::de(x, x)).collect()),
         _ => None,
     };
+    let montrees: Vec<&Case> = parties_decrites.into_iter().flatten().filter(|s| s.ecran && !s.calcule()).collect();
     let parties = match parties_decrites {
-        Some(l) => Some(l.iter().filter(|s| s.ecran && !s.calcule()).map(|s| partie_de(s, ecrite, mobilite)).collect::<R<Vec<_>>>()?),
+        Some(_) => Some(montrees.iter().map(|s| partie_de(s, ecrite, mobilite)).collect::<R<Vec<_>>>()?),
         None => None,
     };
     let place = match c.avance {
@@ -671,13 +673,21 @@ fn case_du_champ(ctx: &Contexte, c: &Champ, valeur: Option<ValeurDeCase>, ecrite
         None => PlaceDeLaCase::Base,
     };
     // Du HTML colle se rend nettoye, comme il s'ecrit et comme il part (`envois::signature_courriel::nettoyer`).
-    let valeur = match (c.forme, valeur) {
-        (champs::Forme::Html, Some(v)) => match v.ecrite() {
+    let valeur = match (sorte, valeur) {
+        (SorteDeCase::Html, Some(v)) => match v.ecrite() {
             MotEcrit::Mot(t) => Some(ValeurDeCase::texte(envois::signature_courriel::nettoyer(&t))),
             _ => Some(v),
         },
         (_, v) => v,
     };
+    // UNE GRANDEUR SE REND ECRITE A LA FRANCAISE (`nombre_dit`), la case elle-meme ou chaque partie montree qui en est une.
+    let valeur = valeur.map(|v| {
+        let v = nombre_dit(v, &[], sorte);
+        montrees.iter().fold(v, |v, s| match s.sorte() {
+            Some(x) => nombre_dit(v, &s.cle.to_string().split('.').collect::<Vec<_>>(), x),
+            None => v,
+        })
+    });
     Ok(Some(CaseDeLaFiche {
         cle: c.cle,
         bloc: c.bloc.clone(),
@@ -712,10 +722,9 @@ fn partie_de(s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> 
         Some(autre) => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la configuration ne dit pas « {} »", s.cle, autre))),
     };
     let ouverte = configuration && s.si.as_ref().is_none_or(|si| si.remplie_par(&|n| ecrite(&[n.nom()])));
-    let forme = match s.forme {
-        champs::Forme::Choix => Forme::ChoixRendu,
-        champs::Forme::Booleen => Forme::OuiNon,
-        f => forme_de(f),
+    let forme = match s.sorte() {
+        Some(x) => forme_de(x),
+        None => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle))),
     };
     Ok(PartieDeLaFiche {
         cle: s.cle.to_string(),
@@ -730,20 +739,36 @@ fn partie_de(s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> 
     })
 }
 
-/// LA FORME QU'ON SAISIT D'UNE CASE SIMPLE DE FICHE (`champs::Forme`, ce qu'on en verifie) : un texte (de toute ecriture,
-/// un code risque, un pays par son code ISO), un jour, un montant, une valeur d'une liste fermee que la route rend a cote
+/// LA FORME QU'ON SAISIT D'UNE CASE SIMPLE DE FICHE, tiree de sa sorte (`droit::fiche::SorteDeCase`, celle de son type) :
+/// un texte (de toute ecriture, un code risque, un pays par son code ISO, un moment), un jour, un mois, un montant ou un
+/// taux (deux decimales au moins, `nombre_dit`), un nombre, une valeur d'une liste fermee que la route rend a cote
 /// (`choix`), un oui-non, du HTML colle, une valeur composee que la table ne decrit pas case par case (en lecture).
-fn forme_de(f: champs::Forme) -> Forme {
-    use champs::Forme as F;
-    match f {
-        F::Texte | F::Officiel | F::Affichage | F::Chiffres | F::Email | F::CodeAtmp | F::Pays => Forme::Texte,
-        F::Date => Forme::Date,
-        F::Montant => Forme::Montant,
-        F::Choix => Forme::ChoixRendu,
-        F::Booleen => Forme::OuiNon,
-        F::Html => Forme::Html,
-        F::Structure | F::Histoire => Forme::Objet,
+fn forme_de(s: SorteDeCase) -> Forme {
+    use SorteDeCase as S;
+    match s {
+        S::Texte | S::Officiel | S::Chiffres | S::Courriel | S::CodeRisque | S::Pays | S::Moment => Forme::Texte,
+        S::Jour => Forme::Date,
+        S::Mois => Forme::Mois,
+        S::Montant | S::Taux => Forme::Montant,
+        S::Nombre => Forme::Nombre,
+        S::Choix => Forme::ChoixRendu,
+        S::OuiNon => Forme::OuiNon,
+        S::Html => Forme::Html,
+        S::Structure => Forme::Objet,
     }
+}
+
+/// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),
+/// telle que la personne la lit et la retape : un montant et un taux a deux decimales au moins (« 29 848,68 », « 1,50 »),
+/// un nombre sans zero inutile (« 17,5 »). Une autre sorte reste telle qu'elle s'ecrit.
+fn nombre_dit(v: ValeurDeCase, chemin: &[&str], sorte: SorteDeCase) -> ValeurDeCase {
+    use SorteDeCase as S;
+    let decimales = match sorte {
+        S::Montant | S::Taux => 2,
+        S::Nombre => 0,
+        S::Texte | S::Officiel | S::Chiffres | S::Courriel | S::Html | S::Jour | S::Mois | S::Moment | S::Choix | S::Pays | S::CodeRisque | S::OuiNon | S::Structure => return v,
+    };
+    v.nombre_dit_au_chemin(chemin, &|d| socle::texte::dans_sa_case(d, decimales))
 }
 
 /// Le choix vide d'une liste qui n'en dit pas : rien n'est choisi.

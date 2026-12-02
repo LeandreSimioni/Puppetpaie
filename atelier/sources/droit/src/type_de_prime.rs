@@ -73,4 +73,6 @@ codes_fermes! {
     }
 }
 
-impl crate::fiche::FormeDeCase for TypeDePrime {}
+impl crate::fiche::FormeDeCase for TypeDePrime {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}

@@ -199,6 +199,7 @@ impl<'de> serde::de::Visitor<'de> for Lecteur {
 
 /// Ses cases sont celles de sa forme ecrite : `quand`, un choix, et `jour`.
 impl crate::fiche::FormeDeCase for Versement {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Structure;
     fn cases() -> Vec<crate::fiche::Declaree> {
         <VersementEcrit as crate::fiche::FormeDeCase>::cases()
     }
