@@ -434,13 +434,25 @@ tournées », dans une amplitude de 15 heures (`KALIARTI000028157839`, titre III
 (`KALIARTI000028157882`, 2.2.3) ; 12 heures pour la filière salle et restauration (`KALIARTI000028157805`, 7.1.2) ; 8 heures
 pour un travailleur de nuit (`KALIARTI000028157401`, titre VIII, 8.14). Aucune ne dépasse les 12 heures de L3121-19.
 
-**Où le moteur s'en sert** : `atelier/sources/engagement/src/duree.rs`. Une journée saisie au-delà de 10 heures se dit sur la
-carte de l'engagement (`au_dela_du_maximum`, un avertissement : la phrase cite L3121-18 et L3121-19, sans refuser — c'est
-l'employeur qui en répond, et une annexe de sa convention peut la porter à 12 heures) ; au-delà de 24 heures, la saisie se
-refuse (`plus_d_une_journee` : une journée n'en a que 24, aucun texte n'est nécessaire). **Inférence** : une ligne qui paie
-des heures sur plusieurs jours les répartit également ; la journée la plus chargée en compte au moins cette moyenne.
-Test : `moteur/tests/routes/duree_du_travail.rs`. L3121-20 (la semaine) et L3131-1 (le repos) ne sont pas encore contrôlés :
-la saisie ne dit pas les heures de début et de fin d'une journée.
+La semaine civile : **L3121-35** (`articles-20261102.md`, l. 769-771) : « la semaine débute le lundi à 0 heure et se
+termine le dimanche à 24 heures », sauf convention ou accord (L3121-32 ; aucune relevée ne le fait pour nos conventions).
+La moyenne : **L3121-22** (`LEGIARTI000033020402`, depuis le 10/08/2016), lu dans l'entrepôt LEGI déposé
+(`../legi-entrepot/articles.jsonl.gz`, clé `["travail", "L3121-22"]`) : « La durée hebdomadaire de travail calculée sur une
+période quelconque de douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux
+articles L. 3121-23 à L. 3121-25. » Il n'est pas encore dans le domaine `duree_maximale` de `textes.rs`, donc ni dans
+`releve.json` ni dans un `articles-<date>.md`.
+
+**Où le moteur s'en sert** : `atelier/sources/engagement/src/duree.rs`, `au_dela_des_maximums`, appelé pour chaque carte
+du mois (`engagement/src/lib.rs`, `charger_donnees`). Les heures comptées sont les heures réelles de chaque jour (les
+lignes à l'heure, à la journée, au service, chaque jour avec sa quantité ; jamais le forfait d'un cachet), de toutes les
+cartes du salarié : celles du mois saisi, et ses engagements validés des mois voisins. Trois avertissements, jamais un
+refus (c'est l'employeur qui en répond) : un jour au-delà de 10 heures (la phrase cite L3121-18 et L3121-19 : une annexe
+de sa convention peut la porter à 12 heures), et au-delà de 12 heures une autre phrase, qui ne cite que la dérogation de
+l'inspection du travail (L3121-18) ; une semaine civile au-delà de 48 heures (L3121-20) ; douze semaines de suite au-delà
+de 44 heures en moyenne (L3121-22). La semaine et les douze semaines se disent une fois, sur la carte qui travaille le
+jour où leur cumul passe le seuil. Au-delà de 24 heures sur une seule carte, la saisie se refuse (`plus_d_une_journee` :
+une journée n'en a que 24, aucun texte n'est nécessaire). Test : `moteur/tests/routes/duree_du_travail.rs`. L3131-1 (le
+repos de 11 heures) n'est pas contrôlé : la saisie ne dit pas les heures de début et de fin d'une journée.
 
 ## Les jours fériés chômés d'un permanent : L3133-3, L3133-5 (relevé LEGI du 29/10/2026, séance 8, lot Q2)
 
