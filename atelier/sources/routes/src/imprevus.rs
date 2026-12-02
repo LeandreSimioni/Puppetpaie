@@ -1665,7 +1665,8 @@ fn ce_qui_est_parti(prolongations: &[Prolongation], signalements: &[crate::oblig
         parti.push(dite(format!("{} le {}", quoi, s.quand.dit())));
     }
     if !reporte_par_dit.is_empty() {
-        parti.push(dite(format!("déclaré par la DSN {}", reporte_par_dit.join(", "))));
+        // Sans accord : la phrase dit un arret comme une absence.
+        parti.push(dite(format!("dans la DSN {}", reporte_par_dit.join(", "))));
     }
     for o in obligations {
         let libelle = minuscule(o.libelle.clone());
