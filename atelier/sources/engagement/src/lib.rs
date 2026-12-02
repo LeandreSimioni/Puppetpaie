@@ -2387,7 +2387,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
             if groupes.iter().any(|g| g.plafond.is_some_and(|p| taux > p)) {
                 cases.push(JUSTIFICATIF);
                 let unites = unites_des_jours(l.quantite, &dates)?;
-                let unites_de = |jours: &[DateDeLigne]| dates.iter().zip(&unites).filter(|(d, _)| jours.contains(d)).map(|(_, u)| *u).reduce(|s, u| s + u);
+                let unites_de = |jours: &[DateDeLigne]| dates.iter().zip(&unites).filter(|(d, _)| jours.contains(d)).filter_map(|(_, u)| *u).reduce(|s, u| s + u);
                 let mut soumis = Montant::ZERO;
                 for g in groupes.iter().filter(|g| !g.justificatif) {
                     let Some(plafond) = g.plafond.filter(|p| taux > *p) else { continue };
@@ -2511,21 +2511,17 @@ struct JoursALaMemeLimite {
 /// (`rubriques-base.json`) : celles que chaque jour dit quand un jour en dit (un jour qui n'en dit pas n'en a aucune,
 /// `LignePaie::quantites_des_jours`), sinon sa part de la ligne, le reste sur les premiers, comme le « Détail » la
 /// montre (`ligne::QuantiteDeLigne::repartie`).
-fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLigne]) -> R<Vec<socle::grandeurs::Unites>> {
+fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLigne]) -> R<Vec<Option<socle::grandeurs::Unites>>> {
     let au_forfait = |q: ligne::QuantiteDeLigne| match q {
         ligne::QuantiteDeLigne::Unites(u) => Ok(u),
         _ => Err(refus("une ligne de frais qui ne se compte pas au forfait : le signaler au développeur")),
     };
     let ligne = quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
-    let zero = au_forfait(ligne)?.fois(0);
-    if dates.is_empty() {
-        return Ok(Vec::new());
-    }
     if dates.iter().any(|d| d.quantite().is_some()) {
         // Un jour qui ne dit pas la sienne n'en a aucune.
-        return dates.iter().map(|d| d.quantite().map_or(Ok(zero), au_forfait)).collect();
+        return dates.iter().map(|d| d.quantite().map(au_forfait).transpose()).collect();
     }
-    ligne.repartie(dates.len()).into_iter().map(au_forfait).collect()
+    ligne.repartie(dates.len()).into_iter().map(|q| au_forfait(q).map(Some)).collect()
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).
