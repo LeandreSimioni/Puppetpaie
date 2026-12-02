@@ -435,7 +435,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Le montant d'une ligne, rendu par la route, au bout de sa ligne. */
 .ligne-paie .montant-rendu { justify-content: flex-end; color: var(--texte); font-variant-numeric: tabular-nums; }
 /* L'ÉTOILE ROUGE d'une case obligatoire, après son nom ; un nom qui a un survol se souligne en pointillé au survol. */
-.etoile { color: var(--erreur); margin-left: 1px; }
+.etoile { color: var(--erreur); margin-left: 3px; }
 .survol { cursor: help; }
 .survol:hover { text-decoration: underline dotted; }
 /* LE DÉTAIL sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en trop ; ouvert, un
@@ -445,23 +445,25 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat > summary { cursor: pointer; color: var(--action); padding: 2px 0; }
 .detail-contrat[open] { margin: 2px 0 6px; padding: 4px 14px 8px; background: var(--detail-fond);
   border: 1px solid var(--bord); border-left: 3px solid var(--action); border-radius: 6px; }
-.detail-contrat .detail-jour { display: grid; grid-template-columns: var(--jours);
-  gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
-.detail-contrat .detail-jour.tete { font-size: 12px; color: var(--discret); padding: 0; }
+.detail-contrat .detail-grille { display: grid; grid-template-columns: var(--jours); gap: 6px 8px; align-items: center;
+  font-size: 13px; }
+.detail-contrat .detail-jour { display: contents; }
+.detail-contrat .detail-jour.tete > * { font-size: 12px; color: var(--discret); }
 .detail-contrat .detail-tete { padding-left: 4px; display: inline-flex; align-items: center; gap: 4px; }
 .detail-contrat .detail-date { color: var(--discret); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.detail-contrat .detail-case > [data-jour-cle="quantite"] { width: 2.8rem; flex: none; text-align: center; }
+.detail-contrat .detail-jour input[type="text"] { width: 9rem; }
+.detail-contrat .detail-case > input[data-jour-cle="quantite"] { width: 2.8rem; text-align: center; }
 .detail-contrat .detail-case input[type="checkbox"] { width: auto; }
-.detail-contrat .detail-jour input[type="text"] { width: 100%; min-width: 0; }
 /* L'aide d'une colonne du détail, que son « i » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
 .aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .aide-case[hidden] { display: none; }
-.ligne-posee { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
+/* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes. */
+.ligne-posee { grid-column: 1 / 6; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
   color: var(--discret); padding: 2px 0 4px 8px; }
 .detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
-  cursor: pointer; justify-self: center; }
+  cursor: pointer; justify-self: end; }
 /* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
 .engagement .case > .case-libelle { padding-left: 4px; }
 /* Au téléphone, la ligne se replie sans rien couper : chaque case porte son libellé, la croix reste au bout. */

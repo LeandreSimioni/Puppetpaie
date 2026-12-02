@@ -1531,15 +1531,15 @@ impl CeQueLitUneCase {
                 A::Paie | A::Bulletin | A::Certificat | A::Envoi => None,
             })
             .collect();
-        let ecrit = match ou.split_last() {
+        let ou = match ou.split_last() {
             None => None,
-            Some((dernier, [])) => Some(format!("crit {}", dernier)),
-            Some((dernier, debut)) => Some(format!("crit {} et {}", debut.join(", "), dernier)),
+            Some((dernier, [])) => Some(dernier.to_string()),
+            Some((dernier, debut)) => Some(format!("{} et {}", debut.join(", "), dernier)),
         };
-        match (compte, ecrit) {
-            (true, Some(e)) => format!("Compte dans la paie, é{}", e),
+        match (compte, ou) {
+            (true, Some(ou)) => format!("Compte dans la paie, écrit {}", ou),
             (true, None) => "Compte dans la paie".to_string(),
-            (false, Some(e)) => format!("É{}", e),
+            (false, Some(ou)) => format!("Écrit {}", ou),
             (false, None) => String::new(),
         }
     }

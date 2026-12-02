@@ -488,12 +488,19 @@ pub struct LigneDHeures {
     pub taux: Option<MontantUnitaire>,
 }
 
+/// UNE RUBRIQUE QUI PAIE DES HEURES DE TRAVAIL : un salaire, a l'heure, dont les heures ne sont pas deja comptees, et qui
+/// paie des heures effectuees, pas un salaire maintenu (`retabli`). Les majorations d'heures (`lignes_d_heures`) et la case
+/// d'amplitude d'un jour (`CaseCocheeDuJour`) ne visent qu'elle.
+pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
+    r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees && !r.retabli
+}
+
 /// LES LIGNES D'HEURES DES LIGNES `lignes` D'UNE CARTE (`LigneDHeures`), leurs rubriques lues au jour `jour`.
 pub fn lignes_d_heures(racine: &std::path::Path, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
     let mut out = Vec::new();
     for l in lignes {
         let r = droit::catalogue::rubrique(racine, l.rubrique(), jour)?;
-        let d_heures = r.unite == Unite::Heure && r.nature == droit::catalogue::NatureDeRubrique::Salaire && !r.heures_deja_comptees;
+        let d_heures = paie_des_heures_de_travail(&r);
         // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
         let taux = match (l.taux_saisi(), l) {
             (Some(case), _) => Some(case),
@@ -1552,8 +1559,7 @@ impl LignePaie {
         }
         // Une case du jour ne se coche que sur une ligne d'heures de travail (`CaseCocheeDuJour`) : sur une autre (on
         // change de rubrique), elle tombe, comme le detail.
-        let d_heures = r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees;
-        if !d_heures && self.dates().iter().chain(self.planning()).any(|d| !d.cases().is_empty()) {
+        if !paie_des_heures_de_travail(r) && self.dates().iter().chain(self.planning()).any(|d| !d.cases().is_empty()) {
             let sans = |x: &[DateDeLigne]| x.iter().map(DateDeLigne::sans_les_cases).collect::<Vec<_>>();
             return self.avec_les_jours(sans(self.dates()), sans(self.planning())).jours_tenus(donnee, r);
         }
@@ -1960,8 +1966,7 @@ impl Cle {
     /// SA PLACE SUR LA LIGNE : le territoire d'un repas ou d'une nuitee (hors de la metropole, une cle que seule une
     /// ligne de frais a limite porte, `FormeSaisie::Frais`) et le palier de son affectation sur un meme lieu (Leandre,
     /// 30/11/2026 : « elle doit absolument être dans avancé ») sont sous « Avancé » ; le lieu n'a pas de colonne : il se dit
-    /// jour par jour, dans le detail inscrit au contrat que la route rend sous la ligne (Leandre, 29/11/2026 : « elle
-    /// pourrait arriver aussi dans les détails inscrits au contrat » ; `routes::mois::JourRendu`) ; les autres cles de sa
+    /// jour par jour, dans le « Détail » que la route rend sous la ligne (`routes::mois::JourRendu`) ; les autres cles de sa
     /// forme sont de base ; le pays d'une journee a l'etranger se choisit sous sa ligne, avant ses cases (maquette validee
     /// par Leandre le 02/12/2026 : « Pays : Allemagne ▾ », puis les trois cases). Les heures par unite d'un cachet et le
     /// genre d'un avantage en nature n'ont pas de place dans les colonnes fixes (`colonne`) : ils se disent sous la ligne.

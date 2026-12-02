@@ -1,4 +1,4 @@
-//! UN TECHNICIEN DE LA 3090, DEUX REGLES QU'AUCUNE FICTIVE NE JOUE : le Fil de fer n'a pas de permanent, l'Hotel de
+//! UN TECHNICIEN DE LA 3090, DES REGLES QU'AUCUNE FICTIVE NE JOUE : le Fil de fer n'a pas de permanent, l'Hotel de
 //! Bourgogne est en 1285 et ne paie rien lui-meme en 2025. Les Treteaux du Banc (3090), avant leur premiere saisie, y
 //! gagnent un regisseur lumiere (REG130 : grille « technique », agent de maitrise), FORTUNY, et une premiere embauche au
 //! 02/01/2025.
@@ -121,4 +121,25 @@ fn le_complement_au_dela_du_seuil_du_bareme_2025() {
     assert_eq!(montant(&avril["paie"]["brut"]), grandeur("300"), "{}", avril);
     assert_eq!(patronale(&avril, "maladie"), (grandeur("13"), grandeur("39.00")), "{}", avril);
     assert_eq!(patronale(&avril, "famille"), (grandeur("3.45"), grandeur("10.35")), "{}", avril);
+}
+
+/// LA JOURNEE DE PLUS DE 10 HEURES D'AMPLITUDE D'UN TECHNICIEN EN TOURNEE. « Pour une amplitude de travail supérieure à
+/// 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 % » (3090, annexe IV, titre III, art. 3.3.1,
+/// KALIARTI000028157846, `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/`). Une compagnie de l'annexe 4,
+/// FORTUNY en CDDU 30 h a 17,28 € sur trois jours de 10 h, chaque jour coche : 3 x (10 - 8) = 6 h majorees,
+/// 6 x 17,28 x 25 % = 25,92 €, et un brut de 30 x 17,28 + 25,92 = 544,32 €.
+#[test]
+fn la_journee_de_plus_de_10_heures_d_amplitude_majore_les_heures_au_dela_de_8() {
+    let c = les_treteaux_et_leur_regisseur("amplitude");
+    let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
+    let jours: Vec<Value> = ["2026-11-24", "2026-11-25", "2026-11-26"].iter().map(|j| json!({"jour": j, "cases": ["amplitude"]})).collect();
+    let taux: serde_json::Number = "17.28".parse().unwrap();
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
+        "lignes": [{"rubrique": "heure", "quantite": {"heures": 30}, "taux": taux, "lieu": null, "dates": jours, "planning": []}]});
+    reussi(&valider(&c, "2026-11", None, &carte, JOUR));
+
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    assert_eq!(montant(&ligne(&paie, "remuneration", "code", "majoration_amplitude")["montant"]), grandeur("25.92"), "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("544.32"), "{}", paie);
 }

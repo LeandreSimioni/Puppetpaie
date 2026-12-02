@@ -31,7 +31,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 }];
 
 /// UNE CASE DE TEXTE LIBRE QUI SE PROPOSE PENDANT QU'ON TAPE (`catalogue::Forme::TextePropose`), par sa cle : celle que
-/// porte la case, sur la carte comme dans le detail inscrit au contrat d'un jour.
+/// porte la case, sur la carte comme dans le « Détail » d'un jour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TexteAPropositions {

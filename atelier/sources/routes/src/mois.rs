@@ -1913,8 +1913,8 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
 
 /// UNE LIGNE DE PAIE DE LA CARTE, TELLE QUE LA ROUTE LA REND sous ses cases (`ligne` : sa place sur la carte) : la
 /// quantite qu'elle paie (`quantite` : la sienne, la somme de ses jours quand ils disent la leur, `LignePaie::jours_tenus`),
-/// ce qu'elle paie, sous la colonne « Montant » quand ses cases le disent, et le detail inscrit au contrat de ses jours du
-/// mois, un par un (`ParJour`).
+/// ce qu'elle paie, sous la colonne « Montant » quand ses cases le disent, et le « Détail » de ses jours du mois, un par
+/// un (`ParJour`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct LigneRendue {
     ligne: engagement::ligne::RangDeLigne,
@@ -2102,9 +2102,8 @@ fn titre_de_la_quantite(unite: droit::catalogue::Unite) -> String {
 fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
     let idcc = ctx.entreprise.idcc.dite();
-    let convention = match droit::clauses::releve(idcc)? {
-        Some(c) => c.libelle,
-        None => String::new(),
+    let Some(convention) = droit::clauses::releve(idcc)?.map(|c| c.libelle) else {
+        return Err(socle::refus!("La convention de la majoration d'amplitude n'a pas de relevé : le signaler au développeur."));
     };
     let reference = match idcc {
         Some(i) => format!("{} (IDCC {}), {}.", convention, i, a.article),
@@ -2179,8 +2178,13 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
     // jour du mois, `engagement::Engagement::nouveau`).
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
-    // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois.
-    let amplitude = engagement::amplitude::regle(ctx, e)?;
+    // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
+    // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.
+    let mut d_heures = false;
+    for l in &toutes {
+        d_heures |= engagement::ligne::paie_des_heures_de_travail(&catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?);
+    }
+    let amplitude = if d_heures { engagement::amplitude::regle(ctx, e)? } else { None };
     let tete_de_l_amplitude = match &amplitude {
         Some(a) => Some(tete_de_l_amplitude(ctx, a)?),
         None => None,
@@ -2258,7 +2262,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
         let au_contrat = r.nature == droit::catalogue::NatureDeRubrique::Salaire;
         // La zone des cases du jour : l'amplitude, sur une ligne d'heures de travail d'un salarie que la regle vise.
         let amplitude_du_jour = match (&amplitude, &tete_de_l_amplitude) {
-            (Some(_), Some(t)) if engagement::amplitude::se_coche_sur(&r) => Some(t.clone()),
+            (Some(_), Some(t)) if engagement::ligne::paie_des_heures_de_travail(&r) => Some(t.clone()),
             _ => None,
         };
         let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {

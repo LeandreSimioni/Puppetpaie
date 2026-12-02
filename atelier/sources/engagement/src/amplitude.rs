@@ -7,7 +7,7 @@
 //! heures majorees x taux horaire de la ligne x pourcentage. Les heures de chaque jour sont celles de son detail
 //! (`ligne::LignePaie::quantites_des_jours` : celles qu'il dit, sinon sa part de la ligne).
 
-use droit::catalogue::{CodeDeRubrique, NatureDeRubrique, Rubrique, Unite};
+use droit::catalogue::{CodeDeRubrique, Rubrique};
 use droit::clauses::AmplitudeJournaliere;
 use droit::contexte::Contexte;
 use droit::fiche::Lue;
@@ -25,20 +25,19 @@ pub const MAJORATION_AMPLITUDE: CodeDeRubrique = CodeDeRubrique::du_moteur("majo
 /// Entreprise, pour un salarie que sa carte dit technicien ou administratif, comme la paie le lira
 /// (`proposees::lu_sur_la_carte` : son statut ecrit, sinon celui de son metier, sinon celui de sa fiche). `None` : aucune.
 pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
-    let (_, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
+    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
+    // Une carte payee au mois ne prend pas la majoration (`crate::engagements` ne la compose que sur une carte qui ne l'est
+    // pas) : la route ne la montre pas non plus.
+    if mensuelle == Some(true) {
+        return Ok(None);
+    }
     droit::clauses::amplitude_journaliere(ctx.entreprise.idcc.dite(), ctx.entreprise.annexe_convention.dite().copied(), statut)
-}
-
-/// UNE LIGNE QUE LA CASE DU JOUR CONCERNE : une ligne d'heures de travail (sa rubrique `r` : un salaire, a l'heure, dont
-/// les heures ne sont pas deja comptees).
-pub fn se_coche_sur(r: &Rubrique) -> bool {
-    r.nature == NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees
 }
 
 /// LES HEURES MAJOREES DE LA LIGNE `l` (de rubrique `r`) sous la regle `a` : pour chaque jour qu'elle coche, ses heures
 /// au-dela de `a.au_dela`. Zero : aucun jour coche, ou aucun au-dela.
 pub fn heures_majorees(l: &LignePaie, r: &Rubrique, a: &AmplitudeJournaliere) -> Heures {
-    if !se_coche_sur(r) {
+    if !crate::ligne::paie_des_heures_de_travail(r) {
         return Heures::ZERO;
     }
     let Some(quantites) = l.quantites_des_jours(r.unite) else { return Heures::ZERO };

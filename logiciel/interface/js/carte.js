@@ -582,6 +582,10 @@ function peindreLesMontants(div) {
     ${conseilDuBloc([p])}`;
 }
 
+/** Une case de la carte où l'on tape a le curseur : la carte ne se redessine pas sous les doigts. Une case qu'on coche
+ *  ne retient rien en cours : la carte se redessine. */
+const onYTape = (div) => div.contains(document.activeElement) && document.activeElement.type !== "checkbox";
+
 /** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). */
 function poserLesPaies(a) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
@@ -595,7 +599,7 @@ function poserLesPaies(a) {
     // doigts).
     const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
-      if (forme(avant) !== forme(div._paie) && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
+      if (forme(avant) !== forme(div._paie) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
       else peindreLaPaie(div);
     } catch (e) {

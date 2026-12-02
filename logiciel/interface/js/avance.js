@@ -749,21 +749,21 @@ const LARGEUR_DE_COLONNE = {
 function joursDeLaLigne(p, ouverte, unite, i) {
   const croix = (j) => `<button type="button" class="lien retirer-jour" data-retirer-jour="${echapper(j.jour)}" title="${
     echapper(j.retirer)}" aria-label="${echapper(j.retirer)}">&times;</button>`;
-  const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-case="${echapper(c.code)}"`
+  const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
   const caseDuJour = (j, c) => `<span class="detail-case">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
     .replace("data-case", marque(j, c))}${c.mot ? `<span class="detail-mot">${echapper(c.mot)}</span>` : ""}</span>`;
   const porte = (t, k) => (t.aide ? `<button type="button" class="lien bulle-i aide-i" data-aide-case="${i}-${k}" aria-expanded="false" title="${
     echapper(t.aide.aide)}">i</button>` : "");
-  const gabarit = ["6.5rem", ...p.tetes.map(() => "minmax(6rem, auto)"), "1.2rem"].join(" ");
+  const gabarit = ["6.5rem", ...p.tetes.map(() => "auto"), "minmax(1.2rem, 1fr)"].join(" ");
   const aides = p.tetes.map((t, k) => (t.aide ? `<div class="aide-case" data-aide="${i}-${k}" hidden><b>${echapper(t.titre)}</b><div>${
     echapper(t.aide.aide)}</div><div>${echapper(t.aide.reference)} ${textesALire(t.aide.lire)}</div></div>` : "")).join("");
-  return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""} style="--jours: ${gabarit}"><summary>${echapper(p.titre)}${
-    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>
+  return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
+    p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary><div class="detail-grille" style="--jours: ${gabarit}">
     <div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${titreDeCase(t, porte(t, k))}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
-      j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</details>${aides}`;
+      j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div></details>${aides}`;
 }
 
 /** DES LIGNES DE PAIE, une par rangée, aux colonnes fixes et titrées une fois : chaque clé que sa rubrique dit, chacune
@@ -879,7 +879,7 @@ function lignesDePaie(lignes, choixDe, o) {
   }).join("")}</div>`;
 }
 
-/** Le détail inscrit au contrat ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
+/** Le « Détail » ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
  *  reste quand les lignes se redessinent. */
 function brancherLesJoursDesLignes(bloc, ouverts) {
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
@@ -993,10 +993,12 @@ function lireLesLignes(bloc) {
             const v = lireLaCase(x);
             if (v == null) delete jour[x.dataset.jourCle]; else jour[x.dataset.jourCle] = v;
           });
-          // Les cases que le jour coche s'écrivent par leur code dans ses `cases` ; aucune cochée, la clé ne s'écrit pas.
+          // Les cases que le jour coche s'écrivent par leur code sous la clé que la route leur donne ; aucune cochée, elle ne
+          // s'écrit pas.
           if (cochees.length) {
+            const cle = cochees[0].dataset.jourCoche;
             const codes = [...cochees].filter((x) => x.checked).map((x) => x.dataset.jourCase);
-            if (codes.length) jour.cases = codes; else delete jour.cases;
+            if (codes.length) jour[cle] = codes; else delete jour[cle];
           }
           return Object.keys(jour).length > 1 ? jour : iso;
         });
