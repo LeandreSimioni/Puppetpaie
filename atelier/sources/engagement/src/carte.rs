@@ -611,6 +611,12 @@ impl CarteValide {
         }
     }
 
+    /// LA NATURE `n` A-T-ELLE LA CASE `x` ? Sa nature, ses cases, et ce que porte un de ses motifs de recours (son motif
+    /// dit ensuite s'il la porte).
+    fn a_la_case(n: NatureDeContrat, x: Champ) -> bool {
+        x == Champ::Nature || CarteValide::du_motif_de(n).contains(&x) || CarteValide::cases_de(n).iter().any(|(k, _)| *k == x)
+    }
+
     /// Chaque nature et ses cases, tirees du type, chacune sa forme (`forme`) ; ses motifs de recours, et ce que chacun
     /// porte, de `contrats-base.json`.
     pub fn natures<F>(forme: fn(Champ) -> F) -> R<Vec<NatureDecrite<F>>> {
@@ -687,13 +693,10 @@ impl CarteValide {
         if let Some(phrase) = c.motif_recours.and_then(|m| nat.motif_recours_refuse(m, qui)) {
             return Err(refus(phrase));
         }
-        // Ce que porte un motif de recours est une case de sa nature (son motif dit ensuite s'il la porte).
-        let du_motif = CarteValide::du_motif_de(nature);
-        let a_elle = |x: Champ| x == Champ::Nature || du_motif.contains(&x) || cases.iter().any(|(k, _)| *k == x);
         let de_trop: Vec<&str> = Champ::TOUS
             .iter()
             .copied()
-            .filter(|x| !matches!(x.groupe(), Groupe::Deduit | Groupe::Vue) && c.dit(*x) && !a_elle(*x))
+            .filter(|x| !matches!(x.groupe(), Groupe::Deduit | Groupe::Vue) && c.dit(*x) && !CarteValide::a_la_case(nature, *x))
             .map(libelle)
             .collect();
         if !de_trop.is_empty() {
@@ -719,6 +722,22 @@ impl CarteValide {
             CarteValide::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
+        }
+    }
+}
+
+/// UNE CARTE ECRITE PAR UNE INSTALLATION, LUE : chaque case qu'aucune des natures `natures` de son engagement n'a se lit
+/// et ne dit rien (une case qu'une nature a perdue, que sa carte portait quand elle s'ecrivait : le lieu, les primes ou
+/// la faute grave d'un CDDU). Seule la lecture d'une saisie ecrite la fait (`stock::SaisieEcrite`) : une lecture ne
+/// refuse jamais une carte d'avant, et ce qu'une carte d'aujourd'hui ecrit se refuse toujours (`CarteValide::verifiee`,
+/// `Brouillon::de_la_carte`). Sans nature dite, rien ne s'ote. Ce que la vue deduit ou dit n'est pas une case.
+pub(crate) fn sans_les_cases_retirees(c: &mut Carte, natures: &[NatureDeContrat]) {
+    if natures.is_empty() {
+        return;
+    }
+    for x in Champ::TOUS.iter().copied().filter(|x| !matches!(x.groupe(), Groupe::Deduit | Groupe::Vue)) {
+        if !natures.iter().any(|n| CarteValide::a_la_case(*n, x)) {
+            c.ote(x);
         }
     }
 }
