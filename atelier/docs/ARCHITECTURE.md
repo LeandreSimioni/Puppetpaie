@@ -551,8 +551,8 @@ un libellé, chacun sa forme.
 | nationalité déclarée | `CodeNationalite` | `droit/src/fiche.rs` |
 | code NAF, code postal | `CodeNaf`, `CodePostal` | `droit/src/fiche.rs` |
 | pays | `CodePays` | `socle/src/pays.rs` |
-| lieu de mission | `LieuDeMission` | `droit/src/missions.rs` |
-| lieu d'une ligne de frais | `LieuDeFrais` | `engagement/src/ligne.rs` |
+| lieu de mission ; le pays d'une journée à l'étranger | `LieuDeMission` | `droit/src/missions.rs` |
+| territoire hors métropole d'une ligne de frais | `TerritoireHorsMetropole` | `engagement/src/ligne.rs` |
 | palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |
 | lieu déjà écrit qui ressemble à ce qu'on tape (le lieu tel que la compagnie l'a écrit, une fois par clé du lieu, la plus fréquente de ses écritures ; coupé autour de la partie qui ressemble, que la liste met en gras ; la ressemblance se juge par la clé du lieu de l'affectation, `engagement::affectation`, la seule) | `LieuQuiRessemble` | `engagement/src/affectation.rs` |
 | monnaie | `CodeMonnaie` | `droit/src/missions.rs` |
@@ -861,14 +861,13 @@ un libellé, chacun sa forme.
 - **lieu de mission** : un pays, ou une ville que la table DGFiP des indemnités de mission à l'étranger distingue de son
   pays (« NY », New York). Deux lettres capitales, le `code_pays` de `indemnites.csv` et de `change.csv`, les clés de
   `villes.json` ; il s'écrit et se trie comme son texte. Que portent les tables lues, la clé `mission <lieu> <jour>`
-  d'une empreinte de paie (`socle::fichiers::LectureDatee`, générique sur le lieu) ; celui d'une ligne de frais à
-  l'étranger (`LieuDeFrais::Etranger`), que `missions::lieu` trouve dans la table.
-- **lieu d'une ligne de frais** : où une nuitée ou un repas a lieu hors de la métropole (le choix « Lieu » ; absent : la
-  métropole) : un territoire hors métropole, ou un lieu à l'étranger. `HorsMetropole(TerritoireHorsMetropole)` (`dom`,
-  `pacifique`, `monaco`, les clés de `frais_hors_metropole` du barème, et `taaf`, sans forfait) ou
-  `Etranger(LieuDeMission)` ; écrit par son texte, lu à sa porte (une clé de territoire, sinon un code de lieu). Que
-  portent une ligne de frais (`territoire`), la ligne qu'un appelant donne, ce que le choix « Lieu » propose
-  (`TerritoireHorsMetropole::TOUS`).
+  d'une empreinte de paie (`socle::fichiers::LectureDatee`, générique sur le lieu) ; le pays d'une journée à l'étranger
+  (`pays` d'une ligne de frais, le choix « Pays », `missions::lieux`).
+- **territoire hors métropole d'une ligne de frais** : où une nuitée ou un repas a lieu hors de la métropole (le choix
+  « Hors métropole », sous « Avancé » ; absent : la métropole) : `dom`, `pacifique`, `monaco`, les clés de
+  `frais_hors_metropole` du barème, et `taaf`, sans forfait ; écrit par sa clé, lu à sa porte. Que portent une ligne
+  de frais (`territoire`), la ligne qu'un appelant donne, ce que le choix propose (`TerritoireHorsMetropole::TOUS`).
+  L'étranger n'en est pas : c'est la journée à l'étranger, une rubrique à elle (`engagement::JOURNEE_A_L_ETRANGER`).
 - **palier de l'affectation sur un même lieu de travail** : ce que la limite d'un grand déplacement garde au-delà de
   trois mois sur un même lieu, continus ou non (arrêté du 4 septembre 2025, art. 5, II) : entière les trois premiers
   mois, 85 % du 4e au 24e, 70 % du 25e au 60e, aucun forfait au-delà, arrondie à la dizaine de centimes
@@ -1362,7 +1361,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | avenant d'un engagement (les termes qui changent à partir d'un jour, et ceux qui se retirent ; sa forme écrite, `AvenantEcrit`, dont chaque retiré, `Retire`, est un champ de la carte ou la clé gardée `cadre`) | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
 | dernier jour engagé d'un spectacle (la fin la plus tardive des engagements actifs qui le nomment, importés compris, ou un contrat payé au mois sans fin qui le tient en cours ; seul le rangement des spectacles endormis le lit, `derniers_jours_engages`) | `engagement::stock::DernierJourEngage` | `engagement/src/stock.rs` |
 | ouverture d'une case (toujours, ou si un fait) | `engagement::carte::Ouverture` | `engagement/src/carte.rs` |
-| place d'une case ouverte (de base, « Avancé », « Imprévu… », rendue) | `PlaceDeLaCase` | `engagement/src/carte.rs` |
+| place d'une case ouverte (de base, « Avancé », « Imprévu… », rendue, sous sa ligne) | `PlaceDeLaCase` | `engagement/src/carte.rs` |
 | case ouverte pour un engagement (sa clé, un `saisie::Champ` ; sa place) | `CaseOuverte` | `engagement/src/carte.rs` |
 | modèle du bulletin | `ModeleBulletin` | `droit/src/fiche.rs` |
 | véhicule personnel, sur la fiche d'un salarié (voiture, moto, cyclomoteur) | `VehiculePersonnel` | `droit/src/fiche.rs` |
@@ -3720,8 +3719,9 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   qui couvre le mois ; une paie que la DSN déclare a les dates du contrat, et le mois qu'elle paie se lit sur sa ligne
   (des heures égales à la quotité déclarée, ou le mois). Un bulletin qui n'imprime ses heures nulle part sans DSN qui
   les déclare, une ligne en heures qui n'en paie pas la quotité déclarée (une absence, des congés), un mois partiel, le
-  mois où le contrat finit ou une autre ligne que ses frais (repas, nuitées, restauration, abonnement de transport, forfait
-  mobilités durables : `engagement::se_saisit_au_mois`) (ses congés, ses absences, ses primes, qui se
+  mois où le contrat finit ou une autre ligne que ses frais (repas, nuitées, restauration, double résidence, installation,
+  journée à l'étranger, abonnement de transport, forfait mobilités durables : `engagement::se_saisit_au_mois`) (ses
+  congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
   (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
   chaque paie importée se compare, la compagnie complète, sans écart, au taux AT/MP de la compagnie (celui que la DSN

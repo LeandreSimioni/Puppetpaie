@@ -33,8 +33,8 @@ refuse le conteneur du nuage) :
 **Où le moteur s'en sert.** Les deux CSV se livrent dans `logiciel/donnees/missions/` (`indemnites.csv`, `change.csv`),
 réduits à ce qu'une paie peut lire : pour chaque lieu, les lignes en vigueur depuis le 1er janvier de la plus ancienne
 année dont un barème est livré (`droit::missions::pour_les_paies` ; 2025 au 03/11/2026 : 87 Ko au lieu de 1,3 Mo pour
-les taux). Les tables entières restent ici. `droit::missions` les lit, `engagement::frais_au_dela` en tire la limite d'un
-jour à l'étranger (le choix « Lieu » d'une ligne de nuitée ou de repas). `moteur-atelier releve-missions`
+les taux). Les tables entières restent ici. `droit::missions` les lit, `engagement::journees_a_l_etranger` en tire la
+limite d'un jour à l'étranger (le pays d'une ligne « Journée à l'étranger »). `moteur-atelier releve-missions`
 (`atelier/sources/atelier/src/releve/missions.rs`) les relève par l'API d'opendatasoft avant chaque publication,
 les dépose ici, datées et entières, et livre la part lisible.
 

@@ -798,7 +798,7 @@ fn refaire<'a>(
         if mensuelle && !crate::se_saisit_au_mois(&lue.code) {
             if lue.code != droit::catalogue::HEURE && lue.code != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(
-                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais (repas, nuitées, restauration, double résidence, installation, abonnement de transport, forfait mobilités durables)",
+                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais (repas, nuitées, restauration, double résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables)",
                     libelle
                 ));
             }

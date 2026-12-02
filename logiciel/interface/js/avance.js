@@ -710,7 +710,7 @@ function clesDeLaLigne(r, communs) {
  *  donne à sa colonne (`colonne` : les jours, la quantité, la rubrique, le taux, le lieu, le montant au bout) ; les clés
  *  de jours d'une rubrique (`jours` : ceux du mois, puis ceux des mois suivants) en une seule colonne, qui se coche dans
  *  un seul calendrier. Une liste à cocher (les cases d'une ligne de frais) et une clé que la route place sous « Avancé »
- *  (`place`) ne font pas de colonne : elles se posent sous leur ligne ; une clé que la route rend ailleurs (`rendue` : le
+ *  ou sous la ligne (`place`) ne font pas de colonne : elles se posent sous leur ligne ; une clé que la route rend ailleurs (`rendue` : le
  *  lieu, dans le détail inscrit au contrat de ses jours) n'en fait pas non plus. Le montant que la route rend d'une ligne
  *  (`rendues`, `montant`) se montre sous la colonne `montant`, qu'une ligne au montant saisit ; il se clique quand la
  *  route le dit (`se_vise`). Des clés de même rang partagent une colonne ; l'en-tête écrit le titre que la route donne
@@ -719,7 +719,7 @@ function colonnesDesLignes(lignes, communs, rendues) {
   const colonnes = [];
   const jours = { cle: null, cles: [], forme: "jours", libelle: "", titre: null, colonne: 0 };
   (lignes.length ? lignes : [{}]).forEach((l) => clesDeLaLigne(rubriqueDe(l.rubrique), communs).forEach((c) => {
-    if (c.forme === "liste" || c.place === "avance" || c.place === "rendue") return;
+    if (c.forme === "liste" || c.place === "avance" || c.place === "rendue" || c.place === "sous_la_ligne") return;
     if (c.forme === "jours") {
       if (!jours.cle) { jours.cle = c.cle; jours.libelle = c.libelle; jours.titre = c.titre; jours.colonne = c.colonne; colonnes.push(jours); }
       if (!jours.cles.includes(c.cle)) jours.cles.push(c.cle);
@@ -851,7 +851,11 @@ function lignesDePaie(lignes, choixDe, o) {
     const avance = avancees.map((c) => `<details class="ligne-avance"${dit(l[c.cle]) ? " open" : ""}><summary>${echapper(c.libelle)}</summary><label class="colonne"${
       r && r.aides_des_choix[c.cle] ? ` title="${echapper(r.aides_des_choix[c.cle])}"` : ""}><span class="colonne-libelle">${
         echapper(c.libelle)}</span>${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label></details>`);
+    // Les clés que la route place sous la ligne (`sous_la_ligne` : le pays d'une journée à l'étranger), avant ses cases.
+    const dessous = cles.filter((c) => c.place === "sous_la_ligne").map((c) => `<label class="colonne"><span>${echapper(c.libelle)} : </span>${
+      caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] }).replace("data-case", `data-case data-cle="${c.cle}"`)}</label>`);
     const sous = [
+      ...dessous,
       ...coches.map((c) => `<span class="colonne">${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] })
         .replace("data-case", `data-case data-cle="${c.cle}"`)}</span>`),
       ...avance,

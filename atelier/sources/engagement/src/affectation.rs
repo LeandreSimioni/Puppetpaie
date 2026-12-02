@@ -30,8 +30,8 @@
 //! revolu (`socle::date::Anciennete::revolue`). Une semaine sur deux pendant six mois fait environ trois mois.
 //!
 //! UN DEPLACEMENT, PAS LE LIEU HABITUEL. L'affectation est celle d'un deplacement (art. 5, I : « en déplacement
-//! professionnel ») : seuls comptent les engagements qui portent un frais de deplacement (`crate::a_un_lieu` : repas,
-//! nuitee, double residence) ; le lieu ou un permanent travaille d'habitude n'en est pas un.
+//! professionnel ») : seuls comptent les engagements qui portent un frais de deplacement (`crate::est_un_deplacement` :
+//! repas, nuitee, double residence, journee a l'etranger) ; le lieu ou un permanent travaille d'habitude n'en est pas un.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -166,13 +166,13 @@ fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> O
 /// LES JOURS D'UNE CARTE JUSQU'AU `jusqu_au`, et leur lieu ecrit : ceux de la periode de son contrat, suspensions
 /// comprises (BOSS § 1300, l. 1551-1552), et ceux de ses lignes de travail et de frais de deplacement.
 fn jours_de_la_carte(carte: &Carte, des: Option<Jour>, jusqu_au: Jour) -> R<Vec<(Jour, String)>> {
-    if !carte.lignes().iter().any(|l| l.frais().is_some_and(|f| crate::a_un_lieu(&f.rubrique))) {
+    if !carte.lignes().iter().any(|l| l.frais().is_some_and(|f| crate::est_un_deplacement(&f.rubrique))) {
         return Ok(Vec::new());
     }
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {
-        if l.frais().is_some_and(|f| crate::a_un_lieu(&f.rubrique)) {
+        if l.frais().is_some_and(|f| crate::est_un_deplacement(&f.rubrique)) {
             jours.extend(l.dates().iter().map(DateDeLigne::jour));
         }
     }

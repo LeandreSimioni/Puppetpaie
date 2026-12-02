@@ -55,10 +55,16 @@ const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du
 /// UN LIEU DE LA TABLE DES INDEMNITES DE MISSION A L'ETRANGER : un pays, ou une ville que la table distingue de son pays,
 /// par son code (`code_pays` de `indemnites.csv` et de `change.csv`, les clés de `villes.json`) : deux lettres capitales,
 /// le code ISO d'un pays (« AO »), ou un code propre a une ville (« NY », New York : `villes.json`, « quoi »). Il s'ecrit
-/// et se trie comme son texte (la cle `mission <lieu> <jour>` d'une empreinte de paie).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize)]
-#[serde(try_from = "String")]
+/// et se trie comme son texte (la cle `mission <lieu> <jour>` d'une empreinte de paie, le pays d'une journee a l'etranger).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct LieuDeMission(String);
+
+impl From<LieuDeMission> for String {
+    fn from(l: LieuDeMission) -> String {
+        l.0
+    }
+}
 
 impl LieuDeMission {
     /// Le code `texte`, ou la phrase qui le refuse.
