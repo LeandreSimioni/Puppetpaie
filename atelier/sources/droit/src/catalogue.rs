@@ -434,7 +434,11 @@ impl Rubrique {
 
     /// LA REGLE QU'ELLE SUIT : celle de son originale pour une copie, la sienne sinon (`RegleDeRubrique`).
     pub fn regle(&self) -> RegleDeRubrique {
-        RegleDeRubrique(self.copie_de.clone().unwrap_or_else(|| self.code.clone()))
+        // Une rubrique qui n'est la copie d'aucune suit ses propres regles.
+        RegleDeRubrique(match &self.copie_de {
+            Some(originale) => originale.clone(),
+            None => self.code.clone(),
+        })
     }
 
     /// Elle se copie : elle se choisit sur une carte (`se_choisit`).
