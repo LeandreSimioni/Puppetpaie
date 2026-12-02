@@ -91,7 +91,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
     let prime = clauses::prime_anciennete_possible(ent.idcc.dite(), ent.annexe_convention.dite().copied(), metier, statut)?;
     // Une rubrique de la piece d'un salarie au mois ne se saisit pas : son calcul la compose (`rubrique_a_saisir`).
     // Une rubrique sortie des choix (`Rubrique::hors_des_choix`) ne se propose plus : une ligne qui la porte la garde.
-    let se_saisit = |r: &&Rubrique| !r.saisie.is_empty() && !r.hors_des_choix && r.piece.is_none();
+    let se_saisit = |r: &&Rubrique| r.se_choisit();
     let emploie = |r: &Rubrique| {
         let forme = mensuelle.is_none_or(|m| if m { crate::se_saisit_au_mois(&r.code) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.code != crate::ABONNEMENT_TRANSPORT });
         forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.code != clauses::RUBRIQUE_PRIME_ANCIENNETE)

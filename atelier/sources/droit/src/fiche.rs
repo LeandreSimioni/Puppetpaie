@@ -3736,6 +3736,13 @@ fiche! {
         /// Ce que la rubrique est, et pourquoi elle est ainsi (une rubrique sortie des choix : pourquoi).
         note,
     }
+    memoires {
+        /// LA RUBRIQUE DONT ELLE EST LA COPIE (`catalogue::RubriquesDeLaCompagnie::copier`, Leandre, 02/12/2026 : une
+        /// compagnie qui veut « Cachet » plutot que « Cachet de représentation » copie et renomme) : elle se paie et se
+        /// declare exactement comme elle, ses cases ecrites (son nom) par-dessus. Une rubrique de la compagnie qui ne
+        /// copie rien ne l'ecrit pas.
+        copie_de: crate::catalogue::CodeDeRubrique = "copie_de",
+    }
 }
 
 /// Les trois fiches que la table des cases juge (`FicheSaisie`).

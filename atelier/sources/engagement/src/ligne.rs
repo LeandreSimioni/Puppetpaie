@@ -2115,8 +2115,8 @@ impl LignePaie {
     /// (`droit::catalogue::ne_change_pas_le_contrat`) : l'ajouter, la changer ou la retirer ne demande pas d'avenant
     /// (`etats::a_refaire`), et le contrat ecrit ne l'imprime pas (`documents::avenant`) ; la paie et les declarations la
     /// lisent comme les autres.
-    pub fn change_le_contrat(&self) -> R<bool> {
-        Ok(!droit::catalogue::ne_change_pas_le_contrat(self.rubrique())?)
+    pub fn change_le_contrat(&self, racine: &std::path::Path) -> R<bool> {
+        Ok(!droit::catalogue::ne_change_pas_le_contrat(racine, self.rubrique())?)
     }
 
     /// FAIT-ELLE DES JOURS DE TRAVAIL de l'engagement (`crate::jours_des_lignes`) ? Non pour une ligne de frais (`frais`)

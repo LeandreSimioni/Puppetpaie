@@ -184,7 +184,7 @@ fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<Str
     for l in &e.lignes {
         // Les jours du contrat disent le travail convenu : une ligne qui ne change pas le contrat (une majoration, une
         // mention, que la paie de la periode porte sans avenant) n'y ajoute pas de jour ; sa remuneration, oui.
-        if !l.change_le_contrat()? {
+        if !l.change_le_contrat(racine)? {
             continue;
         }
         let jour = match l.premier_jour() {

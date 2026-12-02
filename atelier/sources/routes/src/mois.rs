@@ -2140,12 +2140,12 @@ fn avec_le_lieu(cles: &[engagement::ligne::Cle], r: &droit::catalogue::Rubrique)
 /// sont au contrat (`LignePaie::change_le_contrat`), et qu'une colonne les porte : leur quantite, leur lieu, ou leur
 /// detail au contrat (une ligne de travail). Le meme pour une ligne qui se rend et une qui ne se rend pas
 /// (`lignes_rendues`, `lignes_qui_demandent`).
-fn a_un_detail(l: &LignePaie, r: &droit::catalogue::Rubrique, cles: &[engagement::ligne::Cle], pied: &[CleAuPied]) -> R<bool> {
+fn a_un_detail(ctx: &Contexte, l: &LignePaie, r: &droit::catalogue::Rubrique, cles: &[engagement::ligne::Cle], pied: &[CleAuPied]) -> R<bool> {
     if !pied.is_empty() {
         return Ok(true);
     }
     let colonne = l.quantites_des_jours(r.unite).is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
-    Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat()? && colonne)
+    Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat(&ctx.racine)? && colonne)
 }
 
 /// LE TITRE DE LA COLONNE DE LA QUANTITE DU « DÉTAIL » d'une ligne de la rubrique `r` qui se compte jour par jour.
@@ -2213,7 +2213,7 @@ fn ligne_qui_demande(ctx: &Contexte, rang: engagement::ligne::RangDeLigne, l: &L
     let Some(forme) = engagement::ligne::FormeSaisie::de(&r)? else { return Ok(None) };
     let pied = pied_de_la_ligne(l, &r, forme, vit);
     let avec_les_heures = l.heures_au_detail(r.unite, vit) == Some(true);
-    if (pied.is_empty() && !avec_les_heures) || !a_un_detail(l, &r, forme.cles(), &pied)? {
+    if (pied.is_empty() && !avec_les_heures) || !a_un_detail(ctx, l, &r, forme.cles(), &pied)? {
         return Ok(None);
     }
     let a_remplir: Vec<engagement::ligne::Cle> = cases_qui_manquent(l, &r, forme, &pied, false).into_iter().filter(|c| pied.iter().any(|x| x.cle == *c)).collect();
@@ -2711,7 +2711,7 @@ fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Optio
         let pied_dit = frais.is_some_and(|f| (au_pied(Cle::Territoire) && f.territoire.is_some()) || (au_pied(Cle::Affectation) && f.affectation.is_some()))
             || (au_pied(Cle::Heures) && l.heures().is_some());
         let pied_manque = pied.iter().any(|x| a_remplir.contains(&x.cle));
-        let par_jour = if !a_un_detail(&au_detail, &r, cles, &pied).map_err(de_la_ligne)? {
+        let par_jour = if !a_un_detail(ctx, &au_detail, &r, cles, &pied).map_err(de_la_ligne)? {
             None
         } else {
             let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
