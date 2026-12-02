@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; et d_ou_elle_vient, sous le « i » de la ligne : d_ou, citations, lire, d_une_autre_convention (true : ces textes sont d'une autre convention que celle de la compagnie, faute de la sienne et de la loi ; la bulle est en ocre) ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
+        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; et d_ou_elle_vient, sous le « i » de la ligne : d_ou, citations (chacune précédée du nom de sa convention quand plusieurs sont citées ; d_ou ne les redit pas, et manque s'il n'a plus rien à dire), lire, d_une_autre_convention (true : ces textes sont d'une autre convention que celle de la compagnie, faute de la sienne et de la loi ; la bulle est en ocre) ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1759,10 +1759,13 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
 /// d'où vient la rubrique et qu'est-ce qu'elle veut dire ») : les textes qui la fondent (`d_ou` : la convention et son
 /// IDCC, ou le passage d'un autre texte, chacun une fois), ce qu'en dit un article de convention (`citations`), et
 /// chaque passage a lire (`lire`, `droit::source::lus` : la convention ouverte a son article, ou le passage d'un autre
-/// texte recopie avec son nom). Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
+/// texte recopie avec son nom). Quand les articles de plusieurs conventions sont cites ensemble, chaque citation porte le
+/// nom de sa convention devant elle, et ces noms ne se redisent pas dans `d_ou` (absent quand il ne reste rien a y
+/// dire). Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct DOuVientLaRubrique {
-    d_ou: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    d_ou: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     citations: Vec<String>,
     lire: Vec<droit::source::TexteALire>,
@@ -1778,50 +1781,55 @@ impl DOuVientLaRubrique {
     /// convention dits tels), avec ce qu'ils disent (une route de lecture repond toujours) : chaque
     /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
-    /// convention dont le releve ne se lit pas se dit par son numero, un numero qui ne se lit pas par son fichier, chacun
-    /// suivi de ce qui l'empeche.
+    /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article de
+    /// l'entrepot des conventions dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
+    /// porte le nom de la sienne devant elle (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
     /// `None` : aucune source.
     fn de(lus: &droit::source::PassagesLus) -> Option<DOuVientLaRubrique> {
         let sources = lus.sources();
+        if sources.is_empty() {
+            return None;
+        }
         let d_une_autre_convention = matches!(lus, droit::source::PassagesLus::DUneAutreConvention(_));
+        // Un article de l'entrepot des conventions : sa citation se dit dans `citations`, et la convention l'ouvre.
+        let de_kali = |s: &droit::source::Source| matches!(s.article, Some(droit::source::ArticleCite::DeKali(_)));
+        let mut conventions_citees: Vec<&droit::fiche::Idcc> = Vec::new();
+        for i in sources.iter().filter(|s| de_kali(s)).filter_map(|s| s.convention()) {
+            if !conventions_citees.contains(&i) {
+                conventions_citees.push(i);
+            }
+        }
+        let plusieurs = conventions_citees.len() > 1;
         let mut d_ou: Vec<String> = Vec::new();
         let mut citations = Vec::new();
         let mut cites = Vec::new();
         for s in sources {
-            // La convention d'un article de l'entrepot des conventions : son numero est celui du fichier depose.
-            let lu = match (&s.article, s.fichier.code()) {
-                (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => Some(droit::fiche::Idcc::lire(code)),
-                _ => None,
-            };
-            // Ce qui empeche de lire son numero ou son releve se dit avec elle : la bulle ne le tait pas.
-            let (nom, idcc) = match lu {
-                Some(Ok(i)) => {
-                    let nom = match droit::clauses::releve(Some(&i)) {
-                        Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
-                        Ok(None) => format!("convention collective (IDCC {})", i),
-                        Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
-                    };
-                    (nom, Some(i))
-                }
-                Some(Err(e)) => (format!("{} : {}", s.fichier.texte(), e.phrase), None),
+            // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
+            let nom = match s.convention() {
+                Some(i) => match droit::clauses::releve(Some(i)) {
+                    Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                    Ok(None) => format!("convention collective (IDCC {})", i),
+                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
+                },
                 None => match s.nom_du_passage() {
-                    Some(n) => (n, None),
-                    None => (s.fichier.texte().to_string(), None),
+                    Some(n) => n,
+                    None => s.fichier.texte().to_string(),
                 },
             };
-            if idcc.is_some() {
-                citations.push(format!("« {} »", s.citation));
+            let idcc = s.convention().filter(|_| de_kali(s));
+            match idcc {
+                Some(_) if plusieurs => citations.push(format!("{} : « {} »", nom, s.citation)),
+                Some(_) => citations.push(format!("« {} »", s.citation)),
+                None => {}
             }
-            if !d_ou.contains(&nom) {
+            if !(idcc.is_some() && plusieurs) && !d_ou.contains(&nom) {
                 d_ou.push(nom);
             }
             cites.push((*s, idcc));
         }
-        if d_ou.is_empty() {
-            return None;
-        }
-        let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, i.as_ref())));
-        Some(DOuVientLaRubrique { d_ou: d_ou.join(" ; "), citations, lire, d_une_autre_convention })
+        let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, *i)));
+        let d_ou = if d_ou.is_empty() { None } else { Some(d_ou.join(" ; ")) };
+        Some(DOuVientLaRubrique { d_ou, citations, lire, d_une_autre_convention })
     }
 }
 

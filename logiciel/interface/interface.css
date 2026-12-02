@@ -437,6 +437,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
 .ligne-bulle .bulle-fondement.autre-convention { background: #efeacb; border-left: 3px solid #a8994a; color: #5e5426;
   padding: 6px 10px; margin: -6px -10px 0 -13px; }
+/* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
+.ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
 .ligne-bulle .bulle-annexe { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
 .ligne-bulle .bulle-tete { font-weight: bold; }
 .ligne-bulle summary { cursor: pointer; }

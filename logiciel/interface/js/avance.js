@@ -1016,7 +1016,7 @@ function bulleDeLaLigne(b, ouverte) {
   const c = b.convention;
   const f = b.fondement;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
-    ${f ? `<div class="bulle-fondement${f.d_une_autre_convention ? " autre-convention" : ""}"><div><b>${echapper(f.libelle)}</b> · ${echapper(f.d_ou)}</div>${(f.citations || []).map((x) => `<div>${echapper(x)}</div>`).join("")}<div>${textesALire(f.lire)}</div></div>` : ""}
+    ${f ? `<div class="bulle-fondement${f.d_une_autre_convention ? " autre-convention" : ""}"><div><b>${echapper(f.libelle)}</b>${f.d_ou ? ` · ${echapper(f.d_ou)}` : ""}</div>${(f.citations || []).map((x) => `<div>${echapper(x)}</div>`).join("")}<div>${textesALire(f.lire)}</div></div>` : ""}
     ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference ? `<div>${echapper(b.aide.reference)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
