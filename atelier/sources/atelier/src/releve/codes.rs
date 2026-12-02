@@ -20,10 +20,15 @@
 //!
 //! `comparer` REPOND A LA QUESTION QUE `moissonner` POSE. « Huit articles ont change de version » ne dit pas
 //! si le DROIT a change : un article dont un alinea etranger a la paie est reecrit recoit un identifiant neuf sans que rien
-//! de ce qui nous concerne bouge. Il faut donc relire chaque article contre sa version d'AVANT -- et cette version-la ne se
-//! trouve nulle part ailleurs que dans l'archive globale. Le releve ne garde que la version en vigueur ; l'historique Git
-//! ne l'a pas non plus, parce qu'un releve precedent portait deja, lui aussi, la version d'apres. Comptez un quart
-//! d'heure : `comparer` s'arrete des qu'il les a toutes.
+//! de ce qui nous concerne bouge. Il faut donc relire chaque article contre sa version d'AVANT, que `comparer` va chercher
+//! dans l'archive globale. Comptez un quart d'heure : `comparer` s'arrete des qu'il les a toutes.
+//!
+//! LES VERSIONS DATEES D'UN ARTICLE RELEVE. Un bareme d'une annee se fonde sur la version de son annee, et `xml/<numero>.xml`
+//! porte toujours la derniere (au 02/12/2026, D. 241-7 y porte deja celle de 2027). L'entrepot garde donc, pour chaque
+//! article releve (`textes::TEXTES`), toutes les versions que LEGI porte (`ArticleLegi::versions`), et `moissonner` les
+//! ecrit chacune dans `<texte>/xml-versions/<numero>-<AAAAMMJJ>.xml` (`VERSIONS`), sous le jour ou elle commence : un
+//! nom qui ne bouge plus. L'archive globale les porte toutes (piege 1) : un entrepot construit avant qu'il les garde, ou
+//! un article ajoute a `TEXTES` apres la construction, ne les a qu'apres `moissonner --reconstruire`.
 //!
 //! LE PIEGE PROPRE A `comparer` : on cherche par IDENTIFIANT, jamais par numero. L'archive globale porte plusieurs
 //! versions du meme article ; demander « L242-1 » y rapporte un paquet de redactions dont on ne saurait laquelle etait en
@@ -78,6 +83,10 @@ pub const DEPUIS: &str = "20261108-140000";
 pub const XML: &str = "xml";
 /// Les versions d'avant, a cote des pieces (`comparer`).
 pub const ANTERIEUR: &str = "xml-anterieur";
+/// Chaque version datee d'un article releve, en vigueur ou non, a cote des pieces : `<numero>-<AAAAMMJJ>.xml`, du jour
+/// ou elle commence (`fichier_de_la_version`). Le nom ne change pas quand une version neuve paraît : un bareme d'une
+/// annee cite celle de son annee.
+pub const VERSIONS: &str = "xml-versions";
 /// L'entrepot des textes suivis, a cote des releves.
 pub const ENTREPOT: &str = "legi-entrepot";
 
@@ -92,7 +101,8 @@ ecrit `releve.json` et `xml/` ; `rapport` ecrit `articles-<date>.md` ; `comparer
 version d'avant, dans l'archive globale.";
 
 /// UN ARTICLE DE LOI, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (texte, numero), son
-/// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML.
+/// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML ;
+/// pour un article releve (`voulu`), ses autres versions datees (`versions`, absent : aucune autre n'est connue).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleLegi {
@@ -101,7 +111,39 @@ pub struct ArticleLegi {
     #[serde(skip_serializing_if = "Option::is_none")]
     debut: Option<Jour>,
     en_vigueur: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    versions: Option<Vec<VersionLegi>>,
     xml: String,
+}
+
+/// UNE AUTRE VERSION DATEE D'UN ARTICLE RELEVE, que LEGI porte a cote de celle que l'entrepot tient pour la sienne : son
+/// identifiant, le jour depuis lequel elle vaut et celui ou elle cesse (`<DATE_DEBUT>`, `<DATE_FIN>`, quand le XML les
+/// dit), et son XML. Un bareme d'une annee passee se fonde sur la version de cette annee-la (`ecrire`, `VERSIONS`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersionLegi {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    debut: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fin: Option<Jour>,
+    id: IdDila,
+    xml: String,
+}
+
+/// Pose la version `v` parmi les autres versions de l'article `k`. `remplacer` : un fichier de la version elle-meme la
+/// remplace (une livraison redit une version qui cesse, avec sa fin) ; la version que l'entrepot tenait pour la sienne,
+/// deplacee par une neuve, ne s'y pose que si elle n'y est pas deja.
+fn garder_la_version(articles: &mut EnOrdre<ArticleLegi>, k: &str, v: VersionLegi, remplacer: bool) {
+    let Some((_, a)) = articles.0.iter_mut().find(|(c, _)| c == k) else { return };
+    if a.id == v.id {
+        return;
+    }
+    let versions = a.versions.get_or_insert_with(Vec::new);
+    match versions.iter_mut().find(|x| x.id == v.id) {
+        Some(deja) if remplacer => *deja = v,
+        Some(_) => {}
+        None => versions.push(v),
+    }
 }
 
 impl dila::Article for ArticleLegi {
@@ -209,13 +251,30 @@ impl TrouAvantLesServies {
     }
 }
 
-/// Un article d'un releve : sa version, le jour depuis lequel elle vaut, si elle est en vigueur (son XML est a cote).
+/// Un article d'un releve : sa version, le jour depuis lequel elle vaut, si elle est en vigueur (son XML est a cote) ;
+/// et chacune de ses versions datees, celle-ci comprise, avec son fichier dans `VERSIONS` (absent : un releve d'avant
+/// qu'il les garde).
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ArticleReleve {
     #[serde(skip_serializing_if = "Option::is_none")]
     debut: Option<Jour>,
     en_vigueur: bool,
+    id: IdDila,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    versions: Option<Vec<VersionReleve>>,
+}
+
+/// Une version datee d'un article d'un releve : son identifiant, ses jours de debut et de fin quand le XML les dit, et
+/// le nom de son fichier dans `<texte>/VERSIONS/`.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VersionReleve {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    debut: Option<Jour>,
+    fichier: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fin: Option<Jour>,
     id: IdDila,
 }
 
@@ -269,6 +328,15 @@ fn re_texte() -> &'static Regex {
 
 fn groupe<'a>(m: &Regex, t: &'a str) -> Option<&'a str> {
     m.captures(t).and_then(|c| c.get(1)).map(|g| g.as_str())
+}
+
+/// Le jour qu'une balise de date (`re` : `<DATE_DEBUT>`, `<DATE_FIN>`) de l'article `xml` dit, s'il la porte ; une date
+/// qui n'est pas un jour AAAA-MM-JJ refuse, en nommant l'article (`ou`).
+fn jour_du_xml(xml: &str, re: &Regex, balise: &str, ou: &str) -> R<Option<Jour>> {
+    match groupe(re, xml) {
+        Some(d) => Ok(Some(socle::piece::Zone::lue(d, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("{} : {} « {} » n'est pas un jour AAAA-MM-JJ", ou, balise, d))?)),
+        None => Ok(None),
+    }
 }
 
 // ------------------------------------------------------------------ la ligne de commande
@@ -356,6 +424,12 @@ fn passer<L: Read>(
                 journal.push(format!("retire par {} : {}", par, a.cle.join(" ")));
             }
             articles.0.retain(|(_, a)| !retires.contains(a.id.texte()));
+            for (_, a) in articles.0.iter_mut() {
+                if let Some(v) = a.versions.as_mut() {
+                    v.retain(|x| !retires.contains(x.id.texte()));
+                }
+                a.versions = a.versions.take().filter(|v| !v.is_empty());
+            }
             continue;
         }
         if !m.nom.contains("/article/") {
@@ -378,17 +452,29 @@ fn passer<L: Read>(
         // PIEGE 1 : `code_en_vigueur` porte aussi les versions anterieures. La version qui vaut a `<ETAT>` VIGUEUR et
         // `<DATE_FIN>` 2999-01-01 -- la BALISE, pas l'attribut `etat` d'autres balises.
         let en_vigueur = groupe(re_etat(), &txt) == Some("VIGUEUR") && groupe(re_fin(), &txt) == Some("2999-01-01");
-        let debut = match groupe(re_debut(), &txt) {
-            Some(d) => Some(socle::piece::Zone::lue(d, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("{} : DATE_DEBUT « {} » n'est pas un jour AAAA-MM-JJ", m.nom, d))?),
-            None => None,
+        let debut = jour_du_xml(&txt, re_debut(), "DATE_DEBUT", &m.nom)?;
+        let id = IdDila::lire(groupe(re_id(), &m.nom).ok_or_else(|| refus!("{} : un article dont le nom ne porte pas son identifiant LEGIARTI", m.nom))?)?;
+        // UN ARTICLE RELEVE GARDE SES VERSIONS DATEES : un bareme d'une annee passee se fonde sur celle de son annee.
+        let releve = voulu(texte, &num);
+        let fin = match releve {
+            true => jour_du_xml(&txt, re_fin(), "DATE_FIN", &m.nom)?,
+            false => None,
         };
         // PIEGE 2 : l'entrepot range par (texte, NUMERO) ; une version neuve remplace l'ancienne sous la meme cle.
         let k = dila::cle(&[texte, &num]);
         let ancien = articles.valeur(&k);
         if ancien.is_some_and(|a| a.en_vigueur) && !en_vigueur {
+            if releve {
+                garder_la_version(articles, &k, VersionLegi { debut, fin, id, xml: txt }, true);
+            }
             continue;
         }
-        let id = IdDila::lire(groupe(re_id(), &m.nom).ok_or_else(|| refus!("{} : un article dont le nom ne porte pas son identifiant LEGIARTI", m.nom))?)?;
+        // La version que l'entrepot tenait pour la sienne, si une autre la remplace, et les autres qu'il gardait.
+        let mut versions = ancien.and_then(|a| a.versions.clone());
+        let deplacee = match ancien.filter(|a| releve && a.id != id) {
+            Some(a) => Some(VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() }),
+            None => None,
+        };
         if let (Some(ch), Some(a)) = (changes.as_deref_mut(), ancien) {
             if a.id != id {
                 let Some(livraison) = livraison else {
@@ -397,7 +483,17 @@ fn passer<L: Read>(
                 ch.push(ChangeLegi { texte: texte.to_string(), article: num.clone(), avant: a.id.clone(), apres: id.clone(), depuis: debut, livraison: livraison.clone() });
             }
         }
-        articles.poser(k, ArticleLegi { cle: vec![texte.to_string(), num], id, debut, en_vigueur, xml: txt });
+        if let Some(d) = deplacee {
+            let v = versions.get_or_insert_with(Vec::new);
+            if !v.iter().any(|x| x.id == d.id) {
+                v.push(d);
+            }
+        }
+        if let Some(v) = versions.as_mut() {
+            v.retain(|x| x.id != id);
+        }
+        let versions = versions.filter(|v| releve && !v.is_empty());
+        articles.poser(k, ArticleLegi { cle: vec![texte.to_string(), num], id, debut, en_vigueur, versions, xml: txt });
     }
     Ok((vus, t0.elapsed()))
 }
@@ -612,12 +708,25 @@ fn ecrire(
         // rendu.
         let px = dossier.join(XML);
         std::fs::create_dir_all(&px).map_err(|e| refus!("{} : {}", px.display(), e))?;
+        let pv = dossier.join(VERSIONS);
         let mut siens = EnOrdre::new();
         for a in articles.iter().filter(|a| a.cle[0] == texte.cle) {
             let num = &a.cle[1];
             let f = px.join(format!("{}.xml", fichier(num)));
             std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
-            siens.poser(num.clone(), ArticleReleve { debut: a.debut, en_vigueur: a.en_vigueur, id: a.id.clone() });
+            // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
+            let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
+            let mut toutes: Vec<&VersionLegi> = std::iter::once(&celle_ci).chain(a.versions.iter().flatten()).collect();
+            toutes.sort_by(|x, y| (x.debut, &x.id).cmp(&(y.debut, &y.id)));
+            std::fs::create_dir_all(&pv).map_err(|e| refus!("{} : {}", pv.display(), e))?;
+            let mut versions = Vec::new();
+            for v in &toutes {
+                let nom = fichier_de_la_version(num, v, &toutes);
+                let f = pv.join(&nom);
+                std::fs::write(&f, &v.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
+                versions.push(VersionReleve { debut: v.debut, fichier: nom, fin: v.fin, id: v.id.clone() });
+            }
+            siens.poser(num.clone(), ArticleReleve { debut: a.debut, en_vigueur: a.en_vigueur, id: a.id.clone(), versions: Some(versions) });
         }
         let releve = ReleveDUnTexte {
             source: BASE.to_string(),
@@ -642,6 +751,17 @@ fn ecrire(
 /// Le nom de fichier d'un article. « 80 duodecies » en est un aussi.
 pub fn fichier(num: &str) -> String {
     num.replace(' ', "_").replace('/', "-")
+}
+
+/// Le nom de fichier de la version `v` de l'article `num`, parmi `toutes` ses versions (`VERSIONS`) :
+/// `<numero>-<AAAAMMJJ>.xml`, du jour ou elle commence. Une version qui ne dit pas ce jour, ou qui le partage avec une
+/// autre version du meme article, se nomme par son identifiant : `<numero>-LEGIARTI....xml`.
+fn fichier_de_la_version(num: &str, v: &VersionLegi, toutes: &[&VersionLegi]) -> String {
+    let seule_ce_jour = |d: Jour| toutes.iter().filter(|x| x.debut == Some(d)).count() == 1;
+    match v.debut.filter(|d| seule_ce_jour(*d)) {
+        Some(d) => format!("{}-{}.xml", fichier(num), d.aaaammjj()),
+        None => format!("{}-{}.xml", fichier(num), v.id),
+    }
 }
 
 // ------------------------------------------------------------------ rapport
