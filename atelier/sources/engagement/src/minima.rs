@@ -1863,3 +1863,14 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
         _ => Vec::new(),
     })
 }
+
+/// COMBIEN DE METIERS LA CONVENTION DE LA COMPAGNIE PREVOIT CHAQUE RUBRIQUE au `jour`, dans sa partie
+/// (`Convention::metiers_qui_prevoient`, lu dans le releve livre) : les plus citees viennent en tete au-dessus de la barre
+/// d'une carte (`proposees`). Aucune quand la fiche Entreprise ne dit pas de convention, ou que la table ne la releve pas.
+pub fn metiers_qui_prevoient(ctx: &Contexte, jour: Jour) -> R<BTreeMap<CodeDeRubrique, usize>> {
+    let ent = ctx.entreprise_au(&jour.mois_civil().premier_jour());
+    let Some(idcc) = ent.idcc.dite() else { return Ok(BTreeMap::new()) };
+    let tab = table()?;
+    let Some(c) = tab.convention(idcc) else { return Ok(BTreeMap::new()) };
+    Ok(c.metiers_qui_prevoient(c.partie_de_l_entreprise(ent.annexe_convention.dite().copied()).as_ref()))
+}

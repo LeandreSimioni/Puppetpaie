@@ -243,7 +243,7 @@ fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec
     let metier = code.metier(&ctx.racine)?;
     let proposees = engagement::proposees::proposees(ctx, None, Some(metier.statut()), Some(&metier), jour)?;
     let mut out = Vec::new();
-    for c in proposees.qu_elle_emploie() {
+    for c in proposees.au_dessus_de_la_barre() {
         if droit::catalogue::rubrique(&ctx.racine, c, jour)?.declaree_en().is_some() {
             out.push(c.clone());
         }

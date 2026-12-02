@@ -953,6 +953,20 @@ impl Convention {
         self.annexes.as_ref().is_some_and(|a| a.contains_key(&p)).then_some(p)
     }
 
+    /// COMBIEN DE SES METIERS SON RELEVE PREVOIT CHAQUE RUBRIQUE (`metiers`, chacun ses rubriques dans la partie
+    /// `annexe` de la compagnie, toutes celles qui le nomment quand elle ne la dit pas : `MetierDansLaConvention::rubriques_de`) :
+    /// les rubriques « les plus citées dans la convention », qu'une carte met en tete au-dessus de sa barre
+    /// (`engagement::proposees`). Une rubrique qu'aucun metier ne prevoit n'y est pas.
+    pub fn metiers_qui_prevoient(&self, annexe: Option<&PartieDeLaConvention>) -> BTreeMap<crate::catalogue::CodeDeRubrique, usize> {
+        let mut compte = BTreeMap::new();
+        for m in self.metiers.iter().flatten() {
+            for code in m.rubriques_de(annexe) {
+                *compte.entry(code).or_insert(0) += 1;
+            }
+        }
+        compte
+    }
+
     /// LA PARTIE `p`, telle qu'une phrase la nomme : « annexe 1 » pour une annexe de la fiche Entreprise, son libelle
     /// sinon (`Annexe::libelle`, « artistes dramatiques »). Une partie que la table n'a pas refuse : chaque releve ne
     /// nomme que les siennes (`table`).
