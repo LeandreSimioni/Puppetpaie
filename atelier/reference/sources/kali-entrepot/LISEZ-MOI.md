@@ -73,7 +73,9 @@ en ocre, à une autre quand ni sa convention ni la loi ne définissent la rubriq
 (`droit::source::Fondement::pour_la_convention` ; `d_une_convention` : la majoration des
 heures de nuit de la 3090, et ce que paient le cachet (annexe II, II.5, art. 1er : « Le cachet est une rémunération
 forfaitaire »), le cachet de répétition (annexe IV, 2.2.1), le service de répétition (annexe I, 1.12), la journée
-(annexe II, III.3, art. 10), l'indemnité vestimentaire (annexe IV, 2.3.9) et la prime d'ancienneté (annexe I, 3.11) ; le cachet, le cachet de répétition (X.3) et le service de répétition (XV.2) de la 1285 ; les activités connexes, la
+(annexe II, III.3, art. 10), l'indemnité vestimentaire (annexe IV, 2.3.9), la prime d'ancienneté (annexe I, 3.11),
+la semaine (art. 8.5), les heures de nuit (art. 8.12) et la représentation supplémentaire (annexe I, II, 2.5) ; le
+cachet, le cachet de répétition (X.3) et le service de répétition (XV.2) de la 1285 ; les activités connexes, la
 représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et
 l'indemnité spéciale CDII, la prime de feux, le feu parlé, la partie soliste, le dépassement du temps d'un service,
 l'intéressement à la recette, la majoration de service supplémentaire et l'indemnité de rupture pendant l'essai de la

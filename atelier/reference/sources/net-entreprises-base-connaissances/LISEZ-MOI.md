@@ -666,8 +666,9 @@ date le 017 de ce mois : il n'a pas de paiement décalé, et n'applique donc pas
 ## Le « i » des rubriques (02/12/2026, lot « i »)
 
 Fiche 827 (ce qu'est un avantage en nature, et ses types) : `avantage_nature`. Fiche 3272 (la suspension, l'absence
-sans maintien de la rémunération) : `absence_non_remuneree`. Fiche 3381 (les indemnités conventionnelles « qui se
-distinguent et s'ajoutent aux indemnités légales ») : `indemnite_licenciement_conventionnelle`,
+sans maintien de la rémunération) : `absence_non_remuneree`. Fiche 3381 (ce que sont les indemnités de fin de contrat, « des éléments
+de rémunération dus par l’employeur au titre de la fin de la relation de travail », et les indemnités conventionnelles
+« qui se distinguent et s’ajoutent aux indemnités légales ») : `indemnite_licenciement_conventionnelle`,
 `indemnite_rupture_conventionnelle_supplement` et sa jumelle imposable, `indemnite_mise_a_la_retraite_conventionnelle`,
 `indemnite_depart_retraite_conventionnelle`.
 

@@ -246,10 +246,10 @@ déposé ; la limite que le moteur prend est celle du CGI (art. 81, 19° ter, b)
 
 ## Le « i » des rubriques : ce que chacune paie (02/12/2026, lot « i »)
 
-Du relevé `articles-20261110.md`, cité avec son article de Legifrance (`legifrance`, code `securite-sociale`) : L321-1 (l'incapacité de travail que la caisse indemnise : `absence_maladie`), L411-1
-(l'accident du travail : `absence_accident_travail`), L411-2 (l'accident de trajet : `absence_accident_trajet`), L461-1
-(la maladie professionnelle : `absence_maladie_professionnelle`), R323-11 (la subrogation de l'employeur dans les
-indemnités journalières : `ijss_brutes`).
+Du relevé `articles-20261110.md`, cité avec son article de Legifrance (`legifrance`, code `securite-sociale`) : L321-1 (l'incapacité de travail que la caisse indemnise, et les indemnités journalières qu'elle verse :
+`absence_maladie`, `ijss_brutes`), L411-1 (l'accident du travail : `absence_accident_travail`), L411-2 (l'accident de
+trajet : `absence_accident_trajet`), L461-1 (la maladie professionnelle : `absence_maladie_professionnelle`) ; L136-1-1
+(`articles-20261110.md`, `LEGIARTI000055004433`) : `abonnement_transport`, `forfait_mobilites_durables`.
 
 **Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
 `etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.

@@ -122,7 +122,7 @@
         "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157396",
-        "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."
+        "citation": "Par dérogation aux dispositions de l'article L. 3122-29 du code du travail, et notamment pour les spectacles vivants, la période de travail de nuit est fixée entre 24 heures et 7 heures"
       }
     },
     "majoration_nuit": {
@@ -268,10 +268,20 @@
       "conges_spectacles": true,
       "source": "Une representation, ou une journee, qu'un artiste paye au mois donne au-dela de ce que son mensuel paie, payee en sus : CCNEAC, art. X.3.1 A et X.3.2 A (kali-entrepot, KALIARTI000037820751) : « Le montant du salaire de cette représentation ou de la journée supplémentaire s'obtient en divisant le salaire mensuel par 21 ». La quantite est le nombre de representations ou de journees en plus, le taux celui que la compagnie paie (le texte le tire du mensuel du contrat, que l'aide de la ligne dit ; le logiciel ne le calcule pas), les heures celles de la journee. Un salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), dans l'assiette des Conges Spectacles. Declaree en heures, comme le mensuel qu'elle prolonge (« Cette rémunération correspond à un temps de travail moyen de 35 heures par semaine », meme article) : ses heures se saisissent, comme celles d'une journee.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
-        "emetteur": "convention",
-        "article": "KALIARTI000037820751",
-        "citation": "toute représentation supplémentaire doit être rémunérée en sus, au prorata."
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "emetteur": "convention",
+            "article": "KALIARTI000037820751",
+            "citation": "Pendant les représentations, cette rémunération s'entend pour un maximum de 30 représentations pour une période de 30 jours de date à date ; toute représentation supplémentaire doit être rémunérée en sus, au prorata."
+          },
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157547",
+            "citation": "Le contrat stipulant un salaire mensuel s'entend : […] avec un maximum de 30 représentations par mois de date à date : toute représentation supplémentaire doit être payée en sus, au prorata."
+          }
+        ]
       }
     },
     "semaine": {
@@ -295,10 +305,21 @@
       "conges_spectacles": true,
       "source": "Remplace s5 et s6. Jours et heures de la semaine saisis.",
       "fondement": {
-        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
-        "emetteur": "loi",
-        "legifrance": {"code": "travail", "article": "L3121-35", "id": "LEGIARTI000033020345"},
-        "citation": "Sauf stipulations contraires dans une convention ou un accord mentionné à l'article L. 3121-32, la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157386",
+            "citation": "La semaine civile débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3121-35", "id": "LEGIARTI000033020345"},
+            "citation": "Sauf stipulations contraires dans une convention ou un accord mentionné à l'article L. 3121-32, la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+          }
+        ],
+        "raisonnement": "La loi fixe la semaine du lundi 0 heure au dimanche 24 heures, sauf stipulation contraire d'une convention (C. trav. L. 3121-35) ; la convention collective du spectacle vivant prive la fixe aux memes bornes (IDCC 3090, art. 8.5). Une compagnie de la 3090 lit sa convention, une autre la loi."
       }
     },
     "mois": {
@@ -358,7 +379,7 @@
             "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
             "emetteur": "convention",
             "article": "KALIARTI000020810343",
-            "citation": "La durée d'un service de répétition ou d'une séance d'enregistrement est comprise entre 2 et 4 heures."
+            "citation": "La notion de service recouvre les différentes prestations effectuées sous forme de répétitions, de générales, de raccords, de concerts et de représentations lyriques ou dramatico-musicales, et chorégraphiques."
           }
         ]
       }
@@ -647,7 +668,7 @@
         "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
         "emetteur": "convention",
         "article": "KALIARTI000020810253",
-        "citation": "Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"
+        "citation": "L'indemnité de déplacement représente le remboursement forfaitaire des frais supplémentaires de nourriture et d'hébergement réellement engagés par les membres du personnel artistique, technique et administratif à l'occasion des déplacements imposés par l'exercice de leur profession. […] Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"
       }
     },
     "indemnite_installation": {
@@ -1107,8 +1128,8 @@
           {
             "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
             "emetteur": "boss",
-            "article": "BOSS, Frais professionnels, § 390",
-            "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale."
+            "article": "BOSS, Frais professionnels, § 380",
+            "citation": "Lorsqu’un salarié est contraint d'utiliser son véhicule personnel à des fins professionnelles, son employeur peut déduire l'indemnité forfaitaire kilométrique dans les limites fixées par les barèmes kilométriques annuellement publiés par l'administration fiscale."
           },
           {
             "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
@@ -1749,20 +1770,10 @@
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
       "source": "L'absence d'un arret de motif 07 « femme enceinte dispensee de travail » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
       "fondement": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
-            "emetteur": "loi",
-            "legifrance": {"code": "travail", "article": "L1225-12", "id": "LEGIARTI000006900891"},
-            "citation": "L'employeur propose à la salariée qui occupe un poste de travail l'exposant à des risques déterminés par voie réglementaire un autre emploi compatible avec son état"
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
-            "emetteur": "loi",
-            "legifrance": {"code": "travail", "article": "L1225-14", "id": "LEGIARTI000006900893"},
-            "citation": "Lorsque l'employeur est dans l'impossibilité de proposer un autre emploi à la salariée, […] Le contrat de travail de la salariée est alors suspendu jusqu'à la date du début du congé de maternité"
-          }
-        ]
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1225-14", "id": "LEGIARTI000006900893"},
+        "citation": "Lorsque l'employeur est dans l'impossibilité de proposer un autre emploi à la salariée, […] Le contrat de travail de la salariée est alors suspendu jusqu'à la date du début du congé de maternité […] La salariée bénéficie d'une garantie de rémunération pendant la suspension du contrat de travail"
       }
     },
     "absence_adoption": {
@@ -1838,8 +1849,8 @@
       "fondement": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
         "emetteur": "loi",
-        "legifrance": {"code": "securite-sociale", "article": "R323-11", "id": "LEGIARTI000043356691"},
-        "citation": "lorsque le salaire est maintenu en totalité, l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues."
+        "legifrance": {"code": "securite-sociale", "article": "L321-1", "id": "LEGIARTI000053283616"},
+        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, […] de continuer ou de reprendre le travail"
       }
     },
     "absence_conges_payes": {
@@ -2169,7 +2180,7 @@
         "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
-        "citation": "être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s'ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
       }
     },
     "indemnite_rupture_conventionnelle_supplement": {
@@ -2194,7 +2205,7 @@
         "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
-        "citation": "être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s'ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
       }
     },
     "indemnite_rupture_conventionnelle_supplement_imposable": {
@@ -2219,7 +2230,7 @@
         "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
-        "citation": "être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s'ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
       }
     },
     "indemnite_mise_a_la_retraite_conventionnelle": {
@@ -2244,7 +2255,7 @@
         "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
-        "citation": "être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s'ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
       }
     },
     "indemnite_depart_retraite_conventionnelle": {
@@ -2269,7 +2280,7 @@
         "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
         "emetteur": "net_entreprises",
         "article": "Net-entreprises, fiche 3381",
-        "citation": "être particulièrement attentif aux indemnités conventionnelles qui se distinguent et s'ajoutent aux indemnités légales"
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
       }
     }
   },

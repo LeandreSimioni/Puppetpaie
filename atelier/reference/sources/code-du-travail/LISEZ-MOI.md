@@ -577,9 +577,12 @@ son article de Legifrance) : `heure_supplementaire` et `majoration` (L3121-28), 
 domaine `rubriques` de `atelier/src/releve/codes/textes.rs` ; `xml/`), cités de même avec leur article de Legifrance :
 `heure` (L3121-1, `LEGIARTI000033020517`), `prime` (L3221-3, `LEGIARTI000006902819`), `absence_maternite` (L1225-17,
 `LEGIARTI000018764596`), `absence_paternite` (L1225-35, `LEGIARTI000042685498`), `absence_adoption` (L1225-37,
-`LEGIARTI000045205243`), `absence_dispense_grossesse` (L1225-12, `LEGIARTI000006900891` ; L1225-14,
-`LEGIARTI000006900893`), `absence_conge_naissance` (L1225-46-2, `LEGIARTI000053271696`), `absence_conges_payes`
-(L3141-1, `LEGIARTI000033020838`).
+`LEGIARTI000045205243`), `absence_dispense_grossesse` (L1225-14, `LEGIARTI000006900893` : la suspension du contrat et
+sa garantie de rémunération ; L1225-12, `LEGIARTI000006900891`, que L1225-14 suppose, reste relevé),
+`absence_conge_naissance` (L1225-46-2, `LEGIARTI000053271696`), `absence_conges_payes` (L3141-1,
+`LEGIARTI000033020838`), `abonnement_transport` (L3261-2, R3261-1, R3261-9) et `forfait_mobilites_durables`
+(L3261-3-1, R3261-13-2). La `semaine` cite aussi sa définition de la convention collective 3090 (art. 8.5,
+`../kali-entrepot/`), que lit une compagnie de la 3090.
 
 **Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
 des sources ; aucun calcul ne le lit.
