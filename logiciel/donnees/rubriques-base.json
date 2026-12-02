@@ -113,6 +113,28 @@
         "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"
       }
     },
+    "majoration_amplitude": {
+      "libelle": "Heures majorées (amplitude de plus de 10 heures)",
+      "unite": "heure",
+      "nature": "salaire",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Les heures d'une journee dont l'amplitude passe celle que la convention fixe, effectuees au-dela des heures qu'elle fixe, deja payees par la ligne d'heures, majorees d'un pourcentage de son taux horaire : CCN 3090, annexe IV, titre III, art. 3.3.1 (KALIARTI000028157846, `kali-3090-annexe-iv-titre-iii/`) ; `amplitude_journaliere` de clauses-conventionnelles-base.json. Le moteur la compose des jours que la ligne d'heures coche (`engagement::amplitude`), jamais une saisie de ligne. Un salaire, comme la majoration des heures de nuit (`majoration_nuit`) : soumis, imposable, dans l'assiette des Conges Spectacles, sans type DSN propre. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157846",
+        "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
+      }
+    },
     "heure_supplementaire": {
       "libelle": "Heures supplémentaires",
       "unite": "heure",
@@ -1840,11 +1862,13 @@
   },
   "hors_du_contrat": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
-    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}}
+    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}},
+    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}}
   },
   "heures_deja_comptees": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
-    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}}
+    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
+    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}}
   },
   "ruptures_d_un_cdi": {
     "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},

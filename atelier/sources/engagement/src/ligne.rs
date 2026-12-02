@@ -41,6 +41,8 @@ pub enum DateDeLigne {
 /// apres sa quantite (Leandre, 29/11/2026 : « on pourrait lire vendredi 20 novembre, un cachet. Et là, il faudrait qu'il
 /// y ait un petit champ juste à côté ») : un texte libre, facultatif, que seul le contrat ecrit lit
 /// (`documents::avenant`) ; ni la paie ni une declaration ne le lisent (`LignePaie::sans_le_detail`).
+/// Ses cases cochees (`cases` : `["amplitude"]`, `CaseCocheeDuJour`) ne s'ecrivent que cochees ; une ligne ecrite avant
+/// elles n'en dit aucune, et se lit telle quelle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JourDeLigne {
@@ -51,6 +53,18 @@ pub struct JourDeLigne {
     pub lieu: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cases: Vec<CaseCocheeDuJour>,
+}
+
+socle::noms_fermes! {
+    /// UNE CASE QU'UN JOUR D'UNE LIGNE COCHE, dans la zone des cases du jour de son detail : l'amplitude de ce jour a passe
+    /// celle que la convention fixe (`droit::clauses::AmplitudeJournaliere` : 3090, annexe IV, art. 3.3.1), et le
+    /// moteur majore les heures de ce jour au-dela de celles qu'elle fixe (`crate::amplitude`). Seule une ligne d'heures
+    /// de travail en porte (`LignePaie::jours_tenus`) ; la route ne l'ouvre qu'au salarie que la convention vise.
+    CaseCocheeDuJour, "case d'un jour" {
+        Amplitude = "amplitude",
+    }
 }
 
 impl DateDeLigne {
@@ -96,22 +110,48 @@ impl DateDeLigne {
     /// Le jour `jour`, sa quantite `quantite`, son lieu `lieu` et son detail `detail` quand ils sont dits (un lieu vide, un
     /// detail fait de blancs ne le sont pas) ; aucun : nu.
     pub fn de(jour: Jour, quantite: Option<QuantiteDeLigne>, lieu: Option<String>, detail: Option<String>) -> DateDeLigne {
+        DateDeLigne::avec(jour, quantite, lieu, detail, Vec::new())
+    }
+
+    /// Le jour, avec ses cases cochees `cases` en plus (`de`) ; ni case, ni quantite, ni lieu, ni detail : nu.
+    fn avec(jour: Jour, quantite: Option<QuantiteDeLigne>, lieu: Option<String>, detail: Option<String>, mut cases: Vec<CaseCocheeDuJour>) -> DateDeLigne {
         let lieu = lieu.filter(|l| !l.is_empty());
         let detail = detail.filter(|d| !d.trim().is_empty());
-        match (quantite, lieu, detail) {
-            (None, None, None) => DateDeLigne::Nue(jour),
-            (quantite, lieu, detail) => DateDeLigne::Detaillee(JourDeLigne { jour, quantite, lieu, detail }),
+        cases.sort();
+        cases.dedup();
+        match (quantite, lieu, detail, cases.is_empty()) {
+            (None, None, None, true) => DateDeLigne::Nue(jour),
+            (quantite, lieu, detail, _) => DateDeLigne::Detaillee(JourDeLigne { jour, quantite, lieu, detail, cases }),
         }
     }
 
-    /// La meme date, portant la quantite `q` (`None` : plus aucune), son lieu et son detail gardes.
-    pub fn portant(&self, q: Option<QuantiteDeLigne>) -> DateDeLigne {
-        DateDeLigne::de(self.jour(), q, self.lieu(), self.detail())
+    /// Les cases que le jour coche (`JourDeLigne::cases`) ; aucune : une date nue, ou qui n'en dit pas.
+    pub fn cases(&self) -> &[CaseCocheeDuJour] {
+        match self {
+            DateDeLigne::Detaillee(d) => &d.cases,
+            DateDeLigne::Nue(_) => &[],
+        }
     }
 
-    /// La meme date sans son detail : ce que la paie et les declarations en voient (`LignePaie::sans_le_detail`).
+    /// Le jour coche-t-il `case` ?
+    pub fn coche(&self, case: CaseCocheeDuJour) -> bool {
+        self.cases().contains(&case)
+    }
+
+    /// La meme date, portant la quantite `q` (`None` : plus aucune), son lieu, son detail et ses cases gardes.
+    pub fn portant(&self, q: Option<QuantiteDeLigne>) -> DateDeLigne {
+        DateDeLigne::avec(self.jour(), q, self.lieu(), self.detail(), self.cases().to_vec())
+    }
+
+    /// La meme date sans son detail : ce que la paie et les declarations en voient (`LignePaie::sans_le_detail`). Ses
+    /// cases restent : la paie les lit (`crate::amplitude`).
     fn sans_le_detail(&self) -> DateDeLigne {
-        DateDeLigne::de(self.jour(), self.quantite(), self.lieu(), None)
+        DateDeLigne::avec(self.jour(), self.quantite(), self.lieu(), None, self.cases().to_vec())
+    }
+
+    /// La meme date sans ses cases : une ligne qui n'est pas d'heures de travail n'en porte pas (`LignePaie::jours_tenus`).
+    fn sans_les_cases(&self) -> DateDeLigne {
+        DateDeLigne::de(self.jour(), self.quantite(), self.lieu(), self.detail())
     }
 }
 
@@ -1510,6 +1550,13 @@ impl LignePaie {
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire && self.dates().iter().chain(self.planning()).any(|d| d.detail().is_some()) {
             return self.sans_le_detail().jours_tenus(donnee, r);
         }
+        // Une case du jour ne se coche que sur une ligne d'heures de travail (`CaseCocheeDuJour`) : sur une autre (on
+        // change de rubrique), elle tombe, comme le detail.
+        let d_heures = r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees;
+        if !d_heures && self.dates().iter().chain(self.planning()).any(|d| !d.cases().is_empty()) {
+            let sans = |x: &[DateDeLigne]| x.iter().map(DateDeLigne::sans_les_cases).collect::<Vec<_>>();
+            return self.avec_les_jours(sans(self.dates()), sans(self.planning())).jours_tenus(donnee, r);
+        }
         let dits: Vec<QuantiteDeLigne> = self.dates().iter().filter_map(DateDeLigne::quantite).collect();
         // Leur somme ; `None` : deux unites, qui ne s'ajoutent pas (aucune quantite ne l'egale).
         let mut somme: Option<Option<QuantiteDeLigne>> = Some(None);
@@ -1891,28 +1938,22 @@ impl Cle {
         }
     }
 
-    /// LE RANG DE SA COLONNE parmi celles des lignes d'une carte, quelle que soit la forme de chacune (Leandre,
-    /// 25/11/2026 : « Les dates, ça doit être le premier truc », « C'est rubrique et après c'est direct la quantité »,
-    /// puis « d'abord la quantité, ensuite quoi, et ensuite le taux », « mettre le lieu à la fin de la ligne ») : les
-    /// jours, la quantite (ou la base), la rubrique, le taux (ou le pourcentage), les heures par unite, le lieu, puis ce
-    /// que dit une ligne de frais ou un avantage, et le montant au bout. Le pourcentage n'a pas de colonne a lui
-    /// (Leandre, 29/11/2026 : « × [15] % » se lit seul) : il se dit dans celle du taux, apres le taux majore d'une
-    /// majoration d'heures.
-    pub fn colonne(self) -> usize {
+    /// LE RANG DE SA COLONNE parmi les colonnes fixes de toutes les lignes d'une carte (`COLONNES` ; la mise en page
+    /// generale d'une ligne, maquette validee par Leandre le 02/12/2026 : « Rubrique, Jours, Quantité, Taux, Montant » ;
+    /// « la ligne du haut est fixe », « une place que la rubrique ne prend pas reste là, vide », « on n'ajoute pas de
+    /// place à la ligne du haut ») : la rubrique, les jours (ceux du mois et des mois suivants, un seul calendrier), la
+    /// quantite (ou la base d'un pourcentage), le taux (ou le pourcentage, apres le taux majore d'une majoration d'heures ;
+    /// Leandre, 29/11/2026 : « × [15] % » se lit seul), le montant. `None` : une cle qui n'a pas de colonne, qui se dit
+    /// sous la ligne, sous « Avancé » ou dans son detail (`place`), ou une liste a cocher.
+    pub fn colonne(self) -> Option<usize> {
         match self {
-            Cle::Dates => 0,
-            Cle::Planning => 1,
-            Cle::Quantite => 2,
-            Cle::Base => 3,
-            Cle::Rubrique => 4,
+            Cle::Rubrique => Some(0),
+            Cle::Dates | Cle::Planning => Some(1),
+            Cle::Quantite | Cle::Base => Some(2),
             // Le taux majore se choisit la ou les autres lignes disent leur taux.
-            Cle::Taux | Cle::Majore | Cle::TauxMajoration => 5,
-            Cle::Heures => 7,
-            Cle::Lieu => 8,
-            Cle::Territoire | Cle::Pays | Cle::Affectation => 9,
-            Cle::Cases => 10,
-            Cle::Genre => 11,
-            Cle::Montant => 12,
+            Cle::Taux | Cle::Majore | Cle::TauxMajoration => Some(3),
+            Cle::Montant => Some(4),
+            Cle::Heures | Cle::Lieu | Cle::Territoire | Cle::Pays | Cle::Affectation | Cle::Cases | Cle::Genre => None,
         }
     }
 
@@ -1922,20 +1963,25 @@ impl Cle {
     /// jour par jour, dans le detail inscrit au contrat que la route rend sous la ligne (Leandre, 29/11/2026 : « elle
     /// pourrait arriver aussi dans les détails inscrits au contrat » ; `routes::mois::JourRendu`) ; les autres cles de sa
     /// forme sont de base ; le pays d'une journee a l'etranger se choisit sous sa ligne, avant ses cases (maquette validee
-    /// par Leandre le 02/12/2026 : « Pays : Allemagne ▾ », puis les trois cases).
+    /// par Leandre le 02/12/2026 : « Pays : Allemagne ▾ », puis les trois cases). Les heures par unite d'un cachet et le
+    /// genre d'un avantage en nature n'ont pas de place dans les colonnes fixes (`colonne`) : ils se disent sous la ligne.
     pub fn place(self) -> crate::carte::PlaceDeLaCase {
         use crate::carte::PlaceDeLaCase as P;
         match self {
             Cle::Territoire | Cle::Affectation => P::Avance,
-            Cle::Pays => P::SousLaLigne,
+            Cle::Pays | Cle::Heures | Cle::Genre => P::SousLaLigne,
             Cle::Lieu => P::Rendue,
             // Le taux majore n'est une case que quand il se choisit (`taux_a_choisir`) : la route la rend sur la ligne, avec
             // ses choix (`routes::mois::LigneRendue`).
             Cle::Majore => P::Rendue,
-            Cle::Rubrique | Cle::Quantite | Cle::Taux | Cle::Heures | Cle::Base | Cle::TauxMajoration | Cle::Montant | Cle::Genre | Cle::Cases | Cle::Dates | Cle::Planning => P::Base,
+            Cle::Rubrique | Cle::Quantite | Cle::Taux | Cle::Base | Cle::TauxMajoration | Cle::Montant | Cle::Cases | Cle::Dates | Cle::Planning => P::Base,
         }
     }
 }
+
+/// LES COLONNES FIXES DES LIGNES D'UNE CARTE, dans leur ordre (`Cle::colonne` donne leur rang) : chacune la cle qui lui
+/// donne son titre. Toutes sont la sur chaque carte, meme vides.
+pub const COLONNES: [Cle; 5] = [Cle::Rubrique, Cle::Dates, Cle::Quantite, Cle::Taux, Cle::Montant];
 
 /// LA FORME QUE LE CATALOGUE DEMANDE D'UNE LIGNE DE SA RUBRIQUE : ce que dit sa `saisie`, et sa nature.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2060,7 +2106,7 @@ impl FormeSaisie {
     /// LE RANG DE LA COLONNE de la cle `c` sur une ligne de cette forme : celui de la cle (`Cle::colonne`), sauf sur
     /// l'abonnement de transport, qui se lit comme une ligne de cachet : sa part remboursee sous la quantite, son prix
     /// sous le taux.
-    pub fn colonne(self, c: Cle) -> usize {
+    pub fn colonne(self, c: Cle) -> Option<usize> {
         match (self, c) {
             (FormeSaisie::Abonnement, Cle::TauxMajoration) => Cle::Quantite.colonne(),
             (FormeSaisie::Abonnement, Cle::Base) => Cle::Taux.colonne(),

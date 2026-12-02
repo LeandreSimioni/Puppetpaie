@@ -145,7 +145,7 @@ pub fn que_ce_genre_de_carte_emploie(ctx: &Contexte, statut: Option<droit::fiche
 /// Ce qu'une carte qui ne se calcule pas encore lit sur sa saisie, comme la paie le lira : sa nature si elle la dit ; son
 /// metier, sinon celui de la fiche de son salarie ; son statut ecrit, sinon celui de son metier, sinon celui de la fiche
 /// de son salarie.
-fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>, Option<droit::fiche::Statut>, Option<droit::emplois::Metier>)> {
+pub(crate) fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>, Option<droit::fiche::Statut>, Option<droit::emplois::Metier>)> {
     let mensuelle = match carte.nature {
         Some(n) => Some(n.proprietes()?.mensuelle()),
         None => None,

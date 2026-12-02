@@ -336,6 +336,21 @@
             }
           }
         ]
+      },
+      "amplitude_journaliere": {
+        "article": "annexe 4 « Techniciens en tournée », art. 3.3.1",
+        "quoi": "Le personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat.",
+        "note": "L'amplitude compte les pauses (art. 3.2.6 distingue la durée de travail effectif, 10 h ou 12 h, de l'amplitude, 15 h au plus ; art. 3.2.7 : une pause de 20 minutes par 6 heures, une heure pour le repas, 45 minutes en journée continue) : elle ne se déduit pas des heures du jour et se dit, jour par jour, sur la ligne d'heures. L'avenant de salaires du 21/07/2025 porte la même note sous les grilles des techniciens de l'annexe 2 (hors tournée) et de l'annexe 4 (legifrance-3090-avenant-salaires-20250721.md, l. 447 et 753) : seule l'annexe 4 est relevée ici, par son article.",
+        "source": {
+          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "emetteur": "convention",
+          "article": "KALIARTI000028157846",
+          "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
+        },
+        "annexe": "4",
+        "amplitude": 10,
+        "au_dela": 8,
+        "majoration": 25
       }
     },
     "1285": {

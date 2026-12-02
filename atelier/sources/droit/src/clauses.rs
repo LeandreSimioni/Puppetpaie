@@ -62,7 +62,41 @@ forme! {
         pub heures_complementaires: Option<HeuresComplementaires>,
         pub remise_du_contrat: Option<RemiseDuContrat>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
+        pub amplitude_journaliere: Option<AmplitudeJournaliere>,
     }
+}
+
+forme! {
+    /// LA MAJORATION DES HEURES D'UNE JOURNEE DE GRANDE AMPLITUDE qu'une annexe fixe : un jour dont l'amplitude de
+    /// travail passe `amplitude` heures, les heures effectuees au-dela de `au_dela` heures sont majorees de `majoration`
+    /// (3090, annexe IV, titre III, art. 3.3.1 : « Pour une amplitude de travail supérieure à 10 heures, les heures
+    /// effectuées au-delà de 8 heures seront majorées de 25 % »,
+    /// `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/kali-3090-annexe-iv-titre-iii-20261202.md`). Le titre III
+    /// de l'annexe IV vaut pour le « personnel technique engagé en CDI ou en CDD et [le] personnel administratif » : tout
+    /// salarie qui n'est pas artiste (`amplitude_journaliere`). L'amplitude d'un jour, pauses comprises, ne se deduit pas
+    /// de ses heures (art. 3.2.7 : la pause du repas est d'une heure, ou de 45 minutes) : elle se dit, jour par jour, sur
+    /// la ligne d'heures (`engagement::ligne::CaseCocheeDuJour::Amplitude`). `article` : ce que la reference de la case en
+    /// dit.
+    pub struct AmplitudeJournaliere {
+        pub article: String,
+        pub annexe: AnnexeConvention,
+        pub amplitude: Heures,
+        pub au_dela: Heures,
+        pub majoration: Taux,
+    }
+}
+
+/// LA MAJORATION DES JOURNEES DE GRANDE AMPLITUDE (`AmplitudeJournaliere`) qui vise un engagement de la compagnie
+/// (convention `idcc`, annexe `annexe` de sa fiche Entreprise) dont la carte dit ce `statut` : celle que la convention
+/// fixe a cette annexe, pour un salarie qui n'est pas artiste (le titre III de l'annexe IV vaut pour le personnel
+/// technique et le personnel administratif). `None` : la convention n'en fixe pas a cette annexe, l'annexe n'est pas
+/// dite, le salarie est artiste, ou son statut n'est pas encore dit (rien ne se devine).
+pub fn amplitude_journaliere(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, statut: Option<Statut>) -> R<Option<AmplitudeJournaliere>> {
+    if statut != Some(Statut::Technicien) {
+        return Ok(None);
+    }
+    let t = table()?;
+    Ok(t.convention(idcc).and_then(|c| c.amplitude_journaliere.clone()).filter(|a| annexe == Some(a.annexe)))
 }
 
 forme! {

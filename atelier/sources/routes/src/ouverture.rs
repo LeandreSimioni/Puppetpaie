@@ -116,7 +116,6 @@ const AIDES: &[(&str, &str)] = &[
     ("net_attend", "Le net s'affiche dès que l'engagement est complet."),
     ("qui_d_abord", "Choisir d'abord qui est payé."),
     ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
-    ("ligne_montant", "Montant"),
     ("a_completer", "Un engagement au moins reste à compléter avant de le valider : sa carte dit ce qui manque."),
     ("piece_absente", "N'est plus dans le dossier du mois."),
     ("dpae_cochees", "Cochées d'avance : les embauches sans DPAE, ou dont la DPAE a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
@@ -137,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels, auteur (phrase, nom, adresse)",
+        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, obligatoire et survol ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant, chacune son titre, obligatoire et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -1418,29 +1417,131 @@ pub(crate) struct RubriqueDeLaPage {
 
 /// Une cle d'une ligne de paie telle que la page la saisit : son nom, sa forme (`Forme::de_la_cle`), sa place
 /// (`engagement::ligne::Cle::place` : le territoire d'un repas ou d'une nuitee sous « Avancé ») et le rang de sa colonne
-/// parmi celles des lignes (`engagement::ligne::FormeSaisie::colonne`), et le titre qu'elle donne a sa colonne, en tete des
-/// lignes (`titre_de_la_colonne` ; `None` : elle n'en donne pas, la colonne prend celui d'une autre cle).
+/// parmi les colonnes fixes des lignes (`engagement::ligne::FormeSaisie::colonne`, `ColonneDeLigne` ; `None` : elle n'en
+/// a pas, elle se dit sous la ligne). S'il est obligatoire (`obligatoire`) et ce que dit son survol (`survol`) : ses
+/// lecteurs (`CeQueLitUneCase`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CleDeLaLigne {
     cle: &'static str,
     libelle: &'static str,
     forme: Forme,
     place: engagement::carte::PlaceDeLaCase,
-    colonne: usize,
-    titre: Option<&'static str>,
+    colonne: Option<usize>,
+    obligatoire: bool,
+    survol: String,
 }
 
-/// LE TITRE QU'UNE CLE DONNE A SA COLONNE, en tete des lignes : son libelle ; le pourcentage n'en donne pas, il n'a pas de
-/// colonne a lui (Leandre, 29/11/2026 : « × [15] % » se lit seul ; `engagement::ligne::Cle::colonne`).
-/// Sur l'abonnement de transport, chaque cle donne le titre de la colonne ou elle se range (`FormeSaisie::colonne` : sa
-/// part remboursee sous « Quantité », son prix sous « Taux »).
-fn titre_de_la_colonne(forme: engagement::ligne::FormeSaisie, c: engagement::ligne::Cle) -> Option<&'static str> {
-    use engagement::ligne::{Cle, FormeSaisie};
-    match (forme, c) {
-        (FormeSaisie::Abonnement, Cle::TauxMajoration) => Some(libelle_de_la_cle(Cle::Quantite)),
-        (FormeSaisie::Abonnement, Cle::Base) => Some(libelle_de_la_cle(Cle::Taux)),
-        (_, Cle::TauxMajoration) => None,
-        (_, autre) => Some(libelle_de_la_cle(autre)),
+/// UNE COLONNE FIXE DES LIGNES D'UNE CARTE (`engagement::ligne::COLONNES` : « Rubrique, Jours, Quantité, Taux,
+/// Montant »), toujours la, meme vide, sur toutes les lignes : son rang (`colonne`), la cle qui la titre (`cle`), son titre, la forme de la cle qui la
+/// titre (sa largeur), son etoile et son survol, ceux de cette cle (`CeQueLitUneCase`). Le montant que le moteur calcule
+/// d'une ligne s'y montre sans qu'on le saisisse : sa colonne n'a pas d'etoile.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct ColonneDeLigne {
+    colonne: usize,
+    cle: &'static str,
+    titre: &'static str,
+    forme: Forme,
+    obligatoire: bool,
+    survol: String,
+}
+
+/// LES COLONNES FIXES DES LIGNES (`ColonneDeLigne`), dans leur ordre.
+fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
+    use engagement::ligne::Cle;
+    engagement::ligne::COLONNES
+        .iter()
+        .enumerate()
+        .map(|(colonne, c)| {
+            let lit = CeQueLitUneCase::de_la_cle(*c);
+            ColonneDeLigne { colonne, cle: c.nom(), titre: libelle_de_la_cle(*c), forme: Forme::de_la_cle(*c), obligatoire: *c != Cle::Montant && lit.obligatoire(), survol: lit.survol() }
+        })
+        .collect()
+}
+
+/// CE QUE LIT UNE CASE D'UNE LIGNE DE PAIE, celles de la ligne (`DeLaCle`) comme celles de chacun de ses jours : ses
+/// lecteurs, la paie (le calcul), une declaration (la DSN), le contrat, et s'il en est un qui ne se fait pas sans elle
+/// (`declarations::champs::Sert` : `Exigee`, elle est obligatoire ; `Utile`, il se fait sans elle). Chaque lecteur est
+/// celui du moteur :
+/// - la rubrique, la quantite, le taux (ou la base et le pourcentage, ou le montant), le taux majore : la paie ne se
+///   calcule pas sans eux (`engagement::ligne::LignePaie::paiement`, `MajorationDHeures::payee`) ; la rubrique et la
+///   quantite s'ecrivent au contrat et a la DSN, le taux au contrat (`documents::avenant`, `declarations::dsn`) ;
+/// - les jours : une ligne sans jour ne fait ni contrat ni DSN (`engagement::engagements`, « Sans eux il n'y a ni début,
+///   ni fin, ni contrat ») ; ceux des mois suivants s'ecrivent au contrat ;
+/// - les heures par unite, le genre d'un avantage : la DSN les lit, et prend sans eux ce que la rubrique dit ;
+/// - le lieu et le detail d'un jour : seul le contrat les ecrit (`documents::avenant`) ;
+/// - la quantite d'un jour : la paie la lit (la part de la ligne, sinon : `LignePaie::quantites_des_jours`), le contrat
+///   l'ecrit ;
+/// - l'amplitude d'un jour : la paie la lit (`engagement::amplitude`), et ne sait pas sans elle si les heures du jour
+///   au-dela de 8 h se majorent ;
+/// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CeQueLitUneCase {
+    DeLaCle(engagement::ligne::Cle),
+    QuantiteDuJour,
+    DetailDuJour,
+    Amplitude,
+}
+
+impl CeQueLitUneCase {
+    pub(crate) fn de_la_cle(c: engagement::ligne::Cle) -> CeQueLitUneCase {
+        CeQueLitUneCase::DeLaCle(c)
+    }
+
+    /// Ses lecteurs (`declarations::champs::Sert`).
+    fn sert(self) -> declarations::champs::Sert {
+        use declarations::champs::{ActeExigeant as A, Sert};
+        use engagement::ligne::Cle as C;
+        let exigee = |a: &[A]| Sert::Exigee(a.to_vec());
+        let utile = |a: &[A]| Sert::Utile { gestes: a.to_vec(), sinon: None };
+        match self {
+            CeQueLitUneCase::DeLaCle(c) => match c {
+                C::Rubrique | C::Quantite => exigee(&[A::Paie, A::Contrat, A::Dsn]),
+                C::Taux => exigee(&[A::Paie, A::Contrat]),
+                C::Base | C::TauxMajoration | C::Montant | C::Majore | C::Pays => exigee(&[A::Paie]),
+                C::Dates => exigee(&[A::Contrat, A::Dsn]),
+                C::Planning | C::Lieu => utile(&[A::Contrat]),
+                C::Heures | C::Genre => utile(&[A::Dsn]),
+                C::Territoire | C::Affectation | C::Cases => utile(&[A::Paie]),
+            },
+            CeQueLitUneCase::QuantiteDuJour => utile(&[A::Paie, A::Contrat]),
+            CeQueLitUneCase::DetailDuJour => utile(&[A::Contrat]),
+            CeQueLitUneCase::Amplitude => exigee(&[A::Paie]),
+        }
+    }
+
+    /// Un lecteur ne se fait-il pas sans elle ? Son titre porte alors l'etoile rouge.
+    pub(crate) fn obligatoire(self) -> bool {
+        matches!(self.sert(), declarations::champs::Sert::Exigee(_))
+    }
+
+    /// CE QUE DIT SON SURVOL, tire de ses lecteurs, le plus court : « Compte dans la paie », « Écrit au contrat »,
+    /// « Écrit au contrat et à la DSN », « Compte dans la paie, écrit au contrat et à la DSN ».
+    pub(crate) fn survol(self) -> String {
+        use declarations::champs::{ActeExigeant as A, Sert};
+        let actes = match self.sert() {
+            Sert::Exigee(a) | Sert::Utile { gestes: a, .. } => a,
+        };
+        let compte = actes.iter().any(|a| matches!(a, A::Paie | A::Bulletin | A::Certificat));
+        let ou: Vec<&str> = actes
+            .iter()
+            .filter_map(|a| match a {
+                A::Contrat => Some("au contrat"),
+                A::Dsn => Some("à la DSN"),
+                A::Dpae => Some("à la DPAE"),
+                A::Paie | A::Bulletin | A::Certificat | A::Envoi => None,
+            })
+            .collect();
+        let ecrit = match ou.split_last() {
+            None => None,
+            Some((dernier, [])) => Some(format!("crit {}", dernier)),
+            Some((dernier, debut)) => Some(format!("crit {} et {}", debut.join(", "), dernier)),
+        };
+        match (compte, ecrit) {
+            (true, Some(e)) => format!("Compte dans la paie, é{}", e),
+            (true, None) => "Compte dans la paie".to_string(),
+            (false, Some(e)) => format!("É{}", e),
+            (false, None) => String::new(),
+        }
     }
 }
 
@@ -1498,7 +1599,18 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
     };
     let cles: Vec<CleDeLaLigne> = saisie
         .iter()
-        .map(|c| CleDeLaLigne { cle: c.nom(), libelle: libelle_dans(forme, *c), forme: Forme::de_la_cle(*c), place: c.place(), colonne: forme.colonne(*c), titre: titre_de_la_colonne(forme, *c) })
+        .map(|c| {
+            let lit = CeQueLitUneCase::de_la_cle(*c);
+            CleDeLaLigne {
+                cle: c.nom(),
+                libelle: libelle_dans(forme, *c),
+                forme: Forme::de_la_cle(*c),
+                place: c.place(),
+                colonne: forme.colonne(*c),
+                obligatoire: lit.obligatoire(),
+                survol: lit.survol(),
+            }
+        })
         .collect();
     let non_appliques: Vec<&'static str> = [
         ("annexe", r.annexe.is_some()),
@@ -1708,6 +1820,8 @@ pub(crate) struct EtatDeLaPage {
     historique_dit: Option<&'static str>,
     choix: ChoixDesCases,
     rubriques: Vec<RubriqueDeLaPage>,
+    /// Les colonnes fixes des lignes de paie d'une carte (`ColonneDeLigne`).
+    colonnes_de_ligne: Vec<ColonneDeLigne>,
     natures: Vec<NatureDeLaPage>,
     /// Les parties de chaque case faite de parties (`catalogue::Forme::Parties`), sous la cle de sa case.
     parties: BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>>,
@@ -1771,6 +1885,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         historique,
         choix,
         rubriques,
+        colonnes_de_ligne: colonnes_de_ligne(),
         // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
         natures: natures()?,
         parties: parties_des_cases(),
