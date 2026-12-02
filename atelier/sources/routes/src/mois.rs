@@ -2091,11 +2091,16 @@ const DETAILS: &str = "Détails";
 /// La cle des cases qu'un jour coche (`engagement::ligne::JourDeLigne::cases`).
 const CLE_DES_CASES: &str = "cases";
 
-/// LE TITRE DE LA COLONNE DE LA QUANTITE D'UN JOUR : son unite, au pluriel (« Heures », « Cachets ») ; le mois n'en prend
-/// pas.
-fn titre_de_la_quantite(unite: droit::catalogue::Unite) -> String {
-    let s = if unite == droit::catalogue::Unite::Mois { "" } else { "s" };
-    format!("{}{}", socle::texte::capitaliser(unite.cle()), s)
+/// LE TITRE DE LA COLONNE DE LA QUANTITE D'UN JOUR DE LA RUBRIQUE `r` : ce qu'elle compte. Son unite, au pluriel
+/// (« Heures », « Cachets » ; le mois n'en prend pas) ; une rubrique au forfait compte ce qu'elle nomme, son libelle
+/// (« Repas », « Nuitée » ; Leandre, 02/12/2026 : « forfait » n'est que notre mot).
+fn titre_de_la_quantite(r: &droit::catalogue::Rubrique) -> String {
+    use droit::catalogue::Unite;
+    match r.unite {
+        Unite::Forfait => r.libelle.clone(),
+        Unite::Mois => socle::texte::capitaliser(r.unite.cle()),
+        u => format!("{}s", socle::texte::capitaliser(u.cle())),
+    }
 }
 
 /// LE TITRE DE LA CASE DU JOUR « Amplitude de plus de 10 heures » (la regle `a`, `droit::clauses::AmplitudeJournaliere`) :
@@ -2311,7 +2316,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
             // Les colonnes du detail, dans leur ordre, chacune son titre et la case de chaque jour.
             let mut tetes = Vec::new();
             if quantites.is_some() {
-                tetes.push(TeteDuDetail::de(titre_de_la_quantite(r.unite), Lit::QuantiteDuJour, None));
+                tetes.push(TeteDuDetail::de(titre_de_la_quantite(&r), Lit::QuantiteDuJour, None));
             }
             if au_contrat {
                 tetes.push(TeteDuDetail::de(DETAILS, Lit::DetailDuJour, None));
