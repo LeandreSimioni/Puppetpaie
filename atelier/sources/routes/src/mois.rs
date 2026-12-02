@@ -2164,7 +2164,9 @@ fn lignes_qui_demandent(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<Li
         let Some(forme) = engagement::ligne::FormeSaisie::de(&r)? else { continue };
         let pied = pied_de_la_ligne(l, &r, forme);
         let avec_les_heures = l.heures_au_detail(r.unite) == Some(true);
-        if (pied.is_empty() && !avec_les_heures) || !a_un_detail(l, &r, forme.cles(), &pied)? {
+        // Une ligne dont on ne sait pas dire si elle a un « Détail » ne se rend pas ici : les autres le sont, et la carte
+        // dit sa faute (une route de lecture repond avec ce qu'elle sait).
+        if (pied.is_empty() && !avec_les_heures) || !matches!(a_un_detail(l, &r, forme.cles(), &pied), Ok(true)) {
             continue;
         }
         let a_remplir: Vec<engagement::ligne::Cle> = cases_qui_manquent(l, &r, forme, &pied, false).into_iter().filter(|c| pied.iter().any(|x| x.cle == *c)).collect();
@@ -3133,14 +3135,14 @@ pub(crate) struct ContratVu {
     rupture: FinDuContrat,
 }
 
-/// Une case qu'une ligne de frais appelle : le rang de la ligne dans la saisie, la case, ce qu'elle dit, ce que dit son
-/// aide (`engagement::ligne::AideCitee::aide`).
+/// Une case qu'une ligne de frais appelle : le rang de la ligne dans la saisie, la case, ce qu'elle dit, son aide et sa
+/// reference (`engagement::ligne::AideCitee`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDeFrais {
     ligne: engagement::ligne::RangDeLigne,
     case: engagement::CaseCochee,
     libelle: &'static str,
-    aide: Option<String>,
+    aide: Option<engagement::ligne::AideCitee>,
 }
 
 /// CE QUE DISENT D'ELLES-MEMES LES MENTIONS ET LES MAJORATIONS D'HEURES DE LA CARTE `e` de `mois` (`AideDeLigne`), ce que
@@ -3485,7 +3487,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
             .filter_map(|l| Some((if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) }, l.marques()?)))
             .filter_map(|(du_jour, m)| Some((m.rang?, du_jour, m)))
             .flat_map(|(i, du_jour, m)| {
-                m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| Some(CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k)?, aide: m.aides.get(k).map(|a| a.aide.clone()) }))
+                m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| Some(CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k)?, aide: m.aides.get(k).cloned() }))
             })
             .collect(),
         aides_de_ligne: e
@@ -3896,7 +3898,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                             engagement::cases_avant_le_calcul(l)
                                 .into_iter()
                                 .filter(move |(case, _)| !du_jour.contains(case))
-                                .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide: aide.map(|a| a.aide) }))
+                                .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
                         })
                         .collect(),
                 }));
