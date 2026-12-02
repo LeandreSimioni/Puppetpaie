@@ -997,7 +997,8 @@ function lireLesLignes(bloc) {
           // s'écrit pas.
           if (cochees.length) {
             const cle = cochees[0].dataset.jourCoche;
-            const codes = [...cochees].filter((x) => x.checked).map((x) => x.dataset.jourCase);
+            // Lue par sa forme (`oui_non`) : un jour que le moteur coche de base (`prerempli`) ne s'écrit pas.
+            const codes = [...cochees].filter((x) => lireLaCase(x) === true).map((x) => x.dataset.jourCase);
             if (codes.length) jour[cle] = codes; else delete jour[cle];
           }
           return Object.keys(jour).length > 1 ? jour : iso;

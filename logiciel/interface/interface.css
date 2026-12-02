@@ -409,6 +409,9 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
 .ligne-paie .colonne-libelle { display: none; }
 .ligne-paie .mot { flex: none; font-size: 12px; }
+/* Le mot avant une case (« à » avant le taux) se pose dans l'espace entre deux colonnes : la case reste sous son titre. */
+.ligne-paie { column-gap: 18px; }
+.ligne-paie .colonne > .colonne-libelle + .mot { margin-left: -14px; width: 10px; }
 .ligne-paie .taux-rendu { flex: none; color: var(--texte); }
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: 18px; justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; padding: 0 0 4px 8px; }
@@ -473,6 +476,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   .ligne-paie .colonne { flex: 1 1 8rem; flex-direction: column; align-items: stretch; }
   .ligne-paie .colonne.vide { display: none; }
   .ligne-paie .colonne-libelle { display: block; font-size: 11px; }
+  .ligne-paie .colonne > .colonne-libelle + .mot { margin-left: 0; width: auto; }
   .ligne-paie .retirer-ligne { margin-left: auto; }
   .ligne-sous { flex-basis: 100%; }
 }
