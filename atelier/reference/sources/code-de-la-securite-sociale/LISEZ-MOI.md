@@ -7,6 +7,12 @@ relevé est le plus récent des `articles-*.md`. Ce fichier dit, par sujet ajout
 moteur s'en sert (les sujets plus anciens sont décrits dans les commentaires de `textes.rs` et dans les LISEZ-MOI des dossiers
 qui les citent : `dfs/`, `plafond-intermittents/`, `majoration-caisses-conges/`…).
 
+`xml-versions/` est écrit par le même relevé (`moteur-atelier releve-codes moissonner`, après `--reconstruire` pour un
+entrepôt construit avant qu'il les garde) : chaque version datée d'un article suivi, en vigueur ou non, sous le jour où elle
+commence (`D241-7-20260615.xml`), et `releve.json` les liste sous `versions`. `xml/` porte toujours la dernière version ; un
+barème d'une année cite celle de son année dans `xml-versions/` (le barème 2026 : `xml-versions/D241-7-20260615.xml`, la
+version du 15/06/2026 au 11/11/2026), et le test des sources vérifie qu'elle est en vigueur cette année-là.
+
 ## Les signalements d'événement de la DSN et leur délai (relevé du 15/10/2026)
 
 `articles-20261015.md`, section « Les signalements d'evenement de la DSN et leur delai » (`xml/R133-13.xml`, `xml/R133-14.xml`,

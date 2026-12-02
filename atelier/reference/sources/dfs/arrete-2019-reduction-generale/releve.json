@@ -13,12 +13,34 @@
   "1": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052209695"
+   "id": "LEGIARTI000052209695",
+   "versions": [
+    {
+     "debut": "2019-12-18",
+     "fichier": "1-20191218.xml",
+     "fin": "2025-09-07",
+     "id": "LEGIARTI000052206608"
+    },
+    {
+     "debut": "2025-09-07",
+     "fichier": "1-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052209695"
+    }
+   ]
   },
   "2": {
    "debut": "2019-12-18",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206611"
+   "id": "LEGIARTI000052206611",
+   "versions": [
+    {
+     "debut": "2019-12-18",
+     "fichier": "2-20191218.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206611"
+    }
+   ]
   }
  }
 }

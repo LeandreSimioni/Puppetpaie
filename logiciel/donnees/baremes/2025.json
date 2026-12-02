@@ -187,7 +187,7 @@
       "source": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-20250619.xml",
             "emetteur": "loi",
             "article": "CGI art. 231, 1, 2e alinéa",
             "citation": "Les rémunérations versées par les employeurs dont le chiffre d'affaires réalisé au cours de l'année civile précédant le versement"
@@ -241,7 +241,7 @@
           "citation": "9 147 € et         18 259 €"
         },
         {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-20250619.xml",
           "emetteur": "loi",
           "article": "231, 2 bis",
           "citation": "à 8,50 % pour la fraction comprise entre 9 147 € et 18 259 € et à 13,60 % pour la fraction excédant 18 259 €"
@@ -259,7 +259,7 @@
           "citation": "Le 2ème taux majoré (9,35 %) est calculé sur la fraction de ces rémunérations dépassant 18 259 €"
         },
         {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/231-20250619.xml",
           "emetteur": "loi",
           "article": "CGI art. 231, 1",
           "citation": "La réduction mentionnée au I de l'article L. 136-2 du code de la sécurité sociale n'est pas applicable."

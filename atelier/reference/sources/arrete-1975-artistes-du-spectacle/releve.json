@@ -13,22 +13,54 @@
   "1": {
    "debut": "2006-12-30",
    "en_vigueur": true,
-   "id": "LEGIARTI000006782862"
+   "id": "LEGIARTI000006782862",
+   "versions": [
+    {
+     "debut": "2006-12-30",
+     "fichier": "1-20061230.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006782862"
+    }
+   ]
   },
   "2": {
    "debut": "2006-12-30",
    "en_vigueur": true,
-   "id": "LEGIARTI000006782864"
+   "id": "LEGIARTI000006782864",
+   "versions": [
+    {
+     "debut": "2006-12-30",
+     "fichier": "2-20061230.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006782864"
+    }
+   ]
   },
   "3": {
    "debut": "2006-12-30",
    "en_vigueur": true,
-   "id": "LEGIARTI000006782866"
+   "id": "LEGIARTI000006782866",
+   "versions": [
+    {
+     "debut": "2006-12-30",
+     "fichier": "3-20061230.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006782866"
+    }
+   ]
   },
   "3 bis": {
    "debut": "1981-01-01",
    "en_vigueur": true,
-   "id": "LEGIARTI000006782867"
+   "id": "LEGIARTI000006782867",
+   "versions": [
+    {
+     "debut": "1981-01-01",
+     "fichier": "3_bis-19810101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006782867"
+    }
+   ]
   }
  }
 }

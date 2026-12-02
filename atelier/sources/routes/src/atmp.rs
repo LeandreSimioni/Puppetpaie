@@ -45,11 +45,15 @@ fn socle_de(an: Annee) -> R<Option<droit::forme_bareme::Pile>> {
 
 // ------------------------------------------------------------------ les sources
 
+/// Ou s'inscrit a la main le taux du siege.
+const CASE_DU_SIEGE: &str = "Configuration › Entreprise, « Accidents du travail (AT/MP) »";
+
 /// LE CODE ET LE TAUX QUE LA CARSAT NOTIFIE (retour DSN de nature 34, `envois::retours::taux_atmp_d_octets`) s'inscrivent
-/// dans la case du siege a leur date d'effet, avec la notification (`le` : le jour ou elle a paru) ; le meme taux n'y
-/// change que la provenance. Une ligne que la personne a inscrite pour la meme annee avec un autre code ou un autre taux
-/// ne se remplace pas : `Ok(Some(phrase))` dit le conflit, et c'est a elle de choisir. `Ok(Some(phrase))` aussi quand
-/// rien ne s'inscrit, en disant pourquoi.
+/// a leur date d'effet, avec la notification (`le` : le jour ou elle a paru), sur l'etablissement que son SIREN et son
+/// NIC designent (le taux est determine par etablissement, D. 242-6-1) : le siege (`recue_au_siege`), ou un autre
+/// etablissement de la fiche (`recue_par_un_etablissement`). Une ligne que la personne a inscrite pour la meme annee avec
+/// un autre code ou un autre taux ne se remplace pas : `Ok(Some(phrase))` dit le conflit, et c'est a elle de choisir.
+/// `Ok(Some(phrase))` aussi quand rien ne s'inscrit, en disant pourquoi.
 pub(crate) fn recue(ctx: &Contexte, n: &envois::retours::TauxAtmpNotifie, le: Option<Jour>, source: &str) -> R<Option<String>> {
     let t = TauxAtmp {
         code_risque: Some(n.code_risque.clone()),
@@ -58,26 +62,80 @@ pub(crate) fn recue(ctx: &Contexte, n: &envois::retours::TauxAtmpNotifie, le: Op
         provenance: Some(ProvenanceAtmp::Notification),
         notification: Some(NotificationAtmp { le, calcul: n.date_calcul, effet: Some(n.date_effet) }),
     };
+    let au_siege = Some(&n.nic) == ctx.entreprise.nic.dite();
+    let ou = match au_siege {
+        true => CASE_DU_SIEGE.to_string(),
+        false => format!("Configuration › Entreprise › Avancé, « Autres établissements », sur la ligne de l'établissement {}{}", n.siren, n.nic),
+    };
     if n.code_risque == bareme::SANS_NOTIFICATION {
-        return Ok(Some(format!("{} : code risque {} ; rien n'est inscrit. Le code et le taux se lisent sur la notification (compte AT/MP sur net-entreprises) et s'inscrivent dans Configuration › Entreprise, « Accidents du travail (AT/MP) ».", source, n.code_risque)));
+        return Ok(Some(format!("{} : code risque {} ; rien n'est inscrit. Le code et le taux se lisent sur la notification (compte AT/MP sur net-entreprises) et s'inscrivent dans {}.", source, n.code_risque, ou)));
     }
     if let Some(m) = bareme::taux_atmp_refuse(&t).map_err(|m| m.reclasser(Classe::Illisible))? {
-        return Ok(Some(format!("{} : {} Rien n'est inscrit ; le code et le taux de la notification (compte AT/MP sur net-entreprises) s'inscrivent dans Configuration › Entreprise, « Accidents du travail (AT/MP) ».", source, m)));
+        return Ok(Some(format!("{} : {} Rien n'est inscrit ; le code et le taux de la notification (compte AT/MP sur net-entreprises) s'inscrivent dans {}.", source, m, ou)));
     }
+    match au_siege {
+        true => recue_au_siege(ctx, t, n, source),
+        false => recue_par_un_etablissement(ctx, t, n, source, &ou),
+    }
+}
+
+/// La notification du siege : dans sa case (`fiches::inscrire_taux_atmp`) ; le meme taux n'y change que la provenance.
+fn recue_au_siege(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::TauxAtmpNotifie, source: &str) -> R<Option<String>> {
     let fiche = crate::fiches::lire_fichier::<FicheEntrepriseDatee>(ctx)?;
     let deja = fiche.taux_atmp.as_deref().and_then(|l| droit::fiche::valeur_au(l, &n.date_effet));
     if let Some(d) = deja.filter(|d| d.provenance == Some(ProvenanceAtmp::Saisie) && d.depuis.is_some_and(|j| j.annee() == n.date_effet.annee())) {
         if d.code_risque != t.code_risque || d.valeur != t.valeur {
-            return Ok(Some(format!(
-                "Conflit sur le taux AT/MP : vous avez inscrit {} ; la notification de la CARSAT ({}) dit {}. Rien n'est changé : c'est à vous de choisir. Pour prendre celui de la notification, inscrivez-le dans Configuration › Entreprise, « Accidents du travail (AT/MP) ».",
-                ligne_dite(&d).dit,
-                source,
-                ligne_dite(&t).dit
-            )));
+            return Ok(Some(conflit(&d, &t, source, CASE_DU_SIEGE)));
         }
     }
     crate::fiches::inscrire_taux_atmp(ctx, t, source)?;
     Ok(None)
+}
+
+/// La phrase d'un conflit entre la ligne `d` que la personne a inscrite et la ligne `t` de la notification.
+fn conflit(d: &TauxAtmp, t: &TauxAtmp, source: &str, ou: &str) -> String {
+    format!(
+        "Conflit sur le taux AT/MP : vous avez inscrit {} ; la notification de la CARSAT ({}) dit {}. Rien n'est changé : c'est à vous de choisir. Pour prendre celui de la notification, inscrivez-le dans {}.",
+        ligne_dite(d).dit,
+        source,
+        ligne_dite(t).dit,
+        ou
+    )
+}
+
+/// La notification d'un autre etablissement (son NIC n'est pas celui du siege) : sur sa ligne de la derniere liste des
+/// etablissements, ecrite comme celles de l'ecran (`fiches::inscrire_etablissements`, qui la date au jour d'effet du
+/// taux). Un etablissement que la fiche ne porte pas, ou une liste qui porte encore une valeur illisible (seule sa
+/// reponse la remplace, `routes::redire`), ne recoit rien, et cela se dit.
+fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::TauxAtmpNotifie, source: &str, ou: &str) -> R<Option<String>> {
+    let fiche = crate::fiches::lire_fichier::<FicheEntrepriseDatee>(ctx)?;
+    if droit::fiche::porte_un_illisible(fiche.etablissements.as_deref()) {
+        return Ok(Some(format!(
+            "{} : le taux {} (code risque {}) est celui de l'établissement {}{} ; la liste des autres établissements porte une valeur illisible : rien n'est inscrit tant qu'elle n'est pas redite.",
+            source, socle::texte::virgule(n.taux), n.code_risque, n.siren, n.nic
+        )));
+    }
+    let derniere_liste = fiche.etablissements.as_deref().and_then(|l| droit::fiche::valeurs_datees(l).last().copied()).and_then(|v| v.valeur.clone());
+    let mut liste: Vec<Etablissement> = derniere_liste.into_iter().flatten().collect();
+    let Some(e) = liste.iter_mut().find(|e| e.nic.dite() == Some(&n.nic)) else {
+        return Ok(Some(format!(
+            "{} : le taux {} (code risque {}) est celui de l'établissement {}{}, qui n'est ni le siège ni un des autres établissements de la fiche Entreprise. Rien n'est posé ; ajoutez-le dans Configuration › Entreprise › Avancé, « Autres établissements ».",
+            source, socle::texte::virgule(n.taux), n.code_risque, n.siren, n.nic
+        )));
+    };
+    if let Some(d) = e.taux_atmp.as_ref().filter(|d| d.provenance == Some(ProvenanceAtmp::Saisie) && d.depuis.is_some_and(|j| j.annee() == n.date_effet.annee())) {
+        if d.code_risque != t.code_risque || d.valeur != t.valeur {
+            return Ok(Some(conflit(d, &t, source, ou)));
+        }
+    }
+    e.taux_atmp = Some(t);
+    match crate::fiches::inscrire_etablissements(ctx, &liste, n.date_effet, source) {
+        Ok(()) => Ok(None),
+        // La ligne que la fiche porte ne s'ecrit plus telle quelle (il lui manque une case que l'ecran demande) : la
+        // phrase du refus dit quoi completer, et rien n'est inscrit.
+        Err(e) if e.classe == Some(Classe::Refuse) => Ok(Some(format!("{} : {}", source, e.phrase))),
+        Err(e) => Err(e),
+    }
 }
 
 /// LE TAUX COLLECTIF DE L'ARRETE DE L'ANNEE `an` s'inscrit au 1er janvier, des que le socle de l'annee est livre (en

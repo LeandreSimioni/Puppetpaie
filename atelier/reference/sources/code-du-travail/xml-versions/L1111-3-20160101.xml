@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000031565369</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/31/56/53/LEGIARTI000031565369.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L1111-3</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2016-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132321">Première partie : Les relations individuelles de travail</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145392">Livre Ier : Dispositions préliminaires</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160702">Titre Ier : Champ d'application et calcul des seuils d'effectifs </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006177833">Chapitre unique.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-03-01" etat="MODIFIE" fin="2008-05-01" id="LEGIARTI000006900784" num="L1111-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2010-01-01" id="LEGIARTI000018764600" num="L1111-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2010-01-01" etat="MODIFIE" fin="2012-11-01" id="LEGIARTI000019869554" num="L1111-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2012-11-01" etat="MODIFIE" fin="2016-01-01" id="LEGIARTI000026549766" num="L1111-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2016-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000031565369" num="L1111-3" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise :</p>
+<p>1° Les apprentis ;</p>
+<p>2° Les titulaires d'un contrat initiative-emploi, pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-72 ;</p>
+<p>3° (Abrogé) ;</p>
+<p>4° Les titulaires d'un contrat d'accompagnement dans l'emploi pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-30 ;</p>
+<p>5° (Abrogé) ;</p>
+<p>6° Les titulaires d'un contrat de professionnalisation jusqu'au terme prévu par le contrat lorsque celui-ci est à durée déterminée ou jusqu'à la fin de l'action de professionnalisation lorsque le contrat est à durée indéterminée.</p>
+<p>Toutefois, ces salariés sont pris en compte pour l'application des dispositions légales relatives à la tarification des risques d'accidents du travail et de maladies professionnelles.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000571009" datesignatexte="1998-04-02" id="LEGIARTI000046074525" naturetexte="DECRET" nortexte="ECOA9720014D" num="29" numtexte="98-247" sens="cible" typelien="CITATION">Décret n°98-247 du 2 avril 1998 - art. 29 (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000000571009" datesignatexte="1998-04-02" id="LEGIARTI000030851140" naturetexte="DECRET" nortexte="ECOA9720014D" num="8" numtexte="98-247" sens="cible" typelien="CITATION">Décret n°98-247 du 2 avril 1998 - art. 8 (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000019961203" datesignatexte="2008-12-19" id="LEGIARTI000021281376" naturetexte="DECRET" nortexte="ECEX0830255D" num="1" numtexte="2008-1357" sens="cible" typelien="CITATION">Décret n°2008-1357
+ du 19 décembre 2008 - art. 1 (V)</LIEN>
+
+
+
+<LIEN cidtexte="JORFTEXT000024009276" datesignatexte="2011-05-16" id="LEGIARTI000025041490" naturetexte="DECRET" nortexte="ETSD1111065D" num="1" numtexte="2011-523" sens="cible" typelien="CITATION">Décret n°2011-523 du 16 mai 2011 - art. 1 (V)</LIEN>
+
+
+
+
+<LIEN cidtexte="JORFTEXT000031560914" datesignatexte="2015-12-03" id="LEGIARTI000031561879" naturetexte="ORDONNANCE" nortexte="ETSD1520507R" num="1" numtexte="2015-1578" sens="cible" typelien="MODIFIE">ORDONNANCE n°2015-1578 du 3 décembre 2015 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000031758289" datesignatexte="2016-01-04" id="LEGIARTI000031876621" naturetexte="DECRET" nortexte="EINI1521017D" num="3" numtexte="2016-2" sens="cible" typelien="CITATION">Décret n°2016-2 du 4 janvier 2016 - art. 3 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000031909980" datesignatexte="2016-01-25" id="LEGIARTI000033837244" naturetexte="DECRET" nortexte="ETSD1602004D" num="1" numtexte="2016-40" sens="cible" typelien="CITATION">Décret n°2016-40 du 25 janvier 2016 - art. 1 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000033027898" datesignatexte="2016-08-11" id="LEGIARTI000038025164" naturetexte="DECRET" nortexte="ETSD1614922D" num="1" numtexte="2016-1122" sens="cible" typelien="CITATION">Décret n°2016-1122 du 11 août 2016 - art. 1 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000039429294" datesignatexte="2019-11-28" id="LEGIARTI000045806512" naturetexte="DECRET" nortexte="MICB1926610D" num="13" numtexte="2019-1250" sens="cible" typelien="CITATION">Décret n°2019-1250 du 28 novembre 2019 - art. 13 (VD)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000044170613" datesignatexte="2021-10-05" id="LEGIARTI000044171128" naturetexte="DECRET" nortexte="ESRS2116999D" num="4" numtexte="2021-1299" sens="cible" typelien="CITATION">Décret n°2021-1299 du 5 octobre 2021 - art. 4 (Ab)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000049591315" datesignatexte="2024-05-24" id="LEGITEXT000049594054" naturetexte="DECRET" nortexte="ECOE2410072D" num="" numtexte="2024-464" sens="cible" typelien="CITATION">Décret n°2024-464 du 24 mai 2024 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049591315" datesignatexte="2024-05-24" id="LEGIARTI000049594068" naturetexte="DECRET" nortexte="ECOE2410072D" num="1" numtexte="2024-464" sens="cible" typelien="CITATION">Décret n°2024-464 du 24 mai 2024 - art. 1</LIEN>
+
+
+<LIEN cidtexte="LEGITEXT000006071190" datesignatexte="2999-01-01" id="LEGIARTI000048771806" naturetexte="CODE" nortexte="" num="R431-18" numtexte="" sens="cible" typelien="CITATION">Code de la recherche - art. R431-18 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000020644814" naturetexte="CODE" nortexte="" num="D138-25" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D138-25 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000041455619" naturetexte="CODE" nortexte="" num="R130-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R130-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000021647722" naturetexte="CODE" nortexte="" num="R752-20" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R752-20 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000020786659" naturetexte="CODE" nortexte="" num="R834-1-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R834-1-1 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000047548312" naturetexte="CODE" nortexte="" num="D1142-8" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D1142-8 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006645860" naturetexte="CODE" nortexte="" num="L117-11-1" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. L117-11-1 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006645860" naturetexte="CODE" nortexte="" num="L117-11-1" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L117-11-1 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038610174" naturetexte="CODE" nortexte="" num="L1231-7" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L1231-7 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000037379363" naturetexte="CODE" nortexte="" num="L2301-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L2301-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006648218" naturetexte="CODE" nortexte="" num="L322-4-15-1" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L322-4-15-1 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006648167" naturetexte="CODE" nortexte="" num="L322-4-8" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L322-4-8 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006648177" naturetexte="CODE" nortexte="" num="L322-4-9" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L322-4-9 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006648174" naturetexte="CODE" nortexte="" num="L322-4-9" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. L322-4-9 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038610140" naturetexte="CODE" nortexte="" num="L4228-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4228-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038610136" naturetexte="CODE" nortexte="" num="L4461-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4461-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038610134" naturetexte="CODE" nortexte="" num="L4621-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4621-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903558" naturetexte="CODE" nortexte="" num="L5134-30" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5134-30</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903610" naturetexte="CODE" nortexte="" num="L5134-72" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5134-72</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006651675" naturetexte="CODE" nortexte="" num="L981-8" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. L981-8 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006651677" naturetexte="CODE" nortexte="" num="L981-8" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L981-8 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000020786670" naturetexte="CODE" nortexte="" num="R6243-6" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6243-6 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000022357323" naturetexte="CODE" nortexte="" num="R6325-20" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6325-20 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000020786665" naturetexte="CODE" nortexte="" num="R6331-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6331-1 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGITEXT000006072050" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail L322-4-15 alinéa 6</LIEN>
+<LIEN cidtexte="LEGITEXT000006070633" datesignatexte="2999-01-01" id="LEGIARTI000029295657" naturetexte="CODE" nortexte="" num="D2531-9" numtexte="" sens="cible" typelien="CITATION">Code général des collectivités territoriales - art. D2531-9 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000049600838" naturetexte="CODE" nortexte="" num="49 Q" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe III, CGIANIII. - art. 49 Q (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000028395533" naturetexte="CODE" nortexte="" num="R741-4" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R741-4 (Ab)</LIEN>
+
+
+
+
+
+
+</LIENS>
+</ARTICLE>
