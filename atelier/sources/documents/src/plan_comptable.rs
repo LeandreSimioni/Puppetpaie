@@ -502,6 +502,8 @@ pub struct Plan {
     pub brut: Compte,
     pub net: CompteNet,
     pub frais: Compte,
+    /// LE COMPTE CREDITE DE LA VALEUR DES AVANTAGES EN NATURE : du brut (au compte `brut`), que le net ne paie pas.
+    pub avantages_en_nature: Compte,
     pub pas: Compte,
     /// La regle d'une rubrique de retenue -> son compte : une copie va au compte de son originale (`Regles::de`).
     pub retenues: Ordonne<Retenue, RegleDeRubrique>,
@@ -543,6 +545,8 @@ struct PlanPropre {
     #[serde(skip_serializing_if = "Option::is_none")]
     frais: Option<Compte>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    avantages_en_nature: Option<Compte>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pas: Option<Compte>,
     #[serde(skip_serializing_if = "Option::is_none")]
     retenues: Option<Ordonne<Retenue, RegleDeRubrique>>,
@@ -580,6 +584,7 @@ impl Plan {
         poser(&mut self.brut, p.brut);
         poser(&mut self.net, p.net);
         poser(&mut self.frais, p.frais);
+        poser(&mut self.avantages_en_nature, p.avantages_en_nature);
         poser(&mut self.pas, p.pas);
         poser(&mut self.provision_conges, p.provision_conges);
         poser_dit(&mut self.sections, p.sections);
@@ -656,13 +661,14 @@ fn plan_propre(ctx: &Contexte) -> R<Option<PlanPropre>> {
 
 /// UNE LIGNE DE LA PAGE « PLAN COMPTABLE » (Configuration › Plan comptable, Leandre, 21/11/2026, #520 : « une page de la
 /// configuration qui puisse tout changer ») : un compte du plan que l'export comptable ecrit, et ce qu'il recoit. Elle
-/// s'ecrit par sa place dans le plan : `brut`, `frais`, `net`, `pas`, `retenues.<rubrique>`, `tiers.<compte>` (un
-/// organisme), `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`,
+/// s'ecrit par sa place dans le plan : `brut`, `frais`, `avantages_en_nature`, `net`, `pas`, `retenues.<rubrique>`,
+/// `tiers.<compte>` (un organisme), `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`,
 /// `provision_conges.charges`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LigneDuPlan {
     Brut,
     Frais,
+    AvantagesEnNature,
     Net,
     Pas,
     Retenue(RegleDeRubrique),
@@ -700,6 +706,7 @@ impl LigneDuPlan {
         match self {
             LigneDuPlan::Brut => "brut".into(),
             LigneDuPlan::Frais => "frais".into(),
+            LigneDuPlan::AvantagesEnNature => "avantages_en_nature".into(),
             LigneDuPlan::Net => "net".into(),
             LigneDuPlan::Pas => "pas".into(),
             LigneDuPlan::Retenue(r) => format!("retenues.{}", r),
@@ -716,6 +723,7 @@ impl LigneDuPlan {
         Ok(match texte {
             "brut" => LigneDuPlan::Brut,
             "frais" => LigneDuPlan::Frais,
+            "avantages_en_nature" => LigneDuPlan::AvantagesEnNature,
             "net" => LigneDuPlan::Net,
             "pas" => LigneDuPlan::Pas,
             "provision_conges.conges" => LigneDuPlan::Conges,
@@ -735,11 +743,12 @@ impl LigneDuPlan {
         })
     }
 
-    /// Les comptes qu'elle porte : (un compte de charge, un compte de tiers).
+    /// Les comptes qu'elle porte : (un compte debite, un compte credite). Le compte credite des avantages en nature est
+    /// un produit (`Plan::avantages_en_nature`), pas un tiers.
     pub fn comptes(&self) -> (bool, bool) {
         match self {
             LigneDuPlan::Brut | LigneDuPlan::Frais => (true, false),
-            LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::Organisme(_) => (false, true),
+            LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::Organisme(_) => (false, true),
             LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) | LigneDuPlan::Conges | LigneDuPlan::ChargesConges => (true, true),
         }
     }
@@ -747,7 +756,7 @@ impl LigneDuPlan {
     /// Sa section.
     pub fn section(&self) -> SectionDuPlan {
         match self {
-            LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) => SectionDuPlan::Salaires,
+            LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) => SectionDuPlan::Salaires,
             LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => SectionDuPlan::Cotisations,
             LigneDuPlan::Organisme(_) => SectionDuPlan::Organismes,
             LigneDuPlan::Conges | LigneDuPlan::ChargesConges => SectionDuPlan::Conges,
@@ -816,7 +825,7 @@ fn libelle_de_la_retenue(ctx: &Contexte, cle: &RegleDeRubrique, r: &Retenue) -> 
 }
 
 /// LES LIGNES DE LA PAGE, section par section, du plan de la compagnie (le plan livre recouvert par le sien) : les
-/// salaires (le brut, les frais, le net, le prelevement a la source, chaque retenue), les cotisations (chaque ligne, puis
+/// salaires (le brut, les frais, les avantages en nature, le net, le prelevement a la source, chaque retenue), les cotisations (chaque ligne, puis
 /// chaque regroupement d'un bulletin importe), les organismes (chaque tiers qu'une cotisation credite), les conges.
 pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
     let plan = plan_comptable(ctx)?;
@@ -826,6 +835,7 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
     let deux = |c: &NumeroDeCompte, t: &NumeroDeCompte| ComptesDeLaLigne { charge: Some(c.clone()), tiers: Some(t.clone()) };
     out.push(LigneMontree { ligne: LigneDuPlan::Brut, libelle: plan.brut.libelle.clone(), comptes: charge(&plan.brut.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Frais, libelle: plan.frais.libelle.clone(), comptes: charge(&plan.frais.compte) });
+    out.push(LigneMontree { ligne: LigneDuPlan::AvantagesEnNature, libelle: plan.avantages_en_nature.libelle.clone(), comptes: tiers(&plan.avantages_en_nature.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Net, libelle: plan.net.libelle.clone(), comptes: tiers(&plan.net.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Pas, libelle: plan.pas.libelle.clone(), comptes: tiers(&plan.pas.compte) });
     for (k, r) in plan.retenues.iter() {
@@ -875,6 +885,7 @@ fn propre_de(plan: &Plan, livre: &Plan, propre: Option<PlanPropre>) -> PlanPropr
     p.brut = (plan.brut != livre.brut).then(|| plan.brut.clone());
     p.net = (plan.net != livre.net).then(|| plan.net.clone());
     p.frais = (plan.frais != livre.frais).then(|| plan.frais.clone());
+    p.avantages_en_nature = (plan.avantages_en_nature != livre.avantages_en_nature).then(|| plan.avantages_en_nature.clone());
     p.pas = (plan.pas != livre.pas).then(|| plan.pas.clone());
     p.provision_conges = (plan.provision_conges != livre.provision_conges).then(|| plan.provision_conges.clone());
     p.retenues = ce_qui_differe(&plan.retenues, &livre.retenues);
@@ -981,6 +992,7 @@ pub fn comptes_changes(ctx: &Contexte) -> R<bool> {
     Ok(!memes_comptes(&plan.brut, &livre.brut)
         || !memes_comptes(&plan.net, &livre.net)
         || !memes_comptes(&plan.frais, &livre.frais)
+        || !memes_comptes(&plan.avantages_en_nature, &livre.avantages_en_nature)
         || !memes_comptes(&plan.pas, &livre.pas)
         || !memes_comptes(&plan.provision_conges, &livre.provision_conges)
         || un_compte_differe(&plan.retenues, &livre.retenues)
@@ -1014,6 +1026,7 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
         match (ligne, charge, tiers) {
             (LigneDuPlan::Brut, Some(ch), _) => plan.brut.compte = ch,
             (LigneDuPlan::Frais, Some(ch), _) => plan.frais.compte = ch,
+            (LigneDuPlan::AvantagesEnNature, _, Some(t)) => plan.avantages_en_nature.compte = t,
             (LigneDuPlan::Net, _, Some(t)) => plan.net.compte = t,
             (LigneDuPlan::Pas, _, Some(t)) => plan.pas.compte = t,
             (LigneDuPlan::Retenue(k), _, Some(t)) => plan.retenues.0.iter_mut().find(|(x, _)| x == k).ok_or_else(manque)?.1.compte = t,
@@ -1089,6 +1102,7 @@ pub fn plan_livre_remis(ctx: &Contexte) -> R<Option<PlanDeLaCompagnie>> {
     let livre = plan_livre(ctx)?;
     p.brut = remise(p.brut, &livre.brut);
     p.frais = remise(p.frais, &livre.frais);
+    p.avantages_en_nature = remise(p.avantages_en_nature, &livre.avantages_en_nature);
     p.pas = remise(p.pas, &livre.pas);
     p.net = remise(p.net, &livre.net);
     p.provision_conges = remise(p.provision_conges, &livre.provision_conges);
@@ -1109,7 +1123,7 @@ fn controler_contre(ctx: &Contexte, format: FormatDExport, lim: &Limite) -> R<Ve
     let plan = plan_comptable(ctx)?;
     let (lim_journal, nom_format) = (lim.journal, lim.nom.as_str());
     let mut comptes: HashSet<NumeroDeCompte> = HashSet::new();
-    for c in [&plan.brut.compte, &plan.net.compte, &plan.pas.compte] {
+    for c in [&plan.brut.compte, &plan.net.compte, &plan.pas.compte, &plan.avantages_en_nature.compte] {
         comptes.insert(c.clone());
     }
     for regle in plan.lignes.iter().map(|(_, r)| r).chain(plan.regroupements.iter().map(|(_, r)| r)) {

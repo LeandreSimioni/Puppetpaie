@@ -1287,16 +1287,16 @@ const choixDuGeste = (g) => Object.entries(g.choix || {}).filter(([, l]) => Arra
 const clesQuiOuvrent = (g) => choixDuGeste(g).filter(([, l]) => l.some((c) => c.ouvre)).map(([cle]) => cle);
 
 /** LES CHAMPS DU GESTE QUI SONT OUVERTS quand ses cases disent `valeurs`, avec la règle des parties (`partiesDe`) : une
- *  case qu'aucun choix n'ouvre est toujours là ; une case qu'un choix ouvre (`ouvre`) n'est là que quand l'un des choix
- *  qui l'ouvrent est choisi. */
+ *  case qu'aucun choix n'ouvre est toujours là ; une case que des choix ouvrent (`ouvre`) n'est là que quand chaque case
+ *  dont des choix l'ouvrent a choisi l'un d'eux. */
 function champsOuverts(g, valeurs) {
   const tous = choixDuGeste(g);
   const choisis = tous.map(([cle, l]) => l.find((c) => c.code !== "" && valeurs[cle] != null && c.code === String(valeurs[cle])))
     .filter(Boolean);
-  return champsDuGeste(g).filter((c) => {
-    const ouvrent = tous.flatMap(([, l]) => l).filter((x) => (x.ouvre || []).includes(c.nom));
+  return champsDuGeste(g).filter((c) => tous.every(([, l]) => {
+    const ouvrent = l.filter((x) => (x.ouvre || []).includes(c.nom));
     return !ouvrent.length || choisis.some((x) => ouvrent.includes(x));
-  });
+  }));
 }
 
 /** Les gestes dont un choix ouvre des cases, sous le numéro de leur bloc (`data-ouvre-geste`), pour le redessiner. */

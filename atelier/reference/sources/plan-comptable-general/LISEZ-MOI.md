@@ -23,8 +23,14 @@ Le recueil ne contient nulle part les mots « avantage en nature » (cherché da
 sur les charges de personnel est l'art. 1221-64 (ligne 9042 de la transcription) : « Sont inscrites au compte 641
 « Rémunérations du personnel » toutes les rémunérations du personnel ». Qu'un avantage en nature, qui est une
 rémunération (il entre dans le brut soumis), aille au 641 avec le brut est donc une **inférence** sur cet article ;
-le texte ne nomme ni sous-compte ni contrepartie pour la part qui ne se paie pas en argent. Aucune règle du moteur
-ne s'en réclame encore.
+le texte ne nomme ni sous-compte ni contrepartie pour la part qui ne se paie pas en argent.
+
+**TEXTE MANQUANT** : un texte (ANC, doctrine comptable) qui dise le compte crédité de la valeur d'un avantage en
+nature. En l'attendant, le plan livré la crédite au 7081 « Produits des services exploités dans l'intérêt du
+personnel » (ligne 871 de la transcription du plan de comptes) : une **inférence** sur son libellé, un repas ou un
+logement fourni au salarié étant un service que la compagnie lui rend. Le moteur s'en sert dans
+`atelier/sources/documents/src/ecritures_comptables.rs`, `ecritures_du_mois` (compte `avantages_en_nature` du plan,
+708100) : la valeur passe au crédit, par spectacle, et ne se compense plus avec les frais du 6414.
 
 ## Ce qu'on en lit
 
@@ -49,6 +55,7 @@ pourrait employer (lignes 391-418 et 733-749 de la transcription) :
 | 6411 | Salaires, appointements | `brut` (641100) |
 | 6412 | Congés payés | `provision_conges.conges` (641200) |
 | 6414 | Indemnités et avantages divers | `frais` (641400) |
+| 7081 | Produits des services exploités dans l'intérêt du personnel | `avantages_en_nature` (708100), par inférence (ci-dessus) |
 | 6451 à 6458 | Cotisations à l'Urssaf, aux mutuelles, aux caisses de retraites, à Pôle emploi, aux autres organismes sociaux | les charges des `lignes` (645100 à 645800) |
 
 ## Où le moteur s'en sert
