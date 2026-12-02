@@ -23,8 +23,8 @@ fabrique et que l'import relit tel quel.
   chaque salarié au taux transmis par la DGFiP (type 01) ; les paies, les DSN et les
   dépôts se comparent à l'oracle `moteur/tests/donnees/fictives/fictive-fil-de-fer.json` (`PUPPETPAIE_REECRIRE_ORACLES=1`).
 - **La fictive livrée** : `moteur maj --marquer-fictives --logiciel logiciel` (le flux « Publier ») la refait dans
-  `fictives/fictive-fil-de-fer`, rejouée jusqu'au jour de la publication ; à la main, `moteur-atelier scenario livrer
-  atelier/fictives/fictive-fil-de-fer fictives/fictive-fil-de-fer [--jusqu-au AAAA-MM-JJ]`. Des gestes d'après ce jour,
+  `fictives/fictive-fil-de-fer`, rejouée jusqu'au jour de la publication ; à la main, `moteur-atelier scenario livrer .
+  atelier/fictives/fictive-fil-de-fer fictives/fictive-fil-de-fer [--jusqu-au AAAA-MM-JJ]` (depuis la racine du dépôt). Des gestes d'après ce jour,
   seules les saisies s'écrivent (les cartes, non validées ; les fiches) : sur le poste, seul le temps passe, et
   l'horloge de la fictive valide, envoie et dépose à leur date. Un seul chemin, `scenario::livrer`, sert le rejeu et la
   livraison. Ce que la personne fait elle-même en janvier 2027 (la revue des spectacles, le FCAP-SVP) lui reste.

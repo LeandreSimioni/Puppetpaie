@@ -1,7 +1,8 @@
 // LA PAGE D'UNE CONVENTION COLLECTIVE (puppetpaie.fr/convention/?…). Elle ne décide rien : elle démarre le moteur du
-// navigateur (le worker de la démo, /demo/moteur.js, comme la page des droits), passe les paramètres de son adresse à
-// la route `convention`, celle du logiciel, telle quelle ; quand le texte manque à la compagnie fictive, la route dit
-// où il est servi et où il se pose (`servi`) : la page le télécharge, le pose et redemande la route. Le plan, l'article,
+// navigateur (le worker de la démo, /demo/moteur.js, comme la page des droits), passe à la route `convention`, celle du
+// logiciel, les paramètres de son adresse que la fiche de la route déclare ; la route dit où le texte est servi et où il
+// se pose (`servi`) : à la première ouverture d'une convention, la page le télécharge, le pose dans la compagnie fictive
+// et redemande la route, et montre ainsi toujours le texte servi. Le plan, l'article,
 // le passage surligné et les liens sont ce que la route rend ; un lien du logiciel ouvre ici la même page. Un lien du
 // plan redemande la route, sans recharger le moteur.
 "use strict";
@@ -126,12 +127,23 @@
 
   // ---------------------------------------------------------------- l'adresse de la page
 
-  // La charge de la route : les paramètres de l'adresse, tels qu'écrits (ce sont les clés de sa charge ; la route
-  // refuse une clé qu'elle ne connaît pas, et dit laquelle).
+  // Les clés de la charge de la route `convention`, telles que sa fiche les déclare (le catalogue du moteur, la route
+  // `routes`) : la page n'en écrit aucune.
+  var CLES = null;
+  function lireLesCles() {
+    return route("routes", { avance: true }).then(function (c) {
+      var f = c.routes.filter(function (x) { return x.nom === "convention"; })[0];
+      if (!f) throw new Error("Le logiciel ne porte pas la route de la convention.");
+      CLES = f.charge.map(function (x) { return x.nom; });
+    });
+  }
+
+  // La charge de la route : les paramètres de l'adresse que sa fiche déclare, tels qu'écrits ; un autre paramètre (celui
+  // qu'un réseau social ajoute à un lien) ne part pas.
   function chargeDe(recherche) {
     var charge = {};
     new URLSearchParams(recherche).forEach(function (v, k) {
-      if (v !== "") charge[k] = v;
+      if (v !== "" && CLES.indexOf(k) >= 0) charge[k] = v;
     });
     return charge;
   }
@@ -240,22 +252,30 @@
   // ---------------------------------------------------------------- la page
 
   var dossier = null;
+  // Les conventions dont le texte servi est posé dans la fictive, depuis l'ouverture de l'onglet.
+  // (chacune son fichier, `{ nom, octets }`) : le worker vide le dossier avant d'y poser, tous s'y reposent ensemble.
+  var posees = {};
 
-  // La route ; si le texte manque à la fictive, il se prend là où la route dit qu'il est servi, se pose là où elle dit,
-  // et la route se redemande (une fois).
+  // La route ; à la première ouverture d'une convention dans l'onglet, son texte se prend là où la route dit qu'il est
+  // servi, se pose là où elle dit (à la place de celui que la fictive porterait), et la route se redemande : la page
+  // montre toujours le texte servi.
   function ouvrir(recherche) {
     var charge = chargeDe(recherche);
     return route("convention", charge).then(function (r) {
       var s = r.servi;
-      if (!s) return r;
+      if (posees[charge.idcc]) return r;
       return fetch(s.adresse).then(function (reponse) {
         if (reponse.status === 404) throw new Error("Le texte de cette convention n'est pas publié.");
         if (!reponse.ok) throw new Error("Le texte de la convention ne se télécharge pas (code " + reponse.status + ").");
         return reponse.arrayBuffer();
       }).then(function (octets) {
-        return poser(dossier + "/" + s.dossier, [{ nom: s.nom, octets: octets }]);
+        posees[charge.idcc] = { nom: s.nom, octets: octets };
+        return poser(dossier + "/" + s.dossier, Object.keys(posees).map(function (k) { return posees[k]; }));
       }).then(function (ok) {
-        if (!ok) throw new Error("Le texte de la convention ne se pose pas dans le logiciel.");
+        if (!ok) {
+          delete posees[charge.idcc];
+          throw new Error("Le texte de la convention ne se pose pas dans le logiciel.");
+        }
         return route("convention", charge);
       });
     }).then(montrer);
@@ -278,6 +298,9 @@
     .then(ouvrirLaFictive)
     .then(function (chemin) {
       dossier = chemin;
+      return lireLesCles();
+    })
+    .then(function () {
       return ouvrir(location.search);
     })
     .catch(function (e) { avis(texteDErreur(e)); });

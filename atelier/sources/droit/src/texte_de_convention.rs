@@ -24,12 +24,12 @@ use crate::fiche::Idcc;
 /// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
 pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
 
-/// OU LE TEXTE DE CHAQUE CONVENTION EST SERVI : le dossier `conventions/` du depot public, sur `main`, tel que GitHub le
-/// sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce que mon serveur il est pas très
-/// performant »). Il ne se lit que par `servi_sous` et `adresse_servie`.
-const TEXTES_SERVIS: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/conventions/");
+/// OU LE TEXTE DE CHAQUE CONVENTION EST SERVI : le depot public, sur `main`, tel que GitHub le sert brut (Leandre,
+/// 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce que mon serveur il est pas très performant »), sous son
+/// dossier `DOSSIER_DU_DEPOT`. Il ne se lit que par `adresse_servie`.
+const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/");
 
-/// LE DOSSIER DES TEXTES SERVIS DANS LE DEPOT PUBLIC, relatif a sa racine : celui que `TEXTES_SERVIS` sert depuis `main`.
+/// LE DOSSIER DES TEXTES SERVIS DANS LE DEPOT PUBLIC, relatif a sa racine : celui que `DEPOT_SERVI` sert depuis `main`.
 /// L'atelier y ecrit (`moteur-atelier releve-conventions fichier`) ; une fictive livree y prend le texte de sa convention
 /// (`routes::scenario::livrer`), sans reseau.
 pub const DOSSIER_DU_DEPOT: &str = "conventions";
@@ -41,7 +41,7 @@ pub const DOSSIER_DU_DEPOT: &str = "conventions";
 /// forme ne se lit plus : l'ouverture le remplace (`routes::convention::tenir_a_jour`).
 pub const FORME_SERVIE: u32 = 1;
 
-/// LE CHEMIN DU TEXTE DE LA CONVENTION `idcc` SOUS `TEXTES_SERVIS` (`<FORME_SERVIE>/<IDCC>.json`) : celui que l'adresse
+/// LE CHEMIN DU TEXTE DE LA CONVENTION `idcc` SOUS `DOSSIER_DU_DEPOT` (`<FORME_SERVIE>/<IDCC>.json`) : celui que l'adresse
 /// porte (`adresse_servie`) et celui ou l'atelier l'ecrit dans le dossier `conventions/` (`moteur-atelier
 /// releve-conventions fichier`).
 pub fn servi_sous(idcc: &Idcc) -> String {
@@ -52,7 +52,7 @@ pub fn servi_sous(idcc: &Idcc) -> String {
 /// quel dans `CONVENTIONS` (`routes::convention::tenir_a_jour`), et la page de puppetpaie.fr qui montre une convention
 /// (`atelier/site/convention/`) le prend a la meme adresse, que la route `convention` lui rend.
 pub fn adresse_servie(idcc: &Idcc) -> socle::garde_reseau::Url {
-    TEXTES_SERVIS.joindre(&servi_sous(idcc))
+    DEPOT_SERVI.joindre(&format!("{}/{}", DOSSIER_DU_DEPOT, servi_sous(idcc)))
 }
 
 /// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),

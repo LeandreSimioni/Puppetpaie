@@ -1,13 +1,15 @@
 # LE TEXTE DES CONVENTIONS COLLECTIVES, REFAIT CHAQUE SEMAINE (conventions/LISEZ-MOI.md).
 #
 # L'entrepot KALI (`atelier/reference/sources/kali-entrepot/`) prend les livraisons nouvelles de la DILA, puis le fichier
-# de chaque convention suivie se refait (`conventions/<forme>/<IDCC>.json`, que GitHub sert depuis `main` au logiciel et
-# a puppetpaie.fr). Le binaire de l'atelier commite s'en charge : rien ne se compile.
+# de chaque convention suivie se refait (`<DOSSIER>/<forme>/<IDCC>.json`, que GitHub sert depuis `main` au logiciel et a
+# puppetpaie.fr). Le binaire de l'atelier commite s'en charge : rien ne se compile.
 #
 # Un fichier ne se reecrit que si son texte change (`releve-conventions fichier` laisse tel quel celui qui dit la meme
-# chose). Rien de change dans `conventions/` ni dans les articles de l'entrepot : le flux s'arrete, sans PR. L'etat de
+# chose). Rien de change dans le dossier ni dans les articles de l'entrepot : le flux s'arrete, sans PR. L'etat de
 # l'entrepot seul (`etat.json` : le jour et la liste des livraisons lues) ne fait pas une PR : il change a chaque
-# passage. Sinon : une branche `conventions-<AAAAMMJJ>`, un commit, une PR en brouillon vers `main` ; Leandre fusionne.
+# passage. Sinon : un commit sur la branche fixe `conventions`, poussee a la place de la precedente, et la PR en
+# brouillon vers `main` mise a jour si elle est ouverte, ouverte sinon ; Leandre fusionne. Un second passage le meme
+# jour refait la meme branche.
 #
 # Rien de secret : le jeton du flux, qui ne pousse que sa branche et n'ouvre que sa PR.
 
@@ -27,6 +29,10 @@ concurrency:
   group: conventions
   cancel-in-progress: false
 
+env:
+  # Le dossier des textes servis, relatif a la racine du depot (`droit::texte_de_convention::DOSSIER_DU_DEPOT`).
+  DOSSIER: conventions
+
 jobs:
   refaire:
     runs-on: ubuntu-latest
@@ -34,7 +40,8 @@ jobs:
     env:
       ATELIER: atelier/sources/atelier/bin/linux/moteur-atelier
       PUPPETPAIE_CODE: ${{ github.workspace }}/logiciel/donnees
-      SUIVIS: conventions atelier/reference/sources/kali-entrepot/articles.jsonl.gz
+      ENTREPOT: atelier/reference/sources/kali-entrepot
+      BRANCHE: conventions
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,12 +53,12 @@ jobs:
           "$ATELIER" empreintes
 
       - name: Le fichier de chaque convention suivie
-        run: '"$ATELIER" releve-conventions fichier conventions'
+        run: '"$ATELIER" releve-conventions fichier "$DOSSIER"'
 
       - name: Ce qui a change
         id: change
         run: |
-          git status --porcelain --untracked-files=all -- $SUIVIS > "$RUNNER_TEMP/changes.txt"
+          git status --porcelain --untracked-files=all -- "$DOSSIER" "$ENTREPOT/articles.jsonl.gz" > "$RUNNER_TEMP/changes.txt"
           cat "$RUNNER_TEMP/changes.txt"
           if [ -s "$RUNNER_TEMP/changes.txt" ]; then echo "oui=1" >> "$GITHUB_OUTPUT"; else echo "Rien n'a change : pas de PR."; fi
 
@@ -61,24 +68,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           JOUR="$(date -u +%Y%m%d)"
-          BRANCHE="conventions-$JOUR"
+          TITRE="Conventions : le texte de la semaine ($JOUR)"
           {
             echo "Le passage de la semaine a refait le texte des conventions qui ont change (\`.github/workflows/conventions.yml\`)."
             echo
             echo "Conventions dont le texte servi change :"
             echo
-            for F in $(git status --porcelain --untracked-files=all -- conventions | cut -c4- | grep -E '\.json$' || true); do
+            for F in $(git status --porcelain --untracked-files=all -- "$DOSSIER" | cut -c4- | grep -E '\.json$' || true); do
               echo "- $(jq -r '"\(.idcc) : \(.titre)"' "$F") (\`$F\`)"
             done
             echo
-            if git status --porcelain -- atelier/reference/sources/kali-entrepot/articles.jsonl.gz | grep -q .; then
-              echo "L'entrepot KALI change aussi (\`atelier/reference/sources/kali-entrepot/\`, ses empreintes dans son \`LISEZ-MOI.md\`)."
+            if git status --porcelain -- "$ENTREPOT/articles.jsonl.gz" | grep -q .; then
+              echo "L'entrepot KALI change aussi (\`$ENTREPOT/\`, ses empreintes dans son \`LISEZ-MOI.md\`)."
+              echo
             fi
+            echo "**Cette PR n'a pas lance « Tests »** : une PR ouverte ou mise a jour par le jeton de GitHub ne declenche aucun flux."
+            echo "Pour le lancer : onglet Actions, « Tests », « Run workflow », branche \`$BRANCHE\` (ou \`gh workflow run tests.yml --ref $BRANCHE\`)."
           } > "$RUNNER_TEMP/corps.md"
-          git switch -c "$BRANCHE"
-          git add -A -- conventions atelier/reference/sources/kali-entrepot
+          git switch -C "$BRANCHE"
+          git add -A -- "$DOSSIER" "$ENTREPOT"
           "$ATELIER" verifier-avant-commit
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Conventions : le texte de la semaine ($JOUR)"
-          git push origin "$BRANCHE"
-          gh pr create --draft --base main --head "$BRANCHE" --title "Conventions : le texte de la semaine ($JOUR)" --body-file "$RUNNER_TEMP/corps.md"
+            commit -q -m "$TITRE"
+          git push --force origin "HEAD:refs/heads/$BRANCHE"
+          PR="$(gh pr list --head "$BRANCHE" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
+          else
+            gh pr create --draft --base main --head "$BRANCHE" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
+          fi

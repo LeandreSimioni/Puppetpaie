@@ -840,27 +840,23 @@ fn courriels_gardes(racine: &Path) -> R<std::collections::HashSet<String>> {
     Ok(envois::simulation_courriels::noms_des_courriels(racine, |id| attendus.contains(id))?.into_iter().collect())
 }
 
-/// LE DEPOT D'UNE FICTIVE DE REFERENCE : celui dont le dossier `DOSSIER_REFERENCE` porte le scenario. Un scenario
-/// range ailleurs ne se livre pas : sa convention se prend dans ce depot.
-fn depot_du_scenario(scenario: &Path) -> R<PathBuf> {
-    let fictives = scenario.parent();
-    let depot = fictives.and_then(Path::parent).and_then(Path::parent);
-    match (fictives, depot) {
-        (Some(f), Some(d)) if d.join(DOSSIER_REFERENCE) == f => Ok(d.to_path_buf()),
-        _ => Err(au_chemin(format!("Une fictive se livre depuis le dossier {} d'un dépôt.", DOSSIER_REFERENCE), scenario)),
-    }
-}
-
-/// LE TEXTE DE LA CONVENTION D'UNE FICTIVE LIVREE, pris dans le depot (`texte_de_convention::DOSSIER_DU_DEPOT`, sous le
-/// chemin ou il est servi, `servi_sous`), sans reseau : la fictive le porte dans son dossier comme une compagnie du monde
-/// reel apres son ouverture, et tout s'y essaie hors ligne, dans le logiciel comme dans la demo. L'IDCC est celui de la
-/// fiche Entreprise de la compagnie rejouee `racine`, au jour `fin` ; sans IDCC, rien. Le fichier qui manque au depot,
-/// qui ne se lit pas dans la forme de cette version ou porte une autre convention refuse la livraison en le nommant.
+/// LE TEXTE DE LA CONVENTION D'UNE FICTIVE LIVREE, pris dans le depot `depot` (`texte_de_convention::DOSSIER_DU_DEPOT`,
+/// sous le chemin ou il est servi, `servi_sous`), sans reseau : la fictive le porte dans son dossier comme une compagnie
+/// du monde reel apres son ouverture, et tout s'y essaie hors ligne, dans le logiciel comme dans la demo. L'IDCC est
+/// celui de la fiche Entreprise de la compagnie rejouee `racine`, au jour `fin` ; sans IDCC, rien. Le fichier qui manque
+/// au depot, qui ne se lit pas dans la forme de cette version ou porte une autre convention refuse la livraison en le
+/// nommant.
 fn convention_du_depot(depot: &Path, racine: &Path, fin: Option<Moment>) -> R<Option<(droit::fiche::Idcc, Vec<u8>)>> {
     use droit::fiche::Lue as _;
     use droit::texte_de_convention::{servi_sous, TexteDeLaConvention, DOSSIER_DU_DEPOT};
-    let ctx = droit::contexte::Contexte::nouveau(racine, fin.map(Moment::jour_de_paris))?;
-    let Some(idcc) = ctx.entreprise.idcc.dite() else {
+    let jour = match fin {
+        Some(m) => m.jour_de_paris(),
+        None => droit::contexte::jour_reel(),
+    };
+    let fiche = droit::contexte::ENTREPRISE.dans(racine);
+    let entreprise: droit::fiche::FicheEntrepriseDatee = droit::fiche::lire_fiche_posee(&fiche, droit::fiche::NomDeFiche::Entreprise)?;
+    let champs = entreprise.au(&jour);
+    let Some(idcc) = champs.idcc.dite() else {
         return Ok(None);
     };
     let chemin = depot.join(DOSSIER_DU_DEPOT).join(servi_sous(idcc));
@@ -881,14 +877,13 @@ fn convention_du_depot(depot: &Path, racine: &Path, fin: Option<Moment>) -> R<Op
 }
 
 /// LIVRER UNE FICTIVE DE REFERENCE : rejoue `scenario` (jusqu'au jour `jusqu_au`, ou entier) dans une installation de
-/// travail, et pose la compagnie qui en sort dans `dest` (`poser_livree`), avec le texte de sa convention
-/// (`convention_du_depot`). Les mois d'avant le jour sont faits ; ceux
+/// travail, y pose le texte de sa convention pris au depot `depot` (`convention_du_depot`), et pose la compagnie qui en
+/// sort dans `dest` (`poser_livree`). Les mois d'avant le jour sont faits ; ceux
 /// d'apres portent deja leurs cartes, non validees : sur le poste, seul le temps passe, et l'horloge de la fictive
-/// valide, envoie et depose a leur date (`horloge`). Un ecart du rejeu (une route qui refuse) refuse la livraison, et
-/// `dest` reste tel qu'il etait.
-pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> {
+/// valide, envoie et depose a leur date (`horloge`). Un ecart du rejeu (une route qui refuse) ou une convention qui ne se
+/// prend pas refuse la livraison, et `dest` reste tel qu'il etait.
+pub fn livrer(scenario: &Path, dest: &Path, depot: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> {
     let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", dest))?;
-    let depot = depot_du_scenario(scenario)?;
     let travail = socle::fichiers::dossier_temporaire().join(format!("puppetpaie-livrer-{}-{}", nom, socle::processus::numero()));
     socle::fichiers::effacer(&travail)?;
     let rendu = rejouer(scenario, &travail, &OptionsRejeu { lectures: false, jusqu_au }).and_then(|r| {
@@ -896,11 +891,12 @@ pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> 
             return Err(au_chemin(format!("Le scénario s'écarte au rejeu :\n{}", r.ecarts.join("\n")), scenario));
         }
         let (_, racine) = r.compagnies.first().ok_or_else(|| au_chemin("Le scénario n'ajoute aucune compagnie.", scenario))?;
-        let convention = convention_du_depot(&depot, racine, r.fin)?;
-        poser_livree(racine, dest, r.fin)?;
-        if let Some((idcc, octets)) = convention {
-            socle::ecriture::ecrire_octets_sur_le_disque(&droit::texte_de_convention::fichier_de(dest, &idcc)?, &octets)?;
+        // LA CONVENTION S'ECRIT DANS LA COMPAGNIE REJOUEE, avant que `dest` soit remplace : `poser_livree` l'y prend avec
+        // le reste, et si elle ne se prend pas, `dest` reste tel qu'il etait.
+        if let Some((idcc, octets)) = convention_du_depot(depot, racine, r.fin)? {
+            socle::ecriture::ecrire_octets_sur_le_disque(&droit::texte_de_convention::fichier_de(racine, &idcc)?, &octets)?;
         }
+        poser_livree(racine, dest, r.fin)?;
         Ok(r)
     });
     match rendu {
@@ -941,7 +937,7 @@ fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
 const USAGE: &str = "scenario rejouer <scenario> <installation neuve> [--lectures] [--jusqu-au AAAA-MM-JJ]\n\
                      scenario verifier <scenario> <installation du banc> <dossier de travail>\n\
                      scenario elaguer <scenario> <scenario sans lectures>\n\
-                     scenario livrer <scenario> <dossier de la fictive> [--jusqu-au AAAA-MM-JJ]";
+                     scenario livrer <dépôt> <scenario> <dossier de la fictive> [--jusqu-au AAAA-MM-JJ]";
 
 /// LA LIGNE DE COMMANDE DES SCENARIOS : `moteur-atelier scenario ...` (le banc) et l'exemple `vie_fictive` (sans le binaire
 /// de l'atelier). `rejouer`, `verifier`, `elaguer`. Rend le code de sortie : 1 a la moindre difference.
@@ -1025,7 +1021,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                 ExitCode::FAILURE
             }
         },
-        ["livrer", sc, dest] => match livrer(Path::new(sc), Path::new(dest), options.jusqu_au) {
+        ["livrer", depot, sc, dest] => match livrer(Path::new(sc), Path::new(dest), Path::new(depot), options.jusqu_au) {
             Ok(r) => {
                 dire!("{} : {} route(s) rejouee(s), {} geste(s) d'apres le jour laisse(s) a l'horloge, en {} s.", dest, r.routes_rejouees, r.laisses, socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
                 ExitCode::SUCCESS

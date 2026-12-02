@@ -40,7 +40,12 @@ pub fn scenario(nom: &str) -> PathBuf {
 
 /// Le scenario d'une fictive de reference : `<depot>/atelier/fictives/<nom>` (`scenario::DOSSIER_REFERENCE`).
 pub fn reference(nom: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..").join(routes::scenario::DOSSIER_REFERENCE).join(nom)
+    depot().join(routes::scenario::DOSSIER_REFERENCE).join(nom)
+}
+
+/// Le depot de ce checkout : ses fictives de reference, et les textes de conventions qu'il sert.
+pub fn depot() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 
 /// Rejoue le scenario `nom` dans `dossier` (une installation neuve) ; rend le compte rendu et la racine de la compagnie
@@ -65,7 +70,7 @@ pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, P
 pub fn livrer(sc: &Path, dossier: &Path, jour: socle::date::Jour) -> PathBuf {
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let dest = dossier.join("installation").join("fictives").join(sc.file_name().unwrap());
-    routes::scenario::livrer(sc, &dest, Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
+    routes::scenario::livrer(sc, &dest, &depot(), Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
     dest
 }
 

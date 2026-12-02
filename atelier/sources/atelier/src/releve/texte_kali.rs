@@ -799,7 +799,22 @@ fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
         Ok(a) => a,
         Err(_autre_forme) => return Ok(false),
     };
-    let ce_qu_il_dit = |t: &TexteDeLaConvention| socle::ecriture::json_en_ligne(&(&t.idcc, &t.titre, &t.plan));
+    // CHAQUE CHAMP NOMME, compare ou ecarte avec sa raison : un champ neuf du texte ne compile pas sans sa decision.
+    let ce_qu_il_dit = |t: &TexteDeLaConvention| {
+        let TexteDeLaConvention {
+            idcc,
+            titre,
+            plan,
+            // L'archive globale et la derniere livraison lue : elles changent presque chaque jour ouvre, meme pour une
+            // autre convention.
+            source: _,
+            // Le jour de la fabrication.
+            fabrique_le: _,
+            // Douze mois avant le jour : le meme plan sous un `depuis` plus ancien dit vrai.
+            depuis: _,
+        } = t;
+        socle::ecriture::json_en_ligne(&(idcc, titre, plan))
+    };
     Ok(ce_qu_il_dit(&ancien) == ce_qu_il_dit(texte))
 }
 
