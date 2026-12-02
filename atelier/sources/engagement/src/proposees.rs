@@ -205,14 +205,8 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
     let cat = catalogue(&ctx.racine, jour)?;
     let Employees { saisissables, employees, prevues, par_defaut } = employees(ctx, &cat, mensuelle, statut, metier, jour)?;
     let au_mois = mensuelle == Some(true);
-    // Ce que la compagnie a decoche passe sous la barre. Regarder n'est jamais refuse : un fichier des rubriques decochees
-    // qui ne se lit pas ne ferme pas la liste, qui se fait sans lui ; l'onglet Rubriques dit sa faute, et l'ecrire le lit
-    // en strict.
-    let barre = match RubriquesSousLaBarre::lire(&ctx.racine) {
-        Ok(b) => b,
-        Err(e) if e.classe == Some(socle::echec::Classe::Illisible) => RubriquesSousLaBarre::aucune(),
-        Err(e) => return Err(e),
-    };
+    // Ce que la compagnie a decoche passe sous la barre.
+    let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let decochee = |r: &Rubrique| barre.sous_la_barre(metier.map(|m| &m.code), &r.code);
     let mut dessus: Vec<&Rubrique> = employees.into_iter().filter(|r| (prevues.contains(&r.code) && !decochee(r)) || (au_mois && crate::se_saisit_au_mois(&r.code))).collect();
     if let Some(i) = par_defaut.and_then(|d| dessus.iter().position(|r| r.code == d.code)) {

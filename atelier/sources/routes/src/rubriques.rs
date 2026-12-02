@@ -262,15 +262,10 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
     Ok(out)
 }
 
-/// L'ONGLET RUBRIQUES, sa phrase `faite` (ce qu'un geste vient de faire) en tete. Le fichier des rubriques decochees qui
-/// ne se lit pas ne ferme pas l'onglet (« le logiciel est doux ») : tout s'y montre propose, et sa faute se dit.
+/// L'ONGLET RUBRIQUES, sa phrase `faite` (ce qu'un geste vient de faire) en tete.
 fn onglet(ctx: &Contexte, faite: Option<String>) -> R<OngletDesRubriques> {
     let cat = droit::catalogue::catalogue(&ctx.racine, &ctx.aujourdhui)?;
-    let (barre, faute) = match RubriquesSousLaBarre::lire(&ctx.racine) {
-        Ok(b) => (b, None),
-        Err(e) if e.classe == Some(socle::echec::Classe::Illisible) => (RubriquesSousLaBarre::aucune(), Some(e.phrase)),
-        Err(e) => return Err(e),
-    };
+    let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let de_la_compagnie = cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie).count();
     let rubriques = cat
         .iter()
@@ -298,14 +293,12 @@ fn onglet(ctx: &Contexte, faite: Option<String>) -> R<OngletDesRubriques> {
         let remettre = (!barre.de(metier.as_ref()).is_empty()).then(|| GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, PourQui { metier: metier.clone() }, REMETTRE, Vec::new(), Default::default(), Default::default()));
         choix.push(Pour { metier, libelle: nom, rubriques, remettre });
     }
-    let faute: String = faute.map(|f| format!(" {}", f)).unwrap_or_default();
     let phrase = match faite {
-        Some(f) => socle::phrase!("{}{}", f, faute),
+        Some(f) => socle::phrase!("{}", f),
         None => socle::phrase!(
-            "Rubriques : {}, dont {} de la compagnie. Une rubrique qui manque se crée en en copiant une : elle se paie et se déclare comme l'originale, seul son nom change.{}",
+            "Rubriques : {}, dont {} de la compagnie. Une rubrique qui manque se crée en en copiant une : elle se paie et se déclare comme l'originale, seul son nom change.",
             cat.len(),
-            de_la_compagnie,
-            faute
+            de_la_compagnie
         ),
     };
     Ok(OngletDesRubriques {
