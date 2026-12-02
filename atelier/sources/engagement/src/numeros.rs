@@ -5,12 +5,13 @@
 //! Il s'ecrit dans l'engagement a sa validation (`a_la_validation`, que seule `etats::valider` appelle), puis tout ce qui
 //! part -- le contrat a la signature ou imprime, la DPAE, la DSN, le bulletin -- le lit la. Le numero donne est le suivant
 //! du plus haut que portent, pour le meme salarie et la meme annee, les engagements et ce qui est parti (`departs`)
-//! (`derniers_pris`) : un engagement supprime avant tout envoi rend le sien. Il n'est jamais celui d'un autre salarie
-//! (`former`, `Pris`) : le numero est la cle de ce qui est parti.
+//! (`derniers_pris`) : un engagement supprime avant tout envoi rend le sien. Celui que `former` donne n'est celui d'aucun
+//! autre salarie (`Pris`), pour la lisibilite ; la cle de ce qui est parti est le salarie et son numero (`Departs`).
 //!
 //! Une revalidation garde le numero. Tant que rien n'est parti sous lui, un engagement dont le salarie ou le debut a
-//! change en recoit un nouveau ; des qu'un envoi l'a porte, il ne change plus. Un numero venu avec la saisie (un contrat
-//! repris d'un autre logiciel) reste le sien, sauf sur la copie d'un engagement plus ancien qui le porte deja.
+//! change en recoit un nouveau ; des qu'un envoi l'a porte, il ne change plus. Un numero venu avec la saisie (dit dans la
+//! case, ou un contrat repris d'un autre logiciel) reste le sien ; deja celui d'un autre contrat du meme salarie, il
+//! refuse (`porteur`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -51,6 +52,7 @@ impl<'de> serde::Deserialize<'de> for NumeroContrat {
 }
 
 impl droit::fiche::FormeDeCase for NumeroContrat {
+    const SORTE: droit::fiche::SorteDeCase = droit::fiche::SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(NumeroContrat::rangee);
 }
 
@@ -261,8 +263,8 @@ pub struct Pris {
 /// (regle 4), et le seul calcul du rang suivant ; des initiales ou un code qui le sortiraient de la forme de la norme le
 /// font refuser (`NumeroContrat::lire`). LE NUMERO FORME N'EST CELUI D'AUCUN AUTRE : les initiales et le matricule
 /// d'aujourd'hui ont pu former, sous un autre salarie, un numero deja pris (un matricule change puis redonne, un numero
-/// repris de l'ancien logiciel de la meme forme) ; le numero est la cle de ce qui est parti (regle 4), et le rang passe
-/// alors au suivant que personne ne porte. Le numero donne entre dans `pris`.
+/// repris de l'ancien logiciel de la meme forme) ; la norme ne demande l'unicite que pour un individu (CCH-12), mais un
+/// numero que personne d'autre ne porte se lit sans confusion, et le rang passe alors au suivant que personne ne porte. Le numero donne entre dans `pris`.
 pub fn former(fiche: &droit::fiche::ChampsSalarie, cle: &IdSalarie, pris: &mut Pris) -> R<NumeroContrat> {
     use droit::fiche::Lue;
     let annee = pris.annee;
@@ -303,8 +305,8 @@ fn derniers_pris(ctx: &Contexte, annee: Annee, departs: &Departs) -> R<Pris> {
     derniers_pris_sauf(ctx, annee, None, departs)
 }
 
-/// La meme, sans l'engagement `sauf` (son fichier et son rang) : celui qui recoit un nouveau numero.
-fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<(socle::mois::Mois, usize)>, departs: &Departs) -> R<Pris> {
+/// La meme, sans l'engagement `sauf` (sa place) : celui qui recoit un nouveau numero.
+fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<stock::PlaceEcrite>, departs: &Departs) -> R<Pris> {
     let mut pris = Pris { annee, derniers: HashMap::new(), tous: HashSet::new() };
     let mut noter = |cle: Option<IdSalarie>, numero: &NumeroContrat| {
         pris.tous.insert(numero.clone());
@@ -314,7 +316,7 @@ fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<(socle::mois::M
         }
     };
     for o in stock::objets(&ctx.racine)? {
-        if sauf == Some((o.fichier, o.rang)) {
+        if sauf == Some(o.place) {
             continue;
         }
         if let Some(n) = &o.carte().numero {
@@ -362,22 +364,47 @@ fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &D
 }
 
 
-/// Un engagement ecrit avant `o` (plus ancien fichier, ou plus haut dans le meme) porte-t-il deja le numero `n` ? Une
-/// copie d'engagement emporte le numero de l'original : il reste a l'original.
-/// Le contrat importe que `o` continue porte le sien : c'est le meme contrat, pas une copie -- le contrat d'usage qui
-/// continue ici (`importe::continue_par`).
-fn porte_par_un_autre(ctx: &Contexte, o: &Objet, n: &NumeroContrat) -> R<bool> {
-    let continue_ = crate::importe::continue_par(&ctx.racine, o.carte())?.map(|i| (i.objet().fichier, i.objet().rang));
-    Ok(stock::objets(&ctx.racine)?.into_iter().any(|x| {
-        (x.fichier, x.rang) < (o.fichier, o.rang)
-            && continue_ != Some((x.fichier, x.rang))
+/// L'AUTRE ENGAGEMENT DU MEME SALARIE QUI PORTE DEJA EN PROPRE LE NUMERO `n` (`Objet::porte_son_numero` : il a une
+/// version, ou n'est plus actif ; ou il est importe, ce numero est celui d'un contrat de l'ancien logiciel), pour la carte
+/// `carte` de l'engagement ecrit a `place` (`None` : une carte neuve). Le numero est unique pour un individu, pas pour la
+/// compagnie : « Pour une déclaration donnée, le numéro de contrat doit être unique pour un établissement et un
+/// individu » (CCH-12, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`) ; un ancien logiciel qui numerote par
+/// salarie a declare le meme numero pour deux salaries, et chacun le garde (regle 4). L'etablissement est celui de la
+/// fiche du salarie (`droit::bareme::etablissement_de`), un seul a une date : le salarie suffit. Une carte sans salarie
+/// n'a pas de porteur. Le contrat importe que la carte continue porte le sien : c'est
+/// le meme contrat -- le contrat d'usage qui continue ici (`importe::continue_par`). Ce que lisent la validation
+/// (`a_la_validation`) et la case `numero` d'une carte (`carte::Changements::appliquer`), qui refusent toutes deux un
+/// numero deja celui d'un autre contrat (`deja_pris`) : un numero ne se recalcule pas, il se lit (regle 4), et ni l'une
+/// ni l'autre ne remplace en silence celui qu'on a dit.
+pub(crate) fn porteur(ctx: &Contexte, place: Option<stock::PlaceEcrite>, carte: &crate::saisie::Carte, n: &NumeroContrat) -> R<Option<Objet>> {
+    let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
+    let continue_ = crate::importe::continue_par(&ctx.racine, carte)?.map(|i| i.objet().place);
+    Ok(stock::objets(&ctx.racine)?.into_iter().find(|x| {
+        Some(x.place) != place
+            && x.carte().salarie.as_ref() == Some(salarie)
+            && continue_ != Some(x.place)
             && x.carte().numero.as_ref() == Some(n)
+            && (x.porte_son_numero() || x.est_importe())
     }))
+}
+
+/// LE REFUS D'UN NUMERO `n` DEJA PRIS par l'engagement `autre` (`porteur`), pour la carte de `qui` : le meme a
+/// l'enregistrement de la case et a la validation.
+pub(crate) fn deja_pris(ctx: &Contexte, qui: &str, n: &NumeroContrat, autre: &Objet) -> socle::echec::Echec {
+    socle::refus!(
+        "{} : le n° {} est déjà pris par {}. Saisissez un autre numéro, ou videz la case : le logiciel en donne un. Rien n'est écrit.",
+        qui,
+        n,
+        crate::etats::qui_de(ctx, autre)
+    )
 }
 
 /// LE NUMERO A LA VALIDATION de l'engagement `o` (`etats::valider`), pose sur lui ; `le` : l'instant de la validation.
 /// Il garde celui qu'il porte, sauf si son salarie ou son debut a change depuis qu'il l'a recu et qu'aucun envoi ne l'a
-/// porte : il en recoit alors un nouveau, comme un engagement qui n'en a pas.
+/// porte : il en recoit alors un nouveau, comme un engagement qui n'en a pas. Un contrat parti (un envoi, ou la DSN de
+/// l'ancien logiciel) garde son numero, case videe comprise. Un numero saisi (sans `numero_pour`) qu'un autre contrat
+/// du meme salarie porte deja refuse, en le nommant (`deja_pris`) : rien n'est ecrit. La copie d'un engagement n'emporte
+/// pas son numero (`carte::Brouillon::proposee_a_un_autre_salarie`) : elle en recoit un ici.
 pub(crate) fn a_la_validation(ctx: &Contexte, o: &mut Objet, le: socle::paris::Moment, departs: &Departs) -> R<()> {
     let cle = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let fiche = crate::fiche_du_salarie(ctx, &cle)?;
@@ -391,13 +418,33 @@ pub(crate) fn a_la_validation(ctx: &Contexte, o: &mut Objet, le: socle::paris::M
         None => crate::importe::numero_declare(o)?,
     };
     if let Some(parti) = parti {
-        if porte.as_ref().is_some_and(|n| *n != parti) {
-            return Err(socle::refus!(
-                "{} : ce contrat est parti sous le n° {} ; un numéro parti ne change plus (il identifie le contrat en DSN, \
-                 S21.G00.40.009). Rien n'est écrit.",
-                crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
-                parti
-            ));
+        match &porte {
+            Some(n) if *n != parti => {
+                return Err(socle::refus!(
+                    "{} : ce contrat est parti sous le n° {} ; un numéro parti ne change plus (il identifie le contrat en DSN, \
+                     S21.G00.40.009). Rien n'est écrit.",
+                    crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
+                    parti
+                ));
+            }
+            Some(_) => {}
+            // La case videe : le contrat reprend le numero sous lequel il est parti, il n'en recoit pas un autre ; un
+            // autre contrat du meme salarie qui le porte deja refuse, comme un numero saisi (`porteur`) : c'est cet autre
+            // qui doit changer, le numero parti ne change plus.
+            None => {
+                let mut carte = o.carte().clone();
+                carte.numero = Some(parti.clone());
+                if let Some(autre) = porteur(ctx, Some(o.place), &carte, &parti)? {
+                    return Err(socle::refus!(
+                        "{} : ce contrat est parti sous le n° {}, que porte aussi {}. Changez le numéro de cet autre contrat. Rien n'est écrit.",
+                        crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
+                        parti,
+                        crate::etats::qui_de(ctx, &autre)
+                    ));
+                }
+                o.brut_mut().saisie.carte.numero = Some(parti);
+                return Ok(());
+            }
         }
     }
     if let Some(n) = porte {
@@ -406,16 +453,19 @@ pub(crate) fn a_la_validation(ctx: &Contexte, o: &mut Objet, le: socle::paris::M
                 let meme = p.salarie == cle && p.debut == debut;
                 meme || porte_par_un_envoi(o, &cle, &n, departs)
             }
-            // Un numero venu avec la saisie (un contrat repris d'un autre logiciel, sous la forme qu'il avait) : le sien,
-            // sauf s'il est la copie d'un engagement plus ancien.
-            None => !porte_par_un_autre(ctx, o, &n)?,
+            // Un numero venu avec la saisie (dit dans la case, ou un contrat repris d'un autre logiciel, sous la forme
+            // qu'il avait) : le sien, sauf s'il est deja celui d'un autre contrat du meme salarie.
+            None => match porteur(ctx, Some(o.place), o.carte(), &n)? {
+                Some(autre) => return Err(deja_pris(ctx, &crate::salarie_nomme(ctx, o.carte().salarie.as_ref()), &n, &autre)),
+                None => true,
+            },
         };
         if garde {
             return Ok(());
         }
     }
     let annee = debut.annee();
-    let mut pris = derniers_pris_sauf(ctx, annee, Some((o.fichier, o.rang)), departs)?;
+    let mut pris = derniers_pris_sauf(ctx, annee, Some(o.place), departs)?;
     let numero = former(&fiche, &cle, &mut pris)?;
     let e = o.brut_mut();
     e.saisie.carte.numero = Some(numero);

@@ -3,7 +3,7 @@
   "note": "Pourquoi un catalogue si court. CoolPaie en compte 81. Quarante-huit d'entre elles ne sont que la meme rubrique avec un nombre fige : j7/j8/j10/j12 sont une journee dont on n'a jamais su demander les heures, s5/s6 une semaine, srp3/srp une repetition, hsUE25#/hsUE50# une majoration, co2/co5 un nombre de zones. Ici le nombre se saisit. Ce qui reste distinct, c'est ce qui change de REGIME : un defraiement au forfait et un defraiement au reel ne se declarent pas pareil, donc ce sont deux rubriques. Jours. Aucune rubrique ne porte de coefficient `jours`. Les jours travailles sont un FAIT : ils se saisissent, avec les dates. C'est la que CoolPaie s'est perdu -- ne les demandant pas, il les devinait depuis les heures, avec quatre valeurs differentes pour la meme notion. Voir reference-privee/anatomie-rubrique-coolpaie.md (releve sur une compagnie reelle, piece hors du depot public : depot prive). Heures. `heures_forfait` n'existe que la ou la reglementation accorde des heures qui n'ont pas ete faites : les 12 h du cachet, annexes VIII et X. Partout ailleurs les heures sont saisies, parce qu'elles sont un fait elles aussi.",
   "rubriques": {
     "cachet": {
-      "libelle": "Cachet",
+      "libelle": "Cachet de représentation",
       "unite": "cachet",
       "nature": "salaire",
       "sens": "+", "compte_pour": "droits_et_montant",
@@ -21,7 +21,23 @@
       "conges_spectacles": true,
       "source": "Reglement d'assurance chomage, annexe X, article 3 : un cachet vaut 12 heures, dans la limite de 28 cachets par mois. La distinction cachet isole (12 h) / cachet groupe (8 h) est SUPPRIMEE depuis le decret du 13 juillet 2016 : tous les cachets valent 12 heures, quelle que soit la duree du contrat. Le cachet est propre a l'annexe X : un technicien est paye a l'heure. Assujettissement : CSS L.242-1, contrepartie du travail, verifie par le rejeu de cinq ans de bulletins.",
       "annexe": "X",
-      "plafond_mensuel": 28
+      "plafond_mensuel": 28,
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157647",
+            "citation": "Le cachet est une rémunération forfaitaire. Tout raccord ou balance qui précède la représentation est inclus dans le cachet de représentation, à la condition que le raccord ou la balance ne dépasse pas 2 heures."
+          },
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "emetteur": "convention",
+            "article": "KALIARTI000037820751",
+            "citation": "lorsqu'une journée est consacrée à des représentations la rémunération est assurée au cachet forfaitaire ; chaque cachet assurant la rémunération d'une représentation."
+          }
+        ]
+      }
     },
     "cachet_repetition": {
       "libelle": "Cachet de répétition",
@@ -41,7 +57,23 @@
       "imposable": true,
       "conges_spectacles": true,
       "source": "Le cachet que la CCN 3090 paie pour une journee ou un service de repetition : « Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée » (annexe 4, art. 2.2.1, KALIARTI000028157829) ; ce qu'il contient se lit dans chaque annexe (annexe 2 : « Cachet de base des journées de répétition » ; annexe 4, orchestres de 10 musiciens et plus : « La journée de répétitions de 2 services » ; annexe 5 : « Cachet de base par jour » ; annexe 6 : « Cachet minimum de répétitions », un service de 3 heures, avenant du 21/07/2025, KALIARTI000053721752 à …757). C'est un cachet : il se declare comme lui, un cachet valant 12 heures (reglement d'assurance chomage, annexe X, article 3, plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 116-117). Ce n'est pas une representation : il ne compte pas dans les paliers du mois.",
-      "annexe": "X"
+      "annexe": "X",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157829",
+            "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."
+          },
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "emetteur": "convention",
+            "article": "KALIARTI000037820751",
+            "citation": "Lorsqu'une journée de travail est consacrée à des répétitions (selon les modalités prévues à l'art. XII. 5.3), la rémunération est établie sous forme d'un cachet journalier"
+          }
+        ]
+      }
     },
     "heure": {
       "libelle": "Heure de travail",
@@ -60,7 +92,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "CSS L.242-1. Les heures declarees sont les heures faites."
+      "source": "CSS L.242-1. Les heures declarees sont les heures faites.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3121-1", "id": "LEGIARTI000033020517"},
+        "citation": "La durée du travail effectif est le temps pendant lequel le salarié est à la disposition de l'employeur et se conforme à ses directives sans pouvoir vaquer librement à des occupations personnelles."
+      }
     },
     "heures_nuit": {
       "libelle": "Heures de nuit",
@@ -84,7 +122,7 @@
         "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157396",
-        "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."
+        "citation": "Par dérogation aux dispositions de l'article L. 3122-29 du code du travail, et notamment pour les spectacles vivants, la période de travail de nuit est fixée entre 24 heures et 7 heures"
       }
     },
     "majoration_nuit": {
@@ -113,6 +151,28 @@
         "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"
       }
     },
+    "majoration_amplitude": {
+      "libelle": "Heures majorées (amplitude de plus de 10 heures)",
+      "unite": "heure",
+      "nature": "salaire",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Les heures d'une journee dont l'amplitude passe celle que la convention fixe, effectuees au-dela des heures qu'elle fixe, deja payees par la ligne d'heures, majorees d'un pourcentage de son taux horaire : CCN 3090, annexe IV, titre III, art. 3.3.1 (KALIARTI000028157846, `kali-3090-annexe-iv-titre-iii/`) ; `amplitude_journaliere` de clauses-conventionnelles-base.json. Le moteur la compose des jours que la ligne d'heures coche (`engagement::amplitude`), jamais une saisie de ligne. Un salaire, comme la majoration des heures de nuit (`majoration_nuit`) : soumis, imposable, dans l'assiette des Conges Spectacles, sans type DSN propre. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157846",
+        "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
+      }
+    },
     "heure_supplementaire": {
       "libelle": "Heures supplémentaires",
       "unite": "heure",
@@ -127,7 +187,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Les heures supplementaires d'un salarie a temps plein paye au mois (C. trav. L3121-28), au taux horaire de son contrat majore (`droit::heures_en_plus`). Le moteur la compose depuis le fait du mois (`heures_supplementaires`), jamais une saisie de ligne. Declaree en S21.G00.51.011 = 017 (heures aleatoires ; fiche net-entreprises 2066) ; ses heures comptent au salaire minimum de la reduction generale (CSS D241-7, IV). Son montant ouvre la reduction de cotisations salariales (L241-17) et l'exoneration d'impot (CGI 81 quater), que le calcul fait (`engagement::heures_en_plus`)."
+      "source": "Les heures supplementaires d'un salarie a temps plein paye au mois (C. trav. L3121-28), au taux horaire de son contrat majore (`droit::heures_en_plus`). Le moteur la compose depuis le fait du mois (`heures_supplementaires`), jamais une saisie de ligne. Declaree en S21.G00.51.011 = 017 (heures aleatoires ; fiche net-entreprises 2066) ; ses heures comptent au salaire minimum de la reduction generale (CSS D241-7, IV). Son montant ouvre la reduction de cotisations salariales (L241-17) et l'exoneration d'impot (CGI 81 quater), que le calcul fait (`engagement::heures_en_plus`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3121-28", "id": "LEGIARTI000033020373"},
+        "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale ou, le cas échéant, à un repos compensateur équivalent."
+      }
     },
     "heure_complementaire": {
       "libelle": "Heures complémentaires",
@@ -143,7 +209,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Les heures complementaires d'un salarie a temps partiel paye au mois (C. trav. L3123-20), au taux horaire de son contrat majore (`droit::heures_en_plus`). Le moteur la compose depuis le fait du mois (`heures_complementaires`). Declaree en S21.G00.51.011 = 017 ; ses heures comptent au salaire minimum de la reduction generale (CSS D241-7, IV) et s'ajoutent a la duree du contrat qui corrige le plafond (R242-2, I). Reduction salariale et exoneration d'impot comme les heures supplementaires (L241-17, I, 5° ; CGI 81 quater) ; pas de deduction patronale (BOSS § 570)."
+      "source": "Les heures complementaires d'un salarie a temps partiel paye au mois (C. trav. L3123-20), au taux horaire de son contrat majore (`droit::heures_en_plus`). Le moteur la compose depuis le fait du mois (`heures_complementaires`). Declaree en S21.G00.51.011 = 017 ; ses heures comptent au salaire minimum de la reduction generale (CSS D241-7, IV) et s'ajoutent a la duree du contrat qui corrige le plafond (R242-2, I). Reduction salariale et exoneration d'impot comme les heures supplementaires (L241-17, I, 5° ; CGI 81 quater) ; pas de deduction patronale (BOSS § 570).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Heures supplémentaires, § 110",
+        "citation": "les heures complémentaires au sens du droit du travail, c'est-à-dire celles qui sont effectuées en plus de celles inscrites au contrat de travail"
+      }
     },
     "journee": {
       "libelle": "Journée de travail",
@@ -163,7 +235,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Remplace j7, j8, j10 et j12 de CoolPaie : les heures de la journee se saisissent au lieu d'etre figees dans le code de la rubrique. Duree de reference de la profession : 7 h (IDCC 3090)."
+      "source": "Remplace j7, j8, j10 et j12 de CoolPaie : les heures de la journee se saisissent au lieu d'etre figees dans le code de la rubrique. Duree de reference de la profession : 7 h (IDCC 3090).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157697",
+        "citation": "La journée de travail s'écoule de 0 heure à 24 heures."
+      }
     },
     "representation_supplementaire": {
       "libelle": "Représentation supplémentaire",
@@ -190,10 +268,20 @@
       "conges_spectacles": true,
       "source": "Une representation, ou une journee, qu'un artiste paye au mois donne au-dela de ce que son mensuel paie, payee en sus : CCNEAC, art. X.3.1 A et X.3.2 A (kali-entrepot, KALIARTI000037820751) : « Le montant du salaire de cette représentation ou de la journée supplémentaire s'obtient en divisant le salaire mensuel par 21 ». La quantite est le nombre de representations ou de journees en plus, le taux celui que la compagnie paie (le texte le tire du mensuel du contrat, que l'aide de la ligne dit ; le logiciel ne le calcule pas), les heures celles de la journee. Un salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), dans l'assiette des Conges Spectacles. Declaree en heures, comme le mensuel qu'elle prolonge (« Cette rémunération correspond à un temps de travail moyen de 35 heures par semaine », meme article) : ses heures se saisissent, comme celles d'une journee.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
-        "emetteur": "convention",
-        "article": "KALIARTI000037820751",
-        "citation": "toute représentation supplémentaire doit être rémunérée en sus, au prorata."
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "emetteur": "convention",
+            "article": "KALIARTI000037820751",
+            "citation": "Pendant les représentations, cette rémunération s'entend pour un maximum de 30 représentations pour une période de 30 jours de date à date ; toute représentation supplémentaire doit être rémunérée en sus, au prorata."
+          },
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157547",
+            "citation": "Le contrat stipulant un salaire mensuel s'entend : […] avec un maximum de 30 représentations par mois de date à date : toute représentation supplémentaire doit être payée en sus, au prorata."
+          }
+        ]
       }
     },
     "semaine": {
@@ -215,7 +303,24 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Remplace s5 et s6. Jours et heures de la semaine saisis."
+      "source": "Remplace s5 et s6. Jours et heures de la semaine saisis.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157386",
+            "citation": "La semaine civile débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3121-35", "id": "LEGIARTI000033020345"},
+            "citation": "Sauf stipulations contraires dans une convention ou un accord mentionné à l'article L. 3121-32, la semaine débute le lundi à 0 heure et se termine le dimanche à 24 heures."
+          }
+        ],
+        "raisonnement": "La loi fixe la semaine du lundi 0 heure au dimanche 24 heures, sauf stipulation contraire d'une convention (C. trav. L. 3121-35) ; la convention collective du spectacle vivant prive la fixe aux memes bornes (IDCC 3090, art. 8.5). Une compagnie de la 3090 lit sa convention, une autre la loi."
+      }
     },
     "mois": {
       "libelle": "Salaire mensuel de base",
@@ -235,7 +340,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Le salaire mensuel d'un permanent. `quantite` est la FRACTION DE MOIS payee — 1 pour un mois entier, une fraction pour une embauche ou un depart en cours de mois —, `taux` le salaire mensuel du contrat, `heures` les heures de la periode (151,67 pour un temps plein sur un mois entier : 35 × 52 / 12, duree legale, art. L3121-27). Elle porte le SALAIRE DE BASE au sens de la DSN (S21.G00.51.011 = 010) : « la remuneration brute habituelle du salarie, a l'exclusion des complements de salaire [...] Il correspond generalement a la premiere ligne du bulletin de salaire » (cahier technique 2026.1). Pas de forfait d'heures : elles se saisissent, parce qu'un temps partiel n'en fait pas 151,67. Dans l'assiette Conges Spectacles d'un contrat que l'employeur declare a la caisse -- un CDD de moins de douze mois d'un artiste, paye au mois (code du travail D. 7121-41 ; fiche Audiens, << CDD de droit commun, CDD d'usage >> ; `caisse_conges::affilie`, lot V2f). Un CDI n'y est pas affilie : ses conges sont payes par l'employeur, et la ligne de la caisse n'est pas a son bulletin (`calcul::calculer` ne compte l'assiette que d'un contrat declare)."
+      "source": "Le salaire mensuel d'un permanent. `quantite` est la FRACTION DE MOIS payee — 1 pour un mois entier, une fraction pour une embauche ou un depart en cours de mois —, `taux` le salaire mensuel du contrat, `heures` les heures de la periode (151,67 pour un temps plein sur un mois entier : 35 × 52 / 12, duree legale, art. L3121-27). Elle porte le SALAIRE DE BASE au sens de la DSN (S21.G00.51.011 = 010) : « la remuneration brute habituelle du salarie, a l'exclusion des complements de salaire [...] Il correspond generalement a la premiere ligne du bulletin de salaire » (cahier technique 2026.1). Pas de forfait d'heures : elles se saisissent, parce qu'un temps partiel n'en fait pas 151,67. Dans l'assiette Conges Spectacles d'un contrat que l'employeur declare a la caisse -- un CDD de moins de douze mois d'un artiste, paye au mois (code du travail D. 7121-41 ; fiche Audiens, << CDD de droit commun, CDD d'usage >> ; `caisse_conges::affilie`, lot V2f). Un CDI n'y est pas affilie : ses conges sont payes par l'employeur, et la ligne de la caisse n'est pas a son bulletin (`calcul::calculer` ne compte l'assiette que d'un contrat declare).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3242-1", "id": "LEGIARTI000006902858"},
+        "citation": "La rémunération des salariés est mensuelle et indépendante, pour un horaire de travail effectif déterminé, du nombre de jours travaillés dans le mois."
+      }
     },
     "repetition": {
       "libelle": "Service de répétition",
@@ -255,7 +366,23 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Remplace srp3, srp, srp3cg#, srp4cg#, sri et crma : la duree du service se saisit. La convention fixe des minima par service (IDCC 3090), pas une duree unique."
+      "source": "Remplace srp3, srp, srp3cg#, srp4cg#, sri et crma : la duree du service se saisit. La convention fixe des minima par service (IDCC 3090), pas une duree unique.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157526",
+            "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."
+          },
+          {
+            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "emetteur": "convention",
+            "article": "KALIARTI000020810343",
+            "citation": "La notion de service recouvre les différentes prestations effectuées sous forme de répétitions, de générales, de raccords, de concerts et de représentations lyriques ou dramatico-musicales, et chorégraphiques."
+          }
+        ]
+      }
     },
     "activite_connexe": {
       "libelle": "Activités connexes",
@@ -311,7 +438,23 @@
       "source": "Heures d'enseignement artistique ou technique. Retenues pour les 507 heures dans la limite de 70 h (moins de 50 ans) ou 120 h (50 ans et plus) ; l'age retenu est celui a la fin du contrat servant a l'ouverture des droits. Conditions : contrat avec un employeur de la liste de l'arrete du 23 mars 2017 (art. D. 5424-51 du code du travail) et enseignement en rapport avec le metier exerce. Cette liste (art. 2) compte les ecoles, colleges, lycees et universites, les conservatoires, les structures d'enseignement artistique (NAF 85.52Z), l'INA -- et aussi les structures du spectacle vivant, du cinema et de l'audiovisuel qui beneficient d'un financement public : une compagnie subventionnee qui fait enseigner ses artistes y entre elle-meme, ou que l'enseignement ait lieu (Legifrance, JORFARTI000034307838, relu le 24/09/2026). Enseignement et formation ensemble ne depassent pas les 2/3 de l'affiliation requise (338 h sur 507). La DSN n'a pas d'unite propre a l'enseignement : ces heures partent en unite 35 comme les autres ; la distinction n'existe que dans le decompte des droits (`droit/src/cumul.rs`). Vaut pour les DEUX annexes ; pour un technicien, le contrat d'enseignement doit etre termine au moment de l'examen de la demande. Ces heures servent a l'OUVERTURE DES DROITS seulement : elles n'entrent pas dans le calcul du montant de l'ARE. Source : France Travail, francetravail.fr/spectacle -- heures d'enseignement, consulte le 10/09/2026.",
       "compte_pour": "ouverture_des_droits",
       "hors_des_choix": true,
-      "note": "Hors des choix d'une ligne neuve : le contrat d'un cours n'est pas dit (le CDD d'usage est permis pour les spectacles, C. trav. D. 1242-1, 6 ; un cours n'en est pas un) ; ses heures ne comptent pour l'ouverture des droits qu'a des conditions que le logiciel ne connait pas (l'employeur de la liste de l'arrete du 23 mars 2017, art. D. 5424-51 ; un enseignement en rapport avec le metier) ; et la facon dont la DSN les declare n'est dite par aucun texte depose. Une ligne qui la porte se lit et se calcule."
+      "note": "Hors des choix d'une ligne neuve : le contrat d'un cours n'est pas dit (le CDD d'usage est permis pour les spectacles, C. trav. D. 1242-1, 6 ; un cours n'en est pas un) ; ses heures ne comptent pour l'ouverture des droits qu'a des conditions que le logiciel ne connait pas (l'employeur de la liste de l'arrete du 23 mars 2017, art. D. 5424-51 ; un enseignement en rapport avec le metier) ; et la facon dont la DSN les declare n'est dite par aucun texte depose. Une ligne qui la porte se lit et se calcule.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "Annexe X, art. 3, § 1er",
+            "citation": "Les heures d'enseignement dispensées par les artistes en exécution d'un contrat de travail, […] conclu avec un établissement d'enseignement ou de formation"
+          },
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "Annexe VIII, art. 3, § 1er",
+            "citation": "Les heures d'enseignement dispensées par les ouvriers et techniciens en exécution d'un contrat de travail, […] conclu avec un établissement d'enseignement ou de formation"
+          }
+        ]
+      }
     },
     "majoration": {
       "libelle": "Majoration",
@@ -330,7 +473,23 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Remplace hsUE25#, hsUE50#, hcUE10#, hcUE25#, ma25, mrtt10, mrtt25, sa53 et sa93 : le pourcentage se saisit. La norme distingue 017 (heures supplementaires aleatoires) et 018 (structurelles) ; le type se precise a la saisie."
+      "source": "Remplace hsUE25#, hsUE50#, hcUE10#, hcUE25#, ma25, mrtt10, mrtt25, sa53 et sa93 : le pourcentage se saisit. La norme distingue 017 (heures supplementaires aleatoires) et 018 (structurelles) ; le type se precise a la saisie.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3121-28", "id": "LEGIARTI000033020373"},
+            "citation": "Toute heure accomplie au delà de la durée légale hebdomadaire ou de la durée considérée comme équivalente est une heure supplémentaire qui ouvre droit à une majoration salariale"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3123-8", "id": "LEGIARTI000033020061"},
+            "citation": "Chacune des heures complémentaires accomplies donne lieu à une majoration de salaire."
+          }
+        ]
+      }
     },
     "defraiement_forfait": {
       "libelle": "Défraiement au forfait",
@@ -350,7 +509,23 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Frais professionnels rembourses au forfait : hors assiette dans les limites du bareme (BOSS, Frais professionnels). S21.G00.54.001 = 07."
+      "source": "Frais professionnels rembourses au forfait : hors assiette dans les limites du bareme (BOSS, Frais professionnels). S21.G00.54.001 = 07.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 1er",
+            "citation": "Les frais professionnels s'entendent des charges de caractère spécial inhérentes à la fonction ou à l'emploi du travailleur salarié ou assimilé que celui-ci supporte au titre de l'accomplissement de ses missions."
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 2, 2°",
+            "citation": "Soit sur la base d'allocations forfaitaires"
+          }
+        ]
+      }
     },
     "indemnite_vestimentaire": {
       "libelle": "Indemnité vestimentaire",
@@ -369,7 +544,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556."
+      "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157832",
+        "citation": "au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."
+      }
     },
     "repas": {
       "libelle": "Repas",
@@ -389,7 +570,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Un repas principal pris en deplacement, rembourse au forfait : la quantite est le nombre de repas, le taux celui de la convention a la date (bareme, `tarifs_conventionnels.repas` de la couche de la convention ; sans tarif, il se saisit). Hors assiette dans la limite par repas de l'arrete du 4 septembre 2025, art. 3 et 5, I, 1° (bareme, `repas_deplacement` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), la part au-dela en `repas_au_dela` (engagement::frais_au_dela) ; sous DFS, arrete du 4 septembre 2025, annexe 2, I, 2° et 5° (bareme, `frais_hors_assiette`). S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "Un repas principal pris en deplacement, rembourse au forfait : la quantite est le nombre de repas, le taux celui de la convention a la date (bareme, `tarifs_conventionnels.repas` de la couche de la convention ; sans tarif, il se saisit). Hors assiette dans la limite par repas de l'arrete du 4 septembre 2025, art. 3 et 5, I, 1° (bareme, `repas_deplacement` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), la part au-dela en `repas_au_dela` (engagement::frais_au_dela) ; sous DFS, arrete du 4 septembre 2025, annexe 2, I, 2° et 5° (bareme, `frais_hors_assiette`). S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "Arrêté du 4 septembre 2025, art. 3, 1°",
+        "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas"
+      }
     },
     "restauration": {
       "libelle": "Indemnité de restauration",
@@ -409,7 +596,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Une restauration que le salarie est contraint de prendre sur son lieu effectif de travail, en raison de conditions particulieres d'organisation ou d'horaires de travail, remboursee au forfait : la quantite est le nombre de repas, le taux celui que la compagnie paie (l'indemnite de restauration de la convention, dans l'aide de la ligne : CCN 3090, annexe 1, art. 3.2 a, 3.7, montant au titre VII, avenant du 21/07/2025, KALIARTI000053721752 ; l'indemnite de panier de la CCNEAC, art. VII.1, au tarif du bareme, `tarifs_conventionnels.restauration`, que prend une ligne au taux vide). Hors assiette dans la limite par repas de l'arrete du 4 septembre 2025, art. 3, 2° (bareme, `restauration_sur_le_lieu_de_travail` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260), la part au-dela en `repas_au_dela`, sauf justificatif conserve (BOSS § 120) (engagement::frais_au_dela) ; le non-cumul avec un repas au cours d'une meme periode de travail (arrete, art. 3, dernier alinea ; BOSS § 170), que le logiciel ne sait pas juger, se dit dans l'aide de la ligne. S21.G00.54.001 = 07, comme le repas (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "Une restauration que le salarie est contraint de prendre sur son lieu effectif de travail, en raison de conditions particulieres d'organisation ou d'horaires de travail, remboursee au forfait : la quantite est le nombre de repas, le taux celui que la compagnie paie (l'indemnite de restauration de la convention, dans l'aide de la ligne : CCN 3090, annexe 1, art. 3.2 a, 3.7, montant au titre VII, avenant du 21/07/2025, KALIARTI000053721752 ; l'indemnite de panier de la CCNEAC, art. VII.1, au tarif du bareme, `tarifs_conventionnels.restauration`, que prend une ligne au taux vide). Hors assiette dans la limite par repas de l'arrete du 4 septembre 2025, art. 3, 2° (bareme, `restauration_sur_le_lieu_de_travail` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260), la part au-dela en `repas_au_dela`, sauf justificatif conserve (BOSS § 120) (engagement::frais_au_dela) ; le non-cumul avec un repas au cours d'une meme periode de travail (arrete, art. 3, dernier alinea ; BOSS § 170), que le logiciel ne sait pas juger, se dit dans l'aide de la ligne. S21.G00.54.001 = 07, comme le repas (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "Arrêté du 4 septembre 2025, art. 3, 2°",
+        "citation": "Lorsque le travailleur salarié ou assimilé est contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail, telles que travail en équipe, travail posté, travail continu, travail en horaire décalé ou travail de nuit, l'indemnité destinée à compenser les dépenses supplémentaires de restauration"
+      }
     },
     "nuitee": {
       "libelle": "Nuitée",
@@ -429,7 +622,23 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Une nuit en deplacement (chambre et petit-dejeuner), remboursee au forfait : la quantite est le nombre de nuits, le taux celui de la convention a la date (bareme, `tarifs_conventionnels.nuitee` de la couche de la convention ; sans tarif, il se saisit). Hors assiette dans la limite par jour de l'arrete du 4 septembre 2025, art. 5, I, 1° (bareme, `logement_grand_deplacement` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), la part au-dela en `nuitee_au_dela` (engagement::frais_au_dela) ; sous DFS, arrete du 4 septembre 2025, annexe 2, I, 2° et 5° (bareme, `frais_hors_assiette`). S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "Une nuit en deplacement (chambre et petit-dejeuner), remboursee au forfait : la quantite est le nombre de nuits, le taux celui de la convention a la date (bareme, `tarifs_conventionnels.nuitee` de la couche de la convention ; sans tarif, il se saisit). Hors assiette dans la limite par jour de l'arrete du 4 septembre 2025, art. 5, I, 1° (bareme, `logement_grand_deplacement` ; atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), la part au-dela en `nuitee_au_dela` (engagement::frais_au_dela) ; sous DFS, arrete du 4 septembre 2025, annexe 2, I, 2° et 5° (bareme, `frais_hors_assiette`). S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
+            "citation": "lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner chaque jour sa résidence habituelle"
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 5, I, 1°",
+            "citation": "S'agissant des indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner"
+          }
+        ]
+      }
     },
     "petit_dejeuner": {
       "libelle": "Petit déjeuner",
@@ -459,7 +668,7 @@
         "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
         "emetteur": "convention",
         "article": "KALIARTI000020810253",
-        "citation": "Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"
+        "citation": "L'indemnité de déplacement représente le remboursement forfaitaire des frais supplémentaires de nourriture et d'hébergement réellement engagés par les membres du personnel artistique, technique et administratif à l'occasion des déplacements imposés par l'exercice de leur profession. […] Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"
       }
     },
     "indemnite_installation": {
@@ -524,6 +733,54 @@
         "citation": "Le personnel engagé à l'essai et justifiant la nécessité d'une double résidence percevra au cours de cette période d'essai une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle."
       }
     },
+    "journee_a_l_etranger": {
+      "libelle": "Journée à l'étranger",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "07",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "Le logement et les repas d'un jour de deplacement a l'etranger, rembourses au forfait : la quantite est le nombre de jours, le taux ce que la compagnie verse par jour, la ligne dit le pays et ce que la compagnie a paye elle-meme (l'hotel, le repas de midi, le repas du soir). Hors assiette dans la limite par jour de l'indemnite journaliere de mission du pays, « la fraction qui n'excède pas le taux de l'indemnité journalière pour les déplacements temporaires à l'étranger des personnels civils de l'État » (BOSS, Frais professionnels, § 1380-1390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1620-1645 ; tables de la DGFiP, missions/), reduite de 65 % quand le salarie est loge gratuitement, de 17,5 % par repas du midi ou du soir ou il est nourri gratuitement (arrete du 3 juillet 2006, art. 2, atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt l. 41 ; droit::missions::reduite) ; la part au-dela en `journee_a_l_etranger_au_dela` (engagement::journees_a_l_etranger) ; sous DFS, arrete du 4 septembre 2025, annexe 2, I, 2° et 5° (bareme, `frais_hors_assiette`). Des frais professionnels, comme la nuitee et le repas : S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "Arrêté du 4 septembre 2025, art. 5, I, 4°",
+        "citation": "A l'étranger, lorsque le travailleur salarié ou assimilé est en déplacement professionnel, les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement"
+      }
+    },
+    "journee_a_l_etranger_au_dela": {
+      "libelle": "Journée à l'étranger au-delà de la limite",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La part d'une journee a l'etranger (`journee_a_l_etranger`) au-dela de la limite d'exoneration du jour, l'indemnite journaliere de mission du pays reduite de ce que la compagnie a paye elle-meme (BOSS, Frais professionnels, § 1380-1390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1620-1645 ; arrete du 3 juillet 2006, art. 2) : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::journees_a_l_etranger), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
+    },
     "nuitee_au_dela": {
       "libelle": "Nuitée au-delà de la limite",
       "unite": "forfait",
@@ -538,7 +795,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une nuitee au-dela de la limite d'exoneration du jour (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1539-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, dans la remuneration brute et les assiettes du bloc 51, pas dans le bloc 54 : « certaines parties des montants des autres éléments de revenu brut peuvent être assujettis [...] et doivent, à ce titre, être intégrés dans la valorisation de certaines rémunérations déclarées en bloc 51 » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 23-25) ; un montant « au-delà des limites d'exonération [...] ne relève donc pas des frais professionnels » (l. 40-42). INFERENCES, ecrites comme telles : imposable, comme la remuneration qu'elle devient (aucun texte fiscal depose ne dit le sort de la fraction excedentaire). Dans l'assiette des Conges Spectacles, par convergence : la base de la caisse est « la rémunération brute [...] avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue », qui « comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt, l. 10-13) ; et le montant « au-delà des limites d'exonération » « ne relève donc pas des frais professionnels » (GIP-MDS, norme-dsn/texte/bloc-S21.G00.54.txt, l. 40-41)."
+      "source": "La part d'une nuitee au-dela de la limite d'exoneration du jour (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1539-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, dans la remuneration brute et les assiettes du bloc 51, pas dans le bloc 54 : « certaines parties des montants des autres éléments de revenu brut peuvent être assujettis [...] et doivent, à ce titre, être intégrés dans la valorisation de certaines rémunérations déclarées en bloc 51 » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 23-25) ; un montant « au-delà des limites d'exonération [...] ne relève donc pas des frais professionnels » (l. 40-42). INFERENCES, ecrites comme telles : imposable, comme la remuneration qu'elle devient (aucun texte fiscal depose ne dit le sort de la fraction excedentaire). Dans l'assiette des Conges Spectacles, par convergence : la base de la caisse est « la rémunération brute [...] avant toute déduction forfaitaire spécifique pour frais professionnels et toute retenue », qui « comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail, mais pas les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt, l. 10-13) ; et le montant « au-delà des limites d'exonération » « ne relève donc pas des frais professionnels » (GIP-MDS, norme-dsn/texte/bloc-S21.G00.54.txt, l. 40-41).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "repas_au_dela": {
       "libelle": "Repas au-delà de la limite",
@@ -554,7 +817,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'un repas au-dela de sa limite d'exoneration, en deplacement (`repas`) ou sur le lieu de travail (`restauration`) (bareme, `repas_deplacement` et `restauration_sur_le_lieu_de_travail` : arrete du 4 septembre 2025, art. 3, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180 et 240-260, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260 et 305-330), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'un repas au-dela de sa limite d'exoneration, en deplacement (`repas`) ou sur le lieu de travail (`restauration`) (bareme, `repas_deplacement` et `restauration_sur_le_lieu_de_travail` : arrete du 4 septembre 2025, art. 3, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 180 et 240-260, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 257-260 et 305-330), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "indemnite_double_residence_au_dela": {
       "libelle": "Double résidence au-delà de la limite",
@@ -570,7 +839,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une indemnite de double residence (`indemnite_double_residence`) au-dela de la limite d'exoneration du jour, celle du logement et du petit dejeuner d'un grand deplacement (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1270 et 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516 et 1535-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'une indemnite de double residence (`indemnite_double_residence`) au-dela de la limite d'exoneration du jour, celle du logement et du petit dejeuner d'un grand deplacement (bareme, `logement_grand_deplacement` : arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; BOSS, Frais professionnels, § 1270 et 1290, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516 et 1535-1543), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "indemnite_installation_au_dela": {
       "libelle": "Installation au-delà de la limite",
@@ -586,7 +861,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La part d'une indemnite d'installation (`indemnite_installation`) au-dela de la limite d'exoneration du jour, celle de l'hebergement provisoire et de la nourriture d'un salarie en mobilite professionnelle (bareme, `hebergement_provisoire` : arrete du 4 septembre 2025, art. 8 ; BOSS, Frais professionnels, § 1550 et 1580, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1808-1819 et 1843-1845), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures."
+      "source": "La part d'une indemnite d'installation (`indemnite_installation`) au-dela de la limite d'exoneration du jour, celle de l'hebergement provisoire et de la nourriture d'un salarie en mobilite professionnelle (bareme, `hebergement_provisoire` : arrete du 4 septembre 2025, art. 8 ; BOSS, Frais professionnels, § 1550 et 1580, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1808-1819 et 1843-1845), quand la compagnie ne garde pas le justificatif de la depense : « la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet » (§ 270, l. 332-333), sinon elle y entre. Le moteur la pose (engagement::frais_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : memes textes, memes lectures.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 270",
+        "citation": "Lorsque l'indemnité versée dépasse les limites d'exonération, la fraction excédentaire est exclue de l'assiette des cotisations si l'employeur prouve qu'elle a été utilisée conformément à son objet."
+      }
     },
     "defraiement_reel": {
       "libelle": "Défraiement au réel",
@@ -605,7 +886,219 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Frais rembourses au reel sur justificatif : hors assiette. S21.G00.54.001 = 09."
+      "source": "Frais rembourses au reel sur justificatif : hors assiette. S21.G00.54.001 = 09.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 1er",
+            "citation": "Les frais professionnels s'entendent des charges de caractère spécial inhérentes à la fonction ou à l'emploi du travailleur salarié ou assimilé que celui-ci supporte au titre de l'accomplissement de ses missions."
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md",
+            "emetteur": "loi",
+            "article": "Arrêté du 4 septembre 2025, art. 2, 1°",
+            "citation": "Soit sous la forme du remboursement des dépenses réellement engagées par le travailleur salarié ou assimilé ; l'employeur est tenu de produire les justificatifs afférents."
+          }
+        ]
+      }
+    },
+    "abonnement_transport": {
+      "libelle": "Abonnement de transport",
+      "unite": "pourcentage",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "base",
+        "taux_majoration"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "18",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "source": "La prise en charge de l'abonnement de transport public (ou de location de velos) du salarie entre sa residence habituelle et son lieu de travail (C. trav. L. 3261-2). La ligne se lit comme une ligne de cachet (Leandre, 02/12/2026) : sa base est le prix de l'abonnement du mois, sous la colonne du taux ; son pourcentage, la part que la compagnie en rembourse, sous la colonne de la quantite ; le montant se calcule (`engagement::ligne::FormeSaisie::Abonnement`). Elle vaut pour le mois, sans jour, et revient chaque mois d'un contrat paye au mois jusqu'a ce qu'on la change (`engagement::stock::Objet::lignes_qui_reviennent`). Une ligne neuve propose la prise en charge obligatoire, 50 % (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`) ; une part plus basse se dit sous la ligne, sans refus (`engagement::avis_de_l_abonnement`) : elle est due a un salarie qui travaille moins d'un mi-temps (R. 3261-9), et le moteur ne compte pas ce prorata. Cette ligne garde la prise en charge obligatoire ; ce qui depasse la moitie du prix est la prise en charge facultative (BOSS § 620 et 770), qu'une ligne du moteur porte a part (`abonnement_transport_au_dela`, `engagement::abonnement_au_dela`). Ce que dit le texte : 50 % du cout du titre (R. 3261-1), au tarif de deuxieme classe et pour le trajet le plus court (R. 3261-3), sur les abonnements annuels, mensuels, hebdomadaires ou a renouvellement tacite, pas les billets a l'unite (R. 3261-2 ; BOSS, Frais professionnels, § 560-570, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 649-667) ; sur remise ou presentation du titre (R. 3261-5) ; remboursee au plus tard a la fin du mois suivant celui pour lequel le titre a ete valide, un titre annuel reparti par mois (R. 3261-4). Un temps partiel de moins de la moitie de la duree a temps complet : a proportion des heures sur cette moitie (R. 3261-9 ; BOSS § 630, l. 708-731 : 15 h sur 17,5 h) ; une embauche ou un depart pendant la validite du titre : limitee a la periode couverte par le contrat (BOSS § 660, l. 754-755) ; plusieurs employeurs : chacun selon ces regles (§ 650). Le bulletin en porte le montant (C. trav. R. 3243-1 ; BOSS § 670). Hors assiette des cotisations et de la CSG/CRDS (CSS L. 136-1-1, III, 4°, d ; BOSS § 620 et 700), meme sous deduction forfaitaire specifique (arrete du 4 septembre 2025, annexe 2, II, 1°, atelier/reference/sources/dfs/annexes-2025/ ; `calcul::dfs_applicable`, `avantages_hors_assiette` des baremes), et non imposable (CGI art. 81, 19° ter, a). Elle est « l'avantage mentionné au a » que compte la limite du forfait mobilites durables (CGI art. 81, 19° ter, b ; `engagement::forfait_mobilites_au_dela`). Textes du code du travail lus dans atelier/reference/sources/code-du-travail/articles-20261202.md. S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69).",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3261-2", "id": "LEGIARTI000019950566"},
+            "citation": "L'employeur prend en charge, dans une proportion et des conditions déterminées par voie réglementaire, le prix des titres d'abonnements souscrits par ses salariés pour leurs déplacements entre leur résidence habituelle et leur lieu de travail accomplis au moyen de transports publics de personnes ou de services publics de location de vélos."
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "R3261-1", "id": "LEGIARTI000020080272"},
+            "citation": "La prise en charge par l'employeur des titres d'abonnement, prévue à l'article L. 3261-2, est égale à 50 % du coût de ces titres pour le salarié."
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "R3261-9", "id": "LEGIARTI000020080251"},
+            "citation": "bénéficie d'une prise en charge calculée à due proportion du nombre d'heures travaillées par rapport à la moitié de la durée du travail à temps complet."
+          },
+          {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "securite-sociale", "article": "L136-1-1", "id": "LEGIARTI000055004433"},
+            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "impots", "article": "81", "id": "LEGIARTI000053560507"},
+            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de transports publics de voyageurs ou de services publics de location de vélos entre leur résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du travail"
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 620",
+            "citation": "prise en charge est exonérée d’impôt sur le revenu et de cotisations et contributions sociales, y compris en cas d’application d’une déduction forfaitaire spécifique pour frais professionnels."
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 660",
+            "citation": "En cas d’embauche ou de départ du salarié au cours de la période de validité du titre, la prise en charge obligatoire des frais de transport est limitée à la période couverte par le contrat de travail."
+          }
+        ],
+        "raisonnement": "La loi oblige la prise en charge (C. trav. L. 3261-2), en fixe la part et sa proportion d'un temps partiel (R. 3261-1, R. 3261-9), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot (CGI art. 81, 19° ter, a) ; le BOSS dit l'exoneration de cotisations, meme sous deduction forfaitaire specifique (§ 620), et la limite a la periode couverte par le contrat quand il commence ou finit pendant la validite du titre (§ 660)."
+      }
+    },
+    "abonnement_transport_au_dela": {
+      "libelle": "Abonnement de transport, part facultative",
+      "unite": "pourcentage",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "18",
+      "soumis": false,
+      "imposable": true,
+      "conges_spectacles": false,
+      "source": "La part de l'abonnement de transport que la compagnie prend en charge au-dela de la prise en charge obligatoire (`abonnement_transport`, 50 % : C. trav. R. 3261-1) : la prise en charge facultative (BOSS, Frais professionnels, § 620, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 702-704). Le moteur la pose, du meme prix, a la part au-dela de 50 % (`engagement::abonnement_au_dela`) ; une part au-dela du prix entier se refuse : ce n'est plus le remboursement de frais reellement engages. Hors assiette des cotisations et de la CSG/CRDS « dans la limite des frais réellement engagés » (§ 620 et 770, l. 854-855) : la part ne depasse pas le prix. Le moteur ne lit pas la condition du § 770 pour un salarie qui travaille dans une autre region administrative que celle ou il reside (l'eloignement qui ne releve pas de la convenance personnelle), un cas rare : la compagnie qui y est soumet elle-meme la part. Imposable : CGI art. 81, 19° ter, a n'exonere que « la prise en charge obligatoire » ; INFERENCE, ecrite comme telle, aucun texte depose ne dit son sort a l'impot. Sous deduction forfaitaire specifique, elle se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais : l'annexe 2, II, 1° de l'arrete du 4 septembre 2025 ne laisse dehors que « La prise en charge obligatoire de 50 % » (`calcul::dfs_applicable`). S21.G00.54.001 = 18, « Participation patronale aux frais de transports publics » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 69) : la norme ne distingue pas la part obligatoire de la facultative.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 620",
+            "citation": "l’employeur peut prendre en charge une fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative). Dans ce cas, la participation facultative au-delà de 50% est exonérée dans la limite des frais réellement engagés."
+          },
+          {
+            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+            "emetteur": "loi",
+            "article": "81",
+            "citation": "L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés"
+          },
+          {
+            "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
+            "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés"
+          }
+        ],
+        "raisonnement": "Le BOSS dit la prise en charge au-dela de 50 % facultative, exoneree de cotisations et de contributions dans la limite des frais reellement engages (§ 620) ; le CGI n'exonere d'impot que la prise en charge obligatoire (art. 81, 19° ter, a), et l'arrete du 4 septembre 2025 ne laisse hors de l'assiette sous deduction forfaitaire specifique que la prise en charge obligatoire de 50 % (annexe 2, II, 1°) : la part facultative est imposable et se reintegre."
+      }
+    },
+    "forfait_mobilites_durables": {
+      "libelle": "Forfait mobilités durables",
+      "unite": "forfait",
+      "nature": "frais",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_autres_bruts": "19",
+      "soumis": false,
+      "imposable": false,
+      "conges_spectacles": false,
+      "dit": "Vélo, covoiturage, transports publics hors abonnement : à proposer à tous les salariés aux mêmes conditions, contre une attestation chaque année.",
+      "source": "La prise en charge facultative des frais de trajet entre la residence habituelle et le lieu de travail a velo (ou a velo a assistance electrique, ou engin de deplacement personnel motorise du salarie), en covoiturage (conducteur ou passager), en transports publics hors des abonnements que la compagnie prend deja en charge (`abonnement_transport`), ou par d'autres services de mobilite partagee (C. trav. L. 3261-3-1 ; R. 3261-13-1 : location ou libre-service d'engins sans moteur thermique, autopartage de vehicules a faibles emissions ; BOSS, Frais professionnels, § 1080-1115, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1219-1272). Facultative ; mise en place par accord, a defaut par decision de l'employeur apres consultation du CSE s'il existe (L. 3261-4 ; BOSS § 1120) ; la compagnie en fait beneficier selon les memes modalites tous les salaries qui en remplissent les conditions (R. 3261-13-2), CDD compris (§ 1100) ; reputee utilisee conformement a son objet sur un justificatif de paiement ou une attestation sur l'honneur du salarie, pour chaque annee civile (R. 3261-13-2 ; § 1160). La compagnie saisit le montant qu'elle verse. Hors assiette des cotisations, de la CSG et de la CRDS (CSS L. 136-1-1, III, 4°, e) et non imposable (CGI art. 81, 19° ter, b) dans la limite de l'annee civile, par salarie, au bareme (`forfait_mobilites_durables` : 600 € par an, § 1130 ; avec la prise en charge obligatoire de l'abonnement, les deux ensemble au plus le plus grand de 900 € et de l'abonnement, CGI art. 81, 19° ter, b ; § 1140) : le moteur garde hors assiette ce que la limite permet, compte tenu de ce que la compagnie a deja verse dans l'annee a ce salarie, et pose le reste en `forfait_mobilites_durables_au_dela` (engagement::forfait_mobilites_au_dela). Sous deduction forfaitaire specifique, l'exoneration de cotisations ne se cumule pas avec elle (BOSS § 1170) : l'annexe 2 de l'arrete du 4 septembre 2025 ne le nomme pas (atelier/reference/sources/dfs/annexes-2025/), il se reintegre dans l'assiette avant l'abattement comme tout remboursement de frais (`calcul::dfs_applicable`). Le bulletin en porte le montant (C. trav. R. 3243-1, 8°, b : « la prise en charge des frais de transport public ou de frais de transports personnels »). S21.G00.54.001 = 19, « Participation patronale aux frais de transports personnels » (norme-dsn/texte/bloc-S21.G00.54.txt, l. 70) : INFERENCE, ecrite comme telle, la norme ne nomme pas le forfait ; L. 3261-3-1 est dans la section du code du travail « Prise en charge des frais de transports personnels » (LEGISCTA000019950564), et R. 3243-1 range sous ces mots ce qui n'est pas le transport public.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "L3261-3-1", "id": "LEGIARTI000042913106"},
+            "citation": "tout ou partie des frais engagés par ses salariés se déplaçant entre leur résidence habituelle et leur lieu de travail avec leur cycle ou cycle à pédalage assisté personnel"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "R3261-13-2", "id": "LEGIARTI000041863015"},
+            "citation": "il en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise remplissant les conditions prévues à l'article L. 3261-3-1"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "travail", "article": "R3261-13-2", "id": "LEGIARTI000041863015"},
+            "citation": "Elle est réputée utilisée conformément à son objet si l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur l'honneur"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "securite-sociale", "article": "L136-1-1", "id": "LEGIARTI000055004433"},
+            "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-general-des-impots/articles-20261110.md",
+            "emetteur": "loi",
+            "legifrance": {"code": "impots", "article": "81", "id": "LEGIARTI000053560507"},
+            "citation": "et des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an"
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1130",
+            "citation": "est exclue de l'assiette des contributions et des cotisations sociales dans la limite de 600 euros par an et par salarié."
+          },
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1170",
+            "citation": "en cas d’application de la déduction forfaitaire spécifique, cette prise en charge des frais de déplacement dans le cadre du forfait mobilités durables sera intégrée dans l’assiette des cotisations et contributions sociales."
+          }
+        ],
+        "raisonnement": "La loi ouvre la prise en charge facultative (C. trav. L. 3261-3-1), l'etend a tous les salaries qui en remplissent les conditions et en dit la preuve (R. 3261-13-2), et l'exclut de l'assiette de la CSG (CSS L. 136-1-1) et de l'impot, dans la limite globale de 600 € par an (CGI art. 81, 19° ter, b) ; le BOSS dit l'exoneration de cotisations dans la meme limite (§ 1130), et qu'elle ne se cumule pas avec la deduction forfaitaire specifique (§ 1170)."
+      }
+    },
+    "forfait_mobilites_durables_au_dela": {
+      "libelle": "Forfait mobilités durables au-delà de la limite",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "La part d'un forfait mobilites durables (`forfait_mobilites_durables`) au-dela de ce qui reste, pour ce salarie, de la limite de l'annee civile (bareme, `forfait_mobilites_durables` : CGI art. 81, 19° ter, b, « dans la limite globale de 600 € par an », et avec la prise en charge obligatoire de l'abonnement, « ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a » ; BOSS, Frais professionnels, § 1130 et 1140, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1289-1314) : au-dela, ce n'est plus l'avantage exonere, c'est un element de remuneration, dans l'assiette des cotisations (CSS L. 242-1) et imposable. Le moteur la pose (engagement::forfait_mobilites_au_dela), elle ne se saisit pas. En DSN, pour l'impot et dans l'assiette des Conges Spectacles, comme `nuitee_au_dela` : du salaire.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Frais professionnels, § 1130",
+        "citation": "La prise en charge des frais engagés par le salarié dans le cadre du forfait mobilités durables est exclue de l'assiette des contributions et des cotisations sociales dans la limite de 600 euros par an et par salarié."
+      }
     },
     "indemnite_kilometrique": {
       "libelle": "Indemnité kilométrique",
@@ -619,8 +1112,7 @@
       "arret_de_travail": false,
       "conges_pris": false,
       "saisie": [
-        "quantite",
-        "taux"
+        "quantite"
       ],
       "heures_forfait": null,
       "plafond": null,
@@ -630,7 +1122,36 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Les frais d'un salarie qui utilise son vehicule personnel pour un deplacement professionnel, rembourses au kilometre : la quantite est le nombre de kilometres, le taux celui du bareme kilometrique de l'administration fiscale que la compagnie applique (une convention peut l'imposer : CCNEAC, art. VIII.4.3 c, kali-entrepot, KALIARTI000020810261 : « remboursés sur la base de l'indemnité kilométrique admise par l'administration des finances »). Des frais professionnels rembourses au forfait : hors assiette dans les limites de ce bareme (BOSS, Frais professionnels, § 380 et 390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 458-474 : « Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement publiés par l'administration fiscale » ; le bareme, service-public-bareme-kilometrique/), l'employeur justifiant des deplacements et des kilometres parcourus (§ 390). Le logiciel ne le compare pas au bareme : la compagnie le juge. S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53)."
+      "source": "Les frais d'un salarie qui utilise son vehicule personnel pour un deplacement professionnel, rembourses au kilometre : la ligne dit les kilometres, le moteur paie le bareme kilometrique de l'administration fiscale (une convention peut l'imposer : CCNEAC, art. VIII.4.3 c, kali-entrepot, KALIARTI000020810261 : « remboursés sur la base de l'indemnité kilométrique admise par l'administration des finances »). Des frais professionnels rembourses au forfait : hors assiette dans les limites de ce bareme (BOSS, Frais professionnels, § 380 et 390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 458-474 : « Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » ; arrete du 4 septembre 2025, art. 4), l'employeur justifiant des deplacements et des kilometres parcourus (§ 390). Le bareme (bareme de l'annee, `bareme_kilometrique` ; DGFiP, brochure IR 2026, tableaux 5 a 7 : atelier/reference/sources/impots-bareme-kilometrique/ ; CGI, annexe IV, art. 6 B, BOI-BAREME-000001, bofip/ ; service-public-bareme-kilometrique/) depend du vehicule que dit la fiche du salarie (voiture, moto, cyclomoteur ; 100 % electrique ou non ; sa puissance) et des kilometres professionnels de toute l'annee : « d représente la distance annuelle parcourue à titre professionnel » (par exemple 5 CV, de 5 001 a 20 000 km : d x 0,357 + 1 395 ; Urssaf, urssaf-frais-professionnels/, l. 608-613 : 5 800 km en 2025, 3 465,60 € exoneres). Le montant d'une ligne est le bareme aux kilometres de l'annee civile dans la compagnie faits avec le vehicule de son jour, jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`, `engagement::kilometres_au_bareme`) : payer chaque mois ou tout en decembre revient au meme, et rien ne va au-dela du bareme. S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 380",
+            "citation": "Lorsqu’un salarié est contraint d'utiliser son véhicule personnel à des fins professionnelles, son employeur peut déduire l'indemnité forfaitaire kilométrique dans les limites fixées par les barèmes kilométriques annuellement publiés par l'administration fiscale."
+          },
+          {
+            "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+            "emetteur": "dgfip",
+            "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5",
+            "citation": "5 CV d × 0,636 (d × 0,357) + 1395 d × 0,427"
+          },
+          {
+            "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+            "emetteur": "dgfip",
+            "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5",
+            "citation": "d représente la distance annuelle parcourue à titre professionnel"
+          },
+          {
+            "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+            "emetteur": "urssaf",
+            "article": "Urssaf, frais professionnels, indemnités kilométriques, exemple",
+            "citation": "Le montant des indemnités kilométriques est égal à (5 800 € × 0,357) + 1 395 = 3 465,60 €."
+          }
+        ],
+        "raisonnement": "Le BOSS exclut l'indemnite kilometrique de l'assiette dans la limite du bareme que l'administration fiscale publie chaque annee ; la DGFiP publie ce bareme (par puissance, sur la distance professionnelle de l'annee) ; l'Urssaf l'applique aux kilometres de toute l'annee 2025 d'un salarie (5 CV, 5 800 km : 3 465,60 € exoneres)."
+      }
     },
     "avantage_nature": {
       "libelle": "Avantage en nature",
@@ -650,7 +1171,23 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Soumis et imposable sur la valeur evaluee (BOSS, Avantages en nature). S21.G00.54.001 : 02 repas, 03 logement, 04 vehicule, 05 NTIC, 06 autres -- `genre` choisit."
+      "source": "Soumis et imposable sur la valeur evaluee (BOSS, Avantages en nature). S21.G00.54.001 : 02 repas, 03 logement, 04 vehicule, 05 NTIC, 06 autres -- `genre` choisit.",
+      "fondement": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche827-avantages-en-nature-autre-element-revenu-brut-20250322.txt",
+            "emetteur": "net_entreprises",
+            "article": "Net-entreprises, fiche 827",
+            "citation": "Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle."
+          },
+          {
+            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche827-avantages-en-nature-autre-element-revenu-brut-20250322.txt",
+            "emetteur": "net_entreprises",
+            "article": "Net-entreprises, fiche 827",
+            "citation": "Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage."
+          }
+        ]
+      }
     },
     "prime": {
       "libelle": "Prime",
@@ -668,7 +1205,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Regime commun. Les primes a regime propre (partage de la valeur, pouvoir d'achat) sont des rubriques distinctes parce que leur assujettissement differe : ce ne sont pas des variantes de celle-ci."
+      "source": "Regime commun. Les primes a regime propre (partage de la valeur, pouvoir d'achat) sont des rubriques distinctes parce que leur assujettissement differe : ce ne sont pas des variantes de celle-ci.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3221-3", "id": "LEGIARTI000006902819"},
+        "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
+      }
     },
     "indemnite_chausson": {
       "libelle": "Indemnité de chausson",
@@ -1093,7 +1636,13 @@
       "imposable": false,
       "conges_spectacles": false,
       "source": "Avance sur salaire deja versee : elle se retient du net, elle ne touche aucune assiette.",
-      "dit": "Une avance déjà versée au salarié : elle se retire du net à payer ; le brut et les cotisations ne changent pas."
+      "dit": "Une avance déjà versée au salarié : elle se retire du net à payer ; le brut et les cotisations ne changent pas.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3242-1", "id": "LEGIARTI000006902858"},
+        "citation": "Un acompte correspondant, pour une quinzaine, à la moitié de la rémunération mensuelle, est versé au salarié qui en fait la demande."
+      }
     },
     "absence_non_remuneree": {
       "libelle": "Absence non rémunérée",
@@ -1114,7 +1663,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Une absence qui n'est pas payee : conge sans solde, conge sabbatique, conge parental. Elle retire du brut ce qu'une presence aurait apporte, et elle se declare deux fois — en heures d'absence (S21.G00.53, type 02 « Duree d'absence partiellement ou pas du tout remuneree ») et, quand elle suspend le contrat, en bloc « Autre suspension - S21.G00.65 » avec son motif (permanents-base.json, section `suspensions`). Pour un permanent, le moteur la tire d'une SUSPENSION saisie une fois comme imprévu du salarié (imprevus.rs) : la ligne de chaque mois traversé, et le bloc 65 que la DSN de chacun de ces mois déclare ; elle ne se saisit plus à la main dans le mois. `retabli` : son montant se rajoute au brut pour reconstituer le SALAIRE RETABLI (S21.G00.51.011 = 003), « ce que le salarie aurait percu s'il avait continue a travailler ». Dans l'assiette Conges Spectacles comme le salaire qu'elle retire (`mois`), pour un contrat declare a la caisse (lot V2f)."
+      "source": "Une absence qui n'est pas payee : conge sans solde, conge sabbatique, conge parental. Elle retire du brut ce qu'une presence aurait apporte, et elle se declare deux fois — en heures d'absence (S21.G00.53, type 02 « Duree d'absence partiellement ou pas du tout remuneree ») et, quand elle suspend le contrat, en bloc « Autre suspension - S21.G00.65 » avec son motif (permanents-base.json, section `suspensions`). Pour un permanent, le moteur la tire d'une SUSPENSION saisie une fois comme imprévu du salarié (imprevus.rs) : la ligne de chaque mois traversé, et le bloc 65 que la DSN de chacun de ces mois déclare ; elle ne se saisit plus à la main dans le mois. `retabli` : son montant se rajoute au brut pour reconstituer le SALAIRE RETABLI (S21.G00.51.011 = 003), « ce que le salarie aurait percu s'il avait continue a travailler ». Dans l'assiette Conges Spectacles comme le salaire qu'elle retire (`mois`), pour un contrat declare a la caisse (lot V2f).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3272-suspension-contrat-bloc-65-20260610.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3272",
+        "citation": "La suspension de l'exécution du contrat est l'absence totale du salarié sans maintien de sa rémunération normale par son employeur (exemple : congé divers non rémunéré)."
+      }
     },
     "absence_maladie": {
       "libelle": "Absence maladie",
@@ -1135,70 +1690,130 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "L'absence pour arret de travail : elle retire le salaire des heures non travaillees. La SUSPENSION, elle, ne se declare pas ici mais dans le bloc « Arret de travail - S21.G00.60 » (signalement.rs, et le magasin des imprevus) — un arret a son signalement et son report mensuel, et une ligne de paie ne les remplace pas. Pour un permanent, le moteur TIRE cette ligne de l'arret saisi une fois (imprevus.rs : les jours d'absence du mois) ; elle ne se saisit plus dans le mois. Le bulletin nomme l'absence d'apres le motif de l'arret (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : chaque motif de `arrets-base.json` dit sa rubrique (`rubrique`), et celle-ci est celle de la maladie (01) ; les autres ne different que par leur libelle. `arret_de_travail` dit au moteur de verifier qu'un arret est bien saisi en face d'une ligne ecrite a la main : une absence sans arret declare est une prestation que le salarie ne touchera pas."
+      "source": "L'absence pour arret de travail : elle retire le salaire des heures non travaillees. La SUSPENSION, elle, ne se declare pas ici mais dans le bloc « Arret de travail - S21.G00.60 » (signalement.rs, et le magasin des imprevus) — un arret a son signalement et son report mensuel, et une ligne de paie ne les remplace pas. Pour un permanent, le moteur TIRE cette ligne de l'arret saisi une fois (imprevus.rs : les jours d'absence du mois) ; elle ne se saisit plus dans le mois. Le bulletin nomme l'absence d'apres le motif de l'arret (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : chaque motif de `arrets-base.json` dit sa rubrique (`rubrique`), et celle-ci est celle de la maladie (01) ; les autres ne different que par leur libelle. `arret_de_travail` dit au moteur de verifier qu'un arret est bien saisi en face d'une ligne ecrite a la main : une absence sans arret declare est une prestation que le salarie ne touchera pas.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "securite-sociale", "article": "L321-1", "id": "LEGIARTI000053283616"},
+        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, […] de continuer ou de reprendre le travail"
+      }
     },
     "absence_maternite": {
       "libelle": "Absence maternité",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 02 « maternite » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 02 « maternite » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1225-17", "id": "LEGIARTI000018764596"},
+        "citation": "La salariée a le droit de bénéficier d'un congé de maternité pendant une période qui commence six semaines avant la date présumée de l'accouchement et se termine dix semaines après la date de celui-ci."
+      }
     },
     "absence_paternite": {
       "libelle": "Absence paternité",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 03 « paternite / accueil de l'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 03 « paternite / accueil de l'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1225-35", "id": "LEGIARTI000042685498"},
+        "citation": "Après la naissance de l'enfant, le père salarié ainsi que, le cas échéant, le conjoint ou concubin salarié de la mère ou la personne salariée liée à elle par un pacte civil de solidarité bénéficient d'un congé de paternité et d'accueil de l'enfant"
+      }
     },
     "absence_accident_trajet": {
       "libelle": "Absence accident de trajet",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 04 « conge suite a un accident de trajet » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 04 « conge suite a un accident de trajet » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "securite-sociale", "article": "L411-2", "id": "LEGIARTI000006743008"},
+        "citation": "Est également considéré comme accident du travail, […] l'accident survenu à un travailleur mentionné par le présent livre, pendant le trajet d'aller et de retour"
+      }
     },
     "absence_maladie_professionnelle": {
       "libelle": "Absence maladie professionnelle",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 05 « conge suite a maladie professionnelle » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 05 « conge suite a maladie professionnelle » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "securite-sociale", "article": "L461-1", "id": "LEGIARTI000036393217"},
+        "citation": "Est présumée d'origine professionnelle toute maladie désignée dans un tableau de maladies professionnelles et contractée dans les conditions mentionnées à ce tableau."
+      }
     },
     "absence_accident_travail": {
       "libelle": "Absence accident du travail",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 06 « conge suite a accident de travail ou de service » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 06 « conge suite a accident de travail ou de service » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "securite-sociale", "article": "L411-1", "id": "LEGIARTI000047452603"},
+        "citation": "Est considéré comme accident du travail, quelle qu'en soit la cause, l'accident survenu par le fait ou à l'occasion du travail à toute personne mentionnée à l'article L. 311-2."
+      }
     },
     "absence_dispense_grossesse": {
       "libelle": "Absence dispense de travail (grossesse)",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 07 « femme enceinte dispensee de travail » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 07 « femme enceinte dispensee de travail » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1225-14", "id": "LEGIARTI000006900893"},
+        "citation": "Lorsque l'employeur est dans l'impossibilité de proposer un autre emploi à la salariée, […] Le contrat de travail de la salariée est alors suspendu jusqu'à la date du début du congé de maternité […] La salariée bénéficie d'une garantie de rémunération pendant la suspension du contrat de travail"
+      }
     },
     "absence_adoption": {
       "libelle": "Absence adoption",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 09 « adoption » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 09 « adoption » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1225-37", "id": "LEGIARTI000045205243"},
+        "citation": "Le salarié à qui l'autorité administrative ou tout organisme désigné par voie réglementaire confie un enfant en vue de son adoption a le droit de bénéficier d'un congé d'adoption"
+      }
     },
     "absence_deuil_enfant": {
       "libelle": "Absence deuil d'enfant",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 19 « deuil d'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 19 « deuil d'enfant » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3142-1-1", "id": "LEGIARTI000041976515"},
+        "citation": "en cas de décès de son enfant âgé de moins de vingt-cinq ans ou d'une personne âgée de moins de vingt-cinq ans à sa charge effective et permanente, le salarié a droit, sur justification, à un congé de deuil de huit jours"
+      }
     },
     "absence_conge_naissance": {
       "libelle": "Absence congé de naissance",
       "unite": "heure", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "L'absence d'un arret de motif 20 « conge supplementaire de naissance » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif."
+      "source": "L'absence d'un arret de motif 20 « conge supplementaire de naissance » (S21.G00.60.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt`) : la meme ligne que `absence_maladie`, nommee d'apres son motif.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1225-46-2", "id": "LEGIARTI000053271696"},
+        "citation": "Le salarié qui a bénéficié, en application du présent chapitre, d'un congé de maternité, de paternité et d'accueil de l'enfant ou d'adoption bénéficie, après avoir épuisé ce droit à congé, d'un congé supplémentaire de naissance."
+      }
     },
     "maintien_salaire": {
       "libelle": "Maintien de salaire",
@@ -1217,14 +1832,26 @@
       "imposable": true,
       "conges_spectacles": false,
       "retabli": true,
-      "source": "Ce que l'employeur verse pendant un arret de travail : le complement de la loi (L1226-1, D1226-1 a D1226-5) ou de la convention, le plus favorable, apres deduction des indemnites journalieres ; subrogee, la compagnie y ajoute les indemnites brutes qu'elle avance (`ijss_brutes` les retire). Calcule par `engagement::maintien`, les indemnites lues sur l'arret. Rubrique `retabli` : le salaire retabli (S21.G00.51, type 003) est le salaire sans l'absence, ni ce qui la compense."
+      "source": "Ce que l'employeur verse pendant un arret de travail : le complement de la loi (L1226-1, D1226-1 a D1226-5) ou de la convention, le plus favorable, apres deduction des indemnites journalieres ; subrogee, la compagnie y ajoute les indemnites brutes qu'elle avance (`ijss_brutes` les retire). Calcule par `engagement::maintien`, les indemnites lues sur l'arret. Rubrique `retabli` : le salaire retabli (S21.G00.51, type 003) est le salaire sans l'absence, ni ce qui la compense.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1226-1", "id": "LEGIARTI000054331868"},
+        "citation": "en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident constaté par certificat médical et contre-visite s'il y a lieu, d'une indemnité complémentaire à l'allocation journalière prévue à l'article L. 321-1 du code de la sécurité sociale"
+      }
     },
     "ijss_brutes": {
       "libelle": "Indemnités journalières (déduction)",
       "unite": "jour", "nature": "absence", "sens": "-", "saisie": ["quantite", "taux"],
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": "absence",
       "retabli": true, "arret_de_travail": true, "compte_pour": "droits_et_montant", "salaire_de_base": false, "suspension": false, "conges_pris": false, "soumis": true, "imposable": true, "conges_spectacles": false,
-      "source": "Subrogee, la compagnie percoit les indemnites journalieres a la place du salarie (CSS R323-11) : le salaire maintenu les avance, et elles se retirent du brut, qu'elles ne sont pas (« les indemnites journalieres de securite sociale non soumises a cotisations », BOSS, assiette generale, § 850 ; norme DSN 2026.1, § 2.3.2 : l'employeur ne declare que « le salaire proprement dit [...] a l'exclusion des indemnites journalieres »). Le montant brut, avant CSG et CRDS, du releve de la caisse (`engagement::maintien`)."
+      "source": "Subrogee, la compagnie percoit les indemnites journalieres a la place du salarie (CSS R323-11) : le salaire maintenu les avance, et elles se retirent du brut, qu'elles ne sont pas (« les indemnites journalieres de securite sociale non soumises a cotisations », BOSS, assiette generale, § 850 ; norme DSN 2026.1, § 2.3.2 : l'employeur ne declare que « le salaire proprement dit [...] a l'exclusion des indemnites journalieres »). Le montant brut, avant CSG et CRDS, du releve de la caisse (`engagement::maintien`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "securite-sociale", "article": "L321-1", "id": "LEGIARTI000053283616"},
+        "citation": "L'assurance maladie assure le versement d'indemnités journalières à l'assuré qui se trouve dans l'incapacité physique constatée par le médecin, […] de continuer ou de reprendre le travail"
+      }
     },
     "absence_conges_payes": {
       "libelle": "Absence congés payés",
@@ -1244,7 +1871,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Les jours de conges payes pris dans le mois, retires du salaire de base — l'autre moitie du couple, l'indemnite, les repaie. `quantite` est en JOURS OUVRABLES, l'unite du compteur (art. L3141-3). La paire absence / indemnite est la facon dont un bulletin montre un conge paye : elle rend visible que l'indemnite n'est pas le salaire, et c'est ce qui permet au dixieme (L3141-24 I) de depasser le maintien (II) sans que personne ne se demande d'ou vient la difference. Un conge paye N'EST PAS une suspension du contrat : rien n'en part en bloc 65."
+      "source": "Les jours de conges payes pris dans le mois, retires du salaire de base — l'autre moitie du couple, l'indemnite, les repaie. `quantite` est en JOURS OUVRABLES, l'unite du compteur (art. L3141-3). La paire absence / indemnite est la facon dont un bulletin montre un conge paye : elle rend visible que l'indemnite n'est pas le salaire, et c'est ce qui permet au dixieme (L3141-24 I) de depasser le maintien (II) sans que personne ne se demande d'ou vient la difference. Un conge paye N'EST PAS une suspension du contrat : rien n'en part en bloc 65.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3141-1", "id": "LEGIARTI000033020838"},
+        "citation": "Tout salarié a droit chaque année à un congé payé à la charge de l'employeur."
+      }
     },
     "indemnite_compensatrice_conges": {
       "libelle": "Indemnité compensatrice de congés payés",
@@ -1264,10 +1897,16 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Art. L3141-28 : les conges acquis et non pris, payes a la fin du contrat. « L'indemnite est due que cette rupture resulte du fait du salarie ou du fait de l'employeur » — demission comprise, faute grave comprise. Soumise a cotisations et imposable comme un salaire. Declaree en S21.G00.52.001 = « 020 - Indemnite compensatrice de conges payes »."
+      "source": "Art. L3141-28 : les conges acquis et non pris, payes a la fin du contrat. « L'indemnite est due que cette rupture resulte du fait du salarie ou du fait de l'employeur » — demission comprise, faute grave comprise. Soumise a cotisations et imposable comme un salaire. Declaree en S21.G00.52.001 = « 020 - Indemnite compensatrice de conges payes ».",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3141-28", "id": "LEGIARTI000033020681"},
+        "citation": "Lorsque le contrat de travail est rompu avant que le salarié ait pu bénéficier de la totalité du congé auquel il avait droit, il reçoit, pour la fraction de congé dont il n'a pas bénéficié, une indemnité compensatrice de congé"
+      }
     },
     "indemnite_precarite": {
-      "libelle": "Indemnité de fin de contrat (précarité)",
+      "libelle": "Indemnité de précarité",
       "unite": "pourcentage",
       "nature": "indemnite",
       "sens": "+", "compte_pour": "droits_et_montant",
@@ -1284,7 +1923,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Art. L1243-8 : 10 % de la remuneration totale brute versee pendant le CDD, « a titre de complement de salaire ». Soumise et imposable comme un salaire. Pas due pour un contrat d'usage (L1243-10 1°) — donc jamais pour un intermittent. Declaree en S21.G00.52.001 = « 011 - Indemnite legale de fin de CDD »."
+      "source": "Art. L1243-8 : 10 % de la remuneration totale brute versee pendant le CDD, « a titre de complement de salaire ». Soumise et imposable comme un salaire. Pas due pour un contrat d'usage (L1243-10 1°) — donc jamais pour un intermittent. Declaree en S21.G00.52.001 = « 011 - Indemnite legale de fin de CDD ».",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1243-8", "id": "LEGIARTI000006901219"},
+        "citation": "Lorsque, à l'issue d'un contrat de travail à durée déterminée, les relations contractuelles de travail ne se poursuivent pas par un contrat à durée indéterminée, le salarié a droit, à titre de complément de salaire, à une indemnité de fin de contrat destinée à compenser la précarité de sa situation."
+      }
     },
     "indemnite_preavis": {
       "libelle": "Indemnité compensatrice de préavis",
@@ -1304,7 +1949,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Art. L1234-5 : le preavis que le salarie n'execute pas, « notamment en cas de dispense par l'employeur », lui est paye sans diminution — « indemnite de conges payes comprise ». C'est un salaire : soumise, imposable, et elle ouvre des conges payes. Declaree en S21.G00.52.001 = « 023 - Indemnite compensatrice de preavis paye non effectue ». Le licenciement pour inaptitude d'origine professionnelle (092) a sa rubrique a lui, `indemnite_preavis_inaptitude` (032) : laquelle des deux paie, c'est le motif qui le dit (`permanents-base.json`, `preavis.indemnite_compensatrice.rubrique_par_motif`)."
+      "source": "Art. L1234-5 : le preavis que le salarie n'execute pas, « notamment en cas de dispense par l'employeur », lui est paye sans diminution — « indemnite de conges payes comprise ». C'est un salaire : soumise, imposable, et elle ouvre des conges payes. Declaree en S21.G00.52.001 = « 023 - Indemnite compensatrice de preavis paye non effectue ». Le licenciement pour inaptitude d'origine professionnelle (092) a sa rubrique a lui, `indemnite_preavis_inaptitude` (032) : laquelle des deux paie, c'est le motif qui le dit (`permanents-base.json`, `preavis.indemnite_compensatrice.rubrique_par_motif`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1234-5", "id": "LEGIARTI000006901118"},
+        "citation": "Lorsque le salarié n'exécute pas le préavis, il a droit, sauf s'il a commis une faute grave, à une indemnité compensatrice."
+      }
     },
     "indemnite_preavis_inaptitude": {
       "libelle": "Indemnité compensatrice de préavis (inaptitude professionnelle)",
@@ -1324,7 +1975,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Art. L1226-14, al. 1 : le licenciement pour inaptitude d'origine professionnelle (motif 092, cas du deuxieme alinea de L1226-12) « ouvre droit, pour le salarie, a une indemnite compensatrice d'un montant egal a celui de l'indemnite compensatrice de preavis prevue a l'article L. 1234-5 » ; al. 2 : pas due si le refus du reclassement est abusif (atelier/reference/sources/code-du-travail/articles-20261013.md). Le montant est celui de `indemnite_preavis` ; la DSN a son code : S21.G00.52.001 = « 032 - Indemnite compensatrice de preavis pour inaptitude suite AT ou Maladie Professionnelle » (cahier technique 2026.1, p. 253, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt), permis avec les seuls motifs 033, 091, 092 et 099 (CCH-29, p. 252). Imposable : CGI 80 duodecies, 1 (« Toute indemnite versee a l'occasion de la rupture du contrat de travail constitue une remuneration imposable, sous reserve des dispositions suivantes »), et aucune des exceptions (1° a 6°) ne la nomme ; soumise : CSS L242-1, II, 7° n'exclut de l'assiette que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies » (lecture des deux articles, relevés dans atelier/reference/sources/code-general-des-impots/ et code-de-la-securite-sociale/articles-20261013.md). Comme 023, elle n'entre pas dans le salaire brut soumis a l'assurance chomage (grille d'aide « Indemnites » de net-entreprises, atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.pdf : « Non », code 032). L1226-14 ne dit que son montant : qu'elle ouvre des conges payes, aucun texte depose ne le dit."
+      "source": "Art. L1226-14, al. 1 : le licenciement pour inaptitude d'origine professionnelle (motif 092, cas du deuxieme alinea de L1226-12) « ouvre droit, pour le salarie, a une indemnite compensatrice d'un montant egal a celui de l'indemnite compensatrice de preavis prevue a l'article L. 1234-5 » ; al. 2 : pas due si le refus du reclassement est abusif (atelier/reference/sources/code-du-travail/articles-20261013.md). Le montant est celui de `indemnite_preavis` ; la DSN a son code : S21.G00.52.001 = « 032 - Indemnite compensatrice de preavis pour inaptitude suite AT ou Maladie Professionnelle » (cahier technique 2026.1, p. 253, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt), permis avec les seuls motifs 033, 091, 092 et 099 (CCH-29, p. 252). Imposable : CGI 80 duodecies, 1 (« Toute indemnite versee a l'occasion de la rupture du contrat de travail constitue une remuneration imposable, sous reserve des dispositions suivantes »), et aucune des exceptions (1° a 6°) ne la nomme ; soumise : CSS L242-1, II, 7° n'exclut de l'assiette que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies » (lecture des deux articles, relevés dans atelier/reference/sources/code-general-des-impots/ et code-de-la-securite-sociale/articles-20261013.md). Comme 023, elle n'entre pas dans le salaire brut soumis a l'assurance chomage (grille d'aide « Indemnites » de net-entreprises, atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.pdf : « Non », code 032). L1226-14 ne dit que son montant : qu'elle ouvre des conges payes, aucun texte depose ne le dit.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1226-14", "id": "LEGIARTI000006900981"},
+        "citation": "La rupture du contrat de travail dans les cas prévus au deuxième alinéa de l'article L. 1226-12 ouvre droit, pour le salarié, à une indemnité compensatrice d'un montant égal à celui de l'indemnité compensatrice de préavis prévue à l'article L. 1234-5"
+      }
     },
     "indemnite_delai_prevenance": {
       "libelle": "Indemnité compensatrice du délai de prévenance",
@@ -1344,7 +2001,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Art. L1221-25, dernier alinea : quand l'employeur met fin a la periode d'essai (motif 034) sans respecter le delai de prevenance, « son inexecution ouvre droit pour le salarie, sauf s'il a commis une faute grave, a une indemnite compensatrice », « egale au montant des salaires et avantages que le salarie aurait percus s'il avait accompli son travail jusqu'a l'expiration du delai de prevenance » (atelier/reference/sources/code-du-travail/articles-20261013.md). Le moteur la calcule : `permanents-base.json`, `preavis.delai_de_prevenance` (et ses lectures). Declaree en S21.G00.52.001 = « 017 - Dommages et interets dus a la non remise du contrat ou dus a un CDD ou a une rupture de periode d'essai (delai de prevenance) » (cahier technique 2026.1, p. 253). Imposable : CGI 80 duodecies, 1 (« Toute indemnite versee a l'occasion de la rupture du contrat de travail constitue une remuneration imposable »), aucune exception ne la nomme ; soumise : CSS L242-1, II, 7° n'exclut de l'assiette que les indemnites de rupture non imposables (lecture des deux articles, comme pour `indemnite_preavis_inaptitude`). Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide « Indemnites » de net-entreprises : « Non », code 017)."
+      "source": "Art. L1221-25, dernier alinea : quand l'employeur met fin a la periode d'essai (motif 034) sans respecter le delai de prevenance, « son inexecution ouvre droit pour le salarie, sauf s'il a commis une faute grave, a une indemnite compensatrice », « egale au montant des salaires et avantages que le salarie aurait percus s'il avait accompli son travail jusqu'a l'expiration du delai de prevenance » (atelier/reference/sources/code-du-travail/articles-20261013.md). Le moteur la calcule : `permanents-base.json`, `preavis.delai_de_prevenance` (et ses lectures). Declaree en S21.G00.52.001 = « 017 - Dommages et interets dus a la non remise du contrat ou dus a un CDD ou a une rupture de periode d'essai (delai de prevenance) » (cahier technique 2026.1, p. 253). Imposable : CGI 80 duodecies, 1 (« Toute indemnite versee a l'occasion de la rupture du contrat de travail constitue une remuneration imposable »), aucune exception ne la nomme ; soumise : CSS L242-1, II, 7° n'exclut de l'assiette que les indemnites de rupture non imposables (lecture des deux articles, comme pour `indemnite_preavis_inaptitude`). Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide « Indemnites » de net-entreprises : « Non », code 017).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1221-25", "id": "LEGIARTI000029144958"},
+        "citation": "Lorsque le délai de prévenance n'a pas été respecté, son inexécution ouvre droit pour le salarié, sauf s'il a commis une faute grave, à une indemnité compensatrice."
+      }
     },
     "indemnite_licenciement": {
       "libelle": "Indemnité de licenciement",
@@ -1363,7 +2026,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Art. L1234-9 et R1234-1 a R1234-4 : le MONTANT LEGAL, et lui seul. Exonere de cotisations dans la limite de deux plafonds annuels (BOSS, IND_LICEN_PSE_SEUIL_COT = 96 120 EUR en 2026) et de CSG/CRDS a hauteur du montant legal ou conventionnel : sous ces seuils — le cas d'une petite compagnie — l'indemnite legale n'est ni soumise, ni imposable. Ce que la CONVENTION donne de plus se declare a cote, en 021 (`indemnite_licenciement_conventionnelle`, depuis le 24/09/2026). AU-DELA DU PLUS FORT DES DEUX, l'indemnite a un autre regime (CSG/CRDS dues sur la part qui depasse, cotisations au premier euro au-dela de dix plafonds) : le moteur la REFUSE plutot que de l'assujettir de travers. Declaree en S21.G00.52.001 = « 007 - Indemnite legale de licenciement »."
+      "source": "Art. L1234-9 et R1234-1 a R1234-4 : le MONTANT LEGAL, et lui seul. Exonere de cotisations dans la limite de deux plafonds annuels (BOSS, IND_LICEN_PSE_SEUIL_COT = 96 120 EUR en 2026) et de CSG/CRDS a hauteur du montant legal ou conventionnel : sous ces seuils — le cas d'une petite compagnie — l'indemnite legale n'est ni soumise, ni imposable. Ce que la CONVENTION donne de plus se declare a cote, en 021 (`indemnite_licenciement_conventionnelle`, depuis le 24/09/2026). AU-DELA DU PLUS FORT DES DEUX, l'indemnite a un autre regime (CSG/CRDS dues sur la part qui depasse, cotisations au premier euro au-dela de dix plafonds) : le moteur la REFUSE plutot que de l'assujettir de travers. Declaree en S21.G00.52.001 = « 007 - Indemnite legale de licenciement ».",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1234-9", "id": "LEGIARTI000035644154"},
+        "citation": "Le salarié titulaire d'un contrat de travail à durée indéterminée, licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur, a droit, sauf en cas de faute grave, à une indemnité de licenciement."
+      }
     },
     "indemnite_rupture_conventionnelle": {
       "libelle": "Indemnité spécifique de rupture conventionnelle",
@@ -1382,7 +2051,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Art. L1237-13 : le montant est celui de la CONVENTION signee, et il « ne peut pas etre inferieur » a l'indemnite de licenciement de L1234-9. Le moteur n'ecrit sur cette ligne que le plancher LEGAL ; la part jusqu'au plancher CONVENTIONNEL va sur `indemnite_rupture_conventionnelle_supplement` (021). Au-dela, la part negociee supporte la CSG et la CRDS, qu'une ligne entiere ne sait pas partager -- meme refus que pour une indemnite de licenciement supra-conventionnelle. NI SOUMISE NI IMPOSABLE a ce montant-la (CGI 80 duodecies 6° et CSS L242-1 II 7°), et SEULEMENT si le salarie n'est pas en droit de beneficier d'une pension de retraite -- sinon c'est la rubrique jumelle ci-dessous. L'employeur doit en plus la contribution de 40 % de L137-12, que le moteur ne calcule pas -- 30 % jusqu'au 30/12/2025, releve a 40 % par la loi de financement de la securite sociale pour 2026 ; le taux se LIT dans `permanents-base.json`, il ne s'ecrit pas ici. Declaree en S21.G00.52.001 = « 001 - Indemnite specifique de rupture conventionnelle », et ce code n'est permis qu'avec le motif de rupture 043 (CCH-21)."
+      "source": "Art. L1237-13 : le montant est celui de la CONVENTION signee, et il « ne peut pas etre inferieur » a l'indemnite de licenciement de L1234-9. Le moteur n'ecrit sur cette ligne que le plancher LEGAL ; la part jusqu'au plancher CONVENTIONNEL va sur `indemnite_rupture_conventionnelle_supplement` (021). Au-dela, la part negociee supporte la CSG et la CRDS, qu'une ligne entiere ne sait pas partager -- meme refus que pour une indemnite de licenciement supra-conventionnelle. NI SOUMISE NI IMPOSABLE a ce montant-la (CGI 80 duodecies 6° et CSS L242-1 II 7°), et SEULEMENT si le salarie n'est pas en droit de beneficier d'une pension de retraite -- sinon c'est la rubrique jumelle ci-dessous. L'employeur doit en plus la contribution de 40 % de L137-12, que le moteur ne calcule pas -- 30 % jusqu'au 30/12/2025, releve a 40 % par la loi de financement de la securite sociale pour 2026 ; le taux se LIT dans `permanents-base.json`, il ne s'ecrit pas ici. Declaree en S21.G00.52.001 = « 001 - Indemnite specifique de rupture conventionnelle », et ce code n'est permis qu'avec le motif de rupture 043 (CCH-21).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1237-13", "id": "LEGIARTI000019071182"},
+        "citation": "La convention de rupture définit les conditions de celle-ci, notamment le montant de l'indemnité spécifique de rupture conventionnelle qui ne peut pas être inférieur à celui de l'indemnité prévue à l'article L. 1234-9."
+      }
     },
     "indemnite_rupture_conventionnelle_imposable": {
       "libelle": "Indemnité spécifique de rupture conventionnelle (imposable)",
@@ -1401,7 +2076,13 @@
       "soumis": false,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "La MEME indemnite que ci-dessus, versee a un salarie QUI EST EN DROIT DE BENEFICIER D'UNE PENSION de retraite d'un regime legalement obligatoire. L'exoneration d'impot du 6° de l'article 80 duodecies du code general des impots ne joue que pour celui qui ne l'est PAS : celle-ci est donc imposable. Elle reste exclue des cotisations, et c'est le second alinea de L242-1 II 7° du code de la securite sociale qui le dit, << y compris lorsqu'elles sont imposables >>. C'est le seul endroit du catalogue ou `soumis` et `imposable` ne vont pas ensemble, et c'est pour cela qu'il y a deux rubriques et non une case a cocher. Le bloc 52, lui, ne distingue pas les deux : c'est 001 dans les deux cas."
+      "source": "La MEME indemnite que ci-dessus, versee a un salarie QUI EST EN DROIT DE BENEFICIER D'UNE PENSION de retraite d'un regime legalement obligatoire. L'exoneration d'impot du 6° de l'article 80 duodecies du code general des impots ne joue que pour celui qui ne l'est PAS : celle-ci est donc imposable. Elle reste exclue des cotisations, et c'est le second alinea de L242-1 II 7° du code de la securite sociale qui le dit, << y compris lorsqu'elles sont imposables >>. C'est le seul endroit du catalogue ou `soumis` et `imposable` ne vont pas ensemble, et c'est pour cela qu'il y a deux rubriques et non une case a cocher. Le bloc 52, lui, ne distingue pas les deux : c'est 001 dans les deux cas.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1237-13", "id": "LEGIARTI000019071182"},
+        "citation": "La convention de rupture définit les conditions de celle-ci, notamment le montant de l'indemnité spécifique de rupture conventionnelle qui ne peut pas être inférieur à celui de l'indemnité prévue à l'article L. 1234-9."
+      }
     },
     "indemnite_mise_a_la_retraite": {
       "libelle": "Indemnité de mise à la retraite",
@@ -1420,7 +2101,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Art. L1237-7 : l'indemnite due au salarie que l'employeur met a la retraite, « au moins egale a l'indemnite de licenciement prevue a l'article L. 1234-9 » -- meme bareme, meme salaire de reference, et huit mois d'anciennete. Le moteur n'ecrit que le MONTANT LEGAL : ni soumis ni imposable (CGI 80 duodecies 4° b et CSS L242-1 II 7°). L'employeur doit en plus la contribution de 40 % de L137-12, que le moteur ne calcule pas -- 30 % jusqu'au 30/12/2025, releve a 40 % par la loi de financement de la securite sociale pour 2026 ; le taux se LIT dans `permanents-base.json`, il ne s'ecrit pas ici. Declaree en S21.G00.52.001 = « 003 - Indemnite legale de mise a la retraite par l'employeur », permise avec le seul motif 038 (CCH-22) ; la part conventionnelle a son propre code 004 (`indemnite_mise_a_la_retraite_conventionnelle`)."
+      "source": "Art. L1237-7 : l'indemnite due au salarie que l'employeur met a la retraite, « au moins egale a l'indemnite de licenciement prevue a l'article L. 1234-9 » -- meme bareme, meme salaire de reference, et huit mois d'anciennete. Le moteur n'ecrit que le MONTANT LEGAL : ni soumis ni imposable (CGI 80 duodecies 4° b et CSS L242-1 II 7°). L'employeur doit en plus la contribution de 40 % de L137-12, que le moteur ne calcule pas -- 30 % jusqu'au 30/12/2025, releve a 40 % par la loi de financement de la securite sociale pour 2026 ; le taux se LIT dans `permanents-base.json`, il ne s'ecrit pas ici. Declaree en S21.G00.52.001 = « 003 - Indemnite legale de mise a la retraite par l'employeur », permise avec le seul motif 038 (CCH-22) ; la part conventionnelle a son propre code 004 (`indemnite_mise_a_la_retraite_conventionnelle`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1237-7", "id": "LEGIARTI000047453558"},
+        "citation": "La mise à la retraite d'un salarié lui ouvre droit à une indemnité de mise à la retraite au moins égale à l'indemnité de licenciement prévue à l'article L. 1234-9."
+      }
     },
     "indemnite_depart_retraite": {
       "libelle": "Indemnité de départ à la retraite",
@@ -1439,7 +2126,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Art. L1237-9 et D1237-1 : le depart VOLONTAIRE du salarie. Un palier, pas un cumul -- un demi-mois de salaire apres dix ans, un mois apres quinze, un et demi apres vingt, deux apres trente --, et rien du tout en dessous de dix ans. SOUMISE ET IMPOSABLE, seule des quatre indemnites de rupture a l'etre : l'article 80 duodecies du code general des impots n'exonere le depart VOLONTAIRE a la retraite que dans un plan de sauvegarde de l'emploi (2°), et L242-1 II 7° du code de la securite sociale n'exclut de l'assiette que ce qui n'est pas imposable. Declaree en S21.G00.52.001 = « 005 - Indemnite legale de depart a la retraite du salarie », permise avec les motifs 039 et 059 (CCH-23)."
+      "source": "Art. L1237-9 et D1237-1 : le depart VOLONTAIRE du salarie. Un palier, pas un cumul -- un demi-mois de salaire apres dix ans, un mois apres quinze, un et demi apres vingt, deux apres trente --, et rien du tout en dessous de dix ans. SOUMISE ET IMPOSABLE, seule des quatre indemnites de rupture a l'etre : l'article 80 duodecies du code general des impots n'exonere le depart VOLONTAIRE a la retraite que dans un plan de sauvegarde de l'emploi (2°), et L242-1 II 7° du code de la securite sociale n'exclut de l'assiette que ce qui n'est pas imposable. Declaree en S21.G00.52.001 = « 005 - Indemnite legale de depart a la retraite du salarie », permise avec les motifs 039 et 059 (CCH-23).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L1237-9", "id": "LEGIARTI000052437168"},
+        "citation": "Tout salarié quittant volontairement l'entreprise pour bénéficier d'une pension de vieillesse a droit à une indemnité de départ à la retraite."
+      }
     },
     "prime_anciennete": {
       "libelle": "Prime d'ancienneté",
@@ -1457,7 +2150,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La prime d'anciennete de la convention 3090, annexe I, article 3.11 (atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt) : « Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté de 1 % du salaire conventionnel », jusqu'a 10 %. Proposee sur la carte des seuls techniciens de l'annexe I, quelle que soit la nature du contrat (art. 3.1 : « deux types de contrats pour le personnel technique », le CDI et le CDD ; `droit::clauses::prime_anciennete_possible`). Le calcul la compose pour un contrat paye au mois ; pour un contrat d'usage, la compagnie la saisit quand elle la doit. Un salaire : soumise, imposable, et dans l'assiette des conges payes."
+      "source": "La prime d'anciennete de la convention 3090, annexe I, article 3.11 (atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt) : « Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté de 1 % du salaire conventionnel », jusqu'a 10 %. Proposee sur la carte des seuls techniciens de l'annexe I, quelle que soit la nature du contrat (art. 3.1 : « deux types de contrats pour le personnel technique », le CDI et le CDD ; `droit::clauses::prime_anciennete_possible`). Le calcul la compose pour un contrat paye au mois ; pour un contrat d'usage, la compagnie la saisit quand elle la doit. Un salaire : soumise, imposable, et dans l'assiette des conges payes.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000028157577",
+        "citation": "Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté"
+      }
     },
     "indemnite_licenciement_conventionnelle": {
       "libelle": "Indemnité conventionnelle de licenciement (supplément)",
@@ -1476,7 +2175,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Ce que la CONVENTION COLLECTIVE donne AU-DELA de l'indemnite legale de licenciement (`clauses-conventionnelles-base.json`) -- la ligne legale reste a cote, sous le code 007. Meme regime que le montant legal, et c'est la loi qui le dit : CGI 80 duodecies 3° b (<< le montant de l'indemnite de licenciement prevue par la convention collective de branche [...] ou, a defaut, par la loi >>), CSS L136-1-1 III 5° a pour la CSG et la CRDS, CSS L242-1 II 7° pour les cotisations. Declaree en S21.G00.52.001 = << 021 - Indemnite conventionnelle (supplementaire aux indemnites legales) >> (grille d'aide au remplissage << Indemnites >> de net-entreprises). Ecrite par le moteur depuis le 24/09/2026."
+      "source": "Ce que la CONVENTION COLLECTIVE donne AU-DELA de l'indemnite legale de licenciement (`clauses-conventionnelles-base.json`) -- la ligne legale reste a cote, sous le code 007. Meme regime que le montant legal, et c'est la loi qui le dit : CGI 80 duodecies 3° b (<< le montant de l'indemnite de licenciement prevue par la convention collective de branche [...] ou, a defaut, par la loi >>), CSS L136-1-1 III 5° a pour la CSG et la CRDS, CSS L242-1 II 7° pour les cotisations. Declaree en S21.G00.52.001 = << 021 - Indemnite conventionnelle (supplementaire aux indemnites legales) >> (grille d'aide au remplissage << Indemnites >> de net-entreprises). Ecrite par le moteur depuis le 24/09/2026.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3381",
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+      }
     },
     "indemnite_rupture_conventionnelle_supplement": {
       "libelle": "Indemnité de rupture conventionnelle (supplément conventionnel)",
@@ -1495,7 +2200,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "La part de l'indemnite specifique de rupture conventionnelle comprise entre le minimum LEGAL (declare en 001 : << il s'agit du minimum legal correspondant a cette indemnite >>, grille de net-entreprises) et le minimum CONVENTIONNEL, quand la convention en fixe un plus haut (3090, art. 7.6 : << l'indemnite de licenciement prevue par la convention collective et non celle qui est prevue par le code du travail >>). Meme regime que l'indemnite elle-meme : CSS L136-1-1 III 5° a exclut de la CSG << le montant prevu par la convention collective de branche [...] ou la loi si ce dernier est le plus eleve >>. Declaree en 021."
+      "source": "La part de l'indemnite specifique de rupture conventionnelle comprise entre le minimum LEGAL (declare en 001 : << il s'agit du minimum legal correspondant a cette indemnite >>, grille de net-entreprises) et le minimum CONVENTIONNEL, quand la convention en fixe un plus haut (3090, art. 7.6 : << l'indemnite de licenciement prevue par la convention collective et non celle qui est prevue par le code du travail >>). Meme regime que l'indemnite elle-meme : CSS L136-1-1 III 5° a exclut de la CSG << le montant prevu par la convention collective de branche [...] ou la loi si ce dernier est le plus eleve >>. Declaree en 021.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3381",
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+      }
     },
     "indemnite_rupture_conventionnelle_supplement_imposable": {
       "libelle": "Indemnité de rupture conventionnelle (supplément conventionnel, imposable)",
@@ -1514,7 +2225,13 @@
       "soumis": false,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "La jumelle de la precedente pour le salarie EN DROIT DE BENEFICIER D'UNE PENSION de retraite : imposable (hors du 6° de 80 duodecies), et toujours exclue des cotisations (L242-1 II 7°, second alinea). Meme raison d'etre que `indemnite_rupture_conventionnelle_imposable`."
+      "source": "La jumelle de la precedente pour le salarie EN DROIT DE BENEFICIER D'UNE PENSION de retraite : imposable (hors du 6° de 80 duodecies), et toujours exclue des cotisations (L242-1 II 7°, second alinea). Meme raison d'etre que `indemnite_rupture_conventionnelle_imposable`.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3381",
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+      }
     },
     "indemnite_mise_a_la_retraite_conventionnelle": {
       "libelle": "Indemnité conventionnelle de mise à la retraite (supplément)",
@@ -1533,7 +2250,13 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Ce que la convention donne AU-DELA de l'indemnite legale de mise a la retraite (L1237-7), declare a cote de la ligne legale (003). CGI 80 duodecies 4° b : << le montant de l'indemnite de mise a la retraite prevue par la convention collective de branche [...] ou, a defaut, par la loi >> -- meme regime que le montant legal. Declaree en S21.G00.52.001 = << 004 - Indemnite conventionnelle de mise a la retraite par l'employeur >>, permise avec le seul motif 038 (CCH-22). La clause de la 3090 (art. 7.9) donne MOINS que la loi : pour elle, cette ligne ne s'ecrit jamais."
+      "source": "Ce que la convention donne AU-DELA de l'indemnite legale de mise a la retraite (L1237-7), declare a cote de la ligne legale (003). CGI 80 duodecies 4° b : << le montant de l'indemnite de mise a la retraite prevue par la convention collective de branche [...] ou, a defaut, par la loi >> -- meme regime que le montant legal. Declaree en S21.G00.52.001 = << 004 - Indemnite conventionnelle de mise a la retraite par l'employeur >>, permise avec le seul motif 038 (CCH-22). La clause de la 3090 (art. 7.9) donne MOINS que la loi : pour elle, cette ligne ne s'ecrit jamais.",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3381",
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+      }
     },
     "indemnite_depart_retraite_conventionnelle": {
       "libelle": "Indemnité conventionnelle de départ à la retraite (supplément)",
@@ -1552,7 +2275,13 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "Ce que la convention donne AU-DELA de l'indemnite legale de depart a la retraite (L1237-9, D1237-1) -- pour la 3090 (art. 7.9) : un mois a dix ans au lieu d'un demi, deux a vingt au lieu d'un et demi, trois a trente au lieu de deux. Soumise et imposable comme l'indemnite legale de depart. Declaree en S21.G00.52.001 = << 006 - Indemnite conventionnelle de depart a la retraite du salarie >>, a cote de la ligne legale (005), permise avec les motifs 039 et 059 (CCH-23)."
+      "source": "Ce que la convention donne AU-DELA de l'indemnite legale de depart a la retraite (L1237-9, D1237-1) -- pour la 3090 (art. 7.9) : un mois a dix ans au lieu d'un demi, deux a vingt au lieu d'un et demi, trois a trente au lieu de deux. Soumise et imposable comme l'indemnite legale de depart. Declaree en S21.G00.52.001 = << 006 - Indemnite conventionnelle de depart a la retraite du salarie >>, a cote de la ligne legale (005), permise avec les motifs 039 et 059 (CCH-23).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3381",
+        "citation": "Les indemnités de fin de contrat sont des éléments de rémunération dus par l’employeur au titre de la fin de la relation de travail. […] indemnités conventionnelles qui se distinguent et s’ajoutent aux indemnités légales"
+      }
     }
   },
   "au_mois": {
@@ -1586,11 +2315,25 @@
   },
   "hors_du_contrat": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
-    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}}
+    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}},
+    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}}
   },
   "heures_deja_comptees": {
     "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
-    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}}
+    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
+    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}}
+  },
+  "ruptures_d_un_cdi": {
+    "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},
+    "indemnite_preavis_inaptitude": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1226-20", "citation": "Lorsque le salarié est titulaire d'un contrat à durée déterminée, les dispositions des deuxième et dernier alinéas de l'article L. 1226-12 et des articles L. 1226-14 à L. 1226-16, relatives aux conditions de licenciement d'un salarié victime d'un accident du travail ou d'une maladie professionnelle, ne sont pas applicables."}},
+    "indemnite_rupture_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_rupture_conventionnelle_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_rupture_conventionnelle_supplement": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_rupture_conventionnelle_supplement_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Section 3 : Rupture conventionnelle."}},
+    "indemnite_mise_a_la_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-7", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 2 : Mise à la retraite."}},
+    "indemnite_mise_a_la_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-7", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 2 : Mise à la retraite."}},
+    "indemnite_depart_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}},
+    "indemnite_depart_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}}
   },
   "repetitions": {
     "cachet_repetition": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
@@ -1603,6 +2346,62 @@
     "seuil_heures": 507,
     "plafond_formation_heures": 338,
     "fenetre_jours": 365,
+    "limite_mensuelle": {
+      "quoi": "La limite mensuelle des heures de travail retenues pour les 507 heures (`droit::cumul::Position`) : `heures` (208) par mois, `heures_plusieurs_employeurs` (250) quand le salarie a travaille pour plusieurs employeurs au cours du mois ; ce qui la depasse est travaille, paye et declare, mais sans effet sur les droits. Un mois que la periode de reference ne couvre qu'en partie a sa limite proratisee : la limite divisee par `jours_du_prorata` (20,8), fois ses jours dans la periode, a l'entier superieur ; de meme les 28 cachets du cachet (`plafond_mensuel`).",
+      "heures": 208,
+      "heures_plusieurs_employeurs": 250,
+      "jours_du_prorata": 20.8,
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §1",
+            "annexe": "VIII",
+            "citation": "Le nombre d'heures pris en compte pour la justification de la durée d'affiliation requise est recherché dans les limites prévues à l'article L. 3121-21 du code du travail. Cette limite mensuelle peut être majorée de 20 % lorsque le salarié a travaillé pour plusieurs employeurs au cours du mois considéré, soit 250 heures de travail."
+          },
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §1",
+            "annexe": "VIII",
+            "citation": "(Durée de travail mensuelle maximale / 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré."
+          },
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §1",
+            "annexe": "X",
+            "citation": "[28 ÷ 20,8] x nombre de jours calendaires dans la période de référence au titre du mois considéré."
+          },
+          {
+            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+            "emetteur": "unedic",
+            "article": "fiche 1, point 2.1.2.1.",
+            "citation": "n'excèdent pas 208 heures par mois civil complet."
+          },
+          {
+            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+            "emetteur": "unedic",
+            "article": "fiche 1, point 2.1.2.2.",
+            "citation": "Toutes les heures de travail accomplies dans les 12 mois qui précèdent la date de la fin de contrat prise en considération sont totalisées selon les conditions énoncées pour les ressortissants de l'annexe VIII"
+          },
+          {
+            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+            "emetteur": "unedic",
+            "article": "fiche 1, point 2.1.2.2.",
+            "citation": "28 cachets / 20,8 x 15 = 21 cachets."
+          },
+          {
+            "fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt",
+            "emetteur": "france_travail",
+            "article": "« Les périodes retenues pour les 507 heures »",
+            "citation": "De 208 heures pour les ouvriers et"
+          }
+        ],
+        "raisonnement": "L'annexe VIII renvoie aux limites de l'article L. 3121-21 du code du travail et majore la limite mensuelle de 20 %, « soit 250 heures » ; elle n'écrit pas la limite de base. La circulaire Unédic 2016-25 et le guide de France Travail la disent : 208 heures par mois (208 × 1,2 = 249,6, les 250 heures de l'annexe ; 48 heures par semaine, la durée maximale de l'article L. 3121-20, fois 52 semaines, divisées par 12 mois, font 208 : inférence). La circulaire compte les heures d'un artiste « selon les conditions énoncées pour les ressortissants de l'annexe VIII » : la limite vaut pour les heures de toute ligne, les cachets ayant la leur. Le diviseur 20,8 est celui des deux annexes. La circulaire arrondit la limite proratisée des cachets à l'entier supérieur (28 / 20,8 × 15 = 20,19 : 21 cachets) ; le moteur arrondit de même celle des heures, en heures entières comme les lignes déclarées (inférence). Les 260 heures sur dérogation de la DREETS que le guide cite ne se connaissent pas : elles ne se comptent pas."
+      }
+    },
     "note": "Reglement d'assurance chomage, annexes VIII et X (decret du 13 juillet 2016 et suivants) : 507 heures sur les 12 mois (365 jours) precedant la fin du contrat retenu. Depuis le decret du 13 juillet 2016, les DEUX annexes demandent 507 heures sur 12 mois -- auparavant 10 mois pour les techniciens (annexe VIII) et 10,5 mois pour les artistes (annexe X). La duree ne les distingue donc plus. Ce qui les distingue : l'artiste peut etre paye au cachet (12 h, 28 par mois au plus), le technicien est paye a l'heure et ses heures sont les heures faites. Les heures d'enseignement valent pour les deux, dans les memes limites d'age. Deux compteurs : les heures ne comptent pas toutes pour la meme chose. `compte_pour` le dit : les heures d'enseignement ouvrent les droits mais n'entrent pas dans le calcul du montant de l'ARE. Un cumul qui les melangerait annoncerait une allocation fausse. C'est au cumul (`droit/src/cumul.rs`) de tenir les deux decomptes, pas a la rubrique. plafond_formation_heures : annexes VIII et X, art. 3 §1 (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, l. 124-136 ; annexe VIII, l. 134-146) : « Les actions concourant au développement des compétences [...], à l'exception de celles rémunérées par le régime d'assurance chômage, sont assimilées à des heures de travail dans la limite des deux tiers du nombre d'heures fixé par le présent article » ; « Les heures d'enseignement ainsi prises en compte sont imputées sur le contingent des actions de formation » ; les deux tiers de 507 : le guide de France Travail (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336) : « les périodes de formation seront retenues dans la limite de 338 h. Le total d'heures de formation ajouté aux heures d'enseignement artistique ou technique ne peut dépasser 338 heures. » Elles ne comptent pas dans les heures du montant (même guide, l. 514-516)."
   }
 }

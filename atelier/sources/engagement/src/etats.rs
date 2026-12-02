@@ -218,6 +218,12 @@ impl Valide {
         &self.objet
     }
 
+    /// Le mois ou se lit sa paie presente pour ce qui est parti en `mois` (`mois_de_la_version`, sur sa validation).
+    pub fn mois_de_sa_paie(&self, mois: Mois) -> R<Mois> {
+        let v = self.objet.brut.valide.as_ref().ok_or_else(|| socle::echec::paie_illisible("valide"))?;
+        mois_de_la_version(&self.objet, stock::Version::Presente(v), mois)
+    }
+
     /// Quand il a ete valide.
     pub fn le(&self) -> Moment {
         self.le
@@ -295,14 +301,11 @@ fn paie_sur_son_ecrite(mut paie: Paie, x: &PaieEcrite) -> Paie {
 }
 
 /// LES NUMEROS DES DOCUMENTS QUI PARTENT, ecrits dans la paie de `mois` de l'engagement du salarie `cle` au contrat
-/// `numero` : le numero de son bulletin, le premier N CE de son certificat. Ils se relisent ensuite (`numeros_ecrits`) :
-/// un document reparti a l'identique garde ses numeros. Une paie deja numerotee ne change pas de
-/// numero.
+/// `numero` (`stock::du_contrat`, ou qu'il soit ecrit) : le numero de son bulletin, le premier N CE de son certificat.
+/// Ils se relisent ensuite (`numeros_ecrits`) : un document reparti a l'identique garde ses numeros. Une paie deja
+/// numerotee ne change pas de numero.
 pub fn poser_numeros_des_documents(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crate::numeros::NumeroContrat, bulletin: Option<&crate::numeros::NumeroDeBulletin>, ce: Option<crate::numeros::NumeroDeCertificat>) -> R<()> {
-    let o = stock::objets_du_mois(&ctx.racine, mois)?
-        .into_iter()
-        .find(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().numero.as_ref() == Some(numero))
-        .ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
+    let o = stock::du_contrat(&ctx.racine, cle, numero)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
     let Some(mut p) = crate::paies::presente(&o, mois)?.filter(|_| o.est_valide()).map(|p| (*p).clone()) else {
         return Err(socle::refus!("{} : l'engagement de {} au contrat {} n'a pas de paie validee", mois, cle, numero));
     };
@@ -383,6 +386,12 @@ fn etat(o: Objet, mois: Mois, departs: &Departs) -> Etat {
             None => Etat::Valide(v),
         },
     }
+}
+
+/// L'ENGAGEMENT VALIDE DU CONTRAT `numero` DE `salarie`, ou qu'il soit ecrit (`stock::du_contrat`) ; `None` : aucun
+/// engagement ne porte ce contrat, ou il n'est pas valide (en saisie, non actif).
+pub fn valide_du_contrat(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Valide>> {
+    Ok(stock::du_contrat(&ctx.racine, salarie, numero)?.and_then(Valide::de))
 }
 
 /// L'etat de chaque engagement que `mois` montre, tel qu'il est ecrit, sans le recalcul de lui-meme, d'apres ce qui est
@@ -574,6 +583,8 @@ fn validees_lues(
             mois,
             salarie: v.objet.carte().salarie.clone(),
             spectacle: v.objet.carte().spectacle.clone(),
+            etablissement: v.objet.carte().etablissement.clone(),
+            numero: v.objet.carte().numero.clone(),
             qui: qui_de(ctx, &v.objet),
             pourquoi: PourquoiDeCote::Calcul(pourquoi.phrase.clone()),
         };
@@ -617,6 +628,13 @@ pub struct PaieDeCote {
     /// Le spectacle de la paie (la cle de sa fiche) ; `None` : rien ne le designe (un permanent, une paie reprise dont
     /// aucune fiche ne porte le spectacle). Le cout de ce spectacle la dit.
     pub spectacle: Option<droit::contexte::IdSpectacle>,
+    /// L'etablissement que son contrat dit ; `None` : il n'en dit pas, il est rattache au siege
+    /// (`droit::bareme::est_de_l_etablissement`). Ce qui lit les paies d'un etablissement ne la voit que si elle est des
+    /// siennes. Une reprise que la paie d'ici paie aussi (`PourquoiDeCote::PayeeDeuxFois`) porte celui de la paie d'ici.
+    pub etablissement: Option<droit::fiche::Nic>,
+    /// Le numero du contrat qu'elle paie ; `None` : rien ne le dit. Une reprise du meme salarie et du meme numero le meme
+    /// mois ne se compte pas, cette paie d'ici fait foi (`paies_du_mois_de`, `PourquoiDeCote::PayeeDeuxFois`).
+    pub numero: Option<crate::numeros::NumeroContrat>,
     /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
     pub qui: String,
     pub pourquoi: PourquoiDeCote,
@@ -626,26 +644,160 @@ pub struct PaieDeCote {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PourquoiDeCote {
     /// Une paie reprise d'un contrat dont la nature reste a dire (`importe::Importe::a_dire`) : une nature ne se devine
-    /// pas (regle 6), ce qui a ete verse ne se range sous aucune.
-    NatureADire,
+    /// pas (regle 6), ce qui a ete verse ne se range sous aucune. `chiffres` : ce que ses pieces et la compagnie disent de
+    /// ce qui a ete verse (`importe::PaieVersee::chiffres`) ; un etat que la nature ne change pas les compte
+    /// (`PaieDeCote::chiffres`).
+    NatureADire { chiffres: ChiffresDUneReprise },
     /// Une paie d'un engagement valide qui ne se calcule pas faute d'une case : la phrase du refus du calcul, qui nomme la
     /// case et ou elle se dit.
     Calcul(String),
+    /// Une paie reprise d'un contrat qu'une paie validee ici paie le meme mois (meme salarie, meme numero) : compter les
+    /// deux compterait deux fois ce mois ; la paie d'ici se compte, la reprise se dit (comme `paies_du_salarie`).
+    PayeeDeuxFois,
+}
+
+/// LES CHIFFRES D'UNE PAIE REPRISE QUE LISENT LES MONTANTS DE L'ANNEE (la taxe sur les salaires et la PEEC de la DSN de
+/// decembre, le solde de la taxe d'apprentissage d'avril, la contribution supplementaire de mars), tels que ses pieces les
+/// disent, et, pour le brut, la compagnie quand elles le taisent (`importe::PaieVersee::chiffres`). Le seul porteur des
+/// chiffres d'une reprise, rangee ou non (`RepriseDeLAnnee`, `PourquoiDeCote::NatureADire`) : chaque montant de l'annee y
+/// prend le sien. Ce qu'ils taisent est vide.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChiffresDUneReprise {
+    /// Le salaire brut (`PaieVersee::brut_lu`).
+    pub brut: Option<Montant>,
+    /// L'abattement que son bulletin imprime (`PaieVersee::abattement`, en pourcent) : la deduction forfaitaire specifique
+    /// que l'ancien logiciel a appliquee. Vide : il n'en imprime pas, et la paie n'a pas d'abattement.
+    pub abattement: Option<socle::grandeurs::Taux>,
+    /// L'assiette de la CSG que son bulletin imprime, sinon celle que sa DSN deposee declare (bloc 78, code 04)
+    /// (`PaieVersee::base_csg`, comme sa paie rangee).
+    pub base_csg: Option<Montant>,
+    /// La base brute deplafonnee (bloc 78, code 03) que sa DSN deposee declare.
+    pub base_brute_deplafonnee: Option<Montant>,
+    /// L'assiette de la taxe d'apprentissage que sa DSN deposee declare (bloc 81, cotisation 130).
+    pub assiette_taxe_apprentissage: Option<Montant>,
+}
+
+impl ChiffresDUneReprise {
+    /// L'ASSIETTE DES COTISATIONS DE SECURITE SOCIALE, la base 03 que la DSN declare : celle que sa DSN deposee declare
+    /// (abattue, s'il y a lieu, par l'ancien logiciel) ; sinon son brut, que le bareme declare sous la base 03
+    /// (`cotisations_dsn`, `base78` « brut »), abattu de la deduction forfaitaire specifique que son bulletin imprime
+    /// (`abattement` : arrete du 4 septembre 2025, art. 9 ; « les bases 02, 03 [...] sont
+    /// abattues », `atelier/reference/sources/dfs/LISEZ-MOI.md`, « La DSN »). Ce que lisent la PEEC (« le montant des
+    /// salaires payés [...] entendu au sens des règles prévues aux chapitres Ier et II du titre IV du livre II du code de
+    /// la sécurité sociale », BOFiP BOI-TPS-PEEC-20, § 1,
+    /// `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md`) et la taxe d'apprentissage, assise
+    /// sur elle et majoree apres l'abattement (lettre circulaire Acoss 2013-019, annexe 1, R6,
+    /// `atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt` l. 1880-1894 ;
+    /// `RepriseDeLAnnee`, `dsn::assiettes_de_l_annee`). Un comedien abattu de 25 %, 1 000 € de brut : 750 €.
+    /// INFERENCE, ecrite comme telle : ni l'assiette minimum (R. 242-1, al. 6, que R6 rappelle) ni la limite annuelle de
+    /// l'abattement (7 600 €) ne se lisent sur une paie reprise ; le brut abattu au taux imprime les ignore. Vide : ni la
+    /// base ni le brut ne sont dits.
+    pub fn assiette_securite_sociale(&self) -> Option<Montant> {
+        if let Some(b) = self.base_brute_deplafonnee {
+            return Some(b);
+        }
+        let brut = self.brut?;
+        Some(match self.abattement {
+            Some(t) => (brut - brut.fois_taux(t)).au_centime(),
+            None => brut,
+        })
+    }
+}
+
+/// UNE PAIE REPRISE TELLE QUE LA LISENT LES MONTANTS DE L'ANNEE d'un etablissement (le bloc 44 de la DSN de decembre, le
+/// solde de la taxe d'apprentissage d'avril, la contribution supplementaire a l'apprentissage de mars :
+/// `dsn::paies_de_l_annee`), rangee ou dont la nature reste a dire : son contrat (sa nature, son motif de recours), ses
+/// chiffres (`ChiffresDUneReprise`), et ce qui dit si son contrat est declare a la caisse des Conges Spectacles
+/// (`caisse_conges`). Rien de plus : elle ne passe pas par sa paie rangee (`importe::Importe::paie`), dont ces montants
+/// ne lisent rien. Ce que la paie rangee refuse (un debut de contrat que rien ne dit, le bareme du contrat) ne les ferme
+/// donc pas ; chacun refuse ce qu'il lit et qui lui manque, en le nommant.
+#[derive(Debug, Clone)]
+pub struct RepriseDeLAnnee {
+    pub mois: Mois,
+    /// Le salarie du contrat (la cle de sa fiche) ; `None` : l'engagement ne le dit pas.
+    pub salarie: Option<IdSalarie>,
+    /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
+    pub qui: String,
+    /// Sa nature (`importe::Importe::nature`) ; `None` : elle reste a dire.
+    pub nature: Option<droit::natures::NatureDeContrat>,
+    /// Son motif de recours (`importe::Importe::motif_recours`) ; `None` : personne ne le dit.
+    pub motif_recours: Option<droit::natures::MotifDeRecours>,
+    pub chiffres: ChiffresDUneReprise,
+    importe: crate::importe::Importe,
+}
+
+impl RepriseDeLAnnee {
+    /// La paie `p` de l'engagement importe `i`, versee en `mois`.
+    pub fn lue(ctx: &Contexte, mois: Mois, i: &crate::importe::Importe, p: &crate::importe::PaieVersee) -> R<RepriseDeLAnnee> {
+        Ok(RepriseDeLAnnee {
+            mois,
+            salarie: i.objet().carte().salarie.clone(),
+            qui: qui_de(ctx, i.objet()),
+            nature: i.nature(),
+            motif_recours: i.motif_recours(),
+            chiffres: p.chiffres()?,
+            importe: i.clone(),
+        })
+    }
+
+    /// SON CONTRAT EST-IL DECLARE A LA CAISSE DES CONGES SPECTACLES ? Sa nature `nat` le dit, avec, pour un CDD de droit
+    /// commun, le metier de son salarie et la duree du contrat (`droit::caisse_conges::affilie`, la seule regle, que la
+    /// paie rangee lit aussi : `importe::Importe::paie`). Ce qui le decide et que rien ne dit se refuse en le nommant :
+    /// le debut d'un contrat que ni l'engagement ni la paie ne disent, quand la regle le lit.
+    pub fn caisse_conges(&self, ctx: &Contexte, nat: &droit::natures::Nature) -> R<bool> {
+        let ctx = ctx.du_mois(self.mois)?;
+        let cle = self.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+        // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare (comme `Importe::paie`).
+        let sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
+        if !droit::caisse_conges::personnel_du_spectacle(nat, &sal)? {
+            return Ok(false);
+        }
+        let p = self.importe.paies().get(&self.mois).ok_or_else(|| refus(format!("{} : aucune paie reprise en {}", self.qui, self.mois)))?;
+        let Some(contrat) = self.importe.contrat_de_la_paie(p)? else {
+            return Err(refus(format!(
+                "{} : ni l'engagement ni sa paie de {} ne disent le début du contrat, dont la durée dit s'il est déclaré à la caisse des Congés Spectacles",
+                self.qui,
+                self.mois.libelle(Graphie::Accentuee)
+            )));
+        };
+        droit::caisse_conges::affilie(nat, &sal, &contrat)
+    }
 }
 
 impl PaieDeCote {
+    /// Ce qu'elle paie se compte-t-il deja, par une paie d'ici du meme contrat le meme mois (`PayeeDeuxFois`) ? Elle ne
+    /// change alors aucun montant ni aucun jugement de l'annee : la paie d'ici fait foi, c'est elle que la compagnie a
+    /// declaree. Elle se dit dans les etats (`phrase`), elle ne bloque rien.
+    pub fn comptee_ici(&self) -> bool {
+        matches!(self.pourquoi, PourquoiDeCote::PayeeDeuxFois)
+    }
+
+    /// LES CHIFFRES QU'ELLE PORTE ET QUI COMPTENT : ceux d'une reprise dont seule la nature reste a dire. Un etat dont le
+    /// montant ne depend pas de la nature du contrat la compte comme une reprise rangee : la taxe sur les salaires
+    /// (« l'ensemble des rémunérations versées », BOFiP BOI-TPS-TS-30, § 110 ; extrait dans
+    /// `atelier/reference/sources/bofip/BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md`), comme la DSN de decembre la compte
+    /// (`RepriseDeLAnnee`). Aucun autre : une reprise que la paie d'ici paie aussi ne compte pas, et une paie d'ici qui ne
+    /// se calcule pas n'a pas de chiffres.
+    pub fn chiffres(&self) -> Option<&ChiffresDUneReprise> {
+        match &self.pourquoi {
+            PourquoiDeCote::NatureADire { chiffres } => Some(chiffres),
+            PourquoiDeCote::Calcul(_) | PourquoiDeCote::PayeeDeuxFois => None,
+        }
+    }
+
     /// Ce qui lui manque, en une phrase courte, sans nommer le contrat : ce que la ligne de son salarie en dit.
     pub fn manque(&self) -> String {
         match &self.pourquoi {
-            PourquoiDeCote::NatureADire => "la nature de son contrat reste à dire (Configuration, « Reprendre l'historique »)".to_string(),
+            PourquoiDeCote::NatureADire { .. } => format!("la nature de son contrat reste à dire ({})", crate::importe::OU_DIRE_LE_CONTRAT),
             PourquoiDeCote::Calcul(phrase) => format!("elle ne se calcule pas : {}", phrase.trim_end_matches('.')),
+            PourquoiDeCote::PayeeDeuxFois => "une paie validée ici paie aussi ce contrat ce mois-là ; un mois que l'ancien logiciel a payé ne se paie pas ici : modifier l'engagement d'ici pour qu'il commence après ce mois".to_string(),
         }
     }
 
     /// Ce que la lecture en dit, sans nommer le contrat : « sa paie de juillet 2026 n'est pas comptée, … ».
     pub fn non_comptee(&self) -> String {
         let quelle = match self.pourquoi {
-            PourquoiDeCote::NatureADire => "sa paie reprise",
+            PourquoiDeCote::NatureADire { .. } | PourquoiDeCote::PayeeDeuxFois => "sa paie reprise",
             PourquoiDeCote::Calcul(_) => "sa paie",
         };
         format!("{} de {} n'est pas comptée, {}", quelle, self.mois.libelle(Graphie::Accentuee), self.manque())
@@ -663,20 +815,115 @@ impl PaieDeCote {
 }
 
 /// LES PAIES DE `mois`, CE QUE LISENT LES ETATS : la paie ecrite de chaque engagement valide de la saisie qui en a une
-/// (`validees_du_mois`), puis celle de chaque engagement importe paye ce mois (`importe::paies_du_mois` : ce que les
+/// (`validees_du_mois`), puis celle de chaque engagement importe paye ce mois (`importe::Importe::paie` : ce que les
 /// pieces de l'ancien logiciel en disent, dans les mots du moteur). Un engagement en saisie n'est pas paye. Ce qui part
 /// (DSN, documents) ne lit que la saisie (`validees_du_mois`) : un mois importe a deja ete declare. Une paie qui ne se
-/// compte pas (`PaieDeCote` : une paie reprise dont la nature reste a dire, une paie validee qui ne se calcule pas faute
-/// d'une case) n'y est pas : elle se rend a part, et l'etat qui lit le mois la dit sans refuser le reste.
+/// compte pas (`PaieDeCote` : une paie reprise dont la nature reste a dire ou que le meme contrat paie aussi ici, une paie
+/// validee qui ne se calcule pas faute d'une case) n'y est pas : elle se rend a part, et l'etat qui lit le mois la dit sans refuser le reste.
 pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<PaieDuMois>, Vec<PaieDeCote>)> {
-    let (mut paies, mut de_cote) = match validees_lues(ctx, mois, departs, &|_| true, Lire::CeQuiSeLit)? {
-        Some((_, p, d)) => (p.into_iter().filter(|p| !p.engagement.sans_paie()).map(PaieDuMois::Validee).collect::<Vec<_>>(), d),
+    let ici = match validees_lues(ctx, mois, departs, &|_| true, Lire::CeQuiSeLit)? {
+        Some((_, p, d)) => (p.into_iter().filter(|p| !p.engagement.sans_paie()).collect::<Vec<_>>(), d),
         None => (Vec::new(), Vec::new()),
     };
-    let (importees, a_dire) = crate::importe::paies_du_mois(ctx, mois)?;
-    paies.extend(importees.into_iter().map(PaieDuMois::Importee));
-    de_cote.extend(a_dire);
+    // REGARDER N'EST JAMAIS REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas
+    // la lecture des autres ; il se met de cote et dit ce qui lui manque. Les autres se rangent (`Importe::paie`).
+    let (validees, reprises, de_cote) = paies_du_mois_de(ctx, mois, None, ici, &|i, p| match i.a_dire() {
+        true => Ok(Err(i.mise_de_cote(ctx, mois, p, PourquoiDeCote::NatureADire { chiffres: p.chiffres()? })?)),
+        false => Ok(Ok(i.paie(ctx, mois)?)),
+    })?;
+    let mut paies: Vec<PaieDuMois> = validees.into_iter().map(PaieDuMois::Validee).collect();
+    paies.extend(reprises.into_iter().map(PaieDuMois::Importee));
     Ok((paies, de_cote))
+}
+
+/// LES PAIES DE `mois` D'ICI ET DE L'ANCIEN LOGICIEL, LE SEUL ENDROIT QUI LES ASSEMBLE : `ici`, les paies validees que
+/// le lecteur a lues (ecrites pour un etat, `paies_du_mois` ; declarees pour une DSN, `dsn::paies_de_l_annee`) avec
+/// celles qu'il a mises de cote, puis les paies reprises du mois (`importe::du_mois`), chacune lue par `lire`. Ce que lisent les etats et
+/// les montants de l'annee d'un etablissement (la DSN de decembre, le solde de la taxe d'apprentissage, la contribution
+/// supplementaire a l'apprentissage).
+///
+/// - `ici` : TOUTES les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes.
+/// - UNE PAIE NE SE COMPTE PAS DEUX FOIS : une paie reprise du meme salarie et du meme numero de contrat qu'une paie
+///   d'ici le meme mois, comptee ou mise de cote faute d'une case, se met de cote (`PourquoiDeCote::PayeeDeuxFois`),
+///   comme `paies_du_salarie` la refuse : l'import ne reprend pas un bulletin d'un mois que la saisie paie, mais une DSN
+///   de l'ancien logiciel qui declare un mois que le contrat continue ici se reprend telle qu'elle a ete deposee. La paie
+///   d'ici fait foi : la reprise mise de cote est rattachee a son etablissement a elle. La garde se fait sur toutes les
+///   paies du mois, AVANT l'etablissement : une reprise est de l'etablissement que sa DSN declare
+///   (`PaieVersee::etablissement`), la paie d'ici peut etre d'un autre.
+/// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche entreprise du mois), AVANT tout refus :
+///   une paie d'un autre etablissement, rangee ou mise de cote, n'y est pas ; `None` : toute la compagnie.
+/// - `lire` : ce que le lecteur tire d'une paie reprise qui reste, APRES la garde et l'etablissement : sa paie rangee
+///   (`importe::Importe::paie`, un etat) ou ce que lisent les montants de l'annee (`RepriseDeLAnnee`) ; ou une paie
+///   mise de cote (`Err`, une nature a dire pour un etat). Une reprise qu'il ne lit pas ne le refuse donc pas.
+///
+/// Rend les paies d'ici, les reprises lues et les paies mises de cote.
+pub fn paies_du_mois_de<T>(
+    ctx: &Contexte, mois: Mois, nic: Option<&droit::fiche::Nic>, ici: (Vec<Paie>, Vec<PaieDeCote>),
+    lire: &dyn Fn(&crate::importe::Importe, &crate::importe::PaieVersee) -> R<Result<T, PaieDeCote>>,
+) -> R<(Vec<Paie>, Vec<T>, Vec<PaieDeCote>)> {
+    let (mut validees, mut de_cote) = ici;
+    let importes = crate::importe::du_mois(&ctx.racine, mois)?;
+    // La garde du doublon : l'etablissement de la paie d'ici qui paie le contrat de la reprise, s'il y en a une.
+    let paye_ici = |salarie: Option<&IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>| -> Option<Option<droit::fiche::Nic>> {
+        let (s, n) = (salarie?, numero?);
+        validees
+            .iter()
+            .find(|p| p.salarie.id == *s && p.engagement.numero.as_ref() == Some(n))
+            .map(|p| p.salarie.etablissement.clone())
+            .or_else(|| de_cote.iter().find(|d| d.salarie.as_ref() == Some(s) && d.numero.as_ref() == Some(n)).map(|d| d.etablissement.clone()))
+    };
+    let mut doublons = Vec::new();
+    let mut a_lire = Vec::new();
+    for i in &importes {
+        let Some(p) = i.paies().get(&mois) else { continue };
+        match paye_ici(i.objet().carte().salarie.as_ref(), i.numero_de_la_paie(p).as_ref()) {
+            Some(etablissement) => {
+                let mut d = i.mise_de_cote(ctx, mois, p, PourquoiDeCote::PayeeDeuxFois)?;
+                d.etablissement = etablissement;
+                doublons.push(d);
+            }
+            None => a_lire.push((i, p)),
+        }
+    }
+    de_cote.extend(doublons);
+    // L'etablissement `nic` : la fiche entreprise du mois ne se lit que s'il y a quelque chose a ranger.
+    if let Some(nic) = nic.filter(|_| !(validees.is_empty() && a_lire.is_empty() && de_cote.is_empty())) {
+        let ent = ctx.du_mois(mois)?.entreprise;
+        let est_de = |dit: Option<&droit::fiche::Nic>, nom: Option<&str>| droit::bareme::est_de_l_etablissement(&ent, dit, nom, nic);
+        let mut garder = Vec::new();
+        for p in validees {
+            if droit::bareme::salarie_de_l_etablissement(&ent, &p.salarie, nic)? {
+                garder.push(p);
+            }
+        }
+        validees = garder;
+        // Une paie reprise est de l'etablissement que sa DSN declare (`PaieVersee::etablissement` ; vide, le siege), comme
+        // sa paie rangee (`Importe::paie`).
+        let mut garder = Vec::new();
+        for (i, p) in a_lire {
+            let nom = i.objet().carte().salarie.as_ref().map(|s| s.to_string());
+            if est_de(p.etablissement_dans(&ent).as_ref(), nom.as_deref())? {
+                garder.push((i, p));
+            }
+        }
+        a_lire = garder;
+        let mut garder = Vec::new();
+        for d in de_cote {
+            let nom = d.salarie.as_ref().map(|s| s.to_string());
+            if est_de(d.etablissement.as_ref(), nom.as_deref())? {
+                garder.push(d);
+            }
+        }
+        de_cote = garder;
+    }
+    let mut reprises = Vec::new();
+    for (i, p) in a_lire {
+        match lire(i, p)? {
+            Ok(r) => reprises.push(r),
+            Err(d) => de_cote.push(d),
+        }
+    }
+    Ok((validees, reprises, de_cote))
 }
 
 /// UNE PAIE DU MOIS, CE QUE LIT UN ETAT : la paie ecrite d'un engagement valide, ou celle d'un engagement importe, que
@@ -1002,11 +1249,11 @@ pub enum PaieAnterieure {
 }
 
 impl PaieAnterieure {
-    /// Son brut ; `None` : une paie reprise dont les pieces ne le disent pas.
+    /// Son brut ; `None` : une paie reprise dont ni les pieces ni la compagnie ne le disent (`PaieVersee::brut_lu`).
     pub fn brut(&self) -> Option<Montant> {
         match self {
             PaieAnterieure::Validee(p) => Some(p.brut),
-            PaieAnterieure::Reprise(r) => r.paie.brut,
+            PaieAnterieure::Reprise(r) => r.paie.brut_lu(),
         }
     }
 
@@ -1084,17 +1331,17 @@ fn empreinte_des_paies(valides: &[(RangDansLeMois, Valide)], mois: Mois) -> R<so
 }
 
 thread_local! {
-    /// Les engagements en cours de validation (`fichier`, `rang`) et les paies deja calculees de leurs mois.
-    static EN_VALIDATION: RefCell<Option<Vec<(Mois, usize, BTreeMap<Mois, Arc<PaieEcrite>>)>>> = const { RefCell::new(None) };
+    /// Les engagements en cours de validation (leur place) et les paies deja calculees de leurs mois.
+    static EN_VALIDATION: RefCell<Option<Vec<(stock::PlaceEcrite, BTreeMap<Mois, Arc<PaieEcrite>>)>>> = const { RefCell::new(None) };
 }
 
 /// UNE VALIDATION EN COURS : les mois d'un engagement se calculent du premier au dernier, et chacun lit ceux d'avant
 /// (`paies_validees`) tels qu'elle vient de les calculer. Elle se ferme quand elle tombe.
-struct EnValidation(Option<Vec<(Mois, usize, BTreeMap<Mois, Arc<PaieEcrite>>)>>);
+struct EnValidation(Option<Vec<(stock::PlaceEcrite, BTreeMap<Mois, Arc<PaieEcrite>>)>>);
 
 impl EnValidation {
     fn ouvrir(o: &Objet) -> EnValidation {
-        EnValidation(EN_VALIDATION.with(|e| e.replace(Some(vec![(o.fichier, o.rang, BTreeMap::new())]))))
+        EnValidation(EN_VALIDATION.with(|e| e.replace(Some(vec![(o.place, BTreeMap::new())]))))
     }
 
     fn calculee(&self, mois: Mois, paie: &PaieEcrite) {
@@ -1105,7 +1352,7 @@ impl EnValidation {
 /// La paie de `mois` que le dernier engagement ouvert dans la validation en cours vient de calculer.
 fn noter_calculee(mois: Mois, paie: &PaieEcrite) {
     EN_VALIDATION.with(|e| {
-        if let Some((_, _, paies)) = e.borrow_mut().as_mut().and_then(|v| v.last_mut()) {
+        if let Some((_, paies)) = e.borrow_mut().as_mut().and_then(|v| v.last_mut()) {
             paies.insert(mois, Arc::new(paie.clone()));
         }
     });
@@ -1147,7 +1394,7 @@ impl CommeALaValidation {
         for o in &a_calculer {
             EN_VALIDATION.with(|e| {
                 if let Some(v) = e.borrow_mut().as_mut() {
-                    v.push((o.fichier, o.rang, BTreeMap::new()));
+                    v.push((o.place, BTreeMap::new()));
                 }
             });
             for m in o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois) {
@@ -1165,7 +1412,7 @@ impl CommeALaValidation {
 /// Ce qui distingue l'etat de la validation en cours (les engagements et les mois deja calcules) : ce que lit
 /// `paies_validees` en depend.
 pub(crate) fn marque_de_validation() -> String {
-    EN_VALIDATION.with(|e| e.borrow().iter().map(|v| v.iter().map(|(f, r, paies)| format!("{}#{}#{}", f, r, paies.len())).collect::<Vec<_>>().join(";")).collect())
+    EN_VALIDATION.with(|e| e.borrow().iter().map(|v| v.iter().map(|(p, paies)| format!("{}#{}#{}", p.fichier, p.rang, paies.len())).collect::<Vec<_>>().join(";")).collect())
 }
 
 /// Les engagements valides de `mois` (de `salarie`, la cle de sa fiche, s'il est dit) et leur paie de ce mois, avec leur
@@ -1183,8 +1430,8 @@ fn valides_lues(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>, garder:
         if salarie.is_some_and(|s| o.carte().salarie.as_ref() != Some(s)) {
             continue;
         }
-        let v = match en_cours.iter().find(|(f, r, paies)| o.fichier == *f && o.rang == *r && (paies.contains_key(&mois) || !o.est_valide())) {
-            Some((_, _, paies)) => {
+        let v = match en_cours.iter().find(|(p, paies)| o.place == *p && (paies.contains_key(&mois) || !o.est_valide())) {
+            Some((_, paies)) => {
                 let Some(p) = paies.get(&mois) else { continue };
                 let mut lue = o.clone();
                 lue.brut_mut().valide = Some(stock::Validation { le: maintenant(), version: None, saisie: None });
@@ -1240,8 +1487,8 @@ pub struct NumerosEcrits {
 // ------------------------------------------------------------------ calculer et ecrire
 
 /// Le rang de l'engagement `o` parmi ceux que `mois` montre.
-fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
-    RangDansLeMois::du_premier(&stock::objets_du_mois(&ctx.racine, mois)?, |x| x.fichier == o.fichier && x.rang == o.rang)
+pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
+    RangDansLeMois::du_premier(&stock::objets_du_mois(&ctx.racine, mois)?, |x| x.place == o.place)
         .ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
 }
 
@@ -1356,11 +1603,21 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
     let mut gardes = Vec::new();
     // La place, dans le calcul, de chaque engagement du mois qu'il prend.
     let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();
+    let objets = stock::objets_du_mois(&ctx.racine, mois)?;
     for (i, mut e) in RangDansLeMois::de_chacun(tous) {
+        let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
+        // UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul
+        // qui la refait lit les lignes de sa paie ecrite du mois.
+        if des_siens {
+            if let Some(v) = e.valide.as_mut() {
+                if let Some(o) = i.dans(&objets) {
+                    v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
+                }
+            }
+        }
         if rangs.contains(&i) && e.valide.is_none() {
             e.valide = Some(crate::saisie::Validee::default());
         }
-        let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
         if des_siens && e.valide.is_some() {
             places.insert(i, gardes.len());
             gardes.push(e);
@@ -1383,7 +1640,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
             .collect::<R<Vec<_>>>()
     })?;
     // DES AUTRES ENGAGEMENTS DE SON MOIS, UNE PAIE NE LIT QUE CEUX DE SON SALARIE (`calcul::dfs_deja_deduite`, sur
-    // `precedentes`) ; `un_numero_un_salarie` refuse sans changer un chiffre. Des autres mois, elle ne lit que les paies
+    // `precedentes`). Des autres mois, elle ne lit que les paies
     // de son salarie (`paies <mois> <salarie>`, `reprises <mois> <salarie>`) : le calcul du mois les a lues pour tous.
     entrees.remove(&stock::cle_de_saisie(mois, None));
     let mois_lu = mois_lu(&data);
@@ -1445,9 +1702,16 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
         Some(FormeDePaie {
             avertissements: Vec::new(),
             part_abattue_csg: None,
-            remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, ..l.clone() }).collect(),
+            // Le libelle d'une ligne est un mot, que le catalogue livre peut renommer (« Cachet de représentation ») : une
+            // paie deja declaree dont seul un libelle change ne se rectifie pas.
+            remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() }).collect(),
             engagement: crate::paie_ecrite::FormeDEngagement { lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(), ..p.engagement.clone() },
-            lignes: p.lignes.iter().filter(|l| !(l.base.est_nulle() && l.montant_pat.est_nul() && l.montant_sal.est_nul())).cloned().collect(),
+            lignes: p
+                .lignes
+                .iter()
+                .filter(|l| !(l.base.est_nulle() && l.montant_pat.est_nul() && l.montant_sal.est_nul()))
+                .map(|l| crate::calcul::LigneCotisation { libelle: String::new(), ..l.clone() })
+                .collect(),
             bases: p.bases.iter().filter(|(a, _)| autre.bases.contains_key(*a)).map(|(a, b)| (*a, b.clone())).collect(),
             periodes: p.periodes.iter().zip(&autre.periodes).map(|(q, o)| sans_avis(q, o)).collect::<Option<_>>()?,
             ..p.clone()
@@ -1581,17 +1845,25 @@ fn nouvelle_version(o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEn
 /// s'efface. La paie d'un mois dont les documents sont partis se reprend de la validation d'avant (`precedente`) si la
 /// saisie de son mois n'a pas change. Une validation qui change ce qu'un envoi a emporte fait une version
 /// (`nouvelle_version`) ; une validation qui ne change rien garde le numero. Refus : un mois qui ne se calcule pas ; rien
-/// n'est ecrit.
+/// n'est ecrit : elle s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
 pub fn valider(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
+    let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
+    let v = valider_dans_le_brouillon(ctx, mois, rang, departs)?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
+    Ok(v)
+}
+
+/// « Valider l'engagement » (`valider`), un brouillon ouvert.
+fn valider_dans_le_brouillon(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
-    // Le numero du contrat d'abord : la paie de chaque mois le porte, et le calcul lit l'engagement ecrit. Un calcul
-    // refuse rend l'engagement tel qu'il etait.
+    // Le numero du contrat d'abord : la paie de chaque mois le porte, et le calcul lit l'engagement ecrit.
     let avant = o.clone();
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
-    let numerote = o.brut != avant.brut;
-    if numerote {
-        stock::reecrire(&ctx.racine, &o)?;
+    if o.brut != avant.brut {
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     let siens = ses_departs(&o, departs).to_vec();
     // Une validation qui ne dit pas sa version ou sa saisie (`a_revalider`) ne se reprend pas : celle-ci s'ecrit entiere,
@@ -1601,15 +1873,7 @@ pub fn valider(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Depar
     // Les paies de la validation d'avant, sous le numero qu'elle portait.
     let anciennes = if deja.is_some() { crate::paies::presentes(&avant)? } else { BTreeMap::new() };
     let gardees = if precedente.is_some() { anciennes.clone() } else { BTreeMap::new() };
-    let paies = match paies_a_valider(ctx, &o, mois, &gardees, &siens) {
-        Ok(p) => p,
-        Err(e) => {
-            if numerote {
-                stock::reecrire(&ctx.racine, &avant)?;
-            }
-            return Err(e);
-        }
-    };
+    let paies = paies_a_valider(ctx, &o, mois, &gardees, &siens)?;
     let saisie = saisie_de(&o);
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
@@ -1633,7 +1897,7 @@ pub fn valider(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Depar
     let e = o.brut_mut();
     e.precedente = None;
     e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie) });
-    stock::reecrire(&ctx.racine, &o)?;
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(premier) = premier_refait {
         reporter(ctx, &o, premier, departs)?;
     }
@@ -1801,7 +2065,7 @@ pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie>
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if let Some(v) = o.brut_mut().valide.take() {
         o.brut_mut().precedente = Some(v);
-        stock::reecrire(&ctx.racine, &o)?;
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     Ok(EnSaisie { objet: o })
 }
@@ -1926,7 +2190,7 @@ pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &De
         crate::paies::poser(&o, m, None)?;
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
-    stock::reecrire(&ctx.racine, &o)?;
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
     NonActif::de(o).ok_or_else(|| refus("desactivation illisible"))
 }
 
@@ -2068,7 +2332,7 @@ fn rafraichir(ctx: &Contexte, mois: Mois, departs: &Departs, passage: bool) -> R
                     if let Some(v) = o.brut_mut().valide.as_mut() {
                         v.version = Some(suivante);
                     }
-                    stock::reecrire(&ctx.racine, &o)?;
+                    stock::ecrire_a_sa_place(ctx, &mut o)?;
                 }
             }
         }
@@ -2160,7 +2424,7 @@ fn saisie_du_contrat(s: &stock::Saisie) -> R<stock::Saisie> {
     for (m, f) in &s.faits {
         faits.insert(*m, carte_du_contrat(f)?);
     }
-    Ok(stock::Saisie { carte: carte_du_contrat(&s.carte)?, avenants: s.avenants.clone(), faits })
+    Ok(stock::Saisie { carte: carte_du_contrat(&s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
 }
 
 /// Les clauses d'une carte (`CLAUSES`), sans les lignes d'un contrat paye au mois.
@@ -2185,7 +2449,12 @@ fn clauses_de_la_saisie(s: &stock::Saisie, mensuel: bool) -> stock::Saisie {
         .map(|a| stock::Avenant { depuis: a.depuis, termes: clauses_de(&a.termes, mensuel), retires: a.retires.iter().copied().filter(|c| CLAUSES.contains(c)).collect(), retire_le_cadre: false })
         .filter(|a| !a.retires.is_empty() || !a.termes.muette())
         .collect();
-    stock::Saisie { carte: clauses_de(&s.carte, mensuel), avenants, faits: s.faits.iter().map(|(m, f)| (*m, clauses_de(f, mensuel))).collect() }
+    stock::Saisie {
+        carte: clauses_de(&s.carte, mensuel),
+        avenants,
+        faits: s.faits.iter().map(|(m, f)| (*m, clauses_de(f, mensuel))).collect(),
+        metiers_crees: s.metiers_crees.clone(),
+    }
 }
 
 /// Ce qu'un envoi parti sur une version passee demande de refaire, le present ayant change.
@@ -2276,8 +2545,11 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
                     Envoi::Dsn => chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit()),
                     _ => chiffres_egaux(a, b),
                 };
+                // Un bulletin se refait sur une paie du mois : sans paie du mois au present (le contrat a quitte ce
+                // mois apres l'envoi de ses documents), aucun bulletin ne se fabrique, et aucun ne s'annonce.
                 let change = match (paie(passee, m)?, presente) {
                     (Some(a), Some(b)) => !Arc::ptr_eq(&a, &b) && !egaux(&a, &b),
+                    (Some(_), None) => d.envoi == Envoi::Dsn,
                     (a, b) => a.is_some() != b.is_some(),
                 };
                 if change {
@@ -2392,6 +2664,16 @@ fn version_de_la_dsn<'a>(ctx: &Contexte, o: &'a Objet, departs: &Departs, mois: 
 fn vue_de_la_version(o: &Objet, version: stock::Version, mois: Mois) -> R<Option<crate::saisie::Carte>> {
     let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
     o.d_apres_la_saisie(saisie).vue(mois)
+}
+
+/// LE MOIS OU SE LIT LA PAIE DE LA VERSION `version` DE `o` QUE NOMME CE QUI EST PARTI EN `mois` (un contrat, un
+/// avenant) : `mois` si cette version le touche ; sinon le premier mois de cette version. Ses dates ont pu faire passer le
+/// contrat dans un autre mois (`stock::ou_s_ecrit`) : la piece partie en `mois` le nomme par son numero, et ses termes
+/// d'aujourd'hui se lisent au mois de ses dates. Refus : une version qui ne garde pas sa saisie.
+pub fn mois_de_la_version(o: &Objet, version: stock::Version, mois: Mois) -> R<Mois> {
+    let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
+    let elle = o.d_apres_la_saisie(saisie);
+    Ok(if elle.vue(mois)?.is_some() { mois } else { elle.premier_mois() })
 }
 
 /// LA PAIE ECRITE DE `mois` DE LA VERSION `version` de l'engagement `o` (une validation, celle qu'une modification va

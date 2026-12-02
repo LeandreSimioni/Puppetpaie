@@ -107,51 +107,68 @@ impl ArticleDeLegifrance {
     }
 }
 
-/// LE NUMERO D'UN ARTICLE DE CODE (« L1243-2 ») : la lettre de sa partie (L, R, D...) et son numero, des chiffres que
-/// des tirets separent, tel que le releve des codes l'ecrit ; un autre texte se refuse a sa lecture. Il se lit
-/// « L. 1243-2 » (`Display`) et s'ecrit comme le releve (`texte`).
+/// LE NUMERO D'UN ARTICLE DE CODE (« L1243-2 ») : la lettre de sa partie (L, R, D...), quand son code en a une (le code
+/// general des impots n'en a pas : « 81 »), et son numero, des chiffres que des tirets separent, tel que le releve des
+/// codes l'ecrit ; un autre texte se refuse a sa lecture. Il se lit « L. 1243-2 » (`Display`) et s'ecrit comme le
+/// releve (`texte`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArticleDeCode {
-    partie: char,
+    partie: Option<char>,
     numero: String,
 }
 
 impl ArticleDeCode {
-    /// Son texte, tel que le releve des codes l'ecrit (« L1243-2 »).
+    /// Son texte, tel que le releve des codes l'ecrit (« L1243-2 », « 81 »).
     pub fn texte(&self) -> String {
-        format!("{}{}", self.partie, self.numero)
+        match self.partie {
+            Some(p) => format!("{}{}", p, self.numero),
+            None => self.numero.clone(),
+        }
     }
 }
 
 impl std::fmt::Display for ArticleDeCode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}. {}", self.partie, self.numero)
+        match self.partie {
+            Some(p) => write!(f, "{}. {}", p, self.numero),
+            None => f.write_str(&self.numero),
+        }
     }
 }
 
 impl<'de> serde::Deserialize<'de> for ArticleDeCode {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let t = String::deserialize(d)?;
-        let mut c = t.chars();
-        let partie = c.next().filter(char::is_ascii_uppercase);
-        let numero: String = c.collect();
+        let (partie, numero) = match t.chars().next() {
+            Some(p) if p.is_ascii_uppercase() => (Some(p), t[p.len_utf8()..].to_string()),
+            _ => (None, t.clone()),
+        };
         let lu = numero.starts_with(|x: char| x.is_ascii_digit())
             && !numero.ends_with('-')
             && !numero.contains("--")
             && numero.chars().all(|x| x.is_ascii_digit() || x == '-');
-        match partie {
-            Some(partie) if lu => Ok(ArticleDeCode { partie, numero }),
-            _ => Err(serde::de::Error::custom(format!("« {} » n'est pas un article de code : une lettre, puis des chiffres que des tirets séparent (L1243-2).", t))),
+        if lu {
+            Ok(ArticleDeCode { partie, numero })
+        } else {
+            Err(serde::de::Error::custom(format!(
+                "« {} » n'est pas un article de code : la lettre de sa partie s'il en a une, puis des chiffres que des tirets séparent (L1243-2, 81).",
+                t
+            )))
         }
     }
 }
 
-/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`) : son nom et le
-/// dossier des sources ou son releve se depose, que l'atelier reprend pour le relever.
+/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`,
+/// `securite-sociale`, `impots`) : son nom et le dossier des sources ou son releve se depose, que l'atelier reprend pour
+/// le relever.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum CodeDeLoi {
+    #[serde(rename = "travail")]
     Travail,
+    #[serde(rename = "securite-sociale")]
+    SecuriteSociale,
+    #[serde(rename = "impots")]
+    Impots,
 }
 
 impl CodeDeLoi {
@@ -159,6 +176,8 @@ impl CodeDeLoi {
     pub const fn nom(self) -> &'static str {
         match self {
             CodeDeLoi::Travail => "Code du travail",
+            CodeDeLoi::SecuriteSociale => "Code de la sécurité sociale",
+            CodeDeLoi::Impots => "Code général des impôts",
         }
     }
 
@@ -166,6 +185,8 @@ impl CodeDeLoi {
     pub const fn dossier(self) -> &'static str {
         match self {
             CodeDeLoi::Travail => "code-du-travail",
+            CodeDeLoi::SecuriteSociale => "code-de-la-securite-sociale",
+            CodeDeLoi::Impots => "code-general-des-impots",
         }
     }
 }

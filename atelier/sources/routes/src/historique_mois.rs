@@ -574,8 +574,8 @@ fn retours_illisibles(dossier: &Path, e: std::io::Error) -> Echec {
     )
 }
 
-/// La piece archivee d'un retour : `retours/[dpae/]AAAAMMJJ-hhmmss_natureN_<flux>.<ext>` (`envois::releve_retours::archiver_retour`,
-/// qui nomme `sansflux` un retour sans flux) : celle de sa publication ; sans publication datee, la premiere de sa nature
+/// La piece archivee d'un retour : `retours/[dpae/]AAAAMMJJ-hhmmss_natureN_<flux>[~cle].<ext>` (`envois::releve_retours::nom_d_archive`,
+/// qui nomme `sansflux` un retour sans flux) : celle de sa publication, la premiere quand plusieurs OPS en ont publie ; sans publication datee, la premiere de sa nature
 /// pour ce flux (`etats::archive_du_retour`). Aucune s'il n'y en a pas ; un dossier des retours qui ne se lit pas le dit.
 fn piece_du_retour(racine: &Path, canal: CanalDesRetours, flux: Option<&IdDeFlux>, nature: NatureDuRetour, publication: Option<Moment>) -> R<Option<PathBuf>> {
     let dossier = canal.chemin(racine);
@@ -592,11 +592,7 @@ fn piece_du_retour(racine: &Path, canal: CanalDesRetours, flux: Option<&IdDeFlux
     let mut noms: Vec<String> = Vec::new();
     for e in lus {
         let n = e.map_err(|x| retours_illisibles(&dossier, x))?.file_name().to_string_lossy().into_owned();
-        let radical = match n.rsplit_once('.') {
-            Some((r, _)) => r,
-            None => n.as_str(),
-        };
-        if radical.ends_with(&suffixe) {
+        if envois::releve_retours::radical_d_archive(&n).ends_with(&suffixe) {
             noms.push(n);
         }
     }

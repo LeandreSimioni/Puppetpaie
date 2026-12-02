@@ -629,6 +629,9 @@ async function rafraichirEtatImportation() {
     cible.innerHTML = vueEtatImportation(e);
     brancherIdentites(cible, e);
     brancherNatures(cible, e);
+    // Le geste qui importe, tel que la route le rend maintenant (sa case, quand la compagnie est à dire).
+    const g = document.getElementById("import-gestes");
+    if (g) { g.innerHTML = boutonsRanges(e.gestes); brancherLesGestes(g, e.gestes, {}, apresLImport); }
     return e;
   } catch (e) { dire(e.message, "erreur"); return null; }
 }

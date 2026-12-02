@@ -18,8 +18,12 @@ indemnités de mission prévues à l'article 3 du décret n° 2006-781 (NOR BUDB
   leur ligne (Toronto, Vancouver, New York en deux périodes, Tokyo, Lomé, Abuja/Lagos/Port-Harcourt) et l'Afrique du Sud un
   montant du 15/12 au 01/03. Les valeurs dans le temps se lisent dans la table de la DGFiP (`../dgfip-frais-de-mission/`).
 
-**Où le moteur s'en sert.** Barème `frais_hors_metropole` (art. 1, a) ; `droit::missions` et `engagement::frais_au_dela`
-(l'annexe et l'art. 2 : la réduction de 65 % quand la compagnie paie l'hôtel, la case `loge`).
+**Où le moteur s'en sert.** Barème `frais_hors_metropole` (art. 1, a ; `engagement::frais_au_dela`) ;
+`droit::missions` et `engagement::journees_a_l_etranger` (l'annexe et l'art. 2 : les réductions de 65 % et de 17,5 % par
+repas quand la compagnie paie elle-même l'hôtel ou un repas, les cases `loge`, `midi_offert`, `soir_offert` d'une
+journée à l'étranger, cochées jour par jour dans son « Détail » : `engagement::ligne::frais_coches_par_jour`) ; l'art. 2
+est la référence citée sous l'aide des cases « Nourri le midi » et « Nourri le soir » (`engagement::aide_de_case`,
+`engagement::reference_de_case`).
 
 ## Empreintes
 

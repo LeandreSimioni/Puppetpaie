@@ -2,10 +2,10 @@
 <ARTICLE>
 <META>
 <META_COMMUN>
-<ID>LEGIARTI000054252241</ID>
+<ID>LEGIARTI000055077174</ID>
 <ANCIEN_ID/>
 <ORIGINE>LEGI</ORIGINE>
-<URL>article/LEGI/ARTI/00/00/54/25/22/LEGIARTI000054252241.xml</URL>
+<URL>article/LEGI/ARTI/00/00/55/07/71/LEGIARTI000055077174.xml</URL>
 <NATURE>Article</NATURE>
 </META_COMMUN>
 <META_SPEC>
@@ -15,7 +15,7 @@
 
 <ETAT>VIGUEUR</ETAT>
 
-<DATE_DEBUT>2026-06-15</DATE_DEBUT>
+<DATE_DEBUT>2026-11-11</DATE_DEBUT>
 <DATE_FIN>2999-01-01</DATE_FIN>
 
 
@@ -136,13 +136,16 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2026-01-01" etat="MODIFIE" fin="2026-06-15" id="LEGIARTI000053302444" num="D241-7" origine="LEGI"/>
 </VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-06-15" etat="MODIFIE" fin="2026-11-11" id="LEGIARTI000054252241" num="D241-7" origine="LEGI"/>
+</VERSION>
 <VERSION etat="VIGUEUR">
-<LIEN_ART debut="2026-06-15" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000054252241" num="D241-7" origine="LEGI"/>
+<LIEN_ART debut="2026-11-11" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000055077174" num="D241-7" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
 <CONTENU>
-<p>Conformément à l'article 2 du décret n° 2026-509 du 12 juin 2026, ces dispositions, dans leur rédaction issue du décret précité, entrent en vigueur le lendemain de sa publication au Journal officiel et s'appliquent au calcul de la réduction prévue à l'article L. 241-13 du code de la sécurité sociale au titre de l'année 2026.</p>
+<p>Conformément au II de l'article 3 du décret n° 2026-1037 du 6 novembre 2026, ces dispositions, dans leur rédaction issue du II de l'article 1er du décret précité, entrent en vigueur le lendemain de la publication dudit décret, à savoir le 11 novembre 2026, et s'appliquent aux cotisations et contributions dues au titre des périodes d'emploi courant à compter du 1er janvier 2027.</p>
 </CONTENU>
 </NOTA>
 <BLOC_TEXTUEL>
@@ -153,10 +156,13 @@
 <p>Où :</p>
 <p>- la valeur maximale du coefficient est égale à la somme des valeurs Tmin et Tdelta ;</p>
 <p>- les valeurs “Tmin”et “Tdelta”sont définies dans les conditions fixées au III ;</p>
-<p>- le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au 1<sup>er</sup> janvier 2026 du salaire minimum de croissance prévu par l'article L. 3231-2 du code du travail ;</p>
+<p>- - sous réserve de l'application des dispositions du II bis, le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au 1<sup>er</sup> janvier 2026 du salaire minimum de croissance prévu par l'article L. 3231-2 du code du travail ;</p>
 <p>- la “rémunération annuelle brute” correspond au montant annuel de la rémunération définie selon les modalités prévues au III de l'article L. 241-13 ;</p>
 <p>- la valeur P est fixée à 1,75.</p>
 <p>Le résultat obtenu par application de cette formule est arrondi à quatre décimales, au dix millième le plus proche. Il est pris en compte pour les valeurs maximales mentionnées au III s'il est supérieur à celles-ci.</p>
+<p>II bis. - Dans les entreprises relevant d'une ou de plusieurs branches, et le cas échéant implantées dans le champ territorial, figurant sur la liste fixée par l'arrêté mentionné au IV de l'article D. 241-6, et pour lesquelles aucun accord d'entreprise ni aucune décision unilatérale de l'employeur n'a prévu, entre le 1<sup>er</sup> janvier de l'année civile précédente et le 31 octobre de l'année en cours, que les salaires minimaux soient supérieurs au salaire minimum de croissance en vigueur au 1<sup>er</sup> janvier de l'année civile précédente, le salaire minimum calculé pour un an mentionné au II est égal au montant du salaire minimum mentionné au III bis de l'article L. 241-13 tel que fixé par l'arrêté prévu à cet article, pour une durée de travail égale à la durée légale. Si l'entreprise relève de plusieurs branches, le montant à retenir est égal au plus élevé des montants fixés par l'arrêté applicable à chacune de ces branches.<br/>
+<br/> Par dérogation, lorsque l'entreprise adhérente à une organisation professionnelle d'employeurs reconnue représentative au niveau professionnel fait valoir une recommandation patronale émise par cette organisation entre le 1<sup>er</sup> janvier de l'année civile précédente et le 31 octobre de l'année en cours, fixant un salaire minimum supérieur au montant du salaire minimum de croissance en vigueur au 1<sup>er</sup> janvier de l'année civile précédente, ou lorsque l'entreprise relève de plusieurs branches dont au moins une ne figure pas sur la liste fixée par l'arrêté mentionné à l'alinéa précédent, le salaire minimum calculé pour un an à retenir demeure celui défini au II.<br/>
+<br/> Les dispositions du présent II bis ne s'appliquent pas à une entreprise qui ne relève d'aucun accord collectif de branche conclu au niveau national ou territorial en vigueur avant le 31 décembre de la dernière année civile.</p>
 <p>III. - Pour les revenus d'activité dus par les employeurs redevables de la contribution mentionnée à l'article L. 813-4 du code de la construction et de l'habitat au taux prévu au 1° de l'article L. 813-5 du même code :</p>
 <p>- Tmin = 0,0200 ;</p>
 <p>- Tdelta = 0,3781 ;</p>
@@ -195,7 +201,7 @@
 <LIEN cidtexte="JORFTEXT000048727890" datesignatexte="2023-12-29" id="LEGIARTI000048807093" naturetexte="DECRET" nortexte="ECOS2335368D" num="1" numtexte="2023-1329" sens="cible" typelien="CITATION">Décret n°2023-1329 du 29 décembre 2023 - art. 1</LIEN>
 <LIEN cidtexte="JORFTEXT000053465499" datesignatexte="2026-02-11" id="LEGITEXT000053467030" naturetexte="DECRET" nortexte="CPPS2600988D" num="" numtexte="2026-82" sens="cible" typelien="CITATION">Décret n°2026-82 du 11 février 2026 (V)</LIEN>
 
-<LIEN cidtexte="JORFTEXT000054248488" datesignatexte="2026-06-12" id="LEGIARTI000054250618" naturetexte="DECRET" nortexte="CPPS2614062D" num="1" numtexte="2026-509" sens="cible" typelien="MODIFIE">Décret n°2026-509 du 12 juin 2026 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000055075486" datesignatexte="2026-11-06" id="LEGIARTI000055075816" naturetexte="DECRET" nortexte="CPPS2619226D" num="1" numtexte="2026-1037" sens="cible" typelien="MODIFIE">Décret n°2026-1037 du 6 novembre 2026 - art. 1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033003342" naturetexte="CODE" nortexte="" num="L3121-64" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3121-64</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902560" naturetexte="CODE" nortexte="" num="L3123-20" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3123-20</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902568" naturetexte="CODE" nortexte="" num="L3123-28" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3123-28</LIEN>
@@ -205,7 +211,7 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902858" naturetexte="CODE" nortexte="" num="L3242-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3242-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903765" naturetexte="CODE" nortexte="" num="L5312-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5312-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903834" naturetexte="CODE" nortexte="" num="L5422-12" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5422-12</LIEN>
-<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054252223" naturetexte="CODE" nortexte="" num="D241-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000052196854" naturetexte="CODE" nortexte="" num="D241-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-10 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000047987509" naturetexte="CODE" nortexte="" num="D241-11" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-11 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735824" naturetexte="CODE" nortexte="" num="D241-13" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-13 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000020786254" naturetexte="CODE" nortexte="" num="D241-26" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-26 (M)</LIEN>
@@ -217,9 +223,13 @@
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030067305" naturetexte="CODE" nortexte="" num="D711-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D711-7 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048852472" naturetexte="CODE" nortexte="" num="D711-9" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D711-9 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000052196887" naturetexte="CODE" nortexte="" num="D752-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D752-7 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741637" naturetexte="CODE" nortexte="" num="L213-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L213-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742355" naturetexte="CODE" nortexte="" num="L241-13" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L241-13</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742378" naturetexte="CODE" nortexte="" num="L241-17" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L241-17</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006744441" naturetexte="CODE" nortexte="" num="L752-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L752-4</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000022140600" naturetexte="CODE" nortexte="" num="D741-60" numtexte="" sens="cible" typelien="CITATION">Code rural - art. D741-60 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000030067288" naturetexte="CODE" nortexte="" num="D741-102" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. D741-102 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006074096" datesignatexte="2999-01-01" id="LEGIARTI000038814442" naturetexte="CODE" nortexte="" num="L813-4" numtexte="" sens="source" typelien="CITATION">Code de la construction et de l'habitation. - art. L813-4</LIEN>
+<LIEN cidtexte="LEGITEXT000006074096" datesignatexte="2999-01-01" id="LEGIARTI000038814444" naturetexte="CODE" nortexte="" num="L813-5" numtexte="" sens="source" typelien="CITATION">Code de la construction et de l'habitation. - art. L813-5</LIEN>
 </LIENS>
 </ARTICLE>

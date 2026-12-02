@@ -24,7 +24,7 @@ use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::SansCharge;
 use socle::ecran::Pastille;
-use socle::echec::{Classe, R};
+use socle::echec::R;
 use socle::paris::Moment;
 
 const QUOI: Legende = dit("Nature", "une seule nature d'incident ; toutes sinon").avancee();
@@ -221,7 +221,7 @@ pub fn sans_compagnie(o: &super::enveloppe::Options) -> std::path::PathBuf {
 /// Une route de ce module, sans compagnie (`sans_compagnie`).
 pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, charge: &Charge) -> R<Rendu> {
     let racine = sans_compagnie(o);
-    std::fs::create_dir_all(&racine).map_err(|e| socle::echec::du_disque(&racine, &e).reclasser(Classe::du_disque(&e)))?;
+    std::fs::create_dir_all(&racine).map_err(|e| socle::echec::du_disque(&racine, &e))?;
     // LES REPONSES DE L'EDITEUR aux messages ecrits sans compagnie : un poste, une personne (Leandre, 26/11/2026). Aucune
     // ouverture de compagnie ne les releve : elles se relevent quand l'accueil lit ses messages, et seulement s'il en
     // attend (sinon rien ne part). Un releve qui echoue ne ferme pas la lecture : il se note au journal du moteur.

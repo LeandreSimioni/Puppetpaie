@@ -175,12 +175,7 @@ impl Lu {
     /// Ce que la DSN de l'etablissement de `forme` en declare.
     fn present(&self, ctx: &Contexte, mois: Mois, forme: &Forme) -> R<Present> {
         let fiche = ctx.entreprise_du_mois(mois);
-        let nic = forme.etablissement.clone();
-        let du_nic = |sal: &droit::fiche::SalarieDuContrat| -> R<bool> {
-            // Sans etablissement nomme, la DSN les declare tous.
-            let du = |n: &Nic| -> R<bool> { Ok(droit::bareme::etablissement_de(&fiche, sal)? == *n) };
-            Ok(nic.as_ref().map(du).transpose()?.is_none_or(|oui| oui))
-        };
+        let du_nic = |sal: &droit::fiche::SalarieDuContrat| de_l_etablissement(&fiche, forme.etablissement.as_ref(), sal);
         let mut paies: Vec<Paie> = Vec::new();
         for p in &self.paies {
             if du_nic(&p.salarie)? {
@@ -203,6 +198,12 @@ impl Lu {
         }
         Ok(Present { paies, regs: regs_dsn, arrets, departs: self.departs.clone() })
     }
+}
+
+/// Le salarie est-il de l'etablissement `nic` (celui de sa fiche) ? Sans etablissement nomme, la DSN les declare tous.
+fn de_l_etablissement(fiche: &droit::fiche::ChampsEntreprise, nic: Option<&Nic>, sal: &droit::fiche::SalarieDuContrat) -> R<bool> {
+    let du = |n: &Nic| -> R<bool> { Ok(droit::bareme::etablissement_de(fiche, sal)? == *n) };
+    Ok(nic.map(du).transpose()?.is_none_or(|oui| oui))
 }
 
 /// CE QU'UNE DSN DE `mois` DECLARERAIT AUJOURD'HUI pour l'etablissement de `forme` : les paies ecrites de ses engagements
@@ -260,12 +261,12 @@ fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, n
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(os(chemin, e)),
     };
-    let entete = declarations::dsn_lue::lire(&octets, None)?;
-    // Une DSN dont l'en-tete ne dit pas sa constitution, son type ou son ordre (ou l'ecrit hors de sa forme) n'est pas
-    // celle du moteur : elle se refait.
-    let (Some(constitution), Some(type_dsn), Some(ordre)) = (entete.depot, entete.type_declaration, entete.ordre) else {
+    // Sa constitution, son type et son ordre : ce que sa fabrication a note (`pieces_ecrites::trace_de_la_dsn`). Une DSN
+    // dont l'en-tete ne les dit pas n'est pas celle du moteur : elle se refait.
+    let Some(trace) = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, chemin)? else {
         return Ok(None);
     };
+    let (constitution, type_dsn, ordre) = (trace.constitution, trace.type_declaration, trace.ordre);
     let plusieurs = !ctx.entreprise_du_mois(mois).secondaires().is_empty();
     let nic = match nic {
         Some(n) => n.clone(),
@@ -285,15 +286,10 @@ fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, n
     Ok((declarations::dsn::en_latin1(&f.texte).map_err(|e| e.reclasser(Classe::Illisible))? == octets).then_some(f))
 }
 
-/// L'engagement de `mois` du salarie `cle` au contrat `numero`, actif ou non.
+/// L'engagement du salarie `cle` au contrat `numero` qu'une piece partie en `mois` nomme, actif ou non, ou qu'il soit
+/// ecrit maintenant (`engagement::stock::du_contrat`).
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
-    engagement::stock::objets_du_mois(&ctx.racine, mois)?
-        .into_iter()
-        .chain(engagement::stock::non_actifs_du_mois(&ctx.racine, mois)?)
-        .find(|o| {
-            let b = &*o.brut;
-            b.saisie.carte.salarie.as_ref() == Some(cle) && b.saisie.carte.numero.as_ref() == Some(numero)
-        })
+    engagement::stock::du_contrat(&ctx.racine, cle, numero)?
         .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
 }
 
@@ -448,17 +444,70 @@ pub(crate) fn dsn_du_mois(ctx: &Contexte, mois: Mois, nic: Option<&Nic>) -> R<Op
 
 /// La DSN du mois, telle que le depot la prend.
 pub(crate) struct DsnFabriquee {
-    /// Une DSN par etablissement, le principal d'abord.
-    pub(crate) fichiers: Vec<PathBuf>,
+    /// Une DSN par etablissement, le principal d'abord, avec ce qu'elle seule declare des imprevus (`imprevus_declares`).
+    pub(crate) fichiers: Vec<(PathBuf, Vec<Avis>)>,
+    /// Ce qui vaut pour le mois, tous etablissements confondus.
     pub(crate) avertissements: Vec<Avis>,
 }
 
 impl DsnFabriquee {
-    /// Ce que la fabrique dit avant le depot : les avertissements, et les informations, chacun avec son lien.
-    pub(crate) fn avis(&self) -> (Vec<crate::mois::AvisVu>, Vec<crate::mois::AvisVu>) {
-        let de = |info: bool| self.avertissements.iter().filter(|a| a.info == info).map(crate::mois::AvisVu::de).collect::<Vec<_>>();
+    /// Ce que la fabrique dit avant le depot de la DSN d'un etablissement (`siens`, ce qu'elle seule declare) : les
+    /// avertissements, et les informations, chacun avec son lien.
+    pub(crate) fn avis(&self, siens: &[Avis]) -> (Vec<crate::mois::AvisVu>, Vec<crate::mois::AvisVu>) {
+        let de = |info: bool| self.avertissements.iter().chain(siens).filter(|a| a.info == info).map(crate::mois::AvisVu::de).collect::<Vec<_>>();
         (de(false), de(true))
     }
+}
+
+/// CE QUE LA DSN DE L'ETABLISSEMENT `nic` DECLARE DES IMPREVUS, pour son avis : les arrets de travail qu'elle reporte
+/// (`Arret::a_reporter`, signales ou non), et les suspensions (bloc 65) qu'elle declare ; ceux de ses salaries seuls
+/// (`de_l_etablissement`), comme la DSN qu'elle fabrique.
+fn imprevus_declares(
+    ctx: &Contexte,
+    nomenclature: &droit::arrets::Bloc60,
+    arrets: &[declarations::dsn::Arret],
+    suspensions: &[engagement::imprevus::SuspensionSaisie],
+    fiche: &droit::fiche::ChampsEntreprise,
+    nic: Option<&Nic>,
+) -> R<Vec<Avis>> {
+    let mut avis = Vec::new();
+    let mut non_signales = 0;
+    for a in arrets {
+        let a = &a.saisi;
+        if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, a)?)? {
+            continue;
+        }
+        let resume = crate::imprevus::resume_arret(ctx, nomenclature, a)?;
+        let reprise = a.reprise;
+        let fin = match reprise {
+            Some(r) => r,
+            None => a.fin_previsionnelle,
+        };
+        avis.push(info(format!(
+            "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
+            a.salarie,
+            resume.motif_libelle,
+            engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
+            fin.jj_mm_aaaa(),
+            if reprise.is_some() { " (reprise)" } else { " (fin previsionnelle)" }
+        )));
+        if !resume.signale {
+            non_signales += 1;
+        }
+    }
+    for s in suspensions {
+        if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, s)?)? {
+            continue;
+        }
+        avis.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", s.salarie, s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
+    }
+    if non_signales > 0 {
+        avis.push(avertissement(format!(
+            "{} arret(s) reporte(s) dans la DSN mais JAMAIS SIGNALE(S) : le signalement d'arret est du dans les cinq jours, la DSN du mois ne le remplace pas (Arrets de travail › Signaler).",
+            non_signales
+        )));
+    }
+    Ok(avis)
 }
 
 /// LA DSN DE `mois` NE S'ECRIT NI NE PART AVANT SON PREMIER JOUR DE DEPOT : « le dépôt initial de la DSN "normale" peut
@@ -592,47 +641,21 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     if let Some(c) = declarations::csa::declaration(ctx, mois, &departs)? {
         avertissements.push(info(c.resume()));
     }
-    // LES ARRETS DE TRAVAIL : la DSN mensuelle REPORTE ceux que `Arret::a_reporter` y met, signales ou non.
-    let arrets = &lu.arrets;
-    let nomenclature = crate::metier::imprevus::nomenclatures()?;
-    let mut non_signales = 0;
-    for a in arrets {
-        let a = &a.saisi;
-        let resume = crate::imprevus::resume_arret(ctx, &nomenclature, a)?;
-        let reprise = a.reprise;
-        let fin = match reprise {
-            Some(r) => r,
-            None => a.fin_previsionnelle,
-        };
-        avertissements.push(info(format!(
-            "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
-            a.salarie,
-            resume.motif_libelle,
-            engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
-            fin.jj_mm_aaaa(),
-            if reprise.is_some() { " (reprise)" } else { " (fin previsionnelle)" }
-        )));
-        if !resume.signale {
-            non_signales += 1;
-        }
-    }
-    // LES SUSPENSIONS (bloc 65) : chacune se declare entiere dans la DSN de chaque mois qu'elle traverse.
+    // LES SUSPENSIONS (bloc 65) : chacune se declare entiere dans la DSN de chaque mois qu'elle traverse, et dans celle qui
+    // la reporte quand elle a ete saisie apres le depart de celles de ses mois (`dsn::suspensions_reportees`).
+    let mut suspensions = Vec::new();
     for s in crate::metier::imprevus::magasin(engagement::imprevus::du_mois(&ctx.racine, le_mois, Some(engagement::imprevus::GenreDImprevu::Suspension)))? {
         let engagement::imprevus::Imprevu::Suspension(s) = s else { continue };
-        avertissements.push(info(format!("Suspension declaree dans la DSN : {}, motif {}, du {} au {}.", s.salarie, s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
+        suspensions.push(s);
     }
-    if non_signales > 0 {
-        avertissements.push(avertissement(format!(
-            "{} arret(s) reporte(s) dans la DSN mais JAMAIS SIGNALE(S) : le signalement d'arret est du dans les cinq jours, la DSN du mois ne le remplace pas (Arrets de travail › Signaler).",
-            non_signales
-        )));
-    }
+    suspensions.extend(crate::metier::imprevus::magasin(declarations::dsn::suspensions_reportees(ctx, le_mois, &departs))?);
+    let nomenclature = crate::metier::imprevus::nomenclatures()?;
 
     // UNE DSN PAR ETABLISSEMENT : chacun avec ses salaries, ses corrections et ses arrets ; celle du principal garde
     // son nom de toujours, les autres portent leur NIC. Un etablissement sans salarie ce mois-ci depose quand meme la
     // sienne, sans individu : une DSN est due chaque mois, par SIRET.
-    let mut a_ecrire: Vec<(PathBuf, String, Vec<envois::journal::Version>)> = Vec::new();
-    let mut fichiers: Vec<PathBuf> = Vec::new();
+    let mut a_ecrire: Vec<(PathBuf, declarations::dsn::Fabriquee, Vec<envois::journal::Version>)> = Vec::new();
+    let mut fichiers: Vec<(PathBuf, Vec<Avis>)> = Vec::new();
     for nic in &nics {
         let n = nic.clone();
         let mut nom = match &n {
@@ -651,6 +674,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
                 m.limite(le_mois)?.jj_mm_aaaa()
             )));
         }
+        // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
+        let siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
         // constitue.
@@ -666,22 +691,22 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
                 .map(|p| envois::journal::Version { salarie: p.salarie.clone(), numero: p.numero.clone(), version: p.version, mois: Some(p.mois) })
                 .collect();
             let forme = Forme { type_dsn, ordre, etablissement: n, constitution: ctx.aujourdhui, remplacee_versait_pas };
-            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, &lu, mois, &forme)?.texte, portees));
+            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, &lu, mois, &forme)?, portees));
         }
-        fichiers.push(f_dsn);
+        fichiers.push((f_dsn, siens));
     }
     for (f, _, _) in &a_ecrire {
         refuser_si_partie(&ctx.racine, f)?;
     }
     if !a_ecrire.is_empty() {
         std::fs::create_dir_all(&sortie).map_err(|e| os(&sortie, e))?;
-        for (f, texte, _) in &a_ecrire {
-            declarations::dsn::ecrire(texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
+        for (f, fabriquee, _) in &a_ecrire {
+            declarations::dsn::ecrire(&fabriquee.texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
         }
-        // La paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi.
+        // La paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete porte.
         let empreinte = m.empreinte_saisie_avec(le_mois, || Ok(Moteur::portees(&lu.regs)))?;
-        for (f, _, portees) in a_ecrire {
-            noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees))?;
+        for (f, fabriquee, portees) in a_ecrire {
+            noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees), Some(fabriquee.trace))?;
         }
     }
     Ok(DsnFabriquee { fichiers, avertissements })
@@ -1408,7 +1433,9 @@ fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne
                     mode: Mode::Reel,
                     date_constitution: Some(jour),
                 };
-                let texte = declarations::amorcage::generer(&ctx_j, paie, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(|e| e.en_classe(Classe::Illisible))?;
+                // Refait a l'identique de ce qui est parti : sa note au journal des ecritures, trace comprise, reste celle
+                // de sa premiere ecriture.
+                let (texte, _) = declarations::amorcage::generer(&ctx_j, paie, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(|e| e.en_classe(Classe::Illisible))?;
                 declarations::dsn::ecrire(&texte, cible).map_err(|e| e.reclasser(Classe::Illisible))
             }
             declarations::fctu::NATURE => {
@@ -1520,7 +1547,11 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
             .map(|v| v.version)
             .ok_or_else(|| erreur(Classe::Illisible, format!("journal : le contrat {} est parti sans sa version", numero)))?;
         let o = engagement_de(&ctx_j, mois_c, &cle, &numero)?;
-        paies.push(paie_de_la_version(&ctx_j.du_mois(mois_c)?, &o, &cle, &numero, mois_c, version)?);
+        // Un avenant part au mois du contrat qu'il modifie ; la version qu'il emporte se lit au mois de ses dates
+        // (`engagement::etats::mois_de_la_version`), comme a son ecriture (`signature::avenant_ecrit`).
+        let v = o.brut.version(version).ok_or_else(|| erreur(Classe::Illisible, format!("{} : le contrat {} n'a pas de version {}.", cle, numero, version)))?;
+        let mois_v = engagement::etats::mois_de_la_version(&o, v, mois_c)?;
+        paies.push(paie_de_la_version(&ctx_j.du_mois(mois_v)?, &o, &cle, &numero, mois_v, version)?);
     }
     let (Some(premier), Some(p0)) = (contrats.first(), paies.first()) else {
         return Err(erreur(Classe::Illisible, format!("journal : aucun contrat ne part dans {}", nom)));

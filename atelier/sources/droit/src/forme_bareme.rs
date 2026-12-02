@@ -228,9 +228,12 @@ forme! {
         pub repas_deplacement: Option<FraisDeRepas>,
         pub restauration_sur_le_lieu_de_travail: Option<FraisDeRestauration>,
         pub hebergement_provisoire: Option<HebergementProvisoire>,
+        pub forfait_mobilites_durables: Option<ForfaitMobilitesDurables>,
+        pub bareme_kilometrique: Option<BaremeKilometrique>,
         pub frais_hors_metropole: Option<FraisHorsMetropole>,
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
         pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
+        pub taxe_apprentissage_alsace_moselle: Option<TaxeApprentissageAlsaceMoselle>,
         pub pas_taux_par_defaut: Option<PasParDefaut>,
         pub plafond_securite_sociale: Option<PlafondSecuriteSociale>,
         /// La part minimale de l'employeur a la complementaire sante collective (CSS L. 911-7, III).
@@ -416,6 +419,52 @@ forme! {
 }
 
 forme! {
+    /// LES LIMITES DE L'ANNEE CIVILE D'UN FORFAIT MOBILITES DURABLES, par salarie (CGI art. 81, 19° ter, b ; CSS
+    /// L. 136-1-1, III, 4°, e ; BOSS, Frais professionnels, § 1130 et 1140) : la sienne (`par_an`), et celle du forfait
+    /// et de la prise en charge obligatoire de l'abonnement de transport ensemble (`avec_l_abonnement`), quand celle-ci
+    /// ne la depasse pas deja.
+    pub struct ForfaitMobilitesDurables {
+        pub par_an: Montant,
+        pub avec_l_abonnement: Montant,
+    }
+}
+
+forme! {
+    /// LE BAREME KILOMETRIQUE DE L'ADMINISTRATION FISCALE (brochure pratique de l'impot sur le revenu, traitements et
+    /// salaires, tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une ligne par vehicule, par
+    /// puissance et selon qu'il est 100 % electrique, chacune avec ses tranches et le texte qui la dit. Lu par
+    /// `kilometrique::montant_au_bareme`, seulement.
+    pub struct BaremeKilometrique {
+        pub lignes: Vec<LigneKilometrique>,
+    }
+}
+
+/// UNE LIGNE DU BAREME KILOMETRIQUE : le vehicule (`vehicule`), sa puissance (`puissance` ; un cyclomoteur n'en a pas :
+/// `null`), s'il est 100 % electrique (`electrique` : les tableaux en portent les valeurs majorees de 20 %, CGI, annexe
+/// IV, art. 6 B, II, `bofip/BOI-BAREME-000001-20230720.html`), ses tranches dans l'ordre des kilometres, et la ligne du
+/// tableau qui la dit (`source`, sa citation dans la brochure).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LigneKilometrique {
+    pub vehicule: crate::fiche::VehiculePersonnel,
+    pub puissance: Option<crate::fiche::PuissanceAdministrative>,
+    pub electrique: bool,
+    pub tranches: Vec<TrancheKilometrique>,
+    pub source: Fondement,
+}
+
+/// UNE TRANCHE D'UNE LIGNE DU BAREME KILOMETRIQUE : jusqu'a combien de kilometres de l'annee elle vaut (`jusqu_a` ;
+/// `null` : au-dela de la tranche d'avant, sans fin), et sa formule, `d × par_km + plus` (« (d × 0,357) + 1395 » ; une
+/// formule « d × 0,636 » ajoute `0`), d etant la distance de l'annee.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrancheKilometrique {
+    pub jusqu_a: Option<socle::grandeurs::Unites>,
+    pub par_km: MontantUnitaire,
+    pub plus: Montant,
+}
+
+forme! {
     /// Les limites d'exoneration hors de la metropole, par nuit et par repas.
     pub struct LogementEtRepas {
         pub logement: MontantUnitaire,
@@ -457,6 +506,14 @@ forme! {
 forme! {
     /// Le solde de la taxe d'apprentissage : son taux.
     pub struct SoldeTaxeApprentissage {
+        pub taux: Taux,
+    }
+}
+
+forme! {
+    /// La taxe d'apprentissage d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son taux unique, sans
+    /// solde (C. trav. L. 6241-1-1, II, al. 2 ; `bareme::bareme_taxe_apprentissage_en_zone`).
+    pub struct TaxeApprentissageAlsaceMoselle {
         pub taux: Taux,
     }
 }
@@ -879,10 +936,10 @@ forme! {
         #[serde(default, deserialize_with = "socle::grandeurs::lu::court::liste_option::deserialize")]
         pub composants: Option<Vec<Taux>>,
         pub affectation: Option<crate::code_cotisation::IdentifiantDAffiliation>,
-        /// L'adhesion sous laquelle se declare la base 31 de la cotisation, nommee pour qui lit le bareme : la reference
-        /// du contrat chez l'organisme (S21.G00.15.001 : `INTERBRANCHE`, `TSINTERMITTENTS`) ou son role (`PREVOYANCE`,
-        /// `SANTE`). Ce n'est pas un organisme ; c'est `affectation` (la place de l'adhesion) que la DSN ecrit.
-        pub adhesion: Option<String>,
+        /// L'adhesion sous laquelle se declare la base 31 de la cotisation (`AdhesionDeLaCotisation`) : la DSN y lit la
+        /// reference que son bloc 70 declare, que cite 78.005. `affectation` est la place de cette adhesion dans l'annee
+        /// du bareme.
+        pub adhesion: Option<crate::organismes::AdhesionDeLaCotisation>,
         /// La cotisation n'est due qu'au-dela de ce multiple du SMIC.
         pub seuil_smic: Option<Coefficient>,
         /// Le versement dont le montant la compte ; sans elle, son code (`CleDeTotalisation`).
@@ -1455,6 +1512,7 @@ impl OrganisationPatronale {
 
 /// Une organisation saisie se range en sigle : « Scène Ensemble » se lit « SCENE ENSEMBLE ».
 impl crate::fiche::FormeDeCase for OrganisationPatronale {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Texte;
     const RANGER: Option<fn(&str) -> String> = Some(socle::texte::sigle);
 }
 
@@ -1789,7 +1847,9 @@ pub(crate) fn lire_le_socle(fichier: &std::path::Path, jour: &socle::date::Jour,
         Some(o) => socle_seul(fichier, jour.annee())?.organisation(o).map(|(k, _)| k.clone()),
         None => None,
     };
-    lire_au(fichier, jour, cle.as_ref(), SOCLE_ILLISIBLE)
+    let lu: (Pile, Vec<socle::date::Jour>) = lire_au(fichier, jour, cle.as_ref(), SOCLE_ILLISIBLE)?;
+    crate::bareme::modifications_qui_nomment(&lu.0)?;
+    Ok(lu)
 }
 
 /// LE SOCLE LIVRE `fichier` LU SEUL au 1er janvier de `an`, sans organisation, garde tant que le fichier ne change pas :
@@ -1802,7 +1862,9 @@ pub(crate) fn socle_seul(fichier: &std::path::Path, an: Annee) -> socle::echec::
     let cle = format!("{}|{:?}|{}", fichier.display(), socle::fichiers::signature(fichier)?, an);
     socle::fichiers::garde_notee(cache, cle, || {
         let jour = an.premier_jour();
-        Ok(std::sync::Arc::new(lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0))
+        let pile: Pile = lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0;
+        crate::bareme::modifications_qui_nomment(&pile)?;
+        Ok(std::sync::Arc::new(pile))
     })
 }
 

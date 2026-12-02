@@ -29,7 +29,7 @@ use crate::SansCharge;
 use socle::ecran::Pastille;
 use declarations::demarrage::{Manque, Pose};
 use declarations::champs::FicheAJuger;
-use socle::echec::{erreur, Classe};
+use socle::echec::{de_cote, erreur, Classe};
 use crate::catalogue::{Affiche, Ecran, Place};
 use crate::ecran::RangDeLEcran;
 use crate::etapes::ChargeDuGeste;
@@ -324,7 +324,9 @@ fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
         Some((pose, pastille)) => (Some(pose), Some(pastille)),
         None => (None, None),
     };
-    let repris = crate::importation::parametrage::ce_que_l_import_a_repris(ctx)?;
+    // « Pour démarrer » est une lecture : des engagements repris qui ne se lisent pas ne la ferment pas, tout s'y saisit
+    // (`demarrage::route`) ; seul le disque qui refuse remonte.
+    let repris = de_cote(crate::importation::parametrage::ce_que_l_import_a_repris(ctx))?;
     Ok((declarations::demarrage::route(ctx, proposes, simule, repris)?, pastille_simulee))
 }
 
@@ -1004,6 +1006,8 @@ fn echeancier(ctx: &Contexte) -> socle::echec::R<Echeancier> {
 /// faite ; aucune ne se tait parce qu'on a clique « plus tard ».
 pub(crate) fn echeances(st: &Etat) -> R<Vec<Echeance>> {
     let base = echeancier_base()?;
+    // Une echeance qui ne se lit pas refuse la liste, en nommant le fichier : un rappel tu serait un rappel faux (le
+    // logiciel ecrit ses fichiers d'un seul coup, `socle::ecriture` ; un fichier abime l'a ete du dehors, il se refait).
     let mut out = rappels_dpae(st)?;
     out.extend(rappels_obligations(st)?);
     let reclames = mois_a_declarer(st)?;
@@ -1399,9 +1403,10 @@ fn dsn_deposable(st: &Etat, mois: Mois) -> R<Option<(String, std::path::PathBuf)
         }
         let c = sorties.fichier_liste(dossier, &n)?;
         // LA MENSUELLE, PAS UN SIGNALEMENT : un signalement d'arret ou de fin ecrit apres la DSN du mois, dans le meme
-        // dossier, n'est pas « la DSN a deposer » du rappel.
-        let ordre = crate::etapes::ordre_de_depot(&nom, &c)?;
-        if ordre.0 == 0 {
+        // dossier, n'est pas « la DSN a deposer » du rappel ; une DSN dont l'en-tete ne dit pas tout non plus : elle ne
+        // part pas.
+        let ordre = crate::etapes::ordre_de_depot(st.racine(), &nom, &c)?;
+        if ordre.0 == crate::etapes::RangDeDepot::Mensuelle {
             fichiers.push((ordre, nom, c));
         }
     }
@@ -1782,7 +1787,9 @@ impl ManqueVu {
     /// Chaque annee que la ligne demande (`Manque::effectifs`, un par annee) : sa case, pre-remplie de ce que les paies
     /// reprises donnent, et sa phrase. `listes` : celles de la fiche d'un salarie, lues une fois pour toutes les lignes.
     fn de(ctx: &Contexte, listes: &std::cell::OnceCell<crate::fiches::ListesDuSalarie>, mut manque: Manque) -> socle::echec::R<ManqueVu> {
-        let proposee = manque.propose.as_ref().and_then(droit::fiche::ValeurDeCase::de);
+        // Ce que la case montre d'abord : ce que le moteur propose, sinon ce que la ligne ouvre (`Manque::depart`), sinon
+        // ce que la fiche ecrit.
+        let proposee = manque.propose.as_ref().and_then(droit::fiche::ValeurDeCase::de).or_else(|| manque.depart.clone());
         let fiche = match (&manque.spectacle, &manque.salarie, manque.onglet.as_str()) {
             (Some(s), _, _) => Some(droit::fiche::FicheNommee::Spectacle(s.clone())),
             (None, Some(s), _) => Some(droit::fiche::FicheNommee::Salarie(s.clone())),

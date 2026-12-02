@@ -42,6 +42,8 @@ pub enum Groupe {
 /// `#[champs(Groupe Champ => sous_champ, …)]` : chacun de ses sous-champs est un champ, de son nom, qu'un avenant change
 /// et retire seul ; la case se vide quand plus aucun ne dit rien. Une cle marquee `#[garde]` n'est pas un champ : la
 /// carte la lit et l'ecrit telle qu'elle est ecrite, aucune case ne la montre ni ne la saisit, et rien ne la compose.
+/// Une cle marquee `#[portee]` n'est ni un champ ni une cle gardee : la vue d'un engagement ecrit la pose pour le moteur
+/// (`stock::Objet::vue`), et elle ne s'ecrit, ne se lit ni ne se rend jamais (la marque la fait sauter par `serde`).
 macro_rules! carte {
     (@nom (champ $f:ident)) => { stringify!($f) };
     (@nom (sous $f:ident $s:ident)) => { stringify!($s) };
@@ -73,6 +75,9 @@ macro_rules! carte {
     };
     (@lire $tete:tt {$($s:tt)*} {$($c:tt)*} #[garde] $(#[$attr:meta])* pub $f:ident : Option<$t:ty>, $($reste:tt)*) => {
         carte!(@lire $tete {$($s)* $(#[$attr])* pub $f: Option<$t>,} {$($c)*} $($reste)*);
+    };
+    (@lire $tete:tt {$($s:tt)*} {$($c:tt)*} #[portee] $(#[$attr:meta])* pub $f:ident : Option<$t:ty>, $($reste:tt)*) => {
+        carte!(@lire $tete {$($s)* $(#[$attr])* #[serde(skip)] pub $f: Option<$t>,} {$($c)*} $($reste)*);
     };
     (@lire [$(#[$sattr:meta])* $carte:ident] {$($s:tt)*} {$([$groupe:ident $variante:ident $acces:tt])*}) => {
         $(#[$sattr])*
@@ -177,6 +182,13 @@ carte! {
         /// un terme (`stock::Objet::vue`) : une carte qui la dit garde son calcul. Le metier qui change la retire
         /// (`Carte::reprendre_le_cadre`, `stock::dater`).
         pub cadre: Option<bool>,
+        #[portee]
+        /// LA LIGNE DU METIER CREE QUE LA CARTE CHOISIT (`metier`), telle que l'engagement l'a choisie : une cle portee,
+        /// que la vue d'un engagement ecrit pose (`stock::Objet::vue`, de `stock::Saisie::metiers_crees`, seul endroit ou
+        /// elle s'ecrit) et que son brouillon porte (`carte::Brouillon`) ; elle ne s'ecrit ni ne se lit avec la carte (la
+        /// route rend le code du metier, et le libelle de la ligne dans les choix de sa case ; `stock::en_forme` l'ote). Le metier de la carte se lit par elle (`metier_lu`) : une ligne de
+        /// Configuration › Métiers modifiee apres ne change pas l'engagement.
+        pub metier_cree: Option<droit::emplois::MetierCree>,
         #[champ(Terme, Lieu)]
         pub lieu: Option<String>,
         #[champ(Terme, MotifRecours)]
@@ -481,6 +493,12 @@ impl Carte {
         }
     }
 
+    /// LE METIER QUE LA CARTE CHOISIT, lu (`CodeEmploi::metier_tel_que_choisi`) : la ligne du metier cree que l'engagement
+    /// a choisie (`metier_cree`), sinon ce que son code nomme ; `None` : elle n'en choisit pas.
+    pub fn metier_lu(&self, racine: &std::path::Path) -> R<Option<droit::emplois::Metier>> {
+        self.metier.as_ref().map(|c| c.metier_tel_que_choisi(self.metier_cree.as_ref(), racine)).transpose()
+    }
+
     /// Chaque champ que `de` dit se pose sur la carte ; les autres restent ce qu'ils sont.
     pub fn recouvrir(&mut self, de: &Carte) {
         for x in Champ::TOUS.iter().copied().filter(|x| de.dit(*x)) {
@@ -517,6 +535,25 @@ impl Carte {
     /// lit encore (`stock::Objet::dernier_mois`), pour qu'elle se montre et se corrige.
     pub fn fin_lue(&self) -> Option<Jour> {
         self.fin.or_else(|| self.dates().iter().chain(self.planning().iter()).map(DateDeLigne::jour).max())
+    }
+
+    /// LA FIN QU'ECRIT LA RUPTURE AVANT TERME D'UN CONTRAT AUX CACHETS OU A L'HEURE dont la carte ne dit pas de fin : son
+    /// dernier jour joue (Leandre, 01/12/2026), celui des jours joues de la carte (`dates`) ; `None` sans aucun. La fin que
+    /// portent l'engagement et la DSN est le dernier jour d'appartenance a l'entreprise (S21.G00.62.001, cahier technique
+    /// DSN 2026.1, `atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt`).
+    pub fn fin_de_la_rupture(&self) -> Option<Jour> {
+        self.dates().iter().map(DateDeLigne::jour).max()
+    }
+
+    /// LA FIN QUE PREND LA RUPTURE D'UN CONTRAT AUX CACHETS OU A L'HEURE, telle que sa case la montre : la fin dite ;
+    /// sans elle, un motif deja dit prend la fin du contrat (`fin_lue`) ; avant tout motif, celle que le motif ecrira
+    /// (`fin_de_la_rupture`, `carte::Changements::appliquer`).
+    pub fn fin_que_la_rupture_prend(&self) -> Option<Jour> {
+        match (self.fin, self.motif_rupture) {
+            (Some(f), _) => Some(f),
+            (None, Some(_)) => self.fin_lue(),
+            (None, None) => self.fin_de_la_rupture(),
+        }
     }
 
     /// Les jours joues de ses lignes de travail (`crate::jours_des_lignes`).
@@ -612,6 +649,11 @@ pub struct Avant {
 pub struct Validee {
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     pub le: Option<socle::paris::Moment>,
+    /// LES LIGNES DE SA PAIE ECRITE DU MOIS (celles de son engagement), que le calcul qui la refait lit
+    /// (`etats::calculer_les_rangs`) : une paie validee garde ce qu'elle a paye d'indemnite kilometrique
+    /// (`crate::kilometres_au_bareme`). `None` : aucune paie ecrite. Elles ne s'ecrivent pas avec la vue.
+    #[serde(skip)]
+    pub paie_ecrite: Option<Vec<crate::LignePaie>>,
 }
 
 /// Ce que la saisie d'un mois pose pour tous ses engagements (le cachet par defaut), tel que la paie ecrite le garde

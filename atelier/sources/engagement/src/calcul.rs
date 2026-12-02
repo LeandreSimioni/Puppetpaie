@@ -207,7 +207,12 @@ pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte) -> R<LigneBrut> {
     let heures_annexes = heures_annexes(&r, &paiement, l.heures())?;
     let heures_faites = heures_faites(&r, &paiement, l.heures())?;
     let montant = r.sens.de(paiement.montant().au_centime());
-    ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())
+    let mut ligne = ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())?;
+    // Le libelle que la compagnie a saisi nomme la ligne (une prime de la carte), a la place de celui de sa rubrique.
+    if let Some(saisi) = l.libelle_saisi() {
+        ligne.libelle = saisi.to_string();
+    }
+    Ok(ligne)
 }
 
 /// LA LIGNE D'UN BULLETIN IMPORTE RATTACHEE A LA RUBRIQUE `code` (`importe::LigneImprimee::rattachee`) : son montant tel
@@ -866,9 +871,11 @@ silence vaut accord >>). Dire lequel ({}, {}) ou son refus ({}). Rien n'est calc
 ///   transport des salariés ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les
 ///   titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts >> (2°) : une ligne
 ///   dont la rubrique declare le type 18 (transports publics) ou 17 (titres-restaurant) reste dehors, ni reintegree ni
-///   refusee (`DfsDuBareme::avantages_hors_assiette`). INFERENCE, ecrite comme telle : la ligne hors assiette d'une
-///   rubrique de type 18 est la prise en charge obligatoire (le moteur ne connait pas le cout du titre, et ne voit pas une
-///   part au-dela de 50 %) ; celle de type 17 est dans les limites du CGI, puisque la compagnie l'a mise hors assiette.
+///   refusee (`DfsDuBareme::avantages_hors_assiette`). La part de l'abonnement au-dela de la prise en charge obligatoire
+///   (`crate::abonnement_au_dela`), du meme type 18, n'est pas « obligatoire » : elle se reintegre comme un frais.
+///   INFERENCE, ecrite comme telle : la ligne hors assiette d'une autre rubrique de type 18 (une rubrique de la
+///   compagnie) est la prise en charge obligatoire ; celle de type 17 est dans les limites du CGI, puisque la compagnie
+///   l'a mise hors assiette.
 ///   La prime de transport de 4 euros (arrete du 28 septembre 1948, que l'annexe de 2005 nommait) n'a pas de type a
 ///   elle : le type 19 (transports personnels) porte aussi d'autres prises en charge, il n'en est pas.
 /// Une ligne hors assiette se classe par ce qu'elle est, la nature de sa rubrique (`Rubrique::hors_assiette`), pas par
@@ -907,7 +914,7 @@ l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atel
         let r = rubrique(racine, &l.code, jour)?;
         // L'annexe 2, II, pour toute profession : la prise en charge des titres de transport, la part patronale des
         // titres-restaurant (`DfsDuBareme::avantages_hors_assiette`), reconnues au type que leur rubrique declare.
-        if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) {
+        if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) && l.code != crate::ABONNEMENT_TRANSPORT_AU_DELA {
             continue;
         }
         let genre = r.hors_assiette()?;
@@ -1163,7 +1170,9 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
     let emploi = &eng.emploi;
-    let metier = metier_de_la_carte(ctx, eng)?;
+    // Le metier que la carte choisit, tel que l'engagement l'a choisi (`Engagement::metier`) : celui que la fiche de sa
+    // paie porte (`droit::fiche::SalarieDuContrat::metier_de_la_paie`).
+    let metier = eng.metier.clone();
     let fiche = if let Some(au_mois) = nat.au_mois() {
         // La fiche de la derniere periode elementaire : un mois decoupe declare la derniere valeur connue
         // (norme DSN 2026.1, § 2.1.2.4, p. 22) ; un mois d'un seul tenant, la periode de paie entiere. La dispense de
@@ -1183,13 +1192,6 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
     Ok(fiche)
-}
-
-/// LE METIER QUE LA CARTE DE L'ENGAGEMENT `eng` CHOISIT, lu (`Engagement::metier`, `CodeEmploi::metier` : un metier
-/// cree se lit dans les fichiers de la compagnie) : celui que la fiche de sa paie porte
-/// (`droit::fiche::SalarieDuContrat::metier_de_la_paie`). `None` : la carte n'en choisit pas.
-pub(crate) fn metier_de_la_carte(ctx: &Contexte, eng: &Engagement) -> R<Option<droit::emplois::Metier>> {
-    eng.metier.as_ref().map(|c| c.metier(&ctx.racine)).transpose()
 }
 
 /// LA CONVENTION DE L'EMPLOYEUR sur la fiche que la paie lit (`droit::caisse_conges::IDCC_DE_L_EMPLOYEUR`) : l'IDCC de
@@ -1275,6 +1277,10 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 /// reconstitution se refait sur ce plafond. Sa garantie, calculee sur le mois sans les jours d'arret parmi les jours sans
 /// remuneration (`maintien::Reconstitution::arrets`), est la meme aux deux passages ; les jours rendus le restent.
 pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, precedentes: &[Paie]) -> R<Paie> {
+    // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
+    if let Some(manque) = &eng.kilometres_a_dire {
+        return Err(manque.clone());
+    }
     let reconstituer = |e: &Engagement| {
         let mut paie_des = |lignes: Vec<crate::LignePaie>, hors: &std::collections::BTreeSet<socle::date::Jour>| {
             let mut x = e.clone();
@@ -1343,6 +1349,7 @@ pub(crate) fn pile_de_la_paie(ctx: &Contexte, p: &Paie) -> R<Arc<Pile>> {
         eng.nature,
         eng.motif_recours,
         &crate::numeros::le_contrat(eng.numero.as_ref(), &eng.salarie),
+        droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
     bareme_du_salarie(ctx, &p.salarie, &nat, &eng.periode_payee()?.fin(), caisse, cpf_cdd, majoration)
@@ -1492,7 +1499,7 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; la
     // fiche porte le code qu'il declare, sauf celui que la carte ecrit a la main, comme l'engagement le resout.
-    let metier = e.metier.as_ref().map(|m| m.metier(&ctx.racine)).transpose()?;
+    let metier = e.metier_lu(&ctx.racine)?;
     let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &metier) {
         (Some(c), _) => Some(c),
         (None, Some(m)) => Some(m.code_emploi_ft()),
@@ -1586,6 +1593,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, precedentes: &[
         eng.nature,
         eng.motif_recours,
         &crate::numeros::le_contrat(eng.numero.as_ref(), &eng.salarie),
+        droit::cpf_cdd::OuSeDitLeMotif::SurLaCarte,
     )?;
     let majoration = droit::majoration_chomage::due(&nat, eng.motif_recours, &eng.contrat())?;
     let bar = bareme_du_salarie(ctx, &sal, &nat, &fin_periode, caisse, cpf_cdd, majoration)?;

@@ -16,7 +16,7 @@ use declarations::champs::{Anomalie, Gravite};
 #[test]
 fn la_fiche_dit_l_ancien_03_avant_la_dsn() {
     let erreurs = |a: Vec<Anomalie>| -> Vec<Anomalie> {
-        a.into_iter().filter(|a| a.champ == droit::fiche::CaseSalarie::CodeNationaliteDsn.into() && a.gravite == Gravite::Erreur).collect()
+        a.into_iter().filter(|a| a.champ == droit::fiche::CaseSalarie::PaysNationalite.into() && a.gravite == Gravite::Erreur).collect()
     };
     let avec = |k: &[(&str, &str)]| {
         let mut cases = vec![("nom", "ANDERSEN"), ("prenom", "INGRID"), ("sexe", "2")];

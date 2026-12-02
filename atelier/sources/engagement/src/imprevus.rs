@@ -9,7 +9,8 @@
 //!   pour l'arret (`arrets_du_mois`) : « en cas de suspension supra-mensuelle, la suspension doit etre declaree dans
 //!   toutes les DSN mensuelles dont le Mois Principal declare presente une periode commune avec la suspension »
 //!   (cahier technique DSN 2026.1, bloc S21.G00.60 p. 265 et bloc S21.G00.65 p. 281,
-//!   `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt` et `bloc-S21.G00.65.txt`) ;
+//!   `atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt` et `bloc-S21.G00.65.txt`) ; un imprevu saisi apres le
+//!   depart de la DSN de ses mois se declare dans la DSN suivante (`declarations::dsn::a_reporter`) ;
 //! - les cachets et services d'un intermittent qui tombent dans l'imprevu (`cachets_dans`, `avertir_les_jours_payes`) :
 //!   le moteur les montre et avertit, il ne les retire pas (regle 1).
 //!
@@ -258,6 +259,14 @@ impl Imprevu {
         match self {
             Imprevu::Arret(a) => a.debut,
             Imprevu::Suspension(s) => s.debut,
+        }
+    }
+
+    /// Le moment de sa saisie.
+    pub fn saisi_le(&self) -> socle::paris::Moment {
+        match self {
+            Imprevu::Arret(a) => a.saisi_le,
+            Imprevu::Suspension(s) => s.saisi_le,
         }
     }
 }

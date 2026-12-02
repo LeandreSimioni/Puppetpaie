@@ -13,6 +13,7 @@ pub mod csa;
 pub mod demarrage;
 pub mod dpae;
 pub mod dsn;
+pub mod dsn_ecrite;
 pub mod dsn_lue;
 pub mod echeance_dsn;
 pub mod etats_organismes;

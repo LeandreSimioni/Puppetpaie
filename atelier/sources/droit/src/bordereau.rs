@@ -23,7 +23,13 @@ noms_fermes! {
         CfpPermanent = "cfp_permanent",
         BrutIntermittent = "brut_intermittent",
         CsgIntermittent = "csg_intermittent",
+        /// La taxe d'apprentissage des salaries d'un etablissement hors du Bas-Rhin, du Haut-Rhin et de la Moselle (CTP
+        /// 992, part principale).
         TaPrincipale = "ta_principale",
+        /// La taxe d'apprentissage des salaries d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (CTP 993 :
+        /// L. 6241-1-1, II, son taux de 0,44 % « pour les établissements situés dans les départements du Bas-Rhin, du
+        /// Haut-Rhin et de la Moselle »).
+        TaAlsaceMoselle = "ta_alsace_moselle",
         BrutTechnicien = "brut_technicien",
         BrutX115Technicien = "brut_x115_technicien",
         BrutArtiste = "brut_artiste",
@@ -56,7 +62,15 @@ impl AssietteDuBordereau {
     /// n'est pas nulle, comme celle d'une population (`statut`, `nature`) : un CTP de la zone n'a rien a faire au
     /// bordereau d'une compagnie qui n'y emploie personne.
     pub fn de_l_alsace_moselle(self) -> bool {
-        matches!(self, AssietteDuBordereau::BrutArtisteAlsaceMoselle | AssietteDuBordereau::BrutRegimeLocal)
+        matches!(self, AssietteDuBordereau::BrutArtisteAlsaceMoselle | AssietteDuBordereau::BrutRegimeLocal | AssietteDuBordereau::TaAlsaceMoselle)
+    }
+
+    /// Ne somme-t-elle que les salaries d'un etablissement HORS du Bas-Rhin, du Haut-Rhin et de la Moselle ? Son CTP ne
+    /// concerne pas un etablissement de la zone : le 992 est la taxe « hors établissements situés dans les départements
+    /// du Bas-Rhin, du Haut-Rhin et de la Moselle » (table d'equivalence Urssaf, l. 289), le 312 les artistes que le
+    /// 313 remplace dans la zone. Le bordereau d'un etablissement de la zone ne l'ecrit pas (`dsn::lignes_bordereau`).
+    pub fn hors_alsace_moselle(self) -> bool {
+        matches!(self, AssietteDuBordereau::TaPrincipale | AssietteDuBordereau::BrutArtisteHorsAlsaceMoselle)
     }
 }
 

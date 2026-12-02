@@ -121,6 +121,7 @@
     "Absence cachet en activité partielle": null,
     "Indemnisation cachet en activité partielle": null,
     "Cachet": "cachet",
+    "Cachet de représentation": "cachet",
     "Cachets": "cachet",
     "Heure de travail": "heure",
     "Heures de travail": "heure",
@@ -140,6 +141,8 @@
     "Défraiements au forfait": "defraiement_forfait",
     "Défraiement au réel": "defraiement_reel",
     "Défraiements au réel": "defraiement_reel",
+    "Indemnité kilométrique": "indemnite_kilometrique",
+    "Indemnités kilométriques": "indemnite_kilometrique",
     "Absence congés payés": "absence_conges_payes",
     "Absences congés payés": "absence_conges_payes",
     "Indemnité de congés payés": "indemnite_conges_payes",
@@ -148,6 +151,7 @@
     "Indemnités compensatrice de congés payés": "indemnite_compensatrice_conges",
     "Indemnité de fin de contrat (précarité)": "indemnite_precarite",
     "Indemnités de fin de contrat (précarité)": "indemnite_precarite",
+    "Indemnité de précarité": "indemnite_precarite",
     "Journée(s) de 7 Heures": {"rubrique": "journee", "heures": 7}
   }
 }

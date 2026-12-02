@@ -3,15 +3,18 @@
 //! qui porte une marque du spectacle (numero d'objet, cotisation Congés Spectacles) atteste un CDDU
 //! (`engagement::importe::Importe::nature`). Un bulletin qui n'en porte aucune est celui d'un permanent : CDI ou CDD de
 //! droit commun, que rien ne dit. Un contrat que ses seules DSN declarent, sans le motif de recours qui designerait sa
-//! nature (S21.G00.40.021), reste aussi a dire. Son contrat n'a pas de `nature` ; ce module :
+//! nature (S21.G00.40.021), reste aussi a dire. Son contrat n'a pas de `nature`. Un CDD repris dont la nature est dite
+//! mais pas le motif de recours (`engagement::importe::motif_a_dire`) a sa ligne aussi, sa nature seule proposee, qui
+//! demande le motif ; ce module :
 //!
 //! - `a_dire` : les salaries dont un contrat repris attend sa nature, avec les natures que ses pieces permettent
 //!   (`natures_permises` : celles d'un permanent pour un bulletin sans marque du spectacle, celles qui ecrivent ce que
 //!   la DSN declare) et, pour chacune, ce qu'il faut dire avec elle (`demande`, les cases que son choix ouvre dans le
 //!   geste qui la dit) -- `importation-etat` les rend, la page les demande apres l'import (Configuration, « Reprendre
 //!   l'historique ») ;
-//! - la route `importation-nature` `{"salarie", "nature", "debut"?, "fin"?, "numero"?}` : la nature dite s'ecrit sur
-//!   l'engagement de chacun de ses contrats a dire, et, payee au mois, la fiche Entreprise dit que la compagnie emploie
+//! - la route `importation-nature` `{"salarie", "nature", "debut"?, "fin"?, "numero"?, "salaire"?, "quotite"?, "motif"?}` :
+//!   la nature dite, et le motif du CDD qu'elle demande (`Demande::Motif`), s'ecrivent sur l'engagement de chacun de ses
+//!   contrats a dire, et, payee au mois, la fiche Entreprise dit que la compagnie emploie
 //!   des permanents. Ce que la charge tait se prend sur la derniere DSN reprise du salarie (`DeclareParLaDsn`). Une
 //!   nature que ses pieces ne permettent pas, un salarie sans contrat a dire, ce que `demande` exige et que ni la charge
 //!   ni la DSN ne disent : refus, rien n'est ecrit.
@@ -48,6 +51,7 @@ fn natures_permanentes() -> R<Vec<std::sync::Arc<droit::natures::Nature>>> {
 /// LES NATURES QUE LES CONTRATS A DIRE DU SALARIE `salarie` PEUVENT RECEVOIR : celles que tout ce que leurs pieces en
 /// disent permet, pour chacun d'eux. Une nature se dit, elle ne se devine pas (regle 6) : on ne propose que celles que les
 /// pieces ne contredisent pas, et la compagnie dit la sienne.
+/// - un contrat dont la nature est dite et dont seul le motif reste a dire : sa nature ;
 /// - un bulletin sans marque du spectacle (ni numero d'objet ni Congés Spectacles) atteste le contrat d'un permanent
 ///   (`ContratAtteste::nature` vide) : une nature payee au mois ;
 /// - la DSN deposee declare sa nature du contrat (S21.G00.40.007) : une nature qui ecrit ce code ; avec son motif de
@@ -61,6 +65,16 @@ fn natures_permises(ctx: &Contexte, importes: &[Importe], salarie: &IdSalarie, d
     let toutes = droit::natures::natures().map_err(|m| m.reclasser(Classe::Refuse))?;
     let nir = ctx.salaries.get(salarie).and_then(|f| f.nir.dite().cloned());
     let mut permises: Vec<std::sync::Arc<droit::natures::Nature>> = toutes.iter().cloned().collect();
+    // Un contrat dont la nature est dite et le motif a dire (`Importe::motif_a_dire`) garde la sienne, quand aucun autre
+    // contrat du salarie n'attend sa nature (celui-la se dit d'abord ; le motif, dans la ligne qui suit).
+    let nature_a_dire = importes.iter().any(|i| i.a_dire() && i.objet().carte().salarie.as_ref() == Some(salarie));
+    for i in importes.iter().filter(|i| !nature_a_dire && i.objet().carte().salarie.as_ref() == Some(salarie)) {
+        if let (false, Some(n)) = (i.a_dire(), i.nature()) {
+            if i.motif_a_dire()? {
+                permises.retain(|x| x.cle == n);
+            }
+        }
+    }
     for i in importes.iter().filter(|i| i.a_dire() && i.objet().carte().salarie.as_ref() == Some(salarie)) {
         if i.contrat().is_some() {
             permises.retain(|n| n.mensuelle());
@@ -71,7 +85,7 @@ fn natures_permises(ctx: &Contexte, importes: &[Importe], salarie: &IdSalarie, d
             }
             let (Some(nir), Some(numero)) = (&nir, p.contrat.numero_declare()) else { continue };
             let Ok(lecture) = dsn.lue()? else { continue };
-            let Some(c) = lecture.paies.get(&(*mois, Some(nir.clone()), numero.clone())).and_then(|d| d.contrat.as_ref()) else { continue };
+            let Some(c) = lecture.paie_de(*mois, nir, numero).and_then(|d| d.contrat.as_ref()) else { continue };
             if let Some(code) = c.nature_dsn.as_deref() {
                 permises.retain(|n| n.code(droit::rubrique!("S21.G00.40.007")).as_deref() == Some(code) && (c.motif_recours.is_none() || n.declaree_par(code, c.motif_recours)));
             }
@@ -88,19 +102,30 @@ pub(crate) enum Demande {
     Numero,
     Salaire,
     Quotite,
+    Motif,
 }
 
-/// Ce qu'une nature demande avec elle pour un contrat qui court encore : son debut, son numero, son salaire et
-/// sa duree du travail, et sa fin s'il a un terme. Rien pour un contrat fini, ni pour un contrat qui n'est pas paye au
-/// mois : un contrat d'usage que la DSN declare porte deja ses dates et son numero (S21.G00.40.001, .010, .009), et
-/// n'a ni salaire mensuel ni duree du travail par mois.
+/// Ce que `importation-nature` peut demander, dans l'ordre de sa charge.
+const TOUTES: [Demande; 6] = [Demande::Debut, Demande::Fin, Demande::Numero, Demande::Salaire, Demande::Quotite, Demande::Motif];
+
+/// Ce qu'une nature demande avec elle : pour un contrat qui court encore, son debut, son numero, son salaire et sa
+/// duree du travail, et sa fin s'il a un terme -- rien pour un contrat fini, ni pour un contrat qui n'est pas paye au
+/// mois : un contrat d'usage que la DSN declare porte deja ses dates et son numero (S21.G00.40.001, .010, .009), et n'a
+/// ni salaire mensuel ni duree du travail par mois ; et, fini ou non, le motif de recours d'une nature qui l'exige sans le
+/// fixer (le CDD : SIG-11 de S21.G00.40.021, « doit être renseigné » pour une nature 02 sans dispositif ;
+/// `norme-dsn/texte/bloc-S21.G00.40.txt` ; `contrats-base.json`, `Nature::motif_recours_exige`), que la DSN declare et
+/// dont la contribution CPF-CDD depend (`droit::cpf_cdd`).
 fn demande(n: &droit::natures::Nature, en_cours: bool) -> Vec<Demande> {
     use Demande::*;
-    match (en_cours && n.mensuelle(), n.duree_indeterminee) {
+    let mut d = match (en_cours && n.mensuelle(), n.duree_indeterminee) {
         (false, true) | (false, false) => vec![],
         (true, true) => vec![Debut, Numero, Salaire, Quotite],
         (true, false) => vec![Debut, Fin, Numero, Salaire, Quotite],
+    };
+    if n.motif_recours_exige() && n.motif_recours_fixe().is_none() {
+        d.push(Motif);
     }
+    d
 }
 
 /// Les DSN reprises (le dossier de l'import), lues une fois par geste, a la premiere qui en a besoin.
@@ -176,7 +201,7 @@ impl DeclareParLaDsn {
             Ok(l) => l,
             Err(p) => return Ok(Err(p.clone())),
         };
-        let Some(p) = lecture.paies.get(&(mois, Some(nir), numero.clone())) else { return Ok(Ok(None)) };
+        let Some(p) = lecture.paie_de(mois, &nir, numero) else { return Ok(Ok(None)) };
         let Some(c) = p.contrat.as_ref() else { return Ok(Ok(None)) };
         // La nature et le motif de recours que la DSN declare ensemble (`Nature::declaree_par`) : un contrat d'usage, de
         // nature 02 comme un CDD, n'en recoit pas la nature.
@@ -236,6 +261,7 @@ impl DeclareParLaDsn {
             Demande::Numero => self.numero().is_some(),
             Demande::Salaire => self.salaire().is_some(),
             Demande::Quotite => self.quotite().is_some(),
+            Demande::Motif => self.contrat.motif_recours.is_some(),
         }
     }
 
@@ -297,7 +323,7 @@ fn reunies(a: Periode, b: Periode) -> R<Periode> {
 }
 
 /// Le nom d'un salarié à l'écran, tel que sa fiche le porte aujourd'hui ; sa clé quand aucune fiche ne le nomme.
-fn nom_du_salarie(racine: &Path, cle: &IdSalarie) -> R<String> {
+pub(crate) fn nom_du_salarie(racine: &Path, cle: &IdSalarie) -> R<String> {
     let lues = droit::fiche::lire_fiche_posee::<droit::fiche::Salaries>(&droit::contexte::SALARIES.dans(racine), droit::fiche::NomDeFiche::Salarie)?;
     Ok(match lues.fiches.get(cle).and_then(|f| f.au(&socle::temps::jour_de_paris()).nomme()) {
         Some(n) => n,
@@ -313,7 +339,10 @@ struct ContratsADire {
     /// Ceux qu'aucune piece n'atteste et dont aucune DSN ne declare une paie : leurs paies viennent de bulletins seuls.
     /// Les autres, leurs DSN les declarent.
     par_bulletin: usize,
+    /// Ceux dont la nature est dite et le motif de recours a dire (`Importe::motif_a_dire`), hors de `nombre`.
+    motif_seul: usize,
     payes: Option<Periode>,
+    /// Un contrat dont la nature reste a dire est paye le dernier mois repris.
     en_cours: bool,
 }
 
@@ -323,7 +352,7 @@ impl ContratsADire {
     /// la nature (sans motif de recours, S21.G00.40.021).
     fn dit(&self) -> String {
         let pluriel = |n: usize| if n > 1 { "s" } else { "" };
-        let periode: String = self.payes.iter().map(|p| format!(" ; payé{} du {} au {}", pluriel(self.nombre), p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa())).collect();
+        let periode: String = self.payes.iter().map(|p| format!(" ; payé{} du {} au {}", pluriel(self.nombre + self.motif_seul), p.debut().jj_mm_aaaa(), p.fin().jj_mm_aaaa())).collect();
         let par_dsn = self.nombre - self.de_permanent - self.par_bulletin;
         let mut dit = Vec::new();
         if self.de_permanent > 0 {
@@ -339,37 +368,50 @@ impl ContratsADire {
         if par_dsn > 0 {
             dit.push(format!("{} contrat{} repris de ses seules DSN : ce qu'elles en déclarent ne suffit pas à dire sa nature", par_dsn, pluriel(par_dsn)));
         }
+        if self.motif_seul > 0 {
+            dit.push(format!("{} contrat{} repris : CDD, motif à dire", self.motif_seul, pluriel(self.motif_seul)));
+        }
         format!("{}{}.", dit.join(" ; "), periode)
     }
 }
 
-/// Les contrats a dire de chaque salarie.
+/// Les contrats a dire de chaque salarie : ceux dont la nature reste a dire, et ceux dont seul le motif de recours reste a
+/// dire (`Importe::motif_a_dire`), qui se disent dans la meme ligne, par le meme geste.
 fn a_dire_par_salarie(importes: &[Importe]) -> R<BTreeMap<IdSalarie, ContratsADire>> {
     let dernier = dernier_mois(importes);
     let mut par: BTreeMap<IdSalarie, ContratsADire> = BTreeMap::new();
-    for i in importes.iter().filter(|i| i.a_dire()) {
+    for i in importes {
+        let motif_seul = !i.a_dire() && i.motif_a_dire()?;
+        if !i.a_dire() && !motif_seul {
+            continue;
+        }
         // Un engagement importe porte toujours son salarie.
         let Some(salarie) = i.objet().carte().salarie.clone() else { continue };
         let payes = jours_payes(i)?;
-        let x = par.entry(salarie).or_insert(ContratsADire { nombre: 0, de_permanent: 0, par_bulletin: 0, payes: None, en_cours: false });
+        let x = par.entry(salarie).or_insert(ContratsADire { nombre: 0, de_permanent: 0, par_bulletin: 0, motif_seul: 0, payes: None, en_cours: false });
+        x.payes = match (x.payes, payes) {
+            (Some(a), Some(b)) => Some(reunies(a, b)?),
+            (a, b) => a.or(b),
+        };
+        if motif_seul {
+            x.motif_seul += 1;
+            continue;
+        }
         x.nombre += 1;
         // D'ou vient ce qui en a ete repris : la piece qui atteste son contrat, sinon la source de ses paies.
         let de_permanent = i.contrat().is_some();
         x.de_permanent += usize::from(de_permanent);
         x.par_bulletin += usize::from(!de_permanent && i.paies().values().all(|p| p.contrat.d_un_bulletin()));
-        x.payes = match (x.payes, payes) {
-            (Some(a), Some(b)) => Some(reunies(a, b)?),
-            (a, b) => a.or(b),
-        };
         x.en_cours |= dernier.as_ref().is_some_and(|d| i.paies().contains_key(d));
     }
     Ok(par)
 }
 
-/// Les salaries dont des contrats repris (`importes`, le stock deja lu) attendent leur nature, dans l'ordre des cles :
+/// Les salaries dont des contrats repris (`importes`, le stock deja lu) attendent leur nature (pas seulement le motif
+/// d'un CDD), dans l'ordre des cles :
 /// ceux que « Pour demarrer » dit (`declarations::demarrage::CeQueLImportARepris`).
 pub(crate) fn salaries_a_dire(importes: &[Importe]) -> R<Vec<IdSalarie>> {
-    Ok(a_dire_par_salarie(importes)?.into_keys().collect())
+    Ok(a_dire_par_salarie(importes)?.into_iter().filter(|(_, c)| c.nombre > 0).map(|(s, _)| s).collect())
 }
 
 /// Les salaries dont des contrats repris attendent leur nature : `[{salarie, nom, contrats, du, au, en_cours, suite,
@@ -436,7 +478,7 @@ fn a_dire_lu(ctx: &Contexte, dsn: &DsnReprises) -> R<Vec<ADire>> {
             enregistrer: geste_de_la_nature(&salarie, &proposees, numero_ou)?,
             salarie,
             nom,
-            contrats: c.nombre,
+            contrats: c.nombre + c.motif_seul,
             payes: c.payes,
             au_dit,
             en_cours,
@@ -485,10 +527,14 @@ pub(crate) struct ValeursDeLaNature {
     nature: Option<droit::natures::NatureDeContrat>,
 }
 
-/// Ce que la case de la nature offre : les natures proposees, chacune son code, son libelle et les cases qu'elle ouvre.
+/// Ce que les cases du geste offrent : les natures proposees, chacune son code, son libelle et les cases qu'elle ouvre ;
+/// et, quand une nature proposee demande le motif du CDD (`Demande::Motif`), les motifs de recours qu'elle admet
+/// (`Nature::motifs_recours` : ceux que la norme admet pour sa nature, S21.G00.40.021, `contrats-base.json`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ChoixDeLaNature {
     nature: Vec<crate::ouverture::Choix>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    motif: Option<Vec<crate::ouverture::Choix>>,
 }
 
 /// LE GESTE QUI DIT LA NATURE D'UN SALARIE (`importation-nature`), comme tout geste : sa charge, ce qui designe le
@@ -506,6 +552,7 @@ fn case_de(champ: Demande) -> &'static str {
         Demande::Numero => cle!(ChargeNature, numero),
         Demande::Salaire => cle!(ChargeNature, salaire),
         Demande::Quotite => cle!(ChargeNature, quotite),
+        Demande::Motif => cle!(ChargeNature, motif),
     }
 }
 
@@ -518,7 +565,7 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
     let demandees = |champ: Demande| natures.iter().any(|(_, d)| d.contains(&champ));
     let mut cases = vec![cle!(ChargeNature, nature)];
     let mut phrases = Vec::new();
-    for champ in [Demande::Debut, Demande::Fin, Demande::Numero, Demande::Salaire, Demande::Quotite] {
+    for champ in TOUTES {
         if !demandees(champ) {
             continue;
         }
@@ -526,9 +573,17 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
         match champ {
             Demande::Numero => phrases.push(format!("{} {}", crate::ouverture::aide("import_numero")?, numero_ou)),
             Demande::Quotite => phrases.push(crate::ouverture::aide("import_quotite")?.to_string()),
-            Demande::Debut | Demande::Fin | Demande::Salaire => {}
+            Demande::Debut | Demande::Fin | Demande::Salaire | Demande::Motif => {}
         }
     }
+    // Les motifs que les natures qui le demandent admettent, chacun une fois, dans l'ordre de la norme.
+    let mut motifs: Vec<&droit::natures::RecoursOffert> = natures
+        .iter()
+        .filter(|(_, d)| d.contains(&Demande::Motif))
+        .flat_map(|(n, _)| n.motifs_recours().into_iter().flatten())
+        .collect();
+    motifs.sort_by_key(|m| m.code);
+    motifs.dedup_by_key(|m| m.code);
     let valeurs = ValeursDeLaNature {
         nature: match natures {
             [(n, _)] => Some(n.cle),
@@ -537,6 +592,7 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
     };
     let choix = ChoixDeLaNature {
         nature: natures.iter().map(|(x, d)| crate::ouverture::Choix::de(x.cle, &x.libelle).ouvrant(d.iter().copied().map(case_de).collect())).collect(),
+        motif: (!motifs.is_empty()).then(|| motifs.iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()),
     };
     Ok(GesteDeLaNature::avec_cases(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER, cases, valeurs, choix).disant(phrases))
 }
@@ -563,6 +619,7 @@ charge! {
         /// Le salaire, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
         pub(crate) salaire: Option<socle::grandeurs::MontantUnitaire> = dit("Salaire mensuel brut", "son salaire mensuel").avancee(),
         pub(crate) quotite: Option<socle::grandeurs::Heures> = dit("Heures par mois", "sa durée du travail, en heures par mois").avancee(),
+        pub(crate) motif: Option<droit::natures::MotifDeRecours> = dit("Motif du CDD", "pourquoi ce CDD a été conclu, que la DSN déclare"),
     }
 }
 
@@ -622,8 +679,9 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         Demande::Numero => charge.numero.is_some(),
         Demande::Salaire => charge.salaire.is_some(),
         Demande::Quotite => charge.quotite.is_some(),
+        Demande::Motif => charge.motif.is_some(),
     };
-    if let Some(champ) = [Demande::Debut, Demande::Fin, Demande::Numero, Demande::Salaire, Demande::Quotite].into_iter().find(|c| dit(*c) && !champs.contains(c)) {
+    if let Some(champ) = TOUTES.into_iter().find(|c| dit(*c) && !champs.contains(c)) {
         return Err(refus(format!(
             "{} ne se dit pas pour un {} : cette nature n'ouvre pas sa case. Rien n'a été écrit.",
             match champ {
@@ -632,6 +690,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                 Demande::Numero => "Le numéro du contrat",
                 Demande::Salaire => "Le salaire mensuel",
                 Demande::Quotite => "La durée du travail",
+                Demande::Motif => "Le motif du CDD",
             },
             nat.libelle
         )));
@@ -643,6 +702,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         Demande::Numero => charge.numero.is_none(),
         Demande::Salaire => charge.salaire.is_none(),
         Demande::Quotite => charge.quotite.is_none(),
+        Demande::Motif => charge.motif.is_none(),
     };
     // Des DSN reprises qui ne se relisent pas ne declarent rien : ce que la charge tait manque, et le refus dit pourquoi.
     let (declare, non_relue) = if champs.iter().any(tait) {
@@ -662,7 +722,10 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         numero: charge.numero.clone().or(d.and_then(|d| d.numero().cloned())),
         salaire: charge.salaire.or(d.and_then(DeclareParLaDsn::salaire)),
         quotite: charge.quotite.or(d.and_then(DeclareParLaDsn::quotite)),
+        motif: charge.motif.or(d.and_then(|d| d.contrat.motif_recours)),
     };
+    // Le motif de recours dit, qui va sur l'engagement de chaque contrat a dire, comme la nature.
+    let mut motif_dit: Option<droit::natures::MotifDeRecours> = None;
     let pourquoi: String = non_relue.iter().map(|p| format!(" {}", p)).collect();
     for champ in champs {
         let manque = || {
@@ -675,6 +738,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                     qui
                 ),
                 Demande::Numero => format!("Le numéro du contrat de {} manque (celui que la DSN déclare) : rien n'a été écrit.", qui),
+                Demande::Motif => format!("Le motif du CDD de {} manque (pourquoi il a été conclu) : rien n'a été écrit.", qui),
             }, pourquoi))
         };
         match champ {
@@ -714,16 +778,37 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                 contrat.quotite_contrat = Some(socle::grandeurs::courte(h));
             }
             Demande::Numero => contrat.numero = Some(charge.numero.clone().ok_or_else(manque)?),
+            Demande::Motif => {
+                let m = charge.motif.ok_or_else(manque)?;
+                // Un motif que cette nature n'admet pas (`Nature::motif_recours_refuse`) se refuse en disant ceux qu'elle admet.
+                if let Some(r) = nat.motif_recours_refuse(m, &qui) {
+                    return Err(refus(r));
+                }
+                motif_dit = Some(m);
+            }
         }
     }
     // La nature va sur l'engagement de chaque contrat a dire ; ce qui definit le contrat qui court encore, sur le sien.
     // Un contrat a dire est celui dont ni la carte, ni la piece du contrat, ni la DSN ne portent la nature
     // (`engagement::importe::nature_de`) : qu'un bulletin l'atteste, ou ses seules DSN.
     let ecrits = engagement::importe::completer(&ctx.racine, |e, pieces| {
-        if e.salarie.as_ref() != Some(salarie) || engagement::importe::nature_de(e, pieces).is_some() {
+        if e.salarie.as_ref() != Some(salarie) {
             return false;
         }
+        match engagement::importe::nature_de(e, pieces) {
+            None => {}
+            // Un contrat de cette nature dont le motif reste a dire (`engagement::importe::motif_a_dire`) : le motif dit
+            // s'y ecrit, et rien d'autre.
+            Some(n) if n == nature && motif_dit.is_some() && engagement::importe::motif_de(e, pieces).is_none() => {
+                e.motif_recours = motif_dit;
+                return true;
+            }
+            Some(_) => return false,
+        }
         e.nature = Some(nature);
+        if motif_dit.is_some() {
+            e.motif_recours = motif_dit;
+        }
         if dernier.as_ref().is_some_and(|d| pieces.paies.contains_key(d)) {
             for k in engagement::saisie::Champ::TOUS.iter().copied().filter(|k| contrat.dit(*k)) {
                 if k != engagement::saisie::Champ::Numero || e.numero.is_none() {
@@ -763,7 +848,8 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     // Ce que l'ecran dit du geste, et sa couleur : la nature est ecrite, c'est fait ; ce qui reste a dire pour un
     // permanent est une ligne de « Pour demarrer », qui a la sienne.
     use socle::texte::Phrase;
-    let mut phrases = vec![socle::phrase!("Nature enregistrée sur {} contrat{} repris.", ecrits, if ecrits > 1 { "s" } else { "" })];
+    let quoi = if c.nombre == 0 { "Motif du CDD enregistré" } else { "Nature enregistrée" };
+    let mut phrases = vec![socle::phrase!("{} sur {} contrat{} repris.", quoi, ecrits, if ecrits > 1 { "s" } else { "" })];
     if permanents_declares {
         phrases.push(Phrase::fixe("La compagnie emploie donc des salariés au mois : « Pour démarrer » dit ce que cela demande encore."));
     }
@@ -797,7 +883,7 @@ pub(crate) fn dire_depuis_les_dsn(racine: &Path, quand: &Jour) -> R<Vec<String>>
         if !demande(&nat, x.en_cours).into_iter().all(|champ| d.declare(champ)) {
             continue;
         }
-        let charge = ChargeNature { salarie: salarie.clone(), nature: nat.cle, debut: None, fin: None, numero: None, salaire: None, quotite: None };
+        let charge = ChargeNature { salarie: salarie.clone(), nature: nat.cle, debut: None, fin: None, numero: None, salaire: None, quotite: None, motif: None };
         let nom = nom_du_salarie(racine, &salarie)?;
         match dire_lu(&ctx, &charge, &dsn) {
             Ok(r) => faits.push(format!("{} : {}, lu dans sa DSN reprise. {}", nom, nat.libelle, r.phrase)),
@@ -870,7 +956,7 @@ pub(crate) fn la_dsn_fait_foi(
         if lecture.is_none() {
             lecture = Some(import::dsn_aem::lire_dsn(&import::mois::dossier_des_bulletins(racine))?);
         }
-        let declare = lecture.as_ref().and_then(|l| l.paies.get(&(mois, paie.nir.clone(), numero.clone()))).and_then(|d| d.contrat.as_ref());
+        let declare = lecture.as_ref().zip(paie.nir.as_ref()).and_then(|(l, nir)| l.paie_de(mois, nir, &numero)).and_then(|d| d.contrat.as_ref());
         // Le code et le motif de recours declares ensemble designent la nature (`Nature::declaree_par`).
         if let Some((code, motif)) = declare.and_then(|c| Some((c.nature_dsn.clone()?, c.motif_recours))) {
             let dite = permises.iter().find(|n| n.cle == nature);

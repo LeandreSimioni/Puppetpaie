@@ -151,7 +151,9 @@ pub enum FaitQuiOuvre {
     ModelesAuChoix,
     /// Le contrat a commence avant le logiciel, et aucune DSN importee ne dit deja son numero (regle 4).
     NumeroADire,
-    /// Le contrat finit ce mois-ci : sa fin, avant terme ou non, se dit ce mois (la porte « Imprévu… »).
+    /// La fin du contrat se dit ce mois (la porte « Imprévu… ») : un contrat paye au mois, le mois ou elle a lieu ; un
+    /// contrat aux cachets, le dernier mois ou il est joue, que son planning continue apres ou non (son motif et le bloc
+    /// S21.G00.62 sont de ce mois).
     FinCeMois,
     /// Le contrat finit ce mois sur un motif autre que celui d'une fin a son terme (le motif par defaut de la nature).
     MotifAvantTerme,
@@ -193,8 +195,15 @@ use FaitQuiOuvre as F;
 
 /// LA PLACE D'UNE CASE OUVERTE SUR LA CARTE : de base (sur la carte), sous « Avancé », derriere la porte « Imprévu… »
 /// (la fin du contrat), ou rendue (le moteur la tire d'autre chose et la montre, elle ne se saisit pas ; une cle d'une
-/// ligne de paie rendue, le lieu, n'a pas de colonne : la route la rend avec chaque jour de la ligne, ou elle se saisit,
-/// `engagement::ligne::Cle::place`).
+/// ligne de paie rendue, le lieu, les heures, n'a pas de colonne : la route la rend ligne par ligne, avec chaque jour de
+/// la ligne ou au pied de son « Détail », ou elle se saisit, `engagement::ligne::Cle::place`), ou au pied du « Détail » de
+/// sa ligne, repliee (le territoire et le palier d'un frais de deplacement) ou visible (`PiedDuDetailVisible` : le pays d'une journee a l'etranger), ou
+/// en tete de son « Détail », visible, avant les jours (`TeteDuDetailVisible` : les heures d'une semaine, d'un mois ou
+/// d'une ligne sans jour du mois, « une des premières infos dont on a besoin », maquette validee par Leandre le
+/// 02/12/2026, « Heures par semaine * »), ou
+/// sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant (`SurLaLigne` : le genre d'un avantage en
+/// nature, la seule case de plus d'une ligne sans jours, sans quantite et sans taux ; maquette validee par Leandre le
+/// 02/12/2026 : « Genre (i) : [autres ▾] »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PlaceDeLaCase {
@@ -202,12 +211,17 @@ pub enum PlaceDeLaCase {
     Avance,
     Imprevu,
     Rendue,
+    PiedDuDetail,
+    PiedDuDetailVisible,
+    TeteDuDetailVisible,
+    SurLaLigne,
 }
 
 /// UNE NATURE DE CONTRAT ET SES CASES, declarees une fois : la structure (chaque case obligatoire une valeur, chaque case
 /// facultative un `Option` present), la liste de ses cases (`CASES`), et sa lecture depuis la carte du mois, case par
 /// case de meme nom. Chaque case dit le fait qui l'ouvre et sa place (`si Ouverture => Place`, `OUVERTES`) : une case
-/// qui ne le dit pas ne compile pas. Ce que porte un motif de recours (`du_motif`, `DU_MOTIF`) est facultatif, et le
+/// qui ne le dit pas ne compile pas ; une case facultative qui passe a une autre place quand un fait est vrai le dit a la
+/// suite, et la case qu'elle y suit (`=> Rendue puis Imprevu apres MotifRupture si F::FinCeMois`, `DEPLACEES`). Ce que porte un motif de recours (`du_motif`, `DU_MOTIF`) est facultatif, et le
 /// motif dit s'il le porte (`Proprietes::motif_de_remplacement`). Une case faite de plusieurs champs de la carte (l'emploi)
 /// les nomme chacun (`emploi: … = Emploi + PcsEse + …`), et tous ont son ouverture et sa place.
 ///
@@ -218,7 +232,7 @@ macro_rules! nature {
         $(#[$a:meta])*
         $nom:ident / $brouillon:ident {
             obligatoire { $( $o:ident : $to:ty = $co:ident $( ecrite($eo:literal, $eoo:literal) )? si $oo:expr => $po:ident ),* $(,)? }
-            facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident ),* $(,)? }
+            facultatif { $( $f:ident : $tf:ty = $cf:ident $( + $cfx:ident )* $( ecrite($ef:literal) )? $( lue($lf:literal) )? si $of:expr => $pf:ident $( puis $pd:ident apres $pa:ident si $od:expr )? ),* $(,)? }
             du_motif { $( $m:ident : $tm:ty = $cm:ident ),* $(,)? }
         }
     ) => {
@@ -230,6 +244,10 @@ macro_rules! nature {
             $( $( #[serde(serialize_with = $eoo)] )? pub $o: Option<$to>, )*
             $( $( #[serde(serialize_with = $ef)] )? $( #[serde(default, deserialize_with = $lf)] )? pub $f: Option<$tf>, )*
             $( pub $m: Option<$tm>, )*
+            /// La cle portee de sa carte (`saisie::Carte::metier_cree`) : la ligne du metier cree que l'engagement ecrit
+            /// garde, que le brouillon rend a sa carte (`Brouillon::en_carte`) ; ni case, ni ecrite, ni rendue.
+            #[serde(skip)]
+            pub metier_cree: Option<droit::emplois::MetierCree>,
         }
 
         impl $brouillon {
@@ -238,19 +256,20 @@ macro_rules! nature {
 
             /// Aucune case remplie.
             fn vide() -> $brouillon {
-                $brouillon { $( $o: None, )* $( $f: None, )* $( $m: None, )* }
+                $brouillon { $( $o: None, )* $( $f: None, )* $( $m: None, )* metier_cree: None }
             }
 
-            /// Ses cases, telles que la carte `c` les dit.
+            /// Ses cases, telles que la carte `c` les dit, et sa cle portee.
             fn de_la_carte(c: &Carte) -> $brouillon {
-                $brouillon { $( $o: c.$o.clone(), )* $( $f: c.$f.clone(), )* $( $m: c.$m.clone(), )* }
+                $brouillon { $( $o: c.$o.clone(), )* $( $f: c.$f.clone(), )* $( $m: c.$m.clone(), )* metier_cree: c.metier_cree.clone() }
             }
 
-            /// Ses cases posees sur la carte `c`.
+            /// Ses cases, et sa cle portee, posees sur la carte `c`.
             fn sur_la_carte(&self, c: &mut Carte) {
                 $( c.$o = self.$o.clone(); )*
                 $( c.$f = self.$f.clone(); )*
                 $( c.$m = self.$m.clone(); )*
+                c.metier_cree = self.metier_cree.clone();
             }
         }
 
@@ -276,6 +295,10 @@ macro_rules! nature {
             /// Les cases qu'un motif de recours porte en plus des siennes.
             pub const DU_MOTIF: &'static [Champ] = &[ $( Champ::$cm, )* ];
 
+            /// Les cases qui passent a une autre place quand un fait est vrai pour l'engagement, chacune juste apres une
+            /// case de cette place (`puis Place apres Case si fait`).
+            pub const DEPLACEES: &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase, Champ)] = &[ $( $( (Champ::$cf, $od, PlaceDeLaCase::$pd, Champ::$pa), )? )* ];
+
             /// Ce que la carte `c` dit de cette nature ; `None` s'il lui manque une case obligatoire (`manques` les nomme).
             fn tiree(c: &Carte) -> Option<$nom> {
                 Some($nom {
@@ -297,8 +320,9 @@ nature! {
     /// sa fiche, et il se change) ; la PCS-ESE, le code France Travail, les statuts et le cadre se lisent du metier
     /// (`droit::emplois::resoudre`) : la carte n'a pas de case « Cadre », un metier cadre se cree dans Configuration ›
     /// Métiers (`droit::emplois::MetierCree`) ; l'emploi ecrit ne vient que du bulletin d'une paie importee
-    /// (`ecarts::refaire`). La fin d'un contrat qui finit ce mois passe par la porte « Imprévu… » : son motif, puis ce que
-    /// le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
+    /// (`ecarts::refaire`). La fin d'un contrat qui se rompt passe par la porte « Imprévu… » : son motif, la fin du
+    /// contrat (le dernier jour d'appartenance a l'entreprise, S21.G00.62.001 ; le motif ecrit le dernier jour joue, `la_fin_que_le_motif_ecrit`),
+    /// puis ce que le motif appelle. Ce que rien ne lit pour un CDDU n'est pas sur sa carte : ni lieu (celui des lignes le dit), ni
     /// taux du cachet (celui de sa ligne), ni primes (une ligne de rubrique `prime`), ni ce que seul le solde de tout
     /// compte d'un contrat paye au mois lit (indemnite de licenciement, preavis non effectue, precarite : L. 1243-10, 1°,
     /// la faute grave qui prive du delai de prevenance d'une fin d'essai : L. 1221-25), ni ce que seule la rupture
@@ -311,7 +335,7 @@ nature! {
         }
         facultatif {
             debut: Jour = Debut si TOUJOURS => Rendue,
-            fin: Jour = Fin si TOUJOURS => Rendue,
+            fin: Jour = Fin si TOUJOURS => Rendue puis Imprevu apres MotifRupture si F::FinCeMois,
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
@@ -525,18 +549,49 @@ impl CarteValide {
         }
     }
 
+    /// Les cases de la nature `n` qui passent a une autre place quand un fait est vrai pour l'engagement.
+    fn deplacees_de(n: NatureDeContrat) -> &'static [(Champ, FaitQuiOuvre, PlaceDeLaCase, Champ)] {
+        match n {
+            NatureDeContrat::CdduSpectacle => Cddu::DEPLACEES,
+            NatureDeContrat::Cdi => Cdi::DEPLACEES,
+            NatureDeContrat::Cdd => Cdd::DEPLACEES,
+        }
+    }
+
+    /// LE BLOC DE LA FIN S'OUVRE DE LUI-MEME (« Imprévu… », sans qu'on choisisse la porte) quand une de ses cases `cases`
+    /// est dite sur la carte `c` de nature `n` : son motif, ce que le motif appelle, la fin d'un contrat paye au mois.
+    /// Une case qui n'y vient que par un fait (`DEPLACEES` : la fin d'un CDDU) ne l'ouvre pas : une fin ecrite hors de
+    /// toute rupture (un contrat repris d'un ancien logiciel) ne fait pas d'une carte une rupture.
+    pub fn fin_ouverte(n: NatureDeContrat, cases: &[CaseOuverte], c: &Carte) -> bool {
+        let deplacee = |x: Champ| CarteValide::deplacees_de(n).iter().any(|(d, _, _, _)| *d == x);
+        cases.iter().any(|x| x.place == PlaceDeLaCase::Imprevu && !deplacee(x.cle) && c.dit(x.cle))
+    }
+
     /// LES CASES OUVERTES D'UNE CARTE DE NATURE `n`, chacune sa place, dans l'ordre de la nature : celles de toute carte,
     /// et celles dont le fait est vrai pour elle (`vrai`, que la route qui rend la carte lit du moteur). Une case qu'aucun
-    /// fait n'ouvre n'est pas rendue.
+    /// fait n'ouvre n'est pas rendue. Une case qui passe a une autre place quand un fait est vrai (`DEPLACEES` : la fin
+    /// d'un CDDU, rendue, se dit dans sa rupture) y est quand il l'est, juste apres la case qu'elle y suit (le motif de la
+    /// fin, avant ce que le motif appelle), ou apres les cases de cette place si celle-la n'est pas ouverte.
     pub fn cases_ouvertes(n: NatureDeContrat, vrai: &dyn Fn(FaitQuiOuvre) -> R<bool>) -> R<Vec<CaseOuverte>> {
-        let mut out = Vec::new();
+        let mut out: Vec<CaseOuverte> = Vec::new();
+        let mut deplacees = Vec::new();
         for (c, o, place) in CarteValide::ouvertures_de(n) {
             let ouverte = match o {
                 Ouverture::Toujours => true,
                 Ouverture::Si(f) => vrai(*f)?,
             };
-            if ouverte {
-                out.push(CaseOuverte { cle: *c, place: *place });
+            if !ouverte {
+                continue;
+            }
+            match CarteValide::deplacees_de(n).iter().find(|(x, _, _, _)| x == c) {
+                Some((_, f, ailleurs, apres)) if vrai(*f)? => deplacees.push((CaseOuverte { cle: *c, place: *ailleurs }, *apres)),
+                _ => out.push(CaseOuverte { cle: *c, place: *place }),
+            }
+        }
+        for (d, apres) in deplacees {
+            match out.iter().position(|x| x.cle == apres && x.place == d.place) {
+                Some(i) => out.insert(i + 1, d),
+                None => out.push(d),
             }
         }
         Ok(out)
@@ -687,7 +742,7 @@ impl CarteLue {
                 CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
                 Ok(CarteLue::CdduSansSpectacle(preuve))
             }
-            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie => Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie | crate::LectureDesCartes::Relecture =>Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
         }
     }
 
@@ -789,7 +844,7 @@ impl Brouillon {
     pub fn changer(&mut self, ch: Changement, qui: &str) -> R<()> {
         let mut c = self.en_carte();
         if let Changement::Nature(n) = ch {
-            let mut neuve = Carte { nature: Some(n), ..Carte::default() };
+            let mut neuve = Carte { nature: Some(n), metier_cree: c.metier_cree.clone(), ..Carte::default() };
             for x in Brouillon::cases(n) {
                 neuve.prendre(&c, *x);
             }
@@ -920,8 +975,8 @@ impl Brouillon {
         }
     }
 
-    /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE (`proposees::de_la_carte`,
-    /// `par_defaut`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
+    /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE
+    /// (`proposees::par_defaut_de_la_carte`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
     /// changements, et le brouillon, telle qu'elle est apres. Une carte s'ouvre avec la ligne de la rubrique qu'elle
     /// propose alors, avant que son salarie ou son metier soient dits (`Changements::d_une_ligne`) ; quand ce qu'elle
     /// propose change (un metier dit : sa convention prevoit d'autres rubriques en tete, `minima::rubriques_prevues`),
@@ -932,15 +987,17 @@ impl Brouillon {
         let jour = mois.premier_jour();
         let mut carte = self.en_carte();
         let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
-        let ancienne = crate::proposees::de_la_carte(ctx, avant, &jour)?.par_defaut;
-        let nouvelle = crate::proposees::de_la_carte(ctx, &carte, &jour)?.par_defaut;
+        let ancienne = crate::proposees::par_defaut_de_la_carte(ctx, avant, &jour)?;
+        let nouvelle = crate::proposees::par_defaut_de_la_carte(ctx, &carte, &jour)?;
         let (Some(ancienne), Some(nouvelle)) = (ancienne, nouvelle) else { return Ok(self.clone()) };
         if ancienne == nouvelle {
             return Ok(self.clone());
         }
+        // Ses jours sont ranges au mois ou elle vit (`Changements::appliquer`) : la ligne qui suit s'y range aussi.
+        let au_mois = crate::stock::mois_des_jours(&ctx.racine, mois, carte.debut, &lignes)?;
         let mut suivies = Vec::new();
         for l in lignes {
-            suivies.push(match ligne_qui_suit(&ctx.racine, mois, &l, &ancienne, &nouvelle, qui)? {
+            suivies.push(match ligne_qui_suit(&ctx.racine, au_mois, &l, &ancienne, &nouvelle, qui)? {
                 Some(suivie) => suivie,
                 None => l,
             });
@@ -990,17 +1047,17 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
 /// dernier contrat dont le metier ne se lit pas arrete la recherche : un contrat plus ancien n'est pas le dernier, et
 /// l'erreur dit pourquoi rien ne se pre-remplit (l'appelant ne refuse rien pour elle).
 pub fn metier_du_dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<droit::emplois::CodeEmploi>> {
-    let mut dernier: Option<((Jour, socle::mois::Mois, usize), crate::stock::Objet)> = None;
+    let mut dernier: Option<((Jour, socle::mois::Mois, crate::stock::PlaceEcrite), crate::stock::Objet)> = None;
     for o in crate::stock::objets(racine)? {
         let c = o.carte();
         if c.salarie.as_ref() != Some(s) || o.est_non_actif() {
             continue;
         }
-        if sauf.is_some_and(|x| x.premier_mois() == o.premier_mois() && x.rang == o.rang) {
+        if sauf.is_some_and(|x| x.place == o.place) {
             continue;
         }
         let Some(debut) = c.debut_lu() else { continue };
-        let cle = (debut, o.premier_mois(), o.rang);
+        let cle = (debut, o.premier_mois(), o.place);
         if dernier.as_ref().is_some_and(|(d, _)| cle <= *d) {
             continue;
         }
@@ -1014,7 +1071,7 @@ pub fn metier_du_dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: 
 
 /// Le metier du contrat `o` a son dernier avenant (`metier_du_dernier_contrat`) : le metier et l'emploi sont des termes
 /// du contrat (`saisie::Groupe::Terme`), qui valent jusqu'a ce qu'un avenant les change (`stock::Objet::derniers_termes`).
-fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
+pub(crate) fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
     let v = o.derniers_termes();
     Ok(match (v.metier, v.emploi.and_then(|e| e.code_emploi_ft)) {
         (Some(m), _) => Some(m),
@@ -1219,6 +1276,33 @@ impl Changements {
         Changements(Vec::new())
     }
 
+    /// LES JOURS DONT CES CHANGEMENTS DISENT LES HEURES, du mois ou a venir, dans celles de leurs lignes qui disent leurs
+    /// heures (`ligne::FormeSaisie::UnitesEtHeures`, sa rubrique lue au catalogue de la compagnie, `racine`, au jour de
+    /// la ligne sur une carte de `mois`, comme `ligne::ranger`) : une autre ligne (un cachet) ne lit pas les heures d'un
+    /// jour. Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas (`ligne::UnitesEtHeures::tenue`) :
+    /// la reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`). Une ligne qui ne dit pas sa
+    /// rubrique n'en dit aucune : `appliquer` la refuse.
+    pub fn jours_aux_heures(&self, racine: &std::path::Path, mois: socle::mois::Mois) -> R<Vec<Jour>> {
+        let lignes = self
+            .0
+            .iter()
+            .filter_map(|ch| match ch {
+                Changement::Lignes(Some(l)) => Some(l),
+                _ => None,
+            })
+            .flatten();
+        let mut jours = Vec::new();
+        for l in lignes {
+            let dits: Vec<Jour> = l.dates.iter().flatten().chain(l.planning.iter().flatten()).filter(|d| d.heures().is_some()).map(crate::DateDeLigne::jour).collect();
+            let Some(code) = l.rubrique.as_ref().filter(|_| !dits.is_empty()) else { continue };
+            let r = droit::catalogue::rubrique_a_saisir(racine, code, &l.jour(mois))?;
+            if crate::ligne::FormeSaisie::de(&r)? == Some(crate::ligne::FormeSaisie::UnitesEtHeures) {
+                jours.extend(dits);
+            }
+        }
+        Ok(jours)
+    }
+
     /// LA LIGNE D'UNE CARTE NEUVE : une ligne de la rubrique `rubrique`, ses autres cles vides (Leandre, 30/11/2026 :
     /// « on n'ouvre jamais une carte si c'est pas pour ouvrir une ligne »). La carte neuve s'ouvre avec elle, comme si
     /// l'on avait demande « + une ligne ».
@@ -1242,18 +1326,93 @@ impl Changements {
     /// de notification posee sous un 034, puis le motif devient 031 : elle s'en va).
     ///
     /// UN METIER SE CHOISIT DANS CEUX DE LA COMPAGNIE (`metiers` : ceux de Configuration › Métiers, la liste que la route
-    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter. UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
+    /// etat rend) : un autre se refuse en disant d'aller l'y ajouter ; celui que la carte porte deja ne se refuse pas,
+    /// meme retire depuis de la liste (enregistrer sans rien changer n'est jamais une faute). UN NIVEAU DIT SE CHOISIT DANS CEUX DE SON METIER
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
-    /// un (le metier, le salarie, le spectacle, la nature).
-    pub fn appliquer(self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, b: &mut Brouillon, metiers: &[droit::emplois::CodeEmploi], qui: impl Fn(&Brouillon) -> String) -> R<()> {
+    /// un (le metier, le salarie, le spectacle, la nature) ; son metier lu tel que l'engagement l'a choisi (la cle portee
+    /// du brouillon, `saisie::Carte::metier_cree`).
+    ///
+    /// SES JOURS SE RANGENT AU MOIS OU LA CARTE VIT (`ligne::ranger_a_leur_mois`), du debut qu'elle dira une fois changee :
+    /// une carte dont tous les jours passent dans un mois suivant y passe, et ces jours y sont ses jours joues. Une carte
+    /// ecrite que ses jours font vivre dans un autre mois que celui de l'ecran, sans changement de ses lignes, les y range
+    /// aussi, telles qu'elles sont ecrites (`LignePaie::donnee`).
+    ///
+    /// `ecrit` : l'engagement dont `b` est la carte de `mois` (`None` : une carte neuve) ; ce qu'il ecrit des autres mois
+    /// juge sa rupture (`la_fin_que_le_motif_ecrit`, `stock::refuser_une_rupture_avant_des_jours_joues`).
+    pub fn appliquer(
+        self,
+        ctx: &droit::contexte::Contexte,
+        mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
+        b: &mut Brouillon,
+        metiers: &[droit::emplois::CodeEmploi],
+        qui: impl Fn(&Brouillon) -> String,
+    ) -> R<()> {
+        let avant = b.en_carte();
+        let debut = self.debut_une_fois_changee(&avant);
+        let mut changements = self.0;
+        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
+            if let Some(l) = &avant.lignes {
+                changements.push(Changement::Lignes(Some(l.iter().filter_map(LignePaie::donnee).collect())));
+            }
+        }
+        let racine = &ctx.racine;
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_a_leur_mois(racine, mois, debut, l, q);
+        Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
+    }
+
+    /// LE DEBUT QUE LA CARTE `avant` DIRA UNE FOIS CHANGEE : le dernier que ces changements disent, sinon celui qu'elle a.
+    fn debut_une_fois_changee(&self, avant: &Carte) -> Option<socle::date::Jour> {
+        match self.0.iter().rev().find_map(|ch| match ch {
+            Changement::Debut(x) => Some(*x),
+            _ => None,
+        }) {
+            Some(dit) => dit,
+            None => avant.debut,
+        }
+    }
+
+    /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES LIGNES TENUES AU MOIS OU LA CARTE VIT ET SES JOURS RANGES AU MOIS
+    /// DE L'ECRAN (`ligne::ranger_sur_l_ecran`) : l'apercu d'un mois calcule la modification pas encore ecrite d'un
+    /// engagement valide a sa place dans ce mois (`routes::mois::mois_designe`), ses heures et sa quantite telles que
+    /// l'enregistrement les tiendra ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
+    /// joues, et s'y dit a completer, sans fermer le calcul des autres.
+    pub fn appliquer_sur_l_ecran(
+        self,
+        ctx: &droit::contexte::Contexte,
+        mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
+        b: &mut Brouillon,
+        metiers: &[droit::emplois::CodeEmploi],
+        qui: impl Fn(&Brouillon) -> String,
+    ) -> R<()> {
+        let racine = &ctx.racine;
+        let debut = self.debut_une_fois_changee(&b.en_carte());
+        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_sur_l_ecran(racine, mois, debut, l, q);
+        self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
+    }
+
+    /// `appliquer`, ses lignes rangees par `ranger` (les lignes donnees, le salarie que le refus nomme).
+    fn appliquer_par(
+        self,
+        ctx: &droit::contexte::Contexte,
+        mois: socle::mois::Mois,
+        ecrit: Option<&crate::stock::Objet>,
+        b: &mut Brouillon,
+        metiers: &[droit::emplois::CodeEmploi],
+        qui: impl Fn(&Brouillon) -> String,
+        ranger: &dyn Fn(Vec<LigneDonnee>, &str) -> R<Vec<LignePaie>>,
+    ) -> R<()> {
         let mut essai = b.clone();
         let avant = b.en_carte();
         let nature_avant = b.nature();
         let niveau_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Niveau(Some(_))));
+        let fin_envoyee = self.0.iter().any(|ch| matches!(ch, Changement::Fin(_)));
+        let numero_envoye = self.0.iter().any(|ch| matches!(ch, Changement::Numero(Some(_))));
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
-                if !metiers.contains(m) {
+                if avant.metier.as_ref() != Some(m) && !metiers.contains(m) {
                     return Err(socle::refus!(
                         "{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord dans Configuration › Métiers. Rien n'est écrit.",
                         q,
@@ -1261,10 +1420,17 @@ impl Changements {
                     ));
                 }
             }
-            let ch = ch.ranger(&|l| crate::ligne::ranger(&ctx.racine, mois, l, &q), &|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
+            let ch = ch.ranger(&|l| ranger(l, &q),&|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
         }
         let mut carte = essai.en_carte();
+        // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le
+        // remplacerait pas en silence (regle 4). Renvoyer celui que la carte porte ne dit rien.
+        if let Some(n) = carte.numero.as_ref().filter(|n| numero_envoye && avant.numero.as_ref() != Some(*n)) {
+            if let Some(autre) = crate::numeros::porteur(ctx, ecrit.map(|o| o.place), &carte, n)? {
+                return Err(crate::numeros::deja_pris(ctx, &qui(&essai), n, &autre));
+            }
+        }
         // Un niveau dit a l'instant : envoye, et autre que celui de la carte avant (renvoyer le meme ne dit rien).
         let niveau_dit = niveau_envoye && carte.niveau != avant.niveau;
         // Ce dont ses choix dependent : le metier de la carte, sinon celui de la fiche de son salarie, la convention du
@@ -1279,9 +1445,128 @@ impl Changements {
             }
         }
         sans_les_faits_que_le_motif_n_a_pas(&mut essai, &qui)?;
+        la_fin_que_le_motif_ecrit(&mut essai, &avant, fin_envoyee, mois, ecrit, &qui)?;
+        la_rupture_se_dit_le_mois_de_sa_fin(&essai, &avant, mois, &qui)?;
+        if let Some(o) = ecrit {
+            crate::stock::refuser_une_rupture_avant_des_jours_joues(ctx, o, mois, &essai.en_carte())?;
+        }
+        sans_le_planning_d_apres_la_rupture(&mut essai, &avant, &qui)?;
         *b = essai;
         Ok(())
     }
+}
+
+/// LA FIN D'UNE RUPTURE AVANT TERME S'ECRIT AVEC SON MOTIF, pour un contrat aux cachets ou a l'heure (un contrat paye au
+/// mois dit sa fin dans sa case) : quand ce changement dit un motif de rupture a une carte qui n'en disait pas (`avant` :
+/// la carte avant lui) et qui ne dit pas de fin, la fin vaut le dernier jour joue (`saisie::Carte::fin_de_la_rupture`,
+/// Leandre, 01/12/2026) ; une fin envoyee dans le meme changement (`fin_envoyee`) l'emporte, et changer le motif d'une
+/// rupture deja dite n'ecrit pas de fin. C'est le seul endroit ou elle s'ecrit d'elle-meme : la route montre cette fin
+/// dans sa case avant qu'un motif soit dit (`prerempli`), et rien d'autre ne l'ecrit.
+///
+/// RETIRER LE MOTIF RETIRE LA FIN QU'IL PORTAIT, comme les faits que le motif n'a pas
+/// (`sans_les_faits_que_le_motif_n_a_pas`) : sa case est dans le bloc de la rupture, qui se ferme ; rien ne reste ecrit
+/// sans se voir. Une fin envoyee dans le meme changement reste. Le planning que la rupture a retire
+/// (`sans_le_planning_d_apres_la_rupture`) ne revient pas.
+///
+/// UN MOTIF DIT SUR UNE CARTE SANS JOUR JOUE, sans fin, se refuse : la rupture se dit le mois du dernier jour joue
+/// (`la_rupture_se_dit_le_mois_de_sa_fin`) ; le refus nomme ce mois, celui de l'engagement `ecrit`
+/// (`stock::Objet::dernier_jour_joue`), et rien n'est ecrit.
+fn la_fin_que_le_motif_ecrit(
+    b: &mut Brouillon,
+    avant: &Carte,
+    fin_envoyee: bool,
+    mois: socle::mois::Mois,
+    ecrit: Option<&crate::stock::Objet>,
+    qui: &impl Fn(&Brouillon) -> String,
+) -> R<()> {
+    let nat = b.nature().proprietes()?;
+    if nat.duree_indeterminee || nat.mensuelle() || fin_envoyee {
+        return Ok(());
+    }
+    let mut c = b.en_carte();
+    if avant.motif_rupture.is_some() && c.motif_rupture.is_none() && c.fin.is_some() {
+        c.fin = None;
+        *b = Brouillon::de_la_carte(&c, &qui(b))?;
+        return Ok(());
+    }
+    if c.motif_rupture.is_none() || avant.motif_rupture.is_some() || c.fin.is_some() {
+        return Ok(());
+    }
+    let Some(fin) = c.fin_de_la_rupture() else {
+        use socle::mois::Graphie;
+        return Err(match ecrit.and_then(crate::stock::Objet::dernier_jour_joue) {
+            Some(dernier) => socle::refus!(
+                "{} : aucun jour joué en {} : dire la rupture sur la carte de {}, le mois de son dernier jour joué (le {}). Rien n'est écrit.",
+                qui(b),
+                mois.libelle(Graphie::Accentuee),
+                dernier.mois_civil().libelle(Graphie::Accentuee),
+                dernier.jj_mm_aaaa()
+            ),
+            None => socle::refus!("{} : aucun jour joué : cocher d'abord ses jours joués. Rien n'est écrit.", qui(b)),
+        });
+    };
+    c.fin = Some(fin);
+    *b = Brouillon::de_la_carte(&c, &qui(b))?;
+    Ok(())
+}
+
+/// LA RUPTURE D'UN CONTRAT AUX CACHETS OU A L'HEURE SE DIT LE MOIS DE SA FIN : son motif est un fait du mois de la carte
+/// (`saisie::Groupe::Fin`), et le bloc S21.G00.62 s'ecrit le mois ou le contrat se termine, et lui seul (fiche
+/// net-entreprises n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Une fin de rupture
+/// que ce changement ecrit (la fin ou le motif changent, `avant` : la carte avant lui) apres le mois `mois` de la carte se
+/// refuse en la nommant, et rien n'est ecrit. Les jours joues d'un autre mois apres elle se refusent juste apres, sur
+/// l'engagement ecrit (`stock::refuser_une_rupture_avant_des_jours_joues`).
+fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let nat = b.nature().proprietes()?;
+    if nat.duree_indeterminee || nat.mensuelle() {
+        return Ok(());
+    }
+    let c = b.en_carte();
+    let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
+    if (c.fin == avant.fin && c.motif_rupture == avant.motif_rupture) || fin <= mois.dernier_jour() {
+        return Ok(());
+    }
+    use socle::mois::Graphie;
+    Err(socle::refus!(
+        "{} : la fin au {} tombe en {} : choisir une fin en {} au plus tard, ou dire la rupture sur la carte de {}. Rien n'est écrit.",
+        qui(b),
+        fin.jj_mm_aaaa(),
+        fin.mois_civil().libelle(Graphie::Accentuee),
+        mois.libelle(Graphie::Accentuee),
+        fin.mois_civil().libelle(Graphie::Accentuee)
+    ))
+}
+
+/// UNE RUPTURE AVANT TERME ARRETE LE CONTRAT : les jours au planning apres la fin qu'elle ecrit ne sont plus du contrat,
+/// et quittent ses lignes dans la meme ecriture (une ligne qui n'avait que ceux-la s'en va). Vaut quand la carte dit un
+/// motif de rupture et une fin, et que ce changement ecrit l'un ou l'autre (`avant` : la carte avant lui) ; une fin tapee
+/// sans motif garde le planning, et l'engagement refuse un planning qui depasse sa fin. Les jours joues ne bougent
+/// jamais : une fin avant un jour joue se refuse en le nommant (`Engagement::nouveau`).
+fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
+    let mut c = b.en_carte();
+    let (Some(_), Some(fin)) = (c.motif_rupture, c.fin) else { return Ok(()) };
+    if c.fin == avant.fin && c.motif_rupture == avant.motif_rupture {
+        return Ok(());
+    }
+    let Some(lignes) = &c.lignes else { return Ok(()) };
+    let mut gardees = Vec::with_capacity(lignes.len());
+    let mut coupe = false;
+    for l in lignes {
+        let planning: Vec<crate::DateDeLigne> = l.planning().iter().filter(|j| j.jour() <= fin).cloned().collect();
+        if planning.len() == l.planning().len() {
+            gardees.push(l.clone());
+            continue;
+        }
+        coupe = true;
+        if !(l.dates().is_empty() && planning.is_empty()) {
+            gardees.push(l.avec_les_jours(l.dates().to_vec(), planning));
+        }
+    }
+    if coupe {
+        c.lignes = Some(gardees);
+        *b = Brouillon::de_la_carte(&c, &qui(b))?;
+    }
+    Ok(())
 }
 
 /// LE NIVEAU QUE LA CARTE `c` DU MOIS `mois` DIT EST UN DE SES CHOIX : ceux que la carte rendue offre
@@ -1291,18 +1576,20 @@ impl Changements {
 fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
     let Some(niveau) = &c.niveau else { return Ok(true) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-    let metier = match (&c.metier, &salarie) {
-        (Some(m), _) => Some(m.clone()),
+    // Le metier de la carte tel que l'engagement l'a choisi (`Carte::metier_lu`), sinon celui que nomme le code declare
+    // de la fiche.
+    let metier = match (c.metier_lu(&ctx.racine)?, &salarie) {
+        (Some(m), _) => Some(m),
         (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
-            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?,
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.racine)).transpose()?,
             None => None,
         },
         (None, None) => None,
     };
     let choix = match &metier {
-        Some(code) => {
+        Some(m) => {
             let spectacle = c.spectacle.as_ref().map(|s| crate::fiche_du_spectacle(ctx, s)).transpose()?;
-            crate::minima::niveaux_a_dire(ctx, code, nature, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
+            crate::minima::niveaux_a_dire(ctx, m, nature, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))?
         }
         None => Vec::new(),
     };

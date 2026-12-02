@@ -26,18 +26,113 @@ fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures>
 
 // ------------------------------------------------------------------- lecture
 
-/// Ce que les contrats importes declarent, et ceux qui ne se comptent pas, chacun avec son salarie et la phrase qui le dit.
-type Importes = (Vec<Declare>, Vec<(droit::contexte::IdSalarie, String)>);
+/// CE QUE LA COMPAGNIE A DECLARE pour les droits de ses intermittents : les lignes qui se comptent (`comptees`), et
+/// celles qui ne se comptent pas (`non_comptees`). Chaque lecteur qui rend un compte a une personne dit aussi ce qui
+/// n'y entre pas.
+#[derive(Debug, Clone, Default)]
+pub struct LignesDeclarees {
+    pub comptees: Vec<Declare>,
+    pub non_comptees: Vec<LigneNonComptee>,
+}
+
+/// UNE LIGNE QUI NE SE COMPTE PAS : son salarie, ses dates, et pourquoi (une piece importee qui ne dit pas ses heures,
+/// ses cachets ou son brut ; un metier qui ne se lit pas ; une annexe qui ne se dit pas).
+#[derive(Debug, Clone, PartialEq)]
+pub struct LigneNonComptee {
+    pub salarie: droit::contexte::IdSalarie,
+    pub debut: Option<socle::date::Jour>,
+    pub fin: socle::date::Jour,
+    /// Pourquoi, en une phrase qui finit par son point.
+    pourquoi: String,
+}
+
+impl LigneNonComptee {
+    fn de(l: &Declare, pourquoi: String) -> LigneNonComptee {
+        LigneNonComptee { salarie: l.salarie.clone(), debut: l.debut, fin: l.fin, pourquoi }
+    }
+
+    fn dates(&self) -> String {
+        match self.debut {
+            Some(d) => format!("du {} au {}", d.jj_mm_aaaa(), self.fin.jj_mm_aaaa()),
+            None => format!("finissant le {}", self.fin.jj_mm_aaaa()),
+        }
+    }
+
+    /// Sa phrase, sur la page de son salarie : « Le contrat du 01/03/2026 au 05/03/2026 ne compte pas : … ».
+    pub fn phrase(&self) -> String {
+        format!("Le contrat {} ne compte pas : {}", self.dates(), self.pourquoi)
+    }
+}
+
+/// D'ou vient une ligne : ce qui dit son annexe n'est pas le meme (`annexes_dites`).
+#[derive(Clone, Copy)]
+enum Origine {
+    /// Une paie d'un engagement valide : son metier se choisit sur sa carte.
+    Paie,
+    /// Un contrat que l'import atteste : son metier est celui de ses pieces (`carte::metier_de`).
+    Import,
+}
+
+/// UN METIER QUI NE SE LIT PAS (un metier cree absent des metiers de la compagnie, leur fichier illisible) ne ferme pas
+/// les droits de tous : la ligne qui le porte ne compte pas, et sa phrase dit pourquoi, sur son salarie ; une autre
+/// panne remonte.
+fn metier_illisible(e: &socle::echec::Echec) -> bool {
+    matches!(e.classe, Some(socle::echec::Classe::Manque | socle::echec::Classe::Illisible))
+}
+
+/// L'ANNEXE D'UNE LIGNE D'HEURES DE TRAVAIL QUI NE LA DIT PAS (une paie dont ni la carte ni le code declare ne nomment
+/// un metier, un contrat importe sans metier ni code emploi) : la seule que disent les lignes de son salarie ; s'il n'y
+/// en a pas une seule (elles en disent deux, ou aucune), elle ne se compte pas tant que son metier n'est pas dit, et sa
+/// phrase le dit (Léandre, 01/12/2026 : rien ne se devine ; comme les pieces d'un intermittent,
+/// `routes::accueil::droits_des_pieces`). Une ligne sans heures de travail (des cachets, de l'enseignement) n'a pas a
+/// la dire : l'annexe ne joue que sur la limite des heures d'un artiste (`droit::cumul::MoisCompte`).
+///
+/// Sa phrase ne nomme que le geste qui la change : une paie validee a fige son metier (`droit::fiche::SalarieDuContrat::
+/// fige`), et seul le metier choisi sur sa carte, a sa modification, la recalcule a coup sur (le code emploi de la fiche
+/// ne touche plus un mois dont les documents sont partis, `etats::rafraichir`) ; un contrat importe ne lit que ses pieces
+/// (`carte::metier_de`), et aucun geste ne lui donne un metier : la phrase dit ce qui manque.
+fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonComptee>) -> Vec<Declare> {
+    let mut dites: std::collections::BTreeMap<droit::contexte::IdSalarie, Vec<droit::emplois::AnnexeChomage>> = Default::default();
+    for (l, _) in &tous {
+        if let Some(a) = l.annexe {
+            let siennes = dites.entry(l.salarie.clone()).or_default();
+            if !siennes.contains(&a) {
+                siennes.push(a);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (mut l, origine) in tous {
+        if l.annexe.is_some() || l.heures - l.heures_enseignement <= Heures::ZERO {
+            out.push(l);
+            continue;
+        }
+        match dites.get(&l.salarie).filter(|a| a.len() == 1).and_then(|a| a.first().copied()) {
+            Some(a) => {
+                l.annexe = Some(a);
+                out.push(l);
+            }
+            None => {
+                let pourquoi = match origine {
+                    Origine::Paie => "aucun métier ne dit s'il est d'artiste ou de technicien ; ouvrez sa carte, choisissez son « Métier », puis « Modifier l'engagement ».",
+                    Origine::Import => "ses pièces importées ne disent pas son métier, ni donc s'il est d'artiste ou de technicien.",
+                };
+                non_comptees.push(LigneNonComptee::de(&l, pourquoi.to_string()))
+            }
+        }
+    }
+    out
+}
 
 /// Les contrats que l'import atteste (`importe::contrats_lus` : une AEM, un bulletin, un certificat), sauf ceux des
 /// permanents, qui n'ouvrent aucun droit. Vide tant qu'on n'a rien importe. Un contrat dont l'engagement n'a pas de bornes
 /// ne se compte pas : rien ne le situe. Un contrat dont la piece ne dit pas ses heures, ses cachets ou son brut ne se
 /// compte pas non plus (une valeur non dite ne compte pas zero), et se dit, comme sur la page des droits
 /// (`routes::accueil::droits_des_pieces`) : le certificat Congés Spectacles ne dit pas les heures, ni, d'un artiste, si
-/// son nombre compte des cachets ou des jours (`routes::importation::bulletins::contrat_du_certificat`).
-fn lire_importes(ctx: &Contexte) -> R<Importes> {
-    let mut out = Vec::new();
-    let mut non_comptes = Vec::new();
+/// son nombre compte des cachets ou des jours (`routes::importation::bulletins::contrat_du_certificat`). Un contrat dont
+/// le metier ne se lit pas (son code, ou le metier qu'il nomme) ne se compte pas non plus, et se dit (`metier_illisible`).
+fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
+    let mut lues = LignesDeclarees::default();
     for i in crate::importe::tous(&ctx.racine)?.into_iter().filter(|i| !i.permanent()) {
         let Some(c) = i.contrat_lu()? else { continue };
         let Some(contrat) = c.periode else { continue };
@@ -48,6 +143,7 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
             (None, Some(p)) => p,
             (None, None) => continue,
         };
+        let non_comptee = |pourquoi: String| LigneNonComptee { salarie: c.salarie.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi };
         // Une piece d'intermittent atteste ses heures, ses cachets et son brut (l'AEM, le bulletin, le certificat :
         // `import`) ; les heures d'enseignement, seulement celles qu'elle distingue. Ses jours, les droits ne les lisent pas.
         let a = &c.contrat;
@@ -61,13 +157,19 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
                 crate::importe::Attestation::Bulletin => "son bulletin",
                 crate::importe::Attestation::Certificat => "son certificat Congés Spectacles",
             };
-            non_comptes.push((
-                c.salarie.clone(),
-                format!("Le contrat du {} au {} ne compte pas : {} ne dit pas {}.", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa(), piece, quoi.join(" ni ")),
-            ));
+            lues.non_comptees.push(non_comptee(format!("{} ne dit pas {}.", piece, quoi.join(" ni "))));
             continue;
         };
-        out.push(Declare {
+        // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas (`annexes_dites`).
+        let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m)).transpose()) {
+            Ok(m) => m.map(|m| m.annexe()),
+            Err(e) if metier_illisible(&e) => {
+                lues.non_comptees.push(non_comptee(e.phrase));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        lues.comptees.push(Declare {
             salarie: c.salarie.clone(),
             debut: Some(periode.debut()),
             fin: periode.fin(),
@@ -76,13 +178,16 @@ fn lire_importes(ctx: &Contexte) -> R<Importes> {
             brut: Some(brut),
             heures_enseignement: a.heures_enseignement.into_iter().sum(),
             heures_formation: Heures::ZERO,
+            employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
+            annexe,
         });
     }
-    Ok((out, non_comptes))
+    Ok(lues)
 }
 
-/// Une ligne declaree par paie d'intermittent (les permanents n'ouvrent aucun droit).
-fn engagement_de_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
+/// Une ligne declaree par paie d'intermittent (les permanents n'ouvrent aucun droit). Une paie dont le metier ne se lit
+/// plus ne se compte pas, et se dit dans `non_comptees` (`metier_illisible`).
+fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Option<Declare>> {
     let e = &p.engagement;
     if e.sans_paie() || e.nat()?.mensuelle() {
         return Ok(None);
@@ -90,6 +195,17 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
     // Un engagement sans heures n'en declare aucune.
     let heures = e.heures.into_iter().map(Heures::entieres).sum::<Heures>();
     let periode = e.periode_payee()?;
+    // L'annexe du metier de la paie, tel qu'elle l'a lu a son calcul (`SalarieDuContrat::metier_de_la_paie` : celui de
+    // la carte, sinon celui du code declare) : un metier cree retire depuis ne la change pas ; aucune s'il n'y en a pas
+    // (`annexes_dites`).
+    let annexe = match p.salarie.metier_de_la_paie() {
+        Ok(m) => m.map(|m| m.annexe()),
+        Err(x) if metier_illisible(&x) => {
+            non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase });
+            return Ok(None);
+        }
+        Err(x) => return Err(x),
+    };
     Ok(Some(Declare {
         salarie: p.salarie.id.clone(),
         debut: Some(periode.debut()),
@@ -99,6 +215,8 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie) -> R<Option<Declare>> {
         brut: Some(p.brut),
         heures_enseignement: heures_enseignement(ctx, &e.lignes)?.min(heures),
         heures_formation: Heures::ZERO,
+        employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
+        annexe,
     }))
 }
 
@@ -113,8 +231,8 @@ pub struct Passe<'a> {
     jusqu_au: Option<Mois>,
     salaries: Option<std::collections::BTreeSet<droit::contexte::IdSalarie>>,
     departs: &'a crate::departs::Departs,
-    importes: std::cell::RefCell<Option<Importes>>,
-    lus: std::cell::RefCell<std::collections::BTreeMap<Mois, Vec<Declare>>>,
+    importes: std::cell::RefCell<Option<LignesDeclarees>>,
+    lus: std::cell::RefCell<std::collections::BTreeMap<Mois, LignesDeclarees>>,
 }
 
 impl<'a> Passe<'a> {
@@ -130,55 +248,57 @@ impl<'a> Passe<'a> {
     /// TOUT ce que la compagnie a declare, trie par (debut, fin, salarie) : les engagements importes, puis les paies.
     /// `paies_courantes` : les paies d'un mois deja lues par l'appelant ; elles remplacent celles de leur mois. Un mois a
     /// la fois importe et saisi compte les deux : un engagement importe ne touche aucun mois de la saisie
-    /// (`stock::Objet::couvre`), aucune paie d'ici ne le declare une seconde fois.
-    pub fn engagements(&self, paies_courantes: Option<&[Paie]>) -> R<Vec<Declare>> {
+    /// (`stock::Objet::couvre`), aucune paie d'ici ne le declare une seconde fois. Avec ce qui ne se compte pas
+    /// (`lire_importes`, `engagement_de_paie`, `annexes_dites`).
+    pub fn engagements(&self, paies_courantes: Option<&[Paie]>) -> R<LignesDeclarees> {
         let ctx = self.ctx;
         self.lire_importes()?;
-        let mut groupes: Vec<(Mois, Vec<Declare>)> = Vec::new();
+        let mut groupes: Vec<(Mois, LignesDeclarees)> = Vec::new();
         for p in paies_courantes.into_iter().flatten() {
             let mois = p.engagement.mois;
             let i = match groupes.iter().position(|(m, _)| *m == mois) {
                 Some(i) => i,
                 None => {
-                    groupes.push((mois, Vec::new()));
+                    groupes.push((mois, LignesDeclarees::default()));
                     groupes.len() - 1
                 }
             };
-            if let Some(e) = engagement_de_paie(ctx, p)? {
-                groupes[i].1.push(e);
+            let g = &mut groupes[i].1;
+            if let Some(e) = engagement_de_paie(ctx, p, &mut g.non_comptees)? {
+                g.comptees.push(e);
             }
         }
         for stem in crate::stock::mois_saisis(&ctx.racine)? {
             if groupes.iter().any(|(m, _)| *m == stem) || self.jusqu_au.is_some_and(|j| stem > j) {
                 continue;
             }
-            if let Some(es) = self.lus.borrow().get(&stem) {
-                groupes.push((stem, es.clone()));
+            if let Some(d) = self.lus.borrow().get(&stem) {
+                groupes.push((stem, d.clone()));
                 continue;
             }
             let sien = |v: &crate::etats::Valide| self.salaries.as_ref().is_none_or(|s| v.objet().carte().salarie.as_ref().is_some_and(|c| s.contains(c)));
-            let mut es = Vec::new();
+            let mut g = LignesDeclarees::default();
             if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, stem, self.departs, &sien)? {
                 for p in &paies {
-                    if let Some(e) = engagement_de_paie(ctx, p)? {
-                        es.push(e);
+                    if let Some(e) = engagement_de_paie(ctx, p, &mut g.non_comptees)? {
+                        g.comptees.push(e);
                     }
                 }
             }
-            self.lus.borrow_mut().insert(stem, es.clone());
-            groupes.push((stem, es));
+            self.lus.borrow_mut().insert(stem, g.clone());
+            groupes.push((stem, g));
         }
-        let mut tous: Vec<Declare> = self.importes.borrow().iter().flat_map(|(declares, _)| declares).cloned().collect();
-        tous.extend(groupes.into_iter().flat_map(|(_, es)| es));
-        tous.sort_by(|a, b| (a.debut, a.fin, &a.salarie).cmp(&(b.debut, b.fin, &b.salarie)));
-        Ok(tous)
-    }
-
-    /// Les contrats importes qui ne se comptent pas faute d'une valeur que leur piece ne dit pas : le salarie de chacun,
-    /// et sa phrase (`lire_importes`).
-    pub fn non_comptes(&self) -> R<Vec<(droit::contexte::IdSalarie, String)>> {
-        self.lire_importes()?;
-        Ok(self.importes.borrow().iter().flat_map(|(_, non)| non).cloned().collect())
+        let mut tous: Vec<(Declare, Origine)> = Vec::new();
+        let mut non_comptees = Vec::new();
+        let importes = self.importes.borrow().clone();
+        let lues = importes.into_iter().map(|d| (d, Origine::Import)).chain(groupes.into_iter().map(|(_, d)| (d, Origine::Paie)));
+        for (d, origine) in lues {
+            tous.extend(d.comptees.into_iter().map(|l| (l, origine)));
+            non_comptees.extend(d.non_comptees);
+        }
+        let mut comptees = annexes_dites(tous, &mut non_comptees);
+        comptees.sort_by(|a, b| (a.debut, a.fin, &a.salarie).cmp(&(b.debut, b.fin, &b.salarie)));
+        Ok(LignesDeclarees { comptees, non_comptees })
     }
 
     /// Les contrats importes, lus une fois.
@@ -188,9 +308,4 @@ impl<'a> Passe<'a> {
         }
         Ok(())
     }
-}
-
-/// TOUT ce que la compagnie a declare (`Passe::engagements`), pour un seul cumul.
-pub fn lire_engagements(ctx: &Contexte, paies_courantes: Option<&[Paie]>, departs: &crate::departs::Departs) -> R<Vec<Declare>> {
-    Passe::lire(ctx, None, None, departs).engagements(paies_courantes)
 }

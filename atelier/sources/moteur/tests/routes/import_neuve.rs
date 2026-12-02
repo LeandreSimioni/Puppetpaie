@@ -316,7 +316,7 @@ fn le_contrat_d_un_permanent_qui_continue_dit_son_debut_et_son_numero() {
     assert_eq!((x["en_cours"].clone(), x["suite"].clone()), (json!(true), json!("2025-06")), "{}", x);
     let demande = |n: &str| x["enregistrer"]["choix"]["nature"].as_array().unwrap().iter().find(|v| v["code"] == json!(n)).unwrap()["ouvre"].clone();
     assert_eq!(demande("cdi"), json!(["debut", "numero", "salaire", "quotite"]));
-    assert_eq!(demande("cdd"), json!(["debut", "fin", "numero", "salaire", "quotite"]));
+    assert_eq!(demande("cdd"), json!(["debut", "fin", "numero", "salaire", "quotite", "motif"]));
 
     let avant = engagements_ecrits(&racine);
     for charge in [
@@ -413,7 +413,8 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
         assert!(decembre.contains(attendu), "{} manque :\n{}", attendu, decembre);
     }
     let ctx = droit::contexte::Contexte::nouveau(&racine, None).unwrap();
-    let declares = engagement::cumul::lire_engagements(&ctx, None, &envois::journal::lu(&ctx.racine).map(|j| j.departs).unwrap()).unwrap();
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).unwrap();
+    let declares = engagement::cumul::Passe::lire(&ctx, None, None, &departs).engagements(None).unwrap().comptees;
     assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::de_dates(4), "{:?}", declares);
 }
 

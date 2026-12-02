@@ -1748,7 +1748,8 @@ pub fn ce_que_fixe_la_convention(
     Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation }))
 }
 
-/// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `code` (la case `niveau`,
+/// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `metier`, lu tel que l'engagement l'a choisi
+/// (`saisie::Carte::metier_lu`) (la case `niveau`,
 /// `carte::FaitQuiOuvre::NiveauADire`, et ses choix) : ceux que ce metier peut avoir dans la grille par niveau de la
 /// convention du contrat, comme l'aide la lit (`ce_que_fixe_la_convention` ; `emplois::Metier::niveaux_possibles`),
 /// chacun avec le nom que le texte lui donne, quand le catalogue ne sait pas celui du metier
@@ -1759,17 +1760,16 @@ pub fn ce_que_fixe_la_convention(
 /// convention ne range pas ses techniciens par niveau, ou le catalogue sait le niveau.
 pub fn niveaux_a_dire(
     ctx: &Contexte,
-    code: &emplois::CodeEmploi,
+    metier: &emplois::Metier,
     nature: droit::natures::NatureDeContrat,
     mois: socle::mois::Mois,
     contrat: Option<(Option<&droit::fiche::Spectacle>, &droit::fiche::ChampsSalarie)>,
 ) -> R<Vec<(CleDeGrille, String)>> {
-    let metier = code.metier(&ctx.racine)?;
     if !metier.niveau_a_dire() {
         return Ok(Vec::new());
     }
     let lue = match contrat {
-        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(&metier))?,
+        Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(metier))?,
         None => {
             let ent = ctx.entreprise_au(&mois.premier_jour());
             ent.idcc.dite().cloned().map(|idcc| (ent, idcc))
@@ -1779,7 +1779,7 @@ pub fn niveaux_a_dire(
     let tab = table()?;
     let Some(c) = tab.convention(&idcc) else { return Ok(Vec::new()) };
     let niveaux = metier.niveaux_possibles(c.niveaux_de_la_grille());
-    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(&metier), Some(metier.statut()))?;
+    let paye = nature.proprietes()?.mensuelle() && droit::clauses::prime_anciennete_possible(Some(&idcc), ent.annexe_convention.dite().copied(), Some(metier), Some(metier.statut()))?;
     let declare = match emplois::categories_des_niveaux(Some(&idcc))? {
         Some(categories) => {
             let des_niveaux: Vec<_> = niveaux.iter().map(|(n, _)| categories.get(n)).collect();
@@ -1853,13 +1853,13 @@ pub fn tarifs_repris<'m>(ctx: &Contexte, minima: impl IntoIterator<Item = &'m dr
 }
 
 /// LES RUBRIQUES QUE LA CONVENTION DE LA COMPAGNIE PREVOIT POUR LE METIER `code` au `jour`, dans son annexe ou, quand
-/// elle ne la dit pas, dans toutes celles qui le nomment (`MetierDansLaConvention::rubriques_de`) : celles qu'une carte
-/// propose en tete (`proposees`). Aucune pour un metier que rien ne releve, ni pour un metier qu'elle nomme sans rien
-/// lui fixer (`MetierDansLaConvention::ne_fixe_rien`) : ce qu'elle fixe a tout un personnel ne lui prevoit rien en
-/// propre.
+/// elle ne la dit pas, dans toutes celles qui le nomment, etage par etage : le metier, sa categorie, tout le personnel
+/// (`MetierDansLaConvention::rubriques_par_etage`) : celles qu'une carte propose au-dessus de sa barre, dans cet ordre
+/// (`proposees`). Aucune pour un metier que rien ne releve, ni pour un metier qu'elle nomme sans rien lui fixer
+/// (`MetierDansLaConvention::ne_fixe_rien`) : ce qu'elle fixe a tout un personnel ne lui prevoit rien en propre.
 pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour) -> R<Vec<CodeDeRubrique>> {
     Ok(match ce_que_fixe_la_convention(ctx, code, None, jour.mois_civil(), None)? {
-        Some(f) if !f.releve.ne_fixe_rien() => f.releve.rubriques_de(f.annexe.as_ref()),
+        Some(f) if !f.releve.ne_fixe_rien() => f.releve.rubriques_par_etage(f.annexe.as_ref()),
         _ => Vec::new(),
     })
 }

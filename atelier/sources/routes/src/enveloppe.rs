@@ -281,6 +281,19 @@ impl std::fmt::Debug for LacherLaCompagnie {
 
 // ------------------------------------------------------------------------------------------------- ce qu'une route rend
 
+/// Ce qu'une route qui enregistre ne refuse jamais : enregistrer sans rien changer, qui n'ecrit rien.
+pub(crate) const RIEN_N_A_CHANGE: &str = "Rien n'a changé : rien n'est écrit.";
+
+/// LA NOTE D'UN ENREGISTREMENT (`enregistre_dit` d'`enregistrer-saisie` et d'`enregistrer-fiche`), que la page montre
+/// telle quelle sous « Enregistrer » : l'heure du moteur quand il a ecrit (`enregistre_a`), pas celle du navigateur (au
+/// banc, le temps est simule) ; sinon que rien n'a change.
+pub(crate) fn enregistre_dit(enregistre_a: Option<socle::paris::Moment>) -> String {
+    match enregistre_a {
+        Some(a) => format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")),
+        None => RIEN_N_A_CHANGE.to_string(),
+    }
+}
+
 /// CE QU'UNE ROUTE BRANCHEE REND : une forme `serde`, qui porte la phrase que l'ecran affiche et que
 /// `moteur route --texte` imprime. Chaque reponse en a une ; la forme la dit (`phrase`), l'enveloppe la verifie.
 pub trait Dite: Serialize {

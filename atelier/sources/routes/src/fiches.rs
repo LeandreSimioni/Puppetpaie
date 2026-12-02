@@ -113,7 +113,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire une fiche (entreprise, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
-        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), phrase",
+        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase",
         refus: &[REFUSEE, OPERATION, MANQUE, FORME, ILLISIBLE],
         // La reponse a la demande d'une valeur qui ne se lit plus (`crate::redire`).
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -578,8 +578,9 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
                 let emploi = t.emploi.as_ref();
                 // Une carte dont le metier ne se lit pas (un metier cree absent, son fichier illisible) ne demande rien a
                 // la fiche : sa faute reste sur elle, que son calcul dit ; la fiche se lit (« le logiciel est doux »).
+                // Le metier tel que l'engagement l'a choisi (`Saisie::metiers_crees`), comme la paie le lit.
                 let du_metier = match &t.metier {
-                    Some(m) => match m.metier(&ctx.racine) {
+                    Some(m) => match m.metier_tel_que_choisi(s.ligne_choisie(m), &ctx.racine) {
                         Ok(lu) => Some(lu),
                         // Un metier cree absent (`Manque`), ou le fichier des metiers crees illisible (`Illisible`) ; une
                         // autre panne (le disque, une donnee livree) remonte.

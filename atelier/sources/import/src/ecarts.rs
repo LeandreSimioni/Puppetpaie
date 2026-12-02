@@ -354,6 +354,8 @@ fn rapports_de(ctx: &Contexte, comparaisons: &[Comparaison]) -> R<Vec<Rapport>> 
     let mut seules: BTreeMap<LogicielDuRapport, Vec<String>> = BTreeMap::new();
     for c in comparaisons {
         match &c.ecarts {
+            // Une case que la compagnie remplira : elle le voit (« Pour démarrer », la fiche), rien ne part.
+            Err(non) if !non.sorte.dite_a_l_editeur() => {}
             Err(non) => {
                 let raison = montant().replace_all(&propre.texte(&non.raison.phrase), "<MONTANT>").into_owned();
                 let x = Cas { logiciel: c.logiciel.clone(), taux_atmp: None, ..cas(c) };

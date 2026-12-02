@@ -6,6 +6,7 @@ s'en sert. Le BOFiP se laisse lire par un robot (contrairement à Légifrance) :
 
 | fichier | ce que c'est | où ça sert |
 |---|---|---|
+| `BOI-BAREME-000001-20230720.html` | le barème forfaitaire du prix de revient kilométrique (automobiles, cyclomoteurs, motocyclettes), version en vigueur depuis le 20/07/2023 : il ne porte que le barème « applicable pour l'imposition des revenus de l'année 2022 », fixé à l'article 6 B de l'annexe IV du CGI par l'arrêté du 27 mars 2023 ; relevé le 01/12/2026 sur `https://bofip.impots.gouv.fr/bofip/2185-PGP.html` (HTTP 200). Les barèmes des années suivantes, non revalorisés, sont dans `../impots-bareme-kilometrique/` | la `source` de la rubrique `indemnite_kilometrique` (`rubriques-base.json`) ; la majoration de 20 % des véhicules électriques (« majoré de 20 % pour les véhicules électriques », § 5), que les lignes électriques du barème (`bareme_kilometrique`, `droit::kilometrique`) portent déjà |
 | `BOI-BAREME-000037-*.html` | prélèvement à la source : les grilles de taux par défaut et l'abattement des contrats courts, quatre versions (20240228 : grilles « en 2024 » ; 20250410 : grilles « à compter du 1er mai 2025 », § 30 : SMIC net imposable 1 477,63 €, abattement 739 € ; 20260407 : § 30 : SMIC net imposable « au 1er janvier 2026 » 1 495,04 €, abattement « 748 euros (1 495,04 / 2) » ; 20260706 : § 30 : SMIC net imposable « au 1er juin 2026 » 1 531,12 €, abattement « 766 euros (1 531,12 / 2) »). Les deux versions 2026, relevées le 04/11/2026 sur `https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407` et `…-20260706` (HTTP 200) | `pas_taux_par_defaut` des barèmes 2025 et 2026 (`droit::pas`) |
 | `BOI-RSA-BASE-30-10-20-20260810.html`, `-extrait-prevoyance.md` | charges déductibles du salaire : prévoyance complémentaire (§ 200-240) | net imposable : part patronale santé réintégrée, prévoyance non ; Fonds santé des intermittents |
 | `BOI-IR-PAS-30-10-20-20181203.html`, `BOI-IR-PAS-30-10-20-extrait-taux.md` | prélèvement à la source : la mise à disposition du taux par le compte rendu (§ 20-30), sa validité jusqu'à la fin du deuxième mois qui suit (§ 70), un taux encore valide au jour où il s'applique (§ 80) | `droit::pas::VALIDITE_MOIS` ; la datation d'un taux lu dans une DSN reprise (`moteur/src/commandes/pas.rs`, une inférence) ; la réponse simulée à une demande de taux (`envois/src/organismes_simules.rs`) |
@@ -17,6 +18,7 @@ s'en sert. Le BOFiP se laisse lire par un robot (contrairement à Légifrance) :
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
+- `BOI-BAREME-000001-20230720.html` : `e0dc0458fe6492948a3a1e95d3d792385b9b5ffb71aff8fa21fcfa766bc24ea6`
 - `BOI-BAREME-000037-20240228.html` : `e2845c424ea192464ef6d4ffbb9e24e154cb5d6e4c879a1e58b87f5d15bde032`
 - `BOI-BAREME-000037-20250410.html` : `7d6a960a73dd69b513537fe6e80f4e583fffdf238c896d1d777a72d3c41dd24b`
 - `BOI-BAREME-000037-20260407.html` : `dd441f9cc22db6277af072246bc76bba9de2ef590f319d820fb2ea53641f7c64`

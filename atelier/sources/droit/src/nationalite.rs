@@ -20,15 +20,16 @@
 //! Kong : Chine). Ce rattachement vaut nationalite : c'est une INFERENCE (le COG dit le rattachement, pas la nationalite
 //! de ceux qui y naissent). Les Feroe font exception (`TERRITOIRES_HORS_UNION`).
 //!
-//! UN 03 SANS PAYS DE NATIONALITE ne dit pas si le salarie est de l'EEE ou du reste du monde : le moteur recode depuis
-//! le pays quand la fiche le porte (`pays_nationalite`), il refuse sinon.
+//! LA FICHE DIT LE PAYS (`pays_nationalite`, la case « Nationalité ») ; `code_nationalite_dsn` s'en deduit et s'ecrit a
+//! l'enregistrement. Une fiche plus ancienne, ou ecrite par l'import d'une DSN, peut ne porter que le code : il se lit
+//! et se declare tel quel, sauf un 03 sans pays, qui ne dit pas si le salarie est de l'EEE ou du reste du monde : le
+//! moteur recode depuis le pays quand la fiche le porte, il refuse sinon.
 //!
 //! UN PAYS HORS DE LA LISTE : la fiche l'ecrit en `pays_nationalite_hors_liste` (le nom, en texte), et la codification
 //! est celle que l'administrateur choisit en `code_nationalite_dsn`, sans pays de la liste a cote. La DSN ne declare
 //! pas le pays de nationalite, seulement `30.013` : rien a inventer. Un pays de la liste ecrit la ne compte pas comme
 //! hors liste (il se choisit dans la liste, la codification s'en deduit) ; la France non plus (01 refuse).
 
-use serde::Serialize;
 use socle::echec::{refus, R};
 use socle::pays::{CodePays, Pays};
 
@@ -73,24 +74,12 @@ pub fn codification(p: &Pays) -> CodeNationalite {
     }
 }
 
-/// Un pays de nationalite tel que la page le recoit : son code, son nom, la codification UE que le moteur en deduit, et
-/// ce que la case de nationalite dit quand elle s'en deduit.
-#[derive(Debug, Clone, Serialize)]
-pub struct PaysDeNationalite {
-    pub code: CodePays,
-    pub nom: String,
-    pub codification_ue: CodeNationalite,
-    pub deduit_dit: String,
-}
-
-/// Ce que la page recoit (`etat.pays`) : la liste triee par nom, chaque pays avec la codification UE que le moteur
-/// en deduit. La page l'affiche ; elle ne decide rien.
-pub fn servir() -> R<Vec<PaysDeNationalite>> {
+/// Les pays de nationalite qu'une liste offre (la case « Nationalité » de la fiche, la question du formulaire), tries par
+/// nom.
+pub fn servir() -> R<Vec<Pays>> {
     let mut l = (*socle::pays::liste()?).clone();
     l.sort_by_cached_key(|p| socle::pays::cle_de_nom(&p.nom));
-    Ok(l.iter()
-        .map(|p| PaysDeNationalite { code: p.code.clone(), nom: p.nom.clone(), codification_ue: codification(p), deduit_dit: format!("déduite de la nationalité ({})", p.nom) })
-        .collect())
+    Ok(l)
 }
 
 /// CE QU'UNE FICHE DIT DE LA NATIONALITE : le code choisi (`code_nationalite_dsn`), le pays de la liste
@@ -137,8 +126,8 @@ pub fn faute_hors_liste(fiche: &Nationalite) -> R<Option<String>> {
     };
     Ok(connu.map(|p| {
         format!(
-            "Le pays de nationalité de {} (« {} ») est dans la liste ({}, {}) : le choisir dans « Pays de nationalité » ; \
-             la nationalité que la DSN déclare s'en déduit et ne se choisit pas.",
+            "Le pays de nationalité de {} (« {} ») est dans la liste ({}, {}) : le choisir dans « Nationalité » et vider \
+             « Pays de nationalité absent de la liste ».",
             fiche.qui,
             hors,
             p.nom,
@@ -168,7 +157,7 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
             ))),
             Some(Francaise) => Err(refus(format!(
                 "La fiche de {} dit la nationalité française (01) et un pays de nationalité hors de la liste (« {} ») : \
-                 la France est dans la liste. Choisir 02, 03 ou 04, ou la France dans « Pays de nationalité ».",
+                 la France est dans la liste. Choisir 02, 03 ou 04, ou la France dans « Nationalité ».",
                 fiche.qui,
                 hors
             ))),
@@ -177,12 +166,11 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
     }
     let Some(pays) = fiche.pays.clone() else {
         return match code {
-            None => Err(socle::fichiers::manque("code_nationalite_dsn")),
+            None => Err(socle::fichiers::manque("pays_nationalite")),
             Some(HorsUnionEuropeenne) => Err(refus(format!(
-                "La nationalité de {} est codée 03 sans pays de nationalité. La norme DSN \
-                 fait du 03 l'Espace économique européen hors Union (Islande, Liechtenstein, Norvège), et le reste du monde \
-                 est 04 (S21.G00.30.013, cahier technique p. 173). Dans sa fiche, indiquer son pays de nationalité, ou \
-                 choisir de nouveau la nationalité (04 pour un pays hors Union et hors EEE).",
+                "La nationalité de {} est codée 03 sans pays de nationalité : la norme DSN fait du 03 l'Espace \
+                 économique européen hors Union (Islande, Liechtenstein, Norvège), et le reste du monde est 04 \
+                 (S21.G00.30.013, cahier technique p. 173). Dans sa fiche, choisir sa nationalité.",
                 fiche.qui
             ))),
             Some(c) => Ok(c),
@@ -199,8 +187,8 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
         // Un code 03 ou 02 que le pays contredit d'un cran (03 pour un pays hors EEE, 02 pour l'Islande, le
         // Liechtenstein ou la Norvege) se recode depuis le pays : le pays tranche.
         Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(refus(format!(
-            "La fiche de {} dit la nationalité {} et le pays de nationalité {}, qui se déclare {} (S21.G00.30.013 : 01 \
-             France, 02 Union européenne, 03 EEE hors Union, 04 reste du monde). Corriger l'un ou l'autre dans sa fiche.",
+            "La fiche de {} porte le code de nationalité {}, et le pays {}, qui se déclare {} : choisissez sa nationalité \
+             et enregistrez sa fiche.",
             fiche.qui,
             c,
             iso,

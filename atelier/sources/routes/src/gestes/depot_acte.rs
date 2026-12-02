@@ -22,7 +22,7 @@ use socle::echec::Classe;
 use std::path::Path;
 
 use droit::contexte::Contexte;
-use declarations::dsn_lue::DsnLue;
+use declarations::dsn_ecrite::TraceDeLaDsn;
 use droit::natures::NumeroDOrdre;
 use envois::depot;
 use envois::etats;
@@ -36,7 +36,7 @@ use droit::contexte::IdSalarie;
 use engagement::numeros::NumeroContrat;
 use socle::fichiers::{Empreinte, NomDeFichier};
 use socle::mode::Mode;
-use socle::mois::{Mois, MoisOuJour};
+use socle::mois::Mois;
 
 pub use envois::depot_acte::DepotFait;
 use socle::echec::Echec;
@@ -112,14 +112,96 @@ fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement:
 }
 
 /// LES ENGAGEMENTS QU'UN SIGNALEMENT COUVRE : un signalement porte un individu, un contrat, un evenement
-/// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009), a sa version
-/// (`journal::versions_du_mois`).
-fn versions_du_signalement(ctx: &Contexte, mois: Mois, octets: &[u8]) -> R<Vec<Version>> {
-    let texte = String::from_utf8_lossy(octets);
-    // Notre signalement : un numero qui ne se lit pas est un defaut du logiciel, il refuse.
-    let numeros: Vec<NumeroContrat> =
-        texte.lines().filter_map(|l| l.strip_prefix("S21.G00.40.009,")).map(|v| NumeroContrat::lire(v.trim().trim_matches('\''))).collect::<R<_>>()?;
-    envois::journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |_, numero, _| numeros.contains(numero))
+/// (`signalement`) ; l'engagement du mois de son evenement dont il cite le numero (S21.G00.40.009) sous le matricule de
+/// son individu (S21.G00.30.019), a sa version (`journal::versions_du_mois`). Le numero seul ne suffit pas : il est unique
+/// pour un individu, pas pour la compagnie (CCH-12, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`) ; le
+/// matricule est celui d'une seule fiche (`fiches::ecriture`) au jour ou le signalement la lit, et il se relit ici comme
+/// il s'est ecrit (`MatriculesEcrits`). Un contrat cite que plus aucun engagement valide du mois ne porte refuse : rien ne
+/// part, sinon le contrat ne serait pas note parti (`Departs`) et son numero se perdrait (regle 4).
+fn versions_du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, octets: &[u8]) -> R<Vec<Version>> {
+    let mois = trace.mois();
+    let d = declarations::dsn_lue::lire(octets, None)?;
+    // Chaque contrat cite, sous le matricule de son individu : un individu sans matricule est un defaut du logiciel.
+    let mut cites: Vec<(&droit::fiche::Matricule, &NumeroContrat)> = Vec::new();
+    for c in &d.contrats {
+        let Some(numero) = &c.numero else { continue };
+        let m = d.individus.get(c.individu).and_then(|i| i.code_salarie.as_ref()).ok_or_else(|| {
+            erreur(
+                Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : le signalement cite le contrat {} sans le matricule de son salarié (S21.G00.30.019) : le signaler au développeur.", numero),
+            )
+        })?;
+        cites.push((m, numero));
+    }
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let ecrits = MatriculesEcrits::du_signalement(ctx, trace, &cites, &departs)?;
+    let cite = |cle: &IdSalarie, numero: &NumeroContrat| ecrits.de(cle, numero).is_some_and(|m| cites.iter().any(|(c, n)| *n == numero && *c == m));
+    let versions = envois::journal::versions_du_mois(ctx, mois, &departs, |cle, numero, _| cite(cle, numero))?;
+    if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && ecrits.de(&v.salarie, &v.numero) == Some(*m))) {
+        return Err(erreur(
+            Classe::Refuse,
+            format!(
+                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
+                n,
+                m,
+                mois.libelle(socle::mois::Graphie::Accentuee)
+            ),
+        ));
+    }
+    Ok(versions)
+}
+
+/// LE MATRICULE (S21.G00.30.019) SOUS LEQUEL UN SIGNALEMENT ECRIT LE SALARIE DE CHAQUE CONTRAT, relu par la meme lecture
+/// que celle qui l'ecrit, et pas sur la fiche d'aujourd'hui : un matricule change apres l'evenement ne fait pas refuser
+/// un signalement qui, refait, l'ecrirait de meme. Un arret et une reprise lisent la fiche au dernier jour travaille
+/// qu'ils declarent (`declarations::signalement::generer`, `ctx.au` ; c'est l'evenement de leur trace, S21.G00.60.002) ;
+/// une fin de contrat et un amorcage, la fiche de la paie validee du contrat (`declarations::fctu::generer`,
+/// `declarations::amorcage::generer` : `paie.salarie`).
+enum MatriculesEcrits {
+    /// Les fiches au jour que le signalement lit.
+    DuJour(Contexte),
+    /// Le matricule de la paie validee de chaque contrat cite : la cle du salarie, le numero du contrat.
+    DesPaies(Vec<(IdSalarie, NumeroContrat, droit::fiche::Matricule)>),
+}
+
+impl MatriculesEcrits {
+    fn du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, cites: &[(&droit::fiche::Matricule, &NumeroContrat)], departs: &engagement::departs::Departs) -> R<MatriculesEcrits> {
+        use droit::nature_declaration::NatureDeLaDeclaration as N;
+        match trace.nature {
+            N::SignalementArret | N::SignalementReprise => {
+                let jour = trace.evenement().ok_or_else(|| {
+                    erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la trace d'un signalement d'arrêt ou de reprise ne dit pas son dernier jour travaillé (S21.G00.60.002) : le signaler au développeur.")
+                })?;
+                Ok(MatriculesEcrits::DuJour(ctx.au(&jour)?))
+            }
+            N::SignalementFinDeContrat | N::SignalementAmorcage => {
+                let numero_cite = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.numero.as_ref().is_some_and(|n| cites.iter().any(|(_, c)| *c == n));
+                // Aucune paie validee : aucun contrat cite ne se retrouve, et le depot le refuse en le nommant.
+                let paies = match engagement::etats::validees_du_mois_parmi(ctx, trace.mois(), departs, &numero_cite)? {
+                    Some((_, p)) => p,
+                    None => Vec::new(),
+                };
+                Ok(MatriculesEcrits::DesPaies(
+                    paies
+                        .into_iter()
+                        .filter_map(|p| Some((p.engagement.salarie.clone(), p.engagement.numero.clone()?, p.salarie.fiche.code_salarie.dite()?.clone())))
+                        .collect(),
+                ))
+            }
+            N::Mensuelle | N::Substitution | N::SignalementDpae => Err(erreur(
+                Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : une déclaration de nature {} se dépose comme un signalement : le signaler au développeur.", trace.nature.code()),
+            )),
+        }
+    }
+
+    /// Le matricule sous lequel le signalement ecrit le salarie `cle` de son contrat `numero`.
+    fn de(&self, cle: &IdSalarie, numero: &NumeroContrat) -> Option<&droit::fiche::Matricule> {
+        match self {
+            MatriculesEcrits::DuJour(au) => au.salaries.get(cle).and_then(|s| s.code_salarie.dite()),
+            MatriculesEcrits::DesPaies(v) => v.iter().find(|(c, n, _)| c == cle && n == numero).map(|(_, _, m)| m),
+        }
+    }
 }
 
 /// La derniere porte -- une copie de developpement ne declare rien en reel.
@@ -135,19 +217,23 @@ fn refuser_si_copie(ctx: &Contexte, quoi: &str) -> R<()> {
 
 // ------------------------------------------------------------------------ la DSN
 
-/// Le mois de constitution (`AAAA-MM`) d'une DSN (S20.G00.05.007). La rubrique est obligatoire pour toute nature de
-/// declaration (norme DSN, `atelier/reference/norme-dsn/dsn-note-differentielle-ct-2026.1.2-vers-2027.1.2-20251224.txt`,
-/// l. 4838 : « S20.G00.05.007 Date de constitution du fichier O O O O O O O ») : une DSN qui ne la dit pas se refuse.
-fn mois_de_constitution(a: &DsnLue) -> R<Mois> {
-    match a.depot {
-        Some(j) => Ok(j.mois_civil()),
-        None => Err(erreur(Classe::Illisible, "Cette DSN ne dit pas sa date de constitution (S20.G00.05.007, obligatoire) : elle ne part pas.")),
+/// CE QUE LE MOTEUR A MIS DANS LA DSN `chemin` (`pieces_ecrites::trace_de_la_dsn`) : sa nature, son envoi, son type,
+/// son ordre, ce qu'elle declare, sa constitution et son etablissement. La date de constitution (S20.G00.05.007) est
+/// obligatoire pour toute nature de declaration (norme DSN,
+/// `atelier/reference/norme-dsn/dsn-note-differentielle-ct-2026.1.2-vers-2027.1.2-20251224.txt`, l. 4838 :
+/// « S20.G00.05.007 Date de constitution du fichier O O O O O O O ») : un fichier dont l'en-tete ne dit pas tout ne part
+/// pas.
+pub(crate) fn trace_a_deposer(ctx: &Contexte, chemin: &Path) -> R<TraceDeLaDsn> {
+    match compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, chemin)? {
+        Some(t) => Ok(t),
+        None => Err(erreur(
+            Classe::Illisible,
+            format!(
+                "{} ne dit pas, dans son en-tête, sa nature, son envoi, son type, son numéro d'ordre, ce qu'il déclare, sa date de constitution et son établissement : il ne part pas. Refaire la DSN. Rien n'est parti.",
+                NomDeFichier::du(chemin)?
+            ),
+        )),
     }
-}
-
-/// L'ordre qu'une DSN a deposer porte (S20.G00.05.004) : absent (ou hors de sa forme), elle se refait.
-fn ordre_dit(o: Option<NumeroDOrdre>) -> R<NumeroDOrdre> {
-    o.ok_or_else(|| socle::echec::cle("Cette DSN ne dit pas son ordre : la refaire. Rien n'est parti.", "S20.G00.05.004").reclasser(Classe::Illisible))
 }
 
 /// `prochain_ordre_de_test` : l'ordre a donner au prochain essai de ce mois, ou `None` pour le premier (il part en
@@ -172,18 +258,18 @@ fn prochain_ordre_de_test(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>, cons
 /// Le garde-fou du depot REEL d'une mensuelle, ecrit depuis la
 /// norme. `Ok(true)` : un annule-et-remplace en regle (rien a forcer) ; `Ok(false)` : une premiere DSN ou une
 /// normale (`DsnDejaDeposee` tranche) ; un refus sinon.
-fn verifier_depot_remplacement(ctx: &Contexte, le_mois: Mois, a: &DsnLue, nic: Option<&Nic>) -> R<bool> {
+fn verifier_depot_remplacement(ctx: &Contexte, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>) -> R<bool> {
     let mois = &le_mois.to_string();
     let mut m = crate::etapes::Moteur::nouveau(ctx);
     let faits = m.depots_reels(le_mois, nic)?;
     let dernier = m.dernier_ordre(le_mois, &faits)?;
-    if !a.type_declaration.is_some_and(droit::type_declaration::TypeDeLaDeclaration::remplace) {
+    if !a.type_declaration.remplace() {
         return Ok(false);
     }
     // CE QUE LA PLATE-FORME A VU EN REEL au mois de constitution du fichier, lu en silence dans les bilans archives
     // (`ordre_signalements::dernier_ordre_des_mensuelles`) : une mensuelle reelle envoyee d'un autre poste compte, comme
     // a la production (`depart::forme_a_produire`).
-    let constitution = mois_de_constitution(a)?;
+    let constitution = a.constitution.mois_civil();
     let vues = envois::ordre_signalements::dernier_ordre_des_mensuelles(&ctx.racine, &envois::ordre_signalements::siren_de(ctx)?, Mode::Reel, constitution, le_mois)?;
     // Ce qu'elle remplace : le dernier ordre reel connu, ou une mensuelle du mois acceptee dont aucun ordre n'est vu.
     let remplacee = match (dernier, vues.ordre) {
@@ -199,9 +285,9 @@ fn verifier_depot_remplacement(ctx: &Contexte, le_mois: Mois, a: &DsnLue, nic: O
 
 /// L'annule-et-remplace `a` du mois `le_mois` remplace la DSN reelle d'ordre `dernier` (aucun : une mensuelle acceptee
 /// dont aucun bilan ne dit l'ordre) : dans le delai, a un ordre superieur.
-fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &DsnLue, mois: &str, dernier: Option<NumeroDOrdre>) -> R<bool> {
+fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &TraceDeLaDsn, mois: &str, dernier: Option<NumeroDOrdre>) -> R<bool> {
     m.refuser_si_hors_delai(le_mois)?;
-    let ordre = ordre_dit(a.ordre)?;
+    let ordre = a.ordre;
     if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
         return Err(erreur(
             Classe::OrdreTropPetit,
@@ -228,7 +314,7 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
 /// Depose une DSN. La seule sortie du moteur qui declare quelque chose. `fichier` est deja resolu (`depots::designee`,
 /// ou le chemin que le moteur vient d'ecrire) : il se lit tel quel.
 ///
-/// L'ORDRE COMPTE : 1. lire le fichier ; 2. verifier que le mode demande colle a la nature codee dedans ;
+/// L'ORDRE COMPTE : 1. lire le fichier, apres ses deux controles (`depot::lire_ce_qui_part`) ; 2. verifier que le mode demande colle a la nature codee dedans ;
 /// 3. exiger la preuve (reel) ; 4. exiger la REPETITION (reel, `contournement` pour la sortie de secours) ;
 /// 5. seulement alors chercher le secret de l'organisme ; 6. deposer ; 7. NOTER, quoi qu'il arrive.
 pub(crate) fn deposer_dsn(
@@ -266,21 +352,26 @@ pub fn deposer_dsn_dans(
     }
     let chemin = fichier.to_path_buf();
     let octets = crate::depots::lire_octets(&chemin)?;
-    let apercu = declarations::dsn_lue::lire(&octets, None)?;
+    // CE QUI PART, tel que les octets le disent : le mode qu'ils codent, l'identite de l'emetteur, et le contenu que la
+    // ligne du journal en retient (versements, salaries, PAS : `envois::depot_acte::deposer_dsn`) ; son en-tete, la
+    // ligne le prend a la trace.
+    let envoye = depot::lire_ce_qui_part(&octets)?;
     // 2. le mode contre le fichier ; `presence_prouvee` : c'est ICI qu'on la prouve, jamais le transport.
-    depot::verifier(&apercu, mode, true)?;
-    // LE MOIS QUE LE FICHIER DECLARE ; un signalement se date par son evenement, sa ligne par le mois de ce jour.
-    let le_mois = apercu.mois_declare().ok_or_else(|| erreur(Classe::Refuse, format!("Ce fichier ne dit pas le mois qu'il déclare ({}). Rien n'est parti.", declarations::dsn_lue::SANS_MOIS)))?;
-    let evenement = if apercu.est_signalement() { apercu.evenement() } else { None };
+    depot::verifier(&envoye, mode, true)?;
+    // CE QUE LE MOTEUR Y A MIS (`trace_a_deposer`) : LE MOIS QU'IL DECLARE ; un signalement se date par son evenement, sa
+    // ligne par le mois de ce jour.
+    let trace = trace_a_deposer(ctx, &chemin)?;
+    let le_mois = trace.mois();
+    let evenement = trace.evenement();
     // UNE COMPAGNIE D'ESSAI ne depose que ce qu'elle a ecrit sous SON identite : les DSN copiees de la fictive portent le
     // SIREN de la fictive, que le compte net-entreprises ne declare pas. Le refus ne cite aucun des deux numeros.
-    if compagnie::essai::est_essai(&ctx.racine)? && apercu.emetteur.as_deref() != ctx.entreprise.siren.portee() {
+    if compagnie::essai::est_essai(&ctx.racine)? && envoye.emetteur.as_deref() != ctx.entreprise.siren.portee() {
         return Err(erreur(
             Classe::Refuse,
             "Compagnie d'essai : ce fichier ne porte pas le SIREN de la compagnie (il a ete ecrit sous une autre identite : celle de la compagnie fictive, avant le montage, ou une identite d'avant). Déposer ici la DSN du mois, qui s'y fabrique. Rien n'est parti.",
         ));
     }
-    let nic: Option<&Nic> = apercu.etablissement();
+    let nic: Option<&Nic> = Some(&trace.etablissement);
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
 
     let (mut forme, mut repetition) = (String::new(), None);
@@ -288,9 +379,9 @@ pub fn deposer_dsn_dans(
     // (cahier technique DSN, p. 136), et la plate-forme n'accepte pas un second signalement normal au meme ordre
     // (p. 14). Deux signalements ecrits avant que le premier parte portent le meme : le second se refait. Refuse
     // avant la preuve : aucun mot de passe n'y change rien.
-    if mode == Mode::Reel && apercu.est_signalement() {
+    if mode == Mode::Reel && trace.est_signalement() {
         let dernier = envois::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
-        let ordre = ordre_dit(apercu.ordre)?;
+        let ordre = trace.ordre;
         if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
             return Err(erreur(
                 Classe::Refuse,
@@ -305,28 +396,24 @@ pub fn deposer_dsn_dans(
     }
     // UNE DSN MENSUELLE REELLE DIT CE QU'ELLE CORRIGE : sa fabrication l'a note (`pieces_ecrites::versions_portees_de`). Un fichier
     // que le moteur n'a pas ecrit ne le dit pas, et ce qu'il corrige ne se devine pas (regle 1).
-    if mode == Mode::Reel && !apercu.est_signalement() && compagnie::pieces_ecrites::versions_portees_de(&ctx.racine, &chemin)?.is_none() {
+    if mode == Mode::Reel && !trace.est_signalement() && compagnie::pieces_ecrites::versions_portees_de(&ctx.racine, &chemin)?.is_none() {
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois (route deposer, avec le mois), qui s'écrit ici.",
+                "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois par « Déposer la DSN… » : elle s'écrit alors ici.",
                 NomDeFichier::du(&chemin)?
             ),
         ));
     }
     if mode == Mode::Reel {
-        let jour = match apercu.confirmation_attendue()? {
-            MoisOuJour::Jour(j) => Some(j),
-            MoisOuJour::Mois(_) => None,
-        };
-        let demande = crate::coffre::demande(&ctx.racine, &crate::depots::geste_dsn(apercu.nature()?, le_mois, jour))?;
+        let demande = crate::coffre::demande(&ctx.racine, &crate::depots::geste_dsn(trace.nature, le_mois, evenement))?;
         forme = verifier_preuve(ctx, preuve, &demande)?;
         // PAS DEUX FOIS SANS LE VOULOIR. Une DSN reelle deja partie pour ce mois, et pas refusee, ne repart pas.
         // UN SIGNALEMENT N'EST PAS CONCERNE : plusieurs peuvent partir le meme mois.
-        if !apercu.est_signalement() {
+        if !trace.est_signalement() {
             let etat_mois = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
             // L'ANNULE-ET-REMPLACE EN REGLE PART SANS QU'ON FORCE RIEN (ses gardes passent toujours).
-            let remplace = verifier_depot_remplacement(ctx, le_mois, &apercu, nic)?;
+            let remplace = verifier_depot_remplacement(ctx, le_mois, &trace, nic)?;
             if etat_mois.partie() && !remplace && !forcer {
                 return Err(avec_etat(
                     Classe::DsnDejaDeposee,
@@ -341,7 +428,7 @@ pub fn deposer_dsn_dans(
         }
         // LA PAIE A CHANGE DEPUIS L'ECRITURE : le fichier est peut-etre conforme a son test, il ne
         // declare plus la paie.
-        let change = if apercu.est_signalement() {
+        let change = if trace.est_signalement() {
             None
         } else {
             crate::etapes::Moteur::nouveau(ctx).paie_changee_depuis_l_ecriture(le_mois, &chemin)?
@@ -373,13 +460,10 @@ pub fn deposer_dsn_dans(
     // de son etablissement (S21.G00.11.001 ; une paie qui change ensuite appelle un annule-et-remplace,
     // `engagement::etats::a_refaire`) ; pour un signalement, celui dont il cite le contrat (S21.G00.40.009) dans le mois
     // de son evenement.
-    let versions = if apercu.est_signalement() {
-        versions_du_signalement(ctx, le_mois, &octets)?
+    let versions = if trace.est_signalement() {
+        versions_du_signalement(ctx, &trace, &octets)?
     } else {
-        let nic = match apercu.etablissement() {
-            Some(n) => n.clone(),
-            None => ctx.entreprise.nic.exigee("nic")?.clone(),
-        };
+        let nic = trace.etablissement.clone();
         // Un etablissement qui ne se lit pas refuse le depot : la premiere faute, rendue apres la lecture.
         let faute: std::cell::RefCell<Option<Echec>> = std::cell::RefCell::new(None);
         let garder = |_: &IdSalarie, _: &NumeroContrat, e: &engagement::stock::Ecrit| match crate::etapes::nic_de_l_engagement_ecrit(ctx, e) {
@@ -407,24 +491,24 @@ pub fn deposer_dsn_dans(
     // l'ordre se lise dans les bilans (`releve::relever_avant_l_ordre`), comme pour un signalement ; un essai fait
     // ailleurs sous le meme SIRET compte alors. Les suites de la releve se font avec celles du depot, quoi qu'il arrive.
     let mut suites = Suites::default();
-    let essai_de_mensuelle = mode == Mode::Test && !apercu.est_signalement();
+    let essai_de_mensuelle = mode == Mode::Test && !trace.est_signalement();
     // CE QUE L'ORDRE LIT (`prochain_ordre_de_test`) : les bilans recus au mois de constitution, et une mensuelle du mois
     // declare acceptee, dont le bilan a pu arriver des le premier jour de ce mois ; la releve prend les bilans depuis
-    // le premier des deux. Une DSN sans date de constitution ne part pas : rien ne se releve pour elle.
-    let constitution = if essai_de_mensuelle { Some(mois_de_constitution(&apercu)) } else { None };
-    let pas_lue = match &constitution {
-        Some(Ok(c)) => crate::gestes::releve::relever_avant_l_ordre(ctx, branchement, environnement, le_mois.min(*c), &mut suites)?,
-        Some(Err(_)) | None => None,
+    // le premier des deux.
+    let constitution = if essai_de_mensuelle { Some(trace.constitution.mois_civil()) } else { None };
+    let pas_lue = match constitution {
+        Some(c) => crate::gestes::releve::relever_avant_l_ordre(ctx, branchement, environnement, le_mois.min(c), &mut suites)?,
+        None => None,
     };
     let ordre_test = match constitution {
-        Some(c) => c.and_then(|c| prochain_ordre_de_test(ctx, le_mois, nic, c)),
+        Some(c) => prochain_ordre_de_test(ctx, le_mois, nic, c),
         None => Ok(None),
     }
-    .map(|o| o.and_then(|c| Some(c).max(apercu.ordre)));
+    .map(|o| o.map(|c| c.max(trace.ordre)));
     // LE DEPOT REEL PART (`envois_en_fond`) ; un essai se suit dans sa boite, qui en attend le compte rendu.
     if mode == Mode::Reel {
         // Un signalement part d'un imprevu, pas de l'etape DSN du mois : son geste reste a sa place.
-        let (quoi, place) = if apercu.est_signalement() {
+        let (quoi, place) = if trace.est_signalement() {
             ("Signalement", crate::envois_en_fond::PlaceDeLEnvoi::Ailleurs)
         } else {
             ("DSN", crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dsn, part: crate::envois_en_fond::CeQuiPartDeLEtape::Dsn(nic.cloned()) })
@@ -433,7 +517,7 @@ pub fn deposer_dsn_dans(
     }
     let parti = ordre_test.and_then(|ordre_test| {
         let d = envois::depot_acte::Depot { chemin: &chemin, octets: &octets, mois: le_mois, evenement, mode, qui, preuve: &forme, repetition: repetition.as_ref(), motdepasse: mdp, versions: &versions };
-        envois::depot_acte::deposer_dsn(ctx, &porte, &d, &apercu, environnement, ordre_test, &mut suites).map(|f| (f, ordre_test))
+        envois::depot_acte::deposer_dsn(ctx, &porte, &d, &trace, &envoye, environnement, ordre_test, &mut suites).map(|f| (f, ordre_test))
     });
     let faites = crate::gestes::suites::faire(ctx, suites)?;
     let (mut fait, ordre_test) = parti?;
@@ -492,7 +576,7 @@ pub(crate) fn deposer_dpae_avec(
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : déposez le fichier du mois, que la route deposer écrit elle-même.",
+                "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : envoyez les DPAE du mois par « Envoyer les DPAE… », qui écrit leur fichier lui-même.",
                 apercu.indicateur
             ),
         ));
@@ -619,7 +703,7 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     let ecrits = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois).and_then(|s| {
         s.ecrire(|sorties| ad::ecrire(ctx, &paies, &retenues, declarations::amorcage::EMBAUCHE, &documents::PieceDuMois::Amorcage.dossier().sous(sorties), ctx.aujourdhui, Mode::Reel))
     })
-    .and_then(|f| ad::noter(ctx, &f).map(|_| f));
+    .and_then(|f| ad::noter(ctx, &f).map(|_| f.into_iter().map(|(chemin, _)| chemin).collect::<Vec<std::path::PathBuf>>()));
     let fichiers = match ecrits {
         Ok(f) => f,
         Err(e) => {
@@ -694,8 +778,14 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     for (raison, qui) in &en_attente {
         dit.push(format!("La demande de taux de prélèvement à la source de {} n'a pas pu partir : {}. Elle reste à faire.", noms(qui), raison));
     }
+    // UN ACCUSE OK N'EST PAS UNE DEMANDE ACCEPTEE (regle 5) : a ce moment, la demande est deposee ; en reel, le taux se
+    // lit dans le compte rendu de la DGFiP (nature 94), au releve des retours. Un depot de test n'en rend aucun.
     if !parties.is_empty() {
-        dit.insert(0, format!("Taux de PAS demandé{}{} pour {}.", en, avec, noms(&parties)));
+        let retour = match mode {
+            Mode::Reel => " : le taux se lit dans le retour de la DGFiP",
+            Mode::Test => "",
+        };
+        dit.insert(0, format!("Demande de taux de PAS déposée{}{} pour {}{}.", en, avec, noms(&parties), retour));
     }
     dit
 }

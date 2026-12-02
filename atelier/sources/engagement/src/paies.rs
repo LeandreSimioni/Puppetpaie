@@ -127,10 +127,12 @@ pub(crate) fn mois_payes(racine: &std::path::Path) -> R<Vec<Mois>> {
     stock::fichiers_dans(racine, Dossier::Paies)
 }
 
-/// Les mois ou l'engagement `o` a une paie ecrite (presente ou d'une version passee), du premier au dernier.
+/// Les mois ou l'engagement `o` a une paie ecrite (presente ou d'une version passee), du premier au dernier. Tous les
+/// mois payes se lisent, d'avant son fichier compris : une version passee vivait au mois de ses dates, qu'il a quitte
+/// quand elles ont change (`stock::ou_s_ecrit`), et la paie qu'elle y a ecrite se lit par son numero.
 pub fn mois_ecrits(o: &Objet) -> R<Vec<Mois>> {
     let mut out = Vec::new();
-    for m in stock::fichiers_dans(&o.racine, Dossier::Paies)?.into_iter().filter(|m| *m >= o.fichier) {
+    for m in stock::fichiers_dans(&o.racine, Dossier::Paies)? {
         if entree(o, m)?.is_some() {
             out.push(m);
         }
@@ -147,6 +149,27 @@ pub fn presentes(o: &Objet) -> R<BTreeMap<Mois, PaieEcrite>> {
         }
     }
     Ok(out)
+}
+
+/// COMBIEN DE LIGNES DES PAIES ECRITES DE LA COMPAGNIE PORTENT CHAQUE RUBRIQUE : chaque mois paye, la paie presente de
+/// chaque engagement (une paie en saisie n'est pas ecrite), ses lignes (`FormeDEngagement::lignes`), comptees dans
+/// `compte`. Un fichier de paies qui ne se relit pas (son JSON abime, ou une forme que son type refuse : les seuls refus
+/// sans classe de `socle::forme::partagee`) ne compte rien ici, l'ordre d'une liste seul en depend : la route de son mois
+/// le dit quand elle le lit. Une panne du disque, un defaut du logiciel remontent.
+pub(crate) fn compter_les_lignes(racine: &std::path::Path, compte: &mut BTreeMap<droit::catalogue::CodeDeRubrique, usize>) -> R<()> {
+    for m in mois_payes(racine)? {
+        let f = match fichier(racine, m) {
+            Ok(f) => f,
+            Err(abime) if abime.classe.is_none() => continue,
+            Err(e) => return Err(e),
+        };
+        for p in f.iter().flat_map(|f| &f.paies).filter_map(|e| e.presente.as_ref()) {
+            for l in &p.paie.engagement.lignes {
+                *compte.entry(l.rubrique().clone()).or_insert(0) += 1;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Le nombre de paies ecrites de `mois`, celles des versions presentes des engagements.

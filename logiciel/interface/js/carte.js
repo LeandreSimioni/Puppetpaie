@@ -95,6 +95,13 @@ function placesDesCases(div) {
     if (d.forme === "lignes") places.lignes.push(d);
     else places[place].push(d);
   });
+  // Les cases de sa nature, dans chaque place, dans l'ordre que la route rend (`carte.cases`) : une case qu'elle fait
+  // passer à une autre place y vient où elle la met.
+  const rang = new Map((r ? r.cases : []).map((x, i) => [x.cle, i]));
+  Object.values(places).forEach((l) => {
+    const rendues = l.filter((d) => rang.has(d.cle)).sort((a, b) => rang.get(a.cle) - rang.get(b.cle));
+    l.forEach((d, i) => { if (rang.has(d.cle)) l[i] = rendues.shift(); });
+  });
   // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
   ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
   return places;
@@ -249,7 +256,7 @@ function bullesDeLaCarte(div) {
  *  rien ne s'offre et rien ne se coche. */
 function lignesChoixDe(div) {
   return (i) => (div._paie && div._paie.cases
-    ? { cases: div._paie.cases.filter((x) => x.ligne === i).map((x) => ({ code: x.case, libelle: x.libelle, aide: x.aide })) } : {});
+    ? { cases: div._paie.cases.filter((x) => x.ligne === i).map((x) => ({ code: x.case, libelle: x.libelle, aide: x.aide && x.aide.aide })) } : {});
 }
 
 /** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite). */
@@ -287,9 +294,9 @@ function dessinerLaCarte(div) {
   const r = rendueDe(div);
   const rupture = ruptureDuBloc(div);
   const cases = (liste) => liste.map((d) => caseDeLaCarte(div, d, choix)).join("");
-  // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand une de ses cases
-  // est remplie ; « Avancé » s'ouvre de lui-même quand une de ses cases l'est : rien de saisi ne se cache.
-  const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || places.imprevu.some((d) => dite(div._carte[d.cle])));
+  // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand la route le dit
+  // (`fin_ouverte`) ; « Avancé » s'ouvre de lui-même quand une de ses cases l'est : rien de saisi ne se cache.
+  const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || !!(r && r.fin_ouverte));
   const avanceOuvert = div._avance != null ? div._avance : places.avance.some((d) => dite(valeurALEcran(div, d)));
   div.innerHTML = `
     ${r && r.faute ? `<div class="encart attention">${echapper(r.faute)}</div>` : ""}
@@ -362,15 +369,21 @@ function dessinerLaCarte(div) {
 }
 
 /** Une case a changé : sa valeur, lue par sa forme, part à la route. Une case des lignes : toutes les lignes, telles que
- *  la route les lit ; une ligne qui change de rubrique prend, dans ses clés vides, ce qu'une ligne neuve de sa rubrique
- *  prend (`ligneNeuve`). Une case qui n'est pas de la carte (le montant visé) n'écrit rien. */
+ *  la route les lit ; une ligne qui change de rubrique devient la ligne neuve que la route rend pour sa rubrique
+ *  (`ligneNeuve`, comme « + une ligne »), qui ne garde de l'ancienne que ses jours et sa quantité. Une case qui n'est pas
+ *  de la carte (le montant visé) n'écrit rien. */
 function caseChangee(div, x) {
   const bloc = x.closest(".case-lignes");
   if (bloc) {
     const lignes = lireLesLignes(bloc);
     if (x.dataset.cle === "rubrique") {
-      const l = lignes[+x.closest(".ligne-paie").dataset.ligne];
-      Object.entries(ligneNeuve(div, l.rubrique)).forEach(([k, v]) => { if (k in l && l[k] == null) l[k] = v; });
+      const i = +x.closest(".ligne-paie").dataset.ligne;
+      const l = lignes[i];
+      const r = rubriqueDe(l.rubrique);
+      if (r) {
+        const tapees = r.cles.filter((c) => (c.forme === "jours" || c.cle === "quantite") && c.cle in l).map((c) => [c.cle, l[c.cle]]);
+        lignes[i] = ligneDonnee({ ...ligneNeuve(div, r.code), ...Object.fromEntries(tapees), rubrique: r.code }, r);
+      }
     }
     changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
     return;
@@ -386,18 +399,24 @@ function caseChangee(div, x) {
 
 /** LES CHANGEMENTS D'UNE CARTE, ÉCRITS. Une carte en saisie : la route écrit son brouillon (`enregistrer-saisie`), et la
  *  carte se redessine de ce qu'elle rend. Un engagement validé ouvert : ils s'ajoutent à ceux que « Modifier
- *  l'engagement » écrira, et l'aperçu les calcule avant. */
+ *  l'engagement » écrira, et l'aperçu les calcule avant ; la carte se redessine de ce que le moteur en a fait (le
+ *  `brouillon` de sa paie dans l'aperçu, `poserLesPaies`), et un changement que l'aperçu refuse ne reste pas. */
 async function changer(div, changements) {
   const mois = MOIS_AFFICHE;
   // Ce que la boîte du montant visé disait d'où l'on part ne vaut plus.
   fermerLaVisee(div);
   if (div._modif) {
-    changements.forEach((ch) => {
-      div._modif = div._modif.filter((x) => x.case !== ch.case).concat([ch]);
-      div._carte = { ...div._carte, [ch.case]: ch.valeur };
-    });
-    dessinerCarte(div);
-    calculerApercu();
+    const avant = div._modif;
+    changements.forEach((ch) => { div._modif = div._modif.filter((x) => x.case !== ch.case).concat([ch]); });
+    const refus = await calculerApercu();
+    if (refus) {
+      div._modif = avant;
+      dire(refus, "erreur");
+      dessinerCarte(div);
+      calculerApercu();
+      return;
+    }
+    redessinerSousLeCurseur(div);
     return;
   }
   noteSaisie("Enregistrement…");
@@ -423,11 +442,24 @@ async function changer(div, changements) {
   div._proposee = null;
   div._carte = r.brouillon;
   div._aCompleter = r.a_completer;
+  // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
+  if (r.mois !== mois) {
+    await relireLEtat();
+    try { await suivreLaCarte(div, r); } catch (e) { dire(e.message, "erreur"); }
+    noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
+    return;
+  }
   // Un engagement auquel il manque un fait s'enregistre aussi : sa carte dit ce qui manque, et la ligne d'état le rappelle.
+  // La note est celle de la route (`enregistre_dit`), l'heure ou que rien n'a changé.
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
-  // Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se redessine pas sous les doigts,
-  // seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la quitte (`redessinerEnQuittant`).
-  // Un bouton ou une liste choisie qui garde le curseur ne retient rien.
+  redessinerSousLeCurseur(div);
+  await apresUneEcriture(mois);
+}
+
+/** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
+ *  redessine pas sous les doigts, seuls sa paie et ses états se repeignent, et elle se redessine quand le curseur la
+ *  quitte (`redessinerEnQuittant`). Un bouton ou une liste choisie qui garde le curseur ne retient rien. */
+function redessinerSousLeCurseur(div) {
   const a = document.activeElement;
   if (div.contains(a) && a.matches("input:not(.liste-tape), textarea")) {
     div._aRedessiner = true;
@@ -435,7 +467,6 @@ async function changer(div, changements) {
     peindreLesEtats(div);
   } else if (CALENDRIER_OUVERT) { peindreLaPaie(div); peindreLesEtats(div); }
   else dessinerCarte(div);
-  await apresUneEcriture(mois);
 }
 
 /** Une carte qui ne s'est pas redessinée sous le curseur (`changer`) se redessine quand il la quitte. */
@@ -449,11 +480,35 @@ document.addEventListener("focusout", (ev) => {
 /** Après une écriture : ce qui se lit sur la saisie enregistrée se relit (l'historique des mois, les étapes, les
  *  imprévus, l'aperçu). */
 async function apresUneEcriture(mois) {
-  oublierCouts();
-  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e.message, "erreur"); }
+  await relireLEtat();
   await rafraichirActions();
   await dessinerImprevus(mois);
   calculerApercu();
+}
+
+/** Après une écriture : les coûts et l'historique des mois se relisent. */
+async function relireLEtat() {
+  oublierCouts();
+  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e.message, "erreur"); }
+}
+
+/** L'ÉCRAN SUIT LA CARTE ÉCRITE `div`, là où la route la montre (`r.mois`, et `r.engagement`, son identité dans cet
+ *  écran) : tant qu'une de ses dates tombe dans le mois affiché, la route rend ce mois, et rien ne bouge. Sinon l'écran
+ *  charge le mois qu'elle dit et y rouvre la carte comme elle était ouverte : en modification, sa fin, « Avancé », ses
+ *  bulles et ses « par jour ». `refermer` : un engagement validé qu'on vient de modifier s'y montre fermé, comme au même
+ *  mois (`chargerMois(mois, true)`). Elle vient d'être écrite : quitter le mois ne demande rien. */
+async function suivreLaCarte(div, r, refermer = false) {
+  const ouverte = { modif: !!div._modif, fin: div._finOuverte, avance: div._avance, bulles: div._bulles, parJour: div._parJour };
+  fermerLesCalendriers();
+  await chargerMois(r.mois);
+  if (MOIS_AFFICHE !== r.mois) return;
+  const id = JSON.stringify(r.engagement);
+  const la = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
+  if (!la) return;
+  Object.assign(la, { _finOuverte: ouverte.fin, _avance: ouverte.avance, _bulles: ouverte.bulles, _parJour: ouverte.parJour });
+  if (ouverte.modif && !refermer) ouvrirEnModification(la);
+  else dessinerCarte(la);
+  la.scrollIntoView({ block: "center" });
 }
 
 /* ------------------------------------------------ ce que l'aperçu dit de sa paie */
@@ -527,18 +582,24 @@ function peindreLesMontants(div) {
     ${conseilDuBloc([p])}`;
 }
 
+/** Une case de la carte où l'on tape a le curseur : la carte ne se redessine pas sous les doigts. Une case qu'on coche
+ *  ne retient rien en cours : la carte se redessine. */
+const onYTape = (div) => div.contains(document.activeElement) && document.activeElement.type !== "checkbox";
+
 /** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). */
 function poserLesPaies(a) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
     const avant = div._paie;
     div._paie = p || null;
+    // Un engagement validé ouvert et changé : sa carte est celle que le moteur a faite de ses changements.
+    if (p && p.brouillon && div._modif) div._carte = p.brouillon;
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
     // redessine quand ils changent, sinon seule sa paie se repeint (une case qu'on tape ne se redessine pas sous les
     // doigts).
-    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, !x.a_completer] : null);
+    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
-      if (forme(avant) !== forme(div._paie) && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
+      if (forme(avant) !== forme(div._paie) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
       else peindreLaPaie(div);
     } catch (e) {
@@ -707,11 +768,12 @@ function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
   if (!cible) return;
   const ligne = div._ligne;
-  const imprevu = salarieDuBloc(div) ? `<button type="button" class="lien e-imprevu-btn">Imprévu…</button>` : "";
   // LES GESTES DE LA CARTE, tels que sa ligne les rend (`gestes`) ; une carte neuve jamais écrite, ceux que la route
   // saisie rend pour elle (`nouvelle_carte.gestes`). Une carte écrite sans ligne : `etat-par-engagement` a refusé, et
-  // sa phrase se dit à la place des gestes ; pas encore lu, rien.
+  // sa phrase se dit à la place des gestes ; pas encore lu, rien. La porte des imprévus (`imprevu`, son mot) : celle
+  // d'un engagement validé.
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
+  const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert (`reduire` rendu) : « Réduire » tant qu'aucune case n'a changé (`_modif` vide), puis « Annuler »
   // et « Modifier l'engagement ».
@@ -828,6 +890,8 @@ async function modifierLaCarte(div, geste) {
       r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
     }
     if (r && r.change) dire(r.phrase);
+    // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
+    if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }

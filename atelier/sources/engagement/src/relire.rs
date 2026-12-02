@@ -40,7 +40,7 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
         Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
     };
-    let (mut engs, _) = crate::engagements(ctx, data, &lignes, crate::LectureDesCartes::Saisie)?;
+    let (mut engs, _) = crate::engagements(ctx, data, &lignes, crate::LectureDesCartes::Relecture)?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }
@@ -51,6 +51,8 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         }
         e.jours_contrat = p.engagement.jours_contrat;
         e.suspensions = p.engagement.suspensions.clone();
+        // L'indemnite kilometrique se lit telle que la paie l'a payee, sans se recalculer au bareme d'aujourd'hui.
+        e.kilometres_ecrits(&p.engagement.lignes)?;
     }
     Ok(engs)
 }
@@ -99,9 +101,9 @@ pub fn paie_sur_ses_fiches(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis
 fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
     let sal = match fiche {
         // La fiche ecrite porte le metier de la paie tel que le calcul l'a lu ; ecrite avant qu'il s'ecrive (ou sans
-        // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`calcul::metier_de_la_carte`).
+        // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`Engagement::metier`).
         Some(f) if f.porte_son_metier() => f.clone(),
-        Some(f) => f.clone().avec_le_metier_de_la_carte(crate::calcul::metier_de_la_carte(ctx, &eng)?),
+        Some(f) => f.clone().avec_le_metier_de_la_carte(eng.metier.clone()),
         None => fiche_de_l_engagement(ctx, &eng)?,
     };
     let spectacle = if eng.nat()?.mensuelle() {

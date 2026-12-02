@@ -68,6 +68,11 @@ pub enum FauteDeSource {
     ArticleDitDeuxFois,
     /// Un article de l'entrepot des conventions qui n'est pas l'identifiant d'un article de convention (`Kaliarti`).
     ArticleDeKali,
+    /// Le code de l'entrepot des conventions qui n'est pas un IDCC.
+    CodeDeKali,
+    /// Un `idcc` sur une source qui n'est pas un texte de convention, ou sur un article de l'entrepot des conventions
+    /// (son IDCC y est son code).
+    IdccHorsDeSaPlace,
 }
 
 impl std::fmt::Display for FauteDeSource {
@@ -79,6 +84,10 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::ConvergenceMelee => "une convergence porte ses sources et son raisonnement, et rien d'autre",
             FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
             FauteDeSource::ArticleDeKali => "l'article d'une source de l'entrepôt des conventions est l'identifiant de cet article à la DILA : KALIARTI et douze chiffres",
+            FauteDeSource::CodeDeKali => "le code d'un article de l'entrepôt des conventions est l'IDCC de sa convention : quatre chiffres",
+            FauteDeSource::IdccHorsDeSaPlace => {
+                "`idcc` ne se dit que d'un texte de convention déposé hors de l'entrepôt des conventions (dans l'entrepôt, son IDCC est son code)"
+            }
         })
     }
 }
@@ -189,9 +198,14 @@ pub struct Source {
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
+    /// La convention dont le texte est, lue a sa porte : le code d'un article de l'entrepot des conventions, ou l'`idcc`
+    /// d'un texte de convention depose a part (un avenant) ; aucune pour un texte d'aucune convention, ou d'un accord
+    /// qui n'en a pas (un accord national interprofessionnel).
+    convention: Option<crate::fiche::Idcc>,
 }
 
-/// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son article ne soit dit une seule fois (`Source`).
+/// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son article ne soit dit une seule fois (`Source`). `idcc` : la convention
+/// d'un texte de convention depose hors de l'entrepot des conventions.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SourceLue {
@@ -201,17 +215,19 @@ struct SourceLue {
     citation: socle::forme::TexteDit,
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
+    idcc: Option<crate::fiche::Idcc>,
 }
 
 impl TryFrom<SourceLue> for Source {
     type Error = FauteDeSource;
     fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
-        Source::de(l.fichier, l.emetteur, l.article, l.citation, l.annexe, l.legifrance)
+        Source::de(l.fichier, l.emetteur, l.article, l.citation, l.annexe, l.legifrance, l.idcc)
     }
 }
 
 impl Source {
-    /// La seule construction d'une source lue : son article dit une fois, lu selon le texte qui le porte.
+    /// La seule construction d'une source lue : son article dit une fois, lu selon le texte qui le porte ; sa convention
+    /// lue du code de l'entrepot des conventions, ou de son `idcc` pour un texte de convention depose a part.
     fn de(
         fichier: CheminDepose,
         emetteur: Emetteur,
@@ -219,6 +235,7 @@ impl Source {
         citation: socle::forme::TexteDit,
         annexe: Option<crate::emplois::AnnexeChomage>,
         legifrance: Option<crate::dila::ArticleDeLegifrance>,
+        idcc: Option<crate::fiche::Idcc>,
     ) -> Result<Source, FauteDeSource> {
         if article.is_some() && legifrance.is_some() {
             return Err(FauteDeSource::ArticleDitDeuxFois);
@@ -228,7 +245,21 @@ impl Source {
             Some(a) if fichier.de_kali() => Some(ArticleCite::DeKali(crate::dila::Kaliarti::lire(&a).map_err(|_| FauteDeSource::ArticleDeKali)?)),
             Some(a) => Some(ArticleCite::Ecrit(a)),
         };
-        Ok(Source { fichier, emetteur, article, citation, annexe, legifrance })
+        let convention = match (fichier.de_kali(), idcc) {
+            (true, None) => match fichier.code() {
+                Some(c) => Some(crate::fiche::Idcc::lire(c).map_err(|_| FauteDeSource::CodeDeKali)?),
+                None => return Err(FauteDeSource::CodeDEntrepot),
+            },
+            (true, Some(_)) => return Err(FauteDeSource::IdccHorsDeSaPlace),
+            (false, Some(_)) if emetteur != Emetteur::Convention => return Err(FauteDeSource::IdccHorsDeSaPlace),
+            (false, i) => i,
+        };
+        Ok(Source { fichier, emetteur, article, citation, annexe, legifrance, convention })
+    }
+
+    /// La convention dont le texte est (son IDCC), s'il est d'une convention qui en a un.
+    pub fn convention(&self) -> Option<&crate::fiche::Idcc> {
+        self.convention.as_ref()
     }
 
     /// L'ARTICLE QUE LA SOURCE CITE, ou qu'elle soit dite : celui de Legifrance (« L. 1243-2 ») ou son `article` tel
@@ -288,7 +319,7 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
     // La convention dont le passage est, quand il est un article de son entrepot, et cet article.
     fn de_la_convention<'b>(s: &'b Source, idcc: Option<&'b crate::fiche::Idcc>) -> Option<(&'b crate::fiche::Idcc, &'b crate::dila::Kaliarti)> {
         match (&s.article, idcc) {
-            (Some(ArticleCite::DeKali(article)), Some(i)) if s.fichier.code() == Some(i.to_string().as_str()) => Some((i, article)),
+            (Some(ArticleCite::DeKali(article)), Some(i)) if s.convention() == Some(i) => Some((i, article)),
             _ => None,
         }
     }
@@ -328,6 +359,7 @@ struct FondementLu {
     citation: Option<socle::forme::TexteDit>,
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
+    idcc: Option<crate::fiche::Idcc>,
     sources: Option<Vec<Source>>,
     raisonnement: Option<String>,
 }
@@ -335,18 +367,33 @@ struct FondementLu {
 impl TryFrom<FondementLu> for Fondement {
     type Error = FauteDeSource;
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
+        let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
         match (l.sources, l.raisonnement) {
-            (Some(sources), Some(raisonnement)) if l.fichier.is_none() && l.emetteur.is_none() && l.article.is_none() && l.citation.is_none() && l.legifrance.is_none() => {
-                Ok(Fondement::Convergence { sources, raisonnement })
-            }
-            (Some(sources), None) if l.fichier.is_none() && l.emetteur.is_none() && l.article.is_none() && l.citation.is_none() && l.legifrance.is_none() && !sources.is_empty() => {
-                Ok(Fondement::Texte(sources))
-            }
+            (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources, raisonnement }),
+            (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources)),
             (None, None) => match (l.fichier, l.emetteur, l.citation) {
-                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(fichier, emetteur, l.article, citation, l.annexe, l.legifrance)?])),
+                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?])),
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),
+        }
+    }
+}
+
+/// CE QU'UNE COMPAGNIE LIT DU FONDEMENT D'UNE VALEUR (`Fondement::pour_la_convention`) : les passages de sa convention,
+/// ou ceux d'aucune convention (`SesTextes`) ; faute d'eux, ceux d'une autre convention (`DUneAutreConvention`), que
+/// l'ecran pose en ocre (maquette validee par Leandre le 02/12/2026 : « la couleur suffit »).
+#[derive(Debug, Clone, PartialEq)]
+pub enum PassagesLus<'a> {
+    SesTextes(Vec<&'a Source>),
+    DUneAutreConvention(Vec<&'a Source>),
+}
+
+impl<'a> PassagesLus<'a> {
+    /// Les passages lus, d'ou qu'ils viennent.
+    pub fn sources(&self) -> &[&'a Source] {
+        match self {
+            PassagesLus::SesTextes(s) | PassagesLus::DUneAutreConvention(s) => s,
         }
     }
 }
@@ -357,6 +404,27 @@ impl Fondement {
         match self {
             Fondement::Texte(sources) | Fondement::Convergence { sources, .. } => sources.iter().collect(),
         }
+    }
+
+    /// LES TEXTES QUE LIT UNE COMPAGNIE DE LA CONVENTION `idcc` (aucune : elle n'en dit pas) : les passages de sa
+    /// convention, quand le fondement en a ; sinon ceux qui ne sont d'aucune convention (la loi, le BOSS, net-entreprises) ;
+    /// sinon ceux d'une autre convention, dits tels (Leandre, 02/12/2026 : « S'il y a de la bonne convention, on prend la
+    /// bonne définition. C'est si jamais il n'y en a pas qu'on met du ocre avec l'autre définition pour que aucune
+    /// rubrique n'ait pas de définition »). Un passage de convention est a sa convention (`Source::convention`), ou qu'il
+    /// soit depose : dans l'entrepot des conventions ou a part (un avenant). Un fondement a toujours une source : ce
+    /// qu'il rend n'est jamais vide.
+    pub fn pour_la_convention(&self, idcc: Option<&crate::fiche::Idcc>) -> PassagesLus<'_> {
+        let sources = self.sources();
+        let de_la_sienne: Vec<&Source> =
+            sources.iter().copied().filter(|s| s.emetteur == Emetteur::Convention && idcc.is_some_and(|i| s.convention() == Some(i))).collect();
+        if !de_la_sienne.is_empty() {
+            return PassagesLus::SesTextes(de_la_sienne);
+        }
+        let (d_autres, d_aucune): (Vec<&Source>, Vec<&Source>) = sources.into_iter().partition(|s| s.emetteur == Emetteur::Convention);
+        if !d_aucune.is_empty() {
+            return PassagesLus::SesTextes(d_aucune);
+        }
+        PassagesLus::DUneAutreConvention(d_autres)
     }
 
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel

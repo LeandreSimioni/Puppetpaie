@@ -519,9 +519,9 @@ pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec
 
 /// Les pages d'un mois de PuppetPaie, pour les salaries demandes.
 ///
-/// `contrats_vus` : les numeros de contrat deja reedites par un mois precedent. Un contrat
+/// `contrats_vus` : les contrats (le salarie et son numero) deja reedites par un mois precedent. Un contrat
 /// plurimensuel est sur la paie de chacun de ses mois, mais c'est UN contrat : il ne sort qu'une
-/// fois, a son premier mois.
+/// fois, a son premier mois. Deux salaries peuvent porter le meme numero (il est unique par individu, CCH-12).
 fn mois_puppetpaie(
     ctx: &Contexte,
     le_mois: Mois,
@@ -530,7 +530,7 @@ fn mois_puppetpaie(
     tmp: &Path,
     d: &mut Dossier,
     aujourdhui: &Jour,
-    contrats_vus: &mut HashSet<NumeroContrat>,
+    contrats_vus: &mut HashSet<(IdSalarie, NumeroContrat)>,
     attente: &mut HashMap<socle::mois::Annee, engagement::numeros::NumeroDeBulletin>,
 ) -> R<Vec<Page>> {
     let mut pages = Vec::new();
@@ -615,12 +615,12 @@ fn mois_puppetpaie(
                     continue;
                 }
                 match p.engagement.numero.as_ref() {
-                    Some(n) if contrats_vus.contains(n) => {}
+                    Some(n) if contrats_vus.contains(&(cle.clone(), n.clone())) => {}
                     Some(_) => a_lui.push(p.clone()),
                     None => sans += 1,
                 }
             }
-            contrats_vus.extend(a_lui.iter().filter_map(|p| p.engagement.numero.clone()));
+            contrats_vus.extend(a_lui.iter().filter_map(|p| p.engagement.numero.clone().map(|n| (cle.clone(), n))));
             if sans > 0 {
                 d.refus.push(format!("{}, {} : {} contrat(s) sans numéro lu, non réédité(s).", lib, cle, sans));
             }
@@ -1133,7 +1133,7 @@ pub(crate) fn construire(ctx: &Contexte, demande: &DemandeDeDossier) -> R<Dossie
     let ensemble_cles: HashSet<IdSalarie> = cles.iter().cloned().collect();
     let ensemble_cats: HashSet<CategorieDeDocument> = cats.iter().copied().collect();
     let mut pages: Vec<Page> = Vec::new();
-    let mut contrats_vus: HashSet<NumeroContrat> = HashSet::new();
+    let mut contrats_vus: HashSet<(IdSalarie, NumeroContrat)> = HashSet::new();
     let mut attente: HashMap<socle::mois::Annee, engagement::numeros::NumeroDeBulletin> = HashMap::new();
     for m in engagement::stock::mois_saisis(&ctx.racine)? {
         if p.contient(m) {

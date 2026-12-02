@@ -381,6 +381,24 @@ pub(crate) fn nombre_dit(x: rust_decimal::Decimal) -> String {
     x.normalize().to_string().replace('.', ",")
 }
 
+/// UN NOMBRE DANS LA CASE D'UNE FICHE, tel que la route le rend et que la personne le retape (`grandeurs::lu::tapee`) :
+/// exact (rien ne s'arrondit : la case enregistrée sans rien changer ne change pas), la virgule décimale, les milliers
+/// séparés par une espace fine insécable, comme la carte les écrit (« fr-FR » du navigateur, `enEuros` de
+/// `logiciel/interface/js/avance.js`), `decimales` décimales au moins (un montant, un taux : « 29 848,68 », « 1,50 » ;
+/// des jours : « 17,5 »).
+pub fn dans_sa_case(x: rust_decimal::Decimal, decimales: u32) -> String {
+    let mut d = x.normalize();
+    if d.scale() < decimales {
+        d.rescale(decimales);
+    }
+    let t = d.abs().to_string();
+    let signe = if d.is_sign_negative() && !d.is_zero() { "-" } else { "" };
+    match t.split_once('.') {
+        Some((entier, fraction)) => format!("{}{},{}", signe, milliers(entier, '\u{202f}'), fraction),
+        None => format!("{}{}", signe, milliers(&t, '\u{202f}')),
+    }
+}
+
 /// UNE GRANDEUR TELLE QU'ELLE S'ECRIT, LA VIRGULE DECIMALE, son échelle gardée (`ecrit::texte` : « 12,50 », « 1,5 ») :
 /// un taux, un abattement cité dans une phrase, la case d'un état ou d'un CSV à la française.
 pub fn a_virgule<G: crate::grandeurs::Grandeur>(g: G) -> String {

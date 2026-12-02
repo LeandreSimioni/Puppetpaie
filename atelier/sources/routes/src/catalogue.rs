@@ -136,6 +136,7 @@ routes! {
         Importer = "importer",
         ImportationNature = "importation-nature",
         ImportationIdentite = "importation-identite",
+        ImportationBrut = "importation-brut",
         DossierFormes = "dossier-formes",
         ExportsPeriodes = "exports-periodes",
         RetenirLogiciel = "retenir-logiciel",
@@ -467,7 +468,7 @@ pub enum Forme {
     /// DES RANGEES D'UNE FICHE : une liste d'objets, chacun les memes parties (`routes::fiches::PartieDeLaFiche`, rendues
     /// a cote de la case), qu'on ajoute et retire (les autres etablissements de l'entreprise).
     Rangees,
-    /// Du HTML colle (la signature des courriels) : le moteur le nettoie et en dit le poids (`champs::Forme::Html`).
+    /// Du HTML colle (la signature des courriels) : le moteur le nettoie et en dit le poids (`droit::fiche::SorteDeCase::Html`).
     Html,
     /// UN FICHIER QUE LA PERSONNE CHOISIT SUR SON POSTE, d'un des types de media que la fiche admet (`image/png`…) : la
     /// charge porte ses octets en base64 (une adresse data: aussi), ce que la ligne de commande donne pour le meme geste.
@@ -662,7 +663,7 @@ impl Forme {
             C::Heures | C::TauxMajoration => Forme::Nombre,
             C::Taux | C::Base | C::Montant => Forme::Montant,
             C::Cases => Forme::Liste,
-            C::Rubrique | C::Genre | C::Territoire | C::Affectation | C::Majore => Forme::ChoixRendu,
+            C::Rubrique | C::Genre | C::Territoire | C::Pays | C::Affectation | C::Majore => Forme::ChoixRendu,
             C::Lieu => Forme::TextePropose,
         }
     }

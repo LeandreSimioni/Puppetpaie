@@ -628,6 +628,20 @@ impl serde::Serialize for MoisOuJour {
     }
 }
 
+/// Lu dans son ecriture, et elle seule : `AAAA-MM` un mois, `AAAA-MM-JJ` un jour.
+impl<'de> serde::Deserialize<'de> for MoisOuJour {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<MoisOuJour, D::Error> {
+        let s = String::deserialize(d)?;
+        if let Ok(m) = Mois::lire(&s) {
+            return Ok(MoisOuJour::Mois(m));
+        }
+        match crate::date::Jour::lire(&s) {
+            Ok(j) if j.iso() == s => Ok(MoisOuJour::Jour(j)),
+            _ => Err(serde::de::Error::custom(format!("« {} » n'est ni un mois AAAA-MM ni un jour AAAA-MM-JJ", s))),
+        }
+    }
+}
+
 impl std::fmt::Display for Mois {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{:04}-{:02}", self.an, self.numero)

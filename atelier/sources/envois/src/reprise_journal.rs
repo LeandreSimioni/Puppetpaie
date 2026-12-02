@@ -75,7 +75,7 @@ fn depots_attestes(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<crate::retours::Piece
     let mut par_flux: Vec<(IdDeFlux, Vec<(Bilan, NomDeFichier)>)> = vec![];
     let mut illisibles = vec![];
     for (nom, p) in fichiers_du_dossier(&dossier, |n| n.ends_with(".xml"))? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::du_disque(&e)))?;
+        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
         let b = match crate::retours::bilan_d_octets(&octets) {
             Ok(Some(b)) => b,
             Ok(None) => continue,
@@ -270,14 +270,10 @@ fn salarie_par_nir(ctx: &Contexte) -> Vec<(Nir, IdSalarie)> {
     v
 }
 
-/// `20260904-224552_nature41_WSxxxx.txt` -> `WSxxxx` ; aucun pour un nom qui n'a pas cette forme, ni pour un flux qui
-/// n'a pas celle d'un flux.
+/// `20260904-224552_nature41_WSxxxx~id12.txt` -> `WSxxxx` (`releve_retours::flux_de_l_archive`) ; aucun pour un nom qui
+/// n'a pas cette forme, ni pour un flux qui n'a pas celle d'un flux.
 fn flux_du_nom(nom: &str) -> Option<IdDeFlux> {
-    let reste = nom.splitn(3, '_').nth(2)?;
-    IdDeFlux::lu(match reste.rsplit_once('.') {
-        Some((a, _)) => a,
-        None => reste,
-    })
+    IdDeFlux::lu(crate::releve_retours::flux_de_l_archive(nom)?)
 }
 
 /// Une embauche qu'un certificat de DPAE atteste : la cle du salarie, et son premier jour.

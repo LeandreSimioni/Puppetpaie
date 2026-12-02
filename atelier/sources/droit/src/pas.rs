@@ -102,7 +102,10 @@ impl<'de> Deserialize<'de> for TauxDePas {
     }
 }
 
-impl crate::fiche::FormeDeCase for TauxDePas {}
+// Un texte : il s'ecrit et se lit tel que la DGFiP le transmet (« 1.90 », `TauxDePas::lire`), jamais a la francaise.
+impl crate::fiche::FormeDeCase for TauxDePas {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Texte;
+}
 
 /// L'IDENTIFIANT DU TAUX DE PAS (S21.G00.50.008) : « Identifiant du taux porté par le CRM PAS [...] transmis par la
 /// DGFIP. En cas de contrat à durée déterminée dont le terme initial n'excède pas deux mois ou dont le terme est imprécis
@@ -164,7 +167,9 @@ impl<'de> Deserialize<'de> for IdentifiantDuTauxPas {
     }
 }
 
-impl crate::fiche::FormeDeCase for IdentifiantDuTauxPas {}
+impl crate::fiche::FormeDeCase for IdentifiantDuTauxPas {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Texte;
+}
 
 /// UN TAUX DE PAS RECU : le taux, toujours ecrit (un compte rendu sans taux lisible n'en pose aucun), son type (que le
 /// compte rendu peut taire), l'identifiant et l'instant de sa mise a disposition (AAAAMMJJHHMMSS), et le mois de la DSN

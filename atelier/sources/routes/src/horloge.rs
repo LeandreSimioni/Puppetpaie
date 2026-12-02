@@ -262,7 +262,7 @@ fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: M
     Ok(())
 }
 
-/// LES DSN DU MOIS QUI NE SONT PAS PARTIES et que `garder` retient (sur ce que le fichier declare), deposees chacune en
+/// LES DSN DU MOIS QUI NE SONT PAS PARTIES et que `garder` retient (sur leur nature, notee a leur fabrication), deposees chacune en
 /// test puis en reel -- le bilan du test lu avant le reel (`depot_acte::exiger_repetition`) --, dans
 /// l'ordre de `crate::etapes::ordre_de_depot`. Rend vrai si l'une est partie ; `a_faire` recoit ce que le rangement des AER
 /// jouees laisse a faire (les suites du depot, ses retours etant la des la reponse).
@@ -273,7 +273,7 @@ fn deposer_les_dsn(
     d: &HorlogeFictive,
     ctx: &Contexte,
     mois: Mois,
-    garder: impl Fn(&declarations::dsn_lue::DsnLue) -> bool,
+    garder: impl Fn(Option<droit::nature_declaration::NatureDeLaDeclaration>) -> bool,
     a_faire: &mut Vec<String>,
 ) -> R<bool> {
     let f = Moteur::nouveau(ctx).fichiers_deposables(mois)?;
@@ -284,11 +284,11 @@ fn deposer_les_dsn(
     for chemin in chemins {
         let p = chemin.as_path();
         let nom = socle::fichiers::NomDeFichier::du(p)?;
-        let octets = std::fs::read(p).map_err(|e| socle::echec::du_disque(p, &e).reclasser(Classe::du_disque(&e)))?;
+        let octets = std::fs::read(p).map_err(|e| socle::echec::du_disque(p, &e))?;
         // LA DEMANDE DE TAUX NE PART QU'AVEC LA DPAE (`depot_acte::deposer_dpae`) : un signalement d'amorcage reste d'un
-        // essai ne part pas avec la DSN du mois.
-        let lue = declarations::dsn_lue::lire(&octets, Some(&nom))?;
-        if !garder(&lue) || lue.nature_declaration == Some(declarations::amorcage::NATURE) {
+        // essai ne part pas avec la DSN du mois. La nature : ce que sa fabrication a note (`trace_de_la_dsn`).
+        let nature = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, p)?.map(|t| t.nature);
+        if !garder(nature) || nature == Some(declarations::amorcage::NATURE) {
             continue;
         }
         let empreinte = Empreinte::des_octets(&octets).courte();
@@ -301,7 +301,7 @@ fn deposer_les_dsn(
             continue;
         }
         // Un signalement qui ne part pas se nomme : le pas est celui de la DSN du mois.
-        let signalement = lue.nature_declaration != Some(declarations::dsn_lue::MENSUELLE);
+        let signalement = nature != Some(droit::nature_declaration::NatureDeLaDeclaration::Mensuelle);
         for mode in [Mode::Test, Mode::Reel] {
             a_faire.extend(deposer_dsn_joue(d, ctx, &chemin, mode).map_err(|mut e| {
                 if signalement {
@@ -745,7 +745,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }
             d.reverifier()?;
             crate::imprevus::signaler_l_arret(ctx, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None)?;
-            deposer_les_dsn(d, ctx, *mois, |x| x.nature_declaration == Some(nature.nature()), &mut Vec::new())?;
+            deposer_les_dsn(d, ctx, *mois, |x| x == Some(nature.nature()), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
         Geste::Fin { mois, salarie, fin } => pas(d, quoi, quand, |ctx| {
@@ -758,7 +758,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }
             d.reverifier()?;
             crate::imprevus::signaler_la_fin(ctx, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false)?;
-            deposer_les_dsn(d, ctx, *mois, |x| x.nature_declaration == Some(declarations::fctu::NATURE), &mut Vec::new())?;
+            deposer_les_dsn(d, ctx, *mois, |x| x == Some(declarations::fctu::NATURE), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
         Geste::Dsn { mois, echeance } => {
@@ -985,7 +985,7 @@ fn empreinte_du_mois(racine: &Path, mois: Mois) -> R<EmpreinteCourte> {
     let saisie = format!("{:?}", engagement::stock::empreinte_de_la_saisie_du_mois(racine, mois, None)?.map(|e| e.to_string()));
     let mut tout = saisie.into_bytes();
     for f in [engagement::imprevus::dossier(racine).join(format!("{}.json", mois)), engagement::imprevus::dossier(racine).join("obligations.json")] {
-        let octets = if socle::fichiers::existe(&f) { Some(std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(Classe::du_disque(&e)))?) } else { None };
+        let octets = if socle::fichiers::existe(&f) { Some(std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };
         tout.extend(format!("{:?}", octets.map(|o| Empreinte::des_octets(&o).to_string())).into_bytes());
     }
     Ok(Empreinte::des_octets(&tout).courte())

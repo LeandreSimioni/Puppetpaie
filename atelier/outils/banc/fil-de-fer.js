@@ -82,16 +82,24 @@ const caseDe = (page, etape) => page.locator("#actions-mois .kase", { hasText: e
   await capture(page, "03-etapes-octobre.png");
 
   // 3. La DSN d'octobre : la case ouvre la boîte ; le test, son bilan (attendu dans la boîte), puis le réel (simulé).
+  // Les boutons de la boîte sont les gestes que la route rend : on les trouve par leur libellé.
+  const test = () => page.locator("button", { hasText: /^Envoyer le test/ }).first();
+  const reel = () => page.locator("button", { hasText: /^Envoyer le réel/ }).first();
+  const conforme = () => page.getByText(/testée — conforme/).first();
   await caseDe(page, "DSN").click();
-  await page.waitForSelector("#d-test:not([disabled])");
+  await test().waitFor();
   await calme(page);
-  await page.click("#d-test");
+  await test().click();
   await calme(page);
-  for (let i = 0; i < 40 && await page.isDisabled("#d-reel"); i++) await avancer(page, 10000);
-  if (await page.isDisabled("#d-reel")) throw new Error("le bilan du test n'arrive pas : " + await page.innerText("#d-bilan"));
+  // Le bilan du test arrive (son minuteur, avancé) ; la boîte rouverte le dit.
+  for (let i = 0; i < 40 && !(await conforme().isVisible()); i++) {
+    await avancer(page, 10000);
+    if (!(await reel().isVisible())) { await caseDe(page, "DSN").click(); await reel().waitFor(); await calme(page); }
+  }
+  if (!(await conforme().isVisible())) throw new Error("le bilan du test n'arrive pas : " + await page.innerText("body"));
   await capture(page, "04-dsn-test-conforme.png");
   // La DSN d'octobre n'a pas de salarié : aucune boîte d'avis ne suit (le moteur n'en rend pas, `avis` de `deposer`).
-  await page.click("#d-reel");
+  await reel().click();
   await page.waitForSelector("#voile", { state: "hidden" });
   await calme(page);
   // Le suivi du dépôt repeint le panneau quand le bilan est tranché (son minuteur, avancé).

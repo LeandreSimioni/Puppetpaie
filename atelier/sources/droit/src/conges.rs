@@ -52,7 +52,9 @@ l'horaire programme (Cass. soc., 20/01/1999) : cocher ceux de son contrat.",
                     qui
                 ),
                 "jours_travailles",
-            ));
+            )
+            // Une case de la fiche que la compagnie n'a pas dite : un manque, qui se demande.
+            .reclasser(socle::echec::Classe::Manque));
         };
         let mut jours = liste.clone();
         jours.sort();

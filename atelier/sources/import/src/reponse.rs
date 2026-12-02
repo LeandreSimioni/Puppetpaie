@@ -30,7 +30,9 @@ use std::path::PathBuf;
 /// | `deja_repris` | tout ce qu'il porte est deja dans l'historique (ou dans un autre fichier du dossier) |
 /// | `libelle_inconnu` | repris, mais une ligne au moins a un libelle que la table ne connait pas : gardee telle quelle |
 /// | `deja_saisi` | un engagement saisi paie ce salarie ce mois-la, et aucune paie declaree n'est a completer : non repris |
-/// | `incoherent` | une DSN ou une AEM d'une autre entreprise (rien n'en est lu) ; la page contredit le reste (bulletin d'une autre entreprise, NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
+/// | `autre_entreprise` | une piece (DSN, AEM, bulletin, certificat) dont le Siren n'est pas celui de la compagnie : lue, et laissee expres (rien n'en est repris) |
+/// | `entreprise_a_dire` | une piece d'une des entreprises du dossier, quand il en porte plusieurs et que la compagnie n'a pas dit laquelle elle est (rien n'en est lu) : une question a la compagnie, que le geste « Importer » lui pose, pas un defaut de lecture |
+/// | `incoherent` | une DSN sans Siren lisible (rien n'en est lu) ; la page contredit le reste (NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
 /// | `incomplet` | ce qui identifie le bulletin ne se lit pas : non repris |
 /// | `sans_texte` | aucun mot (lettres en traces, scan) : non repris |
 /// | `sans_entetes` | le rang d'en-tetes de son tableau (« Libellé », « Base », les parts) ne se trouve pas : non repris |
@@ -47,6 +49,8 @@ pub enum Sort {
     DejaRepris,
     LibelleInconnu,
     DejaSaisi,
+    AutreEntreprise,
+    EntrepriseADire,
     Incoherent,
     Incomplet,
     SansTexte,
@@ -60,16 +64,21 @@ pub enum Sort {
 }
 
 impl Sort {
-    /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave.
-    pub const GRAVITE: [Sort; 10] = [
+    /// Les sorts d'une page, du plus grave au moins grave : un PDF de plusieurs pages prend le plus grave. Une page d'une
+    /// autre entreprise passe apres ce qui n'est pas repris : un PDF qui en a une illisible reste `non_repris`. Une page
+    /// dont la compagnie doit dire l'entreprise passe apres ce qui n'est pas repris, avant ce qui l'est : le fichier
+    /// attend sa reponse.
+    pub const GRAVITE: [Sort; 12] = [
         Sort::Incoherent,
         Sort::Incomplet,
         Sort::Ambigu,
         Sort::SansEntetes,
         Sort::SansTexte,
+        Sort::EntrepriseADire,
         Sort::LibelleInconnu,
         Sort::Repris,
         Sort::DejaSaisi,
+        Sort::AutreEntreprise,
         Sort::DejaRepris,
         Sort::Annexe,
     ];
@@ -81,14 +90,16 @@ impl Sort {
 
     /// L'etat d'un sort (sa couleur) et ses mots, tels qu'on les lit : sur la pastille et dans le resume d'un PDF. Repris,
     /// fait ; repris sous reserve (un libelle que la table ne connait pas), a voir ; non repris parce que quelque chose
-    /// manque ou se contredit (`non_repris`), refuse ; laisse expres (deja saisi, annexe, contrat, doublon, archive ouverte), une
-    /// information.
+    /// manque ou se contredit (`non_repris`), refuse ; laisse expres (deja saisi, autre entreprise, annexe, contrat, doublon,
+    /// archive ouverte), une information.
     pub fn en_mots(self) -> (EtatDEcran, &'static str) {
         match self {
             Sort::Repris => (EtatDEcran::Fait, "repris"),
             Sort::DejaRepris => (EtatDEcran::Fait, "déjà repris"),
             Sort::LibelleInconnu => (EtatDEcran::AFaire, "libellé inconnu"),
             Sort::DejaSaisi => (EtatDEcran::Information, "déjà saisi"),
+            Sort::AutreEntreprise => (EtatDEcran::Information, "autre entreprise"),
+            Sort::EntrepriseADire => (EtatDEcran::AFaire, "compagnie à dire"),
             Sort::Incoherent => (EtatDEcran::Refuse, "incohérent"),
             Sort::Incomplet => (EtatDEcran::Refuse, "incomplet"),
             Sort::SansTexte => (EtatDEcran::Refuse, "sans texte"),
@@ -110,6 +121,8 @@ pub struct ParSort<T> {
     pub deja_repris: T,
     pub libelle_inconnu: T,
     pub deja_saisi: T,
+    pub autre_entreprise: T,
+    pub entreprise_a_dire: T,
     pub incoherent: T,
     pub incomplet: T,
     pub sans_texte: T,
@@ -129,6 +142,8 @@ impl<T> ParSort<T> {
             Sort::DejaRepris => &mut self.deja_repris,
             Sort::LibelleInconnu => &mut self.libelle_inconnu,
             Sort::DejaSaisi => &mut self.deja_saisi,
+            Sort::AutreEntreprise => &mut self.autre_entreprise,
+            Sort::EntrepriseADire => &mut self.entreprise_a_dire,
             Sort::Incoherent => &mut self.incoherent,
             Sort::Incomplet => &mut self.incomplet,
             Sort::SansTexte => &mut self.sans_texte,
@@ -146,7 +161,7 @@ impl<T> ParSort<T> {
 impl ParSort<usize> {
     /// Aucun fichier compte, de chaque sort.
     pub fn a_zero() -> Self {
-        ParSort { repris: 0, deja_repris: 0, libelle_inconnu: 0, deja_saisi: 0, incoherent: 0, incomplet: 0, sans_texte: 0, sans_entetes: 0, ambigu: 0, annexe: 0, contrat: 0, non_reconnu: 0, doublon: 0, archive: 0 }
+        ParSort { repris: 0, deja_repris: 0, libelle_inconnu: 0, deja_saisi: 0, autre_entreprise: 0, entreprise_a_dire: 0, incoherent: 0, incomplet: 0, sans_texte: 0, sans_entetes: 0, ambigu: 0, annexe: 0, contrat: 0, non_reconnu: 0, doublon: 0, archive: 0 }
     }
 }
 
@@ -158,6 +173,8 @@ pub fn pastilles_des_sorts() -> ParSort<Pastille> {
         deja_repris: p(Sort::DejaRepris),
         libelle_inconnu: p(Sort::LibelleInconnu),
         deja_saisi: p(Sort::DejaSaisi),
+        autre_entreprise: p(Sort::AutreEntreprise),
+        entreprise_a_dire: p(Sort::EntrepriseADire),
         incoherent: p(Sort::Incoherent),
         incomplet: p(Sort::Incomplet),
         sans_texte: p(Sort::SansTexte),
@@ -531,10 +548,12 @@ pub enum EtatContrat {
     Nouveau,
 }
 
-/// UN ECART ENTRE UN BULLETIN ET LA PAIE QU'IL COMPLETE : le bulletin l'emporte (a voir), ou l'ecart est note.
+/// UN ECART ENTRE UN BULLETIN ET LA PAIE QU'IL COMPLETE : le bulletin l'emporte (a voir), ou l'ecart est note. Les
+/// montants (brut, nets, impot), le numero d'objet, l'activite du mois (cachets, heures, jours) et les dates du contrat ;
+/// dit dans le compte rendu de l'import, et nulle part ailleurs.
 #[derive(Debug, Clone, Serialize)]
 pub struct EcartPaie {
-    pub champ: &'static str,
+    pub champ: ChampDEcart,
     /// D'ou vient la paie : la DSN, l'historique, ou le bulletin lui-meme.
     pub source: Attestant,
     pub valeur: String,
@@ -544,15 +563,42 @@ pub struct EcartPaie {
     pub pastille: Pastille,
 }
 
+/// CE QU'UN BULLETIN ET LA PAIE QU'IL COMPLETE PEUVENT DIRE AUTREMENT : chaque champ que l'import compare, et son
+/// libelle, dans le tableau des ecarts comme dans la phrase de la page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChampDEcart {
+    Brut,
+    NetImposable,
+    NetAPayer,
+    Pas,
+    NumeroObjet,
+    Cachets,
+    Heures,
+    Jours,
+    Dates,
+}
+
+impl ChampDEcart {
+    /// Le champ en mots.
+    pub fn dit(self) -> &'static str {
+        match self {
+            ChampDEcart::Brut => "brut",
+            ChampDEcart::NetImposable => "net imposable",
+            ChampDEcart::NetAPayer => "net à payer",
+            ChampDEcart::Pas => "prélèvement à la source",
+            ChampDEcart::NumeroObjet => "numéro d'objet",
+            ChampDEcart::Cachets => "cachets",
+            ChampDEcart::Heures => "heures",
+            ChampDEcart::Jours => "jours",
+            ChampDEcart::Dates => "dates du contrat",
+        }
+    }
+}
+
 impl EcartPaie {
-    pub fn new(champ: &'static str, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
-        let champ_dit = match champ {
-            "brut" => "brut",
-            "net_imposable" => "net imposable",
-            "net_a_payer" => "net à payer",
-            "pas" => "prélèvement à la source",
-            autre => autre,
-        };
+    pub fn new(champ: ChampDEcart, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
+        let champ_dit = champ.dit();
         let pastille = if gagne { Pastille::de(EtatDEcran::AFaire, "le bulletin l'emporte") } else { Pastille::de(EtatDEcran::Information, "noté") };
         EcartPaie { champ, source, valeur, bulletin, le_bulletin_l_emporte: gagne, champ_dit, pastille }
     }

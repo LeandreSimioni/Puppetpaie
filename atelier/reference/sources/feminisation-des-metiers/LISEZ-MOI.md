@@ -23,3 +23,10 @@ cameraman » (l. 2265-2268, et l. 2288 « cameraman voir cadreur ») ; perchiste
 - **Cheffe.** Le guide écrit « une chef » et note « cheffe » en Suisse (l. 2405-2407). Le catalogue écrit « Cheffe »,
   choix de l'éditeur (Léandre, 28/11/2026 : « J'aime cheffe »).
 - **Groupman, road** : absents du guide, laissés au masculin.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `cnrs-inalf-femme-j-ecris-ton-nom-1999.pdf` : `242329ac750705c000b4e5528e93924f8fbf8d50e84b25dc554ce528fe332c2d`
+- `cnrs-inalf-femme-j-ecris-ton-nom-1999.txt` : `3ca30f33d59ca8ad105a0fff9e8a749f114faef5f175592b4e6dc065bf347969`

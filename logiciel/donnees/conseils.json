@@ -36,6 +36,7 @@
     "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche673-rappel-signalements-arret-reprise-fin-de-contrat-20250513.txt": "net-entreprises, fiche 673 (signalements)",
     "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt": "Assurance chômage, annexe X (artistes)",
     "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt": "Assurance chômage, annexe VIII (techniciens)",
+    "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt": "Unédic, circulaire 2016-25 (annexes VIII et X)",
     "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt": "Urssaf, taux réduits des artistes du spectacle",
     "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail": "Code du travail",
     "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale": "Code de la sécurité sociale",
@@ -44,14 +45,6 @@
     "atelier/reference/sources/majoration-caisses-conges/audiens-fiche-pratique-conges-spectacles-202302.txt": "Audiens, fiche pratique Congés Spectacles (2023)",
     "atelier/reference/sources/conseils/cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.txt": "Cour des comptes, la Caisse des Congés Spectacles (S2021-1136)",
     "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#evenements-dsn-2013": "Arrêté du 2 juillet 2013 (délai des signalements de la DSN)"
-  },
-  "annexes": {
-    "quoi": "Un technicien n'a que 208 heures retenues par mois pour ses 507 heures (250 avec plusieurs employeurs). Ce que l'article 30 des annexes dit d'un mois travaillé pendant l'indemnisation (les heures d'un jour de travail, le coefficient, le seuil) est dans allocation-intermittents.json (`activite_reprise`).",
-    "note": "Textes : le guide France Travail (chomage-intermittents/francetravail-guide-intermittents-20261020.txt) pour les 208 heures.",
-    "VIII": {
-      "heures_retenues_par_mois": 208,
-      "heures_retenues_plusieurs_employeurs": 250
-    }
   },
   "fenetres": {
     "quoi": "La fenêtre des droits que la phrase nomme, celle de l'affiliation (`allocation::affiliation_des_droits`) : elle finit à la dernière fin de contrat du salarié ; quand sa fiche porte la date anniversaire (`anniversaire_droits`), c'est la réadmission, pour le réexamen à cette date, et la fenêtre peut dépasser 12 mois (art. 9 §1 b) ; sinon les 12 mois qui précèdent cette fin.",
@@ -3195,10 +3188,48 @@
           "article": "art. 3 §1",
           "citation": "Le nombre maximum de cachets pris en compte pour la recherche de la durée d'affiliation requise est de 28 par mois.",
           "annexe": "X"
+        },
+        {
+          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+          "emetteur": "unedic",
+          "article": "art. 3 §1",
+          "citation": "[28 ÷ 20,8] x nombre de jours calendaires dans la période de référence au titre du mois considéré.",
+          "annexe": "X"
         }
       ],
-      "ciblage": "un mois de la fenêtre où le salarié a eu plus de 28 cachets chez vous",
+      "ciblage": "un mois de la fenêtre où les cachets du salarié chez vous dépassent la limite du mois (28, proratisée à l'entier supérieur pour un mois que la fenêtre ne couvre qu'en partie)",
       "certitude": "sourcé"
+    },
+    {
+      "quand": "historique:heures-perdues",
+      "id": "historique-heures-perdues",
+      "domaine": "chômage / plafond mensuel",
+      "public": "employeur",
+      "texte": "En {mois}, {prenom} a eu {heures} heures de travail chez vous : au-delà de {plafond}, {perdues|heure ne compte|heures ne comptent} pas pour ses droits, sauf jusqu'à {plafond_majore} si {prenom} a eu un autre employeur ce mois-là.",
+      "source": [
+        {
+          "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+          "emetteur": "unedic",
+          "article": "fiche 1, point 2.1.2.1.",
+          "citation": "n'excèdent pas 208 heures par mois civil complet."
+        },
+        {
+          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+          "emetteur": "unedic",
+          "article": "art. 3 §1",
+          "citation": "Cette limite mensuelle peut être majorée de 20 % lorsque le salarié a travaillé pour plusieurs employeurs au cours du mois considéré, soit 250 heures de travail.",
+          "annexe": "VIII"
+        },
+        {
+          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+          "emetteur": "unedic",
+          "article": "art. 3 §1",
+          "citation": "(Durée de travail mensuelle maximale / 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré.",
+          "annexe": "VIII"
+        }
+      ],
+      "ciblage": "un mois de la fenêtre où les heures de travail du salarié chez vous, sans l'enseignement, dépassent la limite d'un employeur (208 h, proratisée sans arrondi pour un mois que la fenêtre ne couvre qu'en partie) ; la limite de plusieurs employeurs (250 h, proratisée de même) se dit, la compagnie ne sachant pas s'il en a eu d'autres",
+      "certitude": "sourcé (ses autres employeurs ne sont pas connus : la limite majorée se dit)"
     },
     {
       "quand": "historique:gain-des-conseils",

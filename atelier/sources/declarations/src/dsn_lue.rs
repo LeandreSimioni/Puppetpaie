@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use droit::base_assujettie::BaseAssujettie;
+use droit::code_cotisation::CodeCotisation81;
 use droit::fiche::{CaseDeFiche, CaseDeclarantDsn, CaseEntreprise, CaseSalarie, NomDeCase, NomDeFiche};
 use droit::fiche::{Bic, Civilite, CodeMedecine, CodeNaf, CodeNationalite, CodePostal, Courriel, DepartementNaissance, Iban, Idcc, Nic, Nir, NumeroObjetSpectacle, Sexe, Siren};
 use droit::nature_declaration::NatureDeLaDeclaration;
@@ -25,7 +26,7 @@ use engagement::numeros::NumeroContrat;
 
 use crate::identite::{IdentiteDeclaree, NaissanceDeclaree};
 use socle::date::{Jour, PeriodeOuverte};
-use socle::echec::{erreur, refus, Classe, Echec, R};
+use socle::echec::{erreur, Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::mode::Mode;
 use socle::mois::{Mois, MoisOuJour};
@@ -58,6 +59,24 @@ const ORGANISME: &str = "un identifiant d'organisme (2 à 14 caractères)";
 const CODE_EMPLOI: &str = "un code emploi (2 à 6 caractères)";
 /// S21.G00.40.004 : « X [4,4] » (cahier technique DSN 2026.1 p. 183, `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`).
 const PCS_ESE: &str = "un code PCS-ESE (4 caractères)";
+/// Ce que portent le code APEN et l'APET (S21.G00.06.003, S21.G00.11.002) : `droit::fiche::CodeNaf`.
+const NAF: &str = "un code APE";
+/// Ce que porte un code postal (S21.G00.06.005, S21.G00.11.004, S21.G00.30.009) : `droit::fiche::CodePostal`.
+const CODE_POSTAL: &str = "un code postal";
+/// Ce que porte le NIR d'un individu (S21.G00.30.001) : `droit::fiche::Nir`.
+const NIR: &str = "un NIR";
+/// Ce que portent le departement et le pays de naissance (S21.G00.30.014, .015) : `droit::fiche::DepartementNaissance`,
+/// `socle::pays::CodePays`.
+const DEPARTEMENT: &str = "un département de naissance";
+const PAYS: &str = "un code pays";
+/// Ce que porte le matricule d'un individu (S21.G00.30.019, X [1,30]) : `droit::fiche::Matricule`.
+const MATRICULE: &str = "un matricule (1 à 30 caractères)";
+/// Ce que porte le code risque AT/MP d'un contrat (S21.G00.40.040) : `droit::bareme::CodeRisqueAt`.
+const CODE_RISQUE: &str = "un code risque AT/MP";
+/// Ce que portent le taux du prelevement a la source et son identifiant (S21.G00.50.006, .008) : `droit::pas::TauxDePas`,
+/// `droit::pas::IdentifiantDuTauxPas`.
+const TAUX_PAS: &str = "un taux de prélèvement à la source";
+const IDENTIFIANT_PAS: &str = "un identifiant de taux de prélèvement à la source";
 
 // Les rubriques que la lecture lit (`lire`), nommees par leur structure, leur bloc et leur numero (`S21_40_012` :
 // S21.G00.40.012) ; celle d'une liste de la norme se nomme par sa liste (`ListeDeLaNorme::RUBRIQUE`).
@@ -68,7 +87,8 @@ const S10_02_001: RubriqueDeLaNorme = droit::rubrique!("S10.G00.02.001");
 const S10_02_002: RubriqueDeLaNorme = droit::rubrique!("S10.G00.02.002");
 const S20_05_003: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.003");
 const S20_05_004: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.004");
-const S20_05_005: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.005");
+/// Le mois principal declare, qui place une DSN dans l'historique (`DsnLue::mois`).
+pub const S20_05_005: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.005");
 const S20_05_006: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.006");
 const S20_05_007: RubriqueDeLaNorme = droit::rubrique!("S20.G00.05.007");
 const S20_07_001: RubriqueDeLaNorme = droit::rubrique!("S20.G00.07.001");
@@ -144,6 +164,7 @@ const S21_62_001: RubriqueDeLaNorme = droit::rubrique!("S21.G00.62.001");
 const S21_70_013: RubriqueDeLaNorme = droit::rubrique!("S21.G00.70.013");
 const S21_78_004: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.004");
 const S21_78_006: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.006");
+const S21_81_003: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.003");
 
 // ------------------------------------------------------------------ la forme
 
@@ -406,6 +427,8 @@ impl Remuneration {
 #[derive(Clone, Debug)]
 pub struct VersementLu {
     pub nir: Option<Nir>,
+    /// Le rang de son individu dans `DsnLue::individus` : un individu sans NIR n'a que lui.
+    pub individu: usize,
     /// .001.
     pub verse_le: Option<Jour>,
     /// .002 a .009.
@@ -413,6 +436,9 @@ pub struct VersementLu {
     pub remunerations: Vec<Remuneration>,
     /// LES BASES ASSUJETTIES QUE LA DSN DECLARE (bloc 78 ; `norme-dsn/texte/bloc-S21.G00.78.txt`), dans l'ordre.
     pub bases: Vec<BaseLue>,
+    /// Une valeur de ses remunerations, activites, bases ou cotisations (blocs 51, 53, 78, 81) ne se lit pas
+    /// (`NonLue`) : ce que ses sommes diraient serait faux, et rien ne s'en compte (`DsnLue::mesures`, `paies`).
+    sommes_non_lues: bool,
 }
 
 /// Une base assujettie (bloc S21.G00.78) : son code (.001), son montant (.004), et le contrat qu'elle nomme (.006, « dans
@@ -423,6 +449,10 @@ pub struct BaseLue {
     pub code: BaseAssujettie,
     pub montant: Montant,
     pub contrat: Option<NumeroContrat>,
+    /// L'ASSIETTE DE LA TAXE D'APPRENTISSAGE QUE LA BASE PORTE : la somme des « montant d'assiette » (81.003) de ses
+    /// cotisations individuelles « 130 - Part principale de la taxe d'apprentissage » (81.001), que l'Urssaf demande
+    /// « pour une cotisation » (`norme-dsn/texte/bloc-S21.G00.81.txt` l. 286 et 406-434). `None` : elle n'en porte pas.
+    pub taxe_apprentissage: Option<Montant>,
 }
 
 impl Contact {
@@ -493,13 +523,15 @@ impl ContratDeclare {
 
 impl VersementLu {
     /// Un versement de l'individu a sa date (S21.G00.50.001), le reste dit par les rubriques qui le suivent.
-    fn de(nir: Option<Nir>, verse_le: Option<Jour>) -> VersementLu {
+    fn de(nir: Option<Nir>, individu: usize, verse_le: Option<Jour>) -> VersementLu {
         VersementLu {
             nir,
+            individu,
             verse_le,
             nets: Nets::default(),
             remunerations: Vec::new(),
             bases: Vec::new(),
+            sommes_non_lues: false,
         }
     }
     /// Les contrats que ses remunerations paient (S21.G00.51.010), dans l'ordre ou ils paraissent.
@@ -522,6 +554,8 @@ impl VersementLu {
 #[derive(Clone, Debug)]
 pub struct PaieDuContrat {
     pub nir: Option<Nir>,
+    /// Le rang de son individu dans `DsnLue::individus` : deux individus sans NIR ne se fondent pas.
+    pub individu: usize,
     /// Le contrat (S21.G00.51.010).
     pub numero: NumeroContrat,
     /// Le jour du dernier versement qui le paie (S21.G00.50.001).
@@ -529,6 +563,9 @@ pub struct PaieDuContrat {
     pub mesures: Mesures,
     /// Ses bases, par code (78.001), sommees.
     pub bases: BTreeMap<BaseAssujettie, Montant>,
+    /// L'assiette de sa taxe d'apprentissage, celle de ses bases (`BaseLue::taxe_apprentissage`), sommee ; `None` :
+    /// aucune de ses bases n'en porte.
+    pub taxe_apprentissage: Option<Montant>,
     pub nets: Option<Nets>,
     /// Les autres contrats que ses versements paient (vide : ils ne paient que lui).
     pub avec: Vec<NumeroContrat>,
@@ -611,25 +648,16 @@ pub struct DsnLue {
     pub rattachements: Vec<String>,
     /// Chaque rubrique lue et la valeur qu'elle declare (`declare`).
     rubriques: BTreeSet<(RubriqueDeLaNorme, String)>,
+    /// Ce que la DSN porte et qui ne se lit pas, dans l'ordre du fichier (`NonLue`) : chaque case qui en reste vide.
+    pub non_lues: Vec<NonLue>,
 }
 
 /// La nature d'une DSN mensuelle (S20.G00.05.001).
 pub const MENSUELLE: NatureDeLaDeclaration = NatureDeLaDeclaration::Mensuelle;
 
 impl DsnLue {
-    /// La nature de la declaration (S20.G00.05.001), obligatoire dans toute declaration (tableau des usages) : une DSN
-    /// qui ne la dit pas refuse, en le disant.
-    pub fn nature(&self) -> R<NatureDeLaDeclaration> {
-        self.nature_declaration.ok_or_else(|| erreur(Classe::Refuse, "La DSN ne porte pas sa nature (S20.G00.05.001, obligatoire) : elle ne se lit pas."))
-    }
-
     pub fn est_signalement(&self) -> bool {
         self.nature_declaration.is_some_and(NatureDeLaDeclaration::signalement_envoye)
-    }
-
-    /// La nature en clair ; `None` si la DSN ne la porte pas.
-    pub fn nature_lisible(&self) -> Option<String> {
-        self.nature_declaration.map(|n| n.libelle().to_string())
     }
 
     /// L'etablissement declare (le premier S21.G00.11.001).
@@ -679,26 +707,39 @@ impl DsnLue {
         self.versements.iter().filter(|v| v.nets.type_pas.is_some_and(|t| !t.transmis())).count()
     }
 
-    /// Les contrats de l'individu `nir` (aucun : ceux des individus sans NIR).
-    pub fn contrats_de<'a>(&'a self, nir: Option<&'a Nir>) -> impl Iterator<Item = &'a ContratDeclare> + 'a {
-        self.contrats.iter().filter(move |c| c.nir.as_ref() == nir)
+    /// LES CONTRATS DE L'INDIVIDU de rang `individu` dans `individus` : dans une DSN, un individu est son bloc
+    /// (S21.G00.30), et ce qui le suit est a lui ; deux individus sans NIR ne se fondent pas (deux pieces justes ne
+    /// s'effacent jamais l'une l'autre).
+    pub fn contrats_de(&self, individu: usize) -> impl Iterator<Item = &ContratDeclare> + '_ {
+        self.contrats.iter().filter(move |c| c.individu == individu)
     }
 
-    /// Les versements de l'individu `nir` (aucun : ceux des individus sans NIR).
-    pub fn versements_de<'a>(&'a self, nir: Option<&'a Nir>) -> impl Iterator<Item = &'a VersementLu> + 'a {
-        self.versements.iter().filter(move |v| v.nir.as_ref() == nir)
+    /// Les versements de l'individu de rang `individu` (`contrats_de`).
+    pub fn versements_de(&self, individu: usize) -> impl Iterator<Item = &VersementLu> + '_ {
+        self.versements.iter().filter(move |v| v.individu == individu)
     }
 
-    /// CE QUE LE CONTRAT `numero` DE L'INDIVIDU `nir` DECLARE, pour le mois (`rappel` faux) ou en rappel d'un mois deja
+    /// LE RANG, DANS CETTE DSN, DE L'INDIVIDU qu'une autre piece identifie (`IdentiteDeclaree::identifiant` : son NIR, a
+    /// defaut son NTT) ; aucun s'il n'y est pas. Un individu sans l'un ni l'autre ne se retrouve d'une DSN a l'autre.
+    pub fn rang_de(&self, identifiant: &crate::ntt::IdentifiantDIndividu) -> Option<usize> {
+        self.individus.iter().position(|i| i.identite.identifiant().as_ref() == Some(identifiant))
+    }
+
+    /// CE QUE LE CONTRAT `numero` DE L'INDIVIDU de rang `individu` DECLARE, pour le mois (`rappel` faux) ou en rappel d'un mois deja
     /// declare : ses remunerations (S21.G00.51.010 le nomme) dans tous ses versements, le brut de type 001, les lignes de
     /// salaire de base de type 010, et le travail remunere (S21.G00.53 de type 01 : en heures, unites 10 et 35 ; en
     /// jours, 12 ; en cachets, 36, 37 et 39 : « le nombre de cachets sous un bloc "Activité - S21.G00.53" avec les valeurs
     /// "36 - cachets groupés", "37- cachets isolés" ou "39 - cachet" »,
     /// `norme-dsn/netentreprises-fiche-intermittents-contrat-remunerations-20251113.txt`, « Point d'attention »).
-    pub fn mesures(&self, nir: Option<&Nir>, numero: &NumeroContrat, rappel: bool) -> Mesures {
+    /// Un versement de l'individu dont une somme ne se lit pas (`VersementLu::sommes_non_lues`) : rien ne se compte, le
+    /// brut reste vide (une remuneration non lue, ou que sa rubrique 51.010 n'attribue plus, en manquerait).
+    pub fn mesures(&self, individu: usize, numero: &NumeroContrat, rappel: bool) -> Mesures {
         // Les sommes du contrat, a zero avant sa premiere remuneration.
         let mut m = Mesures { brut: None, salaires_de_base: Vec::new(), jours: Jours::ZERO, cachets: Cachets::ZERO, heures: Heures::ZERO, remunere: false };
-        for r in self.versements_de(nir).flat_map(|v| v.remunerations.iter()) {
+        if self.sommes_non_lues(individu) {
+            return m;
+        }
+        for r in self.versements_de(individu).flat_map(|v| v.remunerations.iter()) {
             if r.contrat.as_ref() != Some(numero) || self.mois.is_some_and(|m| r.rappel(m)) != rappel {
                 continue;
             }
@@ -727,20 +768,20 @@ impl DsnLue {
     /// LES PAIES DU MOIS QUE LA DSN DECLARE, une par contrat qu'un versement paie (S21.G00.51.010), dans l'ordre ou
     /// elles paraissent, chacune avec ce que la DSN lui attribue (`PaieDuContrat`).
     pub fn paies(&self) -> Vec<PaieDuContrat> {
-        let mut contrats: Vec<(Option<&Nir>, &NumeroContrat)> = Vec::new();
+        let mut contrats: Vec<(usize, &NumeroContrat)> = Vec::new();
         for v in &self.versements {
             for c in v.contrats() {
-                if !contrats.iter().any(|(nir, numero)| *nir == v.nir.as_ref() && *numero == c) {
-                    contrats.push((v.nir.as_ref(), c));
+                if !contrats.iter().any(|(individu, numero)| *individu == v.individu && *numero == c) {
+                    contrats.push((v.individu, c));
                 }
             }
         }
-        contrats.into_iter().map(|(nir, numero)| self.paie_du_contrat(nir, numero)).collect()
+        contrats.into_iter().map(|(individu, numero)| self.paie_du_contrat(individu, numero)).collect()
     }
 
-    /// Ce que la DSN attribue au contrat `numero` de l'individu `nir` (`paies`).
-    fn paie_du_contrat(&self, nir: Option<&Nir>, numero: &NumeroContrat) -> PaieDuContrat {
-        let payeurs: Vec<&VersementLu> = self.versements_de(nir).filter(|v| v.contrats().contains(&numero)).collect();
+    /// Ce que la DSN attribue au contrat `numero` de l'individu de rang `individu` (`paies`).
+    fn paie_du_contrat(&self, individu: usize, numero: &NumeroContrat) -> PaieDuContrat {
+        let payeurs: Vec<&VersementLu> = self.versements_de(individu).filter(|v| v.contrats().contains(&numero)).collect();
         let seul = match payeurs.as_slice() {
             [v] if v.contrats().len() == 1 => Some(*v),
             _ => None,
@@ -752,7 +793,10 @@ impl DsnLue {
             }
         }
         let mut bases: BTreeMap<BaseAssujettie, Montant> = BTreeMap::new();
-        for v in self.versements_de(nir) {
+        let mut taxe_apprentissage: Option<Montant> = None;
+        // Une base ou une cotisation non lue : aucune base ne se compte (`sommes_non_lues`).
+        let lues: Vec<&VersementLu> = if self.sommes_non_lues(individu) { Vec::new() } else { self.versements_de(individu).collect() };
+        for v in lues {
             let sans_numero = seul.is_some_and(|s| std::ptr::eq(s, v));
             let a_lui = |b: &&BaseLue| match b.contrat.as_ref() {
                 Some(c) => c == numero,
@@ -760,17 +804,27 @@ impl DsnLue {
             };
             for b in v.bases.iter().filter(a_lui) {
                 bases.entry(b.code).and_modify(|m| *m += b.montant).or_insert(b.montant);
+                if let Some(a) = b.taxe_apprentissage {
+                    taxe_apprentissage = Some(taxe_apprentissage.into_iter().sum::<Montant>() + a);
+                }
             }
         }
         PaieDuContrat {
-            nir: nir.cloned(),
+            nir: self.individus.get(individu).and_then(|i| i.identite.nir.clone()),
+            individu,
             numero: numero.clone(),
             verse_le: payeurs.last().and_then(|v| v.verse_le),
-            mesures: self.mesures(nir, numero, false),
+            mesures: self.mesures(individu, numero, false),
             bases,
+            taxe_apprentissage,
             nets: seul.map(|v| v.nets.clone()),
             avec,
         }
+    }
+
+    /// Un versement de l'individu de rang `individu` porte une somme qui ne se lit pas (`VersementLu::sommes_non_lues`).
+    fn sommes_non_lues(&self, individu: usize) -> bool {
+        self.versements_de(individu).any(|v| v.sommes_non_lues)
     }
 
     /// LA DSN DECLARE-T-ELLE `valeur` EN `rubrique` ? La rubrique est celle que la table des champs donne a une case
@@ -897,7 +951,9 @@ impl IndividuDeclare {
             } = i;
         };
         use CaseSalarie::*;
-        vec![Nom, Prenom, DateNaissance, LieuNaissance, DepartementNaissance, PaysNaissance, CodeNationaliteDsn, Adresse, CodePostal, Commune]
+        // La nationalite que la fiche demande est son pays (`PaysNationalite`) ; le code que la DSN pose
+        // (`code_nationalite_dsn`) la dit, et la fiche ne la demande plus (`exige_si` de `pays_nationalite`).
+        vec![Nom, Prenom, DateNaissance, LieuNaissance, DepartementNaissance, PaysNaissance, PaysNationalite, CodeNationaliteDsn, Adresse, CodePostal, Commune]
     }
 }
 
@@ -963,6 +1019,62 @@ pub fn est_une_dsn(tete: &[u8]) -> bool {
     t.starts_with(b"S10.G00.00.001,")
 }
 
+/// CE QUE TOUTE DSN PORTE, ET SANS QUOI UN FICHIER N'EN EST PAS UNE : apres son en-tete (`est_une_dsn` : « Il débute
+/// par une structure de description de l’envoi (S10) […] Il contient ensuite une ou plusieurs déclarations »,
+/// `atelier/reference/norme-dsn/texte/chapitre-3-structuration.txt` l. 12-15), la nature de sa declaration, qui
+/// identifie son modele (S20.G00.05.001, meme chapitre l. 104-106), le SIREN de l'entreprise (S21.G00.06.001) et le NIC
+/// de son etablissement (S21.G00.11.001), qui font son SIRET : quatre rubriques d'usage obligatoire dans tous les
+/// modeles (« O » dans chaque colonne, `tableaux-des-usages.txt` l. 26, 51, 72 et 85 ; Entreprise et Etablissement
+/// « (1,1) » dans chaque declaration, `chapitre-8-arborescences.txt`).
+const INDISPENSABLES: [(RubriqueDeLaNorme, &str); 4] = [
+    (S10_00_001, "le nom du logiciel qui l'a écrite"),
+    (NatureDeLaDeclaration::RUBRIQUE, "la nature de la déclaration"),
+    (S21_06_001, "le SIREN de l'entreprise"),
+    (S21_11_001, "le NIC de l'établissement"),
+];
+
+/// UN FICHIER QU'ON NE RECONNAIT PAS COMME UNE DSN (`reconnaitre`) : il ne se lit pas, et l'import le dit (`phrase`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PasUneDsn {
+    /// Il ne commence pas par l'en-tete d'une DSN (S10.G00.00.001).
+    SansEnTete,
+    /// Il commence comme une DSN, mais il lui manque ce que toute DSN porte (`INDISPENSABLES`) : la rubrique, et ce
+    /// qu'elle dit.
+    Manque(RubriqueDeLaNorme, &'static str),
+}
+
+impl PasUneDsn {
+    /// Ce que l'import dit du fichier, et quoi faire.
+    pub fn phrase(&self) -> String {
+        match self {
+            PasUneDsn::SansEnTete => "ce fichier n'est pas une DSN : il ne commence pas par S10.G00.00.001. Mettez à sa place la DSN telle qu'elle a été déposée.".to_string(),
+            PasUneDsn::Manque(r, quoi) => format!("ce fichier n'est pas une DSN : il ne porte pas {} ({}). Mettez à sa place la DSN telle qu'elle a été déposée.", quoi, r),
+        }
+    }
+}
+
+/// LE SEUL REFUS D'UNE DSN LUE : un fichier qu'on ne reconnait pas comme une DSN, faute de ce que toute DSN porte
+/// (`INDISPENSABLES`), ecrit sur une ligne de sa rubrique avec une valeur. Ce qui est ecrit et ne se lit pas ne compte
+/// pas ici : la lecture le laisse vide (`NonLue`). Le tableau des usages 2026 vaut aussi pour une DSN d'avant 2026 parce
+/// que ces quatre rubriques n'ont pas change d'une norme a l'autre : c'est une inference, aucun texte depose d'une norme
+/// plus ancienne ne le dit.
+pub fn reconnaitre(octets: &[u8]) -> Result<(), PasUneDsn> {
+    if !est_une_dsn(octets) {
+        return Err(PasUneDsn::SansEnTete);
+    }
+    let contenu = texte_latin1(octets);
+    let ecrites: BTreeSet<RubriqueDeLaNorme> = lignes_du_texte(&contenu)
+        .iter()
+        .filter_map(|l| l.split_once(','))
+        .filter(|(_, v)| !v.trim_matches(blanc).trim_matches('\'').is_empty())
+        .filter_map(|(k, _)| RubriqueDeLaNorme::lue(k.trim_start_matches("\u{ef}\u{bb}\u{bf}")))
+        .collect();
+    match INDISPENSABLES.iter().find(|(r, _)| !ecrites.contains(r)) {
+        Some((r, quoi)) => Err(PasUneDsn::Manque(*r, quoi)),
+        None => Ok(()),
+    }
+}
+
 /// LES DSN D'UN DOSSIER ET DE SES SOUS-DOSSIERS (sans suivre un lien vers un dossier), par leur contenu
 /// (`est_une_dsn`), dans l'ordre des noms. Un dossier qui n'existe pas n'en a aucune ; un disque qui refuse se dit.
 pub fn fichiers(dossier: &Path) -> R<Vec<PathBuf>> {
@@ -972,7 +1084,7 @@ pub fn fichiers(dossier: &Path) -> R<Vec<PathBuf>> {
 }
 
 fn parcourir(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
-    let panne = |e: std::io::Error, p: &Path| refus(socle::fichiers::panne_fichier(&e, p));
+    let panne = |e: std::io::Error, p: &Path| socle::fichiers::panne(&e, p);
     let entrees = match std::fs::read_dir(dossier) {
         Ok(e) => e,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -1001,8 +1113,8 @@ fn tete(chemin: &Path) -> std::io::Result<Vec<u8>> {
 
 // ------------------------------------------------------------------ la lecture
 
-/// Le sexe declare (S21.G00.30.005 : « 01 - masculin », « 02 - féminin ») en celui de la fiche ; un autre code laisse la
-/// case vide (`dans_sa_forme`).
+/// Le sexe declare (S21.G00.30.005 : « 01 - masculin », « 02 - féminin ») en celui de la fiche ; un autre code ne se
+/// lit pas (`NonLues::valeur`).
 fn sexe_de_la_fiche(v: &str) -> Option<Sexe> {
     match v {
         "01" => Some(Sexe::Masculin),
@@ -1011,38 +1123,69 @@ fn sexe_de_la_fiche(v: &str) -> Option<Sexe> {
     }
 }
 
-/// UNE CASE DE LA FICHE QUE LA DSN REMPLIT, lue dans son type : hors de sa forme, elle reste vide, comme une DSN qui ne
-/// la dirait pas (une DSN lue : un inconnu ne s'invente pas, et ne refuse pas l'import).
-fn dans_sa_forme<T>(v: &str, lire: fn(&str) -> R<T>) -> Option<T> {
-    match lire(v) {
-        Ok(t) => Some(t),
-        Err(_) => None,
-    }
-}
-
 /// Une date de la DSN, JJMMAAAA, qui est un jour.
 pub(crate) fn jour_dsn(v: &str) -> Option<Jour> {
     socle::piece::Zone::lue(v, socle::piece::format::Jjmmaaaa).valeur()
 }
 
-/// Ce qu'une DSN porte et qui ne se lit pas : une valeur qui n'est pas ce que sa rubrique dit, ou une ligne qui n'est
-/// pas une rubrique de la norme.
-enum Faute {
+/// CE QU'UNE DSN PORTE ET QUI NE SE LIT PAS : une valeur qui n'est pas ce que sa rubrique dit (sa case reste vide), ou
+/// une ligne qui n'est pas une rubrique de la norme (elle ne dit rien). Une DSN lue vient d'un autre logiciel, et elle
+/// est deposee : la compagnie ne peut plus la corriger. Elle se lit donc au mieux, et une valeur que l'autre logiciel a
+/// mal ecrite ne refuse jamais la DSN entiere (Léandre, 13/11/2026, ticket #439) ; ce qui manque se demande ensuite,
+/// la ou il manque. L'import la porte chez l'editeur, masquee (`importation::incident`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NonLue {
     Valeur { rubrique: RubriqueDeLaNorme, valeur: String, quoi: &'static str },
     Rubrique { ligne: String, version: Option<VersionDeLaNorme> },
 }
 
-/// La premiere faute de la lecture.
-#[derive(Default)]
-struct Fautes(Option<Faute>);
-
-impl Fautes {
-    fn noter(&mut self, f: Faute) {
-        self.0.get_or_insert(f);
+impl NonLue {
+    /// Ce qui n'est pas lu, sans la valeur ecrite : la rubrique et ce qu'elle attend, la rubrique que la version ne
+    /// connait pas, ou la ligne qui n'en est pas une (son texte peut porter une valeur : il n'y entre pas).
+    pub fn genre(&self) -> String {
+        match self {
+            NonLue::Valeur { rubrique, quoi, .. } => format!("{} n'est pas {}", rubrique, quoi),
+            NonLue::Rubrique { ligne, version: Some(v) } => format!("{}, une rubrique que la norme DSN {} ne connaît pas", ligne, v),
+            NonLue::Rubrique { version: None, .. } => "une ligne qui n'est pas une rubrique de la norme DSN".to_string(),
+        }
     }
+
+    /// Ce qui est ecrit : la valeur, ou la ligne.
+    pub fn ecrit(&self) -> &str {
+        match self {
+            NonLue::Valeur { valeur, .. } => valeur,
+            NonLue::Rubrique { ligne, .. } => ligne,
+        }
+    }
+}
+
+/// Les blocs dont les valeurs font les sommes d'un versement (`VersementLu::sommes_non_lues`) : ses remunerations (51),
+/// leurs activites (53), ses bases (78) et leurs cotisations individuelles (81).
+const BLOCS_DES_SOMMES: [RubriqueDeLaNorme; 4] = [S21_51_001, TypeDActivite::RUBRIQUE, BaseAssujettie::RUBRIQUE, <CodeCotisation81 as ListeDeLaNorme>::RUBRIQUE];
+
+/// Les valeurs de la lecture qui ne se lisent pas, dans l'ordre du fichier ; et les versements (leur rang) dont une
+/// somme ne se lit pas.
+#[derive(Default)]
+struct NonLues {
+    lues: Vec<NonLue>,
+    /// Le versement ouvert (S21.G00.50.001), son rang.
+    versement: Option<usize>,
+    sommes: BTreeSet<usize>,
+}
+
+impl NonLues {
+    fn noter(&mut self, f: NonLue) {
+        if let (NonLue::Valeur { rubrique, .. }, Some(v)) = (&f, self.versement) {
+            if BLOCS_DES_SOMMES.iter().any(|b| b.du_meme_bloc(*rubrique)) {
+                self.sommes.insert(v);
+            }
+        }
+        self.lues.push(f);
+    }
+    /// Une valeur ecrite qui ne se lit pas laisse sa case vide, et se note ; une rubrique vide ne dit rien.
     fn valeur<T>(&mut self, k: RubriqueDeLaNorme, v: &str, quoi: &'static str, lu: Option<T>) -> Option<T> {
         if lu.is_none() && !v.is_empty() {
-            self.noter(Faute::Valeur { rubrique: k, valeur: v.to_string(), quoi });
+            self.noter(NonLue::Valeur { rubrique: k, valeur: v.to_string(), quoi });
         }
         lu
     }
@@ -1057,8 +1200,8 @@ impl Fautes {
     fn jour(&mut self, k: RubriqueDeLaNorme, v: &str) -> Option<Jour> {
         self.valeur(k, v, "une date (JJMMAAAA)", jour_dsn(v))
     }
-    /// Une valeur que son type lit (`droit::fiche::Siren`, `Nic`...) : un texte qu'il refuse est une faute, que `quoi`
-    /// nomme.
+    /// Une valeur que son type lit (`droit::fiche::Siren`, `Nic`...) : un texte qu'il refuse ne se lit pas, et `quoi`
+    /// nomme ce qu'il devait etre.
     fn lue<T>(&mut self, k: RubriqueDeLaNorme, v: &str, quoi: &'static str, lire: fn(&str) -> R<T>) -> Option<T> {
         let lu = match lire(v) {
             Ok(t) => Some(t),
@@ -1066,24 +1209,14 @@ impl Fautes {
         };
         self.valeur(k, v, quoi, lu)
     }
-    /// Un code d'une liste de la norme (`droit::natures::ListeDeLaNorme`) : un code qu'elle n'a pas est une faute.
+    /// Un code d'une liste de la norme (`droit::natures::ListeDeLaNorme`) : un code qu'elle n'a pas ne se lit pas.
     fn code<T: ListeDeLaNorme>(&mut self, k: RubriqueDeLaNorme, v: &str) -> Option<T> {
         self.valeur(k, v, "un code de sa liste dans la norme", T::du_code_de_la_norme(v))
     }
     /// Une quotite (40.012, 40.013), en jours ou en heures selon l'unite que 40.011 a dite (`unite`,
-    /// `QuotiteDuContrat::de_la_dsn`) : un texte qui n'est pas un nombre est une faute.
+    /// `QuotiteDuContrat::de_la_dsn`) : un texte qui n'est pas un nombre ne se lit pas.
     fn quotite(&mut self, k: RubriqueDeLaNorme, v: &str, unite: Option<droit::natures::UniteDeQuotite>) -> Option<droit::natures::QuotiteDuContrat> {
         self.valeur(k, v, "un nombre", droit::natures::QuotiteDuContrat::de_la_dsn(unite, v))
-    }
-    /// Un refus dit quoi corriger et n'ecrit rien.
-    fn refus(self, mois: Option<Mois>) -> Option<Echec> {
-        let de: String = mois.iter().map(|m| format!(" de {}", m.libelle(socle::mois::Graphie::Accentuee))).collect();
-        let ce = match self.0? {
-            Faute::Valeur { rubrique, valeur, quoi } => format!("porte, en {}, « {} », qui n'est pas {}", rubrique, valeur, quoi),
-            Faute::Rubrique { ligne, version: Some(v) } => format!("porte la rubrique {}, que la norme DSN {} ne connaît pas", ligne, v),
-            Faute::Rubrique { ligne, version: None } => format!("porte la ligne « {} », qui n'est pas une rubrique de la norme DSN", ligne),
-        };
-        Some(erreur(Classe::Refuse, format!("La DSN{} {} : corrigez-la ou retirez-la, puis recommencez.", de, ce)))
     }
 }
 
@@ -1094,18 +1227,20 @@ fn premier<T: Clone>(a: &mut Option<T>, v: &Option<T>) {
     }
 }
 
-/// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` s'il n'est pas une DSN (`est_une_dsn`). Un disque qui refuse se dit.
+/// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` si on ne le reconnait pas comme une DSN (`reconnaitre`). Un disque
+/// qui refuse se dit.
 pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
-    let octets = std::fs::read(chemin).map_err(|e| refus(socle::fichiers::panne_fichier(&e, chemin)))?;
-    if !est_une_dsn(&octets) {
+    let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
+    if reconnaitre(&octets).is_err() {
         return Ok(None);
     }
     lire(&octets, Some(&NomDeFichier::du(chemin)?)).map(Some)
 }
 
-/// UNE DSN, LUE (`fichier` : son nom, aucun pour des octets sans fichier), un signalement sans mois principal compris. Une valeur qui n'est pas ce que sa
-/// rubrique dit (un montant, une date), ou une ligne qui n'est pas une
-/// rubrique, refuse : rien ne se devine (regle 1). La rubrique se controle au tableau des usages de la version que le
+/// UNE DSN, LUE AU MIEUX (`fichier` : son nom, aucun pour des octets sans fichier), un signalement sans mois principal
+/// compris. Une valeur qui n'est pas ce que sa rubrique dit (un montant, une date), ou une ligne qui n'est pas une
+/// rubrique, ne se lit pas : sa case reste vide, rien ne s'y devine (regle 1), et elle se note (`DsnLue::non_lues`) ;
+/// la DSN n'est pas refusee pour elle. La rubrique se controle au tableau des usages de la version que le
 /// fichier declare (S10.G00.00.006, `usages-dsn-base.json`) ; une version que le logiciel ne livre pas (une DSN d'avant
 /// 2026) ne se controle que par la forme de ses rubriques (`RubriqueDeLaNorme::lue`).
 pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
@@ -1121,7 +1256,10 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         },
         None => None,
     };
-    let mut fautes = Fautes::default();
+    let mut non_lues = NonLues::default();
+    // Le dernier contrat ouvert (S21.G00.40.001) s'est lu : un contrat dont le debut ne se lit pas n'ouvre rien, et ses
+    // rubriques ne se posent pas sur le contrat d'avant.
+    let mut contrat_lu = false;
     let (mut mois, mut depot): (Option<Mois>, Option<Jour>) = (None, None);
     let mut type_declaration: Option<TypeDeLaDeclaration> = None;
     let (mut fraction, mut ordre, mut remplace): (Option<Fraction>, Option<NumeroDOrdre>, Option<IdentifiantDeDeclaration>) = (None, None, None);
@@ -1134,6 +1272,8 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
     let mut versements: Vec<VersementLu> = Vec::new();
     // Une base (78.001) est ouverte dans le versement en cours.
     let mut base = false;
+    // La cotisation individuelle en cours (81.001) est la part principale de la taxe d'apprentissage (130).
+    let mut taxe_apprentissage = false;
     // Le contrat dont la DSN declare la fin (S21.G00.62.001) : le dernier contrat lu.
     let mut fin_de: Option<usize> = None;
     // L'emetteur, son contact, le siege et l'APET : ce qui ne sert qu'a defaut, ou sous condition (voir
@@ -1154,14 +1294,14 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         if ligne.trim_matches(blanc).is_empty() {
             continue;
         }
-        // `k` la rubrique telle que la ligne l'ecrit, `rub` la meme, lue.
-        let Some((k, v, rub)) = ligne.split_once(',').and_then(|(k, v)| Some((k, v, RubriqueDeLaNorme::lue(k)?))) else {
-            fautes.noter(Faute::Rubrique { ligne: ligne.to_string(), version: None });
+        // `rub` la rubrique que la ligne ecrit, lue ; `v` sa valeur telle qu'ecrite.
+        let Some((v, rub)) = ligne.split_once(',').and_then(|(k, v)| Some((v, RubriqueDeLaNorme::lue(k)?))) else {
+            non_lues.noter(NonLue::Rubrique { ligne: ligne.to_string(), version: None });
             continue;
         };
         if let Some(n) = &norme {
             if !crate::usages::rubrique_connue(n, rub)? {
-                fautes.noter(Faute::Rubrique { ligne: k.to_string(), version: Some(n.version) });
+                non_lues.noter(NonLue::Rubrique { ligne: rub.to_string(), version: Some(n.version) });
                 continue;
             }
         }
@@ -1175,55 +1315,55 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         }
         let individu = individus.len().checked_sub(1);
         let versement = versements.last_mut();
-        let contrat = contrats.last_mut();
+        let contrat = contrats.last_mut().filter(|_| contrat_lu);
         match rub {
             S10_00_001 => premier(&mut logiciel, &plein),
             <Mode as ListeDeLaNorme>::RUBRIQUE => premier(&mut nature_envoi, &Mode::du_code_de_la_norme(&v)),
             NatureDeLaDeclaration::RUBRIQUE => {
-                let n = fautes.code(rub, &v);
+                let n = non_lues.code(rub, &v);
                 nature = nature.or(n);
             }
             S20_05_003 => premier(&mut fraction, &Fraction::lue(&v)),
             S20_05_006 => premier(&mut remplace, &IdentifiantDeDeclaration::lu(&v)),
-            S21_20_005 => versements_organismes.extend(fautes.euros(rub, &v)),
+            S21_20_005 => versements_organismes.extend(non_lues.euros(rub, &v)),
             crate::ntt::RUBRIQUE => {
                 if let Some(i) = individu {
-                    individus[i].identite.ntt = crate::ntt::Ntt::lu(&v)?;
+                    individus[i].identite.ntt = non_lues.valeur(rub, &v, "un numéro technique temporaire", crate::ntt::Ntt::lu(&v)?);
                 }
             }
             S21_40_012 => {
                 if let Some(c) = contrat {
-                    c.quotite_reference = fautes.quotite(rub, &v, c.unite_quotite);
+                    c.quotite_reference = non_lues.quotite(rub, &v, c.unite_quotite);
                 }
             }
             ModaliteDuTempsDeTravail::RUBRIQUE => {
-                let m = fautes.code(rub, &v);
+                let m = non_lues.code(rub, &v);
                 contrat.into_iter().for_each(|c| c.modalite = m);
             }
             MotifDeRecours::RUBRIQUE => {
-                let m = fautes.code(rub, &v);
+                let m = non_lues.code(rub, &v);
                 contrat.into_iter().for_each(|c| c.motif_recours = m);
             }
             DispositifDePolitiquePublique::RUBRIQUE => {
-                let d = fautes.code(rub, &v);
+                let d = non_lues.code(rub, &v);
                 contrat.into_iter().for_each(|c| c.dispositif = d);
             }
             S21_60_002 => {
-                let jour = fautes.jour(rub, &v);
+                let jour = non_lues.jour(rub, &v);
                 contrat.into_iter().for_each(|c| c.dernier_jour_travaille = jour);
             }
-            S10_01_001 => premier(&mut emetteur_siren, &fautes.lue(rub, &v, SIREN, Siren::lire)),
+            S10_01_001 => premier(&mut emetteur_siren, &non_lues.lue(rub, &v, SIREN, Siren::lire)),
             S10_01_003 => premier(&mut emetteur_nom, &plein),
             S10_02_001 => civilite_emetteur = Civilite::du_code(&v),
             S10_02_002 => nom_emetteur = plein,
-            TypeDeLaDeclaration::RUBRIQUE => type_declaration = fautes.code(rub, &v),
+            TypeDeLaDeclaration::RUBRIQUE => type_declaration = non_lues.code(rub, &v),
             S20_05_004 => ordre = NumeroDOrdre::lu(&v),
             S20_05_005 => {
                 // 01MMAAAA : le premier jour du mois.
                 let premier_jour = jour_dsn(&v).filter(Jour::premier_du_mois);
-                mois = fautes.valeur(rub, &v, "un mois (01MMAAAA)", premier_jour.map(|j| Mois::du_jour(&j)));
+                mois = non_lues.valeur(rub, &v, "un mois (01MMAAAA)", premier_jour.map(|j| Mois::du_jour(&j)));
             }
-            S20_05_007 => depot = fautes.jour(rub, &v),
+            S20_05_007 => depot = non_lues.jour(rub, &v),
             S20_07_001 => contacts.push(Contact::nomme(v)),
             S20_07_002 | S20_07_004 => {
                 if let Some(c) = contacts.last_mut() {
@@ -1231,33 +1371,33 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 }
             }
             S20_07_003 => {
-                let email = fautes.lue(rub, &v, COURRIEL, Courriel::lire);
+                let email = non_lues.lue(rub, &v, COURRIEL, Courriel::lire);
                 if let Some(c) = contacts.last_mut() {
                     c.email = email;
                 }
             }
-            S21_06_001 => premier(&mut e.siren, &fautes.lue(rub, &v, SIREN, Siren::lire)),
-            S21_06_002 => premier(&mut nic_siege, &fautes.lue(rub, &v, NIC, Nic::lire)),
-            S21_06_003 => premier(&mut e.naf, &dans_sa_forme(&v, CodeNaf::d_une_piece)),
+            S21_06_001 => premier(&mut e.siren, &non_lues.lue(rub, &v, SIREN, Siren::lire)),
+            S21_06_002 => premier(&mut nic_siege, &non_lues.lue(rub, &v, NIC, Nic::lire)),
+            S21_06_003 => premier(&mut e.naf, &non_lues.lue(rub, &v, NAF, CodeNaf::d_une_piece)),
             S21_06_004 => premier(&mut adresse_siege, &plein),
-            S21_06_005 => premier(&mut code_postal_siege, &dans_sa_forme(&v, CodePostal::d_une_piece)),
+            S21_06_005 => premier(&mut code_postal_siege, &non_lues.lue(rub, &v, CODE_POSTAL, CodePostal::d_une_piece)),
             S21_06_006 => premier(&mut commune_siege, &plein),
             S21_11_001 => {
-                let nic = fautes.lue(rub, &v, NIC, Nic::lire);
+                let nic = non_lues.lue(rub, &v, NIC, Nic::lire);
                 premier(&mut e.nic, &nic);
                 if let Some(nic) = nic.filter(|n| !etablissements.contains(n)) {
                     etablissements.push(nic);
                 }
             }
-            S21_11_002 => premier(&mut apet, &dans_sa_forme(&v, CodeNaf::d_une_piece)),
+            S21_11_002 => premier(&mut apet, &non_lues.lue(rub, &v, NAF, CodeNaf::d_une_piece)),
             S21_11_003 => premier(&mut e.adresse, &plein),
-            S21_11_004 => premier(&mut e.code_postal, &dans_sa_forme(&v, CodePostal::d_une_piece)),
+            S21_11_004 => premier(&mut e.code_postal, &non_lues.lue(rub, &v, CODE_POSTAL, CodePostal::d_une_piece)),
             S21_11_005 => premier(&mut e.commune, &plein),
-            S21_11_022 => premier(&mut e.idcc, &fautes.lue(rub, &v, IDCC, Idcc::lire)),
+            S21_11_022 => premier(&mut e.idcc, &non_lues.lue(rub, &v, IDCC, Idcc::lire)),
             S21_11_025 => spst = v,
             S21_15_001 => adhesions.push(Adhesion::de(v)),
             S21_15_002 => {
-                let organisme = fautes.lue(rub, &v, ORGANISME, IdentifiantDOrganisme::lire);
+                let organisme = non_lues.lue(rub, &v, ORGANISME, IdentifiantDOrganisme::lire);
                 if let Some(a) = adhesions.last_mut() {
                     a.organisme = organisme;
                 }
@@ -1268,7 +1408,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 }
             }
             S21_20_001 => {
-                let organisme = fautes.lue(rub, &v, ORGANISME, IdentifiantDOrganisme::lire);
+                let organisme = non_lues.lue(rub, &v, ORGANISME, IdentifiantDOrganisme::lire);
                 blocs20.push(Bloc20 { organisme, affectation: String::new(), bic: None, iban: None })
             }
             S21_20_002 => {
@@ -1277,30 +1417,28 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 }
             }
             S21_20_003 => {
-                let bic = fautes.lue(rub, &v, BIC, Bic::lire);
+                let bic = non_lues.lue(rub, &v, BIC, Bic::lire);
                 if let Some(b) = blocs20.last_mut() {
                     b.bic = bic;
                 }
             }
             S21_20_004 => {
-                let iban = fautes.lue(rub, &v, IBAN, Iban::lire);
+                let iban = non_lues.lue(rub, &v, IBAN, Iban::lire);
                 if let Some(b) = blocs20.last_mut() {
                     b.iban = iban;
                 }
             }
-            crate::ntt::RUBRIQUE_NIR => individus.push(IndividuDeclare::de(plein.as_deref().and_then(|n| dans_sa_forme(n, Nir::d_une_piece)))),
+            crate::ntt::RUBRIQUE_NIR => {
+                let nir = non_lues.lue(rub, &v, NIR, Nir::d_une_piece);
+                individus.push(IndividuDeclare::de(nir));
+            }
             S21_30_006 => {
                 let Some(i) = individu else { continue };
-                individus[i].identite.naissance = fautes.valeur(rub, &v, "une date de naissance (JJMMAAAA)", NaissanceDeclaree::lire(&v));
+                individus[i].identite.naissance = non_lues.valeur(rub, &v, "une date de naissance (JJMMAAAA)", NaissanceDeclaree::lire(&v));
             }
-            // 30.019 : un matricule hors de sa forme (X [1,30]) laisse la case vide, comme une DSN qui ne le dirait pas
-            // (la regle d'une DSN lue : un code hors liste ou hors forme ne refuse pas l'import).
             S21_30_019 => {
                 let Some(i) = individu else { continue };
-                individus[i].code_salarie = match droit::fiche::Matricule::lire(&v) {
-                    Ok(m) => Some(m),
-                    Err(_) => None,
-                };
+                individus[i].code_salarie = non_lues.lue(rub, &v, MATRICULE, droit::fiche::Matricule::lire);
             }
             S21_30_002 | S21_30_003 | S21_30_004 | S21_30_007 | S21_30_008 | S21_30_010 => {
                 let Some(i) = individu else { continue };
@@ -1319,26 +1457,28 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 let Some(i) = individu else { continue };
                 let s = &mut individus[i];
                 match rub {
-                    S21_30_005 => s.sexe = sexe_de_la_fiche(&v),
-                    S21_30_009 => s.code_postal = dans_sa_forme(&v, CodePostal::d_une_piece),
+                    S21_30_005 => s.sexe = non_lues.valeur(rub, &v, "un sexe (01 ou 02)", sexe_de_la_fiche(&v)),
+                    S21_30_009 => s.code_postal = non_lues.lue(rub, &v, CODE_POSTAL, CodePostal::d_une_piece),
                     S21_30_013 => s.code_nationalite_dsn = CodeNationalite::du_code(&v),
-                    S21_30_014 => s.departement_naissance = dans_sa_forme(&v, DepartementNaissance::lire),
-                    _ => s.pays_naissance = dans_sa_forme(&v, CodePays::lire),
+                    S21_30_014 => s.departement_naissance = non_lues.lue(rub, &v, DEPARTEMENT, DepartementNaissance::lire),
+                    _ => s.pays_naissance = non_lues.lue(rub, &v, PAYS, CodePays::lire),
                 }
             }
             S21_30_018 => {
                 let Some(i) = individu else { continue };
-                individus[i].email = fautes.lue(rub, &v, COURRIEL, Courriel::lire);
+                individus[i].email = non_lues.lue(rub, &v, COURRIEL, Courriel::lire);
             }
             S21_40_001 => {
                 let Some(i) = individu else { continue };
-                // Le bloc s'ouvre a son debut : un contrat sans debut ne se lit pas.
-                let Some(debut) = fautes.jour(rub, &v) else {
-                    fautes.noter(Faute::Valeur { rubrique: rub, valeur: v.clone(), quoi: "une date (JJMMAAAA)" });
+                // Le bloc s'ouvre a son debut : un contrat sans debut ne se lit pas, ni rien de son bloc (ses rubriques ne
+                // disent rien d'un autre contrat).
+                let Some(debut) = jour_dsn(&v) else {
+                    non_lues.noter(NonLue::Valeur { rubrique: rub, valeur: v.clone(), quoi: "une date (JJMMAAAA)" });
+                    (contrat_lu, fin_de) = (false, None);
                     continue;
                 };
                 contrats.push(ContratDeclare::de(individus[i].identite.nir.clone(), i, PeriodeOuverte::du(debut, None)?));
-                fin_de = Some(contrats.len() - 1);
+                (contrat_lu, fin_de) = (true, Some(contrats.len() - 1));
             }
             // 40.002 et 40.003 : un code que la fiche connait se lit ; un autre code de la norme (01, 02, 08 a 10 ; 98, 99)
             // laisse la case vide, comme une DSN qui ne le dirait pas (decide par Leandre : la fiche ne les porte pas).
@@ -1355,38 +1495,38 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 c.emploi.emploi = plein;
             }
             S21_40_004 => {
-                let pcs = fautes.lue(rub, &v, PCS_ESE, droit::fiche::CodePcsEse::lire);
+                let pcs = non_lues.lue(rub, &v, PCS_ESE, droit::fiche::CodePcsEse::lire);
                 contrat.into_iter().for_each(|c| c.emploi.pcs_ese = pcs.clone());
             }
             S21_40_005 => {
-                let code = fautes.lue(rub, &v, CODE_EMPLOI, droit::fiche::CodeEmploiFt::lire);
+                let code = non_lues.lue(rub, &v, CODE_EMPLOI, droit::fiche::CodeEmploiFt::lire);
                 contrat.into_iter().for_each(|c| c.emploi.code_emploi_ft = code.clone());
             }
             S21_40_007 => contrat.into_iter().for_each(|c| c.nature_dsn = plein.clone()),
             S21_40_009 => {
-                let numero = fautes.lue(rub, &v, NUMERO, NumeroContrat::lire);
+                let numero = non_lues.lue(rub, &v, NUMERO, NumeroContrat::lire);
                 contrat.into_iter().for_each(|c| c.numero = numero.clone());
             }
             S21_40_010 => {
-                let fin = fautes.jour(rub, &v);
+                let fin = non_lues.jour(rub, &v);
                 if let Some(c) = contrat {
                     match PeriodeOuverte::du(c.periode.debut(), fin) {
                         Ok(p) => c.periode = p,
-                        Err(_) => fautes.noter(Faute::Valeur { rubrique: rub, valeur: v.clone(), quoi: "une fin au plus tôt le jour du début du contrat (S21.G00.40.001)" }),
+                        Err(_) => non_lues.noter(NonLue::Valeur { rubrique: rub, valeur: v.clone(), quoi: "une fin au plus tôt le jour du début du contrat (S21.G00.40.001)" }),
                     }
                 }
             }
             <droit::natures::UniteDeQuotite as ListeDeLaNorme>::RUBRIQUE => {
-                let u = fautes.code(rub, &v);
+                let u = non_lues.code(rub, &v);
                 contrat.into_iter().for_each(|c| c.unite_quotite = u);
             }
             S21_40_013 => {
                 if let Some(c) = contrat {
-                    c.quotite = fautes.quotite(rub, &v, c.unite_quotite);
+                    c.quotite = non_lues.quotite(rub, &v, c.unite_quotite);
                 }
             }
             S21_40_017 => {
-                let idcc = fautes.lue(rub, &v, IDCC, Idcc::lire);
+                let idcc = non_lues.lue(rub, &v, IDCC, Idcc::lire);
                 premier(&mut e.idcc, &idcc);
                 contrat.into_iter().for_each(|c| c.idcc = idcc.clone());
             }
@@ -1396,10 +1536,12 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 }
                 contrat.into_iter().for_each(|c| c.caisse_conges = plein.clone());
             }
-            // Un code hors de sa forme laisse la case vide (une DSN lue : lire, un inconnu ne s'invente pas).
-            S21_40_040 => contrat.into_iter().for_each(|c| c.code_risque = droit::bareme::CodeRisqueAt::lire(&v).ok()),
+            S21_40_040 => {
+                let code = non_lues.lue(rub, &v, CODE_RISQUE, droit::bareme::CodeRisqueAt::lire);
+                contrat.into_iter().for_each(|c| c.code_risque = code.clone());
+            }
             S21_40_043 => {
-                let t = fautes.nombre::<Taux>(rub, &v);
+                let t = non_lues.nombre::<Taux>(rub, &v);
                 contrat.into_iter().for_each(|c| c.taux_at = t);
             }
             S21_40_049 => {
@@ -1407,39 +1549,41 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 contrat.into_iter().for_each(|c| c.licence = plein.clone());
             }
             S21_40_050 => {
-                let objet = fautes.lue(rub, &v, OBJET, NumeroObjetSpectacle::lire);
+                let objet = non_lues.lue(rub, &v, OBJET, NumeroObjetSpectacle::lire);
                 contrat.into_iter().for_each(|c| c.objet = objet.clone());
             }
             S21_62_001 => {
-                let fin = fautes.jour(rub, &v);
+                let fin = non_lues.jour(rub, &v);
                 if let Some(c) = fin_de.and_then(|i| contrats.get_mut(i)) {
                     c.fin_declaree = fin;
                 }
             }
             MotifDeRupture::RUBRIQUE => {
-                let m = fautes.code(rub, &v);
+                let m = non_lues.code(rub, &v);
                 if let Some(c) = fin_de.and_then(|i| contrats.get_mut(i)) {
                     c.motif_fin = m;
                 }
             }
             droit::natures::ModaliteDeDeclarationDeFin::RUBRIQUE => {
-                let m = fautes.code(rub, &v);
+                let m = non_lues.code(rub, &v);
                 if let Some(c) = fin_de.and_then(|i| contrats.get_mut(i)) {
                     c.modalite_fin = m;
                 }
             }
             S21_50_001 => {
                 let Some(i) = individu else { continue };
-                let verse_le = fautes.jour(rub, &v);
-                versements.push(VersementLu::de(individus[i].identite.nir.clone(), verse_le));
+                let verse_le = non_lues.jour(rub, &v);
+                versements.push(VersementLu::de(individus[i].identite.nir.clone(), i, verse_le));
+                non_lues.versement = Some(versements.len() - 1);
                 base = false;
+                taxe_apprentissage = false;
             }
             S21_50_002 => {
-                let m = fautes.euros(rub, &v);
+                let m = non_lues.euros(rub, &v);
                 versement.into_iter().for_each(|x| x.nets.net_imposable = m);
             }
             S21_50_004 => {
-                let m = fautes.euros(rub, &v);
+                let m = non_lues.euros(rub, &v);
                 versement.into_iter().for_each(|x| x.nets.net_verse = m);
             }
             // Un taux ecrit en decimal simple (« 7 », « 7.5 », « 7.50 ») se lit, ses deux decimales ecrites
@@ -1451,73 +1595,96 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                     Some((entier, decimales)) => chiffres(entier) && chiffres(decimales),
                     None => chiffres(&v),
                 };
-                let t = if simple { socle::grandeurs::lu::norme::<Taux>(&v).and_then(TauxDePas::du_taux) } else { None };
+                let t = non_lues.valeur(rub, &v, TAUX_PAS, if simple { socle::grandeurs::lu::norme::<Taux>(&v).and_then(TauxDePas::du_taux) } else { None });
                 versement.into_iter().for_each(|x| x.nets.taux_pas = t);
             }
             TypeDeTauxPas::RUBRIQUE => {
-                let t = fautes.code(rub, &v);
+                let t = non_lues.code(rub, &v);
                 versement.into_iter().for_each(|x| x.nets.type_pas = t);
             }
-            // Un identifiant hors de sa forme laisse la case vide (une DSN lue : un inconnu ne s'invente pas).
-            S21_50_008 => versement.into_iter().for_each(|x| x.nets.identifiant_pas = droit::pas::IdentifiantDuTauxPas::lire(&v).ok()),
+            S21_50_008 => {
+                let id = non_lues.lue(rub, &v, IDENTIFIANT_PAS, droit::pas::IdentifiantDuTauxPas::lire);
+                versement.into_iter().for_each(|x| x.nets.identifiant_pas = id.clone());
+            }
             S21_50_009 => {
-                let m = fautes.euros(rub, &v);
+                let m = non_lues.euros(rub, &v);
                 versement.into_iter().for_each(|x| x.nets.pas = m);
             }
             S21_51_001 => {
                 let Some(x) = versement else { continue };
-                let debut = fautes.jour(rub, &v);
+                let debut = non_lues.jour(rub, &v);
                 x.remunerations.push(Remuneration { debut, ..Remuneration::default() });
             }
             S21_51_002 | S21_51_010 | S21_51_011 | S21_51_013 => {
                 let Some(r) = versement.and_then(|x| x.remunerations.last_mut()) else { continue };
                 match rub {
-                    S21_51_002 => r.fin = fautes.jour(rub, &v),
-                    S21_51_010 => r.contrat = fautes.lue(rub, &v, NUMERO, NumeroContrat::lire),
-                    S21_51_011 => r.genre = TypeDeRemuneration::du_code(&v),
-                    _ => r.montant = fautes.euros(rub, &v),
+                    S21_51_002 => r.fin = non_lues.jour(rub, &v),
+                    S21_51_010 => r.contrat = non_lues.lue(rub, &v, NUMERO, NumeroContrat::lire),
+                    S21_51_011 => r.genre = non_lues.code(rub, &v),
+                    _ => r.montant = non_lues.euros(rub, &v),
                 }
             }
             TypeDActivite::RUBRIQUE => {
                 mesure_ecrite = None;
+                let genre = non_lues.code(rub, &v);
                 let Some(r) = versement.and_then(|x| x.remunerations.last_mut()) else { continue };
-                r.activites.push(Activite { genre: TypeDActivite::du_code(&v), ..Activite::default() });
+                r.activites.push(Activite { genre, ..Activite::default() });
             }
             // La mesure (53.002) vient avant son unite (53.003) : elle se lit a la fin du bloc, dans la grandeur que son
             // unite dit (`MesureDActivite::lue`).
             // Une mesure qui n'est pas un nombre est une faute, que son unite suive ou non (53.003 est conditionnelle).
-            S21_53_002 => mesure_ecrite = fautes.valeur(rub, &v, "un nombre", socle::forme::Nombre::de_la_norme(&v)).map(|n| (v.clone(), n)),
+            S21_53_002 => mesure_ecrite = non_lues.valeur(rub, &v, "un nombre", socle::forme::Nombre::de_la_norme(&v)).map(|n| (v.clone(), n)),
             UniteDeMesure::RUBRIQUE => {
                 let ecrite = mesure_ecrite.take();
+                let unite = non_lues.code(rub, &v);
                 let Some(a) = versement.and_then(|x| x.remunerations.last_mut()).and_then(|r| r.activites.last_mut()) else { continue };
-                a.unite = UniteDeMesure::du_code(&v);
+                a.unite = unite;
                 if let (Some(unite), Some((t, n))) = (a.unite, ecrite) {
-                    a.mesure = fautes.valeur(S21_53_002, &t, crate::dsn::MesureDActivite::attendue(unite), crate::dsn::MesureDActivite::lue(unite, n));
+                    a.mesure = match crate::dsn::MesureDActivite::lue(unite, n) {
+                        Ok(m) => Some(m),
+                        Err(quoi) => {
+                            non_lues.noter(NonLue::Valeur { rubrique: S21_53_002, valeur: t, quoi });
+                            None
+                        }
+                    };
                 }
             }
             S21_70_013 => rattachements.push(v),
             BaseAssujettie::RUBRIQUE => {
-                let code = fautes.code(rub, &v);
+                let code = non_lues.code(rub, &v);
                 let Some(x) = versement else { continue };
                 base = code.is_some();
                 if let Some(code) = code {
                     // Zero, avant que 78.004 ne le dise : la somme de rien.
-                    x.bases.push(BaseLue { code, montant: std::iter::empty::<Montant>().sum(), contrat: None });
+                    x.bases.push(BaseLue { code, montant: std::iter::empty::<Montant>().sum(), contrat: None, taxe_apprentissage: None });
+                }
+                taxe_apprentissage = false;
+            }
+            // Une cotisation individuelle (bloc 81) de la base en cours : seule la part principale de la taxe
+            // d'apprentissage (130) se garde ; un autre code ne se lit pas, et ne refuse rien.
+            <CodeCotisation81 as ListeDeLaNorme>::RUBRIQUE => {
+                taxe_apprentissage = base && CodeCotisation81::du_code(&v) == Some(CodeCotisation81::TaxeDApprentissage);
+            }
+            S21_81_003 if taxe_apprentissage => {
+                let m = non_lues.euros(rub, &v);
+                let Some(b) = versement.filter(|_| base).and_then(|x| x.bases.last_mut()) else { continue };
+                if let Some(m) = m {
+                    b.taxe_apprentissage = Some(b.taxe_apprentissage.into_iter().sum::<Montant>() + m);
                 }
             }
             S21_78_004 | S21_78_006 => {
-                let m = if rub == S21_78_004 { fautes.euros(rub, &v) } else { None };
+                let m = if rub == S21_78_004 { non_lues.euros(rub, &v) } else { None };
                 let Some(b) = versement.filter(|_| base).and_then(|x| x.bases.last_mut()) else { continue };
                 match rub {
                     S21_78_004 => b.montant += m.into_iter().sum::<Montant>(),
-                    _ => b.contrat = fautes.lue(rub, &v, NUMERO, NumeroContrat::lire),
+                    _ => b.contrat = non_lues.lue(rub, &v, NUMERO, NumeroContrat::lire),
                 }
             }
             _ => {}
         }
     }
-    if let Some(refus) = fautes.refus(mois) {
-        return Err(refus);
+    for i in &non_lues.sommes {
+        versements[*i].sommes_non_lues = true;
     }
     let emetteur_est_l_entreprise = emetteur_siren.is_some() && emetteur_siren == e.siren;
     if emetteur_est_l_entreprise && emetteur_nom.is_some() {
@@ -1588,6 +1755,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         adhesions,
         rattachements,
         rubriques,
+        non_lues: non_lues.lues,
     })
 }
 
@@ -1597,7 +1765,7 @@ mod tests {
 
     /// Ce qu'un contrat declare pour le mois et ce qu'il rappelle d'un mois deja declare : un bloc 51 d'une periode
     /// anterieure au mois principal est un rappel (`bloc-S21.G00.51.txt` l. 38-40 ; §2.1.3.6) ; un montant qui n'en est
-    /// pas un refuse.
+    /// pas un laisse sa case vide et se note, sans refuser la DSN (ticket #439).
     #[test]
     fn un_contrat_dit_son_mois_et_ses_rappels() {
         let f = "S20.G00.05.005,'01082026'\nS21.G00.30.001,'1850575123456'\nS21.G00.30.002,'FAVART'\nS21.G00.40.001,'01082026'\nS21.G00.40.009,'FA1.26.13'\n\
@@ -1609,14 +1777,37 @@ mod tests {
                  S21.G00.53.001,'01'\nS21.G00.53.002,'1'\nS21.G00.53.003,'37'\n";
         let d = lire(f.as_bytes(), None).unwrap();
         let numero = NumeroContrat::lire("FA1.26.13").unwrap();
-        let nir = Nir::lire("1850575123456").unwrap();
-        let (mois, rappel) = (d.mesures(Some(&nir), &numero, false), d.mesures(Some(&nir), &numero, true));
+        let (mois, rappel) = (d.mesures(0, &numero, false), d.mesures(0, &numero, true));
         let dit = socle::grandeurs::ecrit::sans_zero::dit::<socle::grandeurs::Cachets>;
         assert_eq!((socle::grandeurs::ecrit::norme::montant(mois.brut.unwrap()), dit(mois.cachets), mois.remunere), ("200.00".to_string(), "2".to_string(), true));
         assert_eq!((socle::grandeurs::ecrit::norme::montant(rappel.brut.unwrap()), dit(rappel.cachets)), ("30.00".to_string(), "1".to_string()));
         assert_eq!(d.contrats[0].fin_declaree.map(|j| j.iso()).as_deref(), Some("2026-08-31"));
         let faux = "S20.G00.05.005,'01082026'\nS21.G00.30.001,'1850575123456'\nS21.G00.50.001,'31082026'\nS21.G00.51.001,'01082026'\nS21.G00.51.010,'FA1.26.13'\nS21.G00.51.013,'12,5'\n";
-        assert!(lire(faux.as_bytes(), None).unwrap_err().phrase.contains("« 12,5 », qui n'est pas un montant"));
+        let faux = lire(faux.as_bytes(), None).unwrap();
+        assert_eq!(faux.versements[0].remunerations[0].montant, None);
+        assert_eq!(faux.non_lues, vec![NonLue::Valeur { rubrique: S21_51_013, valeur: "12,5".to_string(), quoi: "un montant" }]);
+    }
+
+    /// CE QUI FAIT RECONNAITRE UNE DSN (`reconnaitre`) : l'en-tete (S10.G00.00.001), la nature (S20.G00.05.001), le
+    /// SIREN (S21.G00.06.001) et le NIC (S21.G00.11.001), d'usage obligatoire dans tous les modeles
+    /// (`norme-dsn/texte/tableaux-des-usages.txt` l. 26, 51, 72, 85), chacun ecrit avec une valeur ; une marque d'ordre
+    /// d'octets en tete n'y change rien, et une valeur ecrite qui ne se lit pas ne fait pas « pas une DSN ».
+    #[test]
+    fn une_dsn_se_reconnait_a_son_en_tete_sa_nature_son_siren_et_son_nic() {
+        let dsn = |nature: &str, siren: &str| format!("S10.G00.00.001,'LOGICIEL'\n{}S21.G00.06.001,{}\nS21.G00.11.001,'00012'\n", nature, siren);
+        let nature = "S20.G00.05.001,'01'\n";
+        assert_eq!(reconnaitre(dsn(nature, "'123456789'").as_bytes()), Ok(()));
+        assert_eq!(reconnaitre(dsn(nature, "'ABC'").as_bytes()), Ok(()));
+        let avec_marque = [b"\xef\xbb\xbf".as_slice(), dsn(nature, "'123456789'").as_bytes()].concat();
+        assert_eq!(reconnaitre(&avec_marque), Ok(()));
+        let manque = |octets: &[u8]| match reconnaitre(octets) {
+            Err(PasUneDsn::Manque(r, _)) => Some(r),
+            _ => None,
+        };
+        assert_eq!(manque(dsn(nature, "''").as_bytes()), Some(S21_06_001));
+        assert_eq!(manque(dsn(nature, "'123456789'").replace("S21.G00.06.001,'123456789'\n", "").as_bytes()), Some(S21_06_001));
+        assert_eq!(manque(dsn("", "'123456789'").as_bytes()), Some(NatureDeLaDeclaration::RUBRIQUE));
+        assert_eq!(reconnaitre(b"S20.G00.05.001,'01'\n"), Err(PasUneDsn::SansEnTete));
     }
 
     /// UN VERSEMENT DE DEUX CONTRATS attribue a chacun ce que la norme rattache a son numero : ses remunerations

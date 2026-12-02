@@ -56,7 +56,9 @@ impl std::fmt::Display for Unite {
     }
 }
 
-impl crate::fiche::FormeDeCase for Unite {}
+impl crate::fiche::FormeDeCase for Unite {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// Les natures juridiques. Elles ne commandent pas l'assujettissement (`soumis`, `imposable` le disent, rubrique par
 /// rubrique) ; d'une ligne HORS assiette, elles disent ce qu'elle est pour le montant net social
@@ -121,7 +123,9 @@ impl std::fmt::Display for NatureDeRubrique {
     }
 }
 
-impl crate::fiche::FormeDeCase for NatureDeRubrique {}
+impl crate::fiche::FormeDeCase for NatureDeRubrique {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// Ce qu'est une ligne hors assiette (`soumis` faux) pour le montant net social (S21.G00.58.004, type 03). Decret
 /// n° 2023-1378 du 28/12/2023 : CSS R. 844-1 II (atelier/reference/sources/code-de-la-securite-sociale/
@@ -137,7 +141,9 @@ pub enum HorsAssiette {
     Mouvement,
 }
 
-impl crate::fiche::FormeDeCase for socle::grandeurs::Signe {}
+impl crate::fiche::FormeDeCase for socle::grandeurs::Signe {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 socle::noms_fermes! {
     /// LA SORTE DSN D'UNE RUBRIQUE, un mot du logiciel que `dsn_type` ecrit a la place d'un type de remuneration de la
@@ -157,7 +163,9 @@ pub enum DsnTypeDeRubrique {
     Sorte(SorteDsnDeRubrique),
 }
 
-impl crate::fiche::FormeDeCase for DsnTypeDeRubrique {}
+impl crate::fiche::FormeDeCase for DsnTypeDeRubrique {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 impl serde::Serialize for DsnTypeDeRubrique {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
@@ -203,7 +211,9 @@ impl ComptePour {
     }
 }
 
-impl crate::fiche::FormeDeCase for ComptePour {}
+impl crate::fiche::FormeDeCase for ComptePour {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// UNE CASE QU'UNE RUBRIQUE FAIT SAISIR sur sa ligne (`saisie` de `rubriques-base.json`) : la quantite, le taux, les
 /// heures, les jours (les dates de la ligne), la base, le taux de majoration, le montant, le genre d'un avantage en
@@ -238,7 +248,9 @@ impl CaseSaisie {
     }
 }
 
-impl crate::fiche::FormeDeCase for CaseSaisie {}
+impl crate::fiche::FormeDeCase for CaseSaisie {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}
 
 /// D'OU VIENT UNE RUBRIQUE : livree avec le logiciel (`rubriques-base.json`), ou propre a la compagnie
 /// (`config/rubriques-compagnie.json`). Une liste du logiciel, ecrite `base`, `compagnie`.
@@ -367,6 +379,9 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
+    /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
+    /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
+    pub rupture_d_un_cdi: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -434,6 +449,27 @@ impl Rubrique {
             return Some(crate::natures::Paie::Activite);
         }
         None
+    }
+
+    /// POURQUOI UNE LIGNE DE CETTE RUBRIQUE NE SE PAIE PAS SUR UN CONTRAT D'USAGE (`HorsDUnContratDUsage`), ou `None` : elle
+    /// s'y paie. Un texte le dit (`rupture_d_un_cdi`), ou le calcul d'un contrat d'usage ne sait pas la payer : elle est
+    /// une piece du salarie au mois (`Piece::Permanent`), le salaire d'un mois (`salaire_de_base`), des conges pris
+    /// (`conges_pris`), ou ce qu'une absence ou un arret en retire (`suspension`, `arret_de_travail`). Le maintien de
+    /// salaire (`retabli` seul) est un salaire, qu'il paie.
+    pub fn hors_d_un_contrat_d_usage(&self) -> Option<HorsDUnContratDUsage> {
+        if self.rupture_d_un_cdi {
+            Some(HorsDUnContratDUsage::RuptureDUnCdi)
+        } else if self.piece == Some(Piece::Permanent) {
+            Some(HorsDUnContratDUsage::PieceDuSalarieAuMois)
+        } else if self.salaire_de_base {
+            Some(HorsDUnContratDUsage::SalaireDUnMois)
+        } else if self.conges_pris {
+            Some(HorsDUnContratDUsage::CongesPris)
+        } else if self.suspension || self.arret_de_travail {
+            Some(HorsDUnContratDUsage::RetenueSurLeMois)
+        } else {
+            None
+        }
     }
 
     /// Le statut auquel la rubrique est reservee : le service et le cachet ne sont des unites de paie que pour un
@@ -530,6 +566,10 @@ struct Base {
     /// chemin, `Rubrique::heures_par_unite`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     heures_deja_comptees: Vec<(CodeDeRubrique, HeuresDejaComptees)>,
+    /// LES RUBRIQUES DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`RuptureDUnCdi`), chacune avec le texte qui le fonde :
+    /// leur place le dit. Lues par un seul chemin, `Rubrique::hors_d_un_contrat_d_usage`.
+    #[serde(deserialize_with = "socle::forme::en_ordre")]
+    ruptures_d_un_cdi: Vec<(CodeDeRubrique, RuptureDUnCdi)>,
     /// LES RUBRIQUES QUI PAIENT UNE REPETITION (`PaieUneRepetition`), chacune avec le texte qui le fonde : leur place le
     /// dit. Lues par un seul chemin, `travail_du_spectacle`.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
@@ -578,6 +618,38 @@ pub struct HeuresDejaComptees {
     pub source: crate::source::Fondement,
 }
 
+/// UNE RUBRIQUE DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`ruptures_d_un_cdi` de `rubriques-base.json`) : le
+/// preavis d'un licenciement, la rupture conventionnelle, le depart ou la mise a la retraite, que le code du travail range
+/// sous son titre « Rupture du contrat de travail à durée indéterminée » (L. 1234-5, L. 1237-7, L. 1237-9, L. 1237-11), et
+/// l'indemnite de L. 1226-14, qu'il retire au contrat a duree determinee (L. 1226-20). Une de ses lignes ne se paie pas sur
+/// un contrat d'usage (`Rubrique::hors_d_un_contrat_d_usage`). L'indemnite de licenciement n'en est pas : la rupture d'un
+/// contrat a duree determinee pour inaptitude ouvre droit a une indemnite au moins egale (L. 1226-4-3). `source` : le texte
+/// qui le dit.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuptureDUnCdi {
+    pub source: crate::source::Fondement,
+}
+
+/// POURQUOI UNE LIGNE NE SE PAIE PAS SUR UN CONTRAT D'USAGE (`Rubrique::hors_d_un_contrat_d_usage`) : un texte le dit, ou
+/// le calcul d'un contrat d'usage ne sait pas la payer. Le refus de la ligne le dit (`engagement`, sur sa carte seule).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HorsDUnContratDUsage {
+    /// Elle paie la rupture d'un contrat a duree indeterminee (`RuptureDUnCdi`, son texte).
+    RuptureDUnCdi,
+    /// Le moteur la pose dans la paie d'un salarie au mois (`Piece::Permanent` : la subrogation, l'indemnite de conges) ;
+    /// le calcul d'un contrat d'usage ne la compose pas.
+    PieceDuSalarieAuMois,
+    /// Le salaire d'un mois : le calcul d'un contrat d'usage paie les jours, heures, services ou cachets de ses lignes, il
+    /// ne compose pas de salaire au mois (ni son prorata d'un mois commence ou fini en cours).
+    SalaireDUnMois,
+    /// Des conges pris : le calcul d'un contrat d'usage ne tient pas de compteur de conges.
+    CongesPris,
+    /// Ce qu'une absence ou un arret retire d'un salaire du mois (les indemnites journalieres brutes comprises) : le calcul
+    /// d'un contrat d'usage n'a pas de salaire du mois d'ou le retirer.
+    RetenueSurLeMois,
+}
+
 /// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
 /// ou dit est un effet de la convention ou de la loi, que la paie de la periode porte, et non une clause que le salarie
 /// signe. Ses lignes n'entrent pas dans ce que le contrat compare (`engagement::etats` : aucun avenant) ; un contrat
@@ -594,9 +666,11 @@ impl Base {
     /// `au_mois`), si ses heures sont deja comptees (`heures_deja_comptees`), et son fondement.
     fn rangees(self) -> Vec<(CodeDeRubrique, ChampsRubrique, Place)> {
         let comptees: Vec<CodeDeRubrique> = self.heures_deja_comptees.into_iter().map(|(c, _)| c).collect();
+        let ruptures: Vec<CodeDeRubrique> = self.ruptures_d_un_cdi.into_iter().map(|(c, _)| c).collect();
         let place = |c: &CodeDeRubrique, piece: Option<Piece>, fondement: Option<crate::source::Fondement>| Place {
             piece,
             heures_deja_comptees: comptees.contains(c),
+            rupture_d_un_cdi: ruptures.contains(c),
             fondement,
         };
         let communes = self.rubriques.into_iter().map(|(c, v)| {
@@ -618,6 +692,7 @@ impl Base {
 struct Place {
     piece: Option<Piece>,
     heures_deja_comptees: bool,
+    rupture_d_un_cdi: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -633,8 +708,23 @@ pub struct Annexes {
     /// La fenetre ou elles se comptent, en jours (365).
     #[serde(deserialize_with = "socle::date::Duree::en_jours")]
     pub fenetre_jours: socle::date::Duree<socle::date::EnJours>,
+    /// La limite mensuelle des heures de travail retenues, et le diviseur de son prorata (`LimiteMensuelle`).
+    pub limite_mensuelle: LimiteMensuelle,
     #[serde(rename = "note")]
     _note: String,
+}
+
+crate::source::forme_notee! {
+    /// LA LIMITE MENSUELLE DES HEURES DE TRAVAIL retenues pour les 507 heures (`rubriques-base.json`,
+    /// `annexes.limite_mensuelle`, sa `source` : annexe VIII, art. 3 §1, la circulaire Unedic 2016-25, le guide de France
+    /// Travail) : 208 heures, 250 quand le salarie a travaille pour plusieurs employeurs au cours du mois ; et le diviseur
+    /// (20,8) de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie, celle des heures
+    /// (annexe VIII) comme celle des cachets (annexe X, le `plafond_mensuel` du cachet).
+    pub struct LimiteMensuelle {
+        pub heures: Heures,
+        pub heures_plusieurs_employeurs: Heures,
+        pub jours_du_prorata: socle::grandeurs::Jours,
+    }
 }
 
 /// LA SEULE LECTURE DE `rubriques-base.json` : sa forme. Le refus dit le fichier et le chemin de la valeur fautive (la
@@ -662,6 +752,7 @@ fn verifiee(b: Base) -> R<Base> {
     for (cle, codes) in [
         ("hors_du_contrat", b.hors_du_contrat.iter().map(|(c, _)| c).collect::<Vec<_>>()),
         ("heures_deja_comptees", b.heures_deja_comptees.iter().map(|(c, _)| c).collect()),
+        ("ruptures_d_un_cdi", b.ruptures_d_un_cdi.iter().map(|(c, _)| c).collect()),
         ("repetitions", b.repetitions.iter().map(|(c, _)| c).collect()),
         ("representations", b.representations.iter().map(|(c, _)| c).collect()),
     ] {
@@ -832,6 +923,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
+        rupture_d_un_cdi: place.rupture_d_un_cdi,
         origine,
         dit: f.dit,
         hors_des_choix: f.hors_des_choix == Some(true),
@@ -937,13 +1029,19 @@ pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
     Ok(c)
 }
 
+/// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se
+/// construit pas refuse. La seule recherche d'une rubrique par son code.
+pub fn rubrique_du_code(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
+    Ok(catalogue(racine, jour)?.iter().find(|r| r.code == *code).cloned())
+}
+
 /// Une rubrique par son code, telle qu'elle vaut a `jour`. Refuse un code inconnu : mieux vaut s'arreter que payer une
 /// ligne dont on ignore le regime.
 pub fn rubrique(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-    let cat = catalogue(racine, jour)?;
-    if let Some(r) = cat.iter().find(|r| r.code == *code) {
-        return Ok(r.clone());
+    if let Some(r) = rubrique_du_code(racine, code, jour)? {
+        return Ok(r);
     }
+    let cat = catalogue(racine, jour)?;
     let mut connues: Vec<&str> = cat.iter().map(|r| r.code.as_str()).collect();
     connues.sort();
     Err(socle::refus!(

@@ -139,6 +139,9 @@ fn completer_par(ligne: &mut PaieVersee, b: &PaieVersee) {
     for (l, x) in [(&mut ligne.brut, &b.brut), (&mut ligne.nets.net_imposable, &b.nets.net_imposable), (&mut ligne.net_a_payer, &b.net_a_payer), (&mut ligne.nets.pas, &b.nets.pas)] {
         gagne(l, x);
     }
+    // Le brut que la compagnie a dit d'une paie que ses pieces taisaient reste a cote d'elle (`PaieVersee::brut_lu` : une
+    // piece qui le dit fait foi).
+    remplit(&mut ligne.brut_dit, &b.brut_dit);
     remplit(&mut ligne.numero_objet, &b.numero_objet);
     remplit(&mut ligne.verse_le, &b.verse_le);
     remplit(&mut ligne.heures, &b.heures);
@@ -270,13 +273,22 @@ pub(crate) fn les_plus_proches<K>(mut proches: Vec<(Proximite, Mois, K)>, mois: 
 
 /// Les dates `a` tiennent-elles dans le contrat `d` ? Une piece dont la periode tient dans le contrat que la DSN declare
 /// ne contredit rien.
-fn tient_dans(a: PeriodeOuverte, d: PeriodeOuverte) -> bool {
+pub(crate) fn tient_dans(a: PeriodeOuverte, d: PeriodeOuverte) -> bool {
     d.contient(&a.debut())
         && match (a.fin(), d.fin()) {
             (_, None) => true,
             (Some(fa), Some(fd)) => fa <= fd,
             (None, Some(_)) => false,
         }
+}
+
+/// LE CONTRAT D'UN PERMANENT : sa nature, payee au mois, est dite, ou reste a dire (`import::nature`). Ses dates ne se
+/// comparent pas a la periode d'une piece : le bulletin d'un mois d'entree paie le mois entier.
+pub(crate) fn permanent(nature: Option<droit::natures::NatureDeContrat>) -> R<bool> {
+    Ok(match nature {
+        Some(n) => n.proprietes()?.mensuelle(),
+        None => true,
+    })
 }
 
 /// Une piece (`piece`) qui dit autrement que la DSN les dates du meme contrat (`incident::ContratDitAutrement`), dite
@@ -346,11 +358,11 @@ fn engagements_importes(
         contrat: Option<ContratLu>,
         paies: Vec<PaieLue>,
     }
-    // Le contrat d'un permanent : sa nature, payee au mois, est dite, ou reste a dire (`import::nature`).
+    // Le contrat d'un permanent (`permanent`), sa nature lue une fois.
     let mut permanents: HashSet<droit::natures::NatureDeContrat> = HashSet::new();
     for c in &contrats {
         if let Some(n) = c.contrat.nature {
-            if n.proprietes()?.mensuelle() {
+            if permanent(Some(n))? {
                 permanents.insert(n);
             }
         }
@@ -775,6 +787,11 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         if let Some(a) = par_cle.get(&k).filter(|a| porte_un_bulletin(a) && !porte_un_bulletin(&x)) {
             completer_par(&mut x.paie, &a.paie.clone());
         }
+        // Ce que la compagnie a dit d'une paie (son brut, que ses pieces taisaient) n'est pas une piece : la paie relue le
+        // garde tant que ses pieces le taisent encore.
+        if let Some(a) = par_cle.get(&k).filter(|_| x.paie.brut.is_none() && x.paie.brut_dit.is_none()) {
+            x.paie.brut_dit = a.paie.brut_dit;
+        }
         par_cle.insert(k, x);
     }
     // LES PAIES QU'UNE DSN DECLARE ET QUE CET IMPORT APPORTE : celles d'une DSN qui arrive (`nature::la_dsn_fait_foi`) ;
@@ -869,8 +886,10 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
 }
 
 /// `importer` : la boite aux lettres `import/` de la compagnie -- la copie de ce qui est repris, l'apercu relu dans la
-/// copie, l'ecriture.
-pub(crate) fn importer(ctx: &Contexte) -> R<Importation> {
+/// copie, l'ecriture. `choisie` : l'entreprise des pieces que la compagnie dit etre, quand les pieces en portent
+/// plusieurs et que rien d'autre ne le dit (`import::la_compagnie_dite`, controlee sur le dossier lu avant d'ecrire) ;
+/// elle fait la reference de l'import, et la fiche Entreprise s'ecrit avec le reste, par l'import.
+pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::EntrepriseChoisie>) -> R<Importation> {
     let aujourdhui = ctx.date;
     let dossier = crate::import::boite_d_import(ctx)?;
     // CE QUI EST PARTI D'ICI, que le journal dit, lu une fois pour le geste : il garde les matricules et les valeurs des
@@ -879,7 +898,8 @@ pub(crate) fn importer(ctx: &Contexte) -> R<Importation> {
     // pour un engagement (`envois::journal::departs_des_lignes`).
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // 1. Le dossier tel qu'il est : son compte rendu (pour l'ecran), et la copie de ce qu'il reprend.
-    let (tri, copie, noms, deposes) = crate::importation::bulletins::lire_dossier(ctx, &dossier, &HashMap::new(), |lu| {
+    let (tri, copie, noms, deposes) = crate::importation::bulletins::lire_dossier(ctx, &dossier, &HashMap::new(), choisie, |lu| {
+        crate::import::la_compagnie_dite(ctx, lu.reference.as_ref(), &lu.a_dire, choisie)?;
         let (copie, noms) = copier_repris(ctx, &lu)?;
         crate::importation::incident::noter_les_non_lus(ctx, &lu)?;
         let tri = lu.ap.reponse.tri;
@@ -898,7 +918,7 @@ pub(crate) fn importer(ctx: &Contexte) -> R<Importation> {
             std::fs::copy(copies.join(nom), relu.join(nom)).map_err(|e| en_os(&e, &copies.join(nom)))?;
         }
         let frais_avant = Contexte::nouveau(&ctx.racine, None)?;
-        crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, |lu| Ok(lu.ap))
+        crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, choisie, |lu| Ok(lu.ap))
     };
     let mut imp = match relire() {
         Ok(a) => {

@@ -14,7 +14,23 @@
 //!   INFERENCE : la conversion en euros se fait au taux de chancellerie en vigueur le jour de la mission (aucun texte
 //!   depose ne dit le taux : le decret n° 2006-781, `atelier/reference/sources/decret-2006-781-deplacements/`, renvoie les
 //!   taux a un arrete et ne dit ni la monnaie ni le change ; la page Urssaf renvoie au site des taux de chancellerie de la DGFiP,
-//!   `atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt` l. 913-914).
+//!   `atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt` l. 913-914, que le
+//!   conteneur n'atteint pas ; seul un guide d'etablissement public dit la meme chose, « taux de chancellerie en
+//!   application au moment de la mission »,
+//!   `atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt`
+//!   l. 357-358 : un emetteur, pas un fondement).
+//!
+//! LE SALARIE LOGE OU NOURRI GRATUITEMENT : la limite du jour est reduite de 65 % quand il est loge, de 17,5 % quand il est
+//! nourri a l'un des repas du midi ou du soir, de 35 % aux deux (arrete du 3 juillet 2006, art. 2, l. 41 du texte depose ;
+//! BOSS § 1390, l. 1637-1645 : « il doit être tenu compte de ces réductions pour la détermination de la limite »).
+//! INFERENCE, ecrite comme telle : l'art. 2 ne dit pas comment les reductions se combinent ; le moteur les ajoute, chacune
+//! une part de l'indemnite du pays, parce que ses propres taux font le tout (65 % + 17,5 % + 17,5 % = 100 %) : loge et
+//! nourri aux deux repas, il ne reste rien (`reduite`). Un seul emetteur le dit de l'etranger, un guide d'etablissement
+//! public : « une nuitée (65 % IJM) et deux repas (35 % IJM) »
+//! (`atelier/reference/sources/frais-de-mission-fonction-publique/ubfc-procedures-frais-de-mission-20261201.txt` l. 356) ;
+//! la DGFiP dit le meme decoupage, mais de l'indemnite des DOM, pas de celle de l'etranger (« recouvrent les frais
+//! d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »,
+//! `atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
 //!
 //! UNE PAIE NE DEPEND QUE DE LA VALEUR DE SES JOURS (`Indemnite::empreinte`) : une table qui grossit de lignes nouvelles
 //! ne change rien a une paie passee. Les tables se lisent hors du registre du calcul, et l'engagement note la valeur
@@ -27,7 +43,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use socle::date::Jour;
 use socle::fichiers::{dossier_du_code, CheminRelatif};
 use socle::echec::R;
-use socle::grandeurs::{Montant, MontantEnDevise, TauxDeChange};
+use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange};
 use socle::piece::format::JourEcrit;
 use socle::piece::Zone;
 
@@ -39,10 +55,16 @@ const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du
 /// UN LIEU DE LA TABLE DES INDEMNITES DE MISSION A L'ETRANGER : un pays, ou une ville que la table distingue de son pays,
 /// par son code (`code_pays` de `indemnites.csv` et de `change.csv`, les clés de `villes.json`) : deux lettres capitales,
 /// le code ISO d'un pays (« AO »), ou un code propre a une ville (« NY », New York : `villes.json`, « quoi »). Il s'ecrit
-/// et se trie comme son texte (la cle `mission <lieu> <jour>` d'une empreinte de paie).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize)]
-#[serde(try_from = "String")]
+/// et se trie comme son texte (la cle `mission <lieu> <jour>` d'une empreinte de paie, le pays d'une journee a l'etranger).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct LieuDeMission(String);
+
+impl From<LieuDeMission> for String {
+    fn from(l: LieuDeMission) -> String {
+        l.0
+    }
+}
 
 impl LieuDeMission {
     /// Le code `texte`, ou la phrase qui le refuse.
@@ -270,6 +292,61 @@ pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
             .ok_or_else(|| socle::refus!("La table des taux de chancellerie ne dit pas le taux de {} pour {} au {} : la limite ne se calcule pas.", monnaie, nom, jour.jj_mm_aaaa()))?
     };
     Ok(Indemnite { euros: (montant * change).au_centime(), montant, monnaie, change })
+}
+
+/// LES REPAS DU MIDI ET DU SOIR QUE LE SALARIE A EU GRATUITEMENT un jour a l'etranger (arrete du 3 juillet 2006, art. 2 :
+/// « nourri à l'un des repas du midi ou du soir », « nourri gratuitement aux repas du midi et du soir ») : aucun, un, ou
+/// les deux.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RepasOfferts {
+    Aucun,
+    Un,
+    Deux,
+}
+
+impl RepasOfferts {
+    /// Ceux d'un jour dont le repas du midi (`midi`) et celui du soir (`soir`) sont dits offerts ou non.
+    pub fn de(midi: bool, soir: bool) -> RepasOfferts {
+        match (midi, soir) {
+            (false, false) => RepasOfferts::Aucun,
+            (true, true) => RepasOfferts::Deux,
+            (true, false) | (false, true) => RepasOfferts::Un,
+        }
+    }
+
+    /// La part de l'indemnite du pays qu'ils retirent : 17,5 % pour un repas, 35 % pour les deux (art. 2).
+    pub fn reduction(self) -> Coefficient {
+        match self {
+            RepasOfferts::Aucun => Coefficient::ZERO,
+            RepasOfferts::Un => Coefficient::dix_milliemes(1750),
+            RepasOfferts::Deux => Coefficient::centiemes(35),
+        }
+    }
+}
+
+/// CE QUE LE SALARIE A EU GRATUITEMENT un jour a l'etranger, et qui reduit l'indemnite de mission (arrete du 3 juillet
+/// 2006, art. 2) : chaque fait une fois, le logement et les repas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Gratuites {
+    /// « logé gratuitement » : l'employeur fournit le logement ou regle directement l'hotelier (BOSS § 1390).
+    pub loge: bool,
+    pub repas: RepasOfferts,
+}
+
+impl Gratuites {
+    /// La part de l'indemnite du pays qu'elles retirent : 65 % pour le logement (art. 2), plus celle des repas
+    /// (le decoupage 65 % / 35 %, voir le module) ; au plus 65 % et 35 %, l'indemnite entiere.
+    fn reduction(self) -> Coefficient {
+        let logement = if self.loge { Coefficient::centiemes(65) } else { Coefficient::ZERO };
+        logement + self.repas.reduction()
+    }
+}
+
+/// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`), au
+/// centime (« les taux des indemnités de mission sont réduits de 65 % […], de 17,5 % […] et de 35 % […] ») ; les
+/// reductions s'ajoutent (le decoupage 65 % / 35 %, voir le module) : loge et nourri aux deux repas, il ne reste rien.
+pub fn reduite(limite: Montant, gratuites: Gratuites) -> Montant {
+    (limite * (Coefficient::UN - gratuites.reduction())).au_centime()
 }
 
 fn pas_un_lieu(code: &str) -> socle::echec::Echec {

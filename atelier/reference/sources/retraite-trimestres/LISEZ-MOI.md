@@ -19,5 +19,7 @@ voir `../plafond-intermittents/LISEZ-MOI.md`.
 
 ## Empreintes
 
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
 - `legifrance-css-r351-9-20261124.pdf` : `3a5f78db53fde22bf00bdd89fb5799454672549dbde92e5af1ad103172f0d133`
 - `legifrance-css-r351-9-20261124.txt` : `9dbc1b5696f908ce901054d9d1733c95b4ea7bb148d06940edefbb17606e4a60`

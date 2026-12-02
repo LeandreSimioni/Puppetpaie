@@ -7,7 +7,7 @@
 //!
 //! | sorte | ce que le contenu dit |
 //! |---|---|
-//! | `dsn` | l'en-tete `S10.G00.00.001,` (`declarations::dsn_lue::est_une_dsn`), et un mois declare (`dsn_lue::lire_une_dsn`) |
+//! | `dsn` | ce que toute DSN porte (`declarations::dsn_lue::reconnaitre` : l'en-tete `S10.G00.00.001,`, la nature, le SIRET), et un mois declare (`dsn_lue::lire`) |
 //! | `aem` | chaque enregistrement fait 1000 caracteres, commence par `AEMEDIC2` et porte ses dates aux positions que `importation::lire_aem` lit |
 //! | `pdf_texte` | un PDF (`%PDF-`) que la fabrique ouvre, et dont au moins une page a des mots |
 //! | `pdf_sans_texte` | un PDF que la fabrique ouvre, sans un seul mot (lettres en traces, ou page scannee : pas d'OCR) |
@@ -109,6 +109,12 @@ pub struct Fichier {
     pub archive: Option<CheminRelatif>,
     /// Le mois qu'une DSN declare.
     pub mois: Option<socle::mois::Mois>,
+    /// Ce qu'une DSN porte et qui ne se lit pas (`dsn_lue::NonLue`) : l'import le porte chez l'editeur
+    /// (`importation::incident`), qu'elle dise son mois ou non ; vide pour le reste.
+    pub non_lues: Vec<declarations::dsn_lue::NonLue>,
+    /// Pourquoi un fichier qui commence comme une DSN n'en est pas une (`dsn_lue::reconnaitre`) : ce qui lui manque part
+    /// chez l'editeur (`importation::incident`) ; aucun pour le reste.
+    pub pas_une_dsn: Option<declarations::dsn_lue::PasUneDsn>,
 }
 
 /// UNE ENTREE MISE DE COTE : un nom qui ne fait pas un chemin sous le dossier trie, ou une entree qui ne se lit pas.
@@ -209,6 +215,8 @@ impl Trieur {
             doublon_de: None,
             archive: archive.cloned(),
             mois: None,
+            non_lues: Vec::new(),
+            pas_une_dsn: None,
         }
     }
 
@@ -314,19 +322,36 @@ impl Trieur {
         if est_un_pdf(&octets) {
             lire_pdf(&mut f, &self.contrats);
         } else if declarations::dsn_lue::est_une_dsn(&octets) {
-            match declarations::dsn_lue::lire_une_dsn(&f.disque) {
-                Ok(Some(declarations::dsn_lue::DsnLue { mois: Some(m), .. })) => {
+            let lue = match declarations::dsn_lue::reconnaitre(&octets) {
+                Ok(()) => Ok(declarations::dsn_lue::lire(&octets, Some(&NomDeFichier::du(&f.disque)?))?),
+                Err(pas) => Err(pas),
+            };
+            match lue {
+                // Ce qu'elle porte et qui ne se lit pas ne la refuse pas : ses cases restent vides, et l'import le porte
+                // chez l'editeur.
+                Ok(declarations::dsn_lue::DsnLue { mois: Some(m), non_lues, .. }) => {
                     f.sorte = Sorte::Dsn;
                     f.mois = Some(m);
+                    f.non_lues = non_lues;
                 }
-                // Une DSN fautive reste une DSN : sa lecture refuse l'import, et dit quoi corriger (`dsn_aem::lire_dsn`).
-                Err(e) => {
-                    f.sorte = Sorte::Dsn;
-                    f.raison = Some(e.phrase);
-                }
-                Ok(_) => {
+                // Le seul refus d'une DSN : un fichier qu'on ne reconnait pas comme une DSN ; celui a qui il manque ce
+                // que toute DSN porte part aussi chez l'editeur (`importation::incident`).
+                Err(pas) => {
                     f.sorte = Sorte::Illisible;
-                    f.raison = Some("commence comme une DSN, mais ne dit pas son mois (S20.G00.05.005)".into());
+                    f.raison = Some(pas.phrase());
+                    f.pas_une_dsn = Some(pas);
+                }
+                // Sans son mois, elle n'a pas de place dans l'historique ; ce qui ne s'y lit pas (son mois compris,
+                // quand il est ecrit) part chez l'editeur.
+                Ok(declarations::dsn_lue::DsnLue { mois: None, non_lues, .. }) => {
+                    let ecrit = non_lues.iter().any(|n| matches!(n, declarations::dsn_lue::NonLue::Valeur { rubrique, .. } if *rubrique == declarations::dsn_lue::S20_05_005));
+                    f.sorte = Sorte::Illisible;
+                    f.raison = Some(if ecrit {
+                        format!("commence comme une DSN, mais son mois ({}) ne se lit pas", declarations::dsn_lue::S20_05_005)
+                    } else {
+                        format!("commence comme une DSN, mais ne dit pas son mois ({})", declarations::dsn_lue::S20_05_005)
+                    });
+                    f.non_lues = non_lues;
                 }
             }
         } else if apres_bom(&octets).starts_with(b"AEMEDI") {

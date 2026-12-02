@@ -1148,8 +1148,8 @@ pub(crate) fn code_sans_textes(t: &str) -> Vec<char> {
 
 /// LES FICHES N'ONT QU'UNE FORME : ce que la lecture de `champs-base.json` ne tient pas (elle apparie lignes et cases,
 /// `declarations::champs::ranger`) : les valeurs d'un choix sont celles de son type (la ligne vide en plus), et l'aide
-/// d'une case que les normes bornent dit sa longueur (`droit::fiche::texte_borne!`). La ligne `historique` (forme
-/// `histoire`) n'est pas une donnee.
+/// d'une case que les normes bornent dit sa longueur (`droit::fiche::texte_borne!`). La ligne `historique` n'est
+/// pas une donnee.
 #[test]
 fn champs_base_et_les_fiches_ont_les_memes_cases() {
     use droit::fiche::{ChampsEntreprise, ChampsSalarie, Declaree};
@@ -1164,7 +1164,7 @@ fn champs_base_et_les_fiches_ont_les_memes_cases() {
         }
     }
     fn choix<K>(ou: &str, ligne: &Value, d: &Declaree<K>, fautes: &mut Vec<String>) {
-        if ligne["forme"] != json!("choix") {
+        if d.sorte != droit::fiche::SorteDeCase::Choix {
             return;
         }
         let ecrits: BTreeSet<&str> = ligne["choix"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|v| !v.is_empty()).collect();
@@ -1183,7 +1183,7 @@ fn champs_base_et_les_fiches_ont_les_memes_cases() {
     let base: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/champs-base.json")).unwrap()).unwrap();
     let mut fautes = Vec::new();
     for (nom, declarees) in [("entreprise", ChampsEntreprise::cases()), ("salarie", ChampsSalarie::cases())] {
-        let lignes: Vec<&Value> = base[nom].as_array().unwrap().iter().filter(|l| l["forme"] != json!("histoire")).collect();
+        let lignes: Vec<&Value> = base[nom].as_array().unwrap().iter().filter(|l| l["cle"] != json!("historique")).collect();
         // L'appariement des lignes et des cases, et les cles d'une ligne, la lecture de la table les tient
         // (`declarations::champs::ranger`, `deny_unknown_fields`).
         for l in &lignes {

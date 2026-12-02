@@ -89,6 +89,20 @@ du salarié (`droit::fiche::CumulsReprise`, lue par `engagement::conges::exonere
 montant »). Avec le BOFiP BOI-IR-PAS-20-10-10, § 80 à 110 (`../suspension-non-remuneree/`), l'assiette du PAS des
 indemnités qu'un employeur subrogé verse (`engagement::maintien`, `etats::prelevement`).
 
+## Le forfait mobilités durables : 81, 19° ter, b (lu le 01/12/2026)
+
+Dans l'entrepot (`../legi-entrepot/articles.jsonl.gz`, clé `impots` / `81`, version en vigueur depuis le 21/02/2026) :
+sont affranchis de l'impôt l'avantage de la prise en charge de L. 3261-3 et « des frais mentionnés à l'article
+L. 3261-3-1 du même code, dans la limite globale de 600 € par an, dont 300 € au maximum pour les frais de carburant » ;
+cumulée avec la prise en charge obligatoire de l'abonnement (a), « l'avantage résultant de ces deux prises en charge ne
+peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a ».
+
+**Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
+(`logiciel/donnees/rubriques-base.json`), la section `forfait_mobilites_durables` des barèmes, et
+`engagement::forfait_mobilites_au_dela`. Le `fondement` des rubriques `abonnement_transport` et
+`forfait_mobilites_durables` cite l'article dans le relevé `articles-20261110.md` (« 81 », `LEGIARTI000053560507`),
+avec son nom et son lien sur Légifrance (`droit::dila::CodeDeLoi::Impots`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -110,19 +124,19 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `formulaires/impots-2501-sd-2026-notice.txt` : `7426c910632fa8391d96b0babda6ce43247e30db4da5f037f23b5131d9143cde`
 - `formulaires/impots-2502-sd-2025-notice.pdf` : `5594dd62ec563ef38062d4c733d2560fe4df440b686c3c160a7234b776d4cdbd`
 - `formulaires/impots-2502-sd-2025-notice.txt` : `a94dfe761e611c731a998cb6b29fb3990b6bd5195db763ae9e88bb18b4444551`
-- `releve.json` : `affabd8072b8e7f724180d9f0b24a169ae065b93922162348a4afac6d6a6bc84`
+- `releve.json` : `66bfa3120615e68836dc4ede3e535af7307af2dd1298f62f98c7b625b3d36875`
 - `xml/154_quinquies.xml` : `4740d7a7e0e5b2f8712267eb5cc50c0066b13ebf198fda854cd743573e193305`
 - `xml/1671.xml` : `1b4d346a0dddd9d35947e87598de395f4a17b0e791eedcd4c53da625d97579db`
 - `xml/1679.xml` : `5343b9318796e66bbbfad79aec67724287c5a2a1321d96e9d2de9da2660db90d`
-- `xml/1679_A.xml` : `11473fd0024220a9f25e0adddbe6b3f4121496f7225a9bd01e202ee716857817`
+- `xml/1679_A.xml` : `c8acfcf30f224ac4b049a32664ef2a73db6a0983f4b59be0271eb98cf394244d`
 - `xml/1724.xml` : `bfb28089905081231b1a75272c4cfbb74c0084eedf4738f79aa03b27c90f07b2`
-- `xml/204_A.xml` : `525495ee3f985b8eee68b8236394d9c6bb8f3253689b1cb2a393dba16495d460`
+- `xml/204_A.xml` : `1a57c39fa525ccfa76a7cb5e9ad4489372a5cc161232df9adc5f66bed614e779`
 - `xml/204_B.xml` : `426ba4076dd5005c2b488306df803cec4afe2a2cee7514d8cf75c2797ff2e672`
 - `xml/204_E.xml` : `3d0c4236870131a76b8dd23189c59d2c81d2b1145f2744224d762254d452cff5`
 - `xml/204_F.xml` : `dee4c5b7c3c89b7b4fb009d7c60e31972332c551c95a1e4672b9c88c6e163024`
 - `xml/204_H.xml` : `6751bbbd48e113da2013fc518660fbaaa11a3df8864630e7f6fbb3b435b6e472`
 - `xml/231.xml` : `2fb2460e58f98cbf6c5c23c4a3f46aaea10226752b5ebe77a8fb1853e07cc6f9`
-- `xml/235_bis.xml` : `9b6e3101c92916aa606c9435b36fea739d4fc78eb0a45b0d1d8ee5154dde65db`
+- `xml/235_bis.xml` : `7822674997b786ea65af57934d4fa779bd4512df7b675776420dab53ec47e9ab`
 - `xml/293_B.xml` : `5954095c8bbf8927b911945b984e76c820062c9262a22a6c94d3f36e63cbd5a4`
 - `xml/80_duodecies.xml` : `64b775a316d1f1c51c93d7e6042f98979ce217240462280eef54733cc09191c3`
 - `xml/80_quinquies.xml` : `71a57ff67649eb19fea9a39c4db1da7b190d947b5823e1eaa78431d89240af12`

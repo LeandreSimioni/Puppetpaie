@@ -62,4 +62,6 @@ impl AutreElementDeRevenuBrut {
     }
 }
 
-impl crate::fiche::FormeDeCase for AutreElementDeRevenuBrut {}
+impl crate::fiche::FormeDeCase for AutreElementDeRevenuBrut {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}

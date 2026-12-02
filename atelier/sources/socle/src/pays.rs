@@ -160,8 +160,8 @@ pub fn inconnu(quoi: &str, code: &str) -> String {
 /// (`droit::nationalite::codification_ue`).
 pub fn inconnu_nationalite(quoi: &str, code: &str) -> String {
     format!(
-        "{} S'il n'y est pas, l'écrire dans « Pays de nationalité absent de la liste », laisser « Pays de nationalité » \
-         vide, et choisir la nationalité que la DSN déclare (S21.G00.30.013).",
+        "{} S'il n'y est pas, laisser « Nationalité » vide, l'écrire sous « Avancé » dans « Pays de nationalité absent de \
+         la liste », et choisir la nationalité que la DSN déclare.",
         inconnu(quoi, code)
     )
 }

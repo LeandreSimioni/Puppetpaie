@@ -93,10 +93,7 @@ impl ModeleLu {
 
     /// Le fichier `chemin`, lu (UTF-8) puis `lire`.
     pub fn du_fichier(chemin: &Path) -> R<ModeleLu> {
-        let octets = std::fs::read(chemin).map_err(|e| {
-            let classe = if e.kind() == std::io::ErrorKind::NotFound { Classe::FichierAbsent } else { Classe::Disque };
-            erreur(classe, socle::fichiers::panne_fichier(&e, chemin))
-        })?;
+        let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
         let texte = String::from_utf8(octets).map_err(|e| erreur(Classe::Illisible, format!("'utf-8' codec can't decode bytes: {}", e.utf8_error())))?;
         // Le refus nomme le fichier ; un chemin sans nom de fichier se nomme entier.
         let nom = match chemin.file_name() {

@@ -141,6 +141,8 @@ formes! {
         droit::arrets::MotifDeReprise,
         droit::permanents::MotifDeSuspension,
         droit::natures::NatureDeContrat,
+        // Le motif de recours d'un CDD repris : `importation-nature` rend ceux que sa nature admet.
+        droit::natures::MotifDeRecours,
         droit::fiche::StatutConventionnel,
         declarations::obligations::LieuHorsDsn,
         // Le niveau d'un metier dans la grille de fonctions de la convention : la carte rend ceux de sa grille.

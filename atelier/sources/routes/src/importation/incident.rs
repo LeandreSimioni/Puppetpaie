@@ -7,6 +7,13 @@
 //! refuses a l'ecran avec leur raison (`tri`) : ils ne font pas d'incident. Un contrat que PuppetPaie a fait
 //! (`tri::Sorte::Contrat`) se dit tel a l'ecran, sans incident : un contrat n'apprend rien a la table de lecture.
 //!
+//! UNE VALEUR QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`) part de meme, une fois par rubrique et par ce
+//! qu'elle attendait : la DSN est lue au mieux, sa case reste vide (et se demande la ou elle manque), et l'editeur voit
+//! ce que l'autre logiciel ecrit, masque. Une rubrique que la version declaree ne connait pas part une fois par
+//! rubrique. Une DSN dont le mois ne se lit pas (elle n'entre pas dans l'historique) le
+//! fait aussi ; un fichier qui commence comme une DSN sans porter ce que toute DSN porte (`dsn_lue::PasUneDsn::Manque`)
+//! part une fois par rubrique qui manque, son texte masque.
+//!
 //! UNE FAMILLE, UN INCIDENT : les documents d'un meme producteur et d'une meme mise en page portent les memes mots du
 //! vocabulaire, dans le meme ordre, sur leur premiere page ; cette suite, avec le logiciel reconnu, fait la famille.
 //! Un seul document de reference part par famille, et une famille deja au journal ne se note plus (un import rejoue
@@ -119,7 +126,8 @@ fn tete(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-/// A chaque import : chaque document accepte et pas lu, un par famille, note masque au journal des incidents, puis
+/// A chaque import : chaque document accepte et pas lu, et chaque valeur qu'une DSN porte sans qu'elle se lise, un par
+/// famille, note masque au journal des incidents, puis
 /// l'envoi ordinaire (`incidents::envoyer`, qui ne part que si l'envoi a l'editeur est actif sur ce poste). Un incident
 /// qui ne s'ecrit pas ne change rien a l'import ; une table de lecture qui ne se lit plus (l'import vient de la lire), si.
 /// Rend le nombre d'incidents notes.
@@ -170,6 +178,56 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
             Err(e) => eprintln!("Un document non lu ne se note pas au journal des incidents : {}", e.en_lignes()),
+        }
+    }
+    // CE QU'UNE DSN PORTE ET QUI NE SE LIT PAS (`dsn_lue::NonLue`), celle dont le mois ne se lit pas comprise : une
+    // famille par rubrique et ce qu'elle attendait ; ce qui est ecrit part masque, a sa place.
+    for f in &lu.tri.fichiers {
+        for n in &f.non_lues {
+            let (genre, resume) = match n {
+                declarations::dsn_lue::NonLue::Valeur { .. } => (
+                    format!("valeur non lue d'une DSN : {}", n.genre()),
+                    format!("Import : une DSN porte une valeur qui ne se lit pas ({}) ; sa case reste vide.", n.genre()),
+                ),
+                declarations::dsn_lue::NonLue::Rubrique { .. } => (
+                    format!("ligne non lue d'une DSN : {}", n.genre()),
+                    format!("Import : une DSN porte une ligne qui ne se lit pas ({}) ; elle ne dit rien.", n.genre()),
+                ),
+            };
+            let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+            if deja.contains(&empreinte) || !vues.insert(empreinte) {
+                continue;
+            }
+            let detail = ValeurNonLue { ecrit: masquer_avec(n.ecrit(), voc), mois: f.mois };
+            let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: None, sans_contexte: true };
+            match incidents::noter(&ctx.racine, &note) {
+                Ok(Some(_)) => notes += 1,
+                Ok(None) => {}
+                Err(e) => eprintln!("Une valeur non lue d'une DSN ne se note pas au journal des incidents : {}", e.en_lignes()),
+            }
+        }
+    }
+    // UN FICHIER QUI COMMENCE COMME UNE DSN SANS PORTER CE QUE TOUTE DSN PORTE (`PasUneDsn::Manque`) : une famille par
+    // rubrique qui manque ; le fichier part masque, en tete. Celui qui ne commence pas comme une DSN n'en dit rien.
+    for f in &lu.tri.fichiers {
+        let Some(declarations::dsn_lue::PasUneDsn::Manque(rubrique, quoi)) = &f.pas_une_dsn else { continue };
+        let genre = format!("fichier qui commence comme une DSN sans {} ({})", quoi, rubrique);
+        let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+        if deja.contains(&empreinte) || !vues.insert(empreinte) {
+            continue;
+        }
+        let texte = match std::fs::read(&f.disque) {
+            Ok(octets) => masquer_avec(&socle::texte::texte_latin1(&octets), voc),
+            Err(e) => format!("le fichier ne se relit pas : {}", e),
+        };
+        let trace = tete(&texte, TRACE_MAX);
+        let resume = format!("Import : un fichier commence comme une DSN, mais ne porte pas {} ({}) ; il n'est pas lu. Sa forme, masquée.", quoi, rubrique);
+        let detail = PasUneDsnNotee { manque: *rubrique };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail, trace: Some(&trace), sans_contexte: true };
+        match incidents::noter(&ctx.racine, &note) {
+            Ok(Some(_)) => notes += 1,
+            Ok(None) => {}
+            Err(e) => eprintln!("Un fichier qui n'est pas une DSN ne se note pas au journal des incidents : {}", e.en_lignes()),
         }
     }
     if notes > 0 && incidents::envoi_actif(&ctx.racine) {
@@ -237,6 +295,19 @@ struct Detail<'a> {
     pages: usize,
     forme: Vec<FormeDePage<'a>>,
     raison: String,
+}
+
+/// Ce que l'incident dit d'une valeur non lue d'une DSN : ce qui est ecrit, masque, et le mois que la DSN declare.
+#[derive(serde::Serialize)]
+struct ValeurNonLue {
+    ecrit: String,
+    mois: Option<socle::mois::Mois>,
+}
+
+/// Ce que l'incident dit d'un fichier qui commence comme une DSN sans en etre une : la rubrique qui lui manque.
+#[derive(serde::Serialize)]
+struct PasUneDsnNotee {
+    manque: droit::natures::RubriqueDeLaNorme,
 }
 
 /// Une page : son sort, sa raison masquee, et ce que la fabrique en a releve (ses mots, ses polices, ses images, ses

@@ -28,7 +28,11 @@ nulle part.
 
 ## Où le moteur s'en sert
 
-Nulle part : le moteur ne calcule aucune indemnité kilométrique.
+Dans la `source` de la rubrique `indemnite_kilometrique` (`logiciel/donnees/rubriques-base.json`), qui cite aussi la
+brochure de la DGFiP dont cette page recopie les tableaux (`../impots-bareme-kilometrique/`, déposée le 01/12/2026, avec
+les tableaux des véhicules 100 % électriques) ; et dans la note du barème de 2026 (`bareme_kilometrique` de
+`logiciel/donnees/baremes/2026.json`), pour dire que le barème n'est pas revalorisé : le moteur paie celui de la
+brochure 2026 sur les kilomètres que la ligne dit (`droit::kilometrique`).
 
 ## Empreintes
 

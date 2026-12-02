@@ -16,38 +16,28 @@ use socle::echec::R;
 /// tard le deuxième mois suivant sa transmission ». Ce qui a ete retenu l'a ete au paiement, au taux de ce jour-la : le
 /// prelevement de la paie que la DSN a declaree (`engagement::etats::paie_declaree`), pas celui d'un recalcul au taux du
 /// jour. Le mois declare est celui de la fin de la periode de la paie, comme le declare `dsn::bloc_versement` (50.001).
-fn deja_declare(ctx: &Contexte, pa: &Paie, lus: &mut Lus, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
+fn deja_declare(ctx: &Contexte, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
     let e = &pa.engagement;
-    let Some(numero) = e.numero.clone() else { return Ok(None) };
+    let Some(numero) = e.numero.as_ref() else { return Ok(None) };
     let fin = e.periode_payee()?.fin();
     let mois = fin.mois_civil();
-    if !lus.objets.contains_key(&mois) {
-        lus.objets.insert(mois, engagement::stock::objets_du_mois(&ctx.racine, mois)?);
-    }
-    let objet = lus.objets[&mois].iter().find(|o| o.carte().salarie.as_ref() == Some(&pa.salarie.id) && o.carte().numero.as_ref() == Some(&numero));
-    let Some(o) = objet else { return Ok(None) };
-    Ok(engagement::etats::paie_declaree(ctx, o, departs, mois)?.and_then(|p| p.pas.clone()))
-}
-
-/// Ce que `deja_declare` a lu une fois pour toutes les paies : les engagements de chaque mois.
-#[derive(Default)]
-struct Lus {
-    objets: std::collections::HashMap<socle::mois::Mois, Vec<engagement::stock::Objet>>,
+    // L'engagement du contrat, par son numero (`engagement::stock::du_contrat`).
+    let Some(o) = engagement::stock::du_contrat(&ctx.racine, &pa.salarie.id, numero)? else { return Ok(None) };
+    Ok(engagement::etats::paie_declaree(ctx, &o, departs, mois)?.and_then(|p| p.pas.clone()))
 }
 
 /// Le prelevement de chaque paie, par POSITION dans `paies` (`None` : un mois sans paie, sans bulletin). Une paie deja
 /// declaree garde le prelevement de la paie declaree (`deja_declare`) ; une autre, celui que l'engagement a ecrit ou
 /// calcule pour elle (`Paie::pas`). Aucun ne se calcule ici : une paie qui n'en porte pas se refuse.
 pub fn des_paies(ctx: &Contexte, paies: &[Paie], departs: &engagement::departs::Departs) -> R<Vec<Option<Versement>>> {
-    let mut lus = Lus::default();
-    paies.iter().map(|pa| de_la_paie(ctx, pa, &mut lus, departs)).collect()
+    paies.iter().map(|pa| de_la_paie(ctx, pa, departs)).collect()
 }
 
-fn de_la_paie(ctx: &Contexte, pa: &Paie, lus: &mut Lus, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
+fn de_la_paie(ctx: &Contexte, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
     if pa.engagement.sans_paie() {
         return Ok(None);
     }
-    if let Some(v) = deja_declare(ctx, pa, lus, departs)? {
+    if let Some(v) = deja_declare(ctx, pa, departs)? {
         return Ok(Some(v));
     }
     let v = pa.pas.clone().ok_or_else(|| {
@@ -109,11 +99,10 @@ impl Prelevement {
 /// dont les pieces ne disent pas de prelevement) : celui d'une paie validee (`des_paies`), celui que les pieces d'une
 /// paie importee disent.
 pub fn du_mois(ctx: &Contexte, paies: &[engagement::etats::PaieDuMois], departs: &engagement::departs::Departs) -> R<Vec<Option<Prelevement>>> {
-    let mut lus = Lus::default();
     paies
         .iter()
         .map(|pa| match pa {
-            engagement::etats::PaieDuMois::Validee(p) => Ok(de_la_paie(ctx, p, &mut lus, departs)?.map(Prelevement::Calcule)),
+            engagement::etats::PaieDuMois::Validee(p) => Ok(de_la_paie(ctx, p, departs)?.map(Prelevement::Calcule)),
             engagement::etats::PaieDuMois::Importee(p) => Ok(p.pas.clone().map(Prelevement::Importe)),
         })
         .collect()

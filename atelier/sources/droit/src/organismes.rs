@@ -405,6 +405,48 @@ pub enum RoleDuContrat {
     Sante,
 }
 
+/// L'ADHESION D'UNE COTISATION : celle sous laquelle se declare sa base 31 (S21.G00.78.005 cite le bloc 70 de cette
+/// adhesion). Le bareme la nomme (`CotisationDsn::adhesion`) par le role du contrat d'un permanent (`PREVOYANCE`,
+/// `SANTE` : sa reference est celle de la compagnie, que le bareme ne connait pas) ou par la cle d'un contrat des
+/// intermittents (`TSINTERMITTENTS`, `INTERBRANCHE`, les contrats que `organismes-base.json` fixe) ; une contribution du
+/// mois (la CASC-SVP, une contribution de branche) porte la cle de son adhesion. Un autre nom au bareme refuse a sa
+/// lecture. Elle se resout en reference parmi les adhesions de la compagnie (`Organismes::est_de`), puis en place.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AdhesionDeLaCotisation {
+    /// Le contrat de ce role (`Contrat::role`).
+    Role(RoleDuContrat),
+    /// Le contrat de cette cle (`Adhesion::cle`).
+    Contrat(CleDeContrat),
+}
+
+impl<'de> Deserialize<'de> for AdhesionDeLaCotisation {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let nom = String::deserialize(d)?;
+        Ok(match nom.as_str() {
+            "PREVOYANCE" => AdhesionDeLaCotisation::Role(RoleDuContrat::Prevoyance),
+            "SANTE" => AdhesionDeLaCotisation::Role(RoleDuContrat::Sante),
+            "TSINTERMITTENTS" => AdhesionDeLaCotisation::Contrat(TSINTERMITTENTS),
+            "INTERBRANCHE" => AdhesionDeLaCotisation::Contrat(INTERBRANCHE),
+            autre => {
+                return Err(serde::de::Error::custom(format!(
+                    "adhesion d'une cotisation inconnue : {} (connues : PREVOYANCE, SANTE, TSINTERMITTENTS, INTERBRANCHE)",
+                    socle::fichiers::repr(autre)
+                )))
+            }
+        })
+    }
+}
+
+impl std::fmt::Display for AdhesionDeLaCotisation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AdhesionDeLaCotisation::Role(RoleDuContrat::Prevoyance) => write!(f, "PREVOYANCE"),
+            AdhesionDeLaCotisation::Role(RoleDuContrat::Sante) => write!(f, "SANTE"),
+            AdhesionDeLaCotisation::Contrat(cle) => write!(f, "{}", cle.as_str().to_uppercase()),
+        }
+    }
+}
+
 /// UN CONTRAT QU'UN TEXTE EXIGE (bloc S21.G00.15) : sa cle, son role pour un permanent (`prevoyance`, `sante`), sa
 /// reference chez l'organisme quand le texte la donne (15.001), l'identifiant de l'adhesion quand il est fixe (15.005),
 /// son type (15.003), ses dates, qui il couvre, l'organisme (15.002) et s'il est designe, s'il n'est exige qu'avec un
@@ -969,6 +1011,23 @@ impl Organismes {
     /// contribution de branche du bareme) n'a pas de date.
     pub fn adhesion_en_vigueur(&self, reference: &ReferenceDAdhesion, p: &Periode) -> bool {
         self.adhesion(reference).is_none_or(|a| a.en_vigueur(p))
+    }
+
+    /// LE ROLE DE L'ADHESION `reference` pour un permanent (sa prevoyance, sa sante) : celui du contrat de sa cle dans
+    /// `organismes-base.json` (`Contrat::role`). `None` : aucune adhesion ne porte cette reference, ou son contrat n'a pas
+    /// de role (un contrat des intermittents, une contribution).
+    pub fn role(&self, reference: &ReferenceDAdhesion) -> Option<RoleDuContrat> {
+        let a = self.adhesion(reference)?;
+        self.base.tous_les_contrats().find(|c| c.cle == a.cle).and_then(|c| c.role)
+    }
+
+    /// L'ADHESION `reference` EST-ELLE CELLE QUE NOMME `de` (l'adhesion d'une cotisation) : son contrat a ce role, ou
+    /// cette cle.
+    pub fn est_de(&self, reference: &ReferenceDAdhesion, de: &AdhesionDeLaCotisation) -> bool {
+        match de {
+            AdhesionDeLaCotisation::Role(r) => self.role(reference) == Some(*r),
+            AdhesionDeLaCotisation::Contrat(cle) => self.adhesion(reference).is_some_and(|a| a.cle == *cle),
+        }
     }
 }
 

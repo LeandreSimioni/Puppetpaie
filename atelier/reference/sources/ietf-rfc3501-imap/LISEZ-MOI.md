@@ -16,3 +16,9 @@
 
 - `atelier/sources/envois/src/courriel.rs`, `Dialogue::deconnecter` : la boîte courriel d'une compagnie (relever les
   signatures, « Vérifier » dans Configuration › Mots de passe).
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `ietf-rfc3501-imap4rev1-20261121.txt` : `4437974dde85859f2391f32215295e7b20ce157c3bd2adbe7e5b443e990f15cf`

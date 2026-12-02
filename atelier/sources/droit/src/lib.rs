@@ -85,6 +85,7 @@ pub mod essai;
 pub mod feries;
 pub mod fiche;
 pub mod heures_en_plus;
+pub mod kilometrique;
 pub mod maintien;
 pub mod majoration_chomage;
 pub mod marqueurs;

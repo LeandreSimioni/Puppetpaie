@@ -39,4 +39,6 @@ impl TypeDeTauxPas {
     }
 }
 
-impl crate::fiche::FormeDeCase for TypeDeTauxPas {}
+impl crate::fiche::FormeDeCase for TypeDeTauxPas {
+    const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+}

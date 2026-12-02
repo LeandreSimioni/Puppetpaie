@@ -214,7 +214,7 @@ fn gabarit_lu(gabarits: Option<&Path>, chemins: &Chemins) -> R<Vec<char>> {
         Some(g) => modele_de(&NOM_GABARIT, Some(g), &chemins.poste),
         None => chemins.defaut.clone(),
     };
-    let octets = std::fs::read(&chemin).map_err(|e| refus(socle::fichiers::panne_fichier(&e, &chemin)))?;
+    let octets = std::fs::read(&chemin).map_err(|e| socle::fichiers::panne(&e, &chemin))?;
     let texte: String = octets.iter().map(|&o| o as char).collect();
     let texte = texte.replace("\r\n", "\n").replace('\r', "\n");
     let gab: Vec<char> = texte.chars().take(LONGUEUR).collect();

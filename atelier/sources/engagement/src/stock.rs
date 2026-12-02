@@ -102,6 +102,69 @@ pub struct Saisie {
     pub avenants: Vec<Avenant>,
     /// Ce que chaque mois d'apres le premier dit de lui seul (`Groupe::Fait`, `Groupe::Fin`).
     pub faits: BTreeMap<Mois, Carte>,
+    /// LES METIERS CREES QUE SES CARTES CHOISISSENT, TELS QU'ELLES LES ONT CHOISIS (Leandre, 01/12/2026 : « le métier
+    /// appartient à l'engagement ») : la ligne de Configuration › Métiers de chaque code cree que nomment sa carte et
+    /// ses avenants, prise quand sa carte choisit le code (`figer_les_metiers`), et gardee tant qu'elle le nomme ; une
+    /// ligne modifiee dans la liste ne change que les cartes qui la choisissent ensuite. Une validation garde la saisie
+    /// telle qu'elle est, ses lignes comprises, et rien ne les reecrit ensuite. Vide, il ne s'ecrit pas : une saisie
+    /// ecrite avant lit la liste telle qu'elle est pour un code qu'elle nommait deja.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metiers_crees: Vec<droit::emplois::MetierCree>,
+}
+
+impl Saisie {
+    /// LA LIGNE CHOISIE DU METIER `code`, s'il est un metier cree que cette saisie porte.
+    pub fn ligne_choisie(&self, code: &droit::emplois::CodeEmploi) -> Option<&droit::emplois::MetierCree> {
+        self.metiers_crees.iter().find(|m| m.code == *code)
+    }
+
+    /// Les codes des metiers crees que nomment sa carte et ses avenants, chacun une fois, dans leur ordre.
+    fn codes_crees(&self) -> Vec<droit::emplois::CodeEmploi> {
+        let mut codes: Vec<droit::emplois::CodeEmploi> = Vec::new();
+        for c in std::iter::once(&self.carte).chain(self.avenants.iter().map(|a| &a.termes)).filter_map(|c| c.metier.as_ref()) {
+            if c.numero_cree().is_some() && !codes.contains(c) {
+                codes.push(c.clone());
+            }
+        }
+        codes
+    }
+}
+
+/// LA LIGNE D'UN METIER CREE SE PREND QUAND LA CARTE LE CHOISIT, ET SE GARDE TANT QU'ELLE LE NOMME (`Saisie::metiers_crees`) :
+/// a l'ecriture de sa carte (`poser_sur`, `ecrire_la_carte`), la saisie `s` de l'engagement qui etait `avant` garde la
+/// ligne de chaque code cree qu'elle nomme encore ; un code qu'elle nomme et que l'engagement nomme deja (sa saisie
+/// d'avant, sa validation mise de cote `precedente`, sa validation `valide`) reprend la ligne de la premiere qui le nomme :
+/// revenir au metier signe ne change rien ; seul un code que rien de l'engagement ne nomme prend la ligne de la liste
+/// telle qu'elle est ; une ligne qu'elle ne nomme plus s'en va. Rien d'autre ne touche ces lignes : ni l'ecriture d'un
+/// autre engagement du fichier, ni une validation, qui garde la saisie telle qu'elle est, ni une version passee. Un code
+/// que l'engagement nommait sans sa ligne (une carte ecrite avant qu'elles s'ecrivent) n'est pas choisi a l'instant : il
+/// reste sans ligne et se lit dans la liste (`CodeEmploi::metier_tel_que_choisi`) ; de meme un code que la liste n'a pas,
+/// que sa lecture refuse en disant ou le creer. La liste ne se lit que pour un code choisi a l'instant : si elle ne se
+/// lit pas, c'est cette carte seule qui ne s'ecrit pas.
+fn figer_les_metiers(s: &mut Saisie, avant: &Ecrit, racine: &Path) -> R<()> {
+    let nommees: Vec<&Saisie> = std::iter::once(&avant.saisie)
+        .chain([&avant.precedente, &avant.valide].into_iter().flatten().filter_map(|v| v.saisie.as_ref()))
+        .collect();
+    let mut liste = None;
+    let mut figes = Vec::new();
+    for code in s.codes_crees() {
+        if let Some(m) = s.ligne_choisie(&code) {
+            figes.push(m.clone());
+            continue;
+        }
+        if let Some(n) = nommees.iter().find(|n| n.codes_crees().contains(&code)) {
+            figes.extend(n.ligne_choisie(&code).cloned());
+            continue;
+        }
+        if liste.is_none() {
+            liste = Some(droit::emplois::metiers_crees(racine)?);
+        }
+        if let Some(m) = liste.iter().flatten().find(|m| m.code == code) {
+            figes.push(m.clone());
+        }
+    }
+    s.metiers_crees = figes;
+    Ok(())
 }
 
 /// UN AVENANT : les termes qui changent a partir du jour `depuis`, et ceux qui se retirent. Ecrit par sa forme
@@ -394,14 +457,21 @@ thread_local! {
     static BROUILLON: std::cell::RefCell<Option<(PathBuf, BTreeMap<(Dossier, Mois), Tenu>)>> = const { std::cell::RefCell::new(None) };
 }
 
-/// UN BROUILLON : tant qu'il est ouvert, ce qui s'ecrit dans les engagements de `racine` et dans leurs paies (`reecrire`,
-/// `paies`) reste en memoire, et toute lecture le voit. `ecrire` le pose sur le disque ; tombe sans, il n'a rien ecrit.
+/// UN BROUILLON : tant qu'il est ouvert, ce qui s'ecrit dans les engagements de `racine` et dans leurs paies
+/// (`ecrire_a_sa_place`, `paies`) reste en memoire, et toute lecture le voit. `ecrire` le pose sur le disque ; tombe sans, il n'a rien ecrit.
 pub struct Brouillon(PathBuf);
 
 impl Brouillon {
     pub fn ouvrir(racine: &Path) -> Brouillon {
         BROUILLON.with(|b| *b.borrow_mut() = Some((racine.to_path_buf(), BTreeMap::new())));
         Brouillon(racine.to_path_buf())
+    }
+
+    /// Un brouillon pour `racine`, s'il n'y en a pas deja un d'ouvert pour elle : `None`, celui qui l'a ouvert l'ecrit ou
+    /// le laisse tomber.
+    pub fn au_besoin(racine: &Path) -> Option<Brouillon> {
+        let ouvert = BROUILLON.with(|b| b.borrow().as_ref().is_some_and(|(r, _)| r == racine));
+        (!ouvert).then(|| Brouillon::ouvrir(racine))
     }
 
     /// Ce que le brouillon tient s'ecrit sur le disque.
@@ -444,7 +514,8 @@ impl Drop for Brouillon {
     }
 }
 
-/// LA SEULE ECRITURE D'UN FICHIER D'ENGAGEMENTS : `contenu` devient le fichier de son mois (`poser_dans`).
+/// LA SEULE ECRITURE D'UN FICHIER D'ENGAGEMENTS : `contenu` devient le fichier de son mois (`poser_dans`), tel qu'il
+/// est.
 pub(crate) fn poser(racine: &Path, contenu: &FichierDuMois) -> R<PathBuf> {
     poser_dans(racine, contenu.mois, contenu)
 }
@@ -457,7 +528,7 @@ pub(crate) fn poser_dans<T: FichierDuStock>(racine: &Path, mois: Mois, contenu: 
         return Ok(p);
     }
     if let Some(dir) = p.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| refus(socle::fichiers::panne_fichier(&e, dir)))?;
+        std::fs::create_dir_all(dir).map_err(|e| socle::fichiers::panne(&e, dir))?;
     }
     socle::ecriture::ecrire_json(&p, contenu, 2)?;
     Ok(p)
@@ -493,23 +564,38 @@ pub(crate) fn lire_dans<T: FichierDuStock>(racine: &Path, mois: Mois) -> R<Optio
 /// saisie : il se lit. Un fichier sans engagement n'est pas de l'import ; un fichier illisible se refuse.
 fn importes_seuls(racine: &Path, mois: Mois) -> R<bool> {
     let (_, t) = tous(racine)?;
-    let mut es = t.objets.iter().filter(|o| o.fichier == mois).peekable();
+    let mut es = t.objets.iter().filter(|o| o.place.fichier == mois).peekable();
     Ok(es.peek().is_some() && es.all(Objet::importe_seul))
 }
 
 // ------------------------------------------------------------------ l'objet
 
-/// Un engagement tel qu'il est ecrit : la compagnie, le mois de son fichier (son premier mois), son rang dans le
-/// fichier, et l'engagement lui-meme, partage : le copier ne recopie pas ce qu'il porte (ses versions) ; on ne recopie
-/// que ce qu'on change (`brut_mut`).
+/// LA PLACE OU UN ENGAGEMENT EST ECRIT : le mois du fichier qui le porte, et son rang dans ce fichier. Elle le designe le
+/// temps d'un geste. C'est le fichier de son premier mois (`Objet::fichier`), sauf pour l'engagement qu'un moteur d'avant
+/// laissait dans le fichier de son ancien mois quand ses dates le faisaient commencer plus tard : il se lit au mois de
+/// ses dates (`tous`), et y passe a sa premiere ecriture (`ecrire_a_sa_place`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct PlaceEcrite {
+    pub fichier: Mois,
+    pub rang: usize,
+}
+
+/// Un engagement tel qu'il est ecrit : la compagnie, son premier mois, la place ou il est ecrit, et l'engagement
+/// lui-meme, partage : le copier ne recopie pas ce qu'il porte (ses versions) ; on ne recopie que ce qu'on change
+/// (`brut_mut`).
 #[derive(Debug, Clone)]
 pub struct Objet {
     pub racine: PathBuf,
+    /// Son premier mois, celui de ses dates : le mois du fichier qui le porte (`place`), ou celui ou il se lit
+    /// (`PlaceEcrite`).
     pub fichier: Mois,
-    pub rang: usize,
+    pub place: PlaceEcrite,
     /// L'engagement ecrit. TRAVAIL A FAIRE (chaine A) : il se nomme `ecrit` quand `conges.rs` (l. 468-469) ne le lit
     /// plus sous ce nom.
     pub brut: std::sync::Arc<Ecrit>,
+    /// L'engagement tel que sa place le porte, lu : ce qu'un retrait de cette place verifie (`effacer`,
+    /// `ecrire_a_sa_place`).
+    lu: std::sync::Arc<Ecrit>,
 }
 
 impl Objet {
@@ -521,6 +607,12 @@ impl Objet {
     /// L'engagement a changer : recopie s'il est partage.
     pub fn brut_mut(&mut self) -> &mut Ecrit {
         std::sync::Arc::make_mut(&mut self.brut)
+    }
+
+    /// LE METIER `code` QUE CET ENGAGEMENT CHOISIT, lu tel qu'il l'a choisi (`CodeEmploi::metier_tel_que_choisi`,
+    /// `Saisie::metiers_crees`).
+    pub fn metier_choisi(&self, code: &droit::emplois::CodeEmploi) -> R<droit::emplois::Metier> {
+        code.metier_tel_que_choisi(self.brut.saisie.ligne_choisie(code), &self.racine)
     }
 
     /// Ce que l'import a lu de lui, s'il est importe.
@@ -629,6 +721,9 @@ impl Objet {
             premiere.clone()
         } else {
             let mut v = premiere.du_groupe(&[Groupe::Terme, Groupe::Partage]);
+            if mensuel {
+                v.recouvrir(&self.lignes_qui_reviennent(mois));
+            }
             match self.faits_de(mois) {
                 Some(f) => v.recouvrir(f),
                 None if !mensuel => v.lignes = Some(self.lignes_du_planning(mois)?),
@@ -638,6 +733,7 @@ impl Objet {
         };
         self.termes_au(&mut v, &mois.dernier_jour());
         v.cadre = self.cadre_garde(&mois.dernier_jour());
+        v.metier_cree = v.metier.as_ref().and_then(|c| self.brut.saisie.ligne_choisie(c)).cloned();
         if mois > self.fichier && mensuel {
             self.avenant_du_mois(&mut v, mois)?;
         }
@@ -652,7 +748,43 @@ impl Objet {
             }
             v.jours_contrat = Some(Jours::de_dates(premiere.jours_du_contrat()));
         }
+        if let Some(lignes) = v.lignes.take() {
+            v.lignes = Some(lignes.into_iter().map(|l| self.heures_lues(l, mois)).collect::<R<Vec<_>>>()?);
+        }
         Ok(Some(v))
+    }
+
+    /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une
+    /// ligne ecrite avant que ses jours disent leurs heures les porte sur ses jours du mois, la ou la route les montre et
+    /// ou la page les renvoie, et le calcul les lit de meme. Seule sa rubrique dit ou elles vont : une ligne dont la
+    /// rubrique ne se lit pas (absente du catalogue, ou un catalogue de la compagnie mal decrit) reste telle qu'elle est
+    /// ecrite, et la carte qui en a besoin dit pourquoi, elle seule : son calcul et le Detail de la route du mois lisent
+    /// la meme rubrique (`droit::catalogue::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien pour
+    /// elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`).
+    fn heures_lues(&self, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
+        if !matches!(l, crate::LignePaie::UnitesEtHeures(_)) {
+            return Ok(l);
+        }
+        let lue = socle::echec::de_cote(droit::catalogue::rubrique_du_code(&self.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois)))?;
+        Ok(match lue.flatten() {
+            Some(r) => l.heures_tenues(&r),
+            None => l,
+        })
+    }
+
+    /// LES JOURS JOUES QU'IL ECRIT APRES `mois` : ceux du premier mois d'apres dont les faits ont des lignes qui en ont
+    /// (des jours payes ce mois-la, que `garder_les_bornes` garde), et ce mois ; `None` : apres `mois`, il n'a que son
+    /// planning.
+    pub fn joue_apres(&self, mois: Mois) -> Option<(Mois, Vec<Jour>)> {
+        self.brut.saisie.faits.range(mois.suivant()..).find_map(|(m, f)| {
+            let jours: Vec<Jour> = f.dates().iter().map(crate::DateDeLigne::jour).collect();
+            (!jours.is_empty()).then_some((*m, jours))
+        })
+    }
+
+    /// SON DERNIER JOUR JOUE, tous mois compris (sa premiere carte et les faits de chaque mois d'apres) ; `None` : aucun.
+    pub fn dernier_jour_joue(&self) -> Option<Jour> {
+        std::iter::once(self.carte()).chain(self.brut.saisie.faits.values()).flat_map(|c| c.dates()).map(|d| d.jour()).max()
     }
 
     /// Les faits que `mois` (apres le premier) dit de lui seul, s'il en dit.
@@ -747,6 +879,26 @@ impl Objet {
             None => self.carte().lignes(),
         };
         crate::lignes_du_planning(&self.racine, source, mois)
+    }
+
+    /// LES LIGNES QUI REVIENNENT CHAQUE MOIS D'UN CONTRAT PAYE AU MOIS, telles que `mois` les tient sans rien dire (Leandre,
+    /// 02/12/2026 : « ça se reproduit tous les mois, c'est toujours le même remboursement, à moins qu'on change le
+    /// truc ») : celles de l'abonnement de transport (`crate::ABONNEMENT_TRANSPORT`, une ligne pour le mois, sans jour :
+    /// `ligne::FormeSaisie::Abonnement`) du dernier mois avant lui qui dit ses lignes (un mois qui a ses faits, ou le
+    /// premier), telles qu'il les dit. Un mois qui dit ses lignes sans abonnement l'arrete, un mois qui le change le change
+    /// pour la suite. Les autres lignes d'un mois (un repas, une nuitee) sont ses faits : elles ne reviennent pas. Rendues
+    /// en carte (`Carte::default()` quand aucune ne revient), ce que le mois tient seul (`vue`, `poser_le_mois`).
+    fn lignes_qui_reviennent(&self, mois: Mois) -> Carte {
+        let dites = self.brut.saisie.faits.range(..mois).rev().find_map(|(_, f)| f.lignes.as_deref());
+        let source = match dites {
+            Some(l) => l,
+            None => self.carte().lignes(),
+        };
+        let reviennent: Vec<crate::LignePaie> = source.iter().filter(|l| *l.rubrique() == crate::ABONNEMENT_TRANSPORT).cloned().collect();
+        if reviennent.is_empty() {
+            return Carte::default();
+        }
+        Carte { lignes: Some(reviennent), ..Carte::default() }
     }
 }
 
@@ -856,42 +1008,96 @@ fn verrouille<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     }
 }
 
-/// TOUS LES ENGAGEMENTS D'UNE COMPAGNIE, tires une fois des memes fichiers : ce qu'on en avait tire ne sert que si ce
-/// sont les memes lectures (`memes`) ; pendant un geste, les fichiers se lisent une fois (`socle::forme::geste`).
-/// Partage : on n'y touche pas, et un objet se copie sans recopier ce qu'il porte (`Objet`).
+/// TOUS LES ENGAGEMENTS D'UNE COMPAGNIE, tires une fois des memes fichiers et des memes catalogues de rubriques : ce
+/// qu'on en avait tire ne sert que si ce sont les memes lectures (`memes`, `memes_catalogues` : lire un engagement au
+/// mois de ses dates lit l'unite de ses rubriques, `au_mois_de_ses_dates`) ; pendant un geste, les fichiers se lisent une
+/// fois (`socle::forme::geste`). Partage : on n'y touche pas, et un objet se copie sans recopier ce qu'il porte (`Objet`).
 fn tous(racine: &Path) -> R<(Lus, std::sync::Arc<Tires>)> {
-    type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, (Lus, std::sync::Arc<Tires>)>>;
+    type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, (Lus, Vec<Catalogue>, std::sync::Arc<Tires>)>>;
     static GARDES: std::sync::OnceLock<Gardes> = std::sync::OnceLock::new();
     let gardes = GARDES.get_or_init(Default::default);
     let fichiers = lus(racine)?;
-    let avant = verrouille(gardes).get(racine).cloned();
-    if let Some((vus, v)) = &avant {
+    let catalogues = catalogues(racine)?;
+    let avant = verrouille(gardes).get(racine).cloned().filter(|(_, cs, _)| memes_catalogues(cs, &catalogues));
+    if let Some((vus, _, v)) = &avant {
         if memes(vus, &fichiers) {
             return Ok((fichiers, v.clone()));
         }
     }
-    let mut objets = Vec::new();
+    let mut tires: Vec<(Objet, R<Option<Mois>>)> = Vec::new();
     for (f, m) in &fichiers {
         // Les engagements d'un fichier qui n'a pas change depuis la lecture gardee sont ceux qu'elle a tires.
-        let inchange = avant.as_ref().filter(|(vus, _)| vus.iter().any(|(n, y)| n == f && std::sync::Arc::ptr_eq(m, y)));
-        if let Some((_, v)) = inchange {
-            objets.extend(v.objets.iter().filter(|o| o.fichier == *f).cloned());
+        let inchange = avant.as_ref().filter(|(vus, _, _)| vus.iter().any(|(n, y)| n == f && std::sync::Arc::ptr_eq(m, y)));
+        if let Some((_, _, v)) = inchange {
+            tires.extend(v.objets.iter().zip(&v.derniers).filter(|(o, _)| o.place.fichier == *f).map(|(o, d)| (o.clone(), d.clone())));
             continue;
         }
         for (rang, e) in m.engagements.iter().enumerate() {
-            objets.push(Objet { racine: racine.to_path_buf(), fichier: *f, rang, brut: std::sync::Arc::new(e.clone()) });
+            let e = std::sync::Arc::new(e.clone());
+            let mut o = Objet { racine: racine.to_path_buf(), fichier: *f, place: PlaceEcrite { fichier: *f, rang }, brut: e.clone(), lu: e };
+            au_mois_de_ses_dates(&mut o);
+            let dernier = o.dernier_mois();
+            tires.push((o, dernier));
         }
     }
-    let derniers = objets.iter().map(Objet::dernier_mois).collect();
+    tires.sort_by_key(|(o, _)| (o.fichier, o.place));
+    let (objets, derniers) = tires.into_iter().unzip();
     let out = std::sync::Arc::new(Tires { objets, derniers });
-    socle::fichiers::ranger(gardes, racine.to_path_buf(), (fichiers.clone(), out.clone()));
+    socle::fichiers::ranger(gardes, racine.to_path_buf(), (fichiers.clone(), catalogues, out.clone()));
     Ok((fichiers, out))
+}
+
+/// UN ENGAGEMENT SE LIT AU MOIS DE SES DATES (`ou_s_ecrit`) : celui qu'un moteur d'avant laissait dans le fichier de son
+/// ancien mois quand ses dates le faisaient commencer plus tard (un engagement valide ne quittait pas son fichier) se lit
+/// comme s'il etait passe au mois de son debut (`demenager`), et garde sa place (`PlaceEcrite`) : sa premiere ecriture
+/// l'ecrit au fichier de ce mois (`ecrire_a_sa_place`). Les saisies que ses versions gardent (`Validation::saisie`,
+/// `VersionPassee::saisie`) etaient ecrites comme lui, au fichier ou il est : chacune dont le debut tombe apres ce fichier
+/// passe de meme au mois du sien, pour se lire comme il la lit (`Objet::d_apres_la_saisie`). Seul un debut plus tard se
+/// regarde ; un engagement importe vit apres ses mois verses (`Objet::importe_seul`) et ne bouge pas.
+///
+/// Seul un engagement ecrit avant que l'ecriture ne le mette au mois de ses dates se lit ainsi (son debut tombe apres
+/// son fichier) : une version gardee d'un engagement ecrit a sa place est deja ecrite au mois de ses propres dates.
+///
+/// Des dates qui ne le placent dans aucun mois (`demenager` refuse) : il se lit tel qu'il s'ecrivait, ou il est ecrit,
+/// et les autres engagements et les autres mois se lisent ; le refus est celui du geste qui ecrit sa carte, a lui seul
+/// (`ou_vit`, `poser_a_sa_place`).
+fn au_mois_de_ses_dates(o: &mut Objet) {
+    if o.est_importe() {
+        return;
+    }
+    let ecrit_a = o.place.fichier;
+    let Some(d) = o.carte().debut_lu().map(|j| j.mois_civil()).filter(|d| *d > ecrit_a) else { return };
+    let mut lu = o.clone();
+    let gardees = {
+        let e = lu.brut_mut();
+        e.valide.iter_mut().chain(e.precedente.iter_mut()).filter_map(|v| v.saisie.as_mut()).chain(e.versions.iter_mut().filter_map(|v| v.saisie.as_mut())).try_for_each(|s| saisie_au_mois_de_ses_dates(&o.racine, ecrit_a, s))
+    };
+    if gardees.is_ok() && demenager(&mut lu, d).is_ok() {
+        *o = lu;
+    }
+}
+
+/// La saisie gardee `s` d'un engagement ecrit au fichier de `ecrit_a`, passee au mois de son debut s'il tombe apres
+/// (`au_mois_de_ses_dates`).
+fn saisie_au_mois_de_ses_dates(racine: &Path, ecrit_a: Mois, s: &mut Saisie) -> R<()> {
+    let Some(d) = s.carte.debut_lu().map(|j| j.mois_civil()).filter(|d| *d > ecrit_a) else { return Ok(()) };
+    let e = std::sync::Arc::new(Ecrit { saisie: s.clone(), ..Ecrit::default() });
+    let mut x = Objet { racine: racine.to_path_buf(), fichier: ecrit_a, place: PlaceEcrite { fichier: ecrit_a, rang: 0 }, brut: e.clone(), lu: e };
+    demenager(&mut x, d)?;
+    *s = x.brut.saisie.clone();
+    Ok(())
 }
 
 /// Les engagements qui touchent `mois`, dans l'ordre de l'ecran : ceux des fichiers d'avant qui courent encore, puis
 /// ceux du mois.
 pub fn objets_du_mois(racine: &Path, mois: Mois) -> R<Vec<Objet>> {
     Ok(tous(racine)?.1.du_mois(mois)?.into_iter().cloned().collect())
+}
+
+/// L'ENGAGEMENT QUE DESIGNE `id` DANS L'ECRAN DE `mois` (`designe`) ECRIT-IL DES JOURS JOUES APRES CE MOIS
+/// (`Objet::joue_apres`) ?
+pub fn joue_apres_le_mois(racine: &Path, mois: Mois, id: &Identite) -> R<bool> {
+    Ok(designe(racine, mois, id)?.1.joue_apres(mois).is_some())
 }
 
 /// L'IDENTITE D'UN ENGAGEMENT A L'ECRAN, ce par quoi sa carte le designe : son salarie et son premier jour tels que
@@ -939,19 +1145,60 @@ pub fn non_actifs_du_mois(racine: &Path, mois: Mois) -> R<Vec<Objet>> {
     Ok(out)
 }
 
-/// Le fichier de l'objet `o`, relu ; refus s'il a disparu.
-fn fichier_de(racine: &Path, o: &Objet) -> R<FichierDuMois> {
-    lire_fichier(racine, o.fichier)?.ok_or_else(|| socle::refus!("{} : le fichier de l'engagement a disparu", o.fichier))
+/// L'ENGAGEMENT DU CONTRAT `numero` DE `salarie`, actif ou non, ou qu'il soit ecrit maintenant : ce qui est parti (une
+/// DSN, un contrat, un avenant, un bulletin) le nomme par ce numero (regle 4 : un numero de contrat ne se recalcule pas, il
+/// se lit), et ses dates ont pu le faire passer depuis dans le fichier d'un autre mois (`ou_s_ecrit`). Seul un
+/// engagement qui a une version (valide, en modification, ou non actif) a pu partir : une copie en saisie qui porte
+/// encore le numero de son original n'est pas ce contrat (`numeros::a_la_validation`), un contrat seulement importe
+/// non plus (rien n'en part d'ici). `None` : aucun.
+pub fn du_contrat(racine: &Path, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Objet>> {
+    Ok(tous(racine)?.1.objets.iter().find(|o| {
+        o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.as_ref() == Some(numero) && !o.importe_seul() && o.porte_son_numero()
+    }).cloned())
 }
 
-/// Efface l'objet `o` de son fichier (meme fichier, meme rang).
-pub fn effacer(racine: &Path, o: &Objet) -> R<()> {
-    let mut contenu = fichier_de(racine, o)?;
-    if contenu.engagements.get(o.rang) != Some(&*o.brut) {
-        return Err(socle::refus!("{} : l'engagement {} a change sur le disque ; rien n'est efface", o.fichier, o.rang + 1));
+impl Objet {
+    /// PORTE-T-IL SON NUMERO DE CONTRAT EN PROPRE : il a une version (valide, en modification, ou passee), ou n'est plus
+    /// actif. Une copie en saisie qui porte encore le numero de son original ne le porte pas (`numeros::a_la_validation`).
+    pub fn porte_son_numero(&self) -> bool {
+        self.est_non_actif() || self.brut.toutes_les_versions().next().is_some()
     }
-    contenu.engagements.remove(o.rang);
-    poser(racine, &contenu)?;
+}
+
+/// Le fichier ou l'objet `o` est ecrit (`PlaceEcrite`), relu ; refus s'il a disparu.
+fn fichier_de(racine: &Path, o: &Objet) -> R<FichierDuMois> {
+    lire_fichier(racine, o.place.fichier)?.ok_or_else(|| socle::refus!("{} : le fichier de l'engagement a disparu", o.place.fichier))
+}
+
+/// LE FICHIER OU L'OBJET `o` EST ECRIT, ET SON RANG DANS CE FICHIER : celui de sa place s'il y est tel qu'il a ete lu ;
+/// sinon le seul rang de ce fichier qui le porte tel qu'il a ete lu (un engagement ecrit avant lui dans le meme geste a
+/// quitte ce fichier, `ecrire_a_sa_place`). Refus : le fichier ne le porte plus tel qu'il a ete lu (un autre geste l'a
+/// change), ou le porte deux fois.
+fn sa_place(racine: &Path, o: &Objet) -> R<(FichierDuMois, usize)> {
+    let contenu = fichier_de(racine, o)?;
+    let rang = if contenu.engagements.get(o.place.rang) == Some(&*o.lu) {
+        Some(o.place.rang)
+    } else {
+        let mut tels = contenu.engagements.iter().enumerate().filter(|(_, e)| **e == *o.lu).map(|(i, _)| i);
+        match (tels.next(), tels.next()) {
+            (Some(i), None) => Some(i),
+            _ => None,
+        }
+    };
+    let rang = rang.ok_or_else(|| socle::refus!("{} : l'engagement {} a change sur le disque ; rien n'est ecrit", o.place.fichier, o.place.rang + 1))?;
+    Ok((contenu, rang))
+}
+
+/// LE FICHIER OU L'OBJET `o` EST ECRIT, SANS LUI, en memoire (`sa_place`).
+fn sans_lui(racine: &Path, o: &Objet) -> R<FichierDuMois> {
+    let (mut contenu, rang) = sa_place(racine, o)?;
+    contenu.engagements.remove(rang);
+    Ok(contenu)
+}
+
+/// Efface l'objet `o` de sa place (`sans_lui`).
+pub fn effacer(racine: &Path, o: &Objet) -> R<()> {
+    poser(racine, &sans_lui(racine, o)?)?;
     Ok(())
 }
 
@@ -997,7 +1244,7 @@ pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync:
         for o in &objets {
             let Some(mut v) = o.vue(mois)? else { continue };
             if let Some(x) = &o.brut.valide {
-                v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()) });
+                v.valide = Some(crate::saisie::Validee { le: Some(x.le.clone()), paie_ecrite: None });
             }
             vue.engagements.push(v);
         }
@@ -1094,11 +1341,21 @@ pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> Empr
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         taux_cachet: &'a Option<MontantUnitaire>,
     }
-    let engagements: Vec<Carte> = vue
+    /// Une carte telle que l'empreinte la lit : ce qu'elle ecrit, et la ligne du metier cree qu'elle porte
+    /// (`Carte::metier_cree`, une cle portee qui ne s'ecrit pas avec elle), que le calcul lit ; sans ligne, rien de plus :
+    /// une carte sans metier cree se lit de meme empreinte.
+    #[derive(Serialize)]
+    struct Lue {
+        #[serde(flatten)]
+        carte: Carte,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        metier_cree: Option<droit::emplois::MetierCree>,
+    }
+    let engagements: Vec<Lue> = vue
         .engagements
         .iter()
         .filter(|e| e.valide.is_some() && salarie.is_none_or(|s| e.salarie.as_ref() == Some(s)))
-        .map(|e| Carte { valide: None, numero: None, ..e.clone() })
+        .map(|e| Lue { metier_cree: e.metier_cree.clone(), carte: Carte { valide: None, numero: None, ..e.clone() } })
         .collect();
     let tete = Tete { mois: &vue.mois, taux_cachet: &vue.taux_cachet };
     let h = |x: String| socle::fichiers::Empreinte::des_octets(x.as_bytes());
@@ -1130,18 +1387,68 @@ pub fn mois_saisis(racine: &Path) -> R<Vec<Mois>> {
     Ok(v)
 }
 
+/// CE QU'UN MOIS NEUF DIT PAR DEFAUT : il s'ouvre VIDE, avec le dernier taux saisi (`dernier_taux`) -- `null` quand le
+/// dossier n'a encore aucun cachet (R12 : aucun texte ne fixe un taux de cachet, la compagnie le saisit). Le fichier d'un
+/// mois se cree avec lui (`ecrire_la_carte`, `ecrire_a_sa_place`).
+pub fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
+    Ok(VueDuMois { taux_cachet: dernier_taux(ctx)?.map(socle::grandeurs::courte), ..VueDuMois::vide(mois) })
+}
+
+/// Le taux du cachet le plus recemment saisi : une ligne de cachet d'abord, le `taux_cachet` du mois a defaut ; `None` si
+/// aucun mois n'en dit rien -- aucun texte ne fixe un taux de cachet (regle 1, R12), la compagnie saisit le sien.
+/// Il se lit une fois par geste, dans la lecture du geste (`socle::forme::une_fois_par_geste`, sur le dossier de la
+/// compagnie) : le geste qui ecrit une carte le refait.
+pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
+    /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
+    struct DernierTaux(Option<MontantUnitaire>);
+    let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
+        let mut mois = mois_saisis(&ctx.racine)?;
+        mois.reverse();
+        for m in mois {
+            let Some(data) = vue_du_mois(&ctx.racine, m)? else { continue };
+            if let Some(t) = taux_du_mois(ctx, &data)? {
+                return Ok(DernierTaux(Some(t)));
+            }
+        }
+        Ok(DernierTaux(None))
+    })?;
+    Ok(lu.0)
+}
+
+/// Le taux du dernier cachet de la saisie `data`, sinon son `taux_cachet` (un taux nul ne dit rien).
+pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+    for e in data.engagements.iter().rev() {
+        for l in e.lignes().iter().rev() {
+            if let Some(t) = taux_d_une_ligne(ctx, l)? {
+                return Ok(Some(t));
+            }
+        }
+    }
+    Ok(data.taux_cachet.filter(|t| !t.est_nul()))
+}
+
+/// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
+fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<MontantUnitaire>> {
+    if droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
+        return Ok(None);
+    }
+    Ok(l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()))
+}
+
 // ------------------------------------------------------------------ l'ecriture
 
 /// L'ECRITURE D'UNE CARTE : l'engagement en saisie que designe l'identite `id` dans l'ecran de `mois` (`designe`)
-/// prend `saisie`, ce que sa carte ecrit pour `mois` ; sans identite, l'engagement est neuf et commence dans le fichier
-/// du mois (le fichier se cree avec ce que le mois dit par defaut, `defauts`). C'est la seule ecriture qui cree un
+/// prend `saisie`, ce que sa carte ecrit pour `mois` ; sans identite, l'engagement est neuf et s'ajoute au fichier du
+/// mois que ses dates disent (le fichier se cree avec ce que ce mois dit par defaut, `squelette`). C'est la seule ecriture qui cree un
 /// engagement. Rend l'identite de l'engagement ecrit (`identites`).
 ///
 /// Ce que le moteur tient seul ne se prend pas de la saisie ; le numero du contrat ecrit se garde (`poser_sur`). Refus, et rien n'est ecrit : un engagement valide (il se modifie d'un geste,
 /// `etats::modifier`), une identite que l'ecran ne montre pas, un engagement du salarie et du premier jour d'un engagement
-/// importe, des bornes qui laisseraient hors du contrat un mois ou il a des jours payes, un engagement neuf que l'ecran
-/// de `mois` ne montrerait pas.
-pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie: &Carte, defauts: &VueDuMois) -> R<Identite> {
+/// importe, des bornes qui laisseraient hors du contrat un mois ou il a des jours payes.
+///
+/// L'engagement s'ecrit au mois que ses dates disent (`ou_s_ecrit`) et y passe quand elles changent. Rend aussi l'ecran
+/// qui le montre (`ecran_qui_le_montre`) : celui de `mois`, ou celui de son mois quand ses dates l'en ont fait sortir.
+pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie: &Carte) -> R<(Mois, Identite)> {
     let racine = &ctx.racine;
     if let Some(cle) = &saisie.salarie {
         if let Some(debut) = saisie.debut_lu() {
@@ -1150,69 +1457,207 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             }
         }
     }
-    // Un engagement neuf, ou qui n'est encore qu'un brouillon de son premier mois, s'ecrit dans le fichier de son premier
-    // mois (`ou_s_ecrit`) : le brouillon que ses bornes placent ailleurs y demenage.
-    let fichier = ou_s_ecrit(racine, mois, id, saisie)?;
-    let (fichier, rang) = match id.map(|id| designe(racine, mois, id)).transpose()? {
-        Some((_, mut o)) if o.fichier == fichier => {
+    // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
+    let place = match id.map(|id| designe(racine, mois, id)).transpose()? {
+        Some((_, mut o)) => {
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
             }
-            if mois == o.fichier {
+            let vers = ou_vit(racine, &o, mois, saisie)?;
+            if mois == o.fichier || vers != o.fichier {
                 refuser_un_second_contrat_au_mois(ctx, saisie, Some(&o))?;
             }
-            poser_sur(&mut o, mois, saisie, None)?;
-            reecrire(racine, &o)?;
-            (o.fichier, o.rang)
+            poser_a_sa_place(&mut o, mois, saisie, None, vers)?;
+            ecrire_a_sa_place(ctx, &mut o)?;
+            o.place
         }
-        soi => {
-            refuser_un_second_contrat_au_mois(ctx, saisie, soi.as_ref().map(|(_, o)| o))?;
-            if let Some((_, o)) = &soi {
-                effacer(racine, o)?;
-            }
-            let mut carte = en_forme(saisie)?;
-            if let Some((_, o)) = &soi {
-                carte.reprendre_le_cadre(o.carte());
-            }
-            let neuf = Ecrit { saisie: Saisie { carte, ..Saisie::default() }, ..Ecrit::default() };
+        None => {
+            refuser_un_second_contrat_au_mois(ctx, saisie, None)?;
+            let fichier = ou_s_ecrit(racine, mois, None, saisie)?;
+            let avant = std::sync::Arc::new(Ecrit::default());
+            let mut saisie = Saisie { carte: en_forme(saisie)?, ..Saisie::default() };
+            figer_les_metiers(&mut saisie, &avant, racine)?;
+            let neuf = Ecrit { saisie, ..Ecrit::default() };
             let mut contenu = match lire_fichier(racine, fichier)? {
                 Some(c) => c,
-                None => FichierDuMois { mois: fichier, taux_cachet: defauts.taux_cachet.clone(), engagements: Vec::new() },
+                None => FichierDuMois { mois: fichier, taux_cachet: squelette(ctx, fichier)?.taux_cachet, engagements: Vec::new() },
             };
             let rang = contenu.engagements.len();
             contenu.engagements.push(neuf);
             poser(racine, &contenu)?;
-            (fichier, rang)
+            PlaceEcrite { fichier, rang }
         }
     };
-    let objets = objets_du_mois(racine, mois)?;
-    let k = objets
-        .iter()
-        .position(|o| o.fichier == fichier && o.rang == rang)
-        .ok_or_else(|| socle::refus!("{} : l'engagement écrit ne tombe pas dans ce mois (ses dates le placent ailleurs).", mois.libelle(Graphie::Accentuee)))?;
-    Ok(identites(&objets).swap_remove(k))
+    let (ecran, k, objets) = ecran_qui_le_montre(racine, mois, place)?;
+    let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.libelle(Graphie::Accentuee)))?;
+    Ok((ecran, id))
 }
 
-/// LE MOIS DU FICHIER OU S'ECRIT LA CARTE `saisie` de l'ecran de `mois` : celui de son engagement (`id`) ; pour un
-/// engagement neuf, ou qui n'est qu'un brouillon de son premier mois (jamais valide, sans numero donne, sans avenant ni
-/// fait d'un autre mois), le premier mois que ses bornes disent (`mois_d_ecriture`).
-pub fn ou_s_ecrit(racine: &Path, mois: Mois, id: Option<&Identite>, saisie: &Carte) -> R<Mois> {
-    let Some(id) = id else { return mois_d_ecriture(racine, mois, saisie) };
-    let (_, o) = designe(racine, mois, id)?;
-    let e = &o.brut;
-    let brouillon_seul = e.valide.is_none()
-        && e.precedente.is_none()
-        && e.versions.is_empty()
-        && e.numero_pour.is_none()
-        && e.non_actif.is_none()
-        && e.importe.is_none()
-        && e.saisie.avenants.is_empty()
-        && e.saisie.faits.is_empty();
-    if o.fichier == mois && brouillon_seul {
-        mois_d_ecriture(racine, mois, saisie)
-    } else {
-        Ok(o.fichier)
+/// L'ECRAN QUI MONTRE L'ENGAGEMENT ECRIT a la place `place` : celui de `mois` s'il le montre encore, sinon celui de son
+/// fichier, ou ses dates l'ont place (`ou_s_ecrit`). Rend ce mois, son rang dans cet ecran, et les engagements que cet
+/// ecran montre.
+pub fn ecran_qui_le_montre(racine: &Path, mois: Mois, place: PlaceEcrite) -> R<(Mois, RangDansLeMois, Vec<Objet>)> {
+    for ecran in [mois, place.fichier] {
+        let objets = objets_du_mois(racine, ecran)?;
+        if let Some(k) = RangDansLeMois::du_premier(&objets, |o| o.place == place) {
+            return Ok((ecran, k, objets));
+        }
     }
+    Err(socle::refus!("{} : l'engagement écrit ne s'y lit pas.", place.fichier.libelle(Graphie::Accentuee)))
+}
+
+/// LE MOIS DU FICHIER OU S'ECRIT LA CARTE `saisie` de l'ecran de `mois` : celui que ses dates disent (`mois_de_ses_dates`),
+/// pour un engagement neuf (`id` absent) comme pour celui que la carte designe, brouillon ou valide.
+pub fn ou_s_ecrit(racine: &Path, mois: Mois, id: Option<&Identite>, saisie: &Carte) -> R<Mois> {
+    match id {
+        None => mois_de_ses_dates(racine, saisie.debut_lu(), false, mois),
+        Some(id) => {
+            let (_, o) = designe(racine, mois, id)?;
+            ou_vit(racine, &o, mois, saisie)
+        }
+    }
+}
+
+/// Le mois que disent les dates de l'engagement `o` quand la carte de `mois` lui pose `saisie` (`mois_de_ses_dates`) :
+/// son debut est celui de la carte (le debut et la fin vont a l'engagement, `Groupe::Partage`), ou, sans debut dit, son
+/// premier jour joue, sur la carte de son premier mois.
+pub fn ou_vit(racine: &Path, o: &Objet, mois: Mois, saisie: &Carte) -> R<Mois> {
+    let debut = if mois == o.fichier { saisie.debut_lu() } else { crate::debut_de(saisie.debut, o.carte().lignes()) };
+    mois_de_ses_dates(racine, debut, o.est_importe(), o.fichier)
+}
+
+/// LE MOIS QUE DISENT SES DATES : un engagement vit au mois de son debut (`Carte::debut_lu`), brouillon ou valide. Reste au
+/// mois `sinon` (le fichier ou il est ; pour une carte neuve, le mois de l'ecran) : un engagement sans debut ; un contrat
+/// commence avant le logiciel (`commence_avant_le_logiciel`), qui vit au premier mois ou il est saisi ; un contrat importe
+/// (`importe`), qui vit apres ses mois verses (`Objet::importe_seul`).
+fn mois_de_ses_dates(racine: &Path, debut: Option<Jour>, importe: bool, sinon: Mois) -> R<Mois> {
+    Ok(match debut {
+        Some(d) if !importe && !commence_avant_le_logiciel(racine, d, sinon)? => d.mois_civil(),
+        _ => sinon,
+    })
+}
+
+/// LE MOIS OU SE RANGENT LES JOURS DES LIGNES `lignes` D'UNE CARTE DE L'ECRAN DE `mois` (`ligne::ranger_a_leur_mois`), qui
+/// dit `debut` : ceux de ce mois et d'avant sont ses jours joues, ceux d'apres son planning (`LignePaie::jours_ranges`).
+/// C'est `mois`, sauf quand ses dates la font vivre plus tard (`mois_de_ses_dates`, du debut qu'elle dit, sinon du premier
+/// de tous ses jours, joues ou au planning) : une carte qui n'a aucun jour dans ce mois ni avant, et des jours dans un mois
+/// suivant, commence au premier de ces jours (ce sont des jours que la personne a coches, rien n'est devine) ; elle vit
+/// dans ce mois-la, ou ces jours sont ses jours joues. Les dates rangees la, son debut (`Carte::debut_lu`) dit ce meme mois.
+pub(crate) fn mois_des_jours(racine: &Path, mois: Mois, debut: Option<Jour>, lignes: &[crate::LignePaie]) -> R<Mois> {
+    let tous = || crate::jours_des_lignes(lignes, false).into_iter().chain(crate::jours_des_lignes(lignes, true)).map(|d| d.jour()).min();
+    let premier = debut.or_else(tous);
+    Ok(mois_de_ses_dates(racine, premier, false, mois)?.max(mois))
+}
+
+/// LE MOIS OU VIT LA CARTE `carte` QUE MONTRE L'ECRAN DE `mois` (`mois_des_jours`, du debut qu'elle dit) : celui ou ses
+/// heures se tiennent et ou la route montre leur place (`LignePaie::heures_au_detail`), quel que soit l'ecran (l'apercu
+/// d'un engagement valide dont les jours passent au mois suivant, `ligne::ranger_sur_l_ecran`).
+pub fn mois_ou_vit(racine: &Path, mois: Mois, carte: &Carte) -> R<Mois> {
+    mois_des_jours(racine, mois, carte.debut, carte.lignes())
+}
+
+/// LA CARTE DE `mois` POSEE SUR L'ENGAGEMENT `o`, QUI VIT AU MOIS `vers` QUE SES DATES DISENT (`ou_vit`), en memoire : la
+/// carte se pose sur lui, quel que soit son mois, puis il passe a ce mois (`demenager`). Les bornes ne laissent pas hors
+/// du contrat un mois ou il a des jours payes.
+fn poser_a_sa_place(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>, vers: Mois) -> R<()> {
+    poser_sur(o, mois, saisie, le)?;
+    if vers == o.fichier {
+        return Ok(());
+    }
+    demenager(o, vers)
+}
+
+/// L'ENGAGEMENT `o` PASSE AU MOIS `vers`, en memoire. Plus tard : ce mois devient son premier, sa carte est ce que ce mois
+/// disait de lui (`Objet::vue`), ou sa carte elle-meme quand ses jours joues y sont deja ranges. Plus tot : son ancien premier mois devient un mois d'apres, et ce que sa carte en disait
+/// d'un seul mois (`Groupe::Fait`, `Groupe::Fin`) devient le fait de ce mois.
+fn demenager(o: &mut Objet, vers: Mois) -> R<()> {
+    let ancien = o.fichier;
+    if vers > ancien {
+        // Une carte dont les jours se sont ranges au mois ou elle vit (`mois_des_jours`) porte deja ses jours joues de ce
+        // mois : quand ce mois n'a pas de faits a lui, elle est sa carte.
+        let deja = !o.brut.saisie.faits.contains_key(&vers) && o.carte().dates().iter().any(|d| d.jour().mois_civil() == vers);
+        let carte = if deja {
+            o.carte().clone()
+        } else {
+            let vue = o.vue(vers)?.ok_or_else(|| {
+                socle::refus!(
+                    "Le contrat commencerait en {} et finirait avant : corriger sa fin. Rien n'est écrit.",
+                    vers.libelle(Graphie::Accentuee)
+                )
+            })?;
+            let mut carte = en_forme(&vue)?;
+            carte.reprendre_le_cadre(o.carte());
+            carte
+        };
+        o.fichier = vers;
+        let s = &mut o.brut_mut().saisie;
+        s.faits.remove(&vers);
+        s.carte = carte;
+    } else {
+        let carte = o.carte().clone();
+        let faits = carte.du_groupe(&[Groupe::Fait, Groupe::Fin]);
+        o.fichier = vers;
+        let s = &mut o.brut_mut().saisie;
+        s.carte = carte.sans(&[Groupe::Fait, Groupe::Fin]);
+        if socle::ecriture::comparable(&faits) != socle::ecriture::comparable(&Carte::default()) {
+            s.faits.insert(ancien, faits);
+        }
+    }
+    garder_les_bornes(o)
+}
+
+/// LA SEULE ECRITURE D'UN ENGAGEMENT QUI EXISTE : `o`, tel qu'il est maintenant, s'ecrit a sa place, celle du fichier de
+/// son premier mois (`o.fichier`) : a la meme place s'il y est ecrit (`sa_place` : refus s'il y a change) ; sinon il
+/// quitte sa place et s'ajoute au fichier de son mois, qui se cree avec ce que ce mois dit par defaut (`squelette`).
+/// Son numero, sa validation, ses versions le suivent : ce qui est parti se lit par son numero (`departs`, `paies`).
+/// `o` prend la place ou il est ecrit, et s'y lit tel qu'il est.
+pub fn ecrire_a_sa_place(ctx: &Contexte, o: &mut Objet) -> R<()> {
+    let racine = &ctx.racine;
+    let (mut ici, rang) = sa_place(racine, o)?;
+    if o.fichier == o.place.fichier {
+        ici.engagements[rang] = (*o.brut).clone();
+        poser(racine, &ici)?;
+        o.place.rang = rang;
+    } else {
+        ici.engagements.remove(rang);
+        let mut contenu = match lire_fichier(racine, o.fichier)? {
+            Some(c) => c,
+            None => FichierDuMois { mois: o.fichier, taux_cachet: squelette(ctx, o.fichier)?.taux_cachet, engagements: Vec::new() },
+        };
+        o.place = PlaceEcrite { fichier: o.fichier, rang: contenu.engagements.len() };
+        contenu.engagements.push((*o.brut).clone());
+        poser(racine, &ici)?;
+        poser(racine, &contenu)?;
+    }
+    o.lu = o.brut.clone();
+    Ok(())
+}
+
+/// UNE RUPTURE NE FINIT PAS UN CONTRAT AUX CACHETS OU A L'HEURE AVANT LES JOURS JOUES D'UN AUTRE MOIS : la carte `saisie`
+/// de `mois` qui dit un motif de rupture et une fin, sur l'engagement `o` qui ecrit apres ce mois des jours joues
+/// (`Objet::joue_apres`) posterieurs a cette fin, se refuse en les nommant, et rien n'est ecrit. Sa rupture se dit le
+/// mois de ces jours, le dernier ou il est joue (`carte::la_rupture_se_dit_le_mois_de_sa_fin`). Le seul chemin qui
+/// l'appelle est celui de toute carte qui change (`carte::Changements::appliquer`) : l'ecriture et l'apercu des
+/// modifications en cours refusent de meme.
+pub(crate) fn refuser_une_rupture_avant_des_jours_joues(ctx: &Contexte, o: &Objet, mois: Mois, saisie: &Carte) -> R<()> {
+    if o.mensuel()? {
+        return Ok(());
+    }
+    let (Some(_), Some(fin)) = (saisie.motif_rupture, saisie.fin) else { return Ok(()) };
+    let Some((apres, jours)) = o.joue_apres(mois) else { return Ok(()) };
+    let jours: Vec<String> = jours.iter().filter(|j| **j > fin).map(Jour::jj_mm_aaaa).collect();
+    if jours.is_empty() {
+        return Ok(());
+    }
+    let apres = apres.libelle(Graphie::Accentuee);
+    Err(socle::refus!(
+        "{} : la fin au {} tombe avant des jours joués en {} (le {}) : dire la rupture sur la carte de {}, ou retirer d'abord ces jours. Rien n'est écrit.",
+        crate::salarie_nomme(ctx, o.carte().salarie.as_ref()),
+        fin.jj_mm_aaaa(),
+        apres,
+        jours.join(", le "),
+        apres
+    ))
 }
 
 /// UN CONTRAT AU MOIS N'A QU'UN ENGAGEMENT : la carte d'un contrat paye au mois (CDI, CDD), neuve ou en saisie dans son
@@ -1229,7 +1674,7 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, e: &Carte, soi: Option<&Obj
     let tires = tous(&ctx.racine)?.1;
     let mut second = None;
     for o in &tires.objets {
-        if !soi.is_some_and(|s| s.fichier == o.fichier && s.rang == o.rang)
+        if !soi.is_some_and(|s| s.place == o.place)
             && !o.est_non_actif()
             && !o.importe_seul()
             && o.mensuel()?
@@ -1260,8 +1705,9 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, e: &Carte, soi: Option<&Obj
 /// (`objets_du_mois`), remis en saisie (`etats::modifier`), prend `saisie` (`poser_sur`) ; un terme qui y change vaut a
 /// partir du `jour` de ce mois quand il est dit, du 1er sinon. Refus : un engagement valide, un jour qui n'est pas un
 /// jour du contrat dans ce mois, ou des bornes qui laisseraient hors du contrat un mois ou il a des jours payes ; rien
-/// n'est ecrit.
-pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<()> {
+/// n'est ecrit. L'engagement vit au mois que ses dates disent, et y passe quand elles changent (`poser_a_sa_place`) : rend
+/// l'ecran qui le montre et son rang (`ecran_qui_le_montre`).
+pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, RangDansLeMois)> {
     let mut o = objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if o.est_valide() {
         return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
@@ -1294,7 +1740,8 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
             (j > debut).then_some(j)
         }
     };
-    poser_sur(&mut o, mois, saisie, le)?;
+    let vers = ou_vit(&ctx.racine, &o, mois, saisie)?;
+    poser_a_sa_place(&mut o, mois, saisie, le, vers)?;
     // UN AVENANT QUI FAIT PASSER LE CONTRAT AU MOIS est un contrat paye au mois qui commence ce jour-la : il se refuse
     // quand la compagnie ne dit pas employer des permanents ce jour-la, comme une premiere carte (`engagements`).
     if !o.mensuel()? {
@@ -1311,8 +1758,9 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
             }
         }
     }
-    reecrire(&ctx.racine, &o)?;
-    Ok(())
+    ecrire_a_sa_place(ctx, &mut o)?;
+    let (ecran, k, _) = ecran_qui_le_montre(&ctx.racine, mois, o.place)?;
+    Ok((ecran, k))
 }
 
 /// Ce que la carte ecrit pour `mois`, pose sur l'objet `o` : ce que le moteur tient seul ne se prend pas de la saisie,
@@ -1327,7 +1775,10 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) -> R<(
     if mois != o.fichier && o.carte().debut.is_none() && saisie.debut.is_some() && vue.as_ref().is_some_and(|v| v.debut == saisie.debut) {
         saisie.debut = None;
     }
-    poser_le_mois(o, mois, &saisie, le)
+    let avant = o.brut.clone();
+    poser_le_mois(o, mois, &saisie, le)?;
+    let racine = o.racine.clone();
+    figer_les_metiers(&mut o.brut_mut().saisie, &avant, &racine)
 }
 
 /// CE QU'UNE CARTE ECRIT, DANS LA FORME ECRITE : ni ce que le moteur tient seul ni ce qu'il deduit ; sa nature, toujours.
@@ -1336,6 +1787,8 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) -> R<(
 pub fn en_forme(saisie: &Carte) -> R<Carte> {
     // Ce que le moteur deduit, ou tient seul.
     let mut saisie = saisie.sans(&[Groupe::Deduit, Groupe::Vue]);
+    // Sa cle portee non plus : la ligne du metier cree s'ecrit dans la saisie (`Saisie::metiers_crees`).
+    saisie.metier_cree = None;
     if !saisie.nature_lue()?.mensuelle() && saisie.lignes.is_none() && saisie.debut.is_some() && saisie.fin.is_some() {
         // UN MOIS DU CONTRAT SANS CACHET : un contrat aux bornes dites, sans ligne, s'ecrit `lignes: []` -- la DSN porte
         // le contrat avec un versement a zero, sans bulletin.
@@ -1385,7 +1838,7 @@ fn poser_le_mois(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) ->
             }
         }
         let faits = reste.du_groupe(&[Groupe::Fait, Groupe::Fin]);
-        let seul = if o.mensuel()? { Carte::default() } else { Carte { lignes: Some(o.lignes_du_planning(mois)?), ..Carte::default() } };
+        let seul = if o.mensuel()? { o.lignes_qui_reviennent(mois) } else { Carte { lignes: Some(o.lignes_du_planning(mois)?), ..Carte::default() } };
         if socle::ecriture::comparable(&faits) == socle::ecriture::comparable(&seul) {
             o.brut_mut().saisie.faits.remove(&mois);
         } else {
@@ -1395,7 +1848,12 @@ fn poser_le_mois(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) ->
     if let Some(d) = dernier.filter(|_| Champ::des(&[Groupe::Fin]).any(|c| de_la_fin.dit(c))) {
         poser_la_fin(o, d, &de_la_fin)?;
     }
-    // Les bornes ne laissent pas hors du contrat un mois ou il a des jours payes.
+    garder_les_bornes(o)
+}
+
+/// LES BORNES NE LAISSENT PAS HORS DU CONTRAT UN MOIS OU IL A DES JOURS PAYES : refus, et rien n'est ecrit ; le fait d'un
+/// mois hors des bornes qui n'en paie aucun s'efface.
+fn garder_les_bornes(o: &mut Objet) -> R<()> {
     let mois_des_faits: Vec<Mois> = o.brut.saisie.faits.keys().copied().collect();
     for m in mois_des_faits {
         if o.dans_ses_bornes(m)? {
@@ -1485,13 +1943,21 @@ fn dater(o: &mut Objet, terme: Champ, mois: Mois, depuis: Jour, saisie: &Carte) 
 }
 
 impl Objet {
-    /// L'engagement tel qu'une saisie gardee (`saisie`, celle d'une validation) le disait : meme fichier, meme rang.
+    /// L'engagement tel qu'une saisie gardee (`saisie`, celle d'une validation) le disait, au meme rang. Un engagement
+    /// qui vit au mois de son debut (`ou_s_ecrit`) vivait alors au mois du debut que cette saisie disait ; sinon (un
+    /// contrat commence avant le logiciel, ou importe), au meme fichier.
     pub fn d_apres_la_saisie(&self, saisie: &Saisie) -> Objet {
+        let a_ses_dates = !self.est_importe() && crate::debut_brut(&self.brut).map(|d| d.mois_civil()) == Some(self.fichier);
+        let fichier = match saisie.carte.debut_lu() {
+            Some(d) if a_ses_dates => d.mois_civil(),
+            _ => self.fichier,
+        };
         Objet {
             racine: self.racine.clone(),
-            fichier: self.fichier,
-            rang: self.rang,
+            fichier,
+            place: self.place,
             brut: std::sync::Arc::new(Ecrit { saisie: saisie.clone(), ..Ecrit::default() }),
+            lu: self.lu.clone(),
         }
     }
 }
@@ -1501,33 +1967,12 @@ pub fn objet_du_mois(racine: &Path, mois: Mois, rang: RangDansLeMois) -> R<Optio
     Ok(rang.pris(objets_du_mois(racine, mois)?))
 }
 
-/// Remplace l'objet `o` dans son fichier (meme fichier, meme rang), tel qu'il est maintenant.
-pub fn reecrire(racine: &Path, o: &Objet) -> R<()> {
-    let mut contenu = fichier_de(racine, o)?;
-    let place = contenu.engagements.get_mut(o.rang).ok_or_else(|| socle::refus!("{} : l'engagement {} a disparu", o.fichier, o.rang + 1))?;
-    *place = (*o.brut).clone();
-    poser(racine, &contenu)?;
-    Ok(())
-}
-
 /// LE MOIS D'ENTREE DE LA COMPAGNIE DANS LE LOGICIEL : le premier mois qu'elle y paie, celui du plus ancien fichier qui
 /// porte un engagement d'ici (qui n'est pas qu'importe, ni plus actif), ou `mois` s'il vient avant (la carte d'un premier mois, pas
 /// encore ecrite). Les mois repris d'un ancien logiciel (`importe`) sont d'avant lui.
 pub fn mois_d_entree(racine: &Path, mois: Mois) -> R<Mois> {
     let premier = tous(racine)?.1.objets.iter().find(|o| !o.importe_seul() && !o.est_non_actif()).map(|o| o.fichier);
     Ok(premier.into_iter().fold(mois, Mois::min))
-}
-
-/// LE MOIS OU S'ECRIT L'ENGAGEMENT NEUF `e` que la carte de `mois` saisit : un engagement appartient a son premier mois.
-/// Un contrat paye au mois dont le debut tombe dans un mois d'avant la carte, mais pas avant le logiciel
-/// (`commence_avant_le_logiciel`), s'ecrit dans le mois de son debut, comme saisi sur sa carte : ce mois montre ce qui est
-/// a faire (sa paie, sa DPAE). Sinon, `mois`.
-pub fn mois_d_ecriture(racine: &Path, mois: Mois, e: &Carte) -> R<Mois> {
-    let mensuel = e.mensuelle()?;
-    Ok(match e.debut_lu() {
-        Some(d) if mensuel && d.mois_civil() < mois && !commence_avant_le_logiciel(racine, d, mois)? => d.mois_civil(),
-        _ => mois,
-    })
 }
 
 /// UN CONTRAT COMMENCE AVANT LE LOGICIEL : son debut (`AAAA-MM-JJ`) precede le mois d'entree de la compagnie

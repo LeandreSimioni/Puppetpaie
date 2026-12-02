@@ -1,0 +1,156 @@
+Transcription de net-entreprises-fiche3379-suite-2713-unite-de-mesure-valeur-40-20260901.pdf
+(fiche 3379 de la base de connaissances DSN de net-entreprises, « Suite FC 2713 - Rubrique « Unité de mesure –
+S21.G00.53.003 - Valeur 40 » », version en vigueur au 29/05/2026, modifiée le 01/09/2026 ; imprimée en PDF depuis le
+poste de Léandre le 02/12/2026, 3 pages). L'impression coupe la fin de certaines lignes au bord droit de la page : ce qui
+manque est marqué […]. Les exemples sont des blocs repliés (« + Exemple n ») : seul leur titre est imprimé, pas leurs
+tableaux. Les liens d'ancre des exemples (`/app/answers/detail_dsn/a_id/3379/~/suite-fc-2713---…#parent_n`) sont omis.
+Le paragraphe « Individu embauché après la clôture de paie » est imprimé deux fois dans la page ; il est transcrit deux
+fois.
+
+--- p. 1 ---
+Version en vigueur au : 29/05/2026
+Date de modification : 01/09/2026 11:02 AM
+
+Suite de la FC 2713 (Clic lien ici) (//net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2713)
+Rubrique « Unité de mesure – S21.G00.53.003 - Valeur 40 » (https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2713/kw/2713)
+
++ Exemple 10 : un individu est en arrêt maladie de 10 jours sur le mois de janvier 2026 et son absence est rémunérée par l'employeur (maintien total […]
+partiel du salaire). Par conséquent, un plafond entier de Sécurité Sociale est appliqué sur le mois de janvier et le nombre de jours calendaires à pren[…]
+en compte est égal à 31.
+
+Individu bénéficiant d'un maintien d'avantage en nature durant une période d'absence :
+
+Le BOSS précise au paragraphe 860 (Rubrique « Règle d'assujettissement » - Fiche « Assiette générale ») que sont assimilées à des absences rémunér[…]
+par l'employeur :
+    Le versement par un organisme complémentaire d'une indemnité journalière soumise à cotisations sociales ;
+    Le maintien d'un avantage en nature par l'employeur ;
+    La monétisation au cours d'un mois, acceptée par l'employeur, d'une partie ou de la totalité d'un compte épargne temps (CET), concomita[…]
+    avec la suspension du contrat de travail.
+
++ Exemple 11 : Un individu est absent sans rémunération sur tout le mois de janvier 2026 et bénéficie d'un avantage en nature de son employeur […]
+cette période (logement de fonction). Un plafond entier doit être appliqué et le nombre de jours calendaires pour cette période est […]
+
+Remarque : Ces règles de valorisation du nombre de jours calendaires sont identiques dans les cas de monétisation d'un CET ou de versement par un
+organisme complémentaire d'une indemnité journalière soumise à cotisation sociale.
+
++ Exemple 12 : Un individu est absent sans rémunération le jeudi 26 mars 2026. Il conserve l'usage de son véhicule de fonction durant cette absence. […]
+plafond entier doit être appliqué et le nombre de jours calendaires pour cette période est 31.
+
+Versement de prime à un individu absent sur la période de paie :
+
++ Exemple 13 : Un individu absent sans rémunération sur tout le mois de décembre 2026 reçoit une prime d'objectifs sur ce mois (prime habituellem[…]
+versée en décembre). Un plafond entier de Sécurité sociale est appliqué et le nombre de jours calendaires à déclarer sur le mois de décembre 2026 […]
+de 31 jours.
+
+Versement décalé d'éléments relatifs à des mois antérieurs :
+
+Pour rappel, le bloc « Activité - S21.G00.53 » porteur de l'unité de mesure « 40 - jours calendaires de la période d'emploi pris en compte dans le calcul […]
+plafond de Sécurité Sociale » » doit être déclaré sous un bloc parent « Rémunération – S21.G00.51 » de type « 001 - Rémunération brute non plafonné[…]
+Ils héritent donc de la datation de ce bloc parent.
+
+Conformément aux principes posés par le BOSS, le rattachement des éléments de rémunération s'effectue en période d'emploi, c'est-à-dire au titre […]
+mois au cours duquel la prestation de travail correspondante a été réalisée. Les éléments déclarés dans le bloc « Activité - S21.G00.53 » rattachés à […]
+bloc « Rémunération - S21.G00.51 » de type « 001 - Rémunération brute non plafonnée » suivent donc cette même logique de datation en pério[…]
+d'emploi.
+
+Toutefois, une tolérance est admise pour certains éléments de rémunération versés de manière habituelle et régulière en décalé, notamment les heu[…]
+supplémentaires ou complémentaires. Dans ces cas particuliers, il est admis un rattachement à la période de prise en compte en paie de ces éléme[…]
+(cf. exemple 15).
+
++ Exemple 14 : Un individu effectue en mars 2027 des heures supplémentaires (300 € brut), qui lui sont rémunérées en avril 2027. La prise en compte […]
+décalé des heures supplémentaires n'étant pas la pratique habituelle et régulière de l'employeur, ces éléments de rémunération doivent être rattac[…]
+en DSN en période d'emploi ainsi que les éléments déclarés dans le bloc « Activité - S21.G00.53 ».
+
++ Exemple 15 : Un individu effectue en avril 2026 des heures supplémentaires, qui lui sont rémunérées en mai 2026, alors qu'il est absent s[…]
+rémunération sur toute la durée du mois de mai 2026 (absence sans rémunération prise en compte en paie en mai 202[…]
+
+Absence non rémunérée prise en compte en DSN le mois suivant :
+Pour toute absence non rémunérée prise en compte en DSN de manière décalée, conformément aux principes posés par le BOSS, le rattachement […]
+ces éléments de rémunération s'effectue en période d'emploi, c'est-à-dire au titre du mois au cours duquel la prestation de travail correspondante a […]
+réalisée.
+
++ Exemple 16 : Un individu ayant une rémunération brute de 3000 € par mois est absent sans rémunération du 9 au 11 mars 2027. La prise en compte […]
+cette absence (300 € brut) est effectuée par l'employeur le mois suivant (avril 2027). Ces éléments de rémunération doivent être rattachés en DSN […]
+période d'emploi ainsi que les éléments déclarés dans le bloc « Activité - S21.G00.53 ».
+
+Absence non rémunérée d'un mois entier prise en compte en DSN le mois suivant :
+
+--- p. 2 ---
++ Exemple 17 : Un individu ayant une rémunération brute de 3000 € par mois est absent sans rémunération pendant tout le mois d'octobre 2026 […]
+prise en compte de cette absence doit être déclarée sur la période d'emploi (octobre 2026). La DSN précédemment transmise en octobre compren[…]
+une rémunération de type « 001 - Rémunération brute non plafonnée » valorisée à 3000 €, et le nombre de jours calendaires déclarés en octobre 20[…]
+était égal à 31.
+
+Individu embauché après la clôture de paie :
+
+Pour une entreprise qui procède à une nouvelle embauche après la clôture de sa paie, il est admis que la rémunération entre la clôture de la paie et la […]
+du mois M soit déclarée dans la DSN du mois suivant M+1. Dans cette situation, le BOSS prévoit (Rubrique « Règle d'assujettissement » - Fiche « Assie[…]
+générale » - Paragraphes 740 et 750) que les éléments doivent être découpés pour chaque période, dans le respect de la limite du plafond de chaq[…]
+mois.
+
+A noter que, dans la situation où un employeur n'émet qu'un seul bulletin de salaire, la ventilation par période ne concerne que la déclaration de l'un[…]
+de mesure « 40 - jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale ». Le bloc « Rémunératio[…]
+S21.G00.51 » de type « 001 - Rémunération brute non plafonnée » daté du mois de l'embauche de l'individu pourra être porté à 0. Le nombre de jo[…]
+calendaires travaillés sur le mois d'embauche devra être renseigné dans un bloc « Activité – S21.G00.53 » de la période correspondante portant l'unité […]
+mesure « 40 - jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale ». La ventilation par période […]
+également attendue pour la déclaration des bases assujetties (S21.G00.78).
+
+Individu embauché après la clôture de paie :
+
+Pour une entreprise qui procède à une nouvelle embauche après la clôture de sa paie, il est admis que la rémunération entre la clôture de la paie et la […]
+du mois M soit déclarée dans la DSN du mois suivant M+1. Dans cette situation, le BOSS prévoit (Rubrique « Règle d'assujettissement » - Fiche « Assie[…]
+générale » - Paragraphes 740 et 750) que les éléments doivent être découpés pour chaque période, dans le respect de la limite du plafond de chaq[…]
+mois.
+
+A noter que, dans la situation où un employeur n'émet qu'un seul bulletin de salaire, la ventilation par période ne concerne que la déclaration de l'un[…]
+de mesure « 40 - jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale ». Le bloc « Rémunératio[…]
+S21.G00.51 » de type « 001 - Rémunération brute non plafonnée » daté du mois de l'embauche de l'individu pourra être porté à 0. Le nombre de jo[…]
+calendaires travaillés sur le mois d'embauche devra être renseigné dans un bloc « Activité – S21.G00.53 » de la période correspondante portant l'unité […]
+mesure « 40 - jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale ». La ventilation par période […]
+également attendue pour la déclaration des bases assujetties (S21.G00.78).
+
++ Exemple 18 : Un individu embauché le 29 janvier 2026, est déclaré dans la DSN du mois de février 2026 pour les périodes de janvier et février 2026. […]
+seul bulletin de paie intègrant les deux périodes d'emploi est émis en février 2026. La rémunération brute mensuelle pour la période de février 20[…]
+s'élève à 3000 € et à 400 € pour la période de janvier 2026.
+
+Versement d'un préavis payé non effectué :
+
++ Exemple 19 : Une entreprise verse par avance à un individu sur la paie de janvier 2026 une indemnité compensatrice de préavis correspondant […]
+mois de préavis non effectué. Le contrat de travail de cet individu prend fin le 30 avril et il est présent dans l'entreprise jusqu'au 31 janvier 202[…]
+
+Ainsi, la somme versée à l'individu pour le mois de janvier est de 12 000 euros et comprend :
+    3 000 euros de salaire pour le mois de janvier 2026
+    9 000 euros d'indemnité pour les 3 mois de préavis non effectué (février, mars et avril 2026)
+
+Congé de reclassement excédant la période de préavis
+
+Lorsque le congé de reclassement excède la durée du préavis, le terme de ce dernier – et donc celui du contrat de travail – est reporté jusqu'à la fin […]
+congé de reclassement.
+
+En application de l'Accord national interprofessionnel du 17 novembre 2017 instituant le régime Agirc-Arrco, les bénéficiaires d'un congé de reclassem[…]
+peuvent, sous condition d'accord d'entreprise, obtenir des points de retraite complémentaire Agirc-Arrco en contrepartie du versement de cotisatio[…]
+pour la durée du congé excédant celle du préavis.
+
+Ces cotisations sont calculées comme si les bénéficiaires avaient poursuivi leur activité dans des conditions normales. Le plafond mensuel de Sécu[…]
+sociale n'est pas appliqué et la déclaration du nombre de jours calendaires de la période d'emploi n'est pas attendue au niveau du bloc « S21.G00.5[…]
+Activité ».
+
+A noter que, dans le cas où un individu continue de bénéficier d'un avantage en nature à l'issue de son congé de reclassement, celui-ci reste soum[…]
+cotisations sociales. Dès lors, un plafond entier doit être appliqué en raison de cet avantage en nature et le nombre de jours calendaires du mois doit ê[…]
+déclaré en DSN dans un bloc « Activité – S21.G00.53 » portant l'unité de mesure « 40 - jours calendaires de la période d'emploi pris en compte dans […]
+calcul du plafond de Sécurité Sociale ».
+
+A noter également que si le salarié figure dans des DSN postérieures à la fin de son contrat, alors le contrat doit être mentionné dans cette D[…]
+postérieure nécessairement accompagné d'un bloc « Fin du contrat – S21.G00.62 » rappelant qu'il est fini.
+
+Informations règlementaires
+    Article R. 242-2 du code de la sécurité sociale, précisé par la rubrique « Règle d'assujettissement » - Fiche « Assiette générale » du Bulle[…]
+    officiel de la sécurité sociale (BOSS)
+    Article L. 242-1 du code de la sécurité sociale
+    Fiche « Assiette générale » du Bulletin officiel de la sécurité sociale (BOSS) : §490, §740 et 750, §850, §860, §930, §940, §1130 et suivants
+    Article 81 de l'accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire (Articles […]
+    à 157) (https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000036731682/?idConteneur=KALICONT000046709421)
+
+--- p. 3 ---
+Date de création : 29/05/2026 05:44 PM
+N° de la fiche : 3379

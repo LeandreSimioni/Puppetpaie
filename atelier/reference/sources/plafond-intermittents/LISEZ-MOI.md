@@ -42,7 +42,18 @@ sociale, texte `artistes-1975`), et déposés à côté.
   taux (4 % + 5 % employeur, 2,40 % salarié ; 4,50 % pour certains CDD). **Art. 3 §1** (annexe X `.txt` l. 124-136 ;
   annexe VIII l. 134-146) : les actions de formation, sauf celles que l'assurance chômage rémunère, « sont assimilées à
   des heures de travail dans la limite des deux tiers du nombre d'heures fixé par le présent article » ; les heures
-  d'enseignement retenues « sont imputées sur le contingent des actions de formation ». Le moteur s'en sert pour les
+  d'enseignement retenues « sont imputées sur le contingent des actions de formation ». Le même §1 (annexe VIII `.txt`
+  l. 124-131 ; annexe X l. 116-121) dit la limite mensuelle des heures (« dans les limites prévues à l'article L.
+  3121-21 », majorée de 20 % « lorsque le salarié a travaillé pour plusieurs employeurs au cours du mois considéré,
+  soit 250 heures »), les 28 cachets d'un mois, et leur prorata d'un mois que la période de référence ne couvre qu'en
+  partie (divisés par 20,8, fois ses jours dans la période) : le moteur s'en sert dans `droit::cumul` (`Position::mois`,
+  `MoisCompte`), pour les routes `droits` et `droits-des-pieces` et les conseils `historique:cachets-perdus` et
+  `historique:heures-perdues` (`conseils.json`) ; les valeurs sont dans `rubriques-base.json`
+  (`annexes.limite_mensuelle`, et `plafond_mensuel` du cachet). **Art. 12 §2** (annexe X `.txt` l. 513-516) exclut du
+  salaire de référence les rémunérations des heures et des cachets au-delà de ces limites, sans dire comment les
+  séparer : l'estimation de l'allocation de `droits-des-pieces` compte le brut entier, et le dit pour chaque mois qui
+  dépasse, avec l'ordre de grandeur de ce qui sortirait, au prorata des heures (`routes/src/accueil/droits_des_pieces.rs`,
+  `estimer`). Le moteur s'en sert pour les
   heures de formation d'une ligne prévue de `droits-des-pieces` (`droit::cumul::Position::heures_formation_retenues`,
   le plafond de 338 h dans `rubriques-base.json`, `annexes`, que le guide de France Travail dit en chiffres :
   `../chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336). **Art. 65 §9** (annexe X
@@ -139,6 +150,13 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `unedic-circulaire-2025-05-contributions-20250501.pdf` : transcription `unedic-circulaire-2025-05-contributions-20250501.txt`
 - `unedic-fiche-assiette-des-contributions-20260922.pdf` : transcription `unedic-fiche-assiette-des-contributions-20260922.txt`
 - `unedic-fiche-assiette-des-contributions-20261010.html` : transcription `unedic-fiche-assiette-des-contributions-20261010.txt`
+
+## Le « i » de la rubrique `enseignement` (02/12/2026, lot « i »)
+
+Annexes VIII et X, art. 3, § 1er : « Les heures d'enseignement dispensées par les ouvriers et techniciens » (annexe VIII)
+et « par les artistes » (annexe X) « en exécution d'un contrat de travail », conclu avec un établissement d'enseignement
+ou de formation. **Où le moteur s'en sert** : le `fondement` de la rubrique `enseignement` dans
+`logiciel/donnees/rubriques-base.json`, que la route `etat` rend sous le « i » de sa ligne.
 
 ## Empreintes
 

@@ -242,7 +242,8 @@ impl CodeEmploi {
 
     /// SON METIER, le seul chemin : celui que la compagnie a cree (`config/metiers-crees.json` sous `racine`), sinon celui
     /// du catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers
-    /// de la compagnie se refuse en disant ou le creer.
+    /// de la compagnie se refuse en disant ou le creer. Celui qu'un engagement a choisi se lit par
+    /// `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa ligne.
     pub fn metier(&self, racine: &Path) -> R<Metier> {
         if self.numero_cree().is_none() {
             return self.du_catalogue_ou_de_la_nomenclature();
@@ -254,6 +255,18 @@ impl CodeEmploi {
         // Le calcul qui lit un metier cree depend de ce qu'il dit : son fichier se note dans l'empreinte de la paie.
         socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));
         Ok(m.metier())
+    }
+
+    /// LE METIER QU'UN ENGAGEMENT A CHOISI SOUS CE CODE (Leandre, 01/12/2026 : « le métier appartient à l'engagement ») :
+    /// `choisie`, la ligne du metier cree telle que sa carte l'a choisie (`engagement::stock::Saisie::metiers_crees`),
+    /// quand elle est celle de ce code ; sinon ce que le code nomme aujourd'hui (`metier`) : un metier du catalogue ou de
+    /// la nomenclature, ou un metier cree qu'aucune ligne choisie ne porte encore (une carte ecrite avant qu'elle
+    /// s'ecrive, une carte qui vient de le choisir).
+    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, racine: &Path) -> R<Metier> {
+        match choisie.filter(|m| m.code == *self) {
+            Some(m) => Ok(m.metier()),
+            None => self.metier(racine),
+        }
     }
 
     /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
@@ -310,7 +323,8 @@ socle::noms_fermes! {
 /// PCS-ESE 40.004, le statut artiste ou technicien, le statut conventionnel 40.002, cadre par defaut 40.003), sa famille,
 /// les conventions dont le deroulant le montre, et la ligne de minima et de classification de chaque convention qui
 /// le nomme (la `note` de `emplois-base.json`). Sa forme s'ecrit dans les fichiers des compagnies : celle d'un metier
-/// cree (`config/metiers-crees.json`, `MetierCree::fiche`) et, entiere, dans la fiche figee de chaque paie
+/// cree (`config/metiers-crees.json`, `MetierCree::fiche`, et la meme ligne telle qu'un engagement l'a choisie dans son
+/// fichier, `engagement::stock::Saisie::metiers_crees`) et, entiere, dans la fiche figee de chaque paie
 /// (`MetierFige`, `paies/AAAA-MM.json`) : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
 /// l'ancienne forme.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -863,6 +877,35 @@ impl Metier {
             .and_then(|par| par.get(niveau).copied())
             .ok_or_else(|| socle::echec::livree(&crate::clauses::FICHIER, &format!("conventions.3090.categories.par_niveau_3090.{}", niveau)))?;
         Ok(Some(non_cadre_de_la_categorie(categorie, &c.grille)))
+    }
+
+    /// LE CLASSEMENT NON CADRE QUE LE METIER DIT LUI-MEME dans la convention `idcc` (S21.G00.40.002) : celui que porte un
+    /// metier cree ou une fiche du catalogue (`FicheDuCatalogue::classement_dans`), quand il n'est pas un classement de
+    /// cadre. Ce n'est pas celui que `statut_non_cadre` deduit de la categorie d'un niveau (`non_cadre_de_la_categorie`) :
+    /// celui-la ne dit rien de la categorie du salarie dans la convention. Un metier du catalogue dont le niveau est a dire
+    /// (`niveau_a_dire`) porte un classement ecrit sans niveau : il ne dit rien d'un niveau de cadre que la carte lui donne.
+    /// `None` : le metier ne le dit pas.
+    pub fn classement_dit(&self, idcc: Option<&Idcc>) -> Option<StatutConventionnel> {
+        if self.niveau_a_dire() && self.code.numero_cree().is_none() {
+            return None;
+        }
+        self.au_catalogue().map(|f| f.classement_dans(idcc)).filter(|s| !s.cadre())
+    }
+}
+
+/// CADRE OU NON, POUR UN CONTRAT : ce que la DSN declare (S21.G00.40.003, `declarations::dsn::statuts_du_contrat`) et
+/// ce que les clauses lisent (`clauses::profil`) ; le bareme lit le meme statut categoriel (`bareme::est_cadre`). Le statut
+/// categoriel que porte la fiche telle que l'engagement la voit (`sal`, apres `emploi_de` : celui que l'emploi de
+/// l'engagement ecrit, du metier de sa carte, l'emporte) ; sinon le metier de la paie au catalogue (`metier`), quand la
+/// convention du contrat `idcc` le dit non cadre au niveau que l'engagement dit (`niveau`). `None` : rien ne le dit sans
+/// deviner.
+pub fn cadre_du_contrat(sal: &crate::fiche::ChampsSalarie, metier: Option<&Metier>, idcc: Option<&Idcc>, niveau: Option<&CleDeGrille>) -> R<Option<StatutCategorielRc>> {
+    if let Some(rc) = sal.statut_categoriel_rc.dite() {
+        return Ok(Some(*rc));
+    }
+    match metier.filter(|m| m.au_catalogue().is_some()) {
+        Some(m) if m.cadre_par_defaut(idcc, niveau)? == Some(false) => Ok(Some(StatutCategorielRc::NonCadre)),
+        _ => Ok(None),
     }
 }
 

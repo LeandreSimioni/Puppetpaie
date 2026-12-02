@@ -37,7 +37,8 @@ function vueApercu(a) {
 }
 
 /** L'APERÇU DU MOIS (`apercu`), et la paie de chaque carte (`poserLesPaies`). `lu` : l'aperçu tel que la lecture du
- *  mois le porte (la saisie enregistrée, sans modification en cours) ; sans lui, on le demande au moteur. */
+ *  mois le porte (la saisie enregistrée, sans modification en cours) ; sans lui, on le demande au moteur. Rend le refus
+ *  du moteur, s'il refuse (il se lit aussi à la place de l'aperçu). */
 async function calculerApercu(lu) {
   const cible = document.getElementById("apercu");
   const mois = MOIS_AFFICHE;
@@ -51,8 +52,10 @@ async function calculerApercu(lu) {
     // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
     cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
     poserLesPaies(a);
+    return null;
   } catch (e) {
     cible.innerHTML = `<div class="encart erreur">${erreurEnClair(e)}</div>`;
+    return e.message;
   } finally {
     cible.classList.remove("attente");
   }

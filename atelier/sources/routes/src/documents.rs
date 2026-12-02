@@ -276,9 +276,9 @@ fn piece_partie(ctx: &Contexte, c: ChargePiecePartie) -> R<PiecePartie> {
 /// Les noms d'un dossier ; un dossier absent n'en a aucun, un dossier qui ne se lit pas se refuse.
 fn noms_du_dossier(dossier: &Path) -> R<Vec<String>> {
     match std::fs::read_dir(dossier) {
-        Ok(l) => l.map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned()).map_err(|x| socle::echec::du_disque(dossier, &x).reclasser(Classe::du_disque(&x)))).collect(),
+        Ok(l) => l.map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned()).map_err(|x| socle::echec::du_disque(dossier, &x))).collect(),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(socle::echec::du_disque(dossier, &e).reclasser(Classe::du_disque(&e))),
+        Err(e) => Err(socle::echec::du_disque(dossier, &e)),
     }
 }
 
@@ -467,10 +467,10 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
         let (Some(periode), Some(cle)) = (k.0, groupe[0].cle.clone()) else {
             // On ne devine pas : un nom que le rapprochement ne reconnait pas est peut-etre un salarie archive.
             let refuge = ctx.racine.join(envois::retours::RETOURS).join(A_RANGER);
-            std::fs::create_dir_all(&refuge).map_err(|e| socle::echec::du_disque(&refuge, &e).reclasser(Classe::du_disque(&e)))?;
+            std::fs::create_dir_all(&refuge).map_err(|e| socle::echec::du_disque(&refuge, &e))?;
             for att in groupe {
                 let chemin = refuge.join(nom_dans_l_archive(&att.nom_archive));
-                std::fs::write(&chemin, &att.donnees).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::du_disque(&e)))?;
+                std::fs::write(&chemin, &att.donnees).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
                 fait.a_ranger.push((att.qui.clone(), chemin));
             }
             continue;

@@ -290,7 +290,10 @@ URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3308/ ; mod
   déduction forfaitaire spécifique pour frais professionnels, le montant de l'avantage en nature à reporter en bloc "Autre élément
   de revenu brut - S21.G00.54" ne tient pas compte de cette déduction.** » L'avantage reste un élément de la base assujettie.
 - Le moteur : `dsn::autre_revenu` (l. 1887-1900) écrit le montant de la ligne sans l'abattre, puis le bloc 54 de type 10
-  (la déduction) à part : accord avec le texte.
+  (la déduction) à part : accord avec le texte. Sa définition des avantages en nature (« la mise à disposition ou la
+  fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur
+  réelle […] ») est la référence citée sous l'aide du genre d'un avantage en nature, sur la ligne
+  (`routes::ouverture::aide_de_la_cle`, `Cle::Genre`).
 
 ### Fiche 3344, relue pour le FCTU : le motif d'exclusion 40.025 d'un intermittent (déjà déposée, lue le 13/10/2026)
 
@@ -389,8 +392,10 @@ URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2681/ ; mod
 mois incomplet se déclare au bloc 51 par deux types : **028** « Rémunération perçue hors éléments non affectés par l'absence »
 (numérateur) et **029** « Rémunération habituelle mois complet hors […] » (dénominateur), tous deux « **avant déduction forfaitaire
 spécifique (DFS)** » ; SMIC du mois = SMIC mensuel × 028 / 029. Contraste avec la fiche 484 : le type 001 est abattu, les 028 et 029
-ne le sont pas. Le moteur : `grep -rn '"028"\|"029"' atelier/sources logiciel/donnees` ne trouve rien, il n'écrit pas ces types (pas de
-proratisation du SMIC par ces rubriques ; `droit::reduction::reduction_generale_sous_dfs` calcule sur le brut abattu). Rien n'est modifié ici.
+ne le sont pas. **Où le moteur s'en sert** : `declarations::dsn::remunerations` écrit les types 028 et 029 au bloc 51 d'un mois
+d'absence (`TypeDeRemuneration::PercueHorsEna` et `HabituelleHorsEna`, depuis les assiettes `RemunerationPercueHorsEna` et
+`RemunerationHabituelleHorsEna` de la paie), les deux termes du rapport qui corrige le SMIC de la réduction générale
+(`engagement::calcul::smic_d_une_absence`, CSS D. 241-7, IV).
 
 ## La contribution supplémentaire à l'apprentissage : fiches 2588, 2963 et 2624 (lot D2, 13/10/2026)
 
@@ -556,6 +561,120 @@ case) ; `droit::fiche::IdentifiantSpst` et `CodeMedecine::identifiant_spst`. Le 
 pas en toutes lettres que l'identifiant de la DSN est le code de la DPAE ; les deux viennent du même référentiel
 (`../urssaf-sst-dpae/LISEZ-MOI.md`).
 
+## Les fiches 1975, 2713 et 3379 : les heures supplémentaires, et l'unité 40 du plafond (relevées par Léandre, 02/12/2026)
+
+Trois fiches que Léandre a imprimées en PDF depuis son poste (le nuage n'y accède pas) et déposées le 02/12/2026 : le
+PDF tel quel et sa transcription (`.txt`). L'impression des pages web coupe la fin de certaines lignes : la
+transcription le marque […].
+
+### Fiche 1975 — « Heures supplémentaires, structurelles ou complémentaires aléatoires »
+
+URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1975/ ; créée le 25/09/2018, modifiée le
+08/07/2026 (`net-entreprises-fiche1975-heures-supplementaires-structurelles-complementaires-aleatoires-20260708`).
+
+**Ce qu'on en lit** : c'est une fiche « chapeau ». Les heures supplémentaires structurelles (portées par le contrat :
+une durée collective au-delà de la durée légale, ou un forfait en heures ; l'exemple d'un contrat à 39 h, soit 4 h
+structurelles par semaine) et les heures supplémentaires ou complémentaires aléatoires (un surplus d'activité
+temporaire) se déclarent chaque mois en DSN ; les heures récupérées entièrement en repos compensateur « ne sont pas
+attendues ». La déclaration elle-même est renvoyée aux fiches 3347 (structurelles), 3348 (aléatoires), 3349
+(annualisées) et 3350 (absence sans maintien), **non déposées**. Les règles de rattachement du bloc 51 (hors type 002)
+suivent le fait générateur du BOSS de juin 2025, « opposables à partir du 1er Janvier 2027 après une phase transitoire
+en 2026 » ; le type 002 suit la réglementation de l'Assurance chômage. Le bloc replié « Exemple d'heures […] exclues
+d'un dispositif de réduction ou exonération » n'est pas imprimé.
+
+**Où le moteur s'en sert** : nulle part en direct. Le moteur déclare les heures en plus d'un salarié payé au mois
+(`engagement::heures_en_plus`, `droit::heures_en_plus`) en un bloc 51 de type « 017 - Heures supplémentaires ou
+complémentaires aléatoires », heures en 51.012, montant en 51.013, daté du mois de la paie
+(`declarations::dsn::remunerations`, d'après la fiche 2066). Il ne déclare jamais le type « 018 - Heures
+supplémentaires structurelles » (`droit::natures::TypeDeRemuneration::HeuresStructurelles` n'a aucun lecteur) ni le
+« 036 » de P27V01 : une compagnie à 39 h n'a pas de case pour des heures portées par le contrat ; en norme 2027, une
+quotité de référence au-delà de la durée légale refuse (`quotite_de_reference_sans_heures_supplementaires`), et les
+quatre heures se saisissent chaque mois comme heures supplémentaires, donc déclarées en 017. Écart avec la fiche pour
+un permanent à 39 h, à lire dans la fiche 3347 quand elle sera déposée. Un contrat d'usage n'a pas d'heures en plus
+(ses heures sont ses lignes) : rien ne change pour un intermittent.
+
+### Fiche 2713 — « Unité de mesure – S21.G00.53.003 – Valeur 40 »
+
+URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2713/ ; le PDF déposé est le document Word de la
+fiche (« FC 2713 remplaçant la 2007 », 35 pages, en suivi de modifications), sans date de modification dans son texte :
+le nom porte la date de création de ses propriétés, 09/12/2025
+(`net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209`). La fiche 2640, déjà déposée
+(`../suspension-non-remuneree/`), y renvoie.
+
+**Ce qu'on en lit** (`.txt`, pages citées) :
+- p. 2 : l'unité « 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité
+  sociale » déclare « le nombre de jours qui a été utilisé pour calculer le plafond mensuel » de la paie, pas un volume
+  d'activité ; l'Urssaf, la MSA et l'Agirc-Arrco s'en servent pour vérifier la base plafonnée.
+- p. 3 et 5 : depuis P26V01, ce bloc 53 se déclare **sous le bloc 51 de type 001** (la norme le contrôle : CCH-12 de
+  S21.G00.53.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.53.txt` ; et CCH-15 : son type est « 01 »). « Une
+  fiche consigne dédiée aux individus disposant de contrats courts sera prochainement publiée. »
+- p. 3-4 : la formule « valeur mensuelle du plafond x jours calendaires de la période d'emploi ÷ jours calendaires du
+  mois » ; une entrée ou une sortie compte les jours de présence ; seules les journées entières d'absence sans aucun
+  versement sortent ; les demi-journées, les congés payés par l'employeur, le temps partiel ne réduisent rien ; les
+  congés indemnisés par une caisse de congés payés sortent (p. 10, exemple 8).
+- p. 4 : « les salariés non concernés par la mensualisation, ne sont pas éligibles à la réduction du plafond » ; sont
+  exclus « notamment » les artistes du spectacle, mannequins, journalistes et pigistes, VRP multicartes, intérimaires,
+  travailleurs à domicile (BOSS, « paragraphes 1130 et suivants »).
+- p. 4 : le nombre « doit être **obligatoirement** déclaré sur la période courante pour tous les salariés concernés par
+  la proratisation ayant un contrat ouvert, quelle que soit la valeur du PMSS appliquée » ; 0 quand rien n'est versé ;
+  un mois entier quand seuls des avantages en nature sont versés ; un calcul négatif est ramené à 0 (p. 5).
+- Les exemples (p. 5-35) : absences, demi-journées, correction en différentiel (-1.00), maintien de salaire, prime d'un
+  absent, heures supplémentaires payées le mois suivant (p. 15-17 : 001 et 017 datés du mois de paiement, 31 jours),
+  embauche après la clôture, préavis non effectué (un plafond entier chaque mois du préavis), congé de reclassement.
+
+**Inférence** : les paragraphes du BOSS que la fiche cite (§ 850, 860, 930, 940, 980, 1130) ne tombent pas sur ceux de
+la version déposée (`../boss/boss-assiette-generale-20260801.txt`) : le même contenu y est aux § 820-830 (absence
+rémunérée), 890-900 (journées entières, date à date), 940 (plafond négatif ramené à 0) et **1090-1130** pour les
+salariés exclus de la réduction (l. 1472-1499). Le § 1090 dit les artistes du spectacle non éligibles, et « admet »,
+par tolérance, une proratisation aux jours rémunérés pour « les salariés intermittents » ; le § 1100, le plafond de
+12 heures par jour de l'artiste engagé moins de cinq jours.
+
+**Où le moteur s'en sert** : nulle part. `droit::natures::UniteDeMesure::JoursCalendairesDuPlafond` existe, mais le
+seul lecteur est la lecture d'une DSN importée (`declarations::dsn::MesureDActivite::lue`, qui range l'unité 40 en
+jours). Aucune DSN fabriquée ne l'écrit : `declarations::dsn::mesures_d_activite` ne prend que les unités de la nature
+(`logiciel/donnees/contrats-base.json`, `activites` : 12, 37 et 35 pour le CDDU ; 10, et 12 sous la caisse des Congés
+Spectacles, pour le CDI et le CDD), et `activites` les écrit toutes sous le 51 de type 002. Le moteur calcule pourtant
+ce nombre de jours : c'est le prorata de `droit::plafond::plafond_de_la_periode` (jours calendaires du contrat dans la
+période, moins `JoursSansRemuneration`). **Pour qui il manque** :
+- un **permanent** (CDI, CDD, mensualisé) : la fiche le rend obligatoire chaque mois. Exemple : un CDI absent sans
+  rémunération du 12 au 14 janvier 2026 a un plafond de 4 005 € x 28 / 31 = 3 617,42 € ; la DSN devrait porter, sous
+  son 51 de type 001, un bloc 53 « 01 / 28.00 / 40 » ; elle n'en porte aucun.
+- un **artiste** du spectacle : exclu par la fiche (p. 4) ; rien n'est attendu.
+- un **technicien en CDDU** : non tranché. Il n'est pas dans la liste des exclus, et le moteur lui proratise son plafond
+  sur les jours de son contrat (R. 242-2, I, al. 3) ; mais la fiche exclut aussi « les salariés non concernés par la
+  mensualisation », et le code du travail en sort « les salariés intermittents » (L. 3242-1, dernier alinéa,
+  `../code-du-travail/articles-20261110.md`). La fiche annonce une consigne dédiée aux contrats courts : elle dira si un
+  CDDU déclare l'unité 40. Si elle le dit, l'exemple : un technicien engagé du 10 au 12 mars 2026 a un plafond de
+  4 005 € x 3 / 31 = 387,58 €, et sa DSN devrait porter « 01 / 3.00 / 40 » sous son 51 de type 001.
+
+### Fiche 3379 — « Suite FC 2713 – Rubrique « Unité de mesure – S21.G00.53.003 – Valeur 40 » »
+
+URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3379/ ; créée le 29/05/2026, version en vigueur au
+29/05/2026, modifiée le 01/09/2026 (`net-entreprises-fiche3379-suite-2713-unite-de-mesure-valeur-40-20260901`).
+
+**Ce qu'on en lit** : la suite de la 2713 en page web, à partir de l'exemple 10 ; ses exemples sont repliés (seul leur
+titre est imprimé) et renumérotés (le préavis devient l'exemple 19). Elle redit que le bloc 53 de l'unité 40 se déclare
+sous le 51 de type 001 et en hérite la datation, en période d'emploi ; elle ajoute une **tolérance** (« il est admis
+un rattachement à la période de prise en compte en paie ») pour les heures supplémentaires ou complémentaires versées
+« de manière habituelle et régulière en décalé », et l'exemple 14 (mars 2027) : des heures supplémentaires payées le
+mois suivant sans que ce soit l'habitude de l'employeur se rattachent à leur période d'emploi, bloc 53 compris. Le
+paragraphe « Individu embauché après la clôture de paie » y est imprimé deux fois.
+
+**Où le moteur s'en sert** : nulle part (voir la 2713). Le moteur paie les heures en plus du mois sur la paie du mois et
+date le 017 de ce mois : il n'a pas de paiement décalé, et n'applique donc pas la tolérance.
+
+## Le « i » des rubriques (02/12/2026, lot « i »)
+
+Fiche 827 (ce qu'est un avantage en nature, et ses types) : `avantage_nature`. Fiche 3272 (la suspension, l'absence
+sans maintien de la rémunération) : `absence_non_remuneree`. Fiche 3381 (ce que sont les indemnités de fin de contrat, « des éléments
+de rémunération dus par l’employeur au titre de la fin de la relation de travail », et les indemnités conventionnelles
+« qui se distinguent et s’ajoutent aux indemnités légales ») : `indemnite_licenciement_conventionnelle`,
+`indemnite_rupture_conventionnelle_supplement` et sa jumelle imposable, `indemnite_mise_a_la_retraite_conventionnelle`,
+`indemnite_depart_retraite_conventionnelle`.
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -596,6 +715,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche1957-regularisation-ntt-a-tort-20250703.txt` : `0da692c3f5534380eb3c3a1c610c72c5b730c3a65e694007981d2f87616add38`
 - `net-entreprises-fiche1970-vrp-multicarte-dfs-exemple-20250627.html` : `e7dc0beb499c6ff2555f383e0033bbd7d5f005b1a347dcf544383cc3fa6846cf`
 - `net-entreprises-fiche1970-vrp-multicarte-dfs-exemple-20250627.txt` : `257b399e68d69c461c12b494f05227bc3fff479865519c61c853e8305e54fcb9`
+- `net-entreprises-fiche1975-heures-supplementaires-structurelles-complementaires-aleatoires-20260708.pdf` : `5e0735700191cffed570b5319042c48386800062372be39e2e6bafc54376289f`
+- `net-entreprises-fiche1975-heures-supplementaires-structurelles-complementaires-aleatoires-20260708.txt` : `031b6131b03a1d832e35021173c82650b64445937d50f430cecb28fe6b89a7b3`
 - `net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.html` : `a70335668ae194868027989f6d082f05ebecaf00b9caec5d6b233ee35b12eab0`
 - `net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt` : `37b1b6e5e69eede918fc0bb8ba2f15379bedacfbf4fec1b2c20575b9f2b58f4e`
 - `net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.html` : `1ab4cec8312d5fcba2ce8b56dfea84145976d7daa2f079ae083a178d9d93448f`
@@ -619,6 +740,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche2638-lieu-de-naissance-modalites-20250703.txt` : `1561282b4b6be62d20b44aec918beee34ee09276e184f5e239f047a95c621ddd`
 - `net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.html` : `e3bfcb07de3ea90eb77416b4349a6baf8a726b6083725e8e88a2e66e6c0bd61b`
 - `net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.txt` : `733221077a5e47a56bf9ac2f144f801e1f54e3ff1f41743c5c8c5f51d3962f23`
+- `net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209.pdf` : `b7106756f25880982e407431c5e5a44290a0f86cc9f7cfa1c6b7651addd5519e`
+- `net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209.txt` : `5377044abbb34ab39dccfb950119ba23f3252389664b35bf477dbd637a9b622f`
 - `net-entreprises-fiche2950-identification-remontees-corrections-20250703.html` : `22736b32a3095352db4fe4d6157dc17837fbf6b4aedfea89ac7a06640e45d849`
 - `net-entreprises-fiche2950-identification-remontees-corrections-20250703.txt` : `bbdbd8894490dc8728897588b48b32adf3c5b22eec3e5f6bc44d8adbcbfec6ad`
 - `net-entreprises-fiche2951-lieu-naissance-code-pays-departement-20250703.html` : `5973fcc1eaa74807a29b75032e8c172f7ce1896b6b80e888899257f0536574fb`
@@ -658,6 +781,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche3370-spst-dsn-mensuelle-20260826.txt` : `ca7352d0fed36020a733bdb341ebf8225a06c537303269ba69fdae60e9cf70a2`
 - `net-entreprises-fiche3377-oc-multi-contrats-dans-le-mois-20260527.html` : `6a97bfd232391c2e289db79d87b17b0b0d1eefe2dcb7bf0ca93dfb4b6cfd94d5`
 - `net-entreprises-fiche3377-oc-multi-contrats-dans-le-mois-20260527.txt` : `9bc31d47dfc8f0fad497b20ca6f0775eece8ae6491750cad18923467b81416a2`
+- `net-entreprises-fiche3379-suite-2713-unite-de-mesure-valeur-40-20260901.pdf` : `ff333b2102f2fba4b674fb67deb6280457431e434a5be6aabc807f2066d391b2`
+- `net-entreprises-fiche3379-suite-2713-unite-de-mesure-valeur-40-20260901.txt` : `e1b41af38d2083164531027284b96b78c65dfff407918fdace59b8ff6c80048c`
 - `net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.html` : `f2d440176b0725233c55fcb4653bfce0e17aaee62442d9fb1e34e077ef16b1f3`
 - `net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt` : `8192b3f7379afaac8ea7f6d94695119f81293b9ccf64a59c80aedf3f99a0f2a0`
 - `net-entreprises-fiche3386-indemnites-rupture-part-exoneree-bloc-58-20260703.html` : `9ba314950430ca7b0b1751fd0bc1e63b57cc20a91adb111f75c230671fb2a967`

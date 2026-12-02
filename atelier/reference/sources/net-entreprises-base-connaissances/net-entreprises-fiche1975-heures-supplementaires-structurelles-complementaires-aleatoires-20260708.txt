@@ -1,0 +1,86 @@
+Transcription de net-entreprises-fiche1975-heures-supplementaires-structurelles-complementaires-aleatoires-20260708.pdf
+(fiche 1975 de la base de connaissances DSN de net-entreprises, imprimée en PDF depuis le poste de Léandre le
+02/12/2026, 2 pages). L'impression coupe la fin de certaines lignes au bord droit de la page : ce qui manque est
+marqué […]. Les blocs repliés de la page (« Exemple d'heures supplémentaires ou complémentaires exclues […] ») ne sont
+pas dépliés dans l'impression : leur contenu n'est pas dans le PDF.
+
+--- p. 1 ---
+Heures supplémentaires, structurelles ou complémentaires aléatoires
+Comment déclarer les heures supplémentaires structurelles et les heures supplémentaires ou complémentaires aléatoires en DSN ?
+
+Le contexte
+Le nombre d'heures supplémentaires structurelles et aléatoires réalisés au cours d'un mois est un élément nécessaire, notamment à […]
+CNAMTS et à l'Assurance chômage, pour définir avec précision l'activité réelle du salarié afin de déterminer son éligibilité au versement […]
+indemnités journalières en cas d'arrêt maladie et vérifier la condition d'affiliation nécessaire à l'ouverture d'un revenu de remplacem[…]
+chômage.
+
+Ces données sont déclarées mensuellement dans la DSN.
+
+Les heures supplémentaires :
+Les heures supplémentaires (HS) sont les heures portant la durée du travail soit au-delà de la durée légale, soit au-delà de la du[…]
+conventionnelle de l'entreprise si celle-ci est inférieure à la durée légale.
+Les heures supplémentaires sont, en principe, les heures effectuées au-delà de la durée légale de travail. Toutefois, des dispositio[…]
+conventionnelles peuvent prévoir une majoration ou un régime spécifique pour les heures accomplies au-delà d'une durée collective inférieur[…]
+la durée légale ou au-delà des heures d'équivalence.
+Les HS effectuées au-delà de la durée légale font l'objet d'une majoration dont le taux peut être prévu par accord. En l'absence d'accord, ce s[…]
+les majorations légales qui s'appliquent.
+Les HS effectuées au-delà de la durée conventionnelle de l'entreprise si elle est inférieure à la durée légale mais qui ne portent pas la durée […]
+travail du salarié au-delà de la durée légale ne sont majorées que si la convention ou l'accord d'entreprise le prévoit.
+Lorsqu'est mis en place un dispositif d'aménagement du temps de travail sur une période de référence supérieure à la semaine, les HS s[…]
+décomptées à l'issue de cette période de référence.
+Si la période de référence est supérieure à un an, un accord d'entreprise peut prévoir une limite hebdomadaire, supérieure à 35, au-delà […]
+laquelle les heures de travail effectuées au cours d'une même semaine constituent en tout état de cause des HS dont la rémunération est pay[…]
+avec le salaire du mois considéré. Si la période de référence est inférieure ou égale à un an, l'accord peut prévoir cette même lim[…]
+hebdomadaire. Ces HS décomptées chaque semaine n'entrent pas dans le décompte des heures travaillées opéré à l'issue de la période […]
+référence.
+Point d'attention : les heures supplémentaires récupérées totalement sous la forme de repos compensateur ne sont pas attendues en D[…]
+puisqu'elles ne conduisent pas à rémunération.
+
+Les heures supplémentaires structurelles :
+Les heures supplémentaires dites structurelles sont les heures portées par le contrat, générées soit par une durée collective de l'entrepr[…]
+supérieure à la durée légale soit par une convention de forfait en heure prévoyant un certain nombre d'heures supplémentaires au-delà de […]
+durée légale ou de la durée conventionnelle de l'entreprise si elle est inférieure à la durée légale.
+    Exemple : En partant d'une base légale de temps de travail de 151,67h (cas général), soit 35h par semaine. Si le contrat du sala[…]
+    prévoit un temps de travail de 39h par semaine, alors il y a 4 heures supplémentaires structurelles hebdomadaires.
+Les heures supplémentaires aléatoires sont les heures supplémentaires réalisées au-delà de la durée légale ou de la durée conventionnelle […]
+l'entreprise si elle est inférieure à la durée légale lorsqu'il y a un surplus d'activité temporaire, nécessitant une présence du salarié en dehors […]
+ces horaires de travail habituelles.
+
+Les heures supplémentaires structurelles et aléatoires font l'objet des majorations prévues soit par le code du travail, soit par l'acc[…]
+d'entreprise.
+
+Les heures complémentaires :
+Les heures complémentaires concernent les salariés à temps partiel. Est considéré comme salarié à temps partiel le salarié dont la durée du
+travail est inférieure à la durée légale du travail ou, lorsque cette durée est inférieure à la durée légale, à la durée du travail fixée
+conventionnellement pour la branche ou l'entreprise ou à la durée du travail applicable dans l'établissement.
+
+Déclaration des heures supplémentaires structurelles en DSN - Fiche 3347 (//net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3347)
+Déclarer des heures supplémentaires ou complémentaires aléatoires - Fiche 3348 (//net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3348)
+Cas de paiement des heures supplémentaires une fois par an (annualisation des heures supplémentaires) - Fiche 3349 (//net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3349)
+Individu absent sur une partie du mois sans maintien de salaire - Fiche 3350 (//net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3350)
+
+--- p. 2 ---
+Exemple d'heures supplémentaires ou complémentaires exclues d'un dispositif de réduction ou exonération […]
+cotisations sociales (/app/answers/detail/a_id/1975#parent_1)
+
+La réglementation
+Les règles seront opposables à partir du 1er Janvier 2027 après une phase transitoire en 2026.
+Les consignes visant le rattachement des éléments de rémunération du bloc "Rémunération - S21.G00.51" autres que celle du type " 002 -
+Salaire brut servant aux calculs des droits de l'Assurance chômage" sont alignées sur les règles énoncées par la Direction de la Sécurité socia[…]
+pour l'interprétation du fait générateur en conformité avec la mise à jour du BOSS publiée en juin 2025.
+Le rattachement des éléments de rémunération servant au calcul des droits à l'Assurance chômage relève de la réglementation Assurance
+chômage. Il convient de se référer à la Convention d'Assurance Chômage en vigeur. Les règles précisées dans la présente fiche s'appliquent
+uniquement pour les besoins du calcul des cotisations et contributions sociales.
+Concernant les heures supplémentaires et complémentaires pouvait faire un l'objet d'un dispositif de réduction ou d'exonération de cotisatio[…]
+de Sécurité sociales :
+
+    BOSS, Exonérations heures supplémentaires et complémentaires, §660 : l'heure est payée au moins comme une heure normale
+    BOSS, Exonérations heures supplémentaires et complémentaires, §670 : respect des dispositions légales et conventionnelles
+    Article L3121-28 du Code du travail : les heures supplémentaires comptabilisées sont celles au-delà de la durée légale de travail ou de […]
+    durée considérée comme équivalente
+    Article L3123-9, Article L3123-28 et Article L3123-20 du Code du travail : disposition concernant les heures complémentaires à prendre […]
+    compte pour les temps partiels.
+
+Date de création : 25/09/2018 11:27 AM
+Date de modification : 08/07/2026 06:56 PM
+N° de la fiche : 1975

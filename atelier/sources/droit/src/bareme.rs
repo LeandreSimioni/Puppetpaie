@@ -448,6 +448,50 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
     Ok(bar)
 }
 
+/// LA TAXE D'APPRENTISSAGE EN ALSACE-MOSELLE : « ce taux est fixé à 0,44 % pour les établissements situés dans les
+/// départements du Bas-Rhin, du Haut-Rhin et de la Moselle » (C. trav. L. 6241-1-1, II, al. 2,
+/// atelier/reference/sources/code-du-travail/articles-20261110.md l. 675), et « Le solde de la taxe d’apprentissage
+/// n’est pas dû dans ces départements » (guide Urssaf du 12/03/2026, l. 276). Pour un salarie de l'etablissement de la
+/// zone (`alsace_moselle`), la ligne du bulletin qui porte la taxe (`"taxe_apprentissage": true`, part principale et
+/// solde) et sa cotisation individuelle (81.001 = 130, que le CTP 993 reprend : table d'equivalence Urssaf, l. 1756)
+/// prennent le taux unique du bareme (`taxe_apprentissage_alsace_moselle`). Une pile sans la taxe (non due :
+/// `bareme_taxe_apprentissage`) n'a rien a changer ; une taxe en zone sans taux du bareme refuse (regle 1).
+pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Pile> {
+    if !alsace_moselle(ent, sal) {
+        return Ok(bar);
+    }
+    let est_la_taxe = |c: &CotisationDsn| c.code81 == Some(CodeCotisation81::TaxeDApprentissage);
+    let portee = bar.rubriques_bulletin.iter().any(|r| r.taxe_apprentissage == Some(true)) || bar.cotisations_dsn.iter().any(est_la_taxe);
+    if !portee {
+        return Ok(bar);
+    }
+    let Some(zone) = bar.taxe_apprentissage_alsace_moselle.clone() else {
+        return Err(refus(
+            "Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle : le signaler au développeur.",
+            format!(
+                "Bareme {} : le salarie travaille dans un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle, et le \
+bareme ne porte pas le taux de la taxe d'apprentissage de ces departements (`taxe_apprentissage_alsace_moselle`, C. trav. \
+L. 6241-1-1, II). Rien n'est calcule.",
+                annee(&bar)
+            ),
+        ));
+    };
+    // La ligne prend le taux de la zone avec son texte : la citation du taux hors zone ne la fonde plus.
+    for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
+        r.taux_pat = Some(TauxDate(zone.taux));
+        r.composants = None;
+        r.source = zone.source.clone();
+        r.note = zone.note.clone();
+    }
+    for c in bar.cotisations_dsn.iter_mut().filter(|c| est_la_taxe(c)) {
+        c.taux = Some(TauxDate(zone.taux));
+        c.composants = None;
+        c.source = zone.source.clone();
+        c.note = zone.note.clone();
+    }
+    Ok(bar)
+}
+
 /// Ce qu'une section de surcouche change aux rubriques du bulletin et au reste de la pile (`empiler`).
 struct Couche<'a> {
     retirees: Option<&'a [IdDeCotisation]>,
@@ -524,16 +568,15 @@ pub fn est_cadre(sal: &ChampsSalarie) -> bool {
 /// Le salarie travaille-t-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ?
 /// Le code postal de SON etablissement, sinon celui de l'entreprise.
 pub fn alsace_moselle(ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> bool {
-    let mut cp = ent.code_postal.portee();
-    let nic = sal.etablissement.as_ref();
-    for e in ent.etablissements.dite().into_iter().flatten() {
-        if nic.is_some() && nic == e.nic.dite() {
-            if let Some(c) = e.code_postal.remplie() {
-                cp = Some(c);
-            }
-        }
-    }
-    en_alsace_moselle(cp)
+    etablissement_en_alsace_moselle(ent, sal.etablissement.as_ref())
+}
+
+/// L'etablissement `nic` est-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ? Le siege (`nic` vide, ou celui du siege)
+/// se lit a l'adresse de la fiche, meme si la liste des etablissements le porte aussi ; un autre etablissement
+/// (`ChampsEntreprise::etablissement`) a son code postal, sinon celui de l'entreprise.
+pub fn etablissement_en_alsace_moselle(ent: &ChampsEntreprise, nic: Option<&Nic>) -> bool {
+    let autre = nic.and_then(|n| ent.etablissement(n)).and_then(|e| e.code_postal.remplie());
+    en_alsace_moselle(autre.or(ent.code_postal.portee()))
 }
 
 /// La ligne mutuelle retiree du bulletin.
@@ -1165,6 +1208,7 @@ pub fn bareme_applique(
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
     bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, fin_periode)?;
+    bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
     bar = bareme_sante(bar, fiche, sal, Some(nat), fin_periode)?;
@@ -1174,6 +1218,19 @@ pub fn bareme_applique(
     bar = bareme_regime_local(bar, fiche, sal)?;
     bar = bareme_vm(bar, sal)?;
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
+}
+
+/// LA MAJORATION D'ASSIETTE DES CONGES DE LA TAXE D'APPRENTISSAGE D'UN CONTRAT (`majoration_conges_110` : CSS L. 243-1-3
+/// et D. 243-0-2, `atelier/reference/sources/majoration-caisses-conges/`), sur le socle de l'annee `socle` : celle que les
+/// memes couches que la pile du contrat posent (`bareme_applique` : sa nature, `bareme_de_la_nature`, puis la caisse des
+/// Conges Spectacles, `bareme_caisse_conges`, `affilie` : `caisse_conges::affilie`). Aucune autre couche ne la change :
+/// ni le statut, ni la convention, ni la compagnie. Ce que lit l'assiette de la taxe d'apprentissage d'une paie reprise
+/// dont la DSN ne la declare pas (`declarations::dsn::assiettes_de_l_annee`).
+pub fn majoration_conges_110(socle: &Pile, nat: &Nature, affilie: bool) -> R<socle::grandeurs::Coefficient> {
+    let avant_la_nature = (affilie != crate::caisse_conges::par_defaut(nat))
+        .then(|| AvantLaNature { rubriques: socle.rubriques_bulletin.clone(), cotisations: socle.cotisations_dsn.clone() });
+    let bar = bareme_de_la_nature(socle.clone(), nat)?;
+    Ok(bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_conges_110)
 }
 
 /// LA COMPAGNIE QUE LA PILE LIT : sa fiche au jour du bareme, et son effectif de l'annee (`contexte::effectif_de`), que
@@ -1219,13 +1276,30 @@ fn bareme_taux_appliques(mut bar: Pile, taux: &[crate::contexte::TauxApplique]) 
 
 /// Le NIC de l'etablissement du salarie, de la fiche entreprise.
 pub fn etablissement_de(fiche: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Nic> {
-    rattachement(&fiche.nics()?, sal)
+    rattachement(&fiche.nics()?, sal.etablissement.as_ref(), sal.nom.remplie())
+}
+
+/// Le salarie du contrat `sal` est-il de l'etablissement `nic` (`est_de_l_etablissement`) ?
+pub fn salarie_de_l_etablissement(fiche: &ChampsEntreprise, sal: &SalarieDuContrat, nic: &Nic) -> R<bool> {
+    est_de_l_etablissement(fiche, sal.etablissement.as_ref(), sal.nom.remplie(), nic)
+}
+
+/// LE CONTRAT QUI DIT L'ETABLISSEMENT `dit` (`None` : il n'en dit pas, le siege) EST-IL DE L'ETABLISSEMENT `nic` ? Ce
+/// que lisent les paies d'un etablissement (`engagement::etats::paies_du_mois_de`). Un contrat qui dit un etablissement
+/// que la fiche entreprise ne porte pas ne peut etre que celui-la : il n'est d'aucun autre, et ne refuse que la lecture
+/// de cet etablissement-la (`rattachement`). `nom` : le salarie, tel qu'un refus le nomme.
+pub fn est_de_l_etablissement(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&str>, nic: &Nic) -> R<bool> {
+    let nics = fiche.nics()?;
+    match dit {
+        Some(n) if *n != nics[0] && n != nic => Ok(false),
+        _ => Ok(rattachement(&nics, dit, nom)? == *nic),
+    }
 }
 
 /// `nics` : le siege, puis les autres etablissements.
-fn rattachement(nics: &[Nic], sal: &SalarieDuContrat) -> R<Nic> {
+fn rattachement(nics: &[Nic], dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
     // Un engagement qui ne dit pas d'etablissement est rattache au siege.
-    let nic = match &sal.etablissement {
+    let nic = match dit {
         Some(n) if *n != nics[0] => n.clone(),
         _ => return Ok(nics[0].clone()),
     };
@@ -1237,7 +1311,7 @@ fiche entreprise ne porte pas a cette date (Configuration › Entreprise › Ava
             nics.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ")
         );
         // Un salarie sans nom : la phrase se tourne sans lui. La fiche entreprise ne porte pas l'etablissement : un manque.
-        return Err(socle::echec::erreur(socle::echec::Classe::Manque, match sal.nom.remplie() {
+        return Err(socle::echec::erreur(socle::echec::Classe::Manque, match nom {
             Some(n) => format!("{} : l{}", n, suite),
             None => format!("L{}", suite),
         }));
@@ -1294,13 +1368,20 @@ pub fn entreprise_du_salarie(ent: &ChampsEntreprise, salarie: &SalarieDuContrat)
     fiche_de_l_etablissement(ent, &etablissement_de(ent, salarie)?)
 }
 
-/// Le taux AT/MP et le versement mobilite de
-/// l'etablissement remplacent ceux du siege.
+/// Le taux AT/MP et le versement mobilite de l'etablissement `nic` remplacent ceux du siege ; le siege garde la pile.
+/// Un NIC que la fiche `fiche` ne porte pas refuse en le nommant : la pile du siege n'est pas la sienne.
 pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile> {
-    let e = if Some(nic) != fiche.nic_principal() { fiche.etablissement(nic) } else { None };
-    let e = match e {
-        Some(e) => e,
-        None => return Ok(bar),
+    if Some(nic) == fiche.nic_principal() {
+        return Ok(bar);
+    }
+    let Some(e) = fiche.etablissement(nic) else {
+        return Err(socle::echec::erreur(
+            socle::echec::Classe::Manque,
+            format!(
+                "L'établissement {} n'est pas dans la fiche entreprise à cette date (Configuration › Entreprise › Avancé, « Autres établissements » : son ouverture).",
+                nic
+            ),
+        ));
     };
     // Le taux de l'etablissement, lu par la meme regle que celui de la compagnie (`taux_atmp_de_l_annee`), en
     // Alsace-Moselle d'apres SON code postal ; ce qui manque, `bareme_atmp` le refuse en le disant (la pile d'une paie
@@ -1797,17 +1878,64 @@ intermittent : ses tranches sont mensuelles"
     if sec.cotisation_prevoyance_retraite_supp.is_some() {
         bar.cotisation_prevoyance_retraite_supp = sec.cotisation_prevoyance_retraite_supp.clone();
     }
+    let an = annee(&bar);
+    // Chaque modification nomme une cotisation du bareme : le socle le verifie a sa lecture (`modifications_qui_nomment`).
     for c in &mut bar.cotisations_dsn {
         let mods: Vec<&CotisationModifiee> = sec.cotisations_dsn.iter().flatten().filter(|(cle, _)| cle.nomme(c)).map(|(_, m)| m).collect();
         for m in mods {
             modifier_cotisation(c, m);
         }
     }
-    let an = annee(&bar);
     if let Some(ajouts) = &sec.cotisations_ajoutees {
         ajouter_cotisations(&mut bar.cotisations_dsn, ajouts, &nom, &an)?;
     }
     Ok(bar)
+}
+
+/// CHAQUE MODIFICATION D'UNE COTISATION DE LA DSN QUE LE SOCLE LIVRE ECRIT DANS UNE CATEGORIE NOMME UNE COTISATION QU'IL
+/// DECLARE, verifie a sa lecture (`forme_bareme::lire_le_socle`, `socle_seul`), comme la surcouche de la compagnie a sa
+/// fusion (`contexte::modifier_cotisations`) : une modification qui ne nomme rien ne s'appliquerait a rien, sans rien dire
+/// (`bareme_cadre`). Les sections lues : `par_categorie` (la categorie, et chacun de ses statuts) et la couche de chaque
+/// convention (`par_convention.<idcc>.bareme.par_categorie`, ses statuts). La pile d'un statut : le corps (un statut du
+/// corps, `statuts`) ou la section du statut (`bareme_du_statut`), et les cotisations des natures que la pile empile ;
+/// celle d'une categorie entiere, les piles de tous les statuts.
+pub(crate) fn modifications_qui_nomment(pile: &Pile) -> R<()> {
+    let natures: Vec<&CotisationDsn> = pile.par_nature.values().filter_map(|n| n.cotisations_dsn.as_ref()).flatten().collect();
+    let du_statut = |s: &Statut| -> Vec<&CotisationDsn> {
+        let propres = match pile.par_statut.get(s).and_then(|c| c.cotisations_dsn.as_ref()) {
+            Some(l) if !pile.statuts.contains(s) => l,
+            _ => &pile.cotisations_dsn,
+        };
+        propres.iter().chain(natures.iter().copied()).collect()
+    };
+    let tous: Vec<&CotisationDsn> =
+        pile.cotisations_dsn.iter().chain(pile.par_statut.values().filter_map(|c| c.cotisations_dsn.as_ref()).flatten()).chain(natures.iter().copied()).collect();
+    let verifier = |mods: Option<&BTreeMap<crate::code_cotisation::CleDeCotisationDsn, CotisationModifiee>>, cotisations: &[&CotisationDsn], ou: String| -> R<()> {
+        match mods.into_iter().flatten().find(|(cle, _)| !cotisations.iter().any(|c| cle.nomme(c))) {
+            Some((cle, _)) => Err(socle::echec::a_la_cle(
+                "Le barème de l'année modifie une cotisation de la DSN qu'il ne déclare pas : le signaler au développeur.",
+                &ou,
+                format!("bareme {} : la cotisation {} ne nomme aucune cotisation de la DSN du bareme", pile.annee, cle),
+            )),
+            None => Ok(()),
+        }
+    };
+    let par_statut = |statuts: Option<&BTreeMap<Statut, crate::forme_bareme::CoucheCategorie>>, ou: &str| -> R<()> {
+        for (s, sous) in statuts.into_iter().flatten() {
+            verifier(sous.cotisations_dsn.as_ref(), &du_statut(s), format!("{}.par_statut.{}.cotisations_dsn", ou, s))?;
+        }
+        Ok(())
+    };
+    for (cat, sec) in &pile.par_categorie {
+        verifier(sec.cotisations_dsn.as_ref(), &tous, format!("par_categorie.{}.cotisations_dsn", cat))?;
+        par_statut(sec.par_statut.as_ref(), &format!("par_categorie.{}", cat))?;
+    }
+    for (idcc, conv) in &pile.par_convention {
+        for (cat, m) in conv.bareme.iter().flat_map(|b| b.par_categorie.iter().flatten()) {
+            par_statut(m.par_statut.as_ref(), &format!("par_convention.{}.bareme.par_categorie.{}", idcc, cat))?;
+        }
+    }
+    Ok(())
 }
 
 // ------------------------------------------------ la prevoyance de branche

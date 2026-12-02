@@ -47,15 +47,25 @@ struct Versee {
     statut: Option<droit::fiche::Statut>,
 }
 
-/// Les paies versees de `mois` que sa DSN importee declare, d'apres les engagements importes : une par engagement qui
-/// a un brut ce mois-la ; une paie qu'un bulletin seul declare n'en est pas. Un salarie sans fiche refuse (sa ligne de
-/// la liste nominative ne se devine pas).
+/// Les paies versees de `mois` que sa DSN importee declare, d'apres les engagements importes : une par engagement paye
+/// ce mois-la ; une paie qu'un bulletin seul declare n'en est pas. Un salarie sans fiche refuse (sa ligne de la liste
+/// nominative ne se devine pas) ; une paie dont ni les pieces ni la compagnie ne disent le brut aussi, en nommant le
+/// geste qui le donne (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
     let mut out = Vec::new();
     for i in engagement::importe::du_mois(&ctx.racine, mois)? {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
-        let Some(brut) = p.paie.brut else { continue };
         let cle = &p.salarie;
+        // Le brut que ses pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`) ; sans lui, la masse
+        // du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
+        let Some(brut) = p.paie.brut_lu() else {
+            return Err(refus(format!(
+                "La paie reprise de {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
+                mois.libelle(socle::mois::Graphie::Accentuee),
+                crate::importation::nature::nom_du_salarie(&ctx.racine, cle)?,
+                engagement::importe::OU_DONNER_LE_BRUT
+            )));
+        };
         let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(format!("{} : la fiche du salarie « {} » d'un engagement importe n'existe pas.", mois, cle)))?;
         let periode = p.paie.periode;
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).

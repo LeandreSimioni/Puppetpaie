@@ -38,7 +38,8 @@ bulletins), 74 contrats d'intermittents et 3 engagements de permanents (CH1.22.0
 décembre complètent les paies que la DSN déclare. Janvier 2026 continue les trois CDI sous leurs numéros. « Pour
 démarrer » demande ce que ni les bulletins ni la DSN ne portent : le compte Urssaf, la santé au travail, qui signe, la
 date de la première embauche, l'effectif de 2025, la taxe sur les salaires, les titres des spectacles, et les congés acquis des trois
-permanents.
+permanents. Une fois ces cases dites, la compagnie se rouvre (`ouverture`) : ses 110 paies importées de 2025 se
+comparent à ce que le moteur calcule de la même saisie, sans écart (`journal/ecarts-import.json`).
 
 ## La compagnie
 

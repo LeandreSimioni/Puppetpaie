@@ -408,9 +408,10 @@ impl Options {
 
 /// Le fichier d'un FCTU, pret a deposer : les suspensions de l'engagement de la paie (bloc 65) ;
 /// `arrets` : les arrets a reporter (bloc 60) ; `departs` : ce qui est parti, pour lire les engagements valides du mois.
+/// Avec ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` : l'evenement, la fin du contrat, S21.G00.62.001).
 pub fn generer(
     ctx: &Contexte, paie: &engagement::calcul::Paie, fin: &FinDeContrat, o: &Options, arrets: &[Arret], departs: &engagement::departs::Departs,
-) -> Result<String, Echec> {
+) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
     let type_declaration = o.type_declaration;
     let remplace = o.remplace;
     if matches!(type_declaration, TypeDeLaDeclaration::AnnuleEtRemplace | TypeDeLaDeclaration::Annule) && remplace.is_none() {
@@ -440,9 +441,15 @@ ou un annule.",
 
     let fin_jour = fin.fin;
     let ctx = &ctx.au(&fin_jour)?;
-    let ent0 = &ctx.entreprise;
+    let orgs = ctx.organismes()?;
+    // UNE SEULE FICHE, celle que la DSN mensuelle du mois de la fin lit (`dsn::bar_du`) : la fiche au dernier jour de ce
+    // mois. L'en-tete, l'etablissement et le bareme du mois (celui de l'etablissement du salarie) la lisent ; la licence,
+    // elle, est celle en vigueur au jour de la fin du contrat (`ctx.licence(&fin_jour)`, plus bas).
+    let mois_fin = fin_jour.mois_civil();
+    let nic = droit::bareme::etablissement_de(&ctx.entreprise_au(&mois_fin.dernier_jour()), &paie.salarie)?;
+    let bar = crate::dsn::bar_du(ctx, &orgs, &nic, mois_fin)?;
+    let ent0 = &bar.entreprise.fiche;
     let s = &paie.salarie;
-    let bar = crate::dsn::BaremeDuMois::nouveau((*ctx.bareme(&fin_jour)?).clone(), ctx.entreprise_lue(&fin_jour)?);
     let constitution = match o.date_constitution {
         Some(j) => j,
         None => aujourdhui()?,
@@ -517,7 +524,6 @@ ou un annule.",
     }
     // Les adhesions prevoyance, sans S21.G00.15.004 : la rubrique « personnel
     // couvert » est interdite dans un signalement.
-    let orgs = ctx.organismes()?;
     // Le numero de licence EN VIGUEUR a la fin du contrat, pas la liste.
     let mut ent_l = etab.clone();
     ent_l.licence_spectacle = ctx.licence(&fin_jour);
@@ -536,7 +542,7 @@ ou un annule.",
     // Les emplois multiples (`40.036`) : les autres contrats du salarie dans la periode de paie du signalement.
     let du_mois = crate::dsn::contrats_du_mois(ctx, payee.debut().mois_civil(), departs)?;
     let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
-    bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &bar, true, &siens, NATURE, Some(fin), emplois)?;
+    bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), true, &siens, NATURE, Some(fin), emplois)?;
 
     // ------------------------------------------------------------ S21 versement
     // La date de versement : la fin de la periode de paie.
@@ -554,7 +560,7 @@ ou un annule.",
     autre_revenu(&mut f, paie, &bar, &payee, Signe::Plus)?;
     // Les bases de prevoyance ne partent pas dans un FCTU (CCH-14, p. 293).
     for q in paie.elementaires() {
-        bases_et_cotisations(&mut f, q, &bar, RangDuContrat::PREMIER, &bornes(q)?, Signe::Plus, NATURE, &BASES_INTERDITES)?;
+        bases_et_cotisations(&mut f, paie, q, &bar, &orgs, &bornes(q)?, Signe::Plus, NATURE, &BASES_INTERDITES)?;
     }
 
     // ------------------------------------------------------------ S21 anciennete
@@ -567,12 +573,30 @@ ou un annule.",
     let texte = f.texte();
     crate::usages::verifier_fichier(&texte)?;
     crate::formats::verifier_fichier(&texte)?;
-    Ok(texte)
+    let trace = crate::dsn_ecrite::TraceDeLaDsn {
+        nature: NATURE,
+        envoi: o.mode,
+        type_declaration,
+        ordre: o.ordre,
+        declare: socle::mois::MoisOuJour::Jour(fin_jour),
+        constitution,
+        etablissement: etab.nic.exigee("nic")?.clone(),
+    };
+    Ok((texte, trace))
 }
 
-/// Les deux controles que la nature 07 ajoute : CCH-14 (la base 31 est
-/// interdite en S21.G00.78.001) et CCH-15 (au moins trois blocs 51, de types
-/// 001, 002 et 010).
+/// Les deux controles que la nature 07 ajoute.
+///
+/// CCH-14 de S21.G00.78.001 (`atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt`, l. 153-155) : « Si la "Nature
+/// de la déclaration - S20.G00.05.001" est "07 - Signalement Fin du contrat de travail Unique", alors la valeur "31 -
+/// Eléments de cotisation Prévoyance, Santé, retraite supplémentaire" est interdite pour la rubrique "Code de base
+/// assujettie - S21.G00.78.001". »
+///
+/// CCH-15 de S21.G00.51 (`atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt`, l. 166-169 ; le meme mot pour mot
+/// dans `texte-2027/bloc-S21.G00.51.txt`, l. 194-197) : « pour un même bloc « Versement individu - S21.G00.50 », au
+/// moins trois blocs « Rémunération - S21.G00.51 » enfants sont requis : un de type (S21.G00.51.011) « 001 », [...] un
+/// de type « 002 » [...] et un de type « 010 » ». Les blocs 51 se comptent donc versement par versement : chaque bloc
+/// 50 s'ouvre par sa rubrique 50.001, et ses blocs 51 sont ceux qui le suivent jusqu'au bloc 50 suivant.
 pub fn verifier_controles_07(texte: &str) -> Result<(), Echec> {
     // Chaque ligne qui ecrit une rubrique, sa rubrique et sa valeur.
     let lignes: Vec<(RubriqueDeLaNorme, &str)> = texte.lines().filter_map(|l| crate::usages::rubrique_valeur(l.trim())).collect();
@@ -585,20 +609,44 @@ bareme declare une base assujettie de prevoyance, qui n'a pas sa place ici -- l'
 l'accompagne (78.005) y est interdit lui aussi.",
         ));
     }
-    let types: Vec<Option<TypeDeRemuneration>> = de(droit::rubrique!("S21.G00.51.011")).map(TypeDeRemuneration::du_code).collect();
-    let manquants: Vec<&str> = [TypeDeRemuneration::Brute, TypeDeRemuneration::AssietteChomage, TypeDeRemuneration::SalaireDeBase]
-        .into_iter()
-        .filter(|t| !types.contains(&Some(*t)))
-        .map(TypeDeRemuneration::code)
-        .collect();
-    if !manquants.is_empty() {
-        return Err(Echec::impossible(format!(
-            "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement -- « 001 » \
+    // Les types des blocs 51 de chaque versement, dans l'ordre du fichier : un bloc 51 est toujours enfant d'un bloc 50.
+    let mut versements: Vec<Vec<Option<TypeDeRemuneration>>> = Vec::new();
+    for (r, v) in &lignes {
+        if *r == droit::rubrique!("S21.G00.50.001") {
+            versements.push(Vec::new());
+        } else if *r == droit::rubrique!("S21.G00.51.011") {
+            let Some(dernier) = versements.last_mut() else {
+                return Err(socle::echec::erreur(
+                    socle::echec::Classe::DefautDuLogiciel,
+                    "Le signalement de fin de contrat ecrit un bloc 51 hors de tout bloc 50 (S21.G00.51.011 avant tout \
+S21.G00.50.001) : le signaler au developpeur.",
+                )
+                .into());
+            };
+            dernier.push(TypeDeRemuneration::du_code(v));
+        }
+    }
+    // Un signalement sans aucun versement n'a pas les blocs 51 que CCH-15 exige.
+    if versements.is_empty() {
+        versements.push(Vec::new());
+    }
+    let plusieurs = versements.len() > 1;
+    for (i, types) in versements.iter().enumerate() {
+        let manquants: Vec<&str> = [TypeDeRemuneration::Brute, TypeDeRemuneration::AssietteChomage, TypeDeRemuneration::SalaireDeBase]
+            .into_iter()
+            .filter(|t| !types.contains(&Some(*t)))
+            .map(TypeDeRemuneration::code)
+            .collect();
+        if !manquants.is_empty() {
+            return Err(Echec::impossible(format!(
+                "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement -- « 001 » \
 (remuneration brute non plafonnee), « 002 » (salaire brut soumis a contributions chomage) et « 010 » (salaire de \
-base). Manque{} : {}.",
-            if manquants.len() > 1 { "nt" } else { "" },
-            manquants.join(", ")
-        )));
+base). {}Manque{} : {}.",
+                if plusieurs { format!("Versement {} : ", i + 1) } else { String::new() },
+                if manquants.len() > 1 { "nt" } else { "" },
+                manquants.join(", ")
+            )));
+        }
     }
     Ok(())
 }

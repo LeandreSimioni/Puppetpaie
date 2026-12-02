@@ -1472,7 +1472,7 @@ pub(crate) enum ChargeEnregistrer {
 #[serde(untagged)]
 pub(crate) enum FicheEnregistree<K> {
     Avertie { avertissement: Avertissement, phrase: socle::texte::Phrase, phrases: Vec<String> },
-    Ecrite { cle: Option<K>, ecrits: Vec<CaseDeFiche>, #[serde(with = "socle::paris::ecrit::seconde::option")] enregistre_a: Option<socle::paris::Moment>, enregistre_dit: Option<String>, phrase: socle::texte::Phrase },
+    Ecrite { cle: Option<K>, ecrits: Vec<CaseDeFiche>, #[serde(with = "socle::paris::ecrit::seconde::option")] enregistre_a: Option<socle::paris::Moment>, enregistre_dit: String, phrase: socle::texte::Phrase },
 }
 
 impl<K: Serialize> crate::enveloppe::Dite for FicheEnregistree<K> {
@@ -1541,14 +1541,13 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
     let en_erreur = e.anomalies.iter().any(|a| a.gravite == Gravite::Erreur);
     // Une fiche creee se nomme ensuite par sa cle (la saisie d'une carte, `cle` d'une autre ecriture) : la reponse la rend.
     let phrase = match (e.ecrit, neuve, forcer && en_erreur) {
-        (false, _, _) => "Rien n'a changé : rien n'est écrit.",
+        (false, _, _) => crate::enveloppe::RIEN_N_A_CHANGE,
         (true, _, true) => "Enregistré malgré les erreurs.",
         (true, true, false) => "Fiche créée.",
         (true, false, false) => "Enregistré.",
     };
-    // « enregistré à HH:MM » : l'heure du moteur (`temps.rs`), pas celle du navigateur (au banc, le temps est simule).
     let enregistre_a = e.ecrit.then(|| socle::temps::secondes().a_la_seconde());
-    let enregistre_dit = enregistre_a.map(|a| format!("enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")));
+    let enregistre_dit = crate::enveloppe::enregistre_dit(enregistre_a);
     let inscrit = if e.ecrit { F::apres_ecriture(ctx, &e.champs)? } else { Vec::new() };
     let phrase = socle::phrase!("{}", std::iter::once(phrase.to_string()).chain(inscrit).collect::<Vec<_>>().join(" "));
     Ok(FicheEnregistree::Ecrite { cle: e.cle, ecrits: e.champs, enregistre_a, enregistre_dit, phrase })
@@ -1567,7 +1566,7 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
 fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec<F::Changement>, note: Option<&str>, forcer: bool, confirme: bool) -> R<FicheEnregistree<F::Cle>> {
     // Enregistrer sans rien changer n'est jamais une faute : rien ne s'ecrit.
     if changements.is_empty() {
-        return Ok(FicheEnregistree::Ecrite { cle, ecrits: Vec::new(), enregistre_a: None, enregistre_dit: None, phrase: socle::texte::Phrase::fixe("Rien n'a changé : rien n'est écrit.") });
+        return Ok(FicheEnregistree::Ecrite { cle, ecrits: Vec::new(), enregistre_a: None, enregistre_dit: crate::enveloppe::enregistre_dit(None), phrase: socle::texte::Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE) });
     }
     let absente = || refus(format!("La fiche {} {} n'existe pas : rien n'est écrit.", F::NOM, cle.as_ref().map(F::cle_dite).into_iter().collect::<String>()));
     let montree = F::montree(ctx, cle.as_ref()).ok_or_else(absente)?;
@@ -1631,7 +1630,7 @@ fn redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Vec
     ecrire_fichier::<F>(ctx, &contenu)?;
     let en_erreur = anomalies.iter().any(|a| a.gravite == Gravite::Erreur);
     let enregistre_a = Some(socle::temps::secondes().a_la_seconde());
-    let enregistre_dit = enregistre_a.map(|a| format!("enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")));
+    let enregistre_dit = crate::enveloppe::enregistre_dit(enregistre_a);
     let phrase = socle::texte::Phrase::fixe(if en_erreur { "Enregistré malgré les erreurs." } else { "Enregistré." });
     Ok(FicheEnregistree::Ecrite { cle, ecrits, enregistre_a, enregistre_dit, phrase })
 }

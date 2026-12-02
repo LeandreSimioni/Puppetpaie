@@ -15,7 +15,7 @@ use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, ChampsEntreprise, NomDeFiche};
 use crate::dsn_lue::PieceQuiLaPorte;
 use socle::date::Jour;
-use socle::echec::{Classe, R};
+use socle::echec::{de_cote, Classe, R};
 
 /// Le titre d'un spectacle que l'import n'a pas ecrit.
 const TITRE_A_COMPLETER: &str = "A COMPLETER";
@@ -54,6 +54,12 @@ pub struct Manque {
     pub qui: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub propose: Option<ValeurProposee>,
+    /// CE QUE SA CASE MONTRE D'ABORD, quand ce n'est ni ce que la fiche ecrit ni une proposition (`propose`, qu'« Enregistrer »
+    /// valide) : la ligne du taux AT/MP d'une annee d'avant s'ouvre a sa date d'effet, ses autres parties vides
+    /// (`manques`) ; rien ne part tant qu'on n'y touche pas. `pour-demarrer` en fait la valeur de la case
+    /// (`routes::rappels::ManqueVu`).
+    #[serde(skip)]
+    pub depart: Option<droit::fiche::ValeurDeCase>,
     /// LES ANNEES DONT LA LIGNE DEMANDE L'EFFECTIF (`manques`) : chacune se dit par la route `effectif`, que
     /// `pour-demarrer` rend en case, pre-remplie de ce que les paies reprises en donnent, et que son « Enregistrer »
     /// joue (`effectifs`, `routes::rappels::ManqueVu`).
@@ -118,6 +124,7 @@ impl Manque {
             spectacle: None,
             qui: None,
             propose: None,
+            depart: None,
             annees_d_effectif: Vec::new(),
             effectifs: Vec::new(),
             phrase: None,
@@ -204,7 +211,10 @@ fn manque_de_la_case(cle: impl Into<CaseDeFiche>, libelle: String, bloque: &str,
     let nom: CaseDeFiche = cle.into();
     let piece = PieceQuiLaPorte::de_la_case(NomDeFiche::Entreprise, &crate::champs::CheminDeFiche::de(nom));
     let mut l = Manque::bloquante(nom.nom(), libelle, bloque, ENTREPRISE, Some(nom), trouver).portee_par(piece);
-    l.cases = champ_entreprise(nom)?.champs.as_deref().map(crate::champs::cases_dites);
+    l.cases = match champ_entreprise(nom)?.champs.as_deref() {
+        Some(cases) => Some(crate::champs::cases_dites(cases)?),
+        None => None,
+    };
     Ok(l)
 }
 
@@ -232,16 +242,18 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
     ctx.spectacles.values().any(|s| !s.archivee())
 }
 
-/// Les spectacles (leur cle) que porte un engagement actif, ni importe, dont la nature declare le numero d'objet.
+/// Les spectacles (leur cle) que porte un engagement actif, ni importe, dont la nature declare le numero d'objet. Un
+/// engagement dont le spectacle ne se retrouve pas n'en dit aucun : sa carte le dit.
 fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
     let mut out: Vec<droit::contexte::IdSpectacle> = Vec::new();
-    for o in engagement::stock::objets(&ctx.racine)? {
+    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(out) };
+    for o in objets {
         if o.est_non_actif() || o.importe_seul() {
             continue;
         }
         let nature = o.carte().nature;
         let Some(sp) = o.carte().spectacle.as_deref().filter(|s| !s.trim().is_empty()) else { continue };
-        let cle = ctx.spectacle(sp)?.cle;
+        let Some(cle) = de_cote(ctx.spectacle(sp))?.map(|s| s.cle) else { continue };
         let declare = nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_some_and(|n| n.ecrit(droit::rubrique!("S21.G00.40.050")));
         if declare && !out.contains(&cle) {
             out.push(cle);
@@ -255,10 +267,11 @@ fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
 /// `calcul::sante_de_la_suspension`).
 fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMois>> {
     use engagement::imprevus::Suspend;
-    for imp in engagement::imprevus::tous(&ctx.racine)? {
+    let Some(imprevus) = de_cote(engagement::imprevus::tous(&ctx.racine))? else { return Ok(None) };
+    for imp in imprevus {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !engagement::imprevus::proprietes_du_motif(code, &imp.salarie().to_string())?.remunere {
-            if let Some(cle) = engagement::permanents::cle_du_salarie(ctx, imp.salarie())? {
+            if let Some(cle) = de_cote(engagement::permanents::cle_du_salarie(ctx, imp.salarie()))?.flatten() {
                 return Ok(Some(cle));
             }
         }
@@ -293,6 +306,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: String, onglet:
         spectacle: None,
         qui: salarie.map(|(_, n)| n.to_string()),
         propose: None,
+        depart: None,
         annees_d_effectif: Vec::new(),
         effectifs: Vec::new(),
         phrase: None,
@@ -487,6 +501,33 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", ENTREPRISE, None, e.phrase)),
         },
     }
+    // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
+    // `engagement::ecarts::annees_du_taux_atmp_a_dire`). La fiche Entreprise le porte, une ligne par annee, datee de
+    // l'effet de sa notification (`droit::bareme::taux_atmp_de_l_annee`). Rien ne se refuse sans lui : la paie reprise
+    // ne se compare pas, et se compare quand il est dit.
+    let annees_atmp = engagement::ecarts::annees_du_taux_atmp_a_dire(ctx, an)?;
+    if !annees_atmp.is_empty() {
+        let dites = annees_atmp.iter().map(socle::mois::Annee::to_string).collect::<Vec<_>>().join(", ");
+        let l = manque_de_la_case(
+            CaseEntreprise::TauxAtmp,
+            format!("Le taux AT/MP de {}", dites),
+            "",
+            format!("Des paies reprises de {} n'impriment pas leur taux AT/MP. Celui de chaque année est sur la notification de la CARSAT de cette année-là (compte AT/MP sur net-entreprises) : inscrivez-le avec la date d'effet de la notification.", dites),
+        )?;
+        // LA CASE S'OUVRE A LA DATE D'EFFET DE LA PREMIERE ANNEE DEMANDEE : le taux d'une annee est la ligne dont la date
+        // d'effet est dans cette annee (`droit::bareme::taux_atmp_de_l_annee`), et celle d'une annee passee se lit a son
+        // dernier jour (`Contexte::taux_atmp_de`) ; le 1er janvier la fait valoir toute l'annee. L'annee dite, la ligne
+        // demande la suivante.
+        let depart = annees_atmp.iter().next().map(|a| droit::fiche::TauxAtmp { depuis: Some(a.premier_jour()), ..droit::fiche::TauxAtmp::default() });
+        out.push(Manque {
+            cle: format!("taux_atmp.{}", dites),
+            depart: depart.as_ref().and_then(droit::fiche::ValeurDeCase::de),
+            bloque: None,
+            utile: Some("comparer ces paies reprises à ce que PuppetPaie calcule".to_string()),
+            sinon: Some("elles ne se comparent pas".to_string()),
+            ..l
+        });
+    }
     // La sante d'un permanent suspendu sans indemnisation tout un mois : hors de la 3090, aucun texte ne la dit, et le mois
     // refuse tant que la fiche ne repond pas (`calcul::sante_de_la_suspension`). Elle ne se demande que si une suspension
     // non remuneree est saisie : un champ n'apparait que parce qu'un fait l'exige.
@@ -508,8 +549,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // donnent : `droit::organismes`). Sans eux, le mois d'un permanent se refuse (`dsn::affiliations`).
     // Le mois que « Pour demarrer » prepare : celui du jour.
     let mois = ctx.aujourdhui.mois_civil();
-    let permanents = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois))?;
-    if permanents.ouverts() && ctx.organismes()?.par_nature.permanent.references.is_empty() {
+    let permanents = de_cote(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois)))?;
+    if permanents.is_some_and(|p| p.ouverts()) &&ctx.organismes()?.par_nature.permanent.references.is_empty() {
         out.push(Manque::bloquante(
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
@@ -548,7 +589,14 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// professions partagent ne choisit rien, et la phrase les nomme. L'accord du salarie ne s'imprime pas non plus. Rien ne
 /// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
-    let importes = engagement::importe::tous(&ctx.racine)?;
+    // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
+    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
+    let mut importes = Vec::new();
+    for o in objets {
+        if let Some(Some(i)) = de_cote(engagement::importe::Importe::de(o))? {
+            importes.push(i);
+        }
+    }
     // Le dernier abattement non nul qu'un bulletin repris imprime, pour chaque salarie actif.
     let imprimes: Vec<_> = ctx
         .salaries
@@ -596,6 +644,11 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         };
         let an = mois.annee();
         let debut = format!("Un bulletin de l'ancien logiciel ({}) imprime un abattement de {} %", mois.libelle(socle::mois::Graphie::Accentuee), socle::texte::virgule(taux));
+        // La surcouche de la compagnie qui ne se lit pas ne ferme pas la liste : la ligne qui la lirait ne se pose pas (le
+        // calcul de chaque paie la dit). Le socle livre qui ne se lit pas est une panne du logiciel : elle remonte.
+        if de_cote(ctx.surcouche_de(an))?.is_none() {
+            continue;
+        }
         let professions = match ctx.socle_repris(an)? {
             Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.to_lowercase())).collect::<Vec<_>>()),
             Err(_) => None,
@@ -695,7 +748,8 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
     // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::objets`) : un brouillon
     // n'engage rien, un contrat repris qui continue ici si.
-    for o in engagement::stock::objets(&ctx.racine)? {
+    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
+    for o in objets {
         if !(o.est_valide() || o.est_importe()) || o.est_non_actif() || o.importe_seul() {
             continue;
         }
@@ -730,8 +784,14 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
 /// l'arrete de l'annee (`droit::bareme::risques_atmp`, `atelier/reference/sources/tarification-atmp/`).
 pub fn poses(ctx: &Contexte) -> R<Vec<Pose>> {
     let an = ctx.aujourdhui.annee();
-    // Sans taux AT/MP de l'annee, le moteur n'en a pose aucun ; un taux qui ne se lit pas se refuse.
-    Ok(ctx.taux_atmp_de(an).transpose()?.map(|t| pose_atmp(an, t)).transpose()?.flatten().into_iter().collect())
+    // Sans taux AT/MP de l'annee, le moteur n'en a pose aucun : son manque a sa ligne (`manques`, le bareme de l'annee),
+    // et ne ferme pas la liste. Le socle livre qui ne se lit pas remonte.
+    let t = match ctx.taux_atmp_de(an) {
+        None => return Ok(Vec::new()),
+        Some(Err(e)) if e.classe == Some(Classe::TauxAtmpAbsent) => return Ok(Vec::new()),
+        Some(t) => t?,
+    };
+    Ok(pose_atmp(an, t)?.into_iter().collect())
 }
 
 /// Le taux AT/MP `t` de l'annee `an`, s'il est pose par le moteur (sa `provenance`).
@@ -811,12 +871,13 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 ///
 /// CE QU'UNE DSN DONNERAIT SE DIT A PART (`dsn`) quand l'import a repris des pieces sans aucune DSN (`repris`) : chaque
 /// ligne qu'une DSN deposee porte (`Manque::piece`) y passe, sous la phrase qui dit de l'ajouter au dossier et de
-/// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, ou avec une DSN reprise, tout se saisit.
+/// relancer l'import ; `manques` ne garde que ce qui se saisit. Sans import, avec une DSN reprise, ou quand ce que l'import
+/// a repris ne se lit pas (`repris` vide), tout se saisit.
 /// Le titre compte toutes les cases exigees, ou qu'elles soient rangees.
-pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: CeQueLImportARepris) -> R<PourDemarrer> {
+pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: Option<CeQueLImportARepris>) -> R<PourDemarrer> {
     let mut lignes = manques(ctx)?;
     lignes.extend(proposes);
-    if let CeQueLImportARepris::SansDsn { annees, natures_a_dire } = &repris {
+    if let Some(CeQueLImportARepris::SansDsn { annees, natures_a_dire }) = &repris {
         // Le taux AT/MP de l'annee : une DSN ne declare que celui de sa propre annee (`routes::importation::parametrage::
         // poser_atmp`). Il ne se range sous la DSN que si une DSN de cette annee peut exister : l'import en a repris
         // une paie. Une compagnie qui change de logiciel en janvier n'a que des DSN de l'annee d'avant.
@@ -836,8 +897,12 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
     let premiere_embauche = Some(CaseDeFiche::from(CaseEntreprise::PremiereEmbauche));
     // D'ou vient la date proposee pour la premiere embauche : la ligne de sa case le dit, a la page comme en ligne de commande.
     let mut d_ou_l_embauche: Option<String> = None;
-    if !demandees.is_empty() {
-        let (repris, embauche) = engagement::effectif_repris::effectifs_repris(ctx, &demandees)?;
+    // Des paies reprises qui ne se lisent pas ne proposent rien : la ligne demande l'effectif sans proposition.
+    let des_paies_reprises = match demandees.is_empty() {
+        true => None,
+        false => de_cote(engagement::effectif_repris::effectifs_repris(ctx, &demandees))?,
+    };
+    if let Some((repris, embauche)) = des_paies_reprises {
         d_ou_l_embauche = embauche.as_ref().map(|e| e.d_ou.clone());
         for l in lignes.iter_mut() {
             l.effectifs = repris.iter().filter(|e| l.annees_d_effectif.contains(&e.annee)).cloned().collect();
@@ -888,8 +953,8 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         });
     }
     let (par_une_dsn, mut lignes): (Vec<Manque>, Vec<Manque>) = match repris {
-        CeQueLImportARepris::SansDsn { .. } => lignes.into_iter().partition(|l| l.piece == Some(PieceQuiLaPorte::Dsn)),
-        CeQueLImportARepris::Rien | CeQueLImportARepris::AvecDsn => (Vec::new(), lignes),
+        Some(CeQueLImportARepris::SansDsn { .. }) => lignes.into_iter().partition(|l| l.piece == Some(PieceQuiLaPorte::Dsn)),
+        Some(CeQueLImportARepris::Rien | CeQueLImportARepris::AvecDsn) | None => (Vec::new(), lignes),
     };
     // La piece ne se dit que dans ce qu'une DSN pourrait donner.
     for l in lignes.iter_mut() {

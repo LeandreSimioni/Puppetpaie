@@ -85,7 +85,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, avec les modifications en cours.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, et lignes : ce qu'une ligne neuve prend), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), et par_jour pour une ligne qui a des jours du mois : le détail inscrit au contrat (titre, facultatif ; ouvert quand un jour dit son détail ; tetes : les titres des colonnes detail et lieu ; jours : une rangée par jour, dates, quantite en case, mot (sa rubrique accordée), detail et lieu en cases (le lieu, texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape), chacune sa cle, et de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent (prerempli) ; retirer : la croix qui retire ce jour de la ligne), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin, la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, celles que la convention prévoit pour le métier en tête, et trait_avant sur la première des autres (un petit trait les sépare) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, et son aide), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
+        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour un engagement des modifications en cours : sa carte telle que le moteur a appliqué ses changements, comme enregistrer-saisie la rend ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), a_remplir (ses clés obligatoires vides, sur la ligne ou au pied de son détail : l'étoile se pose à côté de chacune), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire tant qu'une case obligatoire y est vide, d'un jour ou de son pied ; ouvert quand un jour dit son détail ou coche une case, quand une case de son pied dit quelque chose, quand une case obligatoire est vide, et sur une ligne qui dit ses heures jour par jour ; rendu sans jour quand la ligne a des cases à son pied ; pied : les cases de la ligne à son pied, chacune sa cle, sa place (tete_du_detail_visible, en tête du détail, avant les jours, son nom devant : les heures d'une semaine, d'un mois ou d'une ligne sans jour du mois, « Heures par semaine » ; pied_du_detail_visible, son nom devant : le pays d'une journée à l'étranger ; pied_du_detail, repliée sous son nom : le territoire et le palier d'un frais), son libelle, sa forme et son survol ; rendu même quand le reste de la ligne ne se rend pas, avec la quantité et les heures de ses jours quand elle les dit jour par jour) ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, survol (ses lecteurs : « Écrit au contrat »), aide (ce qu'elle demande, sa référence, les textes à lire) et groupe (le titre commun de colonnes voisines, au-dessus d'elles : « Directement par la compagnie ») ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, ses heures par unité (heures, d'une ligne qui les dit : la ligne prend celles qu'ils font), son detail, son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, obligatoire et manque (obligatoire et vide : l'étoile se pose à côté d'elle), ou une case qu'il coche (cle cases, son code, amplitude, ou celles d'un frais de déplacement : restaurant, paris, loge, midi_offert, soir_offert, justificatif ; le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne), posee (ce que le moteur pose sous elle, dit et montant : la majoration des heures des journées de plus de 10 heures d'amplitude à son taux, sous la première ligne qui le porte), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, au-dessus de la barre rien que celles qui sont citées pour le salarié (par la convention : celles qu'elle prévoit pour son métier, puis pour sa catégorie, puis pour tout le personnel ; ou, sur une carte au mois, par la loi), la rubrique d'une ligne neuve en tête quand elle en est ; puis toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, chaque groupe par ordre alphabétique, et trait_avant sur la première des autres (la barre ; aucune quand rien n'est cité) ; cases : celles qu'une ligne de frais appelle, avec leur aide ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, son aide, sa reference quand elle en a une : les textes qui la fondent, cités, dits sous l'aide, et lire, ses passages à lire), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit)",
         refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -121,7 +121,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases du brouillon d'une carte, et l'écrire.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a",
+        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -308,12 +308,17 @@ struct SaisieDuMois {
 #[derive(Debug, Serialize)]
 struct CarteEcrite {
     phrase: Phrase,
+    /// L'ecran qui montre la carte, et ou `engagement` la designe : celui de la carte, ou celui ou ses dates l'ont fait
+    /// passer (`engagement::stock::ecran_qui_le_montre`).
+    mois: Mois,
     engagement: Identite,
     /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
     brouillon: Brouillon,
     a_completer: Option<String>,
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    enregistre_a: socle::paris::Moment,
+    /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
+    #[serde(with = "socle::paris::ecrit::seconde::option")]
+    enregistre_a: Option<socle::paris::Moment>,
+    /// La note que la page montre telle quelle (`enveloppe::enregistre_dit`).
     enregistre_dit: String,
 }
 
@@ -512,55 +517,6 @@ dites!(SaisieDuMois, ContratsEnCours, ContratsPasses, CarteEcrite, CarteProposee
 
 // ============================================================ la saisie
 
-/// Un mois neuf s'ouvre VIDE, avec le
-/// dernier taux saisi -- `null` quand le dossier n'a encore aucun cachet (R12 :
-/// aucun texte ne fixe un taux de cachet, la compagnie le saisit).
-pub(crate) fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
-    Ok(VueDuMois { taux_cachet: dernier_taux(ctx)?.map(socle::grandeurs::courte), ..VueDuMois::vide(mois) })
-}
-
-
-/// Le taux du cachet le plus recemment saisi : une ligne de cachet d'abord, le `taux_cachet` du mois a defaut ; `None` si
-/// aucun mois n'en dit rien -- aucun texte ne fixe un taux de cachet (regle 1, R12), la compagnie saisit le sien.
-/// Il se lit une fois par geste, dans la lecture du geste (`socle::forme::une_fois_par_geste`, sur le dossier de la
-/// compagnie) : le geste qui ecrit une carte le refait.
-pub(crate) fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
-    /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
-    struct DernierTaux(Option<MontantUnitaire>);
-    let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
-        let mut mois = engagement::stock::mois_saisis(&ctx.racine)?;
-        mois.reverse();
-        for m in mois {
-            let Some(data) = engagement::stock::vue_du_mois(&ctx.racine, m)? else { continue };
-            if let Some(t) = taux_du_mois(ctx, &data)? {
-                return Ok(DernierTaux(Some(t)));
-            }
-        }
-        Ok(DernierTaux(None))
-    })?;
-    Ok(lu.0)
-}
-
-/// Le taux du dernier cachet de la saisie `data`, sinon son `taux_cachet` (un taux nul ne dit rien).
-fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
-    for e in data.engagements.iter().rev() {
-        for l in e.lignes().iter().rev() {
-            if let Some(t) = taux_d_une_ligne(ctx, l)? {
-                return Ok(Some(t));
-            }
-        }
-    }
-    Ok(data.taux_cachet.filter(|t| !t.est_nul()))
-}
-
-/// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
-fn taux_d_une_ligne(ctx: &Contexte, l: &LignePaie) -> R<Option<MontantUnitaire>> {
-    if droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
-        return Ok(None);
-    }
-    Ok(l.taux().and_then(engagement::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()))
-}
-
 /// LES ENGAGEMENTS DU MOIS TELS QUE L'ECRAN LES OUVRE, chacun lu seul (`engagement::lue_sans_paie` : une paie ne lit
 /// que son engagement et la fiche de son salarie) : ses lignes telles que le moteur les a comprises (`lignes_affichees`),
 /// et, dans le meme ordre, ce qui lui manque pour se lire (`None` : rien). Un engagement qui ne se lit pas encore (une
@@ -592,14 +548,41 @@ fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, saisie: VueDuMois) -
     Ok((VueDuMois { engagements, ..saisie }, a_completer))
 }
 
-/// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`).
-fn libelle_de_case(case: engagement::CaseDeFrais) -> &'static str {
+/// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`) ; `None` pour l'amplitude,
+/// qui n'est pas une case de frais : sa colonne prend le titre que la convention lui donne (`tete_de_l_amplitude`).
+fn libelle_de_case(case: engagement::CaseCochee) -> Option<&'static str> {
+    use engagement::CaseCochee as K;
+    Some(match case {
+        K::Paris => "Paris ou petite couronne",
+        K::Restaurant => "au restaurant",
+        K::Loge => "hôtel payé par la compagnie",
+        K::Justificatif => "justificatif conservé",
+        K::MidiOffert => "repas de midi payé par la compagnie",
+        K::SoirOffert => "repas du soir payé par la compagnie",
+        K::Amplitude => return None,
+    })
+}
+
+/// LE TITRE DE LA COLONNE D'UNE CASE QU'UN JOUR D'UN FRAIS COCHE, dans son « Détail » (maquettes validees par Leandre le
+/// 02/12/2026 : « Au restaurant », « Justificatif conservé », « Paris ou petite couronne ») : le libelle de la case,
+/// capitalise ; ce que la compagnie paie elle-meme un jour a l'etranger, sous son titre commun
+/// (`groupe_de_la_case_du_jour`), dans les mots de l'arrete du 3 juillet 2006, art. 2 (« logé gratuitement », « nourri
+/// à l'un des repas du midi ou du soir », `atelier/reference/sources/arrete-2006-indemnites-de-mission/`).
+fn titre_de_la_case_du_jour(case: engagement::CaseCochee) -> Option<String> {
+    use engagement::CaseCochee as K;
     match case {
-        engagement::CaseDeFrais::Paris => "Paris ou petite couronne",
-        engagement::CaseDeFrais::Restaurant => "au restaurant",
-        engagement::CaseDeFrais::Loge => "hôtel payé par la compagnie",
-        engagement::CaseDeFrais::Justificatif => "justificatif conservé",
+        K::Loge => Some("Logé".to_string()),
+        K::MidiOffert => Some("Nourri le midi".to_string()),
+        K::SoirOffert => Some("Nourri le soir".to_string()),
+        autre => libelle_de_case(autre).map(socle::texte::capitaliser),
     }
+}
+
+/// LE TITRE COMMUN de colonnes voisines du « Détail », au-dessus d'elles : ce que la compagnie paie elle-meme un jour a
+/// l'etranger (maquette validee par Leandre le 02/12/2026 : « Directement par la compagnie ») ; `None` ailleurs.
+fn groupe_de_la_case_du_jour(case: engagement::CaseCochee) -> Option<&'static str> {
+    use engagement::CaseCochee as K;
+    matches!(case, K::Loge | K::MidiOffert | K::SoirOffert).then_some("Directement par la compagnie")
 }
 
 /// LES LIGNES DE PAIE TELLES QUE LE MOTEUR LES A COMPRISES. `remuneration` suit les lignes du fichier une a une
@@ -620,8 +603,10 @@ fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec
             continue;
         }
         let Some((i, l)) = payees.next() else { break };
-        let saisi = p.engagement.lignes.get(i).and_then(|x| x.marques()).and_then(|m| m.taux_saisi);
-        let quantite = l.paiement.quantite();
+        let marques = p.engagement.lignes.get(i).and_then(|x| x.marques());
+        let saisi = marques.and_then(|m| m.taux_saisi);
+        // Une ligne de frais dont des jours se paient a part (coupes a leur limite) garde la quantite saisie.
+        let quantite = marques.and_then(|m| m.quantite_saisie).or_else(|| l.paiement.quantite());
         let taux = match saisi {
             Some(t) => Some(t),
             None => l.paiement.taux().par_unite(),
@@ -645,7 +630,7 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     let mut ne_se_preremplit = Vec::new();
     let saisie = match engagement::stock::vue_du_mois(&ctx.racine, mois)? {
         Some(vue) => vue,
-        None => match squelette(ctx, mois) {
+        None => match engagement::stock::squelette(ctx, mois) {
             Ok(vue) => vue,
             Err(e) => {
                 ne_se_preremplit.push(e.phrase);
@@ -674,10 +659,11 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     let mut neuves = Vec::new();
     let mut offertes = Vec::new();
     let mut propose = std::collections::BTreeMap::new();
+    let dans_les_paies = engagement::proposees::lignes_par_rubrique(&ctx.racine)?;
     for n in p.natures_neuves()?.iter() {
         neuves.push(n.cle);
         offertes.push(crate::ouverture::Choix::de(n.cle, &n.libelle));
-        propose.insert(n.cle, Propose::de(ctx, engagement::proposees::proposees(ctx, Some(n.mensuelle()), None, None, &mois.premier_jour())?, &mois.premier_jour())?);
+        propose.insert(n.cle, Propose::de(ctx, engagement::proposees::proposees(ctx, Some(n.mensuelle()), None, None, &mois.premier_jour(), &dans_les_paies)?, &mois.premier_jour())?);
     }
     // La case de la nature, quand plus d'une se choisit ce mois : de base, en tete de la carte.
     let au_choix = neuves.len() > 1;
@@ -794,7 +780,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
             });
         let taux = match taux_cachet.filter(|t| !t.est_nul()) {
             Some(t) => Some(t),
-            None => dernier_taux(ctx)?,
+            None => engagement::stock::dernier_taux(ctx)?,
         };
         let engagement = Reprise {
             // Un contrat qui continue ici est un contrat d'usage (`importe::Importe::continue_apres` : jamais un permanent).
@@ -1171,72 +1157,128 @@ fn metier_a_preremplir(ctx: &Contexte, mois: Mois, id: Option<&Identite>, s: &Id
 
 fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
-    let _verrou = avant_d_ecrire(ctx, mois)?;
-    let (mut brouillon, id) = match c.carte {
-        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None),
-        CarteVisee::Ecrite(id) => (brouillon_ecrit(ctx, mois, &id)?, Some(id)),
+    // Les refus d'avant d'ecrire (un mois importe, un exercice clos) attendent de savoir si la carte change : sans
+    // changement, rien ne se refuse (plus bas).
+    let verrou = avant_d_ecrire(ctx, mois);
+    // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
+    // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
+    let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
+    let (mut brouillon, id, ecrit) = match c.carte {
+        CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None),
+        CarteVisee::Ecrite(id) => {
+            let (b, _, o) = brouillon_et_qui(ctx, mois, &id)?;
+            (b, Some(id), Some(o))
+        }
     };
     let nomme = c.changements.nomment_le_salarie();
+    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`b`, les changements appliques)
+    // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
+    // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
+    let jours_aux_heures = c.changements.jours_aux_heures(&ctx.racine, mois);
+    let heures_a_venir = |b: &Brouillon| -> R<Option<String>> {
+        let jours = jours_aux_heures.as_ref().map_err(Clone::clone)?;
+        let vit = engagement::stock::mois_ou_vit(&ctx.racine, mois, &b.en_carte())?;
+        Ok(engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours, vit))
+    };
+    let avec_les_heures_a_venir = |p: Phrase, n: Option<String>| match n {
+        Some(n) => socle::phrase!("{} {}", p, n),
+        None => p,
+    };
     let metiers = metiers_de_la_compagnie(ctx)?;
     let avant = brouillon.en_carte();
-    c.changements.appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let applique = c.changements.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()));
+    // ENREGISTRER SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : la carte ecrite que les changements laissent telle qu'elle est
+    // ne s'ecrit pas, et la reponse le dit comme `modifier-engagement`, sans heure d'enregistrement -- celle d'un
+    // engagement valide (un changement s'y fait d'un geste : `engagement::stock::ecrire_la_carte` le refuse), et celle
+    // d'un mois qui refuse toute ecriture (`avant_d_ecrire`). Ailleurs, une carte en saisie se reecrit telle qu'elle est.
+    if let Some(i) = id.as_ref().filter(|_| applique.is_ok() && brouillon.en_carte() == avant) {
+        if ecrit.as_ref().is_some_and(|o| o.est_valide()) || verrou.is_err() {
+            let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
+            let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
+            return Ok(CarteEcrite {
+                phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
+                mois,
+                engagement: i.clone(),
+                brouillon: brouillon_ecrit(ctx, mois, i)?,
+                a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
+                enregistre_dit: crate::enveloppe::enregistre_dit(None),
+                enregistre_a: None,
+            });
+        }
+    }
+    let _verrou = verrou?;
+    applique.map_err(|m| m.reclasser(Classe::Refuse))?;
     // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
-    // ne refuse jamais l'ecriture d'une carte : s'il ne se lit pas, la carte s'ecrit sans metier, et sa carte rendue dit
-    // pourquoi (`faute`, `carte_lue`).
+    // ne refuse jamais l'ecriture d'une carte : si le metier de son dernier contrat ne se lit pas, la carte s'ecrit sans
+    // metier, et sa carte rendue dit pourquoi, elle seule (`metier_du_dernier_contrat_illisible`, la meme lecture) ; le
+    // disque qui refuse remonte (`socle::echec::de_cote`).
     if nomme {
         if let Some(s) = brouillon.salarie_sans_metier().cloned() {
-            if let Ok(m) = metier_a_preremplir(ctx, mois, id.as_ref(), &s, &metiers) {
+            if let Some(m) = socle::echec::de_cote(metier_a_preremplir(ctx, mois, id.as_ref(), &s, &metiers))? {
                 brouillon.preremplir_le_metier(m);
             }
         }
     }
     // Une ligne dont personne n'a choisi la rubrique prend celle que la carte propose maintenant (son metier dit,
     // `Brouillon::avec_les_lignes_qui_suivent`). Comme le metier, c'est un pre-remplissage, qui ne refuse jamais
-    // l'ecriture : s'il ne se lit pas, les lignes s'ecrivent telles quelles, et l'apercu de la carte, qui lit ce qu'elle
-    // propose (`propose`), dit pourquoi.
-    if let Ok(b) = brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())) {
+    // l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent telles quelles, et l'ecran du mois, qui
+    // lit ce qu'elle propose (`Propose`, `engagement::proposees`, sur le meme catalogue), dit pourquoi ; le disque qui
+    // refuse remonte.
+    if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
         brouillon = b;
     }
-    let id = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
-    let brouillon = brouillon_ecrit(ctx, mois, &id)?;
-    let (k, _) = engagement::stock::designe(&ctx.racine, mois, &id)?;
-    let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
+    let a_venir = heures_a_venir(&brouillon)?;
+    // La carte se relit sur l'ecran qui la montre : celui du mois, ou celui ou ses dates l'ont fait passer.
+    let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
+    let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
+    let (k, _) = engagement::stock::designe(&ctx.racine, ecran, &id)?;
+    let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
     let a_completer = manque_de(ctx, &vue, k).map(|m| m.phrase);
-    // « Enregistré à HH:MM » : l'heure du moteur (`temps.rs`), pas celle du navigateur (au banc, le temps est simule).
+    fichiers.ecrire()?;
+    // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`),
+    // celui de la carte comme celui qui recoit l'engagement.
+    for m in [mois, fichier] {
+        crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
+    }
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
-        phrase: match &a_completer {
-            Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
-            None => Phrase::fixe("Carte enregistrée."),
-        },
+        phrase: avec_les_heures_a_venir(
+            match &a_completer {
+                Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
+                None => Phrase::fixe("Carte enregistrée."),
+            },
+            a_venir,
+        ),
+        mois: ecran,
         engagement: id,
         brouillon,
         a_completer,
-        enregistre_dit: format!("Enregistré à {}", socle::paris::ecrit::heure_minute(a, ":")),
-        enregistre_a: a,
+        enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
+        enregistre_a: Some(a),
     })
 }
 
 /// LE BROUILLON QU'ECRIT L'ENGAGEMENT `id` de l'ecran de `mois` : sa vue de ce mois (`engagement::stock::Objet::vue`),
-/// lue en brouillon.
+/// lue en brouillon, avec la ligne du metier cree qu'il garde (sa cle portee, `saisie::Carte::metier_cree`).
 pub(crate) fn brouillon_ecrit(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Brouillon> {
     Ok(brouillon_et_qui(ctx, mois, id)?.0)
 }
 
-/// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), et son salarie tel qu'un refus le
-/// nomme.
-fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String)> {
+/// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), son salarie tel qu'un refus le
+/// nomme, et l'engagement lui-meme.
+fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String, engagement::stock::Objet)> {
     let (_, o) = engagement::stock::designe(&ctx.racine, mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
     let vue = o.vue(mois)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
-    Ok((b, qui))
+    Ok((b, qui, o))
 }
 
 /// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`), tel que la liste de la rubrique d'une
 /// ligne le montre : la rubrique d'une ligne neuve (`par_defaut`), et chaque rubrique qu'elle propose, son code et son
-/// libelle, dans leur ordre (`rubriques`) ; celles que la convention prevoit pour le metier en tete, puis les autres, la
-/// premiere des autres apres un petit trait (`Choix::apres_un_trait`) quand la convention en prevoit et pas toutes.
+/// libelle, dans leur ordre (`rubriques`) : celles qui sont citees pour le salarie, puis, apres la barre
+/// (`Choix::apres_un_trait`), toutes les autres (`engagement::proposees::Proposees::au_dessus`) ; sans barre quand
+/// aucune n'est citee.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct Propose {
     par_defaut: Option<droit::catalogue::CodeDeRubrique>,
@@ -1246,13 +1288,12 @@ pub(crate) struct Propose {
 impl Propose {
     /// Ce que `p` propose, les libelles au catalogue de la compagnie a `jour`.
     fn de(ctx: &Contexte, p: engagement::proposees::Proposees, jour: &socle::date::Jour) -> R<Propose> {
-        let catalogue = droit::catalogue::catalogue(&ctx.racine, jour)?;
-        let trait_a = (p.prevues > 0 && p.prevues < p.rubriques.len()).then_some(p.prevues);
+        let barre = (p.au_dessus > 0 && p.au_dessus < p.rubriques.len()).then_some(p.au_dessus);
         let mut rubriques = Vec::new();
         for (i, code) in p.rubriques.iter().enumerate() {
-            let r = catalogue.iter().find(|r| &r.code == code).ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
+            let r = droit::catalogue::rubrique_du_code(&ctx.racine, code, jour)?.ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
             let choix = crate::ouverture::Choix::de(code, &r.libelle);
-            rubriques.push(if Some(i) == trait_a { choix.apres_un_trait() } else { choix });
+            rubriques.push(if barre == Some(i) { choix.apres_un_trait() } else { choix });
         }
         Ok(Propose { par_defaut: p.par_defaut, rubriques })
     }
@@ -1264,15 +1305,14 @@ impl Propose {
 fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option<&Propose>) -> R<(Brouillon, crate::etapes::Action)> {
     let changements = match proposees.and_then(|p| p.par_defaut.as_ref()) {
         Some(code) => {
-            let catalogue = droit::catalogue::catalogue(&ctx.racine, &mois.premier_jour())?;
-            let r = catalogue.iter().find(|r| &r.code == code).ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte neuve propose n'est pas au catalogue : le signaler au développeur", code)))?;
-            engagement::carte::Changements::d_une_ligne(r)?
+            let r = droit::catalogue::rubrique_du_code(&ctx.racine, code, &mois.premier_jour())?.ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte neuve propose n'est pas au catalogue : le signaler au développeur", code)))?;
+            engagement::carte::Changements::d_une_ligne(&r)?
         }
         None => engagement::carte::Changements::aucun(),
     };
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
+    changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
     let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements }, None, "Enregistrer".into());
     Ok((brouillon, enregistrer))
 }
@@ -1283,12 +1323,12 @@ fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option
 /// est ce qu'elle montrait, et un refus nomme la carte neuve (`qui_de_la_carte`).
 fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee> {
     let mois = c.mois;
-    let (source, qui) = brouillon_et_qui(ctx, mois, &c.engagement)?;
+    let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
     let n = source.nature();
     let changements = source.proposee_a_un_autre_salarie();
     let mut brouillon = Brouillon::neuf(n);
     let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
+    changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok(CarteProposee {
         phrase: socle::phrase!("Copie de l'engagement de {}, sans son salarié : choisissez-le. La carte s'écrit à sa première case changée.", qui),
         brouillon,
@@ -1327,25 +1367,37 @@ pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<std::sync::MutexGu
 }
 
 /// LA CARTE D'UN ENGAGEMENT EN SAISIE, ECRITE (`engagement::stock::ecrire_la_carte`) : `saisie`, et `id`, son identite
-/// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut (`squelette` : le cachet et
-/// la date de paiement du mois). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
-/// l'identite de l'engagement ecrit. L'appelant tient le verrou (`avant_d_ecrire`).
-pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<Identite> {
-    // UN ENGAGEMENT NEUF, OU LE BROUILLON QUI DEMENAGE, S'ECRIT DANS SON PREMIER MOIS (`engagement::stock::ou_s_ecrit`) : ce
-    // mois-la passe les memes refus que celui de la carte, et donne ce qu'il dit par defaut.
+/// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut
+/// (`engagement::stock::squelette`). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
+/// l'ecran qui montre l'engagement ecrit et son identite (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
+/// le porte. L'appelant tient le verrou (`avant_d_ecrire`) et le brouillon de fichiers (`engagement::stock::Brouillon`).
+pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
+    // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::ou_s_ecrit`) : ce mois-la passe les memes
+    // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.
     let fichier = engagement::stock::ou_s_ecrit(&ctx.racine, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ecrit_dans = match id {
-        Some(id) => Some(engagement::stock::designe(&ctx.racine, lu, id).map_err(|m| m.reclasser(Classe::Refuse))?.1.fichier),
+        Some(id) => Some(engagement::stock::designe(&ctx.racine, lu, id).map_err(|m| m.reclasser(Classe::Refuse))?.1.place.fichier),
         None => None,
     };
+    refuser_au_mois_qui_le_recoit(ctx, lu, ecrit_dans, fichier)?;
+    let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
+    Ok((ecran, id, fichier))
+}
+
+/// UN ENGAGEMENT QUI PASSE AU MOIS `fichier` QUE SES DATES DISENT (depuis le fichier `ecrit_dans`, ou neuf : `None`), que
+/// la carte de `lu` ecrit : le mois qui le recoit passe les refus du mois de la carte (`avant_d_ecrire` : des paies
+/// importees, un exercice clos, un mois d'avant la premiere embauche), et le mois qu'il quitte celui d'un exercice clos
+/// (il y perdrait sa paie). Rien n'est ecrit.
+pub(crate) fn refuser_au_mois_qui_le_recoit(ctx: &Contexte, lu: Mois, ecrit_dans: Option<Mois>, fichier: Mois) -> R<()> {
     if fichier != lu && ecrit_dans != Some(fichier) {
         refuser_si_importe(ctx, fichier)?;
         refuser_si_clos(ctx, fichier)?;
+        refuser_si_avant_la_premiere_embauche(ctx, fichier)?;
     }
-    let id = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie, &squelette(ctx, fichier)?).map_err(|m| m.reclasser(Classe::Refuse))?;
-    // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`).
-    crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, lu).map_err(|m| m.reclasser(Classe::Disque))?;
-    Ok(id)
+    if let Some(quitte) = ecrit_dans.filter(|q| *q != fichier && *q != lu) {
+        refuser_si_clos(ctx, quitte)?;
+    }
+    Ok(())
 }
 
 /// CE QUI MANQUE A CHAQUE ENGAGEMENT DE LA SAISIE `data` pour se calculer, dans son ordre (`None` : rien). Une saisie
@@ -1400,21 +1452,19 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, data: &VueDuMois) -> Vec<Opti
 }
 
 /// CE QUI MANQUE A L'ENGAGEMENT `i` DE LA SAISIE `data` (`manques_de_la_saisie`), sur ce que son calcul lit : les
-/// engagements de son salarie (une paie ne lit que les siens, `engagement::etats`) et ceux qui portent son numero de
-/// contrat (un numero est celui d'un seul salarie). Les autres salaries du mois ne se calculent pas pour lui.
+/// engagements de son salarie (une paie ne lit que les siens, `engagement::etats`). Les autres salaries du mois ne se
+/// calculent pas pour lui.
 pub(crate) fn manque_de(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois) -> Option<Echec> {
     let e = i.dans(&data.engagements)?;
     let cle = &e.salarie;
-    let numero = e.numero.as_ref();
     let mut rang = 0;
     let mut siens = Vec::new();
     for (j, x) in RangDansLeMois::de_chacun(&data.engagements) {
         let meme_salarie = cle.is_some() && x.salarie == *cle;
-        let meme_numero = numero.is_some() && x.numero.as_ref() == numero;
         if j == i {
             rang = siens.len();
         }
-        if j == i || meme_salarie || meme_numero {
+        if j == i || meme_salarie {
             siens.push(x.clone());
         }
     }
@@ -1454,13 +1504,13 @@ fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<MontantUnitaire>>,
 /// pas encore ecrite, `mois_designe`), ou sa ligne `ligne`, coute CE montant ; sans montant, d'ou l'on part. N'ecrit rien.
 fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
     let texte = c.mois.libelle(Graphie::Accentuee);
-    let (data, ids) = mois_designe(ctx, c.mois, c.modifications)?;
+    let (data, ids, _) = mois_designe(ctx, c.mois, c.modifications)?;
     let i = RangDansLeMois::du_premier(&ids, |x| *x == c.engagement).ok_or_else(|| {
         refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", texte))
     })?;
     let du_moteur = |r: engagement::viser::RefusVisee| match r {
         engagement::viser::RefusVisee::Refus(m) => m,
-        engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul(ctx, &data, m),
+        engagement::viser::RefusVisee::Calcul(m) => refus_du_calcul_de(ctx, &data, i, m),
     };
     let offertes = engagement::viser::offertes(c.ligne);
     let mut depart = Vec::new();
@@ -1488,7 +1538,7 @@ fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
         (Some(a), Some((b, p))) => (a, b, p),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
-    let vue = vue_paie(ctx, paie, apres, &v.saisie, &lignes_preremplies(ctx, &v.saisie))?;
+    let vue = vue_paie(ctx, paie, apres, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.racine)?)?;
     let atteint = v.atteint.au_centime();
     let mut change = ce_qui_a_change(avant, apres, i);
     // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
@@ -1562,22 +1612,38 @@ pub(crate) fn refus_du_calcul(ctx: &Contexte, data: &VueDuMois, e: Echec) -> Ech
     }
 }
 
+/// LE REFUS DU CALCUL D'UN ACTE SUR L'ENGAGEMENT DE RANG `i` de la saisie `data` (valider, modifier, viser un montant) :
+/// comme `refus_du_calcul`, mais la saisie incomplete qui monte est la sienne (`manque_de`), jamais celle d'un autre
+/// salarie du mois : la case qui manque a une carte ne ferme pas l'acte d'une autre, qui garde son « à compléter ».
+pub(crate) fn refus_du_calcul_de(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, e: Echec) -> Echec {
+    if engagement::saisie_incomplete(&e) {
+        return e;
+    }
+    match manque_de(ctx, data, i) {
+        Some(m) => m,
+        None => e,
+    }
+}
+
 /// LE MOIS QUE L'APERCU ET LE MONTANT VISE CALCULENT : ses engagements tels qu'ils sont ecrits (le brouillon enregistre
 /// de chaque carte en saisie, la validation de chaque engagement valide), dans l'ordre de l'ecran (`vue_du_mois`), et
 /// chaque modification pas encore ecrite d'un engagement valide (`modifications`) : son brouillon (`Brouillon::de_la_carte`
 /// de sa vue) prend ses changements comme `modifier-engagement` les prendra, et se calcule a sa place, en saisie. Rend
-/// ce mois et l'identite de chacun de ses engagements, dans son ordre. Rien ne s'ecrit.
-pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoIterator<Item = ModificationEnCours>) -> R<(VueDuMois, Vec<Identite>)> {
+/// ce mois, l'identite de chacun de ses engagements, dans son ordre, et, au meme rang, la carte de chaque engagement
+/// modifie telle que le moteur a applique ses changements (`None` : pas modifie). Rien ne s'ecrit.
+pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoIterator<Item = ModificationEnCours>) -> R<(VueDuMois, Vec<Identite>, Vec<Option<Brouillon>>)> {
     let texte = mois.libelle(Graphie::Accentuee);
     // Un mois qu'aucun engagement ne touche encore se calcule vide.
     let mut v = match engagement::stock::vue_du_mois(&ctx.racine, mois)? {
         Some(v) => v,
         None => VueDuMois::vide(mois),
     };
-    let ids = engagement::stock::identites(&engagement::stock::objets_du_mois(&ctx.racine, mois)?);
+    let objets = engagement::stock::objets_du_mois(&ctx.racine, mois)?;
+    let ids = engagement::stock::identites(&objets);
     if ids.len() != v.engagements.len() {
         return Err(socle::refus!("{} : {} identités pour {} engagements.", texte, ids.len(), v.engagements.len()));
     }
+    let mut appliquees: Vec<Option<Brouillon>> = vec![None; ids.len()];
     for m in modifications {
         let ecran = || refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", texte));
         let i = RangDansLeMois::du_premier(&ids, |x| *x == m.engagement).ok_or_else(ecran)?;
@@ -1589,13 +1655,15 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
             )));
         }
         let mut b = Brouillon::de_la_carte(&ecrit, &qui_de_la_carte(ctx, &ecrit)).map_err(|e| e.reclasser(Classe::Refuse))?;
-        m.changements.appliquer(ctx, mois, &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
+        m.changements.appliquer_sur_l_ecran(ctx, mois, Some(i.dans(&objets).ok_or_else(ecran)?), &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
         let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
         // L'avenant du mois se deduit des termes dates de l'engagement ecrit (`stock::Objet::vue`) : le brouillon ne le
-        // porte pas.
-        *i.dans_mut(&mut v.engagements).ok_or_else(ecran)? = SaisieCarte { date_modification: ecrit.date_modification.clone(), avant: ecrit.avant.clone(), ..saisie };
+        // porte pas ; la ligne du metier cree que l'engagement garde, sa cle portee, ne s'ecrit pas (`stock::en_forme`).
+        *i.dans_mut(&mut v.engagements).ok_or_else(ecran)? =
+            SaisieCarte { date_modification: ecrit.date_modification.clone(), avant: ecrit.avant.clone(), metier_cree: ecrit.metier_cree.clone(), ..saisie };
+        *i.dans_mut(&mut appliquees).ok_or_else(ecran)? = Some(b);
     }
-    Ok((v, ids))
+    Ok((v, ids, appliquees))
 }
 
 /// Le salarie qu'une carte nomme, pour un refus (« Cette carte » sans lui).
@@ -1698,9 +1766,10 @@ impl FinDuContrat {
 }
 
 /// LA RUPTURE de cet engagement : `None` quand elle n'a pas de sens ici -- une nature sans motif de rupture
-/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat a terme qui ne finit pas ce mois-ci. Les motifs et
-/// ce que chacun demande viennent de `natures`.
-fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Option<Rupture>> {
+/// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat aux cachets qui n'en dit pas et dont ce mois n'est
+/// pas le dernier joue (`dernier_joue` : `se_rompt_ce_mois`). `brut` : sa carte du mois. Les motifs et ce que chacun
+/// demande viennent de `natures`.
+fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
@@ -1709,37 +1778,43 @@ fn rupture_de(e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<Opt
     if nat.duree_indeterminee || nat.mensuelle() {
         return Ok(Some(rupture_pour(nat, connu, e.contrat().fin(), e.motif_rupture)));
     }
-    // Un contrat aux cachets finit son dernier jour travaille ; le bloc 62 s'ecrit ce mois-la et lui seul (fiche n° 3344,
-    // `fin_de_contrat` de `contrats-base.json`) : sa rupture se dit ce mois-la.
-    if let PlaceDuMois::Premier | PlaceDuMois::Milieu = e.place_du_mois()? {
+    // Un contrat aux cachets se rompt le mois de son dernier jour joue, que son planning continue apres ou non : sa fin se
+    // dit dans sa rupture (`Champ::Fin`, a la place « Imprévu… »), son motif est un fait de ce mois, et le bloc 62 s'ecrit
+    // le mois de cette fin (fiche n° 3344, `fin_de_contrat` de `contrats-base.json`) : les deux sont du meme mois. Un
+    // motif deja dit se montre toujours.
+    if !dernier_joue && e.motif_rupture.is_none() {
         return Ok(None);
     }
-    let fin = match e.contrat().fin() {
-        Some(f) => f,
-        None => e.periode_payee()?.fin(),
-    };
-    Ok(Some(rupture_pour(nat, connu, Some(fin), e.motif_rupture)))
+    // Sa fin est celle que sa case montre et que le moteur prend (`Carte::fin_que_la_rupture_prend`, comme `prerempli`).
+    Ok(Some(rupture_pour(nat, connu, brut.fin_que_la_rupture_prend(), e.motif_rupture)))
+}
+
+/// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
+/// jour joue (`Carte::fin_de_la_rupture`), et l'engagement qu'elle designe (`id`) n'en ecrit aucun apres ce mois
+/// (`engagement::stock::joue_apres_le_mois`). Un mois qui n'a que du planning ne la propose pas : son motif n'y ecrirait
+/// pas de fin (`engagement::carte::Changements::appliquer` le refuse).
+fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte, id: &Identite) -> R<bool> {
+    Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::joue_apres_le_mois(&ctx.racine, mois, id)?)
 }
 
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
 /// fin se dessine avant que la paie se calcule, pour que ce qui lui manque (une date de notification, un preavis) se tape
-/// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et sa fin lue
-/// (`Carte::debut_lu`, `Carte::fin_lue`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
-/// sans motif de rupture, ou pour un contrat aux cachets qui finit apres ce mois.
-fn rupture_en_saisie(e: &SaisieCarte, mois: Mois) -> R<Option<Rupture>> {
+/// ou il se demande. La meme que `rupture_de`, depuis ce que la carte dit : sa nature, son debut lu et la fin que sa
+/// rupture prend (`Carte::debut_lu`, `Carte::fin_que_la_rupture_prend`). `None` sans nature ni debut (rien ne dit encore le contrat), pour une nature
+/// sans motif de rupture, ou pour un contrat aux cachets qui n'en dit pas et dont ce mois n'est pas le dernier joue
+/// (`se_rompt_ce_mois`, l'engagement que designe `id`).
+fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &Identite, mois: Mois) -> R<Option<Rupture>> {
     let (Some(_), Some(debut)) = (e.nature, e.debut_lu()) else { return Ok(None) };
     let nat = e.nature_lue()?;
     if nat.motifs_rupture().is_empty() {
         return Ok(None);
     }
+    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
+        return Ok(None);
+    }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
-    if nat.duree_indeterminee || nat.mensuelle() {
-        return Ok(Some(rupture_pour(&nat, connu, e.fin, e.motif_rupture)));
-    }
-    match e.fin_lue() {
-        Some(f) if f.mois_civil() > mois => Ok(None),
-        fin => Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture))),
-    }
+    let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
+    Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture)))
 }
 
 /// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin` au motif `motif` : si
@@ -1812,7 +1887,7 @@ fn contrat_appelle_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<C
 
 /// LA CARTE D'UN ENGAGEMENT TELLE QUE LA ROUTE LA REND : les cases ouvertes pour lui, chacune sa place
 /// (`engagement::carte::CarteValide::cases_ouvertes`), ce qu'offrent celles de ses cases a choix qui dependent de lui
-/// (le motif de la fin, le choix vide dit en tete ; les modeles de contrat), sous la cle de leur case, et ce qui
+/// (le motif de la fin, le choix vide dit en tete ; les modeles de contrat), sous la cle de leur case, ce qui
 /// pre-remplit une case qu'il ne dit pas (`Prerempli`). Un fait qui ne se lit pas pour lui ne ferme ni sa carte ni
 /// l'apercu des autres (« le logiciel est doux ») : sa carte montre ses cases de toujours et dit ce qui ne se lit pas
 /// (`faute`).
@@ -1823,6 +1898,9 @@ pub(crate) struct CarteRendue {
     avance: Option<String>,
     choix: BTreeMap<&'static str, Vec<crate::ouverture::Choix>>,
     prerempli: Prerempli,
+    /// Le bloc de la fin (les cases `imprevu`) s'ouvre de lui-meme : une de ses cases est dite
+    /// (`engagement::carte::CarteValide::fin_ouverte`) ; sinon il s'ouvre par la porte « Imprévu… ».
+    fin_ouverte: bool,
     /// Ses lignes de paie telles que la route les rend sous leurs cases (`lignes_rendues`), dans l'ordre de la carte.
     lignes: Vec<LigneRendue>,
     /// Les cases d'une autre fiche qu'elle montre (`cases_des_fiches`) ; aucune ne s'ecrit vide.
@@ -1879,8 +1957,8 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
 
 /// UNE LIGNE DE PAIE DE LA CARTE, TELLE QUE LA ROUTE LA REND sous ses cases (`ligne` : sa place sur la carte) : la
 /// quantite qu'elle paie (`quantite` : la sienne, la somme de ses jours quand ils disent la leur, `LignePaie::jours_tenus`),
-/// ce qu'elle paie, sous la colonne « Montant » quand ses cases le disent, et le detail inscrit au contrat de ses jours du
-/// mois, un par un (`ParJour`).
+/// ce qu'elle paie, sous la colonne « Montant » quand ses cases le disent, et le « Détail » de ses jours du mois, un par
+/// un (`ParJour`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct LigneRendue {
     ligne: engagement::ligne::RangDeLigne,
@@ -1901,16 +1979,30 @@ pub(crate) struct LigneRendue {
     /// Ce qui manque a la ligne pour se calculer, dit sur elle seule (une majoration sans ligne d'heures).
     #[serde(skip_serializing_if = "Option::is_none")]
     manque: Option<String>,
+    /// CE QUE LA LIGNE DIT SOUS ELLE, un avis, pas un refus : un abonnement de transport pris en charge a moins de la
+    /// moitie (`engagement::avis_de_l_abonnement`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avis: Option<&'static str>,
+    /// CE QUE LE MOTEUR POSE SOUS ELLE (`LignePosee`) : la majoration des heures de ses journees de grande amplitude.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    posee: Option<LignePosee>,
+    /// LES CASES DE LA LIGNE QUI MANQUENT : ses cles obligatoires (`crate::ouverture::cle_obligatoire`) qui sont vides, ni
+    /// dites ni prises par le moteur (le tarif de la convention d'un taux vide) ; l'etoile de chacune se pose a cote
+    /// d'elle (sur la ligne, ou au pied de son « Détail »). Les cases de ses jours le disent chacune
+    /// (`CaseDuDetail::avec_son_manque`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    a_remplir: Vec<engagement::ligne::Cle>,
 }
 
 /// LE TAUX HORAIRE D'UNE MAJORATION D'HEURES, TEL QUE LA ROUTE LE REND (`LigneRendue::majoration`), sous la colonne
 /// `colonne` (le rang de colonne de `Cle::Majore`, celui que les cles des lignes disent) : le taux qu'elle majore, ecrit,
-/// qui n'est pas une case (`taux`, « 15,00 € », apres son mot, `mot` : « à » ; `None` : il ne se lit pas, `manque` le
-/// dit), et la case qui le choisit quand il se choisit (`case`, `engagement::ligne::taux_a_choisir`). Le mot se lit comme
-/// les mots d'une ligne, le taux comme une valeur.
+/// qui n'est pas une case (`taux`, « 15,00 € », apres son mot, `mot` : « de » ; `None` : il se choisit, ou il ne se lit
+/// pas, `manque` le dit), et la case qui le choisit quand il se choisit (`case`, `engagement::ligne::taux_a_choisir`) ;
+/// tous suivent la case du pourcentage (« [10] % de 10,00 € »). Le mot se lit comme les mots d'une ligne, le taux comme
+/// une valeur.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MajorationRendue {
-    colonne: usize,
+    colonne: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     mot: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1931,55 +2023,353 @@ pub(crate) struct CaseDuTauxMajore {
     choix: Vec<crate::ouverture::Choix>,
 }
 
-/// LE DETAIL INSCRIT AU CONTRAT DES JOURS DU MOIS D'UNE LIGNE (Leandre, 29/11/2026 : « Détail inscrit au contrat ·
-/// facultatif ») : son titre (`titre`, puis `facultatif`), replie sous lui, ouvert de lui-meme quand un jour dit son
-/// detail (`ouvert`) ; ouvert, les titres de ses colonnes une fois en tete (`tetes`), puis une rangee par jour
-/// (`JourRendu`). Ouvrir ou fermer le titre ne decide rien.
+/// LE DETAIL DES JOURS DU MOIS D'UNE LIGNE (maquette de la ligne validee par Leandre le 02/12/2026 : « Détail », sans
+/// « facultatif ») : son titre (`titre`), son etoile tant qu'une case obligatoire y est vide (`obligatoire` : une case
+/// d'un jour, ou une cle de son pied), replie sous lui, ouvert de lui-meme quand un jour dit son detail ou coche une case
+/// (`ouvert`) ; ouvert, les titres de ses colonnes une fois en tete (`tetes`, `TeteDuDetail`), puis une rangee par jour
+/// (`JourRendu`), chacune une case par colonne, dans le meme ordre. Les colonnes sont celles que la ligne demande, autant
+/// qu'elle en a (Leandre, 02/12/2026 : « le détail est mobile ») : la quantite d'un jour (« Heures »), ses heures par
+/// unite (« Heures », apres des services), son detail (« Détails »), son lieu (« Lieu »), puis la zone des cases du jour
+/// (« Amplitude de plus de 10 heures », « Au restaurant »). Sous les jours, son pied (`pied`, `CleAuPied`) : les cles de
+/// la ligne qui valent pour toute la ligne, dans leur ordre. Ouvrir ou fermer le titre ne decide rien.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ParJour {
     titre: &'static str,
-    facultatif: &'static str,
+    obligatoire: bool,
     ouvert: bool,
-    tetes: TetesDuDetail,
+    tetes: Vec<TeteDuDetail>,
     jours: Vec<JourRendu>,
+    pied: Vec<CleAuPied>,
 }
 
-/// LES TITRES DES COLONNES DU DETAIL, chacun quand sa colonne existe : le detail d'un jour (« Détails »), son lieu
-/// (« Lieu »).
+/// UNE CLE DE LA LIGNE AU PIED DE SON « DÉTAIL » (`ParJour::pied`), la case que la route rend telle qu'elle se dessine :
+/// sa cle, sa place (`place` : `TeteDuDetailVisible`, en tete du detail, avant les jours, son nom devant : les heures
+/// d'une semaine, d'un mois ou d'une ligne qui n'a pas encore de jour du mois, « Heures par semaine » ;
+/// `PiedDuDetailVisible`, son nom devant : le pays d'une journee a l'etranger ; `PiedDuDetail`, repliee sous son nom : le
+/// territoire et le palier d'un frais de deplacement, rarement changes), son nom, sa forme et son survol (ses lecteurs,
+/// `crate::ouverture::CeQueLitUneCase`).
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct TetesDuDetail {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    lieu: Option<&'static str>,
+pub(crate) struct CleAuPied {
+    cle: engagement::ligne::Cle,
+    place: engagement::carte::PlaceDeLaCase,
+    libelle: String,
+    forme: Forme,
+    survol: String,
 }
 
-/// UN JOUR D'UNE LIGNE, dans le detail inscrit au contrat : sa date (`dates`), sa quantite (une case, qui se modifie, sur
-/// une ligne qui se compte jour par jour), le mot de sa rubrique accorde a elle (`mot` : « cachet », « cachets de
-/// répétition », `engagement::calcul::libelle_accorde`), son detail (une case, vide, que seul le contrat lit), son lieu
-/// (une case : celle du lieu de la ligne pour le premier jour qui n'en dit pas d'autre, que les jours suivants qui n'en
-/// disent pas prennent, pre-remplis ; Leandre, 29/11/2026 : « quand on écrit le lieu pour la première date, ça s'écrit
-/// automatiquement dans toute celle d'après »), puis sa croix (`retirer`, son libelle : elle retire ce jour de la ligne,
-/// avec sa quantite, son lieu et son detail ; Leandre, 25/11/2026 : « une petite croix pour retirer la ligne qui retire
-/// le jour et les heures qui vont avec »). `jour` : le jour qu'elle est.
+/// LES CLES DE LA LIGNE `l` (de la rubrique `r`, de forme `forme`) AU PIED DE SON « DÉTAIL », dans l'ordre de ses cles :
+/// celles que leur place y range (`engagement::ligne::Cle::place` : le territoire, le palier et le pays d'un frais de
+/// deplacement), et ses heures quand elles ne se disent pas jour par jour au mois `vit` ou sa carte vit
+/// (`LignePaie::heures_au_detail` : une semaine, un mois, une ligne sans jour de ce mois), visibles. Le detail se rend,
+/// meme sans jour, pour les porter.
+fn pied_de_la_ligne(l: &LignePaie, r: &droit::catalogue::Rubrique, forme: engagement::ligne::FormeSaisie, vit: Mois) -> Vec<CleAuPied> {
+    use engagement::carte::PlaceDeLaCase as P;
+    use engagement::ligne::Cle;
+    forme
+        .cles()
+        .iter()
+        .filter_map(|c| {
+            let place = match c.place() {
+                p @ (P::PiedDuDetail | P::PiedDuDetailVisible) => p,
+                _ if *c == Cle::Heures && l.heures_au_detail(r.unite, vit) == Some(false) => P::TeteDuDetailVisible,
+                _ => return None,
+            };
+            // Les heures qui valent pour toute la ligne disent ce qu'elles comptent (« Heures par semaine »).
+            let libelle = match c {
+                Cle::Heures => format!("Heures par {}", r.unite),
+                autre => crate::ouverture::libelle_de_la_cle(*autre).to_string(),
+            };
+            Some(CleAuPied {
+                cle: *c,
+                place,
+                libelle,
+                forme: Forme::de_la_cle(*c),
+                survol: crate::ouverture::CeQueLitUneCase::de_la_cle(r, *c).survol(),
+            })
+        })
+        .collect()
+}
+
+/// LES CASES DE LA LIGNE `l` QUI MANQUENT (`LigneRendue::a_remplir`) : ses cles obligatoires (`crate::ouverture::cle_obligatoire`)
+/// vides, sur la ligne ou a son pied (`pied`) ; `au_tarif` : son taux vide prend le tarif de la convention, il ne manque
+/// pas.
+fn cases_qui_manquent(l: &LignePaie, r: &droit::catalogue::Rubrique, forme: engagement::ligne::FormeSaisie, pied: &[CleAuPied], au_tarif: bool) -> Vec<engagement::ligne::Cle> {
+    use engagement::ligne::Cle;
+    let Some(d) = l.donnee() else { return Vec::new() };
+    forme
+        .cles()
+        .iter()
+        .copied()
+        .filter(|c| *c != Cle::Rubrique && (c.place() != engagement::carte::PlaceDeLaCase::Rendue || pied.iter().any(|x| x.cle == *c)))
+        .filter(|c| crate::ouverture::cle_obligatoire(r, forme, *c) && cle_vide(*c, l, &d, r, au_tarif))
+        .collect()
+}
+
+/// LE TITRE DE LA COLONNE DES HEURES DU « DÉTAIL » d'une ligne de la rubrique `r` qui les dit jour par jour
+/// (`LignePaie::heures_au_detail`).
+fn tete_des_heures(r: &droit::catalogue::Rubrique) -> TeteDuDetail {
+    use engagement::ligne::Cle;
+    TeteDuDetail::de(crate::ouverture::libelle_de_la_cle(Cle::Heures), crate::ouverture::CeQueLitUneCase::de_la_cle(r, Cle::Heures), None)
+}
+
+/// LA CASE DES HEURES DU JOUR `d` d'une ligne de la rubrique `r` qui les dit jour par jour, sous la colonne
+/// `tete_des_heures` : obligatoire quand la paie se refuse sans elles (`crate::ouverture::CeQueLitUneCase::de_la_cle`),
+/// et disant si elle manque (`CaseDuDetail::avec_son_manque`).
+fn case_des_heures(r: &droit::catalogue::Rubrique, d: &engagement::ligne::DateDeLigne) -> CaseDuDetail {
+    use engagement::ligne::Cle;
+    CaseDuDetail::Texte(CaseDuJour {
+        cle: Cle::Heures.nom(),
+        de_la_ligne: false,
+        libelle: crate::ouverture::libelle_de_la_cle(Cle::Heures),
+        forme: Forme::de_la_cle(Cle::Heures),
+        valeur: d.heures().map(|h| socle::grandeurs::ecrit::nombre::texte(h)),
+        prerempli: None,
+        obligatoire: crate::ouverture::CeQueLitUneCase::de_la_cle(r, Cle::Heures).obligatoire(),
+        manque: false,
+    })
+}
+
+/// UNE LIGNE DONT LES CLES `cles` (de la rubrique `r`) DISENT LE LIEU A-T-ELLE UNE COLONNE DU LIEU DANS SON « DÉTAIL » ?
+/// Une absence n'en a pas (maquette validee par Leandre le 02/12/2026) : on n'y travaille pas.
+fn avec_le_lieu(cles: &[engagement::ligne::Cle], r: &droit::catalogue::Rubrique) -> bool {
+    cles.contains(&engagement::ligne::Cle::Lieu) && r.nature != droit::catalogue::NatureDeRubrique::Absence
+}
+
+/// LA LIGNE `l` (de la rubrique `r`, de cles `cles`, de pied `pied`) A-T-ELLE UN « DÉTAIL » ? Oui quand elle a des cles a
+/// son pied (elles n'ont pas d'autre place) ; sinon quand elle a des jours du mois, qu'elle se dit par ses jours et qu'ils
+/// sont au contrat (`LignePaie::change_le_contrat`), et qu'une colonne les porte : leur quantite, leur lieu, ou leur
+/// detail au contrat (une ligne de travail). Le meme pour une ligne qui se rend et une qui ne se rend pas
+/// (`lignes_rendues`, `lignes_qui_demandent`).
+fn a_un_detail(l: &LignePaie, r: &droit::catalogue::Rubrique, cles: &[engagement::ligne::Cle], pied: &[CleAuPied]) -> R<bool> {
+    if !pied.is_empty() {
+        return Ok(true);
+    }
+    let colonne = l.quantites_des_jours(r.unite).is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
+    Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat()? && colonne)
+}
+
+/// LE TITRE DE LA COLONNE DE LA QUANTITE DU « DÉTAIL » d'une ligne de la rubrique `r` qui se compte jour par jour.
+fn tete_de_la_quantite(r: &droit::catalogue::Rubrique) -> TeteDuDetail {
+    TeteDuDetail::de(titre_de_la_quantite(r), crate::ouverture::CeQueLitUneCase::QuantiteDuJour, None)
+}
+
+/// LA CASE DE LA QUANTITE `q` D'UN JOUR, sous la colonne `tete_de_la_quantite`.
+fn case_de_la_quantite(q: Option<engagement::ligne::QuantiteDeLigne>) -> CaseDuDetail {
+    use engagement::ligne::Cle;
+    CaseDuDetail::Quantite(CaseDuJour {
+        cle: Cle::Quantite.nom(),
+        de_la_ligne: false,
+        libelle: crate::ouverture::libelle_de_la_cle(Cle::Quantite),
+        forme: Forme::de_la_cle(Cle::Quantite),
+        valeur: q,
+        prerempli: None,
+        obligatoire: crate::ouverture::CeQueLitUneCase::QuantiteDuJour.obligatoire(),
+        manque: false,
+    })
+}
+
+/// LES LIGNES DE LA CARTE `e`, QUAND ELLES NE SE RENDENT PAS EN ENTIER (`lignes_rendues` refuse : la carte le dit dans sa
+/// `faute`) : chacune qui a un « Détail » (`a_un_detail`, comme `lignes_rendues`) rend encore les cases de son pied et
+/// celles qui y manquent (`pied_de_la_ligne`, `cases_qui_manquent`), et, quand elle dit ses heures jour par jour
+/// (`LignePaie::heures_au_detail`), ses jours : la quantite de chacun, quand le « Détail » d'une ligne qui se rend la
+/// montre (la croix d'un jour le retire, sa quantite avec lui), et ses heures (`case_des_heures`), que le refus demande
+/// (« le 19/12, dans le Détail ») : la carte demande de les remplir. Aucune cle du pied n'est un taux : ce qu'il prend du
+/// tarif ne s'y lit pas. Ses jours sont ceux du mois ou la carte vit, comme dans `lignes_rendues`. Une ligne qui ne se lit
+/// pas ne se rend pas, et sa raison va aux fautes rendues, que la carte dit (`CarteRendue::faute`) : les autres se rendent
+/// (une route de lecture repond avec ce qu'elle sait). `faute` : celle qui a fait refuser `lignes_rendues`
+/// (`FauteDesLignes`), dite une fois : celle d'une ligne, avec son rang, a la place de ce que sa ligne dirait ici (une
+/// ligne dit une faute a la fois : la suivante se dit quand celle-ci est corrigee). Le disque qui refuse remonte.
+fn lignes_qui_demandent(ctx: &Contexte, e: &SaisieCarte, mois: Mois, faute: FauteDesLignes) -> R<(Vec<LigneRendue>, Vec<String>)> {
+    let dite = |numero: usize, phrase: &str| format!("Ligne {} : {}", numero, phrase);
+    let (vit, de_la_ligne, mut fautes) = match faute {
+        FauteDesLignes::DuMois(m) => return Ok((Vec::new(), vec![m.phrase])),
+        FauteDesLignes::DeLaCarte { vit, echec } => (vit, None, vec![echec.phrase]),
+        FauteDesLignes::DUneLigne { vit, rang, echec } => (vit, Some((rang, echec)), Vec::new()),
+    };
+    let mut out = Vec::new();
+    for (i, (rang, l)) in engagement::ligne::RangDeLigne::de_chacun(e.lignes.iter().flatten()).enumerate() {
+        let rendue = ligne_qui_demande(ctx, rang, &l.jours_ranges(vit), mois, vit);
+        if let Err(m) = &rendue {
+            if m.vient_du_disque() {
+                return Err(m.clone());
+            }
+        }
+        match (&de_la_ligne, rendue) {
+            (Some((r, m)), rendue) if *r == rang => {
+                fautes.push(dite(i + 1, &m.phrase));
+                out.extend(rendue.ok().flatten());
+            }
+            (_, Ok(rendue)) => out.extend(rendue),
+            (_, Err(m)) => fautes.push(dite(i + 1, &m.phrase)),
+        }
+    }
+    Ok((out, fautes))
+}
+
+/// LA LIGNE `l`, DE RANG `rang`, D'UNE CARTE DE L'ECRAN DE `mois` QUI VIT AU MOIS `vit`, SES JOURS RANGES A CE MOIS-LA,
+/// TELLE QUE `lignes_qui_demandent` LA REND ; `None` : elle n'a pas de « Détail » qui demande quelque chose.
+fn ligne_qui_demande(ctx: &Contexte, rang: engagement::ligne::RangDeLigne, l: &LignePaie, mois: Mois, vit: Mois) -> R<Option<LigneRendue>> {
+    let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
+    let Some(forme) = engagement::ligne::FormeSaisie::de(&r)? else { return Ok(None) };
+    let pied = pied_de_la_ligne(l, &r, forme, vit);
+    let avec_les_heures = l.heures_au_detail(r.unite, vit) == Some(true);
+    if (pied.is_empty() && !avec_les_heures) || !a_un_detail(l, &r, forme.cles(), &pied)? {
+        return Ok(None);
+    }
+    let a_remplir: Vec<engagement::ligne::Cle> = cases_qui_manquent(l, &r, forme, &pied, false).into_iter().filter(|c| pied.iter().any(|x| x.cle == *c)).collect();
+    let (tetes, jours): (Vec<TeteDuDetail>, Vec<JourRendu>) = if avec_les_heures {
+        let quantites = l.quantites_des_jours(r.unite);
+        let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
+            Some(q) => q.clone(),
+            None => vec![None; l.dates().len()],
+        };
+        let jours = l
+            .dates()
+            .iter()
+            .zip(du_jour)
+            .map(|(d, q)| {
+                let mut cases = Vec::new();
+                if quantites.is_some() {
+                    cases.push(case_de_la_quantite(q));
+                }
+                cases.push(case_des_heures(&r, d));
+                JourRendu { jour: d.jour(), dates: d.jour().en_bref(), cases: cases.into_iter().map(CaseDuDetail::avec_son_manque).collect(), retirer: "retirer ce jour" }
+            })
+            .collect();
+        let mut tetes = Vec::new();
+        if quantites.is_some() {
+            tetes.push(tete_de_la_quantite(&r));
+        }
+        tetes.push(tete_des_heures(&r));
+        (tetes, jours)
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    let case_qui_manque = jours.iter().flat_map(|j| &j.cases).any(CaseDuDetail::manque);
+    let par_jour = ParJour { titre: "Détail", obligatoire: !a_remplir.is_empty() || case_qui_manque, ouvert: true, tetes, jours, pied };
+    Ok(Some(LigneRendue {
+        ligne: rang,
+        quantite: l.quantite(r.unite),
+        montant: None,
+        se_vise: None,
+        par_jour: Some(par_jour),
+        majoration: None,
+        manque: None,
+        avis: None,
+        posee: None,
+        a_remplir,
+    }))
+}
+
+/// LE TITRE D'UNE COLONNE DU DETAIL, celui de la case que chaque jour y porte (Leandre, 02/12/2026 : le « i » et le
+/// survol « sur le nom de la case, jamais sur chaque valeur ») : son titre, ce que dit son survol (`survol` : ses
+/// lecteurs, « Écrit au contrat »), son aide et sa reference, quand elle en a une (`aide`, `engagement::ligne::AideCitee`), et le titre commun qu'elle
+/// partage avec ses voisines, au-dessus d'elles (`groupe` : « Directement par la compagnie » au-dessus de « Logé »,
+/// « Nourri le midi », « Nourri le soir » ; maquette validee par Leandre le 02/12/2026). Son etoile est celle de chaque
+/// case vide (`CaseDuJour::obligatoire`, `CaseCocheeRendue::obligatoire`).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct TeteDuDetail {
+    titre: String,
+    survol: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aide: Option<engagement::ligne::AideCitee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    groupe: Option<&'static str>,
+}
+
+impl TeteDuDetail {
+    fn de(titre: impl Into<String>, lit: crate::ouverture::CeQueLitUneCase, aide: Option<engagement::ligne::AideCitee>) -> TeteDuDetail {
+        TeteDuDetail { titre: titre.into(), survol: lit.survol(), aide, groupe: None }
+    }
+}
+
+/// UN JOUR D'UNE LIGNE, dans son detail : sa date (`dates`), une case par colonne du detail (`cases`, `CaseDuDetail`, dans
+/// l'ordre de `ParJour::tetes`), puis sa croix (`retirer`, son libelle : elle retire ce jour de la ligne, avec tout ce
+/// qu'il dit ; Leandre, 25/11/2026 : « une petite croix pour retirer la ligne qui retire le jour et les heures qui vont
+/// avec »). `jour` : le jour qu'elle est.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct JourRendu {
     jour: Jour,
     dates: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    quantite: Option<CaseDuJour<engagement::ligne::QuantiteDeLigne>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    mot: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<CaseDuJour<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    lieu: Option<CaseDuJour<String>>,
+    cases: Vec<CaseDuDetail>,
     retirer: &'static str,
+}
+
+/// UNE CASE D'UN JOUR, sous une colonne du detail : sa quantite (une case, qui se modifie, sur une ligne qui se compte
+/// jour par jour), son detail (un texte que seul le contrat lit), son lieu (celui de la ligne
+/// pour le premier jour qui n'en dit pas d'autre, que les jours suivants qui n'en disent pas prennent, pre-remplis ;
+/// Leandre, 29/11/2026 : « quand on écrit le lieu pour la première date, ça s'écrit automatiquement dans toute celle
+/// d'après »), ou une case qu'il coche (`CaseCocheeRendue`). Chacune se lit a sa forme.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub(crate) enum CaseDuDetail {
+    Quantite(CaseDuJour<engagement::ligne::QuantiteDeLigne>),
+    Texte(CaseDuJour<String>),
+    Cochee(CaseCocheeRendue),
+}
+
+/// UNE CASE QU'UN JOUR COCHE (`engagement::ligne::CaseCochee`), dans la zone des cases du jour : la cle du jour ou
+/// elle s'ecrit (`cle` : `cases`), son code (`code`, ce que le jour ecrit dans ses `cases` quand elle est cochee), sa
+/// forme (un oui-non), sa valeur (`valeur` : oui quand le jour l'ecrit, vide sinon), ce que la paie prend pour elle
+/// vide (`prerempli` : oui quand les heures du jour, sur toutes les lignes d'heures de la carte, passent forcement
+/// l'amplitude, `engagement::amplitude::jours_au_dela`), si elle est obligatoire (`obligatoire` : ce jour-la seulement)
+/// et si elle manque (`manque` : obligatoire, ni cochee ni pre-remplie ; son etoile se pose a cote d'elle).
+/// Son titre, son survol et son aide sont ceux de sa colonne (`TeteDuDetail`) : aucun mot ne la suit (Leandre,
+/// 02/12/2026 : le nom d'une case n'est que sur sa colonne).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CaseCocheeRendue {
+    cle: &'static str,
+    code: engagement::ligne::CaseCochee,
+    forme: Forme,
+    valeur: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prerempli: Option<bool>,
+    obligatoire: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    manque: bool,
+}
+
+impl CaseDuDetail {
+    /// LA CASE, DISANT SI ELLE MANQUE (`manque` : obligatoire et vide, ni valeur ni ce qui la pre-remplit ; l'etoile de
+    /// la case se pose a cote d'elle tant qu'elle manque, et le « Détail » porte la sienne) : la route le dit, la page
+    /// le montre.
+    fn avec_son_manque(self) -> CaseDuDetail {
+        fn manque<V>(obligatoire: bool, valeur: &Option<V>, prerempli: &Option<V>) -> bool {
+            obligatoire && valeur.is_none() && prerempli.is_none()
+        }
+        match self {
+            CaseDuDetail::Quantite(c) => CaseDuDetail::Quantite(CaseDuJour { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
+            CaseDuDetail::Texte(c) => CaseDuDetail::Texte(CaseDuJour { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
+            CaseDuDetail::Cochee(c) => CaseDuDetail::Cochee(CaseCocheeRendue { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
+        }
+    }
+
+    /// Manque-t-elle (`avec_son_manque`) ?
+    fn manque(&self) -> bool {
+        match self {
+            CaseDuDetail::Quantite(c) => c.manque,
+            CaseDuDetail::Texte(c) => c.manque,
+            CaseDuDetail::Cochee(c) => c.manque,
+        }
+    }
+}
+
+/// CE QUE LE MOTEUR POSE SOUS UNE LIGNE, une ligne qu'il compose d'elle (la majoration des heures de ses journees de
+/// grande amplitude, `engagement::amplitude::ligne_majoree`) : ce qu'elle dit (`dit`) et son montant, celui que la paie
+/// verse.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LignePosee {
+    dit: String,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    montant: Montant,
 }
 
 /// UNE CASE D'UN JOUR D'UNE LIGNE (sa quantite, son detail, son lieu) : sa cle (`cle` : celle du jour, ou celle de la
 /// ligne quand `de_la_ligne` le dit : le lieu du premier jour est celui de la ligne), son libelle, sa forme
-/// (`Forme::de_la_cle`), sa valeur, et ce qui la pre-remplit vide (le lieu de la ligne).
+/// (`Forme::de_la_cle`), sa valeur, ce qui la pre-remplit vide (le lieu de la ligne), et si elle est obligatoire
+/// (`obligatoire` : `CeQueLitUneCase`, `crate::ouverture::cle_obligatoire`), et si elle manque (`manque` : obligatoire et
+/// vide, `CaseDuDetail::avec_son_manque` ; son etoile rouge se pose a cote d'elle). Aucun mot ne la suit : son nom est
+/// celui de sa colonne (`TeteDuDetail`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDuJour<V> {
     cle: &'static str,
@@ -1990,31 +2380,239 @@ pub(crate) struct CaseDuJour<V> {
     valeur: Option<V>,
     #[serde(skip_serializing_if = "Option::is_none")]
     prerempli: Option<V>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    obligatoire: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    manque: bool,
 }
 
 /// La cle du detail d'un jour (`engagement::ligne::JourDeLigne::detail`), et ce qu'en disent sa case et sa colonne.
 const CLE_DU_DETAIL: &str = "detail";
 const DETAILS: &str = "Détails";
+/// La cle des cases qu'un jour coche (`engagement::ligne::JourDeLigne::cases`).
+const CLE_DES_CASES: &str = "cases";
+
+/// LE TITRE DE LA COLONNE DE LA QUANTITE D'UN JOUR DE LA RUBRIQUE `r` : ce qu'elle compte. Son unite, au pluriel
+/// (« Heures », « Cachets » ; le mois n'en prend pas) ; une rubrique au forfait compte ce qu'elle nomme, son libelle
+/// (« Repas », « Nuitée » ; Leandre, 02/12/2026 : « forfait » n'est que notre mot).
+fn titre_de_la_quantite(r: &droit::catalogue::Rubrique) -> String {
+    use droit::catalogue::Unite;
+    match r.unite {
+        Unite::Forfait => r.libelle.clone(),
+        Unite::Mois => socle::texte::capitaliser(r.unite.cle()),
+        u => format!("{}s", socle::texte::capitaliser(u.cle())),
+    }
+}
+
+/// LE TITRE DE LA CASE DU JOUR « Amplitude de plus de 10 heures » (la regle `a`, `droit::clauses::AmplitudeJournaliere`) :
+/// la paie la lit (`CeQueLitUneCase::CaseDuJour`) ; il n'est obligatoire que sur une ligne dont un jour passe forcement
+/// l'amplitude (`lignes_rendues`) ; son aide dit ce qu'on coche et ce que le moteur en fait,
+/// avec les nombres de la regle, et sa reference, la convention, son annexe et son article, et le passage a lire.
+fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
+    let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
+    let idcc = ctx.entreprise.idcc.dite();
+    let Some(convention) = droit::clauses::releve(idcc)?.map(|c| c.libelle) else {
+        return Err(socle::refus!("La convention de la majoration d'amplitude n'a pas de relevé : le signaler au développeur."));
+    };
+    let reference = match idcc {
+        Some(i) => format!("{} (IDCC {}), {}.", convention, i, a.article),
+        None => format!("{}.", a.article),
+    };
+    let lire = match &a.source {
+        Some(f) => droit::source::lus(f.sources().into_iter().map(|s| (s, idcc))),
+        None => Vec::new(),
+    };
+    let aide = engagement::ligne::AideCitee {
+        aide: format!(
+            "Cochez le jour où la journée a duré plus de {} heures, pauses comprises (de l'arrivée au départ). Les heures travaillées ce jour-là au-delà de {} heures sont alors payées {} % de plus.",
+            h(a.amplitude),
+            h(a.au_dela),
+            socle::texte::virgule(socle::grandeurs::sans_zero(a.majoration))
+        ),
+        reference,
+        lire,
+    };
+    Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude)), crate::ouverture::CeQueLitUneCase::CaseDuJour, Some(aide)))
+}
+
+/// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES (`LignePosee`) : une ligne de la majoration `m` sous la regle `a`, celle
+/// de son taux, que `engagement::amplitude::lignes_majorees` pose sous la premiere ligne qui le porte ; ce qu'elle dit et
+/// son montant, au centime comme la paie le pose.
+fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<LignePosee> {
+    use engagement::ligne::PaiementDeLigne;
+    let LignePaie::Composee(c) = m else {
+        return Err(socle::refus!("La majoration d'amplitude n'est pas une ligne composée : le signaler au développeur."));
+    };
+    let PaiementDeLigne::HeuresMajorees(heures, taux, _) = c.paiement else {
+        return Err(socle::refus!("La majoration d'amplitude ne paie pas des heures majorées : le signaler au développeur."));
+    };
+    let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(a.majoration));
+    let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
+    Ok(LignePosee {
+        dit: format!(
+            "Heures majorées de {} % (au-delà de {} h, amplitude de plus de {} heures) : {} h × {} × {} %",
+            pourcentage,
+            h(a.au_dela),
+            h(a.amplitude),
+            h(heures),
+            socle::texte::euros(taux),
+            pourcentage
+        ),
+        montant: c.paiement.montant().au_centime(),
+    })
+}
 
 /// LES LIGNES DE PAIE DE LA SAISIE `e`, TELLES QUE LA ROUTE LES REND (`LigneRendue`) : chacune sa quantite et son montant
 /// quand ses cases le disent, et, quand elle a des jours du mois et qu'elle se compte jour par jour, dit son lieu ou
 /// inscrit ses jours au contrat (une ligne de travail), le detail de chacun de ses jours
 /// (`engagement::LignePaie::quantites_des_jours`). Sa rubrique se lit au jour ou la carte de `mois` l'ecrit
 /// (`engagement::LignePaie::jour_de_sa_rubrique`) : son premier jour, sinon le dernier jour du mois.
-fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRendue>> {
+/// CE QUI MANQUE A UNE LIGNE D'INDEMNITE KILOMETRIQUE `l` DE LA CARTE `e` pour se calculer, dit sur elle : le vehicule
+/// que la fiche de son salarie ne dit pas entier au dernier jour du mois (la ligne n'a pas de jours, comme
+/// `engagement::kilometres_au_bareme`) ; `None` : rien de la fiche, ou une carte sans salarie.
+fn vehicule_a_dire(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Option<String>> {
+    let Some(salarie) = e.salarie.as_ref() else { return Ok(None) };
+    let fiche = ctx.salarie_au(salarie, &mois.dernier_jour())?;
+    Ok(droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).err().map(str::to_string))
+}
+
+/// LA CLE `c` DE LA LIGNE `l` (de rubrique `r`, telle qu'elle se donne : `d`) EST-ELLE VIDE, ni dite ni prise par le
+/// moteur ? La quantite, celle qu'elle paie (la somme de ses jours quand ils disent la leur) ; le taux, le sien ou le
+/// tarif de la convention qu'elle prend (`au_tarif`) ; les jours, ceux du mois et des mois suivants ; les heures, celles
+/// qu'elle porte ; une autre cle, ce qu'elle dit. Une cle qui ne se dit pas sur la ligne (le lieu, le taux majore) n'est
+/// jamais vide ici : elle se dit ailleurs.
+fn cle_vide(c: engagement::ligne::Cle, l: &LignePaie, d: &engagement::ligne::LigneDonnee, r: &droit::catalogue::Rubrique, au_tarif: bool) -> bool {
+    use engagement::ligne::Cle;
+    fn vide<T>(x: &Option<Option<T>>) -> bool {
+        !matches!(x, Some(Some(_)))
+    }
+    match c {
+        Cle::Quantite => l.quantite(r.unite).is_none(),
+        Cle::Taux => vide(&d.taux) && !au_tarif,
+        Cle::Heures => l.heures().is_none(),
+        Cle::Base => vide(&d.base),
+        Cle::TauxMajoration => vide(&d.taux_majoration),
+        Cle::Montant => vide(&d.montant),
+        Cle::Genre => vide(&d.genre),
+        Cle::Territoire => vide(&d.territoire),
+        Cle::Pays => vide(&d.pays),
+        Cle::Affectation => vide(&d.affectation),
+        Cle::Dates | Cle::Planning => l.dates().is_empty() && l.planning().is_empty(),
+        Cle::Cases | Cle::Rubrique | Cle::Lieu | Cle::Majore => false,
+    }
+}
+
+/// LA FAUTE QUI EMPECHE LES LIGNES D'UNE CARTE DE SE RENDRE EN ENTIER (`lignes_rendues`), dite une fois sur la carte
+/// (`CarteRendue::faute`), a qui elle est : la carte, ou l'une de ses lignes. Ses lignes se rendent alors avec ce
+/// qu'elles demandent (`lignes_qui_demandent`), leurs jours au mois ou la carte vit, que la faute porte quand il se lit.
+#[derive(Debug)]
+enum FauteDesLignes {
+    /// Le mois ou la carte vit ne se lit pas (`engagement::stock::mois_ou_vit`) : aucune ligne ne se range.
+    DuMois(Echec),
+    /// La carte, qui vit au mois `vit` (ce qu'elle vise, ses lignes d'heures, son amplitude).
+    DeLaCarte { vit: Mois, echec: Echec },
+    /// Sa ligne de rang `rang`, la carte vivant au mois `vit`.
+    DUneLigne { vit: Mois, rang: engagement::ligne::RangDeLigne, echec: Echec },
+}
+
+impl FauteDesLignes {
+    fn echec(&self) -> &Echec {
+        match self {
+            FauteDesLignes::DuMois(echec) | FauteDesLignes::DeLaCarte { echec, .. } | FauteDesLignes::DUneLigne { echec, .. } => echec,
+        }
+    }
+
+    fn en_echec(self) -> Echec {
+        match self {
+            FauteDesLignes::DuMois(echec) | FauteDesLignes::DeLaCarte { echec, .. } | FauteDesLignes::DUneLigne { echec, .. } => echec,
+        }
+    }
+}
+
+/// LES LIGNES DE LA CARTE `e` DE L'ECRAN DE `mois`, RENDUES (`LigneRendue`), ou la faute qui les en empeche
+/// (`FauteDesLignes`), que la carte dit ; le disque qui refuse remonte (`Echec::vient_du_disque`).
+fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
+    match lignes_ou_leur_faute(ctx, e, mois, paie) {
+        Err(f) if f.echec().vient_du_disque() => Err(f.en_echec()),
+        rendues => Ok(rendues),
+    }
+}
+
+fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> Result<Vec<LigneRendue>, FauteDesLignes> {
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
-    let se_visent = engagement::viser::lignes_qui_se_visent(ctx, e, mois)?;
-    // Les lignes d'heures de la carte, que ses majorations d'heures majorent, lues comme l'engagement les lit (au dernier
-    // jour du mois, `engagement::Engagement::nouveau`).
+    let vit = engagement::stock::mois_ou_vit(&ctx.racine, mois, e).map_err(FauteDesLignes::DuMois)?;
+    let de_la_carte = |echec: Echec| FauteDesLignes::DeLaCarte { vit, echec };
+    let de_la_ligne = |rang: RangDeLigne| move |echec: Echec| FauteDesLignes::DUneLigne { vit, rang, echec };
+    let se_visent = engagement::viser::lignes_qui_se_visent(ctx, e, mois).map_err(de_la_carte)?;
+    // Les lignes de la carte telles que le calcul de la paie de la meme reponse les lit (la carte de l'ecran de `mois`,
+    // `engagement::lignes_au_tarif` au jour `engagement::jour_du_tarif` de ses dates de ce mois) : leur tarif, leur
+    // montant, l'amplitude et les lignes d'heures que leurs majorations majorent s'y lisent, comme il les lit (au dernier
+    // jour du mois, `engagement::Engagement::nouveau`). Seul leur « Détail » (ses jours, leurs quantites, leurs heures) se
+    // range au mois ou la carte vit (`au_detail`).
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
-    let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
-    for (rang, l) in RangDeLigne::de_chacun(e.lignes.iter().flatten()) {
-        let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
+    let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour()).map_err(de_la_carte)?;
+    // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
+    // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.
+    let mut rubriques = Vec::with_capacity(toutes.len());
+    for (rang, l) in RangDeLigne::de_chacun(&toutes) {
+        rubriques.push(catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois)).map_err(de_la_ligne(rang))?);
+    }
+    // Une ligne au taux vide prend le tarif de la convention (`engagement::lignes_au_tarif`), au jour ou le calcul le
+    // pose : son montant se dit au meme taux. Ce que la compagnie a pose et qui empeche de le lire (sa surcouche du bareme,
+    // sa convention sans couche : `droit::contexte::Contexte::tarifs_conventionnels`) se dit sur la ligne qui le prend
+    // (`LigneRendue::manque`), comme le calcul le refuse ; le disque qui refuse remonte.
+    let mut tarifs = Vec::with_capacity(toutes.len());
+    for ((rang, l), r) in RangDeLigne::de_chacun(&toutes).zip(&rubriques) {
+        tarifs.push(match (l.taux(), l.quantite(r.unite)) {
+            (None, Some(q)) => match engagement::tarif_lu(ctx, l.rubrique(), &engagement::jour_du_tarif(l.dates(), mois)).map_err(de_la_ligne(rang))? {
+                Ok(Some(t)) => (Some((q, t)), None),
+                Ok(None) => (None, None),
+                Err(m) if m.vient_du_disque() => return Err(de_la_ligne(rang)(m)),
+                Err(m) => (None, Some(m.phrase)),
+            },
+            _ => (None, None),
+        });
+    }
+    let d_heures = rubriques.iter().any(engagement::ligne::paie_des_heures_de_travail);
+    let amplitude = if d_heures { engagement::amplitude::regle(ctx, e).map_err(de_la_carte)? } else { None };
+    let tete_de_l_amplitude = match &amplitude {
+        Some(a) => Some(tete_de_l_amplitude(ctx, a).map_err(de_la_carte)?),
+        None => None,
+    };
+    // Ce que la majoration lit, sur toutes les lignes d'heures de la carte comme le calcul : chacune a son taux, ou au
+    // tarif qu'il prend quand elle n'en dit pas (`engagement::lignes_au_tarif`) ; les jours qu'elle compte coches sans
+    // qu'on l'ecrive, et ses lignes, chacune sous la ligne qui porte son taux.
+    let (au_dela, mut posees) = match &amplitude {
+        Some(a) => {
+            let au_taux: Vec<LignePaie> = toutes
+                .iter()
+                .zip(&tarifs)
+                .map(|(l, (tarif, _))| {
+                    let mut l = l.clone();
+                    if let (Some(taux @ None), Some((_, t))) = (l.taux_saisi_mut(), tarif) {
+                        *taux = Some(*t);
+                    }
+                    l
+                })
+                .collect();
+            let avec: Vec<(&LignePaie, &droit::catalogue::Rubrique)> = au_taux.iter().zip(&rubriques).collect();
+            let mut posees = std::collections::BTreeMap::new();
+            for (k, m) in engagement::amplitude::lignes_majorees(&avec, a) {
+                posees.insert(k, ligne_posee(&m, a).map_err(de_la_carte)?);
+            }
+            (engagement::amplitude::jours_au_dela(&avec, a), posees)
+        }
+        None => (std::collections::BTreeSet::new(), std::collections::BTreeMap::new()),
+    };
+    for (k, ((rang, l), (r, (tarif, tarif_illisible)))) in RangDeLigne::de_chacun(&toutes).zip(rubriques.into_iter().zip(tarifs)).enumerate() {
+        let de_la_ligne = de_la_ligne(rang);
         // UNE MAJORATION D'HEURES : le taux horaire qu'elle majore, ecrit ; la case qui le choisit quand il se choisit ;
         // son montant, heures x taux horaire x pourcentage, au centime comme le calcul le pose
-        // (`engagement::calcul::ligne_brut`) ; ce qui lui manque, sur elle.
-        let (mut majoration, mut manque, mut montant_majore) = (None, None, None);
+        // (`engagement::calcul::ligne_brut`) ; ce qui lui manque, sur elle. Le tarif de la convention ne se lit que pour
+        // une rubrique au tarif (`engagement::tarif_lu`), jamais une majoration d'heures ni une indemnite kilometrique :
+        // ce qui l'empeche de se lire est seul a manquer a sa ligne.
+        let (mut majoration, mut manque, mut montant_majore) = (None, tarif_illisible, None);
         if let LignePaie::MajorationDHeures(m) = l {
             let code = |t: MontantUnitaire| socle::grandeurs::ecrit::nombre::texte(t);
             let case = engagement::ligne::taux_a_choisir(&heures).then(|| CaseDuTauxMajore {
@@ -2031,80 +2629,196 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Vec<LigneRen
                     None
                 }
             };
-            majoration = Some(MajorationRendue { colonne: Cle::Majore.colonne(), mot: taux.as_ref().map(|_| "à"), taux, case });
+            // « [10] % de 10,00 € » (maquette validee par Leandre le 02/12/2026) : le taux qu'elle majore suit son
+            // pourcentage ; quand il se choisit, sa liste est a sa place, et il ne s'ecrit pas une seconde fois.
+            let taux = if case.is_some() { None } else { taux };
+            let mot = (taux.is_some() || case.is_some()).then_some("de");
+            majoration = Some(MajorationRendue { colonne: Cle::Majore.colonne(), mot, taux, case });
             if let Ok(payee) = m.payee(&heures) {
-                montant_majore = Some(payee.paiement(r.unite)?.montant().au_centime());
+                montant_majore = Some(payee.paiement(r.unite).map_err(de_la_ligne)?.montant().au_centime());
             }
         }
-        // Une ligne au taux vide prend le tarif de la convention (`engagement::lignes_au_tarif`), au jour ou le calcul le
-        // pose : son montant se dit au meme taux. Un bareme illisible le tait : le calcul, lui, le dit.
-        let au_tarif = match (l.taux(), l.quantite(r.unite)) {
-            (None, Some(q)) => match engagement::tarif_lu(ctx, l.rubrique(), &engagement::jour_du_tarif(l.dates(), mois))? {
-                Ok(Some(t)) => Some(engagement::ligne::PaiementDeLigne::de(q, t).montant()),
-                Ok(None) | Err(_) => None,
-            },
-            _ => None,
+        let au_tarif = tarif.map(|(q, t)| engagement::ligne::PaiementDeLigne::de(q, t).montant());
+        // Ce que le moteur pose sous elle : la majoration de son taux, quand elle est la premiere ligne qui le porte.
+        let posee = posees.remove(&k);
+        let forme = FormeSaisie::de(&r).map_err(de_la_ligne)?;
+        let montant = if forme == Some(FormeSaisie::FraisAuBareme) {
+            // L'INDEMNITE KILOMETRIQUE : son montant est celui que la paie calcule au bareme (`engagement::kilometres_au_bareme`,
+            // la ligne de l'engagement de meme rang) ; un taux qu'une ligne ecrite avant porte ne dit plus rien. Sans paie,
+            // aucun ; ce qui manque se dit sur la ligne.
+            let calculee = paie.and_then(|p| p.engagement.lignes.iter().find(|x| x.marques().and_then(|m| m.rang) == Some(rang)));
+            if paie.is_none() {
+                manque = vehicule_a_dire(ctx, e, mois).map_err(de_la_ligne)?;
+            }
+            calculee.and_then(|x| x.montant_dit(r.unite)).map(Montant::au_centime)
+        } else {
+            l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore)
         };
-        let montant = l.montant_dit(r.unite).or(au_tarif).map(Montant::au_centime).or(montant_majore);
-        let cles = match FormeSaisie::de(&r)? {
+        let cles = match forme {
             Some(f) => f.cles(),
             None => &[],
         };
-        let quantites = l.quantites_des_jours(r.unite);
-        let avec_lieu = cles.contains(&Cle::Lieu);
+        // SON « DÉTAIL », SES JOURS RANGES AU MOIS OU LA CARTE VIT, quel que soit l'ecran (l'apercu d'un engagement valide
+        // dont les jours passent au mois suivant) : les jours qu'il rend, leurs quantites et leurs heures sont ceux ou la
+        // place des heures se decide (`LignePaie::heures_au_detail`). Rien de ce qui se paie ne s'y lit.
+        let au_detail = l.jours_ranges(vit);
+        let quantites = au_detail.quantites_des_jours(r.unite);
+        let avec_lieu = avec_le_lieu(cles, &r);
         // Le contrat ne dit jour par jour que le travail (`documents::avenant`) : seule une ligne de travail a un detail.
         // Une ligne qui ne change pas le contrat (`LignePaie::change_le_contrat`) n'a pas de jour au contrat : rien d'inscrit.
         let au_contrat = r.nature == droit::catalogue::NatureDeRubrique::Salaire;
-        let par_jour = if l.dates().is_empty() || !cles.contains(&Cle::Dates) || !l.change_le_contrat()? || (quantites.is_none() && !avec_lieu && !au_contrat) {
+        // La zone des cases du jour : l'amplitude, sur une ligne d'heures de travail d'un salarie que la regle vise.
+        let amplitude_du_jour = match (&amplitude, &tete_de_l_amplitude) {
+            (Some(_), Some(t)) if engagement::ligne::paie_des_heures_de_travail(&r) => Some(t.clone()),
+            _ => None,
+        };
+        // LES CASES QU'UN FRAIS COCHE JOUR PAR JOUR (`engagement::ligne::frais_coches_par_jour`) : une colonne chacune,
+        // quand la paie dit qu'elle a lieu d'etre (`engagement::ligne::Marques::cases` ; sans paie, celles qu'une ligne
+        // appelle avant le calcul, `engagement::cases_avant_le_calcul`) ou qu'un jour la coche ; son aide est celle que la
+        // paie en dit, avec sa reference, le texte que le calcul cite (`engagement::aide_de_case`). Aucun mot ne suit la
+        // case.
+        let marques = paie.and_then(|p| p.engagement.lignes.iter().find_map(|x| x.marques().filter(|m| m.rang == Some(rang))));
+        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l).into_iter().map(|(k, _)| k).collect();
+        let frais = l.frais();
+        // Un frais sans jour du mois n'a pas de colonne : ses cases sont sous sa ligne (`VuePaie::cases`).
+        let par_jour_du_mois = if au_detail.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) };
+        let frais_du_jour: Vec<(engagement::CaseCochee, TeteDuDetail)> = par_jour_du_mois
+            .iter()
+            .filter(|k| match marques {
+                Some(m) => m.cases.contains(k),
+                None => avant_le_calcul.contains(k),
+            } || frais.is_some_and(|f| f.cochee_un_jour(**k)))
+            .filter_map(|k| {
+                let aide = marques.and_then(|m| m.aides.get(k).cloned()).or_else(|| engagement::aide_de_case(*k, None));
+                let tete = TeteDuDetail::de(titre_de_la_case_du_jour(*k)?, crate::ouverture::CeQueLitUneCase::CaseDuJour, aide);
+                Some((*k, TeteDuDetail { groupe: groupe_de_la_case_du_jour(*k), ..tete }))
+            })
+            .collect();
+        // Les heures par unite d'une ligne qui les dit jour par jour (`engagement::ligne::JourDeLigne::heures`), apres la
+        // quantite de chaque jour (maquette validee par Leandre le 02/12/2026 : « Services », « Heures ») ; ailleurs, au pied
+        // de son « Détail » (`pied_de_la_ligne`) : la place que leur donne l'engagement au mois ou la carte vit
+        // (`LignePaie::heures_au_detail`).
+        let avec_les_heures = au_detail.heures_au_detail(r.unite, vit) == Some(true);
+        let pied = match forme {
+            Some(f) => pied_de_la_ligne(&au_detail, &r, f, vit),
+            None => Vec::new(),
+        };
+        let au_pied = |c: Cle| pied.iter().any(|x| x.cle == c);
+        let a_remplir = match forme {
+            Some(f) => cases_qui_manquent(&au_detail, &r, f, &pied, au_tarif.is_some()),
+            None => Vec::new(),
+        };
+        let pied_dit = frais.is_some_and(|f| (au_pied(Cle::Territoire) && f.territoire.is_some()) || (au_pied(Cle::Affectation) && f.affectation.is_some()))
+            || (au_pied(Cle::Heures) && l.heures().is_some());
+        let pied_manque = pied.iter().any(|x| a_remplir.contains(&x.cle));
+        let par_jour = if !a_un_detail(&au_detail, &r, cles, &pied).map_err(de_la_ligne)? {
             None
         } else {
             let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {
                 Some(q) => q.clone(),
-                None => vec![None; l.dates().len()],
+                None => vec![None; au_detail.dates().len()],
             };
-            // Le mot de la rubrique accorde a la quantite du jour (un jour vide, au singulier) : son libelle quand son
-            // premier mot nomme l'unite, sinon l'unite.
-            let mot = |q: engagement::ligne::QuantiteDeLigne| engagement::calcul::mot_de_la_quantite(&r.libelle, r.unite, q);
             let lieu_de_la_ligne = l.lieu().map(String::from);
             let case_du_lieu = |rang: usize, d: &engagement::ligne::DateDeLigne| {
                 let (libelle, forme) = (crate::ouverture::libelle_de_la_cle(Cle::Lieu), Forme::de_la_cle(Cle::Lieu));
                 match (rang, d.lieu()) {
-                    (0, None) => CaseDuJour { cle: Cle::Lieu.nom(), de_la_ligne: true, libelle, forme, valeur: lieu_de_la_ligne.clone(), prerempli: None },
-                    (_, valeur) => CaseDuJour { cle: Cle::Lieu.nom(), de_la_ligne: false, libelle, forme, valeur, prerempli: lieu_de_la_ligne.clone() },
+                    (0, None) => CaseDuJour { cle: Cle::Lieu.nom(), de_la_ligne: true, libelle, forme, valeur: lieu_de_la_ligne.clone(), prerempli: None, obligatoire: false, manque: false },
+                    (_, valeur) => CaseDuJour { cle: Cle::Lieu.nom(), de_la_ligne: false, libelle, forme, valeur, prerempli: lieu_de_la_ligne.clone(), obligatoire: false, manque: false },
                 }
             };
-            let jours = l
+            use crate::ouverture::CeQueLitUneCase as Lit;
+            // Les colonnes du detail, dans leur ordre, chacune son titre et la case de chaque jour.
+            let mut tetes = Vec::new();
+            if quantites.is_some() {
+                tetes.push(tete_de_la_quantite(&r));
+            }
+            if avec_les_heures {
+                tetes.push(tete_des_heures(&r));
+            }
+            if au_contrat {
+                tetes.push(TeteDuDetail::de(DETAILS, Lit::DetailDuJour, None));
+            }
+            if avec_lieu {
+                tetes.push(TeteDuDetail::de(crate::ouverture::libelle_de_la_cle(Cle::Lieu), Lit::de_la_cle(&r, Cle::Lieu), None));
+            }
+            let avec_l_amplitude = amplitude_du_jour.is_some();
+            tetes.extend(amplitude_du_jour);
+            tetes.extend(frais_du_jour.iter().map(|(_, t)| t.clone()));
+            let jours = au_detail
                 .dates()
                 .iter()
                 .zip(&du_jour)
                 .enumerate()
-                .map(|(k, (d, q))| JourRendu {
-                    jour: d.jour(),
-                    dates: d.jour().en_bref(),
-                    quantite: quantites.as_ref().map(|_| CaseDuJour {
-                        cle: Cle::Quantite.nom(),
-                        de_la_ligne: false,
-                        libelle: crate::ouverture::libelle_de_la_cle(Cle::Quantite),
-                        forme: Forme::de_la_cle(Cle::Quantite),
-                        valeur: *q,
-                        prerempli: None,
-                    }),
-                    mot: quantites.as_ref().and_then(|_| q.or_else(|| engagement::ligne::QuantiteDeLigne::une(r.unite))).map(mot),
-                    detail: au_contrat.then(|| CaseDuJour { cle: CLE_DU_DETAIL, de_la_ligne: false, libelle: DETAILS, forme: Forme::Texte, valeur: d.detail(), prerempli: None }),
-                    lieu: avec_lieu.then(|| case_du_lieu(k, d)),
-                    retirer: "retirer ce jour",
+                .map(|(k, (d, q))| {
+                    let mut cases = Vec::new();
+                    if quantites.is_some() {
+                        cases.push(case_de_la_quantite(*q));
+                    }
+                    if avec_les_heures {
+                        cases.push(case_des_heures(&r, d));
+                    }
+                    if au_contrat {
+                        cases.push(CaseDuDetail::Texte(CaseDuJour {
+                            cle: CLE_DU_DETAIL,
+                            de_la_ligne: false,
+                            libelle: DETAILS,
+                            forme: Forme::Texte,
+                            valeur: d.detail(),
+                            prerempli: None,
+                            obligatoire: Lit::DetailDuJour.obligatoire(),
+                            manque: false,
+                        }));
+                    }
+                    if avec_lieu {
+                        cases.push(CaseDuDetail::Texte(case_du_lieu(k, d)));
+                    }
+                    if avec_l_amplitude {
+                        let de_base = au_dela.contains(&d.jour());
+                        cases.push(CaseDuDetail::Cochee(CaseCocheeRendue {
+                            cle: CLE_DES_CASES,
+                            code: engagement::ligne::CaseCochee::Amplitude,
+                            forme: Forme::OuiNon,
+                            valeur: d.coche(engagement::ligne::CaseCochee::Amplitude).then_some(true),
+                            prerempli: de_base.then_some(true),
+                            obligatoire: de_base,
+                            manque: false,
+                        }));
+                    }
+                    for (k, _) in &frais_du_jour {
+                        cases.push(CaseDuDetail::Cochee(CaseCocheeRendue {
+                            cle: CLE_DES_CASES,
+                            code: *k,
+                            forme: Forme::OuiNon,
+                            valeur: frais.is_some_and(|f| f.cochee_le(*k, d)).then_some(true),
+                            prerempli: None,
+                            obligatoire: false,
+                            manque: false,
+                        }));
+                    }
+                    let cases = cases.into_iter().map(CaseDuDetail::avec_son_manque).collect();
+                    JourRendu { jour: d.jour(), dates: d.jour().en_bref(), cases, retirer: "retirer ce jour" }
                 })
                 .collect();
+            let jours: Vec<JourRendu> = jours;
+            let case_qui_manque = jours.iter().flat_map(|j| &j.cases).any(CaseDuDetail::manque);
             Some(ParJour {
-                titre: "Détail inscrit au contrat",
-                facultatif: "facultatif",
-                ouvert: l.dates().iter().any(|d| d.detail().is_some()),
-                tetes: TetesDuDetail { detail: au_contrat.then_some(DETAILS), lieu: avec_lieu.then(|| crate::ouverture::libelle_de_la_cle(Cle::Lieu)) },
+                titre: "Détail",
+                obligatoire: case_qui_manque || pied_manque,
+                // Ouvert aussi quand une case obligatoire y est vide, et sur une ligne qui dit ses heures jour par jour
+                // (elles se disaient sous la ligne, toujours visibles).
+                ouvert: case_qui_manque
+                    || pied_manque
+                    || avec_les_heures
+                    || pied_dit
+                    || frais_du_jour.iter().any(|(k, _)| frais.is_some_and(|f| f.cochee_un_jour(*k)))
+                    || au_detail.dates().iter().any(|d| d.detail().is_some() || !d.cases().is_empty() || (avec_l_amplitude && au_dela.contains(&d.jour()))),
+                tetes,
                 jours,
+                pied,
             })
         };
         let se_vise = se_visent.contains(&rang).then_some(engagement::viser::D_UNE_LIGNE[0]);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque, avis: engagement::avis_de_l_abonnement(l), posee, a_remplir });
     }
     Ok(out)
 }
@@ -2123,9 +2837,30 @@ pub(crate) struct Prerempli {
     /// salarie (`droit::emplois::CodeEmploi::du_code_declare`, `engagement::lib` : sans metier sur la carte, l'emploi est
     /// celui de la fiche). Montre, il ne s'ecrit que si on le choisit.
     metier: Option<droit::emplois::CodeEmploi>,
+    /// LA FIN D'UN CONTRAT AUX CACHETS OU A L'HEURE, quand sa case est dans la rupture (`Champ::Fin` a la place
+    /// « Imprévu… ») et que la carte ne la dit pas (`avec_la_fin_de_la_rupture`).
+    fin: Option<Jour>,
     /// CE QU'UNE LIGNE NEUVE DE CHAQUE RUBRIQUE PREND, sous son code (`lignes_preremplies`) : une ligne de cachet, le
-    /// taux du cachet du mois ou du dossier.
+    /// taux du cachet du mois ou du dossier ; une ligne d'abonnement de transport, la part obligatoire.
     lignes: LignesPreremplies,
+}
+
+impl Prerempli {
+    /// LA FIN QUE LE MOTEUR ECRIT OU PREND POUR LA CARTE `e`, dont les cases ouvertes sont `cases`, quand sa case est dans
+    /// la rupture et que la carte ne la dit pas (`Carte::fin_que_la_rupture_prend`, la meme que `contrat.rupture.fin`) :
+    /// avant qu'un motif soit dit, celle qu'il ecrira avec lui, le dernier jour joue (ecrite par
+    /// `engagement::carte::Changements::appliquer`) ; un motif deja dit sans fin (une rupture ecrite avant que le motif
+    /// ecrive sa fin), celle que le contrat prend (`Carte::fin_lue`) : rien ne
+    /// s'ecrit de soi-meme a l'ouverture ni a un enregistrement sans changement.
+    fn avec_la_fin_de_la_rupture(self, e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> Prerempli {
+        use engagement::carte::PlaceDeLaCase;
+        use engagement::saisie::Champ;
+        let dans_la_rupture = cases.iter().any(|c| c.cle == Champ::Fin && c.place == PlaceDeLaCase::Imprevu);
+        if !dans_la_rupture || e.fin.is_some() {
+            return self;
+        }
+        Prerempli { fin: e.fin_que_la_rupture_prend(), ..self }
+    }
 }
 
 /// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`Prerempli::lignes`).
@@ -2172,20 +2907,25 @@ fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, 
 /// LE TAUX D'UNE LIGNE DE CACHET NEUVE, un pre-remplissage : celui du dernier cachet du mois `data`, sinon le dernier
 /// taux saisi du dossier (`dernier_taux`) ; rien quand aucun cachet n'en dit (regle 1 : aucun texte ne fixe un taux de
 /// cachet, la compagnie saisit le sien). Chaque rubrique de cachet du catalogue de la compagnie le prend. Un mois du
-/// dossier qui ne se lit pas fait la faute de chaque carte (`CarteRendue::faute`, par `Prerempli`), pas de l'apercu.
+/// dossier qui ne se lit pas fait la faute de chaque carte (`CarteRendue::faute`, par `Prerempli`), pas de l'apercu. Et
+/// la part d'une ligne d'abonnement de transport neuve : la prise en charge obligatoire (C. trav. R. 3261-1).
 pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPreremplies> {
-    let taux = match taux_du_mois(ctx, data)? {
+    // L'abonnement de transport propose la prise en charge obligatoire (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`).
+    let mut out: LignesPreremplies = BTreeMap::from([(engagement::ABONNEMENT_TRANSPORT, LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) })]);
+    let taux = match engagement::stock::taux_du_mois(ctx, data)? {
         Some(t) => t,
-        None => match dernier_taux(ctx)? {
+        None => match engagement::stock::dernier_taux(ctx)? {
             Some(t) => t,
-            None => return Ok(BTreeMap::new()),
+            None => return Ok(out),
         },
     };
-    Ok(droit::catalogue::catalogue(&ctx.racine, &data.mois.premier_jour())?
-        .iter()
-        .filter(|r| r.unite == droit::catalogue::Unite::Cachet)
-        .map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None }))
-        .collect())
+    out.extend(
+        droit::catalogue::catalogue(&ctx.racine, &data.mois.premier_jour())?
+            .iter()
+            .filter(|r| r.unite == droit::catalogue::Unite::Cachet)
+            .map(|r| (r.code.clone(), LignePreremplie { taux: Some(taux), taux_majoration: None })),
+    );
+    Ok(out)
 }
 
 /// LES BORNES ET LES JOURS DU CONTRAT, tels qu'ils se lisent une fois, sous les lignes de la carte (`contrat_dit`) :
@@ -2226,6 +2966,8 @@ struct CeQueLeMoteurSait<'a> {
     prerempli: Prerempli,
     /// Pourquoi une case ne se pre-remplit pas : la `faute` de la carte le dit, et aucune case ne se ferme pour lui.
     ne_se_preremplit: Vec<String>,
+    /// La paie que la carte calcule ; `None` : elle ne se calcule pas (elle est a completer).
+    paie: Option<&'a Paie>,
 }
 
 /// UN PRE-REMPLISSAGE QUI NE SE LIT PAS LAISSE SA CASE VIDE, et rien d'autre ne bouge : sa raison va a `fautes`
@@ -2261,18 +3003,21 @@ fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: 
 }
 
 /// LA CARTE RENDUE DE LA SAISIE `e` (`CarteRendue`). Ses cases se lisent des faits ; un fait qui ne se lit pas ne laisse
-/// que les cases de toute carte, et le dit (`faute`), avec ce qui ne se pre-remplit pas. `mois` : celui de la carte.
-fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteurSait) -> CarteRendue {
+/// que les cases de toute carte, et le dit (`faute`), avec ce qui ne se pre-remplit pas. `mois` : celui de la carte. Le
+/// disque qui refuse en lisant ses lignes remonte (`lignes_rendues`).
+fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
     let Some(n) = e.nature else {
-        return CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None };
+        return Ok(CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
     };
-    let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit } = sait;
+    let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
-    let lignes = match lignes_rendues(ctx, e, mois) {
+    // Chacune rend toujours les cases qu'elle demande, a son pied (`lignes_qui_demandent`).
+    let lignes = match lignes_rendues(ctx, e, mois, paie)? {
         Ok(l) => l,
-        Err(m) => {
-            ne_se_preremplit.push(m.phrase);
-            Vec::new()
+        Err(faute) => {
+            let (lignes, fautes) = lignes_qui_demandent(ctx, e, mois, faute)?;
+            ne_se_preremplit.extend(fautes);
+            lignes
         }
     };
     // De meme, une case d'une autre fiche qui ne se lit pas ne se montre pas, et la carte le dit.
@@ -2294,8 +3039,9 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
         }
     };
     // Le metier d'une salariee se dit au feminin (Leandre, 29/11/2026 : « C'est un homme Loïe ? ») : ses choix, sous la
-    // cle de sa case, remplacent ceux de l'ecran du mois. Une fiche qui ne se lit pas ne ferme pas la carte.
-    let au_feminin = match metiers_au_feminin(ctx, e) {
+    // cle de sa case, remplacent ceux de l'ecran du mois ; de meme le metier cree que l'engagement garde, sous le libelle
+    // de sa ligne. Une fiche qui ne se lit pas ne ferme pas la carte.
+    let metiers = match metiers_de_la_carte(ctx, e) {
         Ok(m) => m,
         Err(m) => {
             ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::Metier), m.phrase));
@@ -2308,46 +3054,71 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     };
     let titre = |cases: &[engagement::carte::CaseOuverte]| engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place)));
     let avec_les_metiers = |mut choix: ChoixDeLaCarte| {
-        if let Some(m) = au_feminin.clone() {
+        if let Some(m) = metiers.clone() {
             choix.insert(engagement::saisie::Champ::Metier.nom(), m);
         }
         choix
     };
-    match carte_lue(ctx, e, n, niveaux, contrat, rupture, temps) {
-        Ok((cases, choix)) => CarteRendue { avance: titre(&cases), cases, choix: avec_les_metiers(choix), prerempli, lignes, d_une_fiche, faute: dite(None) },
+    Ok(match carte_lue(ctx, e, n, niveaux, contrat, rupture, temps) {
+        Ok((cases, choix)) => CarteRendue {
+            avance: titre(&cases),
+            prerempli: prerempli.avec_la_fin_de_la_rupture(e, &cases),
+            fin_ouverte: engagement::carte::CarteValide::fin_ouverte(n, &cases, e),
+            cases,
+            choix: avec_les_metiers(choix),
+            lignes,
+            d_une_fiche,
+            faute: dite(None),
+        },
         Err(faute) => CarteRendue {
             avance: titre(&engagement::carte::CarteValide::cases_toujours_ouvertes(n)),
             cases: engagement::carte::CarteValide::cases_toujours_ouvertes(n),
             choix: avec_les_metiers(BTreeMap::new()),
             prerempli,
+            fin_ouverte: false,
             lignes,
             d_une_fiche,
             faute: dite(Some(faute.phrase)),
         },
-    }
+    })
 }
 
 /// Les choix des cases d'une carte qui dependent d'elle, sous la cle de leur case.
 type ChoixDeLaCarte = BTreeMap<&'static str, Vec<crate::ouverture::Choix>>;
 
-/// LES METIERS QUE LA CARTE `e` OFFRE A UNE SALARIEE, au feminin (`ouverture::choix_des_metiers`), quand la fiche de
-/// son salarie dit son sexe feminin (`droit::fiche::FicheSalarie::sexe`). `None` : la carte ne nomme pas de salarie, ou
-/// sa fiche ne le dit pas : la case offre ceux de l'ecran du mois (`ouverture::choix_des_fiches`).
-fn metiers_au_feminin(ctx: &Contexte, e: &SaisieCarte) -> R<Option<Vec<crate::ouverture::Choix>>> {
-    let Some(s) = e.salarie.as_ref() else { return Ok(None) };
-    if ctx.fiche_de(s)?.sexe() != Some(droit::fiche::Sexe::Feminin) {
+/// LES METIERS QUE LA CARTE `e` OFFRE quand ce ne sont pas ceux de l'ecran du mois (`ouverture::choix_des_fiches`) : au
+/// feminin a une salariee (`ouverture::choix_des_metiers`), quand la fiche de son salarie dit son sexe feminin
+/// (`droit::fiche::FicheSalarie::sexe`) ; et le metier cree que l'engagement ecrit garde (`saisie::Carte::metier_cree`)
+/// sous le libelle de sa ligne, quand la liste en dit un autre ou ne l'a plus (`ouverture::choix_avec_le_metier_garde`).
+/// `None` : la case offre ceux de l'ecran du mois.
+fn metiers_de_la_carte(ctx: &Contexte, e: &SaisieCarte) -> R<Option<Vec<crate::ouverture::Choix>>> {
+    let feminin = match e.salarie.as_ref() {
+        Some(s) => ctx.fiche_de(s)?.sexe() == Some(droit::fiche::Sexe::Feminin),
+        None => false,
+    };
+    let gardee = e.metier_cree.as_ref().filter(|m| e.metier.as_ref() == Some(&m.code));
+    if !feminin && gardee.is_none() {
         return Ok(None);
     }
-    Ok(Some(crate::ouverture::choix_des_metiers(ctx, true)?))
+    let choix = crate::ouverture::choix_des_metiers(ctx, feminin)?;
+    Ok(match gardee {
+        Some(m) => match crate::ouverture::choix_avec_le_metier_garde(choix.clone(), m, feminin) {
+            Some(c) => Some(c),
+            None => feminin.then_some(choix),
+        },
+        None => Some(choix),
+    })
 }
 
-/// Les niveaux que la carte `e` du mois `mois` peut dire pour son metier `metier`, comme l'aide de ses lignes lit la
-/// convention : celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
+/// Les niveaux que la carte `e` du mois `mois` peut dire pour son metier `metier`, lu tel que l'engagement l'a choisi
+/// (`CodeEmploi::metier_tel_que_choisi`, la ligne que sa vue porte), comme l'aide de ses lignes lit la convention :
+/// celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
 fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, n: NatureDeContrat, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
     let Some(code) = metier else { return Ok(Vec::new()) };
+    let metier = code.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.racine)?;
     let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
-    engagement::minima::niveaux_a_dire(ctx, code, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
+    engagement::minima::niveaux_a_dire(ctx, &metier, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
 }
 
 /// Les cases ouvertes de la carte `e` de nature `n`, lues des faits que le moteur sait d'elle
@@ -2459,13 +3230,14 @@ pub(crate) struct ContratVu {
     rupture: FinDuContrat,
 }
 
-/// Une case qu'une ligne de frais appelle : le rang de la ligne dans la saisie, la case, ce qu'elle dit, son aide.
+/// Une case qu'une ligne de frais appelle : le rang de la ligne dans la saisie, la case, ce qu'elle dit, son aide et sa
+/// reference (`engagement::ligne::AideCitee`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDeFrais {
     ligne: engagement::ligne::RangDeLigne,
-    case: engagement::CaseDeFrais,
+    case: engagement::CaseCochee,
     libelle: &'static str,
-    aide: Option<String>,
+    aide: Option<engagement::ligne::AideCitee>,
 }
 
 /// CE QUE DISENT D'ELLES-MEMES LES MENTIONS ET LES MAJORATIONS D'HEURES DE LA CARTE `e` de `mois` (`AideDeLigne`), ce que
@@ -2508,16 +3280,18 @@ fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: 
             }
             _ => continue,
         };
-        out.push(AideDeLigne { ligne: rang, aide });
+        out.push(AideDeLigne { ligne: rang, aide: engagement::ligne::Aide::de(aide) });
     }
     Ok(out)
 }
 
-/// L'AIDE D'UNE LIGNE DE LA CARTE (son rang) : ce qu'elle dit d'elle-meme pour la remplir, sous son « i ».
+/// L'AIDE D'UNE LIGNE DE LA CARTE, a son rang (`ligne`) : ce qu'elle dit d'elle-meme pour la remplir, sous son « i »,
+/// puis, dessous, sa reference quand elle en a une (`engagement::ligne::Aide`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AideDeLigne {
     ligne: engagement::ligne::RangDeLigne,
-    aide: String,
+    #[serde(flatten)]
+    aide: engagement::ligne::Aide,
 }
 
 /// Une ligne de la remuneration, telle que la paie la calcule.
@@ -2650,9 +3424,10 @@ impl MontantsQuiSeVisent {
     }
 }
 
-/// Une paie pour l'ecran. `brut` : la carte de l'engagement ; `data` : la saisie du mois (son `taux_cachet`) ; `lignes` :
-/// ce qu'une ligne neuve prend (`lignes_preremplies`), lu une fois pour le mois.
-pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueDuMois, lignes: &R<LignesPreremplies>) -> R<VuePaie> {
+/// Une paie pour l'ecran. `brut` : la carte de l'engagement, `id` : son identite dans l'ecran du mois ; `data` : la
+/// saisie du mois (son `taux_cachet`) ; `lignes` : ce qu'une ligne neuve prend (`lignes_preremplies`), lu une fois pour
+/// le mois.
+pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<VuePaie> {
     let e = &p.engagement;
     let nat = e.nat()?;
     let s = &p.salarie;
@@ -2746,7 +3521,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         t
     };
     let trop_courte = || socle::echec::refus(socle::fichiers::trop_courte("les mois du contrat"));
-    let rupture = rupture_de(e, &nat);
+    let rupture = se_rompt_ce_mois(ctx, data.mois, brut, id).and_then(|dernier_joue| rupture_de(e, brut, &nat, dernier_joue));
     let temps = || -> R<Option<droit::natures::ModaliteDuTempsDeTravail>> {
         if !nat.mensuelle() {
             return Ok(None);
@@ -2760,14 +3535,14 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         debut: brut.debut.is_none().then(|| e.contrat().debut()),
         // Sans metier sur la carte, la paie prend l'emploi de la fiche (`s`, qu'aucune case de la carte ne change).
         metier: if brut.metier.is_none() { ou_vide(metier_de_la_fiche(s.code_emploi_ft.dite()), f) } else { None },
-        lignes: Default::default(),
+        ..Prerempli::default()
     };
     let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
     let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
     metier_du_dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit);
-    let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit };
-    let carte = carte_rendue(ctx, brut, data.mois, sait);
+    let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
+    let carte = carte_rendue(ctx, brut, data.mois, sait)?;
     let rupture = FinDuContrat::de(rupture);
     Ok(VuePaie {
         carte,
@@ -2796,16 +3571,18 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, data: &VueD
         heures: e.heures,
         // LES RUBRIQUES QUE SA CARTE PROPOSE : sa nature, et le statut et le metier de la fiche telle que la paie la lit
         // (le metier de la carte par-dessus celui du salarie).
-        propose: Propose::de(ctx, engagement::proposees::proposees(ctx, Some(nat.mensuelle()), s.statut.dite().copied(), s.metier_de_la_paie()?.as_ref(), &data.mois.premier_jour())?, &data.mois.premier_jour())?,
-        // LES CASES QU'UNE LIGNE DE FRAIS APPELLE : le lieu d'une nuitée, le restaurant d'un repas, le justificatif d'un
-        // frais au-delà de sa limite (`engagement::frais_au_dela`).
+        propose: Propose::de(ctx, engagement::proposees::proposees(ctx, Some(nat.mensuelle()), s.statut.dite().copied(), s.metier_de_la_paie()?.as_ref(), &data.mois.premier_jour(), dans_les_paies)?, &data.mois.premier_jour())?,
+        // LES CASES QU'UNE LIGNE DE FRAIS APPELLE : le lieu d'une nuitée, le justificatif d'un frais au-delà de sa limite
+        // (`engagement::frais_au_dela`). Celles qu'un frais coche jour par jour sont dans son « Détail », sur chacun de
+        // ses jours du mois (`engagement::ligne::frais_coches_par_jour`, `lignes_rendues`) ; un frais sans jour du mois
+        // les porte sous sa ligne, d'ou elles se renvoient (sa cle `cases`).
         cases: e
             .lignes
             .iter()
-            .filter_map(|l| l.marques())
-            .filter_map(|m| Some((m.rang?, m)))
-            .flat_map(|(i, m)| {
-                m.cases.iter().map(move |k| CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k), aide: m.aides.get(k).cloned() })
+            .filter_map(|l| Some((if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) }, l.marques()?)))
+            .filter_map(|(du_jour, m)| Some((m.rang?, du_jour, m)))
+            .flat_map(|(i, du_jour, m)| {
+                m.cases.iter().filter(|k| !du_jour.contains(k)).filter_map(move |k| Some(CaseDeFrais { ligne: i, case: *k, libelle: libelle_de_case(*k)?, aide: m.aides.get(k).cloned() }))
             })
             .collect(),
         aides_de_ligne: e
@@ -2961,6 +3738,12 @@ struct PaieACompleter {
     carte: CarteRendue,
     /// Les rubriques que sa carte propose deja, lues sur sa saisie (`engagement::proposees::de_la_carte`, `Propose`).
     propose: Propose,
+    /// Ce qu'une ligne dit d'elle-meme avant que la paie se calcule : l'aide de l'indemnite kilometrique, de la journee a
+    /// l'etranger (`engagement::aide_de_la_rubrique`), sous le « i » de sa ligne, comme sur une carte qui se calcule.
+    aides_de_ligne: Vec<AideDeLigne>,
+    /// Les cases qu'une ligne de frais appelle avant que la paie se calcule (`engagement::cases_avant_le_calcul` : celles
+    /// d'une journee a l'etranger), comme sur une carte qui se calcule (`VuePaie::cases`).
+    cases: Vec<CaseDeFrais>,
 }
 
 /// Le salarie tel que la carte le nomme.
@@ -2994,12 +3777,16 @@ impl PaieVue {
     }
 }
 
-/// Une paie de l'apercu, et l'identite de son engagement : la carte retrouve la sienne.
+/// Une paie de l'apercu, et l'identite de son engagement : la carte retrouve la sienne. Un engagement valide modifie
+/// (`modifications`) rend aussi sa carte telle que le moteur a applique ses changements (`brouillon`, comme
+/// `enregistrer-saisie` le rend) : ce qu'ils ecrivent d'eux-memes s'y lit (la fin qu'ecrit le motif d'une rupture).
 #[derive(Debug, Serialize)]
 struct PaieDeLApercu {
     #[serde(flatten)]
     paie: PaieVue,
     engagement: Identite,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    brouillon: Option<Brouillon>,
 }
 
 /// Les paies de la saisie, et ce que le mois en compte.
@@ -3053,11 +3840,11 @@ struct Apercu {
 /// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
 /// d'une annee dont le logiciel n'a pas les taux (`droit::contexte::BaremeAbsent`) se montre : chaque carte le dit.
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
-    let (data, identites) = mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
-    let r = apercu_des_paies(ctx, &data)?;
+    let (data, identites, appliquees) = mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
+    let r = apercu_des_paies(ctx, &data, &identites)?;
     let mut paies = Vec::new();
-    for (paie, engagement) in r.paies.into_iter().zip(identites) {
-        paies.push(PaieDeLApercu { paie, engagement });
+    for ((paie, engagement), brouillon) in r.paies.into_iter().zip(identites).zip(appliquees) {
+        paies.push(PaieDeLApercu { paie, engagement, brouillon });
     }
     let phrase = match &r.phrase_du_mois {
         Some(p) => socle::phrase!("{}", p),
@@ -3132,10 +3919,12 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie
     Ok(())
 }
 
-/// Les paies de l'apercu de `data`, une par engagement, dans son ordre.
-fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
+/// Les paies de l'apercu de `data`, une par engagement, dans son ordre ; `ids` : l'identite de chacun, au meme rang.
+fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Calcul> {
     let lignes = &lignes_preremplies(ctx, data);
-    let refus = match apercu_de(ctx, data, lignes) {
+    // Combien de lignes des paies de la compagnie portent chaque rubrique, lu une fois pour toutes les cartes.
+    let dans_les_paies = &engagement::proposees::lignes_par_rubrique(&ctx.racine)?;
+    let refus = match apercu_de(ctx, data, ids, lignes, dans_les_paies) {
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
@@ -3154,18 +3943,19 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
     }
     let tous = &data.engagements;
     let complete = VueDuMois { engagements: tous.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(e, _)| e.clone()).collect(), ..data.clone() };
-    let mut r = apercu_de(ctx, &complete, lignes)?;
+    let ids_complets: Vec<Identite> = ids.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(id, _)| id.clone()).collect();
+    let mut r = apercu_de(ctx, &complete, &ids_complets, lignes, dans_les_paies)?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.blocs).into_iter();
     let mois = data.mois;
-    for (e, m) in tous.iter().zip(&manques) {
+    for ((e, m), id) in tous.iter().zip(&manques).zip(ids) {
         match m {
             None => {
                 r.paies.extend(calculees.next());
                 r.blocs.push(calcules.next().flatten());
             }
             Some(m) => {
-                let rupture = rupture_en_saisie(e, mois);
+                let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
                 // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme.
                 let mut ne_se_preremplit = Vec::new();
@@ -3180,8 +3970,8 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
                 let metier = e.metier.clone().or(prerempli.metier.clone());
                 let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
                 metier_du_dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit);
-                let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit };
-                let carte = carte_rendue(ctx, e, mois, sait);
+                let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
+                let carte = carte_rendue(ctx, e, mois, sait)?;
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
                     carte,
                     a_completer: m.phrase.clone(),
@@ -3191,7 +3981,21 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois) -> R<Calcul> {
                     contrat: EcritsSeuls { rupture: FinDuContrat::de(rupture) },
                     // Sa nature n'est pas encore lue : un contrat sans fin s'y dit par son debut seul.
                     contrat_dit: e.debut_lu().map(|d| bornes_dites(d, e.fin_lue(), false, None)),
-                    propose: Propose::de(ctx, engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour())?, &data.mois.premier_jour())?,
+                    propose: Propose::de(ctx, engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour(), dans_les_paies)?, &data.mois.premier_jour())?,
+                    aides_de_ligne: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
+                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(l.rubrique()).map(|aide| AideDeLigne { ligne, aide }))
+                        .collect(),
+                    // Celles qu'un frais coche jour par jour sont dans son « Détail », quand il a des jours du mois
+                    // (`lignes_rendues`).
+                    cases: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
+                        .flat_map(|(ligne, l)| {
+                            let du_jour = if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(l.rubrique()) };
+                            engagement::cases_avant_le_calcul(l)
+                                .into_iter()
+                                .filter(move |(case, _)| !du_jour.contains(case))
+                                .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
+                        })
+                        .collect(),
                 }));
                 // Une carte a completer n'a pas de total.
                 r.blocs.push(None);
@@ -3219,7 +4023,7 @@ fn phrase_du_mois(paies: &[PaieVue], aucun_chiffre: bool) -> Option<String> {
 
 /// L'apercu de la saisie `data` : chaque engagement se calcule. `lignes` : ce qu'une ligne neuve prend
 /// (`lignes_preremplies`, de la saisie entiere).
-fn apercu_de(ctx: &Contexte, data: &VueDuMois, lignes: &R<LignesPreremplies>) -> R<Calcul> {
+fn apercu_de(ctx: &Contexte, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<Calcul> {
     let mois = data.mois;
     let lu = data.mois;
     let montrees = paies_de_l_ecran(ctx, data, mois)?;
@@ -3228,9 +4032,10 @@ fn apercu_de(ctx: &Contexte, data: &VueDuMois, lignes: &R<LignesPreremplies>) ->
     let tous = &data.engagements;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
     let carte = |i: usize| tous.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."));
+    let id = |i: usize| ids.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son identité."));
     let mut vues = Vec::new();
     for (i, p) in paies.iter().enumerate() {
-        vues.push(vue_paie(ctx, p, carte(i)?, data, lignes)?);
+        vues.push(vue_paie(ctx, p, carte(i)?, id(i)?, data, lignes, dans_les_paies)?);
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la

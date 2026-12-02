@@ -14,7 +14,7 @@ use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
 use declarations::champs::{self, Anomalie, Case, Champ, CheminDeFiche, FicheAJuger, Gravite, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
-use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheDatee as _, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, ValeurDeCase};
+use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheDatee as _, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::imprevus::GesteDeRoute;
 use engagement::carte::PlaceDeLaCase;
 use socle::echec::{Classe, R};
@@ -649,21 +649,26 @@ fn case_du_champ(ctx: &Contexte, c: &Champ, valeur: Option<ValeurDeCase>, ecrite
     let parties_decrites = c.champs.as_deref().filter(|l| !l.is_empty());
     // UNE LISTE DE VALEURS D'UNE LISTE FERMEE (les jours travailles) : sa forme les declare (`Declaree::valeurs`), elle se
     // coche valeur par valeur.
+    // La ligne de l'histoire n'est pas une case.
+    if c.cle == CaseDeFiche::Case(droit::fiche::NomDeCase::HISTORIQUE) {
+        return Ok(None);
+    }
+    let sorte = sorte_de_la_case(c)?;
     let valeurs = c.declaree.as_ref().map(|d| d.valeurs).filter(|v| !v.is_empty());
-    let forme = match (c.forme, parties_decrites, &c.ligne, valeurs) {
-        (champs::Forme::Histoire, _, _, _) => return Ok(None),
-        (champs::Forme::Structure, Some(_), Some(_), _) => Forme::Rangees,
-        (champs::Forme::Structure, Some(_), None, _) => Forme::Parties(&[]),
-        (champs::Forme::Structure, None, _, Some(_)) => Forme::Liste,
-        (f, _, _, _) => forme_de(f),
+    let forme = match (sorte, parties_decrites, &c.ligne, valeurs) {
+        (SorteDeCase::Structure, Some(_), Some(_), _) => Forme::Rangees,
+        (SorteDeCase::Structure, Some(_), None, _) => Forme::Parties(&[]),
+        (SorteDeCase::Structure, None, _, Some(_)) => Forme::Liste,
+        (s, _, _, _) => forme_de(s),
     };
-    let choix = match (c.forme, valeurs) {
-        (champs::Forme::Choix, _) => Some(choix_de(&c.choix, c.libelles.as_ref())),
-        (champs::Forme::Structure, Some(v)) if parties_decrites.is_none() => Some(v.iter().map(|x| Choix::de(x, x)).collect()),
+    let choix = match (sorte, valeurs) {
+        (SorteDeCase::Choix, _) => Some(choix_de(&c.choix, c.libelles.as_ref())),
+        (SorteDeCase::Structure, Some(v)) if parties_decrites.is_none() => Some(v.iter().map(|x| Choix::de(x, x)).collect()),
         _ => None,
     };
+    let montrees: Vec<&Case> = parties_decrites.into_iter().flatten().filter(|s| s.ecran && !s.calcule()).collect();
     let parties = match parties_decrites {
-        Some(l) => Some(l.iter().filter(|s| s.ecran && !s.calcule()).map(|s| partie_de(s, ecrite, mobilite)).collect::<R<Vec<_>>>()?),
+        Some(_) => Some(montrees.iter().map(|s| partie_de(s, ecrite, mobilite)).collect::<R<Vec<_>>>()?),
         None => None,
     };
     let place = match c.avance {
@@ -671,12 +676,16 @@ fn case_du_champ(ctx: &Contexte, c: &Champ, valeur: Option<ValeurDeCase>, ecrite
         None => PlaceDeLaCase::Base,
     };
     // Du HTML colle se rend nettoye, comme il s'ecrit et comme il part (`envois::signature_courriel::nettoyer`).
-    let valeur = match (c.forme, valeur) {
-        (champs::Forme::Html, Some(v)) => match v.ecrite() {
+    let valeur = match (sorte, valeur) {
+        (SorteDeCase::Html, Some(v)) => match v.ecrite() {
             MotEcrit::Mot(t) => Some(ValeurDeCase::texte(envois::signature_courriel::nettoyer(&t))),
             _ => Some(v),
         },
         (_, v) => v,
+    };
+    let valeur = match valeur {
+        Some(v) => Some(a_la_francaise(c, sorte, v)?),
+        None => None,
     };
     Ok(Some(CaseDeLaFiche {
         cle: c.cle,
@@ -712,10 +721,9 @@ fn partie_de(s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> 
         Some(autre) => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la configuration ne dit pas « {} »", s.cle, autre))),
     };
     let ouverte = configuration && s.si.as_ref().is_none_or(|si| si.remplie_par(&|n| ecrite(&[n.nom()])));
-    let forme = match s.forme {
-        champs::Forme::Choix => Forme::ChoixRendu,
-        champs::Forme::Booleen => Forme::OuiNon,
-        f => forme_de(f),
+    let forme = match s.sorte() {
+        Some(x) => forme_de(x),
+        None => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle))),
     };
     Ok(PartieDeLaFiche {
         cle: s.cle.to_string(),
@@ -730,20 +738,74 @@ fn partie_de(s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> 
     })
 }
 
-/// LA FORME QU'ON SAISIT D'UNE CASE SIMPLE DE FICHE (`champs::Forme`, ce qu'on en verifie) : un texte (de toute ecriture,
-/// un code risque, un pays par son code ISO), un jour, un montant, une valeur d'une liste fermee que la route rend a cote
+/// LA FORME QU'ON SAISIT D'UNE CASE SIMPLE DE FICHE, tiree de sa sorte (`droit::fiche::SorteDeCase`, celle de son type) :
+/// un texte (de toute ecriture, un code risque, un pays par son code ISO, un moment), un jour, un mois, un montant ou un
+/// taux (deux decimales au moins, `nombre_dit`), un nombre, une valeur d'une liste fermee que la route rend a cote
 /// (`choix`), un oui-non, du HTML colle, une valeur composee que la table ne decrit pas case par case (en lecture).
-fn forme_de(f: champs::Forme) -> Forme {
-    use champs::Forme as F;
-    match f {
-        F::Texte | F::Officiel | F::Affichage | F::Chiffres | F::Email | F::CodeAtmp | F::Pays => Forme::Texte,
-        F::Date => Forme::Date,
-        F::Montant => Forme::Montant,
-        F::Choix => Forme::ChoixRendu,
-        F::Booleen => Forme::OuiNon,
-        F::Html => Forme::Html,
-        F::Structure | F::Histoire => Forme::Objet,
+fn forme_de(s: SorteDeCase) -> Forme {
+    use SorteDeCase as S;
+    match s {
+        S::Texte | S::Officiel | S::Chiffres | S::Courriel | S::CodeRisque | S::Pays | S::Moment => Forme::Texte,
+        S::Jour => Forme::Date,
+        S::Mois => Forme::Mois,
+        S::Montant | S::Taux => Forme::Montant,
+        S::Nombre => Forme::Nombre,
+        S::Choix => Forme::ChoixRendu,
+        S::OuiNon => Forme::OuiNon,
+        S::Html => Forme::Html,
+        S::Structure => Forme::Objet,
     }
+}
+
+/// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),
+/// telle que la personne la lit et la retape : un montant et un taux a deux decimales au moins (« 29 848,68 », « 1,50 »),
+/// un nombre sans zero inutile (« 17,5 »). Une autre sorte reste telle qu'elle s'ecrit.
+/// LA SORTE DE LA CASE `c` (`Champ::sorte`) : toute case de la table en a une, que `ranger` pose ; sinon la table livree
+/// est fausse.
+fn sorte_de_la_case(c: &Champ) -> R<SorteDeCase> {
+    c.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case n'a pas de sorte", c.cle)))
+}
+
+/// UNE VALEUR DE LA CASE `c`, DE SORTE `sorte`, ECRITE A LA FRANCAISE (`nombre_dit`) : la case elle-meme, ou chaque partie
+/// montree qui est une grandeur. La case la rend ainsi, et son historique la dit ainsi (`en_mots`).
+fn a_la_francaise(c: &Champ, sorte: SorteDeCase, v: ValeurDeCase) -> R<ValeurDeCase> {
+    Ok(ALaFrancaise::de(c, sorte)?.dire(v))
+}
+
+/// CE QUI ECRIT A LA FRANCAISE UNE VALEUR D'UNE CASE (`a_la_francaise`) : sa sorte, et celle de chaque partie montree,
+/// lues une fois (une partie sans sorte refuse : la table livree est fausse).
+struct ALaFrancaise {
+    sorte: SorteDeCase,
+    parties: Vec<(String, SorteDeCase)>,
+}
+
+impl ALaFrancaise {
+    fn de(c: &Champ, sorte: SorteDeCase) -> R<ALaFrancaise> {
+        let mut parties = Vec::new();
+        for s in c.champs.iter().flatten().filter(|s| s.ecran && !s.calcule()) {
+            let x = s.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
+            parties.push((s.cle.to_string(), x));
+        }
+        Ok(ALaFrancaise { sorte, parties })
+    }
+
+    fn dire(&self, v: ValeurDeCase) -> ValeurDeCase {
+        let mut v = nombre_dit(v, &[], self.sorte);
+        for (cle, x) in &self.parties {
+            v = nombre_dit(v, &cle.split('.').collect::<Vec<_>>(), *x);
+        }
+        v
+    }
+}
+
+fn nombre_dit(v: ValeurDeCase, chemin: &[&str], sorte: SorteDeCase) -> ValeurDeCase {
+    use SorteDeCase as S;
+    let decimales = match sorte {
+        S::Montant | S::Taux => 2,
+        S::Nombre => 0,
+        S::Texte | S::Officiel | S::Chiffres | S::Courriel | S::Html | S::Jour | S::Mois | S::Moment | S::Choix | S::Pays | S::CodeRisque | S::OuiNon | S::Structure => return v,
+    };
+    v.nombre_dit_au_chemin(chemin, &|d| socle::texte::dans_sa_case(d, decimales))
 }
 
 /// Le choix vide d'une liste qui n'en dit pas : rien n'est choisi.
@@ -766,12 +828,12 @@ fn choix_de(choix: &[String], libelles: Option<&Libelles>) -> Vec<Choix> {
 }
 
 /// LES LISTES QUE LA FICHE D'UN SALARIE OFFRE, lues une fois par reponse (la fiche rendue, ou toutes les lignes de
-/// « Pour démarrer ») : les pays de naissance (la table « Pays » de la DSN), les pays de nationalite (le COG de l'INSEE,
-/// chacun avec la nationalite DSN qui s'en deduit), les metiers qu'une fiche choisit (`metiers::metiers_d_une_fiche`), et
+/// « Pour démarrer ») : les pays de naissance (la table « Pays » de la DSN), les pays de nationalite (le COG de l'INSEE),
+/// les metiers qu'une fiche choisit (`metiers::metiers_d_une_fiche`), et
 /// ce que la fiche de l'entreprise dit de la deduction forfaitaire specifique (sa phrase, quand la compagnie l'exerce).
 pub(crate) struct ListesDuSalarie {
     pays_naissance: Vec<Choix>,
-    pays: Vec<droit::nationalite::PaysDeNationalite>,
+    pays: Vec<Choix>,
     metiers: Vec<Choix>,
     deduction_forfaitaire: Option<String>,
 }
@@ -839,15 +901,25 @@ fn garder_hors_liste(case: &mut CaseDeLaFiche) {
 /// CE QUE LA ROUTE PROPOSE DANS LA FICHE D'UN SALARIE `plate` (`SorteDeFiche::proposer`) : France dans un pays de
 /// naissance vide quand le numero de securite sociale dit une naissance en metropole (`ne_en_metropole`), « FR » de la
 /// table « Pays » de la DSN, a l'ouverture de la fiche et quand on vient de taper le numero (`changees` le nomme) : un
-/// pays qu'on vide ensuite reste vide. Rien ne l'ecrit d'autre que « Enregistrer ».
+/// pays qu'on vide ensuite reste vide. Et France dans la nationalite, a l'ouverture, d'une fiche qui ne dit que la
+/// nationalite DSN francaise (01), sans pays : la France est le seul pays qui se declare 01 (`droit::nationalite`).
+/// Rien ne l'ecrit d'autre que « Enregistrer ».
 pub(super) fn proposer_au_salarie(plate: &mut droit::fiche::ChampsSalarie, changees: Option<&[CaseDeFiche]>) -> R<Vec<CaseDeFiche>> {
     use droit::fiche::CaseSalarie as S;
+    let mut proposees = Vec::new();
     let a_l_instant = changees.is_none_or(|l| l.contains(&S::Nir.into()));
-    if !a_l_instant || plate.pays_naissance.is_some() || !ne_en_metropole(plate) {
-        return Ok(Vec::new());
+    if a_l_instant && plate.pays_naissance.is_none() && ne_en_metropole(plate) {
+        plate.pays_naissance = Some(socle::pays::CodePays::france());
+        proposees.push(S::PaysNaissance.into());
     }
-    plate.pays_naissance = Some(socle::pays::CodePays::france());
-    Ok(vec![S::PaysNaissance.into()])
+    let francaise_sans_pays = plate.code_nationalite_dsn == Some(droit::fiche::CodeNationalite::Francaise)
+        && plate.pays_nationalite.is_none()
+        && plate.pays_nationalite_hors_liste.remplie().is_none();
+    if changees.is_none() && francaise_sans_pays {
+        plate.pays_nationalite = Some(socle::pays::CodePays::france());
+        proposees.push(S::PaysNationalite.into());
+    }
+    Ok(proposees)
 }
 
 impl ListesDuSalarie {
@@ -863,7 +935,7 @@ impl ListesDuSalarie {
             .collect();
         Ok(ListesDuSalarie {
             pays_naissance,
-            pays: droit::nationalite::servir()?,
+            pays: std::iter::once(a_choisir()).chain(droit::nationalite::servir()?.into_iter().map(|p| Choix::de(&p.code, &p.nom))).collect(),
             metiers,
             deduction_forfaitaire: crate::ouverture::deduction_forfaitaire_dite(ctx)?,
         })
@@ -873,9 +945,8 @@ impl ListesDuSalarie {
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE D'UN SALARIE `s` (telle qu'on la saisit), qu'il rend avec elle ;
 /// faux : il ne l'ouvre pas. Les pays se choisissent dans leurs listes ; le departement de naissance qu'une case vide
 /// prend du numero de securite sociale (le moteur l'ecrit a l'enregistrement, `SorteDeFiche::deriver`) ; sous le pays de
-/// naissance, ce que le numero dit d'une naissance en metropole (la route y propose France : `proposer_au_salarie`) ; avec un
-/// pays de nationalite de la liste, la nationalite DSN s'en deduit et ne s'ouvre pas, ce qui s'en deduit se dit sous le
-/// pays ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
+/// naissance, ce que le numero dit d'une naissance en metropole (la route y propose France : `proposer_au_salarie`) ; la
+/// nationalite DSN ne s'ouvre que pour un pays absent de la liste ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
 /// sante dit ses niveaux, ou pourquoi elle ne se choisit pas ici (ses cases ne s'ouvrent pas, sa valeur se garde) ; la
 /// deduction forfaitaire dit ce qu'en dit la fiche de l'entreprise, et y renvoie.
 fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, case: &mut CaseDeLaFiche) -> R<bool> {
@@ -883,7 +954,6 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
     let est = |k: S| case.cle == CaseDeFiche::from(k);
     let du_nir = s.nir.dite().and_then(|n| champs::departement_du_nir(n.as_ref()));
     let vide = case.valeur.is_none();
-    let pays_de_nationalite = s.pays_nationalite.dite().and_then(|code| listes.pays.iter().find(|p| p.code == *code));
     if est(S::PaysNaissance) {
         case.forme = Forme::ChoixRendu;
         case.choix = Some(listes.pays_naissance.clone());
@@ -898,20 +968,12 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
         }
     } else if est(S::PaysNationalite) {
         case.forme = Forme::ChoixRendu;
-        case.choix = Some(std::iter::once(Choix::de("", A_CHOISIR)).chain(listes.pays.iter().map(|p| Choix::de(&p.code, &p.nom))).collect());
+        case.choix = Some(listes.pays.clone());
         garder_hors_liste(case);
-        if let Some(p) = pays_de_nationalite {
-            let table = champs::champ(NomDeFiche::Salarie, S::CodeNationaliteDsn)?;
-            let code = p.codification_ue.to_string();
-            let libelle = table.as_ref().and_then(|c| c.libelles.as_ref()).and_then(|l| l.de(&code)).map(str::to_string);
-            let nationalite = match libelle {
-                Some(l) => l,
-                None => code,
-            };
-            case.dit.push(format!("Nationalité déclarée : {} — {}.", nationalite, p.deduit_dit));
-        }
     } else if est(S::CodeNationaliteDsn) {
-        return Ok(pays_de_nationalite.is_none());
+        // Elle ne se choisit que pour un pays absent de la liste ; sinon elle se deduit du pays, ou se lit telle qu'une
+        // fiche plus ancienne l'ecrit (`droit::nationalite`).
+        return Ok(s.pays_nationalite.is_none() && s.pays_nationalite_hors_liste.remplie().is_some());
     } else if est(S::CodeEmploiFt) {
         case.forme = Forme::ChoixRendu;
         let mut choix = listes.metiers.clone();
@@ -938,6 +1000,17 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
                 case.parties = None;
                 case.dit.push(dit.clone());
             }
+        }
+    } else if est(S::PuissanceVehicule) {
+        // LA PUISSANCE DU VEHICULE se choisit parmi celles de son vehicule (`droit::kilometrique::puissances_de`) ; avant
+        // qu'un vehicule soit choisi, et pour un cyclomoteur, qui n'en a pas, la case ne s'ouvre pas.
+        let Some(vehicule) = s.vehicule_personnel else { return Ok(false) };
+        let siennes = droit::kilometrique::puissances_de(vehicule);
+        if siennes.is_empty() {
+            return Ok(false);
+        }
+        if let Some(choix) = case.choix.as_mut() {
+            choix.retain(|c| c.code().is_empty() || siennes.iter().any(|p| p.as_str() == c.code()));
         }
     } else if est(S::DeductionForfaitaire) {
         case.dit.extend(listes.deduction_forfaitaire.clone());
@@ -1091,15 +1164,25 @@ fn historique<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, table: &[Ch
             Some(c) => c.libelle.clone(),
             None => k.to_string(),
         };
-        out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, v))) });
+        // Une grandeur s'y dit comme la case la rend, a la francaise.
+        let francaise = match champ {
+            Some(c) => Some(ALaFrancaise::de(c, sorte_de_la_case(c)?)?),
+            None => None,
+        };
+        out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, francaise.as_ref(), v))) });
     }
     Ok(out)
 }
 
 /// UNE VALEUR D'UNE CASE, EN MOTS : le libelle d'une valeur d'une liste de choix, « oui » ou « non » d'une case a
-/// cocher, le texte tel qu'il s'ecrit (`ValeurDeCase::en_mots`) ; une case vide, un tiret.
-fn en_mots(champ: Option<&Champ>, v: Option<ValeurDeCase>) -> String {
+/// cocher, une grandeur a la francaise (`francaise`), le texte tel qu'il s'ecrit (`ValeurDeCase::en_mots`) ; une case
+/// vide, un tiret.
+fn en_mots(champ: Option<&Champ>, francaise: Option<&ALaFrancaise>, v: Option<ValeurDeCase>) -> String {
     let Some(v) = v else { return "—".to_string() };
+    let v = match francaise {
+        Some(f) => f.dire(v),
+        None => v,
+    };
     if let (Some(libelles), MotEcrit::Mot(code)) = (champ.and_then(|c| c.libelles.as_ref()), v.ecrite()) {
         if let Some(l) = libelles.de(&code) {
             return l.to_string();

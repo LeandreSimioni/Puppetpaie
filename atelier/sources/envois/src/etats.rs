@@ -21,7 +21,7 @@ use crate::journal::{chemin, Rangement};
 use crate::ligne::{Acte, AvenantParti, ContratAttendu, Ligne, PersonneCertifiee, RetourContrat, RetourOrganisme, VerdictDeLaPiece};
 use declarations::dpae::EtatDeLaDpae;
 use socle::mode::Mode;
-use crate::retours::{self, Annonce, CompteRenduDuTest, IdDeFlux, NatureDuRetour, Verdict};
+use crate::retours::{self, Annonce, CleDuRetour, CompteRenduDuTest, IdDeFlux, NatureDuRetour, Verdict};
 use socle::echec::{Echec, R};
 use crate::tables_journal::ALNUM;
 
@@ -50,7 +50,7 @@ pub fn paie_du_contrat(paies: &[engagement::calcul::Paie], salarie: &IdSalarie, 
 // ------------------------------------------------------------------ les etats
 
 pub(crate) fn erreur_io(e: &std::io::Error, p: &Path) -> Echec {
-    socle::echec::du_disque(p, e).reclasser(socle::echec::Classe::du_disque(e))
+    socle::echec::du_disque(p, e)
 }
 
 // ------------------------------------------------------------ les embauches
@@ -1086,14 +1086,6 @@ fn correspond(j: &[Jeton], nom: &[char]) -> bool {
     ji == j.len()
 }
 
-/// LA CLE DU CONTENU TELECHARGE D'UN RETOUR (`retours::Annonce`) : son flux, sa nature, sa publication.
-pub type CleDuContenu = (Option<IdDeFlux>, NatureDuRetour, Option<socle::paris::Moment>);
-
-/// La cle du contenu telecharge du retour `r`.
-pub fn cle_du_contenu(r: &Annonce) -> CleDuContenu {
-    (r.flux.clone(), r.nature_retour, r.publication)
-}
-
 /// La piece archivee du retour `r` d'un envoi `quoi`, dans `retours/` (`retours/dpae/` pour une DPAE) ; son nom porte
 /// `sansflux` quand le retour ne dit pas son flux (`releve_retours::archiver_retour`).
 fn archive_du_retour(racine: &Path, r: &Annonce, quoi: Acte) -> R<Option<PathBuf>> {
@@ -1237,7 +1229,7 @@ pub struct AnomalieDeRetour {
 }
 
 /// L'INCIDENT D'UN RETOUR QUI REJETTE : rien quand le retour ne rejette pas.
-fn incident(racine: &Path, ligne: &Ligne, r: &Annonce, verdict: &VerdictDeLaPiece, contenus: &HashMap<CleDuContenu, Vec<u8>>) -> R<Option<IncidentDeRetour>> {
+fn incident(racine: &Path, ligne: &Ligne, r: &Annonce, verdict: &VerdictDeLaPiece, contenus: &HashMap<CleDuRetour, Vec<u8>>) -> R<Option<IncidentDeRetour>> {
     if verdict.verdict != Verdict::Ko {
         return Ok(None);
     }
@@ -1252,7 +1244,7 @@ fn incident(racine: &Path, ligne: &Ligne, r: &Annonce, verdict: &VerdictDeLaPiec
             .collect()
     } else {
         // Sans piece (ni telechargee, ni archivee), le rejet n'a pas d'anomalie lisible.
-        let contenu = match contenus.get(&cle_du_contenu(r)) {
+        let contenu = match contenus.get(&r.cle()) {
             Some(c) => Some(c.clone()),
             None => archive_du_retour(racine, r, quoi)?.map(|f| lire_archive(&f)).transpose()?,
         };
@@ -1300,7 +1292,7 @@ fn incident(racine: &Path, ligne: &Ligne, r: &Annonce, verdict: &VerdictDeLaPiec
 fn rattacher_retours(
     racine: &Path,
     retours: &[Annonce],
-    contenus: &HashMap<CleDuContenu, Vec<u8>>,
+    contenus: &HashMap<CleDuRetour, Vec<u8>>,
     incidents: &mut Vec<IncidentDeRetour>,
     illisibles: &mut Vec<retours::PieceIllisible>,
 ) -> R<usize> {
@@ -1335,7 +1327,7 @@ fn rattacher_retours(
             if deja.is_some_and(|k| connus[k].verdict.is_some()) {
                 continue;
             }
-            let verdict = match verdict_du_retour(racine, r, quoi, contenus.get(&cle_du_contenu(r)).map(Vec::as_slice))? {
+            let verdict = match verdict_du_retour(racine, r, quoi, contenus.get(&r.cle()).map(Vec::as_slice))? {
                 LectureDeLaPiece::Lue(v) => v,
                 LectureDeLaPiece::Illisible(piece) => {
                     illisibles.push(piece);
@@ -1377,10 +1369,10 @@ pub struct AvecIncidents<T> {
 }
 
 /// Range les retours `retours` (la liste des retours) en face des lignes du journal qu'ils concernent (par le flux).
-/// `contenus` donne, pour chaque `(flux, nature, publication)` telecharge, les octets du retour : le verdict se lit dedans.
-pub fn rattacher_retours_avec_contenus(racine: &Path, retours: &[Annonce], contenus: &[(CleDuContenu, Vec<u8>)]) -> AvecIncidents<usize> {
+/// `contenus` donne, pour chaque retour telecharge (sa cle, `CleDuRetour`), les octets du retour : le verdict se lit dedans.
+pub fn rattacher_retours_avec_contenus(racine: &Path, retours: &[Annonce], contenus: &[(CleDuRetour, Vec<u8>)]) -> AvecIncidents<usize> {
     let (mut incidents, mut illisibles) = (Vec::new(), Vec::new());
-    let dico: HashMap<CleDuContenu, Vec<u8>> = contenus.iter().cloned().collect();
+    let dico: HashMap<CleDuRetour, Vec<u8>> =contenus.iter().cloned().collect();
     let resultat = rattacher_retours(racine, retours, &dico, &mut incidents, &mut illisibles);
     AvecIncidents { resultat, incidents, illisibles }
 }
@@ -1551,7 +1543,7 @@ mod tests {
             annonce("WSCCCC", NatureDuRetour::BilanDIdentification, "2026-06-01T11:00:03"),
         ];
         let mut contenus = HashMap::new();
-        contenus.insert(cle_du_contenu(&retours[0]), BAN_KO.as_bytes().to_vec());
+        contenus.insert(retours[0].cle(),BAN_KO.as_bytes().to_vec());
         let mut inc = Vec::new();
         assert_eq!(rattacher_retours(&r, &retours, &contenus, &mut inc, &mut Vec::new()).unwrap(), 2);
         assert_eq!(inc.len(), 1);

@@ -894,6 +894,152 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalari
     cumul_de_l_annee(ctx, mois, cle, Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
 }
 
+/// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS DU SALARIE `cle` DANS LES MOIS DE L'ANNEE CIVILE, strictement avant
+/// `mois`, pour la limite du forfait mobilites durables (`crate::forfait_mobilites_au_dela` ; CGI art. 81, 19° ter, b :
+/// « dans la limite globale de 600 € par an ») : la part du forfait restee hors assiette et la prise en charge obligatoire
+/// de l'abonnement (sa ligne ; la facultative a la sienne, `crate::abonnement_au_dela`), sur chaque paie
+/// versee (`paies_versees`). Une paie validee les porte en lignes de remuneration ; une paie reprise d'un ancien logiciel,
+/// en lignes de son bulletin que l'import rattache a ces rubriques (`importe::LigneImprimee::rubrique`) : sans bulletin,
+/// elle ne dit pas ce qu'elle a verse, et le calcul refuse en nommant son mois. Un mois sans paie n'a rien pris en charge.
+pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<crate::TransportsDeLAnnee> {
+    let _derivation = Derivation::ouvrir();
+    let mut annee = crate::TransportsDeLAnnee::RIEN;
+    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        let paies = paies_versees(ctx, m, cle).map_err(|e| {
+            e.reformuler(|e| format!(
+                "Forfait mobilités durables de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
+                cle,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                e
+            ))
+        })?;
+        for p in &paies {
+            let de = |code: &CodeDeRubrique| -> R<Montant> {
+                match p {
+                    PaieAnterieure::Validee(v) => Ok(v.remuneration.iter().filter(|l| l.code == *code).map(|l| l.montant).sum()),
+                    PaieAnterieure::Reprise(r) => {
+                        if r.paie.bulletin.is_none() {
+                            return Err(socle::refus!(
+                                "Forfait mobilités durables de {} : la paie reprise de l'ancien logiciel en {} n'a pas son \
+bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
+                                cle,
+                                m.libelle(socle::mois::Graphie::Accentuee)
+                            ));
+                        }
+                        let mut total = Montant::ZERO;
+                        for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(code)) {
+                            total += l.montant.ok_or_else(|| socle::fichiers::absent("montant"))?;
+                        }
+                        Ok(total)
+                    }
+                }
+            };
+            let forfait = de(&crate::FORFAIT_MOBILITES)?;
+            let abonnement = de(&crate::ABONNEMENT_TRANSPORT)?;
+            annee.ajouter(crate::TransportsDeLAnnee { forfait, abonnement });
+        }
+    }
+    Ok(annee)
+}
+
+/// LES KILOMETRES QUE LA COMPAGNIE A DEJA PAYES AU SALARIE `cle` EN INDEMNITE KILOMETRIQUE DANS LES MOIS DE L'ANNEE
+/// CIVILE, strictement avant `mois` (`crate::kilometres_au_bareme` : le bareme se lit sur « la distance annuelle
+/// parcourue à titre professionnel », `atelier/reference/sources/impots-bareme-kilometrique/`), sur chaque paie versee
+/// (`paies_versees`), comme `transports_des_mois_anterieurs`, chacun avec le vehicule que la fiche du salarie dit au jour
+/// de sa ligne (`droit::kilometrique::KilometresDeLAnnee`) : une paie validee par les kilometres des lignes de son
+/// engagement, au premier jour de chacune, sinon au dernier du mois (comme `crate::kilometres_au_bareme`) ; une paie
+/// reprise d'un ancien logiciel par ceux des lignes de son bulletin que l'import rattache a la rubrique, au dernier jour
+/// de son mois (INFERENCE : une ligne de bulletin repris ne dit pas ses jours). Ce qui manque refuse en disant quoi
+/// faire et en nommant le mois (`Classe::Manque` : seul le calcul de l'indemnite en a besoin) : une paie reprise sans son
+/// bulletin ne dit pas ce qu'elle a verse (importer le bulletin de ce mois-la) ; une ligne de bulletin qui n'imprime pas
+/// ses kilometres ; une fiche qui ne dit pas le vehicule au jour d'une ligne payee. Un mois sans paie n'en a paye aucun.
+pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<droit::kilometrique::KilometresDeLAnnee> {
+    let _derivation = Derivation::ouvrir();
+    let mut annee = droit::kilometrique::KilometresDeLAnnee::default();
+    let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
+    let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
+    let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, &cle.to_string(), jour, m);
+    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        let paies = paies_versees(ctx, m, cle).map_err(|e| {
+            e.reformuler(|e| format!(
+                "Indemnité kilométrique de {} : les paies de {} ne se lisent pas ({}). Rien n'est calculé.",
+                cle,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                e
+            ))
+        })?;
+        for p in &paies {
+            match p {
+                PaieAnterieure::Validee(v) => {
+                    for l in v.engagement.lignes.iter().filter(|l| *l.rubrique() == crate::INDEMNITE_KILOMETRIQUE) {
+                        let km = match l.frais().and_then(|f| f.quantite) {
+                            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                            _ => {
+                                return Err(socle::refus!(
+                                    "Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés : le signaler au développeur.",
+                                    cle,
+                                    le_mois(m)
+                                ))
+                            }
+                        };
+                        let jour = match l.dates().first() {
+                            Some(d) => d.jour(),
+                            None => m.dernier_jour(),
+                        };
+                        annee.ajouter(vehicule_au(jour, m)?, km);
+                    }
+                }
+                PaieAnterieure::Reprise(r) => {
+                    if r.paie.bulletin.is_none() {
+                        return Err(manque(format!(
+                            "{} : la paie reprise de votre ancien logiciel en {} n'a pas son bulletin, et l'indemnité \
+kilométrique se compte sur toute l'année : importez le bulletin de ce mois-là.",
+                            cle,
+                            le_mois(m)
+                        )));
+                    }
+                    for l in r.paie.lignes.iter().filter(|l| l.rubrique.as_ref() == Some(&crate::INDEMNITE_KILOMETRIQUE)) {
+                        let km = match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
+                            Some(crate::ligne::QuantiteDeLigne::Unites(u)) => u,
+                            _ => {
+                                return Err(manque(format!(
+                                    "{} : le bulletin de {} de votre ancien logiciel paie une indemnité kilométrique sans \
+dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà.",
+                                    cle,
+                                    le_mois(m)
+                                )))
+                            }
+                        };
+                        annee.ajouter(vehicule_au(m.dernier_jour(), m)?, km);
+                    }
+                }
+            }
+        }
+    }
+    Ok(annee)
+}
+
+/// LE VEHICULE D'UNE INDEMNITE KILOMETRIQUE DEJA PAYEE, le `jour` de sa ligne, dans la paie de `m` (`qui` : le salarie
+/// `cle` tel que la phrase le nomme) : celui que la fiche du salarie dit ce jour-la. Ses kilometres comptent pour les
+/// lignes qui suivent (`droit::kilometrique::KilometresDeLAnnee`). Une fiche datee d'apres ne le dit pas : le refus
+/// (`Classe::Manque`) dit la date de la modification a faire.
+pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &str, jour: Jour, m: Mois) -> R<droit::kilometrique::Vehicule> {
+    let fiche = ctx.salarie_au(cle, &jour)?;
+    droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).map_err(|phrase| {
+        socle::echec::erreur(
+            socle::echec::Classe::Manque,
+            format!(
+                "{} : indemnité kilométrique payée en {} (le {}). {} Datez la modification du {} ou d'avant.",
+                qui,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                jour.jj_mm_aaaa(),
+                phrase,
+                jour.jj_mm_aaaa()
+            ),
+        )
+    })
+}
+
 /// CE QUI PRECEDE LA PAIE DE `mois` DANS L'ANNEE CIVILE, POUR LA REGULARISATION DU PLAFOND (`droit::plafond::
 /// AnneeAnterieure`, CSS R. 242-2, II) : les paies validees du salarie `cle` des mois de la meme annee, strictement avant
 /// `mois`, tous contrats confondus (BOSS, assiette generale, § 1230 : « y compris au titre de plusieurs contrats,
@@ -1303,6 +1449,7 @@ pub(crate) fn lignes_du_mois(
         paiement: PaiementDeLigne::PartDuMois(courte(fraction), courte(salaire)),
         heures: Some(quotite.par_mois()),
         precision: part.sur_le_bulletin(heures_par_jour),
+        libelle: None,
         dates: Vec::new(),
     });
     // Le salaire du mois tel que la ligne « mois » le paie (`calcul::lignes_brut` : le montant arrondi ligne par ligne).
@@ -1392,9 +1539,11 @@ pub(crate) fn lignes_du_mois(
         let Some(rubrique) = pr.rubrique.clone() else {
             return Err(crate::a_finir(format!("{}{}« Rubrique » de la prime de {}.", qui(ctx, e), crate::carte::A_REMPLIR, socle::texte::euros(montant))));
         };
-        // Une prime se paie en une fois, dans l'unite de la rubrique que la compagnie dit.
+        // Une prime se paie en une fois, dans l'unite de la rubrique que la compagnie dit ; le libelle qu'elle a saisi la
+        // nomme (deux primes d'une meme rubrique, deux lignes qu'on distingue au bulletin), vide celui de sa rubrique.
         let unite = droit::catalogue::rubrique(&ctx.racine, &rubrique, &fin_mois)?.unite;
-        lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::une_fois(unite, montant)));
+        let libelle = pr.libelle.as_ref().map(|l| l.trim().to_string()).filter(|l| !l.is_empty());
+        lignes.push(LignePaie::composee_nommee(rubrique, PaiementDeLigne::une_fois(unite, montant), libelle));
     }
 
     // --- les heures supplementaires d'un temps plein, complementaires d'un temps partiel

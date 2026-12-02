@@ -1,0 +1,125 @@
+//! LES HEURES D'UNE JOURNEE DE GRANDE AMPLITUDE : un jour dont l'amplitude de travail passe celle que la convention fixe,
+//! les heures de travail effectif effectuees ce jour-la au-dela de celles qu'elle fixe sont majorees (3090 : annexe IV,
+//! titre III, art. 3.3.1, « Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8
+//! heures seront majorées de 25 % », `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/` ; avenant de salaires du
+//! 21/07/2025, note [1] : « les heures de travail effectif au-delà de 8 heures effectuées au cours d'une même journée »,
+//! `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, l. 447 et 753 ;
+//! `droit::clauses::AmplitudeJournaliere`).
+//!
+//! LA JOURNEE, TOUTES LIGNES COMPRISES : « La journée de travail s'écoule de 0 heure à 24 heures » (annexe IV, art.
+//! 3.2.5) ; les heures d'un jour sont la somme de ses heures sur toutes les lignes d'heures de travail de la carte
+//! (`ligne::paie_des_heures_de_travail`), chacune celles de son detail (`ligne::LignePaie::quantites_des_jours`). Un jour
+//! se majore quand une de ses lignes le coche (« Amplitude de plus de 10 heures », `ligne::CaseCochee::Amplitude`),
+//! ou quand ses heures et la pause qu'elles imposent passent l'amplitude (`AmplitudeJournaliere::passe_forcement` : au-dela
+//! de 9 h 40, coche sans qu'on l'ecrive). Ses heures majorees se paient au taux le plus haut des lignes qui y ont des
+//! heures (Leandre, 02/12/2026 : l'interet du salarie ; le texte ne dit pas lequel). Le moteur pose seul la ligne de la
+//! majoration (`MAJORATION_AMPLITUDE`), une par taux : heures majorees x taux horaire x pourcentage.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use droit::catalogue::{CodeDeRubrique, Rubrique};
+use droit::clauses::AmplitudeJournaliere;
+use droit::contexte::Contexte;
+use droit::fiche::Lue;
+use socle::date::Jour;
+use socle::echec::R;
+use socle::grandeurs::{Heures, MontantUnitaire};
+use socle::mois::Mois;
+
+use crate::ligne::{CaseCochee, LignePaie, PaiementDeLigne, QuantiteDeLigne};
+use crate::saisie::Carte;
+
+/// La rubrique que le moteur compose (`rubriques-base.json`).
+pub const MAJORATION_AMPLITUDE: CodeDeRubrique = CodeDeRubrique::du_moteur("majoration_amplitude");
+
+/// LA MAJORATION QUI VISE LA CARTE `carte` (`droit::clauses::amplitude_journaliere`) : celle de l'annexe de la fiche
+/// Entreprise, pour un salarie que sa carte dit technicien ou administratif, comme la paie le lira
+/// (`proposees::lu_sur_la_carte` : son statut ecrit, sinon celui de son metier, sinon celui de sa fiche). `None` : aucune.
+pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
+    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
+    // Une carte payee au mois ne prend pas la majoration (`crate::engagements` ne la compose que sur une carte qui ne l'est
+    // pas) : la route ne la montre pas non plus.
+    if mensuelle == Some(true) {
+        return Ok(None);
+    }
+    droit::clauses::amplitude_journaliere(ctx.entreprise.idcc.dite(), ctx.entreprise.annexe_convention.dite().copied(), statut)
+}
+
+/// LES JOURS DES LIGNES `lignes` (chacune avec sa rubrique), par jour : ses heures sommees sur toutes les lignes d'heures
+/// de travail, s'il est coche sur l'une d'elles, et le taux le plus haut des lignes qui y ont des heures, avec le rang
+/// (dans `lignes`) de la premiere qui le porte. Une ligne qui ne dit pas encore son taux ne le donne pas (elle le demande
+/// elle-meme, `LignePaie::paiement`).
+fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> {
+    let mut jours: BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> = BTreeMap::new();
+    for (k, (l, r)) in lignes.iter().enumerate() {
+        if !crate::ligne::paie_des_heures_de_travail(r) {
+            continue;
+        }
+        let Some(quantites) = l.quantites_des_jours(r.unite) else { continue };
+        let taux = l.taux_saisi().flatten();
+        for (d, q) in l.dates().iter().zip(quantites) {
+            let h = match q {
+                Some(QuantiteDeLigne::Heures(h)) => h,
+                _ => Heures::ZERO,
+            };
+            let jour = jours.entry(d.jour()).or_insert((Heures::ZERO, false, None));
+            jour.0 += h;
+            jour.1 |= d.coche(CaseCochee::Amplitude);
+            if let Some(t) = taux.filter(|_| h > Heures::ZERO) {
+                if jour.2.is_none_or(|(haut, _)| t > haut) {
+                    jour.2 = Some((t, k));
+                }
+            }
+        }
+    }
+    jours
+}
+
+/// LES JOURS QUE LA MAJORATION `a` COMPTE COCHES SANS QU'ON L'ECRIVE : ceux dont les heures, sur toutes les lignes
+/// d'heures de travail `lignes`, passent forcement l'amplitude (`AmplitudeJournaliere::passe_forcement`). La case de ces
+/// jours est cochee de base et obligatoire.
+pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> BTreeSet<Jour> {
+    par_jour(lignes).into_iter().filter(|(_, (h, _, _))| a.passe_forcement(*h)).map(|(j, _)| j).collect()
+}
+
+/// LES LIGNES DE LA MAJORATION DES LIGNES `lignes` (chacune avec sa rubrique) sous la regle `a`, une par taux, chacune
+/// avec le rang (dans `lignes`) de la premiere ligne qui porte ce taux, celle sous laquelle elle se pose : pour chaque
+/// jour coche ou qui passe forcement l'amplitude, ses heures au-dela de `a.au_dela`, au taux le plus haut de ses lignes,
+/// au pourcentage de la regle (`PaiementDeLigne::HeuresMajorees`). Dans l'ordre de leur rang ; aucune quand aucun jour
+/// n'a d'heure majoree.
+pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> Vec<(usize, LignePaie)> {
+    let mut par_taux: BTreeMap<MontantUnitaire, (Heures, usize)> = BTreeMap::new();
+    for (h, coche, taux) in par_jour(lignes).into_values() {
+        let Some((t, k)) = taux else { continue };
+        if !(coche || a.passe_forcement(h)) || h <= a.au_dela {
+            continue;
+        }
+        let m = par_taux.entry(t).or_insert((Heures::ZERO, k));
+        m.0 += h - a.au_dela;
+        m.1 = m.1.min(k);
+    }
+    let mut out: Vec<(usize, LignePaie)> = par_taux
+        .into_iter()
+        .map(|(t, (h, k))| (k, LignePaie::composee(MAJORATION_AMPLITUDE, PaiementDeLigne::HeuresMajorees(h, t, a.majoration.en_coefficient()))))
+        .collect();
+    out.sort_by_key(|(k, _)| *k);
+    out
+}
+
+/// LES LIGNES `lignes` DE LA CARTE `carte` DE `mois`, et apres elles les lignes de la majoration (`lignes_majorees`),
+/// sous la regle qui vise la carte (`regle`). Sans ligne d'heures de travail ou sans regle, les lignes telles quelles :
+/// une case cochee qu'aucune regle ne lit ne paie rien.
+pub(crate) fn avec_les_majorations(ctx: &Contexte, carte: &Carte, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
+    let mut rubriques = Vec::with_capacity(lignes.len());
+    for l in &lignes {
+        rubriques.push(droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?);
+    }
+    if !rubriques.iter().any(crate::ligne::paie_des_heures_de_travail) {
+        return Ok(lignes);
+    }
+    let Some(a) = regle(ctx, carte)? else { return Ok(lignes) };
+    let avec: Vec<(&LignePaie, &Rubrique)> = lignes.iter().zip(&rubriques).collect();
+    let majorees: Vec<LignePaie> = lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect();
+    lignes.extend(majorees);
+    Ok(lignes)
+}

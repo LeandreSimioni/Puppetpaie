@@ -10,7 +10,9 @@ use std::path::Path;
 use serde::Serialize;
 
 use declarations::dsn_lue::{Adhesion, ContratDeclare, DsnLue, EmploiDeclare, EntrepriseDeclaree, IndividuDeclare, PaieDuContrat};
+use declarations::ntt::IdentifiantDIndividu;
 use droit::fiche::{ChampsEntreprise, ChampsSalarie, FauteDeCase, Nir, NumeroObjetSpectacle};
+use crate::reponse::Sort;
 use socle::date::Jour;
 use socle::echec::Echec;
 use socle::fichiers::NomDeFichier;
@@ -22,8 +24,44 @@ use socle::texte::{blanc, lignes_du_texte, texte_latin1};
 
 // ------------------------------------------------------------------ toutes les DSN d'un dossier
 
+/// QUI LES DSN DECLARENT, D'UNE DSN A L'AUTRE (`lire_dsn`) : un individu par son identifiant (`IdentifiantDIndividu` :
+/// son NIR, a defaut son NTT, « En l'absence de NIR ou de NIA, il est obligatoire de remplir la rubrique »,
+/// `norme-dsn/texte/bloc-S21.G00.30.txt` l. 348-354) ; sans l'un ni l'autre (un NIR que la DSN ecrit hors de sa forme,
+/// et pas de NTT), il reste a part, a sa place : sa DSN (son rang parmi celles lues) et son rang dans elle. Deux
+/// individus sans identifiant ne se fondent jamais : deux pieces justes ne s'effacent pas l'une l'autre.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum IndividuDesDsn {
+    Identifie(IdentifiantDIndividu),
+    APart { dsn: usize, rang: usize },
+}
+
+impl IndividuDesDsn {
+    /// L'individu de rang `rang` dans `info`, la DSN de rang `dsn` parmi celles lues.
+    fn de(info: &DsnLue, dsn: usize, rang: usize) -> IndividuDesDsn {
+        match info.individus.get(rang).and_then(|i| i.identite.identifiant()) {
+            Some(id) => IndividuDesDsn::Identifie(id),
+            None => IndividuDesDsn::APart { dsn, rang },
+        }
+    }
+
+    /// Celui que les DSN declarent sous ce NIR.
+    pub fn du_nir(nir: Nir) -> IndividuDesDsn {
+        IndividuDesDsn::Identifie(IdentifiantDIndividu::Nir(nir))
+    }
+
+    /// Son NIR ; aucun pour un individu que les DSN declarent sans lui.
+    pub fn nir(&self) -> Option<&Nir> {
+        match self {
+            IndividuDesDsn::Identifie(IdentifiantDIndividu::Nir(n)) => Some(n),
+            _ => None,
+        }
+    }
+}
+
 /// Ce qu'une DSN dit d'un salarie.
 pub struct SalarieDeclare {
+    /// Qui il est d'une DSN a l'autre.
+    pub qui: IndividuDesDsn,
     /// Son identite : aucun NIR pour un individu que la DSN declare sans lui.
     pub individu: IndividuDeclare,
     /// L'emploi de son dernier contrat de la DSN ; rien quand la DSN ne lui declare aucun contrat.
@@ -83,6 +121,8 @@ pub struct PaieDeclaree {
     pub contrat: Option<ContratDeclare>,
     pub depot: Option<Jour>,
     pub fichier: Option<NomDeFichier>,
+    /// L'etablissement que la DSN declare (S21.G00.11.001 : une DSN par etablissement), dont elle declare la paie.
+    pub etablissement: Option<droit::fiche::Nic>,
 }
 
 /// Les listes gardent l'ordre ou les cles sont apparues.
@@ -100,8 +140,8 @@ pub struct LectureDsn {
     /// Les etablissements declares (S21.G00.11.001), et le NIC du siege (S21.G00.06.002), d'une DSN a l'autre.
     pub etablissements: BTreeSet<droit::fiche::Nic>,
     pub nics_siege: BTreeSet<droit::fiche::Nic>,
-    /// Par (mois, NIR s'il est declare, numero du contrat).
-    pub paies: BTreeMap<(Mois, Option<Nir>, engagement::numeros::NumeroContrat), PaieDeclaree>,
+    /// Par (mois, individu, numero du contrat).
+    pub paies: BTreeMap<(Mois, IndividuDesDsn, engagement::numeros::NumeroContrat), PaieDeclaree>,
     /// Le code risque et le taux AT/MP que les contrats declarent (S21.G00.40.040, .043), par annee : ceux de la derniere DSN
     /// de l'annee (son mois, le code, le taux ; aucun taux pour 999ZZ), quand tous ses contrats disent le meme.
     pub atmp: BTreeMap<socle::mois::Annee, (Mois, droit::bareme::CodeRisqueAt, Option<socle::grandeurs::Taux>)>,
@@ -140,6 +180,11 @@ impl LectureDsn {
             adhesions: Vec::new(),
             conventions: Vec::new(),
         }
+    }
+
+    /// La paie que les DSN declarent pour le mois `mois`, le contrat `numero` de l'individu du NIR `nir`.
+    pub fn paie_de(&self, mois: Mois, nir: &Nir, numero: &engagement::numeros::NumeroContrat) -> Option<&PaieDeclaree> {
+        self.paies.get(&(mois, IndividuDesDsn::du_nir(nir.clone()), numero.clone()))
     }
 
     /// LES CONVENTIONS QUI DIVERGENT, dites : des contrats d'une meme DSN qui declarent d'autres conventions que
@@ -191,8 +236,8 @@ fn noms_tries(dossier: &Path) -> Result<Vec<String>, Echec> {
     Ok(v)
 }
 
-/// Toutes les DSN d'un dossier, la plus recente faisant foi par salarie. Une DSN fautive refuse
-/// (`declarations::dsn_lue::lire`).
+/// Toutes les DSN d'un dossier, la plus recente faisant foi par salarie, chacune lue au mieux
+/// (`declarations::dsn_lue::lire` : une valeur qui ne se lit pas laisse sa case vide).
 pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
     let mut out = LectureDsn::aucune();
     let mut lues: Vec<(Mois, DsnLue)> = Vec::new();
@@ -207,11 +252,11 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
     lues.sort_by(|(ma, a), (mb, b)| (ma, a.depot, &a.fichier).cmp(&(mb, b.depot, &b.fichier)));
     out.fichiers = lues.len();
     (out.premier_mois, out.dernier_mois) = (lues.first().map(|p| p.0), lues.last().map(|d| d.0));
-    let mut index_salaries: HashMap<Option<Nir>, usize> = HashMap::new();
+    let mut index_salaries: HashMap<IndividuDesDsn, usize> = HashMap::new();
     let mut index_objets: HashMap<droit::fiche::NumeroObjetSpectacle, usize> = HashMap::new();
     // La fin de chaque contrat (son salarie, son numero, son debut), telle que la plus recente DSN qui le declare la dit.
-    let mut fins: BTreeMap<(Option<Nir>, Option<engagement::numeros::NumeroContrat>, Jour), Option<Jour>> = BTreeMap::new();
-    for &(mois, ref info) in &lues {
+    let mut fins: BTreeMap<(IndividuDesDsn, Option<engagement::numeros::NumeroContrat>, Jour), Option<Jour>> = BTreeMap::new();
+    for (dsn, &(mois, ref info)) in lues.iter().enumerate() {
         out.etablissements.extend(info.etablissements.iter().cloned());
         out.nics_siege.extend(info.nic_siege.clone());
         out.entreprise.suivre(&info.entreprise);
@@ -225,10 +270,15 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
                 out.licences.push((mois, l.clone()));
             }
         }
-        // Le code risque de la DSN : un seul pour tous ses contrats, sinon rien (on ne choisit pas).
+        // Le code risque de la DSN : un seul pour tous ses contrats, sinon rien (on ne choisit pas). Un code ou un taux
+        // qui ne se lit pas (`dsn_lue::NonLue`) ne dit pas « sans taux » : la DSN ne dit rien de l'AT/MP, et
+        // « Pour démarrer » le demande.
         let risques: BTreeSet<(droit::bareme::CodeRisqueAt, Option<socle::grandeurs::Taux>)> =
             info.contrats.iter().filter_map(|c| c.code_risque.clone().map(|r| (r, c.taux_at))).collect();
-        if risques.len() == 1 {
+        let atmp_non_lu = info.non_lues.iter().any(|n| {
+            matches!(n, declarations::dsn_lue::NonLue::Valeur { rubrique, .. } if *rubrique == droit::rubrique!("S21.G00.40.040") || *rubrique == droit::rubrique!("S21.G00.40.043"))
+        });
+        if risques.len() == 1 && !atmp_non_lu {
             if let Some((code, taux)) = risques.into_iter().next() {
                 out.atmp.insert(mois.annee(), (mois, code, taux));
             }
@@ -236,13 +286,14 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
         if !info.adhesions.is_empty() {
             out.adhesions = info.adhesions.clone();
         }
-        let mut dernier_contrat: HashMap<Option<&Nir>, &ContratDeclare> = HashMap::new();
+        // Le dernier contrat de chaque individu de la DSN, par son rang.
+        let mut dernier_contrat: HashMap<usize, &ContratDeclare> = HashMap::new();
         for c in &info.contrats {
-            dernier_contrat.insert(c.nir.as_ref(), c);
+            dernier_contrat.insert(c.individu, c);
             // La fin d'un contrat qu'une DSN a dite reste dite : une DSN suivante qui le redeclare sans sa fin (un rappel
             // apres la rupture) ne le fait pas courir de nouveau.
             let fin = c.fin_declaree.or(c.periode.fin());
-            let dite = fins.entry((c.nir.clone(), c.numero.clone(), c.periode.debut())).or_insert(fin);
+            let dite = fins.entry((IndividuDesDsn::de(info, dsn, c.individu), c.numero.clone(), c.periode.debut())).or_insert(fin);
             if fin.is_some() {
                 *dite = fin;
             }
@@ -262,19 +313,20 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
             }
         }
         for paie in info.paies() {
-            let contrat = info.contrats_de(paie.nir.as_ref()).filter(|x| x.numero.as_ref() == Some(&paie.numero)).last().cloned();
-            let cle = (mois, paie.nir.clone(), paie.numero.clone());
-            out.paies.insert(cle, PaieDeclaree { paie, contrat, depot: info.depot, fichier: info.fichier.clone() });
+            let contrat = info.contrats_de(paie.individu).filter(|x| x.numero.as_ref() == Some(&paie.numero)).last().cloned();
+            let cle = (mois, IndividuDesDsn::de(info, dsn, paie.individu), paie.numero.clone());
+            out.paies.insert(cle, PaieDeclaree { paie, contrat, depot: info.depot, fichier: info.fichier.clone(), etablissement: info.etablissement().cloned() });
         }
-        for ind in &info.individus {
-            let nir = ind.identite.nir.clone();
-            let c = dernier_contrat.get(&nir.as_ref()).copied();
+        for (rang, ind) in info.individus.iter().enumerate() {
+            let qui = IndividuDesDsn::de(info, dsn, rang);
+            let c = dernier_contrat.get(&rang).copied();
             // Les initiales du numero de son dernier contrat (avant le premier point) ; aucune sans numero.
             let initiales: String =
                 c.and_then(|c| c.numero.as_ref()).map(engagement::numeros::NumeroContrat::as_str).and_then(|n| n.split('.').next()).into_iter().flat_map(str::chars).filter(|ch| ch.is_alphabetic()).take(2).collect();
-            let avant = index_salaries.get(&nir).and_then(|&i| out.salaries[i].premier_contrat);
-            let premier = info.contrats.iter().filter(|x| x.nir == nir).map(|x| x.periode.debut()).chain(avant).min();
+            let avant = index_salaries.get(&qui).and_then(|&i| out.salaries[i].premier_contrat);
+            let premier = info.contrats_de(rang).map(|x| x.periode.debut()).chain(avant).min();
             let decl = SalarieDeclare {
+                qui: qui.clone(),
                 individu: ind.clone(),
                 emploi: c.map(|c| c.emploi.du_salarie()).transpose()?,
                 mois,
@@ -282,17 +334,17 @@ pub fn lire_dsn(dossier: &Path) -> Result<LectureDsn, Echec> {
                 premier_contrat: premier,
                 derniere_piece: crate::derniere_piece::DernierePiece::Aucune,
             };
-            match index_salaries.get(&nir) {
+            match index_salaries.get(&qui) {
                 Some(&i) => out.salaries[i] = decl,
                 None => {
                     out.salaries.push(decl);
-                    index_salaries.insert(nir, out.salaries.len() - 1);
+                    index_salaries.insert(qui, out.salaries.len() - 1);
                 }
             }
         }
     }
-    for ((nir, _, _), fin) in fins {
-        if let Some(&i) = index_salaries.get(&nir) {
+    for ((qui, _, _), fin) in fins {
+        if let Some(&i) = index_salaries.get(&qui) {
             if let Some(f) = fin {
                 out.salaries[i].derniere_piece.contrat(f);
             }
@@ -488,28 +540,35 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
 /// cle de Luhn ; sinon l'AEM passe, avec un avertissement nomme (`AEM_SANS_SIRET`) -- on ne refuse pas au hasard.
 pub(crate) const AEM_SIRET: (usize, usize) = (50, 64);
 
-/// LES SIREN QU'UNE PIECE (DSN, AEM) PORTE, pour trier ce qui est de la compagnie (`siren_de_reference`) : ni sa raison
-/// sociale ni son SIRET entier (l'employeur lu d'une piece, `declarations::identite::EmployeurLu`, est une autre
-/// lecture).
+/// LES SIREN QU'UNE PIECE (DSN, AEM) PORTE, pour trier ce qui est de la compagnie (`siren_de_reference`), chacun avec ce
+/// qu'elle dit de cet employeur (`declarations::identite::EmployeurLu` : sa raison sociale, son SIRET, quand elle les
+/// declare), pour le nommer quand la compagnie dit laquelle elle est.
 #[derive(Clone)]
 pub struct Employeur {
-    /// Les Siren qu'elle porte (un, d'ordinaire ; une AEM en porte un par enregistrement).
-    pub sirens: std::collections::BTreeSet<droit::fiche::Siren>,
+    /// Les Siren qu'elle porte (un, d'ordinaire ; une AEM en porte un par enregistrement), et ce qu'elle en dit.
+    pub sirens: BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>,
     /// Les enregistrements (AEM) ou l'identifiant de l'employeur ne se lit pas.
     pub(crate) illisibles: usize,
 }
 
 /// Une DSN : le Siren de l'ENTREPRISE (`S21.G00.06.001`), pas celui de l'emetteur (`S10.G00.01.001`), qui est celui
-/// du cabinet quand un tiers depose (`EntrepriseDeclaree`). Une DSN fautive refuse (`declarations::dsn_lue::lire`).
+/// du cabinet quand un tiers depose (`EntrepriseDeclaree`), avec sa raison sociale et le SIRET de son etablissement
+/// (`S21.G00.11.001`) quand elle les declare et qu'ils se lisent (`declarations::dsn_lue::lire`).
 pub fn employeur_dsn(chemin: &Path) -> Result<Employeur, Echec> {
-    let siren = declarations::dsn_lue::lire_une_dsn(chemin)?.and_then(|d| d.entreprise.siren);
-    Ok(Employeur { sirens: siren.into_iter().collect(), illisibles: 0 })
+    let mut sirens = BTreeMap::new();
+    if let Some(e) = declarations::dsn_lue::lire_une_dsn(chemin)?.map(|d| d.entreprise) {
+        if let Some(siren) = e.siren {
+            let siret = e.nic.as_ref().map(|nic| droit::fiche::Siret::de(&siren, nic));
+            sirens.insert(siren, declarations::identite::EmployeurLu { raison_sociale: e.raison_sociale, siret });
+        }
+    }
+    Ok(Employeur { sirens, illisibles: 0 })
 }
 
 /// Une AEM : le Siret de chaque enregistrement (`AEM_SIRET`), ramene a son Siren. Un fichier que le tri a lu et qui ne
 /// se lit plus se refuse.
 pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
-    let mut e = Employeur { sirens: std::collections::BTreeSet::new(), illisibles: 0 };
+    let mut e = Employeur { sirens: BTreeMap::new(), illisibles: 0 };
     let octets = std::fs::read(chemin).map_err(|x| socle::echec::du_disque(chemin, &x).reclasser(socle::echec::Classe::Disque))?;
     for ligne in lignes_du_texte(&texte_latin1(&octets)) {
         let l: Vec<char> = ligne.chars().collect();
@@ -519,7 +578,7 @@ pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
         }
         match droit::fiche::Siret::lire(&tranche(&l, AEM_SIRET.0, AEM_SIRET.1)) {
             Ok(siret) if siret.cle_juste() => {
-                e.sirens.insert(siret.siren());
+                e.sirens.entry(siret.siren()).or_insert(declarations::identite::EmployeurLu { raison_sociale: None, siret: Some(siret) });
             }
             Ok(_) | Err(_) => e.illisibles += 1,
         }
@@ -545,18 +604,21 @@ pub fn siren_de_reference(
     seul(autres)
 }
 
-/// Une piece dont l'entreprise ne se rapporte a rien : le dossier porte plusieurs entreprises, aucune ne se tranche.
-pub const PLUSIEURS_ENTREPRISES: &str = "le dossier porte plusieurs entreprises (Siren des DSN, Siret des bulletins ou des AEM), et ni la fiche Entreprise ni une seule DSN ne dit laquelle est la compagnie : non repris";
+/// Une piece d'une des entreprises du dossier, quand il en porte plusieurs et que rien ne dit laquelle est la
+/// compagnie : c'est a elle de le dire (le geste « Importer » le demande, `routes::import`), pas un defaut de lecture.
+pub const PLUSIEURS_ENTREPRISES: &str = "les pièces viennent de plusieurs entreprises et la compagnie n'a pas encore dit laquelle elle est : non repris";
 pub(crate) const DSN_AUTRE: &str = "DSN d'une autre entreprise : son Siren n'est pas celui de la compagnie, non reprise";
 pub(crate) const DSN_SANS_SIREN: &str = "DSN sans Siren lisible (S21.G00.06.001) : rien ne dit de quelle entreprise elle vient, non reprise";
-pub(crate) const AEM_AUTRE: &str = "AEM d'une autre entreprise : son Siret n'est pas celui de la compagnie, non reprise";
+pub(crate) const AEM_AUTRE: &str = "AEM d'une autre entreprise : son Siren n'est pas celui de la compagnie, non reprise";
 pub(crate) const AEM_SANS_SIRET: &str =
     "son Siret ne se lit pas (caractères 51 à 64 de l'enregistrement) : l'entreprise n'est pas contrôlée";
 
-/// Le sort d'une DSN ou d'une AEM devant la reference (`verdict_entreprise`) : ecartee, avec sa raison -- elle n'est pas
-/// reprise et RIEN n'en est lu --, reprise avec un avertissement -- son entreprise ne se controle pas --, ou reprise.
+/// Le sort d'une DSN ou d'une AEM devant la reference (`verdict_entreprise`) : ecartee, avec son sort (`autre_entreprise` ;
+/// `entreprise_a_dire` quand la compagnie n'a pas dit laquelle des entreprises du dossier elle est ; `incoherent` quand
+/// rien ne dit son entreprise) et sa raison -- elle n'est pas reprise et RIEN n'en est lu --, reprise
+/// avec un avertissement -- son entreprise ne se controle pas --, ou reprise.
 pub enum Verdict {
-    Ecartee(&'static str),
+    Ecartee(Sort, &'static str),
     Avertie(&'static str),
     Reprise,
 }
@@ -566,11 +628,11 @@ pub fn verdict_entreprise(aem: bool, e: &Employeur, reference: Option<&droit::fi
     let lisible = if e.illisibles > 0 { Verdict::Avertie(AEM_SANS_SIRET) } else { Verdict::Reprise };
     if e.sirens.is_empty() {
         // Une AEM sans enregistrement lisible ne rend rien a `lire_aem` : rien a controler.
-        return if aem { lisible } else { Verdict::Ecartee(DSN_SANS_SIREN) };
+        return if aem { lisible } else { Verdict::Ecartee(Sort::Incoherent, DSN_SANS_SIREN) };
     }
-    let Some(r) = reference else { return Verdict::Ecartee(PLUSIEURS_ENTREPRISES) };
-    if e.sirens.iter().any(|s| s != r) {
-        return Verdict::Ecartee(if aem { AEM_AUTRE } else { DSN_AUTRE });
+    let Some(r) = reference else { return Verdict::Ecartee(Sort::EntrepriseADire, PLUSIEURS_ENTREPRISES) };
+    if e.sirens.keys().any(|s| s != r) {
+        return Verdict::Ecartee(Sort::AutreEntreprise, if aem { AEM_AUTRE } else { DSN_AUTRE });
     }
     lisible
 }
@@ -590,7 +652,7 @@ mod tests_parametrage {
         let lignes = [
             "S10.G00.00.001,'PuppetPaie'", "S10.G00.01.001,'123456873'", "S10.G00.01.003,'COMPAGNIE DU FIL DE FER'",
             "S10.G00.02.001,'02'", "S10.G00.02.002,'FONTAINE CLAIRE'",
-            "S20.G00.05.005,'01122025'", "S20.G00.07.001,'FONTAINE CLAIRE'", "S20.G00.07.002,'0478000000'",
+            "S20.G00.05.001,'01'", "S20.G00.05.005,'01122025'", "S20.G00.07.001,'FONTAINE CLAIRE'", "S20.G00.07.002,'0478000000'",
             "S20.G00.07.003,'contact@exemple.invalid'", "S20.G00.07.004,'04'",
             "S21.G00.06.001,'123456873'", "S21.G00.11.001,'00017'",
             "S21.G00.15.001,'PREV SPECT VIVANT PRIV'", "S21.G00.15.002,'P0983'", "S21.G00.15.005,'104'",

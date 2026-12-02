@@ -232,6 +232,28 @@ de remplacement » (`xml/L321-1.xml` … `xml/R433-3.xml`, `xml/L136-1-2.xml`, `
 **Où le moteur s'en sert** : `atelier/sources/engagement/src/maintien.rs` (les jours que la caisse indemnise, la subrogation),
 `logiciel/donnees/permanents-base.json` (section `indemnites_journalieres`).
 
+## Le forfait mobilités durables hors de l'assiette de la CSG : L. 136-1-1, III, 4°, e (lu le 01/12/2026)
+
+Dans l'entrepot (`../legi-entrepot/articles.jsonl.gz`, clé `securite-sociale` / `L136-1-1`, version en vigueur depuis
+le 22/10/2026) : ne sont pas dans l'assiette de la CSG l'avantage de la prise en charge de L. 3261-3 du code du travail
+« et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret ». Le décret n'est pas
+déposé ; la limite que le moteur prend est celle du CGI (art. 81, 19° ter, b) et du BOSS (Frais professionnels,
+§ 1130, 1140), qui convergent (600 € par an ; 900 € avec l'abonnement).
+
+**Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
+(`logiciel/donnees/rubriques-base.json`) ; celui-ci et celui d'`abonnement_transport` citent l'article dans le relevé
+`articles-20261110.md` (L136-1-1, `LEGIARTI000055004433`), avec son nom et son lien sur Légifrance.
+
+## Le « i » des rubriques : ce que chacune paie (02/12/2026, lot « i »)
+
+Du relevé `articles-20261110.md`, cité avec son article de Legifrance (`legifrance`, code `securite-sociale`) : L321-1 (l'incapacité de travail que la caisse indemnise, et les indemnités journalières qu'elle verse :
+`absence_maladie`, `ijss_brutes`), L411-1 (l'accident du travail : `absence_accident_travail`), L411-2 (l'accident de
+trajet : `absence_accident_trajet`), L461-1 (la maladie professionnelle : `absence_maladie_professionnelle`) ; L136-1-1
+(`articles-20261110.md`, `LEGIARTI000055004433`) : `abonnement_transport`, `forfait_mobilites_durables`.
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -253,14 +275,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `legifrance-css-L136-8-20250701.txt` : `97c02bc78eb90335bfbfd7d03889ec873b24c227f8b040cb45286255e384ad1e`
 - `legifrance-css-L136-8-20260627.pdf` : `1f8d636b432bab0a9f96659d3c986d21e33bcb9abe9a64d469d5902b7722c627`
 - `legifrance-css-L136-8-20260627.txt` : `75dd8f1c2405b0f6c156dcd185a73a0ebbc1f3f20da16e4792e7e4b54da5fb83`
-- `releve.json` : `154673bca5d0e185f40a18f3d2c257418907dc1fc5704a456b39c9e2101ed3c3`
-- `xml/D241-10.xml` : `5dfccfbcb9f7f5e0b513aef3ab317e8e3a1d11c3676329a01ea2e53969e8c593`
+- `releve.json` : `be4763d43304390955de715342cdc4a03a7a082cc70c71ae220cad0f6f0deea6`
+- `xml/D241-10.xml` : `a0e6a9d170c220cbfcc97773a22caacd6ae9cb1b8b056080586df338fdee3cc1`
 - `xml/D241-21.xml` : `e909234c7195bb9192381322628a32901e95864ffed79a3037473c9dab4a3c41`
 - `xml/D241-22.xml` : `120bf2e0cf7385962c153094cffeff08cffe1976207efc44e54808c0281a358d`
 - `xml/D241-24.xml` : `e118ec1d73138729fde4e4e506caa4d058a2226562bd137c776d161f9ed81e73`
 - `xml/D241-25.xml` : `22acaf6d2733420de30e8c1744ccb5bc932b1d8f86b218fdcfc63d685799c025`
-- `xml/D241-7.xml` : `b5ad91c8acb7b6f2e283f30eeb1dccce86565d2520c81815e020163420521a84`
-- `xml/D242-17.xml` : `1e13d588ff1c2efe120601540aaa2d5777c5997a8807c9a50268ca40ea80f134`
+- `xml/D241-7.xml` : `21759d83e802e9fff440dd895b450ecda97fd07a95628625a78f1d3892473f1a`
+- `xml/D242-17.xml` : `42a1615e67fba5c8276a12ce400deef3acc3be16cae0031fba9c5e323926c781`
 - `xml/D242-18.xml` : `3cce1e93f9920a22ab715fa4836a5b6c5f989593928dcd44e5060e24f6ad3bc4`
 - `xml/D242-19.xml` : `b4fe7db5c412a24e2c099eede68a6ec95893066a5b36b1fdedafa6eaf76c6551`
 - `xml/D242-4.xml` : `169637e3ada36ab646a0e9031d7fb34a7326a08430aeeeb37be11ad64b298fda`
@@ -280,20 +302,20 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/D911-6.xml` : `05bd99cf6aff1fbe09e955d977af46ffcafe6e881a425dfc9be45f12ba4192f5`
 - `xml/D911-7.xml` : `13c0c80d58f7f4ece554c0a12735c9225dfaed988fd31bcb8a2cf924961cf017`
 - `xml/D911-8.xml` : `6634cd532301255724e0a1e78ac3db38a7c5eb9d36b90ef87519dd102af2ccae`
-- `xml/L130-1.xml` : `819f8e979b20bfe4ee7b10e32c5a348e91253f48745cb755fdf1b061ecb557da`
+- `xml/L130-1.xml` : `29a07020de779cec6c9e07c4d7a10846f1545864d619c9ac278dfdd2700474e1`
 - `xml/L133-10.xml` : `d4479e9b9e3d99862125c21f567eb7b3861400ed10e4cf7c982561780a9ee05d`
 - `xml/L136-1-1.xml` : `b2e746dd1fd7f4b5333bc90cd078294a2e123c1141bdcd07d5f395d90bc12fe6`
 - `xml/L136-1-2.xml` : `8ad74c26c15ad0ede69793eac07c6b3f40587460d5647fe4a9a6ecf1a763d433`
 - `xml/L136-2.xml` : `6e84db1b8828a450b08bd02cc7c09f5dbf87fa444e873d270fbad39bac5f0c05`
-- `xml/L136-8.xml` : `91799cceb9b9ccf0a0d5f04d66e507103c566d5c378a0a8470a147e79a28696f`
+- `xml/L136-8.xml` : `b1192c6c3659eb16c7fff0eb8537fd79b980f77a956dd465aa4ec35b194846ab`
 - `xml/L137-12.xml` : `3e58ad5ce2392f60e1b6211bb75fba0dd5902fbd6dadd5058f351ab99a91845b`
 - `xml/L161-17-2.xml` : `aec2d7d984e9ad3891365e91f1a9ba1c4c459ce44959487db29464fdf2950bd3`
 - `xml/L241-13.xml` : `c19fc46783932b165cfb275e15e748c62bc3333bfda416aac3c7d1ebe61458be`
-- `xml/L241-17.xml` : `c3d09f8b27d7daa7dd56e449018bb7df2bd161b3aba6a7b71b687f442f483b05`
+- `xml/L241-17.xml` : `a377211e48421325a78993259845468c157e59ed8bcff8ba58ca5d89c210d569`
 - `xml/L241-18-1.xml` : `e132f8df8279a758dacad4ebcf0c858d7c5df5c4730c0d1f4572e0c0044c3556`
 - `xml/L241-18.xml` : `4c284d5de59c142da81544521eb5511ddbfef5341301c1b432b987c1b09e2bc0`
-- `xml/L241-3.xml` : `f24a47a718341114ed58d5d347d73421a343ddda2f51c3de23e245d594c2ee28`
-- `xml/L242-1.xml` : `04b88310983895d8a9cb264179eaace3aee891c76fa557dd477c393915cf5fe1`
+- `xml/L241-3.xml` : `f3672c3928ed068694c4524d0f80e8012d7f78042071ba0984c1379524036ca3`
+- `xml/L242-1.xml` : `31493ef6e6e2eb42a321b1ff14c35541fe6233f4b9264c75d5895cad421022f0`
 - `xml/L242-10.xml` : `60a9f4bf7fb2ade57e677026e22157e7d09120edb136dedd646ce10c4ea459f3`
 - `xml/L242-8.xml` : `47b5e90dce23f78e5ee17222617d7d5047653bd41baef57e597323d109f7456b`
 - `xml/L243-1-3.xml` : `8a1777ff85bb9f3b52763131b277eb60a08a2b30a2ba2d3b1688bcb3908be454`
@@ -302,10 +324,10 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/L323-4.xml` : `0f4199ed507e2ad9702a9e49fec0e6b72b16842c01609c317360a5ceabef123e`
 - `xml/L331-9.xml` : `3c18c4e4fd05ea59c0dc64d2c7cb90e3517081ebabb1368337d25e55e15a4204`
 - `xml/L351-1.xml` : `83180abaf071b2009c7410028f5be6cc9b4b7bd2dcdc5e9c4f3f5e5d3935f19b`
-- `xml/L351-8.xml` : `54073e0d57ef8baa6303171eb8a5d955a4cc93f4dcb86b5739fc388e08f164e0`
+- `xml/L351-8.xml` : `ca86fd0e3a864318360c7128b4acee02893cb93ebc33c42861eb956f6d1a5fd2`
 - `xml/L411-1.xml` : `167f6d7b209c3068f13bfec8d2004a3f8c7f8234b87d6d63bb6f5acb3ad163d8`
 - `xml/L411-2.xml` : `4ecf3a47648b85a780d97ed7ebcd2af89d16615282a07c15d9a8d08cb99cd4f7`
-- `xml/L433-1.xml` : `55c0a02027db6505b5bf11d7a6fe3b772ef439e3de5e70d4468082b3c8c12d98`
+- `xml/L433-1.xml` : `afbf14a328d7f3d4b44b1082d7d6878e9f6ea578cf6af9568fbfae6dd12439d0`
 - `xml/L433-2.xml` : `8aa4f9df8197d845f70c9ba5a7ec6e692865735aa1344e8d5fa53465569559db`
 - `xml/L441-1.xml` : `a0de00d5b58d7be97dcadb78b91ea9847de4bd4d29896b9fbd32fcae079da10d`
 - `xml/L441-2.xml` : `e6e5f60feea5de06856784499849d48d5aa2c5fd142c30184bf9a2dec3361ded`
@@ -313,14 +335,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/L441-5.xml` : `4017c53e693acca690a87a0f520b56e73f6943ef681c68623600eb6c4d709427`
 - `xml/L461-1.xml` : `5baaf1ed4c914544ca29cf57e389547b6549206ff25d5ef97a67a99804dc10d2`
 - `xml/L461-5.xml` : `ac6343dcee445034fe96e72c893ca52f7d8683e7d7157a13d9a4af72d3a9f123`
-- `xml/L911-1.xml` : `ddfa71fc0b2268721d124bf6334bda50f44b3ae3e22235f539351986ddd32faa`
+- `xml/L911-1.xml` : `072cbd8548db9590c0636d34a9a7d6961c28da819a52134022ec38fc95b6930d`
 - `xml/L911-2.xml` : `8a9f53608511e2a885aaed1aee4c02ba88d52779dae7fb9c2d8009dd04a15b25`
 - `xml/L911-7.xml` : `72b9ca069d468cdae3c7a0f1bebd3cff0c4c46344cd3e16cf8ed7a81ed795486`
-- `xml/L911-8.xml` : `001065a50d6c78e091e20b2cfa2aa47adeb5d732a87b89dbed45ff6b06975c09`
+- `xml/L911-8.xml` : `ba93525723936edf469ff2ee0c7ee2513742208ef49b0b12de00bf2b3989efde`
 - `xml/R130-1.xml` : `cae41072bc0c2a6cb957fc3b1b606551b241c2b198e506fe4b222a0227f07e06`
 - `xml/R133-13.xml` : `24a3108ff435086cc3bf2b0286bcad34719b63f35037ce8e1976ea2cac2692c3`
 - `xml/R133-14.xml` : `c684487e204559d0255fa59396b7be9614d16fcb74240349c8832e7a5381c985`
-- `xml/R242-1-1.xml` : `47148e546a61b398bfbefd9c9e71952c41a9b9030f70933a198ff98b8a3a43b3`
+- `xml/R242-1-1.xml` : `f8dfe8d92cbb593eebb0c1e1ccedd9d4db86e974594497a2b667010836e13695`
 - `xml/R242-1-2.xml` : `3b17d327e70b150cdea0cd83e584ce1151264150ccf31486a93fda700ead9156`
 - `xml/R242-1-3.xml` : `3e55cc09005693df8ec03300491d1e05ea956c88290ecabfc702a05739be59df`
 - `xml/R242-1-4.xml` : `0ba7c0aa27cfda49c8bb1554c4982cf24bc16b9e2051173ed9bbcdf12264ade1`

@@ -512,11 +512,11 @@ fn fichiers_partiels(dossier: &Path, etiq: &str) -> R<Vec<PathBuf>> {
     let lecture = match std::fs::read_dir(dossier) {
         Ok(l) => l,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(erreur_io(&e, dossier)),
+        Err(e) => return Err(socle::fichiers::panne(&e, dossier)),
     };
     let mut out = Vec::new();
     for e in lecture {
-        let e = e.map_err(|x| erreur_io(&x, dossier))?;
+        let e = e.map_err(|x| socle::fichiers::panne(&x, dossier))?;
         let Some(nom) = e.file_name().to_str().map(str::to_string) else { continue };
         let Some(reste) = nom.strip_prefix(&debut) else { continue };
         let Some(reste) = reste.strip_suffix(".txt") else { continue };
@@ -741,7 +741,7 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
     })?;
     // Elle se note au journal des pieces ecrites une fois rangee.
     if let Some(cible) = ecrite {
-        compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None)?;
+        compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, None)?;
     }
     Ok(rendue)
 }
@@ -857,12 +857,13 @@ pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> 
             }
         }
         let dsn = crate::gestes::depart::fabriquer_dsn(ctx, le_mois, "interface")?;
-        let chemin = match &d.etablissement {
-            Some(n) => dsn.fichiers.iter().find(|f| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
+        let deposee = match &d.etablissement {
+            Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
         };
-        let chemin = chemin.ok_or_else(|| refus("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti."))?;
-        let (avertissements, informations) = dsn.avis();
+        let (chemin, siens) = deposee.ok_or_else(|| refus("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti."))?;
+        // L'avis nomme ce que la DSN de cet etablissement declare, et ce qui vaut pour le mois.
+        let (avertissements, informations) = dsn.avis(siens);
         return Ok((chemin.clone(), DitALEcriture { phrase: None, avertissements, informations }));
     }
     // Ce qui reste a declarer s'ecrit, et un manque refuse ; quand rien ne reste, c'est la DPAE partie.
@@ -1038,11 +1039,6 @@ fn bilan_repetition(ctx: &Contexte, d: Designation) -> R<BilanDuTest> {
     Ok(BilanDuTest { repetition, a_dire })
 }
 
-/// L'erreur du disque, sous sa classe (`FichierAbsent`, `Disque`).
-fn erreur_io(e: &std::io::Error, p: &Path) -> Echec {
-    erreur(Classe::du_disque(e), socle::fichiers::panne_fichier(e, p))
-}
-
 // ------------------------------------------------------------------ les chemins
 
 /// Un chemin POSIX normalisé : les `//` et les `.` intermédiaires s'en vont, un `/`
@@ -1110,7 +1106,7 @@ pub(crate) fn lire_octets(chemin: &Path) -> R<Vec<u8>> {
     if chemin.as_os_str().as_encoded_bytes().contains(&0) {
         return Err(erreur(Classe::Illisible, "embedded null byte"));
     }
-    std::fs::read(chemin).map_err(|e| erreur_io(&e, chemin))
+    std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
 }
 
 /// UNE EMBAUCHE QUE LE FICHIER DPAE DECLARE : le salarie (`?` s'il n'est pas de la configuration), son nom, son contrat

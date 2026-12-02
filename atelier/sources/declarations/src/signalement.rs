@@ -356,7 +356,8 @@ impl Options {
 }
 
 /// Le fichier d'un signalement, pret a deposer. `departs` : ce qui est parti, pour l'identite declaree (`ntt::poser_ntt`).
-pub fn generer(ctx: &Contexte, a: &Arret, o: &Options, departs: &engagement::departs::Departs) -> R<String> {
+/// Avec ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` : l'evenement, le dernier jour travaille, S21.G00.60.002).
+pub fn generer(ctx: &Contexte, a: &Arret, o: &Options, departs: &engagement::departs::Departs) -> R<(String, crate::dsn_ecrite::TraceDeLaDsn)> {
     let nature = o.nature_declaration;
     let td = o.type_declaration;
     if td != TypeDeLaDeclaration::Normale && td != TypeDeLaDeclaration::AnnuleEtRemplace {
@@ -480,7 +481,16 @@ annule-et-remplace (type 03)."
     let texte = f.texte();
     crate::usages::verifier_fichier(&texte)?;
     crate::formats::verifier_fichier(&texte)?;
-    Ok(texte)
+    let trace = crate::dsn_ecrite::TraceDeLaDsn {
+        nature: nature.nature(),
+        envoi: o.mode,
+        type_declaration: td,
+        ordre: o.ordre,
+        declare: socle::mois::MoisOuJour::Jour(engagement::imprevus::dernier_jour_declare(arret)?),
+        constitution,
+        etablissement: etab.nic.exigee("nic")?.clone(),
+    };
+    Ok((texte, trace))
 }
 
 /// L'avertissement d'un signalement de nature `nature` (04 ou 05) dont le motif n'est pas couvert par la DSN

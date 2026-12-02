@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000041863015</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/41/86/30/LEGIARTI000041863015.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R3261-13-2</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-05-11</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018534660">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533916">Livre II : Salaire et avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533626">Titre VI : Avantages divers </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018533624">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2009-01-01" id="LEGISCTA000018533596"> Section 2  Chèques-transport</TITRE_TM>
+<TITRE_TM debut="2009-01-01" fin="2999-01-01" id="LEGISCTA000020080213">Section 2 : Prise en charge des frais de transports personnels</TITRE_TM>
+<TM>
+<TITRE_TM debut="2020-05-11" fin="2999-01-01" id="LEGISCTA000041862965">Sous-section 2 : Forfait mobilités durables</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-05-11" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000041863015" num="R3261-13-2" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Lorsque l'employeur assure la prise en charge de tout ou partie des frais mentionnés à l'article L. 3261-3-1, il en fait bénéficier, selon les mêmes modalités, l'ensemble des salariés de l'entreprise remplissant les conditions prévues à l'article L. 3261-3-1.</p>
+<p>La prise en charge prend la forme d'une allocation forfaitaire dénommée "forfait mobilités durables". Cette allocation est versée sous réserve de son utilisation effective conformément à son objet. Elle est réputée utilisée conformément à son objet si l'employeur recueille auprès du salarié, pour chaque année civile, un justificatif de paiement ou une attestation sur l'honneur relatifs à l'utilisation effective d'un ou plusieurs des moyens de déplacement mentionnés à l'article L. 3261-3-1.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000041858450" datesignatexte="2020-05-09" id="LEGIARTI000041862771" naturetexte="DECRET" nortexte="TRET2003078D" num="1" numtexte="2020-541" sens="cible" typelien="CREE">Décret n°2020-541 du 9 mai 2020 - art. 1</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031051377" naturetexte="CODE" nortexte="" num="L3261-3-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-3-1 (VT)</LIEN>
+</LIENS>
+</ARTICLE>

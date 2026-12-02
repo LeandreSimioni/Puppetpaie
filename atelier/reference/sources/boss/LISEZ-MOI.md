@@ -62,7 +62,12 @@ Hors du chapitre 9, le moteur s'en sert aussi pour les limites des frais d'une c
 **§ 180** (restauration sur le lieu de travail, 7,50 € en 2026), **§ 1270** (le grand déplacement suppose des « frais de
 double résidence » : la limite de `indemnite_double_residence`), **§ 1550-1580** (la mobilité professionnelle,
 hébergement provisoire 85,10 € par jour en 2026 : le barème `hebergement_provisoire` de 2026, la limite de
-`indemnite_installation`).
+`indemnite_installation`). Et pour les cases qu'un frais coche jour par jour dans son « Détail »
+(`engagement::ligne::frais_coches_par_jour`), leur aide et la référence citée dessous (`engagement::aide_de_case`,
+`engagement::reference_de_case`) : **§ 120 et § 270** (la fraction au-delà de la limite s'exonère quand l'employeur
+justifie la dépense : la case « Justificatif conservé », cochée repas par repas ou jour par jour, [INFÉRÉ] puisque la
+limite se compte ainsi), **§ 240-260** (le repas au restaurant), **§ 1390** (la case « Logé » d'une journée à l'étranger),
+**§ 1380** (la référence de l'aide d'une journée à l'étranger, `engagement::REFERENCE_JOURNEE_A_L_ETRANGER`).
 
 Ce qu'on en lit (chapitre 9) :
 - **§ 2120** : professions de l'article 5 de l'annexe IV du CGI (rédaction au 31/12/2000) ; plafond **7 600 €** par salarié
@@ -170,10 +175,34 @@ la réduction générale, `par_statut.technicien.reduction_generale.statuts`), n
 générale appliquée à la paie d'un artiste (`engagement::ecarts_connus::Constat::AbsenteDuCalcul`), avec l'arrêté de 1975
 et la page Urssaf.
 
+## `boss-communique-plafond-2027-20261016.pdf` — Le plafond de la sécurité sociale au 1er janvier 2027
+
+URL : `http://boss.gouv.fr/portail/sites/siteboss/accueil/actualites-boss-et-rescrits/actualites-boss/2026/octobre/le-plafond-de-la-securite-soci-2.html`,
+communiqué du 16/10/2026, imprimé par Léandre le 02/12/2026. « Le plafond annuel de la sécurité sociale sera fixé à
+48 900 € au 1er janvier 2027 » ; annuel 48 900 €, trimestriel 12 225 €, mensuel 4 075 €, quinzaine 2 038 €,
+hebdomadaire 940 €, journalier 224 €, horaire 30 € (D. 242-17). « Un arrêté fixant le niveau du plafond sera publié
+avant la fin de l'année 2026 » : il se dépose à sa parution.
+
+Où le moteur s'en sert : nulle part encore ; il fondera `plafond_securite_sociale` et `plafond_journalier` du barème
+2027 (`logiciel/donnees/baremes/2027.json`, à écrire quand les autres valeurs de l'année seront publiées).
+
+## Le « i » des rubriques (02/12/2026, lot « i »)
+
+`boss-frais-professionnels-20261013.txt`, § 270 (la fraction d'une indemnité au-delà des limites d'exonération) :
+`journee_a_l_etranger_au_dela`, `nuitee_au_dela`, `repas_au_dela`, `indemnite_double_residence_au_dela`,
+`indemnite_installation_au_dela` ; § 1130 (la limite du forfait mobilités durables) :
+`forfait_mobilites_durables_au_dela`. `boss-heures-supplementaires-20260601.txt`, § 110 (les heures complémentaires au
+sens du droit du travail) : `heure_complementaire`.
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
+- `boss-communique-plafond-2027-20261016.pdf` : `df60ed30598136b6b90688e85838ef85e28bd11cb61f0c9534821f0827a8a48f`
+- `boss-communique-plafond-2027-20261016.txt` : `f9efa14305bc605064e76da4119ff0564328753f9e92464e0fd041d594791844`
 - `boss-allegements-generaux-20261123.pdf` : `96939404eefe87b53bf974d4245018a61a9a9e26ef204bb999286ff8008b099e`
 - `boss-allegements-generaux-20261123.txt` : `a811e5596fd06fc72689dbd3562913e62961686576aa64862eebc875ee7f0e85`
 - `boss-assiette-generale-20260801.pdf` : `24e0891513382a6e6fe3304604b182e851dd14945d733d176713c53c641a759e`

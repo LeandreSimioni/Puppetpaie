@@ -243,8 +243,8 @@ select[data-cherchee] { display: none; }
 .liste-groupe { padding: 6px 10px 2px; font-size: 11px; font-weight: bold; color: var(--discret); }
 /* Le titre de ce qu'une case propose pendant qu'on tape (« Lieux déjà écrits ») : discret, sans gras. */
 .liste-titre { font-weight: normal; }
-/* Un choix que la route sépare des précédents (`trait_avant` : les rubriques que la convention ne prévoit pas pour le
-   métier, après celles qu'elle prévoit) : un petit trait centré. */
+/* Un choix que la route sépare des précédents (`trait_avant` : la première des rubriques sous la barre,
+   `mois::Propose`) : un trait centré. */
 .liste-trait { width: 80px; margin: 5px auto; border-top: 1px solid var(--discret); }
 /* Un acte en cours : le bouton reste lisible et dit ce qui se passe. */
 button.occupe:disabled { opacity: .8; cursor: progress; }
@@ -342,6 +342,11 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .case-parties .partie textarea { flex: 1; min-width: 0; }
 /* Une fiche rendue : deux cases par ligne, une case « pleine » sur toute la ligne, un titre à chaque bloc. */
 .e-cases.fiche-cases { grid-template-columns: 1fr 1fr; align-items: start; }
+/* Les parties d'une case de fiche se rangent comme les cases de la fiche : deux colonnes, le libellé au-dessus de ce
+   qui se saisit (un oui-non garde le sien à côté). */
+.fiche-cases .case-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.fiche-cases .case-parties .partie:has(input[type=text], select, textarea) { flex-direction: column; align-items: stretch; gap: 3px; }
+.fiche-cases .case-parties .partie:has(textarea) { grid-column: 1 / -1; }
 /* Le dossier d'un salarié : des listes à cocher, hautes ; chaque case part du haut. */
 #d-cases > .e-cases { align-items: start; gap: 14px 28px; margin: 10px 0; }
 .fiche-cases > .pleine, .fiche-cases > .bloc-titre { grid-column: 1 / -1; }
@@ -398,21 +403,28 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .lignes-paie .jours-coches { display: block; width: 100%; text-align: left; }
 /* Un filet entre deux lignes de paie. */
 .ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); padding-top: 6px; }
-/* Les cases à cocher d'une ligne, montées dans ses colonnes vides. */
-.ligne-paie .ligne-sous.dans-la-ligne { flex-wrap: nowrap; align-items: center; gap: 14px; padding: 0; min-width: 0; }
-.ligne-sous.dans-la-ligne [data-liste="coches"] { display: flex; flex-direction: column; gap: 2px; }
-.ligne-sous.dans-la-ligne .coche, .ligne-sous.dans-la-ligne summary { white-space: nowrap; font-size: 11px; }
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }
 .ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
 .ligne-paie .colonne-libelle { display: none; }
 .ligne-paie .mot { flex: none; font-size: 12px; }
+/* Le mot avant une case (« à » avant le taux) se pose dans l'espace entre deux colonnes : la case reste sous son titre. */
+.ligne-paie { column-gap: 18px; }
+.ligne-paie .colonne > .colonne-libelle + .mot { margin-left: -14px; width: 10px; }
 .ligne-paie .taux-rendu { flex: none; color: var(--texte); }
+/* Une majoration d'heures (« [10] % de 10,00 € », maquette validée le 02/12/2026) : la case du pourcentage garde sa
+   largeur, ce que la route écrit la suit entier, sans se couper ni la tasser. */
+.ligne-paie .colonne-majoree { white-space: nowrap; overflow: visible; }
+.ligne-paie .colonne-majoree > label.colonne:first-child { flex: 0 0 4rem; }
+.ligne-paie .colonne-majoree > label.colonne + .mot + label.colonne { flex: none; }
+.ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: 18px; justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
 .ligne-sous input[type="checkbox"] { width: auto; }
+/* L'avis que la route rend d'une ligne, sous elle : en orange, un avis, pas un refus. */
+.ligne-sous .avis-ligne { color: var(--alerte); font-size: 13px; }
 /* Le « i » au bout d'une ligne, et la bulle qu'il ouvre sous elle : ce que la convention fixe au métier. */
 .ligne-paie .bulle-i { border: 1px solid var(--action); border-radius: 50%; width: 1.2rem; height: 1.2rem; padding: 0;
   font: italic bold 11px Georgia, serif; color: var(--action); justify-self: center; text-decoration: none; }
@@ -420,6 +432,13 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .ligne-bulle[hidden] { display: none; }
+/* D'où vient la rubrique, dans sa bulle ; en ocre quand seule une autre convention la définit (`d_une_autre_convention`) :
+   sa définition seule, l'aide de la ligne et ce que dit la convention de la compagnie restent dans la bulle. */
+.ligne-bulle .bulle-fondement { display: flex; flex-direction: column; gap: 4px; }
+.ligne-bulle .bulle-fondement.autre-convention { background: #efeacb; border-left: 3px solid #a8994a; color: #5e5426;
+  padding: 6px 10px; margin: -6px -10px 0 -13px; }
+/* Seule dans sa bulle, la définition d'une autre convention la couvre entière : pas de bande verte dessous. */
+.ligne-bulle .bulle-fondement.autre-convention:last-child { margin-bottom: -6px; }
 .ligne-bulle .bulle-annexe { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
 .ligne-bulle .bulle-tete { font-weight: bold; }
 .ligne-bulle summary { cursor: pointer; }
@@ -431,23 +450,50 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-bulle .bulle-autres[open] { color: var(--texte); }
 /* Le montant d'une ligne, rendu par la route, au bout de sa ligne. */
 .ligne-paie .montant-rendu { justify-content: flex-end; color: var(--texte); font-variant-numeric: tabular-nums; }
-/* LE DÉTAIL INSCRIT AU CONTRAT sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en
-   trop ; ouvert, un encadré sur un fond à lui, les titres « Détails » et « Lieu » une fois, puis une rangée par jour :
-   sa date, sa quantité, le mot de sa rubrique, son détail, son lieu, sa croix. */
+/* L'ÉTOILE ROUGE d'une case obligatoire, après son nom ; un nom qui a un survol se souligne en pointillé au survol. */
+.etoile { color: var(--erreur); margin-left: 3px; }
+/* L'étoile d'une case obligatoire, à côté d'elle, tant qu'elle est vide (`brancherLesEtoiles`). */
+.requise.remplie > .etoile-case { visibility: hidden; }
+/* Une case que la route pose sur la ligne (le genre d'un avantage), son nom devant, dans les colonnes vides. */
+.ligne-paie .sur-la-ligne-place { display: flex; gap: 8px; min-width: 0; }
+.ligne-paie .sur-la-ligne { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-size: 12px; color: var(--discret); }
+.ligne-paie .sur-la-ligne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
+.survol { cursor: help; }
+.survol:hover { text-decoration: underline dotted; }
+/* LE DÉTAIL sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en trop ; ouvert, un
+   encadré sur un fond à lui, les titres de ses colonnes une fois (autant que la route en rend, `--jours`), puis une
+   rangée par jour : sa date, une case par colonne suivie de son mot, sa croix. */
 .detail-contrat { grid-column: 1 / -1; font-size: 12.5px; margin: -4px 0 -2px; padding: 0 0 0 2px; }
 .detail-contrat > summary { cursor: pointer; color: var(--action); padding: 2px 0; }
-.detail-contrat > summary .facultatif { color: var(--discret); }
 .detail-contrat[open] { margin: 2px 0 6px; padding: 4px 14px 8px; background: var(--detail-fond);
   border: 1px solid var(--bord); border-left: 3px solid var(--action); border-radius: 6px; }
-.detail-contrat .detail-jour { display: grid; grid-template-columns: 6.5rem 2.8rem 8.5rem minmax(10rem, 1fr) minmax(8rem, 12rem) 1.2rem;
-  gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
-.detail-contrat .detail-jour.tete { font-size: 12px; color: var(--discret); padding: 0; }
-.detail-contrat .detail-tete { padding-left: 4px; }
+.detail-contrat .detail-grille { display: grid; grid-template-columns: var(--jours); gap: 6px 8px; align-items: center;
+  font-size: 13px; }
+.detail-contrat .detail-jour { display: contents; }
+.detail-contrat .detail-jour.tete > * { font-size: 12px; color: var(--discret); }
+.detail-contrat .detail-tete { padding-left: 4px; display: inline-flex; align-items: center; gap: 4px; }
+/* Le titre commun de colonnes voisines, au-dessus d'elles, souligné sur leur largeur. */
+.detail-contrat .detail-groupe { padding-left: 4px; border-bottom: 1px solid var(--bord); font-size: 12px; color: var(--discret); }
 .detail-contrat .detail-date { color: var(--discret); }
-.detail-contrat .detail-quantite input { text-align: center; }
-.detail-contrat .detail-jour input[type="text"] { width: 100%; min-width: 0; }
+.detail-contrat .detail-case { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.detail-contrat .detail-jour input[type="text"] { width: 9rem; }
+/* Le lieu prend la place qui reste, pour se lire entier. */
+.detail-contrat .detail-case:has(> input[data-forme="texte_propose"]) { width: 100%; }
+.detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
+/* La quantité d'un jour et ses heures par unité, des nombres courts : étroites (maquette validée le 02/12/2026). */
+.detail-contrat .detail-case > input[data-jour-cle="quantite"], .detail-contrat .detail-case > input[data-jour-cle="heures"] { width: 2.8rem; text-align: center; }
+.detail-contrat .detail-case input[type="checkbox"] { width: auto; }
+.detail-contrat .detail-pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin-top: 8px; }
+.detail-contrat .detail-tete-de-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin: 4px 0 10px; }
+/* L'aide d'une colonne du détail, que son « i » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
+.aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+  background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
+.aide-case[hidden] { display: none; }
+/* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes. */
+.ligne-posee { grid-column: 1 / 6; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
+  color: var(--discret); padding: 2px 0 4px 8px; }
 .detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
-  cursor: pointer; justify-self: center; }
+  cursor: pointer; justify-self: end; }
 /* Les titres des cases de la carte (Salarié, Spectacle, Métier), à 4 px du bord de leur case, comme ceux des colonnes. */
 .engagement .case > .case-libelle { padding-left: 4px; }
 /* Au téléphone, la ligne se replie sans rien couper : chaque case porte son libellé, la croix reste au bout. */
@@ -457,6 +503,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   .ligne-paie .colonne { flex: 1 1 8rem; flex-direction: column; align-items: stretch; }
   .ligne-paie .colonne.vide { display: none; }
   .ligne-paie .colonne-libelle { display: block; font-size: 11px; }
+  .ligne-paie .colonne > .colonne-libelle + .mot { margin-left: 0; width: auto; }
   .ligne-paie .retirer-ligne { margin-left: auto; }
   .ligne-sous { flex-basis: 100%; }
 }
@@ -796,7 +843,7 @@ details.envoi > summary .discret { font-size: 12px; }
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
-  .champs, .e-cases.fiche-cases { grid-template-columns: 1fr; }
+  .champs, .e-cases.fiche-cases, .fiche-cases .case-parties { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 12px; }

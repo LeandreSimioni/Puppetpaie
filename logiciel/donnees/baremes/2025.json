@@ -65,6 +65,68 @@
     },
     "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour neuf mois au plus."
   },
+  "forfait_mobilites_durables": {
+    "par_an": 600,
+    "avec_l_abonnement": 900,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "FTR_FMD_PRIV_CASGEN (2025)",
+          "citation": "FTR_FMD_PRIV_CASGEN;Forfait mobilit … ral;600;01/01/2025;31/12/2025;OK"
+        },
+        {
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "FTR_FMD_CUM (2025)",
+          "citation": "FTR_FMD_CUM;Cumul du remboursement obligatoire de frais de transport en commun et de service public de location de v … los avec le versement du forfait mobilit … s durables;900;01/01/2025;31/12/2025;OK"
+        }
+      ]
+    },
+    "note": "Limites de l'année civile, par salarié, de la prise en charge du forfait mobilités durables hors assiette et non imposable : 600 € seul ; avec la prise en charge obligatoire de l'abonnement de transport, les deux ensemble au plus le plus grand de 900 € et de l'abonnement (BOSS, Frais professionnels, § 1130 et 1140)."
+  },
+  "bareme_kilometrique": {
+    "lignes": [
+      {"vehicule": "voiture", "puissance": "3_cv_et_moins", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.635, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.379, "plus": 1278}, {"jusqu_a": null, "par_km": 0.444, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "3 CV et moins d × 0,635 (d × 0,379) + 1278 d × 0,444"}},
+      {"vehicule": "voiture", "puissance": "4_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.727, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.408, "plus": 1596}, {"jusqu_a": null, "par_km": 0.488, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "4 CV d × 0,727 (d × 0,408) + 1596 d × 0,488"}},
+      {"vehicule": "voiture", "puissance": "5_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.763, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.428, "plus": 1674}, {"jusqu_a": null, "par_km": 0.512, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "5 CV d × 0,763 (d × 0,428) + 1674 d × 0,512"}},
+      {"vehicule": "voiture", "puissance": "6_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.798, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.449, "plus": 1748}, {"jusqu_a": null, "par_km": 0.536, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "6 CV d × 0,798 (d × 0,449) + 1748 d × 0,536"}},
+      {"vehicule": "voiture", "puissance": "7_cv_et_plus", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.836, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.473, "plus": 1818}, {"jusqu_a": null, "par_km": 0.564, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "7 CV et plus d × 0,836 (d × 0,473) + 1818 d × 0,564"}},
+      {"vehicule": "voiture", "puissance": "3_cv_et_moins", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.529, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.316, "plus": 1065}, {"jusqu_a": null, "par_km": 0.370, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "3 CV et moins d × 0,529 (d × 0,316) + 1065 d × 0,370"}},
+      {"vehicule": "voiture", "puissance": "4_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.606, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.340, "plus": 1330}, {"jusqu_a": null, "par_km": 0.407, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "4 CV d × 0,606 (d × 0,340) + 1330 d × 0,407"}},
+      {"vehicule": "voiture", "puissance": "5_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.636, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.357, "plus": 1395}, {"jusqu_a": null, "par_km": 0.427, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "5 CV d × 0,636 (d × 0,357) + 1395 d × 0,427"}},
+      {"vehicule": "voiture", "puissance": "6_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.665, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.374, "plus": 1457}, {"jusqu_a": null, "par_km": 0.447, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "6 CV d × 0,665 (d × 0,374) + 1457 d × 0,447"}},
+      {"vehicule": "voiture", "puissance": "7_cv_et_plus", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.697, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.394, "plus": 1515}, {"jusqu_a": null, "par_km": 0.470, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "7 CV et plus d × 0,697 (d × 0,394) + 1515 d × 0,470"}},
+      {"vehicule": "moto", "puissance": "1_ou_2_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.474, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.119, "plus": 1069}, {"jusqu_a": null, "par_km": 0.298, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "1 ou 2 CV d × 0,474 (d × 0,119) + 1069 d × 0,298"}},
+      {"vehicule": "moto", "puissance": "3_4_ou_5_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.562, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.098, "plus": 1390}, {"jusqu_a": null, "par_km": 0.330, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "3, 4, 5 CV d × 0,562 (d × 0,098) + 1390 d × 0,330"}},
+      {"vehicule": "moto", "puissance": "plus_de_5_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.727, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.095, "plus": 1900}, {"jusqu_a": null, "par_km": 0.412, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "Plus de 5 CV d × 0,727 (d × 0,095) + 1900 d × 0,412"}},
+      {"vehicule": "moto", "puissance": "1_ou_2_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.395, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.099, "plus": 891}, {"jusqu_a": null, "par_km": 0.248, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules", "citation": "1 ou 2 CV d × 0,395 (d × 0,099) + 891 d × 0,248"}},
+      {"vehicule": "moto", "puissance": "3_4_ou_5_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.468, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.082, "plus": 1158}, {"jusqu_a": null, "par_km": 0.275, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules", "citation": "3, 4 ou 5 CV d × 0,468 (d × 0,082) + 1158 d × 0,275"}},
+      {"vehicule": "moto", "puissance": "plus_de_5_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.606, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.079, "plus": 1583}, {"jusqu_a": null, "par_km": 0.343, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules (plus de 5 CV)", "citation": "d × 0,606 (d × 0,079) + 1583 d × 0,343"}},
+      {"vehicule": "cyclomoteur", "puissance": null, "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.378, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.095, "plus": 853}, {"jusqu_a": null, "par_km": 0.238, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, véhicules 100 % électriques", "citation": "Moins de 50 cm3 d × 0,378 (d × 0,095) + 853 d × 0,238"}},
+      {"vehicule": "cyclomoteur", "puissance": null, "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.315, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.079, "plus": 711}, {"jusqu_a": null, "par_km": 0.198, "plus": 0}],
+       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, autres véhicules", "citation": "Moins de 50 cm3 d × 0,315 (d × 0,079) + 711 d × 0,198"}}
+    ],
+    "note": "Le barème kilométrique de l'administration fiscale pour les revenus de 2025 (tableaux 5 à 7 de la brochure IR 2026), sur la distance professionnelle de l'année ; les lignes « véhicules 100 % électriques » y portent déjà la majoration de 20 % (CGI, annexe IV, art. 6 B, II)."
+  },
   "frais_hors_metropole": {
     "dom": {
       "logement": 120,
@@ -233,6 +295,39 @@
       "raisonnement": "La loi fixe la taxe à 0,68 % (L. 6241-1-1, II) sans écrire la part du solde ; l'Urssaf (guide, CTP 995 à 0,09 %) et l'Afdas (« le solde de la taxe d'apprentissage sur les salaires 2025, soit 0,09% », 5 ou 15 mai via la DSN) le donnent, deux organismes distincts."
     },
     "note": "Solde de la taxe d'apprentissage : 0,09 % de la masse salariale de l'année précédente, versé une fois l'an dans la DSN d'avril (CTP 995 ; bloc S21.G00.82 code 076), assis sur la somme des assiettes du CTP 992 des douze DSN de l'année."
+  },
+  "taxe_apprentissage_alsace_moselle": {
+    "taux": 0.44,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+          "emetteur": "urssaf",
+          "article": "table des CTP, 993 TA Alsace-Moselle, taux depuis le 2022-01-01",
+          "citation": "'993';TA ALSACE MOSELLE;TA ALSACE MOSELLE;E;;0.44;;2022-01-01;;"
+        },
+        {
+          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+          "emetteur": "urssaf",
+          "article": "Guide Urssaf contributions formation apprentissage, la taxe en Alsace-Moselle",
+          "citation": "Le taux déclaré de la taxe d’apprentissage est de 0,44 %."
+        },
+        {
+          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+          "emetteur": "urssaf",
+          "article": "Guide Urssaf contributions formation apprentissage, la part principale",
+          "citation": "Le solde de la taxe d’apprentissage n’est pas dû dans ces départements."
+        },
+        {
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+          "emetteur": "loi",
+          "article": "C. trav. L. 6241-1-1, II, al. 2, en vigueur depuis le 16/02/2025",
+          "citation": "Toutefois, ce taux est fixé à 0,44 % pour les établissements situés dans les départements du Bas-Rhin, du Haut-Rhin et de la Moselle, quel que soit le lieu du siège du principal établissement de l'entreprise."
+        }
+      ],
+      "raisonnement": "L'Urssaf (CTP 993 à 0,44 depuis le 01/01/2022 ; guide : taux déclaré 0,44 % depuis la période d'emploi de janvier 2022, solde non dû) et la loi (L. 6241-1-1, II, al. 2, dans sa rédaction du 16/02/2025 : 0,44 %) ; la rédaction de l'article avant le 16/02/2025 n'est pas déposée, l'Urssaf seule fonde donc janvier et le début de février 2025."
+    },
+    "note": "La taxe d'apprentissage d'un salarié d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`) : 0,44 % en un seul taux, au bulletin (la ligne marquée `taxe_apprentissage`) et au nominatif (81.001 = 130), à la place de 0,59 + 0,09 (`bareme::bareme_taxe_apprentissage_en_zone`) ; le bordereau la porte au CTP 993, et le solde d'avril ne la compte pas."
   },
   "pas_taux_par_defaut": {
     "abattement_contrats_courts": [
@@ -2307,7 +2402,7 @@
             ],
             "raisonnement": "Le BOSS (administration) donne 7 % du 01/01 au 31/12/2025 ; la loi (L. 241-2-1, version en vigueur du 01/01/2025 au 01/01/2026) réduit de 6 points le taux plein de 13 % sous un seuil d'au moins 2,25 SMIC ; Audiens (organisme) donne pour 2025 la réduction de 6 points sous 2,25 SMIC. Le complément (6 points, seuil 2,25) et le taux réduit (7) convergent."
           },
-          "note": "Maladie 2025 : taux réduit de 7 % (13 % moins 6 points) sous 2,25 SMIC, complément de 6 points au-delà (L. 241-2-1, en vigueur en 2025).\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Maladie 2025 : taux réduit de 7 % (13 % moins 6 points) sous 2,25 SMIC, complément de 6 points au-delà (L. 241-2-1, en vigueur en 2025).\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "id": "prevoyance",
@@ -2520,7 +2615,7 @@
             ],
             "raisonnement": "BOSS (administration) : 3,45 % en 2025 ; loi (L. 241-6-1 en vigueur en 2025 : réduction de 1,8 point du taux plein de 5,25 % sous un seuil d'au moins 3,3 SMIC ; D. 241-3-2 : 3,3 fois le SMIC) ; Audiens (web-conférence 2026, p. 3, pour 2025 : « Réduction de 1,8 points » « si salaire < 3,3 SMIC »). Trois émetteurs."
           },
-          "note": "Allocations familiales 2025 : taux réduit 3,45 % (5,25 moins 1,8 point) sous 3,3 SMIC, complément de 1,8 point au-delà.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Allocations familiales 2025 : taux réduit 3,45 % (5,25 moins 1,8 point) sous 3,3 SMIC, complément de 1,8 point au-delà.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "id": "chomage",
@@ -3326,6 +3421,7 @@
           "defraiement_forfait",
           "repas",
           "nuitee",
+          "journee_a_l_etranger",
           "defraiement_reel"
         ]
       },
@@ -3336,6 +3432,7 @@
           "defraiement_forfait",
           "repas",
           "nuitee",
+          "journee_a_l_etranger",
           "defraiement_reel"
         ]
       },
@@ -3346,6 +3443,7 @@
           "defraiement_forfait",
           "repas",
           "nuitee",
+          "journee_a_l_etranger",
           "defraiement_reel"
         ]
       },
@@ -3355,7 +3453,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_dramatique": {
@@ -3364,7 +3463,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_lyrique": {
@@ -3373,7 +3473,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_choregraphique": {
@@ -3382,7 +3483,8 @@
         "frais_hors_assiette": [
           "defraiement_forfait",
           "repas",
-          "nuitee"
+          "nuitee",
+          "journee_a_l_etranger"
         ]
       },
       "artiste_cinematographique": {
@@ -3480,7 +3582,7 @@
       "17",
       "18"
     ],
-    "note": "Deduction forfaitaire specifique pour frais professionnels (DFS, << abattement >>) : arrete du 4 septembre 2025 relatif aux frais professionnels deductibles, art. 9 (base LEGI, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/), qui a abroge et remplace l'arrete du 20/12/2002 le 07/09/2025. Une OPTION DE L'EMPLOYEUR (fiche entreprise, `deduction_forfaitaire_option`) : un accord collectif qui l'a explicitement prevue, l'accord du CE, du CSE ou des delegues du personnel, ou, a defaut, l'accord de chaque salarie (contrat ou avenant, a defaut un consentement annuel recueilli par tout moyen, le silence valant accord). La fiche salarie dit la PROFESSION (`deduction_forfaitaire`) : elle donne la categorie, le taux de l'annee et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette. Decision : `calcul::deduction_forfaitaire` ; calcul : `calcul::abattement_dfs`, `droit::reduction::reduction_generale_sous_dfs` ; DSN : `dsn::cle_abattue`. Textes et ce qui manque : atelier/reference/sources/dfs/LISEZ-MOI.md.\n`professions` : Les professions et leur categorie : article 5 de l'annexe IV du CGI dans sa redaction en vigueur au 31/12/2000 (version LEGIARTI000006300240 du 31/03/2000 au 31/03/2002, atelier/reference/sources/dfs/cgi-annexe4-art5/) : << Artistes dramatiques, lyriques, cinematographiques ou choregraphiques : 25 %. Artistes musiciens. Choristes. Chefs d'orchestre. Regisseurs de theatre : 20 %. >> ; l'arrete du 4 septembre 2025, art. 9, I, y renvoie, et son annexe 1 les reprend (elle y ajoute le << personnel de creation de l'industrie cinematographique >>, 20 %, qui n'est pas du spectacle vivant et n'est pas propose ici). `frais_hors_assiette` : les remboursements de frais que l'annexe 2 de l'arrete laisse hors de l'assiette : I, 2° << les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >> (le defraiement au forfait du catalogue ; un remboursement au reel n'est pas une indemnite journaliere) ; I, 5° << les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >> (les deux). INFERENCE, ecrite comme telle : un defraiement du catalogue paye a ces professions est celui d'une tournee ou d'un deplacement. Rien pour les artistes cinematographiques. Tout autre remboursement de frais professionnels dans ses limites d'exoneration (une rubrique de nature `frais`, du catalogue ou de la compagnie) entre dans l'assiette avant l'abattement, et l'abattement porte sur l'ensemble (`calcul::dfs_applicable`, `calcul::abattement_dfs`) : arrete du 4 septembre 2025, art. 9, I, al. 4 (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md, l. 43 : << y compris, le cas echeant, les indemnites versees au travailleur salarie ou assimile a titre de remboursement des frais professionnels, a l'exception de celles >> de son annexe), et jusqu'au 06/09/2025 l'art. 9 de l'arrete du 20/12/2002 dans sa redaction du 06/08/2005, dans les memes termes (atelier/reference/sources/dfs/historique/legi-arrete-20021220-art9-redaction-20050806.txt, l. 7) ; BOSS, Frais professionnels, § 2240 (atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt, l. 2794-2796 : << les indemnites versees au titre de remboursement de frais professionnels (frais reels ou allocations forfaitaires) ou les prises en charge directes par l'employeur entrent obligatoirement dans l'assiette des cotisations, prealablement a l'application de la deduction >>) et § 2250 (l. 2808 : l'annexe 2, << liste limitative >>) ; Urssaf, Frais professionnels, DFS (atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt, l. 1133-1157 : << 29 000 € + 6 000 € = 35 000 € ; 35 000 - (35 000 x 25 % : 8 750) = 26 250 € >>). Ces frais entrent aussi dans l'assiette du chomage d'un intermittent, prise avant l'abattement (fiche net-entreprises 484, atelier/reference/sources/net-entreprises-base-connaissances/ : << 4500 + 500 = 5000 >> au 51 de type 002), et la DSN les declare en bloc 54 de type 35 (norme, `bloc-S21.G00.54.txt` : << Parts des frais professionnels reintegrees dans l'assiette de contribution du fait de l'application d'une DFS >>). Une ligne hors assiette qui n'est pas un remboursement de frais au sens de l'arrete refuse (`calcul::dfs_applicable`) : rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934), << l'indemnite de transport prevue par une CCN [...] ne constitue pas un remboursement de frais professionnels au sens de l'arrete du 4 septembre 2025 [...] Il faut donc l'integrer dans l'assiette des cotisations et contributions sociales des le 1er euro prealablement a l'application de l'abattement. >>, et aucun texte depose ne dit ce que devient une autre indemnite hors assiette. Une paie sans ligne de salaire qui rembourse des frais reintegres : les frais sont toute l'assiette, et l'abattement porte sur eux (`calcul::abattement_dfs`).\n`avantages_hors_assiette` : l'annexe 2, II, de l'arrete laisse hors de l'assiette, pour toute profession, << La prise en charge obligatoire de 50 % du cout des titres de transport des salaries ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les titres-restaurant dans les limites prevues au 19° de l'article 81 du code general des impots >> (2°) ; jusqu'au 06/09/2025, l'annexe de l'arrete du 20/12/2002 (redaction du 25/07/2005, atelier/reference/sources/dfs/historique/), II, 1° et 2°, dans des termes voisins. Ils se reconnaissent au type d'autre element de revenu brut que leur rubrique declare (S21.G00.54.001) : 18 (transports publics), 17 (titres-restaurant) ; une ligne hors assiette de ces types reste dehors, ni reintegree ni refusee (`calcul::dfs_applicable`). INFERENCE, ecrite comme telle : la ligne de type 18 est la prise en charge obligatoire (le moteur ne voit pas une part au-dela de 50 %), et celle de type 17 est dans les limites du CGI puisque la compagnie l'a mise hors assiette ; la prime de transport de 4 euros n'a pas de type a elle (le 19, transports personnels, porte aussi d'autres prises en charge, il n'en est pas). Le 3° (un vehicule de transport en commun mis a disposition) n'est pas une somme de paie.\n`taux` : Taux 2025 : 18 % (categorie 20) et 21 % (categorie 25), ceux que l'arrete du 4 septembre 2025, art. 9, II, donne pour 2025 (2024 : 19 et 23). Jusqu'au 06/09/2025, l'arrete du 20/12/2002 en vigueur (art. 9, version du 06/08/2005, atelier/reference/sources/dfs/historique/) ne portait aucun calendrier : la baisse venait de la doctrine (BOSS) et d'Audiens ; l'arrete de 2025 l'a inscrite. Les paies 2025 deja declarees ne se refont pas pour autant (regle 4).\n<< Cette deduction est, dans la limite de 7 600 euros par annee civile, calculee en fonction des taux [...] >> (arrete du 4 septembre 2025, art. 9, I, al. 1). Suivi par salarie et par annee civile : `calcul::dfs_deja_deduite` (les mois anterieurs de l'annee recalcules depuis leurs saisies, puis les contrats precedents du mois) ; au-dela, `calcul::abattement_dfs` ramene la deduction et le dit sur la paie.\nLes lignes abattues : les cotisations de securite sociale (CSS R. 242-1, al. 3, qui renvoie aux arretes de frais professionnels ; arrete du 4 septembre 2025, art. 1er : << de l'assiette des cotisations de securite sociale >>) et ce qui s'assoit sur leur assiette (FNAL, CSA, versement mobilite, dialogue social ; la formation, C. trav. L. 6331-1 et L. 6331-55 ; la taxe d'apprentissage, L. 6241-1-1 ; l'assiette majoree du FNAL, du versement mobilite et de l'apprentissage d'un intermittent part du brut abattu, lettre circulaire Acoss 2013-019, annexe 1, R6), et la retraite complementaire Agirc-Arrco (cahier d'aide a la codification Agirc-Arrco CT2026, l. 3490-3498 : << La solution ainsi retenue pour le regime general de la Securite sociale s'applique en principe au regime AGIRC-ARRCO >>). PAS le chomage ni l'AGS d'un intermittent (annexes VIII et X du 15/11/2024, art. 49 : << avant application de l'abattement >>), ni la CSG/CRDS (leur propre abattement, CSS L. 136-1-1 ; BOSS assiette generale § 240), ni les Conges Spectacles (norme DSN, bloc 78 : << avant toute deduction forfaitaire specifique >>), ni la prevoyance des intermittents ni les contributions conventionnelles (CASC, FNAS : << avant abattement >> pour la 1285) : leurs textes ne renvoient pas a l'assiette de la securite sociale. Le plafond de la vieillesse et de la base 02 limite le brut abattu (`brut_plafonne_dfs`). La reduction generale d'un technicien se calcule sur le brut et les frais reintegres abattus, dans la limite de 130 % de celle du brut seul, sans les frais (arrete du 4 decembre 2019, art. 1er ; BOSS, Allegements generaux, § 190 et § 350, atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt ; `droit::reduction::reduction_generale_sous_dfs`). Un contrat au mois, un cadre : refuses (`calcul::dfs_applicable`).\nVerifiee contre les textes deposes le 11/10/2026, pas contre un bulletin reel : aucun bulletin de l'historique ne porte la DFS. Ce que les textes ne disent pas reste refuse avec une phrase qui dit quoi (`calcul::dfs_applicable`, `dsn::cle_abattue`).\nTaux 2025 : 18 % (categorie 20) et 21 % (categorie 25) -- extinction progressive depuis 2024 (19 / 23), 16 / 18 en 2026. STECO, << Culture : deduction forfaitaire pour frais professionnels pour les salaries du spectacle >>, 03/12/2025."
+    "note": "Deduction forfaitaire specifique pour frais professionnels (DFS, << abattement >>) : arrete du 4 septembre 2025 relatif aux frais professionnels deductibles, art. 9 (base LEGI, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/), qui a abroge et remplace l'arrete du 20/12/2002 le 07/09/2025. Une OPTION DE L'EMPLOYEUR (fiche entreprise, `deduction_forfaitaire_option`) : un accord collectif qui l'a explicitement prevue, l'accord du CE, du CSE ou des delegues du personnel, ou, a defaut, l'accord de chaque salarie (contrat ou avenant, a defaut un consentement annuel recueilli par tout moyen, le silence valant accord). La fiche salarie dit la PROFESSION (`deduction_forfaitaire`) : elle donne la categorie, le taux de l'annee et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette. Decision : `calcul::deduction_forfaitaire` ; calcul : `calcul::abattement_dfs`, `droit::reduction::reduction_generale_sous_dfs` ; DSN : `dsn::cle_abattue`. Textes et ce qui manque : atelier/reference/sources/dfs/LISEZ-MOI.md.\n`professions` : Les professions et leur categorie : article 5 de l'annexe IV du CGI dans sa redaction en vigueur au 31/12/2000 (version LEGIARTI000006300240 du 31/03/2000 au 31/03/2002, atelier/reference/sources/dfs/cgi-annexe4-art5/) : << Artistes dramatiques, lyriques, cinematographiques ou choregraphiques : 25 %. Artistes musiciens. Choristes. Chefs d'orchestre. Regisseurs de theatre : 20 %. >> ; l'arrete du 4 septembre 2025, art. 9, I, y renvoie, et son annexe 1 les reprend (elle y ajoute le << personnel de creation de l'industrie cinematographique >>, 20 %, qui n'est pas du spectacle vivant et n'est pas propose ici). `frais_hors_assiette` : les remboursements de frais que l'annexe 2 de l'arrete laisse hors de l'assiette : I, 2° << les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >> (le defraiement au forfait du catalogue ; un remboursement au reel n'est pas une indemnite journaliere) ; I, 5° << les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >> (les deux). INFERENCE, ecrite comme telle : un defraiement du catalogue paye a ces professions est celui d'une tournee ou d'un deplacement. La journee a l'etranger (`journee_a_l_etranger` : le logement et les repas d'un jour de deplacement hors de France), profession par profession : musicien, choriste, chef d'orchestre, I, 5° (<< les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >>) : une allocation de frais d'un deplacement a l'etranger, que le texte nomme ; artiste dramatique, artiste lyrique, artiste choregraphique, regisseur de theatre, I, 2° (<< les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >>) : INFERENCE, ecrite comme telle, la journee a l'etranger est l'indemnite journaliere d'une tournee hors de France (le texte ne dit ni la France ni l'etranger) ; artiste cinematographique : aucun texte, elle entre dans l'assiette. Rien pour les artistes cinematographiques. Tout autre remboursement de frais professionnels dans ses limites d'exoneration (une rubrique de nature `frais`, du catalogue ou de la compagnie) entre dans l'assiette avant l'abattement, et l'abattement porte sur l'ensemble (`calcul::dfs_applicable`, `calcul::abattement_dfs`) : arrete du 4 septembre 2025, art. 9, I, al. 4 (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md, l. 43 : << y compris, le cas echeant, les indemnites versees au travailleur salarie ou assimile a titre de remboursement des frais professionnels, a l'exception de celles >> de son annexe), et jusqu'au 06/09/2025 l'art. 9 de l'arrete du 20/12/2002 dans sa redaction du 06/08/2005, dans les memes termes (atelier/reference/sources/dfs/historique/legi-arrete-20021220-art9-redaction-20050806.txt, l. 7) ; BOSS, Frais professionnels, § 2240 (atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt, l. 2794-2796 : << les indemnites versees au titre de remboursement de frais professionnels (frais reels ou allocations forfaitaires) ou les prises en charge directes par l'employeur entrent obligatoirement dans l'assiette des cotisations, prealablement a l'application de la deduction >>) et § 2250 (l. 2808 : l'annexe 2, << liste limitative >>) ; Urssaf, Frais professionnels, DFS (atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt, l. 1133-1157 : << 29 000 € + 6 000 € = 35 000 € ; 35 000 - (35 000 x 25 % : 8 750) = 26 250 € >>). Ces frais entrent aussi dans l'assiette du chomage d'un intermittent, prise avant l'abattement (fiche net-entreprises 484, atelier/reference/sources/net-entreprises-base-connaissances/ : << 4500 + 500 = 5000 >> au 51 de type 002), et la DSN les declare en bloc 54 de type 35 (norme, `bloc-S21.G00.54.txt` : << Parts des frais professionnels reintegrees dans l'assiette de contribution du fait de l'application d'une DFS >>). Une ligne hors assiette qui n'est pas un remboursement de frais au sens de l'arrete refuse (`calcul::dfs_applicable`) : rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934), << l'indemnite de transport prevue par une CCN [...] ne constitue pas un remboursement de frais professionnels au sens de l'arrete du 4 septembre 2025 [...] Il faut donc l'integrer dans l'assiette des cotisations et contributions sociales des le 1er euro prealablement a l'application de l'abattement. >>, et aucun texte depose ne dit ce que devient une autre indemnite hors assiette. Une paie sans ligne de salaire qui rembourse des frais reintegres : les frais sont toute l'assiette, et l'abattement porte sur eux (`calcul::abattement_dfs`).\n`avantages_hors_assiette` : l'annexe 2, II, de l'arrete laisse hors de l'assiette, pour toute profession, << La prise en charge obligatoire de 50 % du cout des titres de transport des salaries ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les titres-restaurant dans les limites prevues au 19° de l'article 81 du code general des impots >> (2°) ; jusqu'au 06/09/2025, l'annexe de l'arrete du 20/12/2002 (redaction du 25/07/2005, atelier/reference/sources/dfs/historique/), II, 1° et 2°, dans des termes voisins. Ils se reconnaissent au type d'autre element de revenu brut que leur rubrique declare (S21.G00.54.001) : 18 (transports publics), 17 (titres-restaurant) ; une ligne hors assiette de ces types reste dehors, ni reintegree ni refusee (`calcul::dfs_applicable`). La part de l'abonnement au-dela de 50 % (`abonnement_transport_au_dela`, type 18 aussi) n'est pas la prise en charge obligatoire : elle se reintegre (`calcul::dfs_applicable`). INFERENCE, ecrite comme telle : la ligne de type 18 d'une autre rubrique est la prise en charge obligatoire, et celle de type 17 est dans les limites du CGI puisque la compagnie l'a mise hors assiette ; la prime de transport de 4 euros n'a pas de type a elle (le 19, transports personnels, porte aussi d'autres prises en charge, il n'en est pas). Le 3° (un vehicule de transport en commun mis a disposition) n'est pas une somme de paie.\n`taux` : Taux 2025 : 18 % (categorie 20) et 21 % (categorie 25), ceux que l'arrete du 4 septembre 2025, art. 9, II, donne pour 2025 (2024 : 19 et 23). Jusqu'au 06/09/2025, l'arrete du 20/12/2002 en vigueur (art. 9, version du 06/08/2005, atelier/reference/sources/dfs/historique/) ne portait aucun calendrier : la baisse venait de la doctrine (BOSS) et d'Audiens ; l'arrete de 2025 l'a inscrite. Les paies 2025 deja declarees ne se refont pas pour autant (regle 4).\n<< Cette deduction est, dans la limite de 7 600 euros par annee civile, calculee en fonction des taux [...] >> (arrete du 4 septembre 2025, art. 9, I, al. 1). Suivi par salarie et par annee civile : `calcul::dfs_deja_deduite` (les mois anterieurs de l'annee recalcules depuis leurs saisies, puis les contrats precedents du mois) ; au-dela, `calcul::abattement_dfs` ramene la deduction et le dit sur la paie.\nLes lignes abattues : les cotisations de securite sociale (CSS R. 242-1, al. 3, qui renvoie aux arretes de frais professionnels ; arrete du 4 septembre 2025, art. 1er : << de l'assiette des cotisations de securite sociale >>) et ce qui s'assoit sur leur assiette (FNAL, CSA, versement mobilite, dialogue social ; la formation, C. trav. L. 6331-1 et L. 6331-55 ; la taxe d'apprentissage, L. 6241-1-1 ; l'assiette majoree du FNAL, du versement mobilite et de l'apprentissage d'un intermittent part du brut abattu, lettre circulaire Acoss 2013-019, annexe 1, R6), et la retraite complementaire Agirc-Arrco (cahier d'aide a la codification Agirc-Arrco CT2026, l. 3490-3498 : << La solution ainsi retenue pour le regime general de la Securite sociale s'applique en principe au regime AGIRC-ARRCO >>). PAS le chomage ni l'AGS d'un intermittent (annexes VIII et X du 15/11/2024, art. 49 : << avant application de l'abattement >>), ni la CSG/CRDS (leur propre abattement, CSS L. 136-1-1 ; BOSS assiette generale § 240), ni les Conges Spectacles (norme DSN, bloc 78 : << avant toute deduction forfaitaire specifique >>), ni la prevoyance des intermittents ni les contributions conventionnelles (CASC, FNAS : << avant abattement >> pour la 1285) : leurs textes ne renvoient pas a l'assiette de la securite sociale. Le plafond de la vieillesse et de la base 02 limite le brut abattu (`brut_plafonne_dfs`). La reduction generale d'un technicien se calcule sur le brut et les frais reintegres abattus, dans la limite de 130 % de celle du brut seul, sans les frais (arrete du 4 decembre 2019, art. 1er ; BOSS, Allegements generaux, § 190 et § 350, atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt ; `droit::reduction::reduction_generale_sous_dfs`). Un contrat au mois, un cadre : refuses (`calcul::dfs_applicable`).\nVerifiee contre les textes deposes le 11/10/2026, pas contre un bulletin reel : aucun bulletin de l'historique ne porte la DFS. Ce que les textes ne disent pas reste refuse avec une phrase qui dit quoi (`calcul::dfs_applicable`, `dsn::cle_abattue`).\nTaux 2025 : 18 % (categorie 20) et 21 % (categorie 25) -- extinction progressive depuis 2024 (19 / 23), 16 / 18 en 2026. STECO, << Culture : deduction forfaitaire pour frais professionnels pour les salaries du spectacle >>, 03/12/2025."
   },
   "par_categorie": {
     "cadre": {
@@ -3667,7 +3769,7 @@
             0.12
           ],
           "base": "t1_journaliere",
-          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Thalie (202) inchangee. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas.\nPrevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56. Affectation 202 : la seule affiliation Audiens de 2025."
+          "note": "Prevoyance INTERBRANCHE cadres : 0,12 + 0,88 = 1,00 prevoyance, 0,81 fonds collectif. Sur la T1 journaliere, comme la ligne du bulletin (220 pour un cachet de 250) ; sans reel en face au-dela de la T1 -- juin 2025 (320 < 440) ne tranche pas.\nPrevoyance INTERBRANCHE des cadres intermittents : 1,74 % en 2025 (fiche de parametrage Audiens version 139 du 13/12/2025 (atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml), periode de validite 01/01/2025-31/12/2025, groupe CADRE ET ASSIMILES PREVOYANCE), 1,62 employeur / 0,12 salarie. Lu au centime sur la metteuse en scene de juin 2025 (320,00) : assiette CSG 319,58 = 314,40 + 320 x 1,62 ; 059 = 5,18 + 0,38 = 5,56. Affectation 202 : la seule affiliation Audiens de 2025."
         }
       },
       "source": {
@@ -4435,7 +4537,7 @@
             ],
             "raisonnement": "L'Urssaf code le complément d'allocations familiales en CTP 430 à 1,8 % ; la loi (L. 241-6-1, LFSS 2025) le déclenche au-delà de 3,3 SMIC."
           },
-          "note": "Complement de cotisation Allocation Familiale (CTP 430) : 3,45 + 1,80 = 5,25, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Complement de cotisation Allocation Familiale (CTP 430) : 3,45 + 1,80 = 5,25, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "bloc78": "03",
@@ -4462,7 +4564,7 @@
             ],
             "raisonnement": "L'Urssaf code le complément d'assurance maladie en CTP 635 à 6,0 % ; la loi (L. 241-2-1, LFSS 2025) le déclenche au-delà de 2,25 SMIC."
           },
-          "note": "Complement de cotisation Assurance Maladie (CTP 635) : 7,00 + 6,00 = 13,00, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (texte de la LFSS 2025 non depose). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
+          "note": "Complement de cotisation Assurance Maladie (CTP 635) : 7,00 + 6,00 = 13,00, le taux plein du BOSS.\nLES TAUX REDUITS DE 2025, supprimes au 01/01/2026 par la RGDU : maladie 7 % (complement 6 points au-dela de 2,25 SMIC) et allocations familiales 3,45 % (complement 1,8 point au-dela de 3,3 SMIC) -- LFSS 2025, seuils abaisses au 01/01/2025 depuis 2,5 et 3,5 SMIC (LFSS 2025 deposee : atelier/reference/sources/loi-2025-199-lfss-2025/). Le seuil se compare au SMIC de reference du contrat (`droit::reduction::au_dela_du_seuil`), comme la reduction generale."
         },
         {
           "bloc78": "03",
@@ -5994,12 +6096,18 @@
                   }
                 ],
                 "cotisations_dsn": {
-                  "059:203": {
+                  "059:202": {
                     "lignes": [
                       "prevoyance",
                       "prevoyance_tb"
                     ],
-                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres : le tableau Audiens 2026 p. 11 range ce complement dans << Interbranche 2026 -- Entreprises Artistiques et Culturelles >>. Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
+                    "source": {
+                      "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                      "emetteur": "audiens",
+                      "article": "fiche 139, contrats des intermittents valables du 01/01/2025 au 31/12/2025",
+                      "citation": "<Contrat LibelleContrat=\"PREVOYANCE INTERBRANCHE INTERMITTENTS\" ReferenceContrat=\"INTERBRANCHE\" />"
+                    },
+                    "note": "Sous l'adhesion INTERBRANCHE, comme la prevoyance des autres cadres, a sa place de 2025 (202) : la fiche de parametrage de 2025 n'a qu'un contrat pour les intermittents, INTERBRANCHE, que le corps 2025 place a 202 (les Parametres Audiens 2025, § 3, rangent aussi le taux specifique des cadres de la CCNEAC sous l'accord interbranches). Montant = les lignes du bulletin (tranche A et tranche B), chaque part deja arrondie : une ligne 059 n'a qu'une base, et la tranche B n'est pas celle de la tranche A. A lire sur la fiche de parametrage d'une compagnie de la CCNEAC, qui dira si le complement a son propre contrat."
                   }
                 }
               }

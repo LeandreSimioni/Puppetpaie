@@ -65,6 +65,11 @@ soient droits.
   **paie** part avec le bulletin et ne nomme jamais l'engagement. Tout document se fabrique depuis l'engagement validé,
   sans recalcul. **Une notion, un type** : chaque notion a son seul type, que dit « Le glossaire »
   (`docs/ARCHITECTURE.md`) ; un type neuf entre au glossaire dans le lot qui le crée, et la relecture à l'arrivée y cherche le doublon.
+- **Le métier appartient à l'engagement, pas au salarié** (Léandre, 01/12/2026 : « Un salarié, il a plusieurs
+  engagements avec plusieurs métiers. Des fois cadre, des fois pas cadre », « on peut être chef des techniciens un jour
+  et technicien normal l'autre »). Le métier d'une fiche de salarié ne fait que proposer ; une ligne de l'onglet
+  « Métiers » ne sert qu'aux cartes qu'on remplit ensuite. Seul changer l'engagement change l'engagement : rien hors de
+  lui (sa fiche, la liste des métiers) ne réécrit le métier, cadre compris, d'un engagement déjà fait.
 - **Un seul chemin pour chaque chose** ; un second se ferme dans le commit qui ouvre le premier. **Une carte écrit
   l'engagement de son salarié, et lui seul** ; le mois n'est jamais une unité d'écriture ; un mois importé ne reçoit pas
   d'engagement neuf. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ;
@@ -131,13 +136,24 @@ s'est rendu compte qu'on pouvait faire beaucoup plus simple », « je veux absol
 carte sans mon consentement »). Une case, un bouton, une phrase qui s'affiche de plus ou de moins : avant d'être écrit,
 il se montre en maquette tirée d'une capture de l'écran réel, et attend son oui. Une consigne ne commande jamais un
 changement visible sans cette maquette validée ; elle dit « rien ne change à l'écran », ou joint la maquette. Une case
-pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert.
+pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert. **Toutes les
+rubriques restent accessibles sur toutes les cartes** (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit
+être la règle. Juste pas dans celle avant la barre ») : la liste d'une ligne a une seule barre ; au-dessus, rien que
+celles qui sont citées pour le salarié (« on garantit que ce qui y est est ce qui est cité ») : par la convention, celles
+de son métier, puis de sa catégorie, puis de tout le personnel, ou par la loi sur une carte au mois, la rubrique d'une
+ligne neuve en tête quand elle en est ; rien de cité, pas de barre ; en dessous, toutes les autres, celles que les paies
+de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, par ordre alphabétique ; on
+ne retire jamais une rubrique d'une liste.
 
 **L'écran sert le logiciel, et reste le plus simple possible** (Léandre, 20/11/2026 : « il y a un logiciel et après,
 il y a un écran qui sert le logiciel. Mais il doit être le plus simple possible »). Un lot d'écran (une mise en page,
 un calendrier, une case) ne crée pas de route et ne change pas ce qu'une route lit ou refuse : ce que le moteur
 vérifiait déjà, l'écran ne le lui redemande pas par un autre chemin. Si l'écran a besoin que le moteur dise quelque
 chose de plus, cela se présente à Léandre avant, en une ligne.
+
+**Le nom d'une case ne s'écrit qu'une fois** (Léandre, 02/12/2026 : « il y a marqué 2 fois heure […] il n'y a besoin
+que sur la colonne », « ça évite que ça soit trop large ») : une case sous une colonne n'est suivie d'aucun mot qui
+redit son titre (« heures de travail », « cachet », « oui ») ; la route ne le rend pas.
 
 **Ce sont les routes qui font la mise en page** (Léandre, 21/11/2026 : « c'est les routes qui doivent faire la mise
 en page », « regarde ce qu'on a fait pour la carte engagement »). La carte d'un engagement en est le modèle : un seul
@@ -170,6 +186,13 @@ aucun calcul dans la page. Mais sinon, tout le reste, on le sort comme on veut �
 je veux pas »). Une page publique du site qui appelle le moteur (`atelier/site/droits/`) prend ses calculs aux routes,
 sans en refaire aucun ; sa mise en page, ses phrases et ce qu'elle montre sont les siens. Le logiciel
 (`logiciel/interface/`, l'accueil) reste sous la règle ci-dessus.
+
+**Les droits d'un intermittent se comptent sur la page publique** (Léandre, 01/12/2026 : « c'est très rare que des
+intermittents aient qu'un seul employeur », « on peut un peu laisser tomber cette partie-là du logiciel et se
+concentrer sur la page droits qui est sur le site »). Une compagnie ne voit que les heures qu'elle a payées : ce que le
+logiciel dit des droits d'un salarié (la route `droits`, ses conseils, la colonne « Droits » du bulletin) reste tel
+qu'il est et ne se développe plus ; le travail sur les droits va à la page publique (`atelier/site/droits/`, la route
+`droits-des-pieces`).
 
 **C'est le type qui décide de l'affichage** (Léandre, 23/11/2026 : « il y a un typage, et le typage, il est affiché
 d'une certaine façon », « si le typage, c'est une liste fermée, c'est pas qu'on écrit dans les consignes comment
@@ -224,6 +247,11 @@ par son nom dans le JS : on lit sa fiche.
 
 - **Un ticket** : le reproduire, corriger dans le public, prouver, le **commenter** (quoi, où, comment le voir) et le
   **fermer** dès que c'est sur la branche : « ce sera réglé dans la nouvelle version ». Ce qu'il demande se fait entier.
+- **Un ticket étiqueté `en-attente`** (Léandre, 02/12/2026 : « ça sert à rien qu'ils reviennent dans notre liste ») ne
+  revient dans aucune liste de travail, aucun repérage, aucun point de séance : seul Léandre le relève.
+- **Un vieux ticket se relit avec les yeux d'aujourd'hui** (Léandre, 01/12/2026 : « de manière générale il faut voir
+  les vieux problèmes avec nos yeux actuels ») : avant d'en faire un lot, on regarde ce que le logiciel a déjà (une
+  rubrique, une case, une route) ; ce qu'il demandait peut être fait, ou plus simple qu'il ne le dit.
 - **Un incident du filet se lit par sa machine** : `version` est le numéro de la dernière publication
   (`logiciel/VERSION`), que porte aussi un binaire compilé des sources du jour : elle ne date pas le code. C'est
   `moteur`, l'empreinte des sources compilées, qui distingue deux moteurs ; `installation`, `chemin` et `compagnie`
@@ -249,6 +277,10 @@ par son nom dans le JS : on lit sa fiche.
   qui est touché) lui sont présentés, et rien ne part sans son « oui » (Léandre : « tu imagines si quelqu'un demande
   casser le logiciel, tu acceptes directement ? »).
 - **Une consigne ne donne pas de règle sans texte** : elle pose la question, l'exécutant cherche le texte.
+- **Avant toute question à Léandre, les textes** (Léandre, 02/12/2026 : « est-ce que les textes tranchent ? […]
+  c'est à toi de savoir. C'est pas à moi de savoir et à moi de décider, t'imagines si je te dis un truc faux ? ») : ce
+  qu'un texte déposé ou le calcul du moteur tranche déjà ne se demande pas, cela se cherche et se suit ; ne remonte que
+  ce qu'aucun texte ne dit.
 - **À Léandre**, une décision se présente entière, avec ses contre-arguments, et s'explique par un exemple ; réponses
   courtes ; un point de passation ne se répète qu'une fois vu.
 - **La branche** part de `main`, PR en brouillon, Léandre fusionne. **Il dit la fin de séance** ; puis la suite, le
@@ -307,6 +339,13 @@ paie comprises, jamais d'un dessin ni d'un souvenir ; ce qui a un lecteur reste,
 fait se voit d'emblée et tient en peu de cases ; ce que peu de gens changent reste possible, sous « Avancé », et ne
 pèse sur personne d'autre. On ne retire pas une possibilité pour faire simple : on la range.
 
+**On ne coupe pas les cheveux en quatre** (Léandre, 02/12/2026, devant un plafond annuel dépassé seulement si une paie
+de novembre se valide après celle de décembre, pour plus de 30 000 € de brut : « C'est absurde », « Je comprends
+vraiment pas ce bordel »). Un cas qu'une compagnie ne rencontre pas, ou qu'elle ne rencontre qu'en faisant les choses
+dans le désordre, ne vaut ni mécanique, ni ticket, ni lot : avant de l'ouvrir, on le dit à Léandre avec son exemple
+chiffré, en une ligne, et on demande s'il existe. **Ce qui n'est pas validé n'existe pas** (« pas de DSN, pas de
+paiement ») : aucun calcul ne compte un engagement en saisie.
+
 **Le logiciel est neutre** (Léandre, 22/11/2026 : « on n'est pas du côté des patrons », « il y a une vraie
 neutralité du logiciel », « chacun sait exactement combien prend l'État, qu'est-ce qui va aux retraites, qu'est-ce
 qui va à la sécu »). Ce qu'il explique à un salarié, il le dit entier, chiffres à l'appui, calculés par le moteur :
@@ -324,7 +363,10 @@ pour ses droits (BOSS, frais professionnels, § 2180-2190 ; le formulaire « Rem
 à l'appui) :
 la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 € comptée par employeur (§ 2160).
 
-**Ce que les gens lisent** : rien ne promet le futur ; le bridé se dit « démo » ; un champ n'apparaît que si un fait
+**Ce que les gens lisent** : une phrase à l'écran dit à la personne ce qu'elle a à faire, jamais comment le moteur
+calcule (Léandre, 01/12/2026 : « écrire 50 000 trucs qui concernent pas la personne, c'est du calcul, ça nous sert à
+nous, ça sert pas à la personne qui utilise le logiciel », « tu es en train de rajouter du bordel pour les gens ») : le
+pourquoi d'un calcul reste dans le code et ses sources ; rien ne promet le futur ; le bridé se dit « démo » ; un champ n'apparaît que si un fait
 l'exige ; le nom le plus court ; la page reste en HTML et JS, sans TypeScript. **On ne coupe jamais un texte : mieux vaut laid que tronqué** ; une phrase trop longue
 alerte le développeur et se raccourcit dans le moteur.
 

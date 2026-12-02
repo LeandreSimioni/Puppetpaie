@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use droit::fiche::{
     dit, CaseDeFiche, CaseEntreprise, CasePieceSalarie, CaseSalarie, CaseSpectacle, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, Declaree, FicheSaisie,
-    Lue as _, MotEcrit, NomDeCase, NomDeFiche, Piece,
+    Lue as _, MotEcrit, NomDeCase, NomDeFiche, Piece, SorteDeCase,
 };
 use droit::natures::RubriqueDeLaNorme;
 use socle::date::{Jour, JourDeLaSemaine};
@@ -34,26 +34,38 @@ type R<T> = Result<T, Echec>;
 
 // ------------------------------------------------------------------ la table
 
-/// LA FORME D'UNE CASE (`forme` dans `champs-base.json`) : ce qu'elle porte, et ce qu'on en verifie.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// CE QUE LA TABLE DIT D'UN TEXTE LIBRE (`texte` dans `champs-base.json`) : la sorte d'une case (`SorteDeCase`) est celle
+/// de son type, et un texte libre (`String`) ne dit que `Texte` ; ce que la table en verifie de plus, faute d'un type qui
+/// le tienne, est ici : un texte declare (en majuscules sans accents : l'adresse, la commune et l'emploi declares d'un
+/// salarie, les noms declares du signataire et des contacts), des chiffres (le code Urssaf, le compte Urssaf,
+/// l'affiliation France Travail, le code postal et le matricule d'un salarie, la qualite du contact DSN), du HTML colle
+/// (la signature des courriels). Seule une case dont le type dit `Texte` le porte (`ranger`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Forme {
-    Texte,
+pub enum SorteDeTexte {
     Officiel,
-    Affichage,
     Chiffres,
-    Date,
-    Email,
-    Montant,
-    Choix,
-    Pays,
-    Booleen,
-    CodeAtmp,
-    /// Du HTML colle depuis une messagerie (la signature des courriels) : le moteur le nettoie a l'ecriture et a l'ecran
-    /// (`envois::signature_courriel::nettoyer`), et n'en verifie que le poids (`trop_lourde`).
     Html,
-    Structure,
-    Histoire,
+}
+
+impl SorteDeTexte {
+    /// La sorte de la case qui le porte.
+    fn sorte(self) -> SorteDeCase {
+        match self {
+            SorteDeTexte::Officiel => SorteDeCase::Officiel,
+            SorteDeTexte::Chiffres => SorteDeCase::Chiffres,
+            SorteDeTexte::Html => SorteDeCase::Html,
+        }
+    }
+}
+
+/// LA SORTE D'UNE LIGNE DE LA TABLE : celle que le type de sa case declare (`declaree`), ou ce que la ligne dit de plus d'un
+/// texte libre (`texte`) ; aucune pour la ligne de l'histoire, qui n'est pas une case.
+fn sorte_de(declaree: Option<SorteDeCase>, texte: Option<SorteDeTexte>) -> Option<SorteDeCase> {
+    declaree.map(|s| match texte {
+        Some(t) => t.sorte(),
+        None => s,
+    })
 }
 
 /// LA LARGEUR D'UNE CASE A L'ECRAN (`largeur` de `champs-base.json`) : toute la ligne, ou la moitie (deux cases cote a
@@ -90,27 +102,6 @@ impl CaseFermee {
     }
 }
 
-impl Forme {
-    /// Le libelle de la forme, que la description des fiches donne a l'ecran.
-    pub fn libelle(self) -> &'static str {
-        match self {
-            Forme::Texte => "texte libre",
-            Forme::Officiel => "MAJUSCULES SANS ACCENTS (format declaratif a largeur fixe)",
-            Forme::Affichage => "forme lisible, jamais declaree",
-            Forme::Chiffres => "chiffres uniquement",
-            Forme::Date => "AAAA-MM-JJ",
-            Forme::Email => "adresse de courriel",
-            Forme::Montant => "nombre decimal",
-            Forme::Choix => "une valeur de la liste",
-            Forme::Pays => "un pays de la liste (code ISO a deux lettres)",
-            Forme::Booleen => "oui ou non",
-            Forme::CodeAtmp => "un code risque AT/MP de l'arrete de l'annee",
-            Forme::Html => "du HTML colle, nettoye par le moteur, 150 Ko au plus",
-            Forme::Structure => "sous-objet ou liste : edition libre",
-            Forme::Histoire => "ce que ce champ valait avant, et jusqu'a quand",
-        }
-    }
-}
 
 /// Ce que l'ecran dit de chaque valeur d'une liste de choix (`libelles`, `""` : la ligne vide), dans l'ordre de la table.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -354,7 +345,8 @@ pub struct Champ {
     /// Elle ne s'ouvre que si une autre case est trop longue (`si_plus_long`).
     pub si_plus_long: Option<PlusLong>,
     pub libelle: String,
-    pub forme: Forme,
+    /// Ce que la table dit de plus d'un texte libre (`texte`).
+    pub texte: Option<SorteDeTexte>,
     pub aide: String,
     pub longueur: Option<usize>,
     pub exemple: String,
@@ -407,7 +399,12 @@ pub struct Champ {
 pub struct Case {
     pub cle: Chemin,
     pub libelle: String,
-    pub forme: Forme,
+    /// Ce que la table dit de plus d'un texte libre (`texte`).
+    pub texte: Option<SorteDeTexte>,
+    /// CE QUE SA FORME DECLARE (`droit::fiche::FormeDeCase`, la case de la structure au bout de son chemin) : sa sorte.
+    /// Posee a la lecture de la table (`ranger`).
+    #[serde(skip)]
+    pub declaree: Option<Declaree>,
     pub ecran: bool,
     pub aide: Option<String>,
     pub exemple: Option<String>,
@@ -468,6 +465,12 @@ impl Champ {
     /// `Champ.calcule` : le champ se deduit d'une forme lisible.
     pub fn calcule(&self) -> bool {
         Ligne::calcule(self)
+    }
+
+    /// SA SORTE (`sorte_de`) : celle du type de sa case, ou ce que sa ligne dit de plus d'un texte libre ; aucune pour la
+    /// ligne de l'histoire.
+    pub fn sorte(&self) -> Option<SorteDeCase> {
+        sorte_de(self.declaree.as_ref().map(|d| d.sorte), self.texte)
     }
 
     /// La case que l'ecran montre pour lui : la forme lisible dont il se deduit, ou lui-meme.
@@ -533,7 +536,7 @@ impl Champ {
         Regle {
             cle: self.cle,
             libelle: &self.libelle,
-            forme: self.forme,
+            sorte: self.sorte(),
             rubrique: self.rubrique,
             longueur: self.longueur.filter(|l| *l != 0),
         }
@@ -544,15 +547,15 @@ impl Champ {
         Description {
             cle: self.cle,
             libelle: &self.libelle,
-            forme: self.forme,
+            forme: self.sorte(),
             aide: &self.aide,
             longueur: self.longueur,
             exemple: &self.exemple,
             choix: &self.choix,
             declare: self.declare,
             forme_libelle: match self.champs {
-                Some(_) => "sous-objet : ses cases sont dans `champs`, une autre cle se refuse",
-                None => self.forme.libelle(),
+                Some(_) => Some("sous-objet : ses cases sont dans `champs`, une autre cle se refuse"),
+                None => self.sorte().map(SorteDeCase::libelle),
             },
             calcule: self.calcule(),
             derive_de: self.derive_de,
@@ -584,12 +587,17 @@ impl Case {
         Ligne::calcule(self)
     }
 
+    /// SA SORTE (`sorte_de`) : celle du type de la case de sa structure, ou ce que sa ligne dit de plus d'un texte libre.
+    pub fn sorte(&self) -> Option<SorteDeCase> {
+        sorte_de(self.declaree.as_ref().map(|d| d.sorte), self.texte)
+    }
+
     fn description(&self) -> DescriptionDeCase<'_> {
         DescriptionDeCase {
             cle: &self.cle,
             libelle: &self.libelle,
-            forme: self.forme,
-            forme_libelle: self.forme.libelle(),
+            forme: self.sorte(),
+            forme_libelle: self.sorte().map(SorteDeCase::libelle),
             calcule: self.calcule(),
             derive_de: self.derive_de.as_ref(),
             ecran: self.ecran,
@@ -612,13 +620,14 @@ impl Case {
 pub struct Description<'a> {
     pub cle: CaseDeFiche,
     pub libelle: &'a str,
-    pub forme: Forme,
+    /// Sa sorte (`Champ::sorte`) ; aucune pour la ligne de l'histoire.
+    pub forme: Option<SorteDeCase>,
     pub aide: &'a str,
     pub longueur: Option<usize>,
     pub exemple: &'a str,
     pub choix: &'a [String],
     pub declare: bool,
-    pub forme_libelle: &'static str,
+    pub forme_libelle: Option<&'static str>,
     pub calcule: bool,
     /// La rubrique part a l'ecran : un compte rendu d'organisme parle de « S21.G00.30.010 en anomalie », pas de
     /// « commune ».
@@ -660,8 +669,8 @@ pub struct Description<'a> {
 pub struct DescriptionDeCase<'a> {
     pub cle: &'a Chemin,
     pub libelle: &'a str,
-    pub forme: Forme,
-    pub forme_libelle: &'static str,
+    pub forme: Option<SorteDeCase>,
+    pub forme_libelle: Option<&'static str>,
     pub calcule: bool,
     pub derive_de: Option<&'a Chemin>,
     pub ecran: bool,
@@ -707,10 +716,10 @@ struct Table {
 static TABLE: OnceLock<R<Table>> = OnceLock::new();
 
 /// LES CHEMINS DES CASES QU'UNE STRUCTURE DECLARE (`droit::fiche::Declaree`) : chaque case, ou celles de son bloc.
-fn feuilles(declarees: &[Declaree], devant: &[NomDeCase], out: &mut Vec<Chemin>) {
+fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(Chemin, &'a Declaree)>) {
     for d in declarees {
         if d.cases.is_empty() {
-            out.push(Chemin { devant: devant.to_vec(), nom: d.cle });
+            out.push((Chemin { devant: devant.to_vec(), nom: d.cle }, d));
         } else {
             let plus: Vec<NomDeCase> = devant.iter().copied().chain(std::iter::once(d.cle)).collect();
             feuilles(&d.cases, &plus, out);
@@ -736,28 +745,43 @@ fn ranger(mut t: Table) -> R<Table> {
             return Err(faute(format!("{}.{} : le bloc « {} » n'est pas un bloc de la fiche", nom, c.cle, c.bloc)));
         }
         champs.sort_by_key(|c| blocs.iter().position(|b| *b == c.bloc));
+        // CE QUE LA TABLE DIT D'UN TEXTE LIBRE (`texte`) ne se dit que d'une case dont le type dit un texte : la sorte de
+        // toute autre est celle de son type, et la table ne la redit pas.
+        let texte_hors_d_un_texte = |sorte: Option<SorteDeCase>, texte: Option<SorteDeTexte>| texte.is_some() && sorte != Some(SorteDeCase::Texte);
+        if let Some(c) = champs.iter().find(|c| c.cle == CaseDeFiche::Case(NomDeCase::HISTORIQUE) && c.texte.is_some()) {
+            return Err(faute(format!("{}.{} : la ligne de l'histoire n'est pas une case, elle n'a pas de texte", nom, c.cle)));
+        }
         for c in champs.iter_mut().filter(|c| c.cle != CaseDeFiche::Case(NomDeCase::HISTORIQUE)) {
             let Some(d) = declarees.iter().find(|d| d.cle == c.cle) else {
                 return Err(faute(format!("{}.{} : la fiche {} ne declare pas cette case", nom, c.cle, nom)));
             };
-            if let Some(cases) = c.champs.as_deref().filter(|l| !l.is_empty()) {
+            if texte_hors_d_un_texte(Some(d.sorte), c.texte) {
+                return Err(faute(format!("{}.{} : son type dit sa sorte ({:?}), la table n'en dit pas le texte", nom, c.cle, d.sorte)));
+            }
+            if let Some(cases) = c.champs.as_mut().filter(|l| !l.is_empty()) {
                 let mut declares = Vec::new();
                 feuilles(&d.cases, &[], &mut declares);
-                if let Some(s) = cases.iter().find(|s| !declares.contains(&s.cle)) {
-                    return Err(faute(format!("{}.{}.{} : la structure ne declare pas cette case", nom, c.cle, s.cle)));
+                for s in cases.iter_mut() {
+                    let Some((_, ds)) = declares.iter().find(|(x, _)| *x == s.cle) else {
+                        return Err(faute(format!("{}.{}.{} : la structure ne declare pas cette case", nom, c.cle, s.cle)));
+                    };
+                    if texte_hors_d_un_texte(Some(ds.sorte), s.texte) {
+                        return Err(faute(format!("{}.{}.{} : son type dit sa sorte ({:?}), la table n'en dit pas le texte", nom, c.cle, s.cle, ds.sorte)));
+                    }
+                    s.declaree = Some((*ds).clone());
                 }
-                if let Some(x) = declares.iter().find(|x| !cases.iter().any(|s| s.cle == **x)) {
+                if let Some((x, _)) = declares.iter().find(|(x, _)| !cases.iter().any(|s| s.cle == *x)) {
                     return Err(faute(format!("{}.{}.{} : une case de la structure sans sa ligne", nom, c.cle, x)));
                 }
                 // La condition d'une case (`si`) ne nomme que des cases de sa structure.
-                for s in cases {
-                    if let Some(n) = s.si.iter().flat_map(Condition::noms).find(|n| !declares.contains(&Chemin::de(*n))) {
+                for s in cases.iter() {
+                    if let Some(n) = s.si.iter().flat_map(Condition::noms).find(|n| !declares.iter().any(|(x, _)| *x == Chemin::de(*n))) {
                         return Err(faute(format!("{}.{}.{} : sa condition nomme {}, hors de la structure", nom, c.cle, s.cle, n)));
                     }
                 }
             }
             // UNE CASE FERMEE EST UNE CASE A COCHER (`CaseFermee`) : son refus et son dessin ne savent fermer qu'un oui-non.
-            if c.fermee.is_some() && c.forme != Forme::Booleen {
+            if c.fermee.is_some() && d.sorte != SorteDeCase::OuiNon {
                 return Err(faute(format!("{}.{} : seule une case à cocher se ferme (fermee)", nom, c.cle)));
             }
             c.piece = c.cle.piece();
@@ -941,13 +965,17 @@ pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
         let m = montre(tous, c);
         if let Some(sert) = ce_qu_elle_sert(c.exige_par.as_ref(), c.utile_pour.as_ref(), c.sinon.as_ref()) {
             if !donnees.dite(c.cle) {
+                let cases = match c.champs.as_deref() {
+                    Some(cs) => Some(cases_dites(cs)?).filter(|t| !t.is_empty()),
+                    None => None,
+                };
                 out.push(Manquant {
                     cle: CheminDeFiche::de(c.cle),
                     ecran: CheminDeFiche::de(m.cle),
                     libelle: m.libelle.clone(),
                     aide: m.aide.clone(),
                     sert,
-                    cases: c.champs.as_deref().map(cases_dites).filter(|t| !t.is_empty()),
+                    cases,
                 });
             }
         }
@@ -1332,15 +1360,15 @@ fn sans_caracteres_refuses(c: &Champ, v: String) -> R<String> {
 /// `normaliser(champ, texte)` : la forme que le champ DEVRAIT avoir.
 pub fn normaliser(c: &Champ, texte: &str) -> R<String> {
     let v = strip(texte).to_string();
-    Ok(match c.forme {
-        Forme::Officiel => {
+    Ok(match c.sorte() {
+        Some(SorteDeCase::Officiel) => {
             let v = ponctuation_propre(&v, [CaseSalarie::Nom, CaseSalarie::Prenom].map(CaseDeFiche::from).contains(&c.cle));
             let v = sans_caracteres_refuses(c, v)?;
             v.trim_matches(|x| " '.-".contains(x)).to_string()
         }
-        Forme::Chiffres => v.chars().filter(|x| !espace(*x)).collect(),
+        Some(SorteDeCase::Chiffres) => v.chars().filter(|x| !espace(*x)).collect(),
         // Un pays se garde par son code ISO, en capitales.
-        Forme::Pays => v.to_uppercase(),
+        Some(SorteDeCase::Pays) => v.to_uppercase(),
         _ => v,
     })
 }
@@ -1562,9 +1590,9 @@ fn faute_des_jours(v: &MotEcrit) -> Option<String> {
 
 /// `forme_declarative` : la valeur telle qu'elle PARTIRA. Une date se saisit
 /// en AAAA-MM-JJ et se declare en JJMMAAAA ; une date impossible ne part pas.
-fn forme_declarative(forme: Forme, valeur: &str) -> Option<String> {
-    match forme {
-        Forme::Date => date_iso(valeur).map(|j| j.jjmmaaaa()),
+fn forme_declarative(sorte: Option<SorteDeCase>, valeur: &str) -> Option<String> {
+    match sorte {
+        Some(SorteDeCase::Jour) => date_iso(valeur).map(|j| j.jjmmaaaa()),
         _ => Some(valeur.to_string()),
     }
 }
@@ -1572,10 +1600,10 @@ fn forme_declarative(forme: Forme, valeur: &str) -> Option<String> {
 /// `faute_de_norme` : ce que la norme reproche a cette valeur du champ `c` -- `None` si elle passe.
 pub fn faute_de_norme(c: &Champ, valeur: &str) -> R<Option<String>> {
     let r = c.regle();
-    faute_de_rubrique(r.forme, r.rubrique, valeur)
+    faute_de_rubrique(r.sorte, r.rubrique, valeur)
 }
 
-fn faute_de_rubrique(forme: Forme, rubrique: Option<RubriqueDeLaNorme>, valeur: &str) -> R<Option<String>> {
+fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNorme>, valeur: &str) -> R<Option<String>> {
     let Some(rubrique) = rubrique else { return Ok(None) };
     if valeur.is_empty() {
         return Ok(None);
@@ -1634,7 +1662,7 @@ fn faute_de_forme_officielle(v: &str) -> Option<String> {
 struct Regle<'a> {
     cle: CaseDeFiche,
     libelle: &'a str,
-    forme: Forme,
+    sorte: Option<SorteDeCase>,
     rubrique: Option<RubriqueDeLaNorme>,
     longueur: Option<usize>,
 }
@@ -1652,11 +1680,11 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
     }
     let brut = brut.as_str();
     // Du HTML colle (la signature des courriels) : sa seule regle est son poids (150 Ko, images comprises).
-    if c.forme == Forme::Html {
+    if c.sorte == Some(SorteDeCase::Html) {
         return Ok(trop_lourde(brut));
     }
     let v = strip(brut);
-    if c.forme == Forme::Officiel {
+    if c.sorte == Some(SorteDeCase::Officiel) {
         if let Some(faute) = faute_de_forme_officielle(v) {
             return Ok(Some(faute));
         }
@@ -1674,18 +1702,18 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
             return Ok(Some(explique));
         }
     }
-    // UNE CASE TEXTE DONT LA TABLE DIT DES CHIFFRES OU UNE DATE : son type ne tient pas encore la regle (un type
-    // manquant), qui se dit ici. Une case typee (un SIRET, un jour) l'a deja tenue a la porte.
-    if c.forme == Forme::Chiffres && !tous_chiffres(v) {
+    // UNE CASE DE CHIFFRES OU UN JOUR : un texte libre dont la table dit des chiffres (`SorteDeTexte::Chiffres`) n'a pas
+    // de type qui tienne la regle, qui se dit ici. Une case typee (un SIRET, un jour) l'a deja tenue a la porte.
+    if c.sorte == Some(SorteDeCase::Chiffres) && !tous_chiffres(v) {
         return Ok(Some("chiffres uniquement".into()));
     }
-    if c.forme == Forme::Date && date_iso(v).is_none() {
+    if c.sorte == Some(SorteDeCase::Jour) && date_iso(v).is_none() {
         return Ok(Some("date attendue au format AAAA-MM-JJ".into()));
     }
     // UN PAYS SE CHOISIT DANS LA LISTE LIVREE (`pays.rs`) : un code qu'elle ne connait pas refuse (le type `CodePays`
     // n'en tient que la forme). Hors de la liste : un pays de nationalite s'ecrit a part. Le pays de naissance se lit dans
     // la table « Pays » de la DSN (`pays::de_la_table_dsn`), le Kosovo et les Etats disparus compris.
-    if c.forme == Forme::Pays {
+    if c.sorte == Some(SorteDeCase::Pays) {
         let naissance = est(CaseSalarie::PaysNaissance.into());
         let connu = if naissance { socle::pays::de_la_table_dsn(v)?.is_some() } else { socle::pays::du_code(v)?.is_some() };
         if !connu {
@@ -1693,7 +1721,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
             return Ok(Some(if naissance {
                 socle::pays::inconnu_naissance(&quoi, v)
             } else if est(CaseSalarie::PaysNationalite.into()) {
-                socle::pays::inconnu_nationalite(&quoi, v)
+                socle::pays::inconnu_nationalite("Le pays de nationalité", v)
             } else {
                 socle::pays::inconnu(&quoi, v)
             }));
@@ -1720,7 +1748,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
         }
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
-    faute_de_rubrique(c.forme, c.rubrique, v)
+    faute_de_rubrique(c.sorte, c.rubrique, v)
 }
 
 /// La gravite d'une anomalie : « erreur » quand la donnee est certainement fausse, « avertissement » quand elle est
@@ -1950,8 +1978,15 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         if let Some(m) = droit::nationalite::faute_hors_liste(&fiche)? {
             out.push(constat(S::PaysNationaliteHorsListe, Gravite::Erreur, m));
         } else if !pays_inconnu && (hors_liste || d.code_nationalite_dsn.est_dite() || d.pays_nationalite.est_dite()) {
-            if let Err(m) = droit::nationalite::codification_ue(&fiche) {
-                out.push(constat(S::CodeNationaliteDsn, Gravite::Erreur, m.phrase));
+            // Elle se dit sur la case qu'on saisit : la nationalite DSN choisie pour un pays hors de la liste, sinon le pays.
+            // Une fiche plus ancienne, ou ecrite par l'import d'une DSN, qui ne dit que la nationalite DSN d'un autre pays
+            // que la France : elle se declare telle quelle, et le pays se demande.
+            match droit::nationalite::codification_ue(&fiche) {
+                Err(m) => out.push(constat(if hors_liste { S::CodeNationaliteDsn } else { S::PaysNationalite }, Gravite::Erreur, m.phrase)),
+                Ok(code) if fiche.pays.is_none() && !hors_liste && code != droit::fiche::CodeNationalite::Francaise => {
+                    out.push(constat(S::PaysNationalite, Gravite::Avertissement, format!("choisir le pays de nationalité de {}", fiche.qui)))
+                }
+                Ok(_) => {}
             }
         }
         // LES BORNES D'UNE DISPENSE DE SANTE (Q13) : elles bornent un motif, et la fin ne precede pas le debut. Ce que
@@ -2053,21 +2088,20 @@ pub fn trop_lourde(html: &str) -> Option<String> {
 
 /// LES CASES D'UNE STRUCTURE, DITES (`champs`) : leur nom, leur forme et leurs valeurs, d'apres la seule table qui les
 /// decrit (`champs-base.json`). « tva : assujettie ou exoneree ; part_tva : nombre decimal ; ... ».
-pub fn cases_dites(cases: &[Case]) -> String {
-    cases
-        .iter()
-        .filter(|s| !s.calcule())
-        .map(|s| {
-            let valeurs: Vec<&str> = s.choix.iter().flatten().map(String::as_str).filter(|v| !v.is_empty()).collect();
-            let forme = match s.forme {
-                Forme::Booleen => "true ou false".to_string(),
-                _ if !valeurs.is_empty() => valeurs.join(" ou "),
-                f => f.libelle().to_string(),
-            };
-            format!("{} : {}", s.cle, forme)
-        })
-        .collect::<Vec<_>>()
-        .join(" ; ")
+pub fn cases_dites(cases: &[Case]) -> R<String> {
+    let mut dites = Vec::new();
+    for s in cases.iter().filter(|s| !s.calcule()) {
+        let valeurs: Vec<&str> = s.choix.iter().flatten().map(String::as_str).filter(|v| !v.is_empty()).collect();
+        // Toute case d'une structure a une sorte, que `ranger` pose ; sinon la table livree est fausse.
+        let sorte = s.sorte().ok_or_else(|| socle::echec::livree(&BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
+        let forme = match sorte {
+            SorteDeCase::OuiNon => "true ou false".to_string(),
+            _ if !valeurs.is_empty() => valeurs.join(" ou "),
+            f => f.libelle().to_string(),
+        };
+        dites.push(format!("{} : {}", s.cle, forme));
+    }
+    Ok(dites.join(" ; "))
 }
 
 /// « Prénom » devient « prénom » dans une phrase ; « IBAN » reste « IBAN ».

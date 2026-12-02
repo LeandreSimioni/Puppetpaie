@@ -1674,17 +1674,27 @@ impl Contexte {
         Ok(self.socle_de_l_annee(an)?.err())
     }
 
+    /// LA SURCOUCHE DE LA COMPAGNIE POUR L'ANNEE `an` (`config/baremes/<an>.json`), un fichier de la compagnie ; `None` :
+    /// elle n'en a pas. Une surcouche illisible refuse, sans classe ; le disque qui refuse, de sa classe. Qui lit le
+    /// socle livre a part (`socle_repris`) sait ainsi lequel des deux ne se lit pas.
+    pub fn surcouche_de(&self, an: Annee) -> R<Option<Surcouche>> {
+        let p = surcouche(an)?.dans(&self.racine);
+        match socle::fichiers::existe_lu(&p)? {
+            true => crate::forme_bareme::lire_la_surcouche(&p).map(Some),
+            false => Ok(None),
+        }
+    }
+
     /// LA SURCOUCHE DE L'ANNEE `an` ET LE FICHIER DU SOCLE QU'ELLE REPREND ; sans surcouche, la compagnie n'a rien change
     /// au socle livre de l'annee. Sans l'une ni l'autre, ou une surcouche qui nomme un socle non livre : `BaremeAbsent`,
     /// rendu a part (`Ok(Err)`) ; une surcouche illisible, le disque ou l'annee : `Err`.
     fn socle_de_l_annee(&self, an: Annee) -> R<Result<(Surcouche, PathBuf), BaremeAbsent>> {
         let chemin = surcouche(an)?;
         let dossier = self.code.join("baremes");
-        let p = chemin.dans(&self.racine);
         // Sans surcouche, la compagnie n'a rien change au socle de l'annee.
-        let surcouche = match socle::fichiers::existe_lu(&p)? {
-            true => crate::forme_bareme::lire_la_surcouche(&p)?,
-            false if fichier_du_socle(&dossier, an)?.is_some() => Surcouche {
+        let surcouche = match self.surcouche_de(an)? {
+            Some(s) => s,
+            None if fichier_du_socle(&dossier, an)?.is_some() => Surcouche {
                 annee: an,
                 socle: an,
                 quoi: None,
@@ -1696,7 +1706,7 @@ impl Contexte {
                 source: None,
                 note: None,
             },
-            false => return Ok(Err(BaremeAbsent::DeLAnnee { an, livrees: annees_du_socle(&dossier)? })),
+            None => return Ok(Err(BaremeAbsent::DeLAnnee { an, livrees: annees_du_socle(&dossier)? })),
         };
         let Some(fichier) = fichier_du_socle(&dossier, surcouche.socle)? else {
             return Ok(Err(BaremeAbsent::SocleNonLivre { an, surcouche: chemin, socle: surcouche.socle, livrees: annees_du_socle(&dossier)? }));

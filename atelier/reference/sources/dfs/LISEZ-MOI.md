@@ -76,8 +76,9 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   indemnités du I jusqu'au 24e mois, 70 % jusqu'au 60e, « arrondis à la dizaine de centimes d'euro la plus proche », plus
   aucune déduction au-delà → `engagement::ligne::PalierDAffectation` (la limite à chaque palier, calculée depuis celle
   du I, `socle::grandeurs::MontantUnitaire::a_la_dizaine_de_centimes`), appliqué aux nuitées, doubles résidences et repas
-  en grand déplacement, en métropole, outre-mer et à l'étranger (`engagement::frais_au_dela`, `frais_a_l_etranger`) ; le
-  palier se choisit sur la ligne (« Durée sur ce lieu », sous « Avancé »), sinon le moteur le compte depuis
+  en grand déplacement, en métropole et outre-mer (`engagement::frais_au_dela`), et aux journées à l'étranger
+  (`engagement::journees_a_l_etranger`) ; le palier se choisit sur une ligne de nuitée ou de repas (« Durée sur ce
+  lieu », sous « Avancé »), sinon le moteur le compte depuis
   le lieu écrit au contrat (`engagement::affectation` : les seuls engagements qui portent un frais de déplacement, le
   lieu habituel d'un permanent n'étant pas un déplacement ; tous les jours de la période de chacun, suspensions
   comprises, BOSS § 1300 ; deux passages séparés de plus de trois mois font deux affectations, le compte repart à zéro,
@@ -93,7 +94,17 @@ DFS pour ce que l'annexe 2 ne nomme pas :
   les mêmes que ceux du 07/09/2025 ;
 - au-delà de la limite, la fraction excédentaire entre dans l'assiette, sauf si l'employeur prouve qu'elle a été utilisée
   conformément à son objet (BOSS § 270, § 1280) → les rubriques `repas_au_dela` et `nuitee_au_dela`, et la case
-  « justificatif conservé » ;
+  « justificatif conservé », cochée jour par jour dans le « Détail » (`engagement::ligne::frais_coches_par_jour`) : la
+  limite se compte par repas (art. 3, 1°, 2° et 3°) ou par jour (art. 5, I, 1° ; art. 8, 1°), et [INFÉRÉ] le justificatif
+  est celui de la dépense de ce repas ou de ce jour-là, qui se compare à sa limite (aucun texte ne dit où il se coche) ;
+  son aide et sa référence : `engagement::aide_de_case`, `engagement::reference_de_case` ;
+- art. 3, 1° : la case « au restaurant » (`frais_coches_par_jour`, `aide_de_case`, `reference_de_case`) ; art. 3, 2° (la
+  restauration sur le lieu de travail, « par repas ») : la limite de l'indemnité de restauration d'une convention, son
+  justificatif coché repas par repas (`frais_coches_par_jour`) ;
+- art. 5, I, 1° : la case « Paris ou petite couronne » d'une nuitée ou d'une double résidence (`frais_coches_par_jour`,
+  `aide_de_case`, `reference_de_case`) ; art. 5, I, 4° (« les indemnités destinées à compenser les dépenses
+  supplémentaires de repas et de logement ») : la référence de l'aide d'une journée à l'étranger, citée sous elle
+  (`engagement::REFERENCE_JOURNEE_A_L_ETRANGER`) ;
 - l'indemnité de double résidence d'une convention (`indemnite_double_residence`) : un grand déplacement, dont l'employeur
   justifie que le salarié « engage des frais de double résidence » (BOSS § 1270) ; l'arrêté fixe une limite à chaque
   objet, et [INFÉRÉ] la double résidence est un logement (aucun texte ne le dit en toutes lettres) → la limite du logement et du petit déjeuner (art. 5, I, 1°), comme la
@@ -110,7 +121,8 @@ par jour, pour une durée maximale de 9 mois »), la limite de l'indemnité d'in
 (`indemnite_installation`, `engagement::frais_au_dela`) : [INFÉRÉ] son salarié n'a pas de double résidence (la
 convention ne la lui verse que s'il « ne peut justifier d'une double résidence », ou « élisant domicile »), ce n'est donc
 pas un grand déplacement (§ 1270) mais une mobilité (§ 1550) ; aucun texte ne le dit en toutes lettres. Sa part au-delà
-en `indemnite_installation_au_dela`.
+en `indemnite_installation_au_dela` ; sa limite étant « par jour », son justificatif se coche jour par jour
+(`engagement::ligne::frais_coches_par_jour`, [INFÉRÉ], voir l'art. 3 ci-dessus).
 
 **Annexe 1** (« Principales professions concernées par la DFS ») : « Musiciens, choristes, chefs d'orchestre, régisseurs
 de théâtre 20 % » ; « Personnel de création de l'industrie cinématographique 20 % » ; « Artistes dramatiques, lyriques,
@@ -214,8 +226,10 @@ au régime AGIRC-ARRCO »).
    Ni la CSG (INFÉRENCE : l'Urssaf dit que la DFS « ne s'applique pas au calcul de la CSG et de la CRDS », dont l'assiette
    reste la sienne, frais exclus ; aucun texte déposé ne dit la réintégration pour elle) ni les Congés Spectacles, la
    prévoyance ou les contributions conventionnelles, dont l'assiette est le brut, ne les comptent. Restent dehors, pour
-   toute profession, la prise en charge des titres de transport et la part patronale des titres-restaurant (annexe 2, II,
-   1° et 2° ; reconnues au type 18 ou 17 de leur rubrique, `avantages_hors_assiette` du barème). Reste refusée
+   toute profession, la prise en charge obligatoire des titres de transport et la part patronale des titres-restaurant
+   (annexe 2, II, 1° et 2° ; reconnues au type 18 ou 17 de leur rubrique, `avantages_hors_assiette` du barème) ; la part
+   de l'abonnement au-delà de 50 % (`abonnement_transport_au_dela`, type 18 aussi) n'est pas « obligatoire » et se
+   réintègre. Reste refusée
    (`calcul::dfs_applicable`) une ligne hors assiette qui n'est pas un remboursement de frais (une rubrique de nature
    `indemnite`) : le rescrit BOSS-RES-000010 (`../boss/boss-frais-professionnels-20261013.txt`, § 2325) veut une indemnité
    de transport conventionnelle dans l'assiette « dès le 1er euro », et aucun texte déposé ne dit ce qu'une autre
@@ -264,6 +278,15 @@ du cahier Agirc-Arrco, inchangée) ; aucune fiche lue (866 sur 869) ne contredit
 chapitre 9 qu'on y trouve). `curl` : `Recv failure: Connection reset by peer` à l'ouverture TLS (HTTP en clair : redirection 302 vers
 HTTPS). Même résultat pour `boss.gouv.fr/` et `www.boss.gouv.fr/`. À imprimer depuis le poste.
 
+## Le « i » des rubriques de frais (02/12/2026, lot « i »)
+
+De l'arrêté du 4 septembre 2025 (`arrete-2025-frais-professionnels/articles-20261110.md`) : art. 1er et art. 2, 2°
+(`defraiement_forfait`), art. 1er et art. 2, 1° (`defraiement_reel`), art. 3, 1° (`repas`), art. 3, 2°
+(`restauration`), art. 5, I, 1° (`nuitee`), art. 5, I, 4° (`journee_a_l_etranger`).
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -276,18 +299,21 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `arrete-2019-reduction-generale/articles-20261015.md` : `3bb0883569013109f40fbf615a23cec422cc7ea76bf52d29a03ecd1240786ade`
 - `arrete-2019-reduction-generale/articles-20261103.md` : `f4b364f9b17bffe639692b140bca7bd7ca20679dc280adc8d2a1c95222c08021`
 - `arrete-2019-reduction-generale/articles-20261110.md` : `23081ab095968c590073f43bfb1fea75323dd63e2d78fc39f9cacacb33c8e0a6`
-- `arrete-2019-reduction-generale/releve.json` : `599ed2aca448ab0e33c0c93c8fb8648b467de6a534f70abeb7398bd140bae0e5`
+- `arrete-2019-reduction-generale/releve.json` : `95959ed639dba2ef56dbea39f20a29727b3bd528005fb22981aeffb165dcde39`
 - `arrete-2019-reduction-generale/xml/1.xml` : `91b8ea4c353f6d123c49c6509a5a73a7a7ee7f33ca73fefff6194193efd2aeca`
 - `arrete-2019-reduction-generale/xml/2.xml` : `723738266d111f18a4bccadc2f80c8dde7e9deef7a7c951bd7f74549274f240b`
 - `arrete-2025-frais-professionnels/articles-20261011.md` : `cb91ee888f3394284b6cabc9dd3e4ef9c57e39fef8ff4b146d0a07ff296aa6c5`
 - `arrete-2025-frais-professionnels/articles-20261015.md` : `57df1ca7b27ca3cb72f5249b7c5237ecc52edbd7e4dbc6ee572f93c37113ffec`
 - `arrete-2025-frais-professionnels/articles-20261103.md` : `f53d6c5a772b8329d685ecf38cfa8fab2f761a5d201eeaf26450e7a27a69ed65`
 - `arrete-2025-frais-professionnels/articles-20261110.md` : `9cb557bc8624342798dbf58a6256d2bd0a4b66695700b98056403fa5e5b57b29`
-- `arrete-2025-frais-professionnels/releve.json` : `e63afb8d25402184e86bfa8fb01c50b5d436f2962bcf5d71f82fed1eebc35950`
+- `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.pdf` : `1cb95366e1ff9e90bad41f74b920dd0cd4e5f80d9182853bca92d9f53ad48c29`
+- `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt` : `30ca9067a9ee1adc3f2b71f2cf7c9348afc7e7ab609868db78efcc0d17d965a2`
+- `arrete-2025-frais-professionnels/releve.json` : `808bb642d8b6b4222e77f0c9b6e307e12bc03c536a9d3a57f51e8ac5f138ef16`
 - `arrete-2025-frais-professionnels/xml/1.xml` : `a2bfabe8e3dda6bebb4fbae9ad7e3556dab529ed022062e8580fa79db62f4a75`
 - `arrete-2025-frais-professionnels/xml/10.xml` : `e326fd7bbe34531f9abef66101949bb065b40c871d75d9d85b640ddfdb1987c4`
 - `arrete-2025-frais-professionnels/xml/2.xml` : `b6305eae2039634b05ee16ef3ca3f53191c3c589dc920890904eae3e2acee250`
 - `arrete-2025-frais-professionnels/xml/3.xml` : `206ec30866ace071c8a7cfa4da963d969768bf39015bbfc0be57a62c707b35ef`
+- `arrete-2025-frais-professionnels/xml/4.xml` : `4a96822e027f52059fbf05b4d5f6bdbcca216750967ccce534708369c56100e7`
 - `arrete-2025-frais-professionnels/xml/5.xml` : `150a95725bf392b9e663ec3369cb8a284505807c19a64f4c8e9a182048537940`
 - `arrete-2025-frais-professionnels/xml/9.xml` : `60230694b3558a17634c0897b51f4b778d0581f31ab656d31768d72a9bfa5441`
 - `autres/legi-arrete-20241219-agrement-convention-chomage-annexes-20241219.txt` : `eff1a43441529ea199b2462120603e87899a3727d5f6ab4b07e3e5960318decb`

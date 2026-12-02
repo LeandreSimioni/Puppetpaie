@@ -216,6 +216,7 @@ grandeurs! {
     Effectif, [], "un nombre de personnes", "UN EFFECTIF : un nombre de personnes, eventuellement moyen (`11.42`) : celui que l'Urssaf calcule, les beneficiaires de l'OETH, les alternants de la CSA, un seuil d'effectif.", fractionnable;
     MontantEnDevise, [], "un montant dans sa monnaie", "UN MONTANT EN DEVISE : une somme dans la monnaie de son lieu, qui n'est pas forcement l'euro (`120` dollars : l'indemnite journaliere de mission d'un lieu a l'etranger) ; sa monnaie se dit a cote (`droit::missions::CodeMonnaie`).", fractionnable;
     TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unite d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
+    Minutes, [], "un nombre de minutes", "DES MINUTES : une duree en minutes (`20` : la pause d'une journee de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'ecrit pas.", fractionnable;
 }
 
 impl TauxDeChange {
@@ -684,6 +685,15 @@ impl Cachets {
     pub const fn fixes(n: u32) -> Cachets {
         Cachets(Decimal::from_parts(n, 0, 0, false, 0))
     }
+
+    /// CES CACHETS AU PRORATA DE `part` SUR `tout`, A L'ENTIER SUPERIEUR : la limite mensuelle d'un mois que la periode
+    /// de reference des droits ne couvre qu'en partie (annexe X, art. 3 §1 : « [28 ÷ 20,8] x nombre de jours calendaires
+    /// dans la période de référence au titre du mois considéré »). L'entier superieur est celui de la circulaire Unedic
+    /// 2016-25 (`atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`) : « 28 cachets / 20,8 x 15 = 21
+    /// cachets ». Des cachets restent entiers.
+    pub fn au_prorata_superieur(self, part: Jours, tout: NonNul<Jours>) -> Cachets {
+        Cachets(num::div(num::mul(self.0, part.0), tout.0 .0).ceil())
+    }
 }
 
 impl Jours {
@@ -872,6 +882,11 @@ impl Heures {
         Heures(Decimal::from_parts(n, 0, 0, false, 2))
     }
 
+    /// Ces heures en minutes, exactes (`9.75` h : `585` minutes) : heures x 60 = minutes.
+    pub fn en_minutes(self) -> Minutes {
+        Minutes(num::mul(self.0, Decimal::from(60)))
+    }
+
     /// Au centieme d'heure, la moitie vers le haut, ses deux decimales ecrites (`7.5` s'ecrit `7.50`) : des heures
     /// ramenees au jour, au mois ou a la semaine. Aucun texte deposé ne dit cet arrondi.
     pub fn au_centieme(self) -> Heures {
@@ -930,6 +945,14 @@ impl Heures {
     pub fn par_unite<G: Grandeur>(self, u: G) -> Option<HeuresParUnite> {
         let u = decimal(u);
         (!u.is_zero()).then(|| HeuresParUnite(num::div(self.0, u)))
+    }
+
+    /// CES HEURES AU PRORATA DE `part` SUR `tout`, sans arrondi : la limite mensuelle d'un mois que la periode de
+    /// reference des droits ne couvre qu'en partie (annexe VIII, art. 3 §1 : « (Durée de travail mensuelle maximale /
+    /// 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré »). Aucun texte depose
+    /// n'arrondit ces heures (la circulaire Unedic 2016-25 n'arrondit que les cachets : `Cachets::au_prorata_superieur`).
+    pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Heures {
+        Heures(num::div(num::mul(self.0, part.0), tout.0 .0))
     }
 
     /// Leur partie entiere, vers le bas (`13.9` h : `13`) : les heures entieres qu'une somme couvre.

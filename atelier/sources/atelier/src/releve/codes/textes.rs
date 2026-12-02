@@ -40,6 +40,11 @@ pub static TEXTES: &[Texte] = &[
         dossier: droit::dila::CodeDeLoi::Travail.dossier(),
         titre: "Code du travail -- ce que la paie lit",
         domaines: &[
+            // CE QUE PAIE UNE RUBRIQUE, sous le « i » de sa ligne (`fondement` de `rubriques-base.json`) : la duree du
+            // travail effectif (L3121-1, l'heure), la remuneration (L3221-3, la prime), les conges de maternite, de
+            // paternite, d'adoption et de naissance et la dispense de la salariee enceinte (L1225-12, L1225-14,
+            // L1225-17, L1225-35, L1225-37, L1225-46-2), le conge paye (L3141-1).
+            Domaine { cle: "rubriques", titre: "Ce que paie une rubrique", numeros: &["L3121-1", "L3221-3", "L1225-12", "L1225-14", "L1225-17", "L1225-35", "L1225-37", "L1225-46-2", "L3141-1"] },
             Domaine { cle: "conges", titre: "Les conges payes", numeros: &["L3141-3", "L3141-4", "L3141-5", "L3141-5-1", "L3141-6", "L3141-9", "L3141-10", "R3141-4", "L3141-24", "L3141-28", "L3141-30"] },
             Domaine { cle: "feries", titre: "Les jours feries", numeros: &["L3133-1", "L3133-2", "L3133-3", "L3133-4", "L3133-5", "L3133-6"] },
             Domaine { cle: "maintien", titre: "Le maintien de salaire pendant un arret de travail", numeros: &["L1226-1", "D1226-1", "D1226-2", "D1226-3", "D1226-4", "D1226-5", "D1226-6", "D1226-7", "D1226-8"] },
@@ -210,6 +215,15 @@ pub static TEXTES: &[Texte] = &[
             // DSN, `demarrage::licence_exigee`, `dsn::licence_du_contrat`) ; la norme DSN y renvoie (« L.7122-3 et
             // suivants »). L7122-22 et L7122-23 : l'organisateur occasionnel, qui passe par le guichet unique.
             Domaine { cle: "licence_spectacles", titre: "L'entrepreneur de spectacles vivants et sa declaration", numeros: &["L7122-1", "L7122-2", "L7122-3", "L7122-4", "L7122-5", "L7122-6", "L7122-22", "L7122-23"] },
+            // LA PRISE EN CHARGE DE L'ABONNEMENT DE TRANSPORT PUBLIC (ticket #349) : obligatoire (L3261-2), sa part et
+            // sa base (R3261-1 a R3261-3), ses justificatifs (R3261-4, R3261-5), le moment du remboursement (R3261-6,
+            // R3261-7), le refus quand d'autres indemnites couvrent deja le trajet (R3261-8), le temps partiel
+            // (R3261-9), plusieurs lieux de travail (R3261-10) ; L3261-1, L3261-3 a L3261-5 : le champ et la prise en
+            // charge facultative des frais de transport personnels ; R3243-1 (deja releve) : la mention au bulletin.
+            // LE FORFAIT MOBILITES DURABLES (L3261-3-1, la rubrique `forfait_mobilites_durables`) : la prise en charge
+            // facultative des frais de carburant et sa preuve (R3261-11 a R3261-13, auxquels L3261-3-1 renvoie), les
+            // autres services de mobilite partagee (R3261-13-1), le meme forfait pour tous et sa preuve (R3261-13-2).
+            Domaine { cle: "frais_de_transport", titre: "La prise en charge des frais de transport entre la residence et le lieu de travail", numeros: &["L3261-1", "L3261-2", "L3261-3", "L3261-3-1", "L3261-4", "L3261-5", "R3261-1", "R3261-2", "R3261-3", "R3261-4", "R3261-5", "R3261-6", "R3261-7", "R3261-8", "R3261-9", "R3261-10", "R3261-11", "R3261-12", "R3261-13", "R3261-13-1", "R3261-13-2"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -221,8 +235,9 @@ pub static TEXTES: &[Texte] = &[
     Texte {
         cle: "securite-sociale",
         legitext: IdDila::du_moteur("LEGITEXT000006073189"),
-        nom: "Code de la securite sociale",
-        dossier: "code-de-la-securite-sociale",
+        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
+        nom: droit::dila::CodeDeLoi::SecuriteSociale.nom(),
+        dossier: droit::dila::CodeDeLoi::SecuriteSociale.dossier(),
         titre: "Code de la securite sociale -- ce que la paie lit",
         domaines: &[
             // R242-1 : son troisieme alinea renvoie a des
@@ -431,7 +446,8 @@ pub static TEXTES: &[Texte] = &[
     // sa limite de Paris et petite couronne) et 10 (la revalorisation au
     // 1er janvier) fondent les limites des frais de tournee
     // (`engagement::frais_au_dela`, baremes `repas_deplacement` et
-    // `logement_grand_deplacement`).
+    // `logement_grand_deplacement`). Son article 4 (l'indemnite kilometrique, dans la limite du bareme publie par
+    // l'administration fiscale) : la source de la rubrique `indemnite_kilometrique`.
     Texte {
         cle: "frais-professionnels-2025",
         legitext: IdDila::du_moteur("JORFTEXT000052198430"),
@@ -439,7 +455,7 @@ pub static TEXTES: &[Texte] = &[
         dossier: "dfs/arrete-2025-frais-professionnels",
         titre: "Arrete du 4 septembre 2025 (frais professionnels) -- la deduction forfaitaire specifique",
         domaines: &[
-            Domaine { cle: "frais", titre: "Les frais professionnels et la deduction forfaitaire specifique", numeros: &["1", "2", "9"] },
+            Domaine { cle: "frais", titre: "Les frais professionnels et la deduction forfaitaire specifique", numeros: &["1", "2", "4", "9"] },
             Domaine { cle: "deplacement", titre: "Le repas et le grand deplacement, leurs limites et leur revalorisation", numeros: &["3", "5", "10"] },
         ],
     },
@@ -520,8 +536,9 @@ pub static TEXTES: &[Texte] = &[
     Texte {
         cle: "impots",
         legitext: IdDila::du_moteur("LEGITEXT000006069577"),
-        nom: "Code general des impots",
-        dossier: "code-general-des-impots",
+        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
+        nom: droit::dila::CodeDeLoi::Impots.nom(),
+        dossier: droit::dila::CodeDeLoi::Impots.dossier(),
         titre: "Code general des impots -- ce que la paie lit",
         domaines: &[
             Domaine { cle: "rupture", titre: "Le regime fiscal des indemnites de rupture", numeros: &["80 duodecies"] },

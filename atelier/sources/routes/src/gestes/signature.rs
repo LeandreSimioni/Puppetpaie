@@ -454,13 +454,13 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
     let le_mois = Some(mois);
     if !contrats.is_empty() {
         let detail = DetailSignature { contrats: contrats.clone(), remise: ModeDeRemise::Imprime, expediteur: None, relance: None, acte: None, partis: None, echec_a: None };
-        let versions = envois::journal::versions_des_contrats(ctx, &contrats, &departs)?;
+        let versions = envois::journal::versions_des_contrats(ctx, &contrats)?;
         let reponse = format!("{} contrat(s) imprime(s) pour une remise en main propre", contrats.len());
         noter(ctx, Ligne::ContratSignature(par_courriel(le_mois, qui, true, "", &reponse, detail, Some(versions))))?;
     }
     if !lignes_avenants.is_empty() {
         let detail = DetailSignature { contrats: lignes_avenants.clone(), remise: ModeDeRemise::Imprime, expediteur: None, relance: None, acte: Some(ActeDuContrat::Avenant), partis: None, echec_a: None };
-        let versions = envois::journal::versions_des_contrats(ctx, &lignes_avenants, &departs)?;
+        let versions = envois::journal::versions_des_contrats(ctx, &lignes_avenants)?;
         let reponse = format!(
             "{} imprime(s) pour une remise en main propre",
             lignes_avenants.iter().map(|c| format!("avenant n° {} au contrat {}", numero_dit(c.avenant, "", "", SANS_NUMERO), numero_dit(c.numero.as_ref(), "", "", SANS_NUMERO))).collect::<Vec<_>>().join("; ")
@@ -644,7 +644,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
         return Err(refus(aucun_contrat_a_envoyer(mois)));
     }
     // La version de l'engagement sur laquelle chaque contrat part, lue avant l'envoi.
-    let versions = envois::journal::versions_des_contrats(ctx, &contrats, &departs)?;
+    let versions = envois::journal::versions_des_contrats(ctx, &contrats)?;
     let mut identifiants: Vec<envoi::IdDeCourriel> = Vec::new();
     crate::envois_en_fond::partir(ctx, || {
         let part = crate::envois_en_fond::CeQuiPartDeLEtape::Contrats(contrats.iter().map(|c| (c.salarie.clone(), c.numero.clone())).collect());
@@ -970,19 +970,17 @@ fn avenant_ecrit(
     departs: &engagement::departs::Departs,
 ) -> R<(PathBuf, ContratParti, Paie)> {
     let mois_a = a.mois;
-    if !saisies.contains_key(&mois_a) {
-        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_a, None, departs)?;
-        saisies.insert(mois_a, (d, p));
+    let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), mois_a));
+    // Un avenant designe son contrat par son numero : sans numero, il n'en designe aucun. Son engagement se retrouve par
+    // ce numero, ou qu'il soit ecrit ; sa paie presente se lit au mois de ses dates (`mois_de_sa_paie`).
+    let numero = a.contrat.as_ref().ok_or_else(aucun)?;
+    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(mois_a)?;
+    if !saisies.contains_key(&mois_paie) {
+        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, departs)?;
+        saisies.insert(mois_paie, (d, p));
     }
-    let (_, paies) = &saisies[&mois_a];
-    // Un avenant designe son contrat par son numero : sans numero, il n'en designe aucun.
-    let rang = match a.contrat.as_ref() {
-        Some(numero) => envois::etats::paie_du_contrat(paies, salarie, numero)?,
-        None => None,
-    };
-    let Some(rang_p) = rang else {
-        return Err(refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), mois_a)));
-    };
+    let (_, paies) = &saisies[&mois_paie];
+    let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
     let p = &paies[rang_p];
     let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
     let ent = documents::avenant::ent_du_mois(ctx, mois_a);
@@ -1183,7 +1181,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, par_salarie: &[(IdSalarie, Vec<Un
         for c in lignes_contrats.iter_mut() {
             c.code = Some(code.clone());
         }
-        let versions = envois::journal::versions_des_contrats(ctx, &lignes_contrats, &departs)?;
+        let versions = envois::journal::versions_des_contrats(ctx, &lignes_contrats)?;
         let le_mois = Some(mois);
         let mut identifiants: Vec<envoi::IdDeCourriel> = Vec::new();
         crate::envois_en_fond::partir(ctx, || {

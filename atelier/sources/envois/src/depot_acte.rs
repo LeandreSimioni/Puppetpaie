@@ -13,6 +13,7 @@ use socle::mois::Mois;
 
 use crate::branchement::{reponse_fictive, Porte};
 use crate::depot;
+use declarations::dsn_ecrite::TraceDeLaDsn;
 use declarations::dsn_lue::DsnLue;
 use crate::ligne::{Acte, DetailDpae, DetailDsn, EmbaucheDeclaree, Envoi, Ligne, Ouverture, Version};
 use socle::mode::Mode;
@@ -135,11 +136,15 @@ fn repondu_aussitot(ctx: &Contexte, joue: bool, ligne: Ligne, suites: &mut Suite
 
 /// Depose une DSN. `ordre_test` : l'ordre auquel un essai de mensuelle part en annule-et-remplace (`None` : celui du
 /// fichier). `environnement` : `production`, ou la plate-forme d'essai de l'editeur. `porte` : celle que la route a
-/// ouverte avant de rien faire (`Branchement::ouvrir_le_depot`).
+/// ouverte avant de rien faire (`Branchement::ouvrir_le_depot`). `en_tete` : ce que le moteur a mis dans son en-tete
+/// (nature, type, ordre, etablissement), que la ligne du journal retient ; `apercu` : les octets lus, pour leur seul
+/// contenu (versements, salaries, PAS sur la grille).
+#[allow(clippy::too_many_arguments)]
 pub fn deposer_dsn(
     ctx: &Contexte,
     porte: &Porte,
     d: &Depot,
+    en_tete: &TraceDeLaDsn,
     apercu: &DsnLue,
     environnement: EnvironnementNetEntreprises,
     ordre_test: Option<droit::natures::NumeroDOrdre>,
@@ -155,7 +160,7 @@ pub fn deposer_dsn(
         let mut client = Client::dsn(ctx, environnement, d.motdepasse.clone());
         client.authentifier().map_err(Panne::en_echec)?;
         // La verification est refaite ici : la derniere porte avant le reseau.
-        depot::verifier(&declarations::dsn_lue::lire(d.octets, None)?, d.mode, true)?;
+        depot::verifier(&depot::lire_ce_qui_part(d.octets)?, d.mode, true)?;
         let mut contenu = d.octets.to_vec();
         if d.mode == Mode::Test {
             contenu = depot::basculer_dsn(&contenu)?;
@@ -171,7 +176,7 @@ pub fn deposer_dsn(
     let reponse = match envoi() {
         Ok(r) => r,
         Err(e) => {
-            let detail = DetailDsn { preuve, erreur: Some(e.classe_notee().into()), repetition: d.repetition.cloned(), nature_declaration: apercu.nature_declaration, ordre: apercu.ordre, evenement: d.evenement, ..DetailDsn::nouveau(false) };
+            let detail = DetailDsn { preuve, erreur: Some(e.classe_notee().into()), repetition: d.repetition.cloned(), nature_declaration: Some(en_tete.nature), ordre: Some(en_tete.ordre), evenement: d.evenement, ..DetailDsn::nouveau(false) };
             let ligne = Ligne::Dsn(envoi_du_depot(d, false, "net-entreprises", None, &e.phrase, None, detail, false));
             return Err(echec(ctx, Acte::Dsn, d, ligne, e, suites));
         }
@@ -186,18 +191,18 @@ pub fn deposer_dsn(
     let trace = archiver_reponse(&ctx.racine, "depot-dsn", &quand, &reponse)?;
     let detail = DetailDsn {
         preuve,
-        type_declaration: apercu.type_declaration,
+        type_declaration: Some(en_tete.type_declaration),
         // LA NATURE : un signalement se numerote a la suite de tous ceux deja partis (`journal::dernier_ordre_des_signalements`).
-        nature_declaration: apercu.nature_declaration,
+        nature_declaration: Some(en_tete.nature),
         // LE RANG DECLARE : le prochain annule-et-remplace se numerote au-dessus de cet ordre.
-        ordre: apercu.ordre,
+        ordre: Some(en_tete.ordre),
         versements: Some(apercu.versements_organismes.clone()),
         salaries: Some(apercu.individus.len()),
         // CE QUI A ETE PRELEVE SUR LA GRILLE, et non sur le taux du salarie : la seule trace qui reste.
         pas_bareme: Some(apercu.pas_bareme()),
         repetition: d.repetition.cloned(),
         ordre_test,
-        etablissement: apercu.etablissements.first().cloned(),
+        etablissement: Some(en_tete.etablissement.clone()),
         evenement: d.evenement,
         ..DetailDsn::nouveau(false)
     };

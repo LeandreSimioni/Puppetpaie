@@ -20,8 +20,6 @@ use socle::grandeurs::{MoisDeSalaire, Montant};
 #[serde(deny_unknown_fields)]
 pub(crate) struct Eng {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub categorie_conventionnelle: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub statut: Option<Statut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metier: Option<String>,
@@ -111,13 +109,8 @@ pub(crate) fn dit(e: Option<&Eng>) -> R<DitParLEngagement> {
     let dite = |v: &Option<String>| v.clone().filter(|s| !s.is_empty());
     // Les codes de l'oracle sont du catalogue : ils ne lisent aucune compagnie.
     let metier = dite(&e.metier).map(|c| droit::emplois::CodeEmploi::lire(&c).and_then(|c| c.metier(std::path::Path::new("")))).transpose()?;
-    let de_la_fiche = |c: &str| <droit::fiche::CategorieConventionnelle as droit::fiche::FormeDeCase>::VALEURS.contains(&c);
-    let categorie_conventionnelle = dite(&e.categorie_conventionnelle).map(|c| match droit::fiche::CategorieConventionnelle::du_code(&c).filter(|_| de_la_fiche(&c)) {
-        Some(cat) => cat,
-        None => panic!("la catégorie {:?} de l'oracle n'est pas un choix de la fiche : donnee invalide", c),
-    });
     let niveau = dite(&e.niveau).map(|n| droit::minima::CleDeGrille::lire(&n)).transpose()?;
-    Ok(DitParLEngagement { categorie_conventionnelle, statut: e.statut, metier, cadre: e.cadre, debut: e.debut, niveau })
+    Ok(DitParLEngagement { statut: e.statut, metier, debut: e.debut, niveau })
 }
 
 /// Une categorie dans la convention des oracles, ou son vide (`""` : rien n'est dit).
@@ -162,10 +155,18 @@ pub(crate) fn idcc_dit(t: &str) -> Option<Idcc> {
     }
 }
 
+/// Le profil, sur la fiche telle que l'engagement la voit, comme `engagement::solde` la lit : le metier de la carte,
+/// resolu (`emplois::resoudre`, la cle gardee `cadre` comprise), ecrit son statut categoriel sur la fiche
+/// (`emplois::emploi_de`).
 pub(crate) fn profil_lu(idcc: &str, fiche: &str, eng: Option<&Eng>) -> R<Profil> {
-    // Le profil d'un salarie au mois, comme le solde de tout compte le lit : sa fiche dit sa categorie.
-    let au_mois = droit::natures::NatureDeContrat::Cdi.proprietes()?.au_mois();
-    c::profil(idcc_dit(idcc).as_ref(), &champs(fiche)?, au_mois.as_ref(), &dit(eng)?)
+    let idcc = idcc_dit(idcc);
+    let mut champs = champs(fiche)?;
+    let d = dit(eng)?;
+    if let Some(m) = &d.metier {
+        let r = droit::emplois::resoudre(m, eng.and_then(|e| e.cadre), false, idcc.as_ref(), d.niveau.as_ref())?;
+        champs.statut_categoriel_rc = Some(r.statut_categoriel_rc);
+    }
+    c::profil(idcc.as_ref(), &champs, &d)
 }
 
 pub(crate) fn bloc_profil(g: &Grilles, idcc: &str, code: &str) -> Vec<R<Profil>> {

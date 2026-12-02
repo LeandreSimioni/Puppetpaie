@@ -106,6 +106,26 @@ pub fn renumeroter(octets: &[u8], ordre: droit::natures::NumeroDOrdre) -> R<Vec<
 
 // ----------------------------------------------------------------- verifier
 
+/// CE QUI PART, LU : une DSN que le logiciel depose (mensuelle ou signalement) passe d'abord les deux controles de sa
+/// fabrication, les usages et les formats (regle 7 de `atelier/AGENTS.md`), sur ses octets tels qu'ils partent ; puis
+/// elle se lit (`dsn_lue::lire`). La lecture au mieux sert aux DSN venues d'un autre logiciel ; celle qui part reste
+/// stricte.
+/// Un fichier qui ne les passe pas n'est plus celui que le logiciel a ecrit : la phrase dit quoi faire, ce que le controle
+/// a releve va a part (`detail`).
+pub fn lire_ce_qui_part(octets: &[u8]) -> R<DsnLue> {
+    let texte = socle::texte::texte_latin1(octets);
+    let abimee = |e: Echec| {
+        socle::echec::refus_avec(
+            "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
+            socle::echec::Lieu { detail: Some(e.en_lignes()), ..socle::echec::Lieu::default() },
+        )
+        .reclasser(Classe::DepotRefuse)
+    };
+    declarations::usages::verifier_fichier(&texte).map_err(abimee)?;
+    declarations::formats::verifier_fichier(&texte).map_err(abimee)?;
+    declarations::dsn_lue::lire(octets, None)
+}
+
 /// Le mode demande doit correspondre au fichier, et un reel
 /// exige une preuve.
 pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
@@ -126,7 +146,7 @@ pub fn verifier(a: &DsnLue, mode: Mode, presence_prouvee: bool) -> R<()> {
         (Mode::Reel, None) => format!("ne porte pas {}", RUB_NATURE),
     };
     Err(depot_refuse(format!(
-        "Le fichier {} (envoi de test) et vous demandez un depot REEL. Un fichier de test depose reellement ne declare RIEN : les donnees ne sont pas conservees. Deposez le fichier du mois, que la route deposer ecrit elle-meme.",
+        "Le fichier {} (envoi de test) et vous demandez un dépôt RÉEL. Un fichier de test déposé réellement ne déclare RIEN : les données ne sont pas conservées. Déposez le fichier du mois, que « Déposer la DSN… » écrit lui-même.",
         porte
     )))
 }

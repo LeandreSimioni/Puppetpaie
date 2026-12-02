@@ -31,7 +31,13 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
   d'heures s'applique, exemples 7 et 8 ; l'art. 65 §9 des annexes de 2024 dit la même règle), et dans
   `allocation-intermittents.json` (`franchise_salaires`, pour `droit::annee_de_chomage` : fiche 1, § 2.8.1.2, le SMIC
   mensuel sur 35 x 52 / 12 heures et le SMIC journalier sur 35 / 7 heures, au centime, et la franchise de salaires
-  arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b)
+  arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b), et dans `droit::cumul`
+  (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces` et les conseils de la compagnie) :
+  fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`rubriques-base.json`, `annexes.limite_mensuelle`) ;
+  § 2.1.2.2, la limite d'un artiste payé en heures et en cachets, la conversion de 28 cachets par mois
+  (`MoisCompte::limite_d_un_artiste`), et l'arrondi à l'entier supérieur de la limite proratisée des cachets
+  (« 28 cachets / 20,8 x 15 = 21 cachets » : `Cachets::au_prorata_superieur`) ; elle ne dit aucun arrondi des heures,
+  qui se proratisent sans arrondi (`Heures::au_prorata`)
 - `unicode/unicode-norme-18.0.0-chapitre-3-20261015.html` : transcription (extraits) `unicode/unicode-norme-18.0.0-chapitre-3-extraits-20261015.md`
 - `unicode/unicode-politique-de-stabilite-20261015.html` : transcription (extraits) `unicode/unicode-politique-de-stabilite-extraits-20261015.md`
 
@@ -86,7 +92,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `code-de-la-construction-et-de-l-habitation/articles-20261015.md` : `f2f2a46368f15aa73c3eeeef0979ab07c7b157702fa92f921e03bcc9961ae232`
 - `code-de-la-construction-et-de-l-habitation/articles-20261103.md` : `3863ea67d0bcdcf0ae554c1c8bcff066fcbd93054e04ca9b8a21751dbfd96692`
 - `code-de-la-construction-et-de-l-habitation/articles-20261110.md` : `35b525b6e4c4047ea41fb2040669d622d5776fbd921e025cd9ec099763721ed1`
-- `code-de-la-construction-et-de-l-habitation/releve.json` : `82936937af35ef436e248b1aa7b2659bb116300e1f560264156e32f071a0e551`
+- `code-de-la-construction-et-de-l-habitation/releve.json` : `4b50ab110540211552767f1dde7f6f8607f8e542a044fb1ef11bf41cda7c7938`
 - `code-de-la-construction-et-de-l-habitation/xml/L313-1.xml` : `d227e386400c15558f9f9ec90eb5d9c6a3125f4446b88b76b7f63bd428ae3482`
 - `code-general-des-collectivites-territoriales/articles-20260921.md` : `0367ab41f1b1bb2c2f82a42bab6af70e94284276734563f976b870fbf0dfcf03`
 - `code-general-des-collectivites-territoriales/articles-20260923.md` : `6a1d7314a050361e95bfa8b9e4ac7602cf7745fef8622154547e13b3a2232896`
@@ -95,7 +101,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `code-general-des-collectivites-territoriales/articles-20261015.md` : `47a4b9aca38f9b805de73b56e903f990ed0592240c2f28683abd0f42e993f1ea`
 - `code-general-des-collectivites-territoriales/articles-20261103.md` : `93b50050a4162f2e964d47f36b1308b7441ab8591247aceb698788c7aa328537`
 - `code-general-des-collectivites-territoriales/articles-20261110.md` : `330caa62dba6eb40775420119452041b956b74033017fa87628c07a21682aefe`
-- `code-general-des-collectivites-territoriales/releve.json` : `e6faba4e097679a718383476007762c2106319ca738d6f4ccac2b7ed535a903f`
+- `code-general-des-collectivites-territoriales/releve.json` : `57ec37adbba1386699c6248022714ebf145f7e59a226edb4afa614fcd91ebf09`
 - `code-general-des-collectivites-territoriales/xml/L2333-64.xml` : `85b9b5223dee1b8b6066aefa28a2b535b50f7b8bfc14166e0f73ee0bdd28b755`
 - `code-general-des-collectivites-territoriales/xml/L2333-66.xml` : `0366d859b949b6119c111041c0b2bb990f9b144a45d0d7883e891c8d1f5ea0f0`
 - `code-general-des-collectivites-territoriales/xml/L2333-67.xml` : `a2835d9a68359747cdc208d6ddae9ba120f3dc64f0e74c51f3e01209791466a8`
@@ -161,8 +167,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `kali-3252-frais-sante-art842-financement-20260929.md` : `92d609d60d862c5204fb803884ba54768e9e704c59edec19225263eeb5deef72`
 - `kali-3252-mannequins-annexe-v-avenant-2-20260929.md` : `d2b05a17269eb2e0b2dd9ff3eacac09e9ea5564fa79a7bb3f2eeed041d92a0bb`
 - `lecture-comparee-20260921.md` : `8dc226afbb372b2f089c894a0f609e77787de9840464f2c98f520f966a248f39`
-- `legi-entrepot/articles.jsonl.gz` : `72c8f3bc0d5f98b28ea2232549b33aa178ffec27b5db68229ec3f45fe74d5296`
-- `legi-entrepot/etat.json` : `9959f9cfb436ba7b44459d2a0bb798bae657e4e904c47b94d0085378ce679cb5`
+- `legi-entrepot/articles.jsonl.gz` : `5693c653608b46e6178c4a83bca22e6ffc2643e181db2b35c0987d9db39e07bb`
+- `legi-entrepot/etat.json` : `920c71a088dd28124fd34ae3b9128bec3dd08e7c18a8629ed588936b441f44b8`
 - `legifrance-1285-accord-salaires-20240502.md` : `6508f70dd6612d1bf4d7c548134224381bda9d9155265f34c5709cef2e6afa2d`
 - `legifrance-1285-prevoyance-titre12-20260919.md` : `a4c603d44222ea0964a6e1e79830453ce3042f776756e18f449de8fd3057d75f`
 - `legifrance-3090-avenant-salaires-20250721.md` : `9a38a50eef6c3047cf7ed62d75111156ba49d80afc071e1bd98006ae2b20f060`
@@ -171,7 +177,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `loi-de-finances-2026/articles-20261015.md` : `53b954b5ab3f2522f2a07e313804cd3f95d765c738fdd1fae6ed1d4a9291ceb0`
 - `loi-de-finances-2026/articles-20261103.md` : `0e3ec948ca61405bec12e8dfe046a185240937ec35f090c3556c4b2be3b7877b`
 - `loi-de-finances-2026/articles-20261110.md` : `538a9bd5c5ba80a16b5b53068535cfc516e0269371104069c3049fb52466a745`
-- `loi-de-finances-2026/releve.json` : `4add15a034fadd1ad63fb3c6a84fc7b27ecc2c27e4c599f909988fa5612467f1`
+- `loi-de-finances-2026/releve.json` : `9ca32f7c23fdccd29b6164b775de831588fccbbd284a5ac983b9664ec5858002`
 - `loi-de-finances-2026/xml/135.xml` : `a0a4fac96789bbf7d670d2c12c1d9c75ec061ffc9cd433650d325a7a537c6917`
 - `movinmotion-agepro-cotisations-conventionnelles-20260929.md` : `9bf560ded08b1096e195848730bcde3227309f83d82b6c34f5796f6f1b101a14`
 - `spiac-cgt-pav-minima-20260101.csv` : `d8a5c85f4c782c0515735c6de15199b5648e106ef725804730af0ba737eb2bdd`

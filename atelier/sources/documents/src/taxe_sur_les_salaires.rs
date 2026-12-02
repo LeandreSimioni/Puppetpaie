@@ -43,22 +43,38 @@ pub fn base_au_taux_normal(p: &engagement::calcul::Paie, bar: &droit::forme_bare
 }
 
 /// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE DU MOIS (`assiette_taxe_sur_les_salaires`), ou d'une paie importee
-/// telle que l'import la donne ; `None` : ses pieces ne disent pas son brut ou son assiette de la CSG.
-///
-/// UNE PAIE IMPORTEE ne dit que son brut et son assiette de la CSG (la DSN, bloc 78 de type 04) : ni la part que l'ancien
-/// logiciel a abattue, ni le plafond qu'il a applique (`importe::PaieVersee`), et rien ne se reconstruit (regle 1). Son
-/// assiette se prend telle que l'import la donne, sans recalcul (Leandre, 19/11/2026) : l'assiette de la CSG, plus
-/// l'abattement de tout le brut au facteur de la CSG du bareme (`abattement_csg`). INFERENCE, une approximation : exacte
-/// quand l'ancien logiciel a abattu tout le brut ; au-dessus de la limite, elle rend aussi l'abattement d'une part qu'il
-/// n'a pas abattue.
+/// telle que l'import la donne (`assiette_d_une_reprise`) ; `None` : ni ses pieces ni la compagnie ne disent son brut.
 pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     match p {
         engagement::etats::PaieDuMois::Validee(v) => Ok(Some(assiette_taxe_sur_les_salaires(v, bar))),
-        engagement::etats::PaieDuMois::Importee(_) => {
-            let (Some(brut), Some(base_csg)) = (p.brut(), p.base_csg()?) else { return Ok(None) };
-            Ok(Some((base_csg - (brut * bar.abattement_csg).au_centime() + brut).au_centime()))
-        }
+        engagement::etats::PaieDuMois::Importee(_) => Ok(assiette_d_une_reprise(p.brut(), p.base_csg()?, bar)),
     }
+}
+
+/// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE REPRISE, de son brut et de l'assiette de la CSG que ses pieces disent
+/// (rangee, `assiette_d_une_paie_du_mois` ; mise de cote, `engagement::etats::ChiffresDUneReprise`) ; `None` : ni ses
+/// pieces ni la compagnie ne disent son brut.
+///
+/// UNE PAIE IMPORTEE ne dit que son brut et son assiette de la CSG (son bulletin, ou la DSN, bloc 78 de type 04 :
+/// `importe::PaieVersee::chiffres`, la meme rangee ou mise de cote) : ni la part que l'ancien
+/// logiciel a abattue, ni le plafond qu'il a applique (`importe::PaieVersee`), et rien ne se reconstruit (regle 1). Son
+/// assiette se prend telle que l'import la donne, sans recalcul (Leandre, 19/11/2026) : l'assiette de la CSG, plus
+/// l'abattement de tout le brut au facteur de la CSG du bareme (`abattement_csg`, CSS L. 136-2, I). INFERENCE, une
+/// approximation : exacte quand l'ancien logiciel a abattu tout le brut ; au-dessus de la limite, elle rend aussi
+/// l'abattement d'une part qu'il n'a pas abattue. Ce qui reste au-dela du brut est ce que l'assiette de la CSG porte en
+/// plus de lui (la prevoyance que la compagnie paie).
+///
+/// SANS L'ASSIETTE DE LA CSG, elle se tire du brut par le texte : le brut abattu au facteur de la CSG (CSS L. 136-2, I,
+/// `abattement_csg` du bareme, sa source), et l'assiette de la taxe est alors le brut. INFERENCE : la prevoyance que la
+/// compagnie aurait payee pour ce salarie, qui s'y ajouterait, n'est dite nulle part ; elle n'y est pas.
+pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> Option<Montant> {
+    let brut = brut?;
+    let abattu = (brut * bar.abattement_csg).au_centime();
+    let base_csg = match base_csg {
+        Some(b) => b,
+        None => abattu,
+    };
+    Some((base_csg - abattu + brut).au_centime())
 }
 
 /// Les fractions d'une remuneration individuelle annuelle soumises aux taux majores (CGI art. 231, 2 bis) : celle
