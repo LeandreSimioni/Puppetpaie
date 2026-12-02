@@ -178,19 +178,30 @@
     <button data-fiche="entreprise" data-place="Configuration › Entreprise, Salariés, Spectacles">Entreprise</button>
     <button data-fiche="salarie" data-place="Configuration › Entreprise, Salariés, Spectacles" class="actif">Salariés</button>
     <button data-fiche="spectacle" data-place="Configuration › Entreprise, Salariés, Spectacles">Spectacles</button>
+    <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celle dont la fiche est avancée va, dans cet ordre, dans la
+         liste « Avancé ▾ » (`rangerLAvance`, js/tuyau.js). -->
     <!-- LES MÉTIERS : la liste que la compagnie coche, et que
          la fiche d'un salarié et un engagement proposent. -->
     <button data-fiche="metiers" data-route="metiers-catalogue" data-place="Configuration › Métiers">Métiers</button>
-    <!-- LES RUBRIQUES ET LE PLAN COMPTABLE : leur route est avancée, la porte va sous « Avancé » (`rangerLAvance`). -->
-    <button data-fiche="rubriques" data-route="rubriques" data-place="Configuration › Rubriques">Rubriques</button>
-    <button data-fiche="plan-comptable" data-route="plan-comptable" data-place="Configuration › Plan comptable">Plan comptable</button>
     <!-- LES ORGANISMES ET LES CONTRATS DE LA DSN : la référence
          des contrats de prévoyance et de santé, l'organisme quand la branche
          n'en désigne pas. Le moteur compose config/organismes.json. -->
-    <button data-fiche="organismes" data-place="Configuration › Organismes et contrats">Organismes et contrats</button>
+    <button data-fiche="organismes" data-route="organismes-contrats" data-place="Configuration › Organismes et contrats">Organismes et contrats</button>
     <button data-fiche="contrats" data-route="modeles-contrat" data-place="Configuration › Modèles de contrat">Modèles de contrat</button>
-    <!-- AVANCÉ : ce que la fiche de sa route marque « avancé » (le catalogue, `rangerLAvance`), après le chemin simple. -->
-    <span class="sous-onglets-avance" hidden><span class="discret">Avancé :</span></span>
+    <button data-fiche="rubriques" data-route="rubriques" data-place="Configuration › Rubriques">Rubriques</button>
+    <button data-fiche="plan-comptable" data-route="plan-comptable" data-place="Configuration › Plan comptable">Plan comptable</button>
+    <!-- Reprendre ce qui est deja declare : les fiches et
+         cinq ans de contrats attestes, depuis les DSN de n'importe quel
+         logiciel. C'est par la qu'une compagnie qui arrive
+         commence -- et ce qui donne aux droits leur historique. Un seul
+         dossier, tout dedans, aucun logiciel nomme. -->
+    <!-- « Historique » nomme l'onglet des mois : le mot ne nomme qu'une chose. -->
+    <button data-fiche="importer" data-route="importation-etat" data-place="Configuration › Reprendre l'historique">Reprendre l'historique</button>
+    <!-- AVANCÉ : un mot ; un clic ouvre la liste des portes rangées là, un clic ailleurs la ferme (js/tuyau.js). -->
+    <span class="sous-onglets-avance" hidden>
+      <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false">Avancé ▾</button>
+      <span class="avance-liste" role="menu" hidden></span>
+    </span>
     <span class="sous-onglets-installation">
       <!-- Signature et logo : la premiere route de fichier du
            logiciel. Le cachet, lui, est DESSINE depuis la fiche Entreprise. -->
@@ -201,13 +212,6 @@
       <button data-fiche="coffre" data-place="Configuration › Mots de passe">Mots de passe</button>
       <!-- Le Drive : ce que le compte Google lie porte, un dossier par compagnie ; la route `drive-etat` rend l'ecran. -->
       <button data-fiche="drive" data-place="Configuration › Le Drive">Le Drive</button>
-      <!-- Reprendre ce qui est deja declare : les fiches et
-           cinq ans de contrats attestes, depuis les DSN de n'importe quel
-           logiciel. C'est par la qu'une compagnie qui arrive
-           commence -- et ce qui donne aux droits leur historique. Un seul
-           dossier, tout dedans, aucun logiciel nomme. -->
-      <!-- « Historique » nomme l'onglet des mois : le mot ne nomme qu'une chose. -->
-      <button data-fiche="importer" data-place="Configuration › Reprendre l'historique">Reprendre l'historique</button>
     </span>
   </nav>
   <div id="config-liste"></div>

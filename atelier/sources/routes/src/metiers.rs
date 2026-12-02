@@ -35,7 +35,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // La porte de l'écran, sous « Avancé » de la barre.
+        ecran: Ecran::DessineAvance(Place::Metiers),
     },
     Fiche {
         route: Route::MetierRetenu,

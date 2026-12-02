@@ -49,7 +49,9 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // La porte de « Reprendre l'historique », sous « Avancé » de la barre ; une compagnie qui commence par l'import
+        // y arrive d'elle-même (`commencer_par_l_import`).
+        ecran: Ecran::DessineAvance(Place::Import),
     },
     Fiche {
         route: Route::ImportationApercu,

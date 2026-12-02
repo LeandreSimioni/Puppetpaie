@@ -9,10 +9,10 @@ let CLE_ACTIVE = null;
 /* Une fiche neuve est ouverte : `dessinerConfig` ne l'efface pas. */
 let FICHE_NEUVE = false;
 
-document.querySelectorAll(".sous-onglets button").forEach((b) => {
+document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((b) => {
   b.onclick = async () => {
     if (!(await quitterLEcran())) return;
-    document.querySelectorAll(".sous-onglets button").forEach((x) => x.classList.remove("actif"));
+    document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.remove("actif"));
     b.classList.add("actif");
     if (FICHE_ACTIVE !== b.dataset.fiche) FICHE_NEUVE = false;
     FICHE_ACTIVE = b.dataset.fiche;
@@ -520,7 +520,7 @@ document.addEventListener("click", (ev) => {
 /* Ouvrir, dans Configuration, la fiche que l'import vient de créer. */
 async function ouvrirFicheImportee(nom, cle) {
   if (!(await quitterLEcran())) return;
-  document.querySelectorAll(".sous-onglets button").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === nom));
+  document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === nom));
   FICHE_ACTIVE = nom;
   CLE_ACTIVE = nom === "entreprise" ? null : cle;
   FICHE_NEUVE = false;
