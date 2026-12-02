@@ -577,4 +577,23 @@ pub static TEXTES: &[Texte] = &[
             Domaine { cle: "indemnites_journalieres", titre: "L'impot sur le revenu des indemnites journalieres", numeros: &["154 quinquies", "80 quinquies", "81"] },
         ],
     },
+    // ------------------------------------------------------------------
+    // LE CODE CIVIL : le droit commun auquel le contrat de travail est soumis (C. trav. L1221-1). Son LEGITEXT se lit
+    // dans les liens des articles du code du travail deposes qui le citent (« Code civil - art. 2377 »).
+    Texte {
+        cle: "civil",
+        legitext: IdDila::du_moteur("LEGITEXT000006070721"),
+        nom: "Code civil",
+        dossier: "code-civil",
+        titre: "Code civil -- ce que la paie lit",
+        domaines: &[
+            // LA FORCE OBLIGATOIRE DU CONTRAT : un terme du contrat qui change se fait signer par le salarie, d'ou
+            // l'avenant (`engagement::signe_ailleurs`, `documents::avenant`).
+            Domaine { cle: "force_obligatoire", titre: "La force obligatoire du contrat", numeros: &["1193"] },
+            // LA FORCE MAJEURE : celle que nomment L1243-1 et L1243-4 du code du travail pour la rupture anticipee d'un
+            // CDD, et le motif 083 de S21.G00.62.002 (`contrats-base.json`, `routes::ouverture`) ; l'impossibilite
+            // d'executer qui en resulte (1351, 1351-1).
+            Domaine { cle: "force_majeure", titre: "La force majeure et l'impossibilite d'executer", numeros: &["1218", "1351", "1351-1"] },
+        ],
+    },
 ];
