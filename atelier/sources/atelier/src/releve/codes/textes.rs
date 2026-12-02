@@ -144,9 +144,10 @@ pub static TEXTES: &[Texte] = &[
             // `engagement::heures_en_plus`.
             Domaine { cle: "heures_supplementaires", titre: "Les heures supplementaires et complementaires : majoration et contingent", numeros: &["L3121-29", "L3121-30", "L3121-33", "L3121-34", "L3121-35", "L3121-36", "L3123-22", "L3123-29"] },
             // LA DUREE MAXIMALE DU TRAVAIL ET LE REPOS QUOTIDIEN : une journee saisie au-dela de la duree quotidienne
-            // maximale (L3121-18, ses derogations L3121-19 ; la semaine, L3121-20) ou qui ne laisse pas les onze heures
-            // de repos (L3131-1) se dit a la saisie, sans se refuser (`engagement::duree`).
-            Domaine { cle: "duree_maximale", titre: "La duree maximale du travail et le repos quotidien", numeros: &["L3121-18", "L3121-19", "L3121-20", "L3131-1", "L3131-2"] },
+            // maximale (L3121-18, ses derogations L3121-19 ; la semaine, L3121-20 ; la moyenne sur douze semaines,
+            // L3121-22) ou qui ne laisse pas les onze heures de repos (L3131-1) se dit a la saisie, sans se refuser
+            // (`engagement::duree`).
+            Domaine { cle: "duree_maximale", titre: "La duree maximale du travail et le repos quotidien", numeros: &["L3121-18", "L3121-19", "L3121-20", "L3121-22", "L3131-1", "L3131-2"] },
             // LES CONGES POUR EVENEMENTS FAMILIAUX : ils
             // << n'entrainent pas de reduction de la remuneration >> (L3142-2).
             // C'est ce que dit `remunere` du motif 637 (`permanents-base.json`),
