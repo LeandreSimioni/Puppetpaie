@@ -15,12 +15,16 @@
 //!   - Un jour de plus de 10 heures : « La duree quotidienne de travail effectif par salarie ne peut exceder dix heures,
 //!     sauf » une derogation de l'inspecteur du travail, l'urgence, ou une convention ou un accord qui la porte au plus a
 //!     douze heures (L. 3121-18, L. 3121-19). Au-dela de 12 heures, aucune convention ne le peut : la phrase
-//!     ne cite plus que la derogation (L. 3121-18, 1°).
+//!     ne cite plus que la derogation et l'urgence (L. 3121-18, 1° et 2°).
 //!   - Une semaine de plus de 48 heures : « Au cours d'une meme semaine, la duree maximale hebdomadaire de travail est de
-//!     quarante-huit heures » (L. 3121-20) ; la semaine « debute le lundi a 0 heure et se termine le dimanche a 24
-//!     heures » (L. 3121-35).
+//!     quarante-huit heures » (L. 3121-20), sauf « circonstances exceptionnelles » autorisees par l'autorite
+//!     administrative, jusqu'a « soixante heures par semaine » (L. 3121-21) ; la semaine « debute le lundi a 0 heure et
+//!     se termine le dimanche a 24 heures » (L. 3121-35).
 //!   - Douze semaines de suite de plus de 44 heures en moyenne : « La duree hebdomadaire de travail calculee sur une
-//!     periode quelconque de douze semaines consecutives ne peut depasser quarante-quatre heures » (L. 3121-22).
+//!     periode quelconque de douze semaines consecutives ne peut depasser quarante-quatre heures » (L. 3121-22), qu'un
+//!     accord d'entreprise ou de branche (L. 3121-23), ou a defaut l'autorite administrative (L. 3121-24), peut porter
+//!     a « quarante-six heures ». L. 3121-21, -23 et -24 : `code-du-travail/legifrance-code-du-travail-l3121-20-a-26-
+//!     20261202.txt` (imprime par Leandre le 02/12/2026).
 //!
 //! La carte qui fait passer le seuil est celle qui travaille le jour ou le cumul des heures de la semaine (ou des douze
 //! semaines), jour apres jour, le depasse : la semaine se dit une fois, sur elle.
@@ -158,8 +162,8 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Cart
     }
     if !tres_longs.is_empty() {
         dits.push(format!(
-            "{} : {}. Au-delà de 12 heures dans une journée, il faut une dérogation de l'inspection du travail (code du \
-             travail, L. 3121-18).",
+            "{} : {}. Au-delà de 12 heures dans une journée, il faut une dérogation de l'inspection du travail, sauf \
+             urgence (code du travail, L. 3121-18).",
             qui,
             jours(&tres_longs)
         ));
@@ -177,7 +181,8 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Cart
     }
     if !hebdomadaires.is_empty() {
         dits.push(format!(
-            "{} : {}. Une semaine ne peut dépasser 48 heures de travail (code du travail, L. 3121-20).",
+            "{} : {}. Une semaine ne peut dépasser 48 heures de travail, sauf circonstances exceptionnelles autorisées \
+             par l'administration, jusqu'à 60 heures (code du travail, L. 3121-20 et L. 3121-21).",
             qui,
             hebdomadaires.join(", ")
         ));
@@ -192,7 +197,8 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Cart
         if passe.is_some_and(|j| siens.contains_key(&j)) {
             dits.push(format!(
                 "{} : {} par semaine en moyenne du {} au {}. Sur 12 semaines de suite, la moyenne ne peut dépasser 44 \
-                 heures (code du travail, L. 3121-22).",
+                 heures ; un accord collectif ou l'administration peut la porter jusqu'à 46 heures (code du travail, \
+                 L. 3121-22 à L. 3121-24).",
                 qui,
                 socle::texte::heures(total.reparties_sur(semaines as usize)),
                 s.jj_mm(),
