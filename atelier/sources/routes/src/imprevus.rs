@@ -1411,14 +1411,7 @@ pub(crate) struct ValeursDeDepart {
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct ChoixDesCases {
     #[serde(skip_serializing_if = "Option::is_none")]
-    motif_reprise: Option<Vec<Choisi>>,
-}
-
-/// Un choix : le code que la charge porte, le libelle que la liste montre.
-#[derive(Debug, Clone, Serialize)]
-struct Choisi {
-    code: MotifDeReprise,
-    libelle: String,
+    motif_reprise: Option<Vec<crate::ouverture::Choix>>,
 }
 
 /// Ce qui designe un imprevu aux routes : un arret, son salarie et son dernier jour travaille ; une absence, son salarie
@@ -1467,7 +1460,7 @@ impl Designe {
 
 /// La reprise d'un arret, a saisir : son jour et son motif, ceux que l'arret dit deja.
 fn geste_de_reprise(d: &Designe, a: &ArretSaisi, n: &Bloc60, libelle: Affiche) -> GesteDeRoute<Designe> {
-    let motifs = n.motifs_reprise.saisissables().into_iter().map(|m| Choisi { code: m.code, libelle: m.libelle }).collect();
+    let motifs = n.motifs_reprise.saisissables().into_iter().map(|m| crate::ouverture::Choix::de(m.code, m.libelle)).collect();
     GesteDeRoute {
         cases: vec![cle!(ChargeArretReprise, reprise), cle!(ChargeArretReprise, motif_reprise)],
         valeurs: ValeursDeDepart { reprise: a.reprise.clone(), motif_reprise: a.reprise_motif, ..ValeursDeDepart::default() },

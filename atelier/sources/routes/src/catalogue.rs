@@ -11,6 +11,7 @@ use super::enveloppe::{en_json, Charge, Dite, Rendu};
 
 pub use crate::affiche::Affiche;
 use crate::declaration::{ChampDuType, ChargeDuType};
+use crate::ouverture::Choix;
 
 /// LES ROUTES, chacune une fois, par son nom : celui de `/api/<route>` et de `moteur route`. Une variante par fiche du
 /// catalogue (`au_catalogue`), et celles de l'atelier, qui n'en ont pas : l'horloge du banc, la route d'essai qui tombe.
@@ -537,7 +538,7 @@ impl serde::Serialize for Forme {
 /// LES VALEURS D'UNE LISTE FERMEE (`Forme::Choix`, `Forme::PlusieursChoix`), tirees du type qui lit le champ (`socle::liste::ListeFermee`) : elle
 /// ne se fabrique que par lui (`de`), jamais d'une liste ecrite a cote.
 #[derive(Clone, Copy)]
-pub struct ListeDeChoix(fn() -> R<Vec<ChoixEcrit>>);
+pub struct ListeDeChoix(fn() -> R<Vec<Choix>>);
 
 impl ListeDeChoix {
     /// Les valeurs du type `T`, chacune son code et son libelle.
@@ -546,7 +547,7 @@ impl ListeDeChoix {
     }
 
     /// Les valeurs, ecrites.
-    pub fn ecrites(self) -> R<Vec<ChoixEcrit>> {
+    pub(crate) fn ecrites(self) -> R<Vec<Choix>> {
         (self.0)()
     }
 }
@@ -567,16 +568,8 @@ impl std::fmt::Debug for ListeDeChoix {
 }
 
 /// Les valeurs du type `T`, ecrites.
-fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<ChoixEcrit>> {
-    T::TOUTES.iter().map(|v| Ok(ChoixEcrit { code: v.code()?, libelle: v.libelle()? })).collect()
-}
-
-/// Une valeur d'une liste fermee, telle que le catalogue l'ecrit : ce que la charge ecrit (`code`) et ce que l'ecran en
-/// montre.
-#[derive(serde::Serialize)]
-pub struct ChoixEcrit {
-    code: String,
-    libelle: &'static str,
+fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<Choix>> {
+    T::TOUTES.iter().map(|v| Ok(Choix::de(v.code()?, v.libelle()?))).collect()
 }
 
 impl Forme {
@@ -609,7 +602,7 @@ impl Forme {
     }
 
     /// Les valeurs d'une liste fermee, ecrites ; aucune pour une autre forme.
-    fn choix(self) -> R<Option<Vec<ChoixEcrit>>> {
+    fn choix(self) -> R<Option<Vec<Choix>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
             Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::MotDePasse => Ok(None),
@@ -708,7 +701,7 @@ pub struct ChampEcrit {
     libelle: &'static str,
     forme: Forme,
     #[serde(skip_serializing_if = "Option::is_none")]
-    choix: Option<Vec<ChoixEcrit>>,
+    choix: Option<Vec<Choix>>,
     /// Les types de media qu'un fichier admet (`Forme::Fichier`).
     #[serde(skip_serializing_if = "Option::is_none")]
     admis: Option<&'static [&'static str]>,
@@ -850,7 +843,7 @@ impl Fiche {
             };
             // Une liste fermee se lit telle que l'ecran la propose : chaque code et son libelle.
             let choix = match c.forme.choix()? {
-                Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code, x.libelle)).collect::<Vec<_>>().join(", ")),
+                Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code(), x.libelle())).collect::<Vec<_>>().join(", ")),
                 None => String::new(),
             };
             // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire, s'il est avance.
