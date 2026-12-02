@@ -52,8 +52,13 @@ jobs:
           "$ATELIER" releve-conventions mettre-a-jour atelier/reference/sources
           "$ATELIER" empreintes
 
+      # Une convention qui ne s'assemble pas n'arrete pas les autres : la commande les ecrit, puis refuse en la nommant.
+      # Ce qui s'est ecrit part quand meme en PR, qui dit ce qui a rate ; le flux finit en echec (la derniere etape).
       - name: Le fichier de chaque convention suivie
-        run: '"$ATELIER" releve-conventions fichier "$DOSSIER"'
+        id: fichier
+        continue-on-error: true
+        shell: bash
+        run: '"$ATELIER" releve-conventions fichier "$DOSSIER" 2>&1 | tee "$RUNNER_TEMP/fichier.txt"'
 
       - name: Ce qui a change
         id: change
@@ -78,6 +83,14 @@ jobs:
               echo "- $(jq -r '"\(.idcc) : \(.titre)"' "$F") (\`$F\`)"
             done
             echo
+            if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
+              echo "**Des conventions ne se sont pas refaites** (leur ancien texte reste servi) :"
+              echo
+              echo '```'
+              tail -n 40 "$RUNNER_TEMP/fichier.txt"
+              echo '```'
+              echo
+            fi
             if git status --porcelain -- "$ENTREPOT/articles.jsonl.gz" | grep -q .; then
               echo "L'entrepot KALI change aussi (\`$ENTREPOT/\`, ses empreintes dans son \`LISEZ-MOI.md\`)."
               echo
@@ -97,3 +110,9 @@ jobs:
           else
             gh pr create --draft --base main --head "$BRANCHE" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
           fi
+
+      - name: Des conventions ne se sont pas refaites
+        if: steps.fichier.outcome == 'failure'
+        run: |
+          echo "La commande « releve-conventions fichier » a refuse (voir son etape) : le flux finit en echec."
+          exit 1

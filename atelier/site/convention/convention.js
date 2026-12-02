@@ -277,6 +277,11 @@
           throw new Error("Le texte de la convention ne se pose pas dans le logiciel.");
         }
         return route("convention", charge);
+      }).catch(function (x) {
+        // Sans le texte servi, la page montre ce que la route vient de rendre (le texte que la fictive porte, ou sa
+        // phrase), et l'avis dit pourquoi au-dessus.
+        montrer(r);
+        throw x;
       });
     }).then(montrer);
   }
