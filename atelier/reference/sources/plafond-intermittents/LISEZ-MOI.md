@@ -151,6 +151,13 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `unedic-fiche-assiette-des-contributions-20260922.pdf` : transcription `unedic-fiche-assiette-des-contributions-20260922.txt`
 - `unedic-fiche-assiette-des-contributions-20261010.html` : transcription `unedic-fiche-assiette-des-contributions-20261010.txt`
 
+## Le « i » de la rubrique `enseignement` (02/12/2026, lot « i »)
+
+Annexes VIII et X, art. 3, § 1er : « Les heures d'enseignement dispensées par les ouvriers et techniciens » (annexe VIII)
+et « par les artistes » (annexe X) « en exécution d'un contrat de travail », conclu avec un établissement d'enseignement
+ou de formation. **Où le moteur s'en sert** : le `fondement` de la rubrique `enseignement` dans
+`logiciel/donnees/rubriques-base.json`, que la route `etat` rend sous le « i » de sa ligne.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

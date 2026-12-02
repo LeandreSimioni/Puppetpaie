@@ -175,6 +175,17 @@ la réduction générale, `par_statut.technicien.reduction_generale.statuts`), n
 générale appliquée à la paie d'un artiste (`engagement::ecarts_connus::Constat::AbsenteDuCalcul`), avec l'arrêté de 1975
 et la page Urssaf.
 
+## Le « i » des rubriques (02/12/2026, lot « i »)
+
+`boss-frais-professionnels-20261013.txt`, § 270 (la fraction d'une indemnité au-delà des limites d'exonération) :
+`journee_a_l_etranger_au_dela`, `nuitee_au_dela`, `repas_au_dela`, `indemnite_double_residence_au_dela`,
+`indemnite_installation_au_dela` ; § 1130 (la limite du forfait mobilités durables) :
+`forfait_mobilites_durables_au_dela`. `boss-heures-supplementaires-20260601.txt`, § 110 (les heures complémentaires au
+sens du droit du travail) : `heure_complementaire`.
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
