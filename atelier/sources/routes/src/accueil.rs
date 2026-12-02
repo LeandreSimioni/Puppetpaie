@@ -30,7 +30,7 @@ use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
 use crate::gestes::administrateur;
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
@@ -150,7 +150,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
-        ecran: Ecran::Auto(Place::Accueil, Affiche::new("Ajouter les systèmes qui manquent")),
+        // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
+        ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
         route: Route::Basculer,

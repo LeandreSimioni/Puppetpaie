@@ -192,7 +192,7 @@ Function AjouterLesAutresSystemes
   Pop $0
   ${If} $0 != 0
     SetDetailsView show
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Linux et macOS n'ont pas été ajoutés ; la raison est dans le détail de l'installation.$\r$\n$\r$\n${NOM} est installé pour Windows. L'accueil, sous « Avancé », les ajoute quand vous voulez."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Linux et macOS n'ont pas été ajoutés ; la raison est dans le détail de l'installation.$\r$\n$\r$\n${NOM} est installé pour Windows. L'accueil, sous « Le logiciel et ses compagnies », les ajoute quand vous voulez."
   ${EndIf}
 FunctionEnd
 

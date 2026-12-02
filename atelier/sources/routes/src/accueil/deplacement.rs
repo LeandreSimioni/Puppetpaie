@@ -7,7 +7,8 @@
 //! pour une phrase : `affiche::defaut`). Un deplacement EN COURS : la lecture repond pendant qu'il dure (la porte des
 //! routes la laisse passer, `commande_et_route`) et dit ou il en est, sans offrir de geste. Un deplacement DEMANDE qui
 //! attend (pose en ligne de commande, il part au prochain lancement) se dit, et s'annule par le meme geste, vers le
-//! dossier ou le logiciel est deja (« deja la » efface la demande, sans rien exiger).
+//! dossier ou le logiciel est deja (« deja la » efface la demande, sans rien exiger). A cote, sans mot de passe :
+//! « Ajouter les systemes qui manquent » (`portable-completer`, `compagnie::maj::completer_le_portable`).
 //!
 //! LE MEME DISQUE SEULEMENT ; POUR UNE CLE USB, RENDRE PORTABLE (Leandre, 25/11/2026). Le deplacement ne va que sur le
 //! disque ou est le logiciel ; a cote, le geste « Rendre portable » (`logiciel-rendre-portable`) met la cle du poste dans
@@ -51,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où sont le logiciel et ses compagnies, et le geste qui les déplace.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, dossier, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), rangs : où il est, les dossiers que OneDrive synchronise, et les gestes qui le déplacent ou annulent la demande",
+        rend: "phrase, dossier, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), rangs : où il est, les dossiers que OneDrive synchronise, et les gestes qui le déplacent, annulent la demande, le rendent portable ou lui ajoutent les systèmes qui manquent",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -94,6 +95,7 @@ const CHANGER: Affiche = Affiche::new("Changer de dossier");
 const RANGER: Affiche = Affiche::new("Ranger dans Documents");
 const ANNULER: Affiche = Affiche::new("Annuler le déplacement demandé");
 const PORTABLE: Affiche = Affiche::new("Rendre portable");
+const COMPLETER: Affiche = Affiche::new("Ajouter les systèmes qui manquent");
 /// Le geste, tel que la demande du mot de passe le dit.
 const GESTE_PORTABLE: &str = "rendre le logiciel portable : la clé de ce poste qui ouvre les coffres partira avec son dossier";
 /// Ce qu'il reste a faire une fois le logiciel portable : la copie, a la main.
@@ -246,7 +248,8 @@ fn prouver(inst: &Path, geste: &str, mdp: Option<&Secret>) -> R<()> {
     Ok(())
 }
 
-/// `logiciel-ou` : ou est le logiciel, ce que le dernier deplacement est devenu, et les gestes qui le deplacent. Ce qui
+/// `logiciel-ou` : ou est le logiciel, ce que le dernier deplacement est devenu, et ses gestes (le deplacer, le rendre
+/// portable, lui ajouter les systemes qui manquent). Ce qui
 /// ne se lit pas se dit en encart : regarder n'est jamais refuse.
 fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     let mut encarts = Vec::new();
@@ -287,6 +290,9 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
         let annuler = ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None };
         gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER, Vec::new(), SansCharge {}, SansCharge {}).principal());
     }
+    // AJOUTER LES SYSTEMES QUI MANQUENT (`portable-completer`), a cote de « Rendre portable » : sans mot de passe, il ne
+    // fait que recevoir les programmes de la version installee. Aucun geste ne s'offre pendant un deplacement.
+    let completer = en_cours.is_none().then(|| GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), SansCharge {}, SansCharge {}));
     let portable = inst.join(compagnie::coffre::MARQUEUR_PORTABLE).is_file();
     if portable {
         dit_du_rang.push(format!("Il est portable. {}", COPIER_SOI_MEME));
@@ -300,6 +306,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                     Ok(d) => d,
                     Err(e) => {
                         encarts.push(Encart::de(EtatDEcran::Refuse, "Le déplacer", e.phrase));
+                        gestes.extend(completer);
                         return rendre(inst, encarts, dit_du_rang, gestes);
                     }
                 };
@@ -358,6 +365,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
             Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le déplacer", e.phrase)),
         }
     }
+    gestes.extend(completer);
     rendre(inst, encarts, dit_du_rang, gestes)
 }
 

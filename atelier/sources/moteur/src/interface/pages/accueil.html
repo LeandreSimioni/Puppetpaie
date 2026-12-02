@@ -134,11 +134,6 @@
   .a-garder li { padding:4px 0; }
   .a-garder label { display:flex; gap:9px; align-items:center; cursor:pointer; }
   .a-garder input { width:auto; margin:0; }
-  /* Sous les tuiles : « Avancé ». */
-  #avance-accueil { margin-top:26px; border-top:1px solid var(--bord); padding-top:12px; }
-  #avance-accueil > summary { cursor:pointer; color:var(--discret); font-size:13px; }
-  #avance-accueil > summary:hover { color:var(--texte); }
-  #avance-accueil button { width:auto; padding:8px 18px; }
   /* Ou est le logiciel, sous les tuiles : l'ecran que la route rend. */
   .logiciel-ou { margin-top:26px; border-top:1px solid var(--bord); padding-top:14px; }
   .logiciel-ou .dit { min-height:1.2em; margin:0 0 8px; font-size:12.5px; }
@@ -194,8 +189,6 @@
     <p class="dit" id="logiciel-ou-dit"></p>
     <div id="logiciel-ou-ecran" data-place="L'accueil des compagnies"></div>
   </section>
-  <!-- « AVANCÉ » DE L'ACCUEIL : les routes de l'installation sans écran dessiné, depuis leur fiche (`js/avance.js`). -->
-  <details class="avance-auto" id="avance-accueil" hidden><summary>Avancé</summary><div data-auto="L'accueil des compagnies"></div></details>
 </div>
 </main>
 <script>
@@ -459,13 +452,11 @@
 <script src="/js/calendrier.js?v={{EMPREINTE}}"></script>
 <script src="/js/avance.js?v={{EMPREINTE}}"></script>
 <script>
-  document.getElementById("avance-accueil").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile-mdp").addEventListener("mousedown", (e) => e.stopPropagation());
   const CATALOGUE_LU = appel("routes", { avance: true }).then((r) => {
     if (!r || !r.ok) return;
     CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
-    dessinerLesAvances();
   });
 </script>
 <script>

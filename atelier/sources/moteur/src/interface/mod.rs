@@ -1022,7 +1022,7 @@ impl Fenetre {
                 // LA SEULE PORTE DE LA PAGE VERS LE MOTEUR : une route du catalogue. Celle de l'installation se sert a tout
                 // moment ; celle d'une compagnie, quand la compagnie est ouverte -- ou quand elle n'a pas encore de mot de
                 // passe (rien a deverrouiller : la page du premier mot de passe le pose par sa route).
-                // Le catalogue (`routes`) ne porte sur aucune compagnie : l'accueil le lit pour son « Avancé » (`js/avance.js`).
+                // Le catalogue (`routes`) ne porte sur aucune compagnie : l'accueil le lit pour ses écrans rendus et leurs gestes (`js/avance.js`).
                 let catalogue = routes::catalogue::dans(routes::catalogue::ROUTES, nom).is_some();
                 if routes::accueil::est_de_l_installation(nom) || catalogue {
                     let debut = Instant::now();
