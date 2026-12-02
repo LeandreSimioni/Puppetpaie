@@ -175,10 +175,23 @@ la réduction générale, `par_statut.technicien.reduction_generale.statuts`), n
 générale appliquée à la paie d'un artiste (`engagement::ecarts_connus::Constat::AbsenteDuCalcul`), avec l'arrêté de 1975
 et la page Urssaf.
 
+## `boss-communique-plafond-2027-20261016.pdf` — Le plafond de la sécurité sociale au 1er janvier 2027
+
+URL : `http://boss.gouv.fr/portail/sites/siteboss/accueil/actualites-boss-et-rescrits/actualites-boss/2026/octobre/le-plafond-de-la-securite-soci-2.html`,
+communiqué du 16/10/2026, imprimé par Léandre le 02/12/2026. « Le plafond annuel de la sécurité sociale sera fixé à
+48 900 € au 1er janvier 2027 » ; annuel 48 900 €, trimestriel 12 225 €, mensuel 4 075 €, quinzaine 2 038 €,
+hebdomadaire 940 €, journalier 224 €, horaire 30 € (D. 242-17). « Un arrêté fixant le niveau du plafond sera publié
+avant la fin de l'année 2026 » : il se dépose à sa parution.
+
+Où le moteur s'en sert : nulle part encore ; il fondera `plafond_securite_sociale` et `plafond_journalier` du barème
+2027 (`logiciel/donnees/baremes/2027.json`, à écrire quand les autres valeurs de l'année seront publiées).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
+- `boss-communique-plafond-2027-20261016.pdf` : `df60ed30598136b6b90688e85838ef85e28bd11cb61f0c9534821f0827a8a48f`
+- `boss-communique-plafond-2027-20261016.txt` : `f9efa14305bc605064e76da4119ff0564328753f9e92464e0fd041d594791844`
 - `boss-allegements-generaux-20261123.pdf` : `96939404eefe87b53bf974d4245018a61a9a9e26ef204bb999286ff8008b099e`
 - `boss-allegements-generaux-20261123.txt` : `a811e5596fd06fc72689dbd3562913e62961686576aa64862eebc875ee7f0e85`
 - `boss-assiette-generale-20260801.pdf` : `24e0891513382a6e6fe3304604b182e851dd14945d733d176713c53c641a759e`
