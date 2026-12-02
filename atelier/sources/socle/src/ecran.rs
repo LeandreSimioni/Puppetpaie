@@ -186,14 +186,34 @@ impl RangeeRendue {
     }
 }
 
-/// Ce qu'est une rangee d'un tableau rendu : une ligne, le sous-total d'un groupe, ou le total general (la page les dit en
-/// gras).
+/// Ce qu'est une rangee d'un tableau : une ligne, une ligne qui en detaille une autre (une paie sous le virement qui la
+/// compte : `documents::tableaux_export::Ligne::detaillee`), le sous-total d'un groupe, ou le total general (la page les
+/// dit en gras).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SorteDeRangee {
     Ligne,
+    Detail,
     SousTotal,
     TotalGeneral,
+}
+
+impl SorteDeRangee {
+    /// Son code, tel que le JSON l'ecrit (« ligne », « detail », « sous_total », « total_general ») : la colonne d'un
+    /// fichier CSV qui dit la sorte de chaque rangee le porte.
+    pub fn code(self) -> &'static str {
+        match self {
+            SorteDeRangee::Ligne => "ligne",
+            SorteDeRangee::Detail => "detail",
+            SorteDeRangee::SousTotal => "sous_total",
+            SorteDeRangee::TotalGeneral => "total_general",
+        }
+    }
+
+    /// Une ligne du tableau, ou son detail : ni un sous-total, ni le total general.
+    pub fn est_une_ligne(self) -> bool {
+        matches!(self, SorteDeRangee::Ligne | SorteDeRangee::Detail)
+    }
 }
 
 /// QUAND, SUR UNE CARTE FERMEE (celle d'un engagement, celle d'une paie importee) : ses jours en clair et au plus court

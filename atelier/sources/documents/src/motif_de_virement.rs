@@ -28,7 +28,7 @@ impl MotifDeVirement {
     /// nom tel que le bulletin l'imprime). Refus quand meme sa forme courte ne tient pas : le nom est trop long.
     pub fn de(compagnie: &str, mois: Mois, contrats: &[NumeroContrat]) -> R<MotifDeVirement> {
         let tete = epure(&format!("{} {}", en_abrege(compagnie), mois.libelle(Graphie::TroisLettres)));
-        let numeros: Vec<String> = contrats.iter().map(|c| epure(&c.to_string())).filter(|c| !c.is_empty()).collect();
+        let numeros: Vec<String> = contrats.iter().map(|c| en_un_mot(&c.to_string())).collect();
         let long = match numeros.is_empty() {
             true => tete.clone(),
             false => format!("{} {}", tete, numeros.join(" ")),
@@ -36,7 +36,7 @@ impl MotifDeVirement {
         if long.chars().count() <= LONGUEUR_DU_MOTIF {
             return Ok(MotifDeVirement(long));
         }
-        let n = numeros.len();
+        let n = contrats.len();
         let court = format!("{}, {} {}", tete, n, if n == 1 { "contrat" } else { "contrats" });
         if court.chars().count() <= LONGUEUR_DU_MOTIF {
             return Ok(MotifDeVirement(court));
@@ -81,11 +81,32 @@ fn admis(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, ' ' | '.' | '-')
 }
 
+/// Le texte, « œ » ecrit « oe » (« Œ », « OE ») : la translitteration (`socle::texte::ascii_nfkd`) n'a rien pour la
+/// ligature, qui tomberait.
+fn sans_ligature(t: &str) -> String {
+    t.replace('œ', "oe").replace('Œ', "OE")
+}
+
 /// Le texte translittere (« é » devient « e », `socle::texte::ascii_nfkd`), sans les caracteres que le motif ne garde
 /// pas, ses blancs ramenes a une espace ; une apostrophe separe deux mots (« L'Echappee » se lit « L Echappee »).
 fn epure(t: &str) -> String {
     let separe = |c: char| socle::texte::blanc(c) || matches!(c, '\'' | '’');
-    let espaces: String = t.chars().map(|c| if separe(c) { ' ' } else { c }).collect();
+    let espaces: String = sans_ligature(t).chars().map(|c| if separe(c) { ' ' } else { c }).collect();
     let garde: String = socle::texte::ascii_nfkd(&espaces).chars().map(|c| if socle::texte::blanc(c) { ' ' } else { c }).filter(|c| admis(*c)).collect();
     garde.split(' ').filter(|m| !m.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Un numero de contrat en un seul mot, jamais un autre numero : translittere (« é » devient « e »), chaque caractere
+/// que le motif ne garde pas (une espace, une barre, ce qui n'a pas d'ASCII) devenu un tiret (« FE2/26 09 » s'ecrit
+/// « FE2-26-09 »).
+fn en_un_mot(numero: &str) -> String {
+    let mut mot = String::new();
+    for c in sans_ligature(numero.trim_matches(socle::texte::blanc)).chars() {
+        let lu = socle::texte::ascii_nfkd(&c.to_string());
+        match !lu.is_empty() && lu.chars().all(|x| x != ' ' && admis(x)) {
+            true => mot.push_str(&lu),
+            false => mot.push('-'),
+        }
+    }
+    mot
 }

@@ -21,8 +21,11 @@ pub struct Mois {
     numero: u32,
 }
 
-/// Les trois graphies d'un nom de mois que le moteur ecrit, chacune la ou elle s'ecrivait deja :
-/// - `Titre` (« Aout ») : noms de fichiers (`DSN_Aout2026.dsn`), titres et sections des etats ;
+/// Les graphies d'un nom de mois que le moteur ecrit :
+/// - `Titre` (« Aout ») : sans accent, la majuscule en tete : noms de fichiers (`DSN_Aout2026.dsn`), libelles des
+///   ecritures comptables, en-tetes des colonnes d'un mois (abreges) ;
+/// - `TitreAccentue` (« Août ») : avec ses accents, la majuscule en tete : periodes, titres et sections des etats
+///   (`documents::tableaux_export::libelle_mois`) ;
 /// - `Minuscule` (« aout ») : sans accent, dans une phrase (le libelle d'un mois d'engagement, d'un dossier) ;
 /// - `Accentuee` (« août ») : dans une phrase en francais (courriels, contrats, avenants, ecrans) ;
 /// - `Abregee` (« janv. ») : sous les jours d'une carte de la page Paie (une carte importee) ;
@@ -30,6 +33,7 @@ pub struct Mois {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Graphie {
     Titre,
+    TitreAccentue,
     Minuscule,
     Accentuee,
     Abregee,
@@ -37,6 +41,7 @@ pub enum Graphie {
 }
 
 const MOIS_TITRE: [&str; 12] = ["Janvier", "Fevrier", "Mars", "Avril", "Mai", "Juin", "Juillet", "Aout", "Septembre", "Octobre", "Novembre", "Decembre"];
+const MOIS_TITRE_ACCENTUE: [&str; 12] = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const MOIS_MINUSCULE: [&str; 12] = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
 const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const MOIS_ABREGE: [&str; 12] = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -311,6 +316,7 @@ impl MoisDeLAnnee {
     pub fn nom(self, g: Graphie) -> &'static str {
         let table = match g {
             Graphie::Titre => &MOIS_TITRE,
+            Graphie::TitreAccentue => &MOIS_TITRE_ACCENTUE,
             Graphie::Minuscule => &MOIS_MINUSCULE,
             Graphie::Accentuee => &MOIS_ACCENTUE,
             Graphie::Abregee => &MOIS_ABREGE,

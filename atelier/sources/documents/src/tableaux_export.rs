@@ -24,6 +24,7 @@ use fabrique_pdf::forme as pdf;
 use fabrique_pdf::mesure;
 use crate::classeur::{Feuille, Style, Vertical, CORPS_DU_CLASSEUR};
 use serde::{Serialize, Serializer};
+use socle::ecran::SorteDeRangee;
 
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Classe};
@@ -554,17 +555,33 @@ impl ColonneDEtat {
 }
 
 /// Une ligne : un dictionnaire ordonne (l'ordre d'insertion compte pour le JSON). Une cle presente a `None` s'ecrit
-/// `null` ; une cle absente ne s'ecrit pas.
-#[derive(Clone, Debug, Default, Serialize)]
-#[serde(transparent)]
+/// `null` ; une cle absente ne s'ecrit pas. Une ligne detaillee porte ses lignes de detail sous la cle `detail`
+/// (`CLE_DU_DETAIL`), apres ses cases ; une ligne sans detail n'a pas cette cle.
+#[derive(Clone, Debug, Default)]
 pub struct Ligne {
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
     champs: Vec<(ColonneDEtat, Option<Val>)>,
-    /// LES LIGNES QUI LA DETAILLENT (les paies d'un virement), ecrites sous elle, chacune a sa place (`Rangee::Detail`) ;
-    /// un total ne les compte pas : il compte la ligne qu'elles detaillent. La section les ecrit a plat
-    /// (`lignes_a_plat`).
-    #[serde(skip)]
+    /// LES LIGNES QUI LA DETAILLENT (les paies d'un virement), ecrites sous elle, chacune a sa place
+    /// (`SorteDeRangee::Detail`) ; un total ne les compte pas : il compte la ligne qu'elles detaillent.
     detail: Vec<Ligne>,
+}
+
+/// La cle sous laquelle une ligne porte son detail (`Ligne::detail`) ; aucune colonne d'un etat (`ColonneDEtat`) ne la
+/// prend.
+const CLE_DU_DETAIL: &str = "detail";
+
+impl Serialize for Ligne {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let detail = !self.detail.is_empty();
+        let mut m = s.serialize_map(Some(self.champs.len() + usize::from(detail)))?;
+        for (k, v) in &self.champs {
+            m.serialize_entry(k, v)?;
+        }
+        if detail {
+            m.serialize_entry(CLE_DU_DETAIL, &self.detail)?;
+        }
+        m.end()
+    }
 }
 
 /// LES CASES D'UNE LIGNE se posent par leur colonne, qui dit ce qu'elle recoit (`Recoit`) : une case d'une colonne
@@ -745,8 +762,7 @@ impl Colonne {
 #[derive(Clone, Debug, Serialize)]
 pub struct Section {
     pub libelle: String,
-    /// Ses lignes ; chacune s'ecrit suivie de celles qui la detaillent (`Ligne::detail`).
-    #[serde(serialize_with = "lignes_a_plat")]
+    /// Ses lignes, chacune portant celles qui la detaillent (`Ligne::detail`).
     pub lignes: Vec<Ligne>,
     pub total: Option<Ligne>,
 }
@@ -757,16 +773,14 @@ impl Section {
     }
 
     /// Ses lignes dans l'ordre ou elles s'ecrivent : chacune, puis celles qui la detaillent.
-    fn a_plat(&self) -> Vec<(&Ligne, Rangee)> {
-        self.lignes.iter().flat_map(|l| std::iter::once((l, Rangee::Ligne)).chain(l.detail.iter().map(|d| (d, Rangee::Detail)))).collect()
+    fn a_plat(&self) -> Vec<(&Ligne, SorteDeRangee)> {
+        self.lignes.iter().flat_map(|l| std::iter::once((l, SorteDeRangee::Ligne)).chain(l.detail.iter().map(|d| (d, SorteDeRangee::Detail)))).collect()
     }
-}
 
-/// Les lignes d'une section telles que la route les rend : chacune, puis celles qui la detaillent, dans le meme ordre
-/// que le fichier (`Section::a_plat`).
-#[allow(clippy::ptr_arg)]
-fn lignes_a_plat<S: Serializer>(lignes: &Vec<Ligne>, s: S) -> Result<S::Ok, S::Error> {
-    s.collect_seq(lignes.iter().flat_map(|l| std::iter::once(l).chain(l.detail.iter())))
+    /// Porte-t-elle une ligne detaillee (`Ligne::detail`) ?
+    fn detaillee(&self) -> bool {
+        self.lignes.iter().any(|l| !l.detail.is_empty())
+    }
 }
 
 /// UN TABLEAU, tel que la route le rend : son fichier ne s'ecrit que par son nom.
@@ -787,6 +801,27 @@ pub struct Tableau {
     pub sous_totaux: bool,
     pub avec_total: bool,
     pub donnees_personnelles: bool,
+    /// Le sens de sa page au PDF, que l'etat choisit en se fabriquant (`OrientationDeLaPage`).
+    #[serde(skip)]
+    pub orientation: OrientationDeLaPage,
+}
+
+/// LE SENS DE LA PAGE A4 D'UN ETAT AU PDF : en paysage, celui de tous les etats ; en portrait, celui que l'etat des
+/// virements choisit (Leandre, 02/12/2026, pour lui seul).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OrientationDeLaPage {
+    Portrait,
+    Paysage,
+}
+
+impl OrientationDeLaPage {
+    /// (largeur, hauteur) de la page A4, en points.
+    fn dimensions(self) -> (pdf::Mesure, pdf::Mesure) {
+        match self {
+            OrientationDeLaPage::Portrait => (PAGE_HAUTEUR, PAGE_LARGEUR),
+            OrientationDeLaPage::Paysage => (PAGE_LARGEUR, PAGE_HAUTEUR),
+        }
+    }
 }
 
 /// Le nom seul d'un fichier ecrit (`null` s'il n'est pas ecrit) ; un chemin sans nom ne s'ecrit pas.
@@ -814,9 +849,15 @@ impl Tableau {
             sous_totaux: true,
             avec_total: true,
             donnees_personnelles: false,
+            orientation: OrientationDeLaPage::Paysage,
         }
     }
 
+    /// Porte-t-il une ligne detaillee (`Ligne::detail`) ? Son CSV et son TSV disent alors la sorte de chaque rangee
+    /// (`COLONNE_DE_LA_SORTE`).
+    fn detaille(&self) -> bool {
+        self.sections.iter().any(Section::detaillee)
+    }
 }
 
 /// Les lignes en sections, une par clé, les clés triées,
@@ -947,53 +988,36 @@ pub fn texte(v: Option<&Val>, c: &Colonne) -> String {
     .collect()
 }
 
-/// Ce qu'une rangee d'un tableau est : une ligne, une ligne qui en detaille une autre (`Ligne::detail`), le sous-total
-/// d'une section, ou le total general.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Rangee {
-    Ligne,
-    Detail,
-    Total,
-    General,
-}
-
-impl Rangee {
-    /// La classe HTML d'un detail ou d'un total ; une ligne n'en a pas.
-    fn classe(self) -> Option<&'static str> {
-        match self {
-            Rangee::Ligne => None,
-            Rangee::Detail => Some("detail"),
-            Rangee::Total => Some("total"),
-            Rangee::General => Some("general"),
-        }
-    }
-
-    /// Une ligne du tableau, ou son detail : ni un sous-total, ni le total general.
-    fn est_une_ligne(self) -> bool {
-        matches!(self, Rangee::Ligne | Rangee::Detail)
+/// La classe HTML d'une rangee (`SorteDeRangee`) : un detail ou un total en a une, une ligne n'en a pas.
+fn classe_html(sorte: SorteDeRangee) -> Option<&'static str> {
+    match sorte {
+        SorteDeRangee::Ligne => None,
+        SorteDeRangee::Detail => Some("detail"),
+        SorteDeRangee::SousTotal => Some("total"),
+        SorteDeRangee::TotalGeneral => Some("general"),
     }
 }
 
 /// (cellules, genre) dans l'ordre d'ecriture : lignes (chacune suivie de son detail), sous-totaux, total.
-fn rangees(t: &Tableau) -> Vec<(&Ligne, Rangee)> {
+fn rangees(t: &Tableau) -> Vec<(&Ligne, SorteDeRangee)> {
     let plusieurs = t.sections.len() > 1 && t.sous_totaux;
-    let mut out: Vec<(&Ligne, Rangee)> = Vec::new();
+    let mut out: Vec<(&Ligne, SorteDeRangee)> = Vec::new();
     for s in &t.sections {
         out.extend(s.a_plat());
         if plusieurs {
             if let Some(tot) = &s.total {
-                out.push((tot, Rangee::Total));
+                out.push((tot, SorteDeRangee::SousTotal));
             }
         }
     }
     if let Some(tot) = &t.total {
-        out.push((tot, Rangee::General));
+        out.push((tot, SorteDeRangee::TotalGeneral));
     }
     out
 }
 
 /// `(texte, genre)` de chaque cellule d'une ligne, `—` pour un montant de ligne que la source ne dit pas.
-fn cellule_lisible(l: &Ligne, c: &Colonne, genre: Rangee) -> String {
+fn cellule_lisible(l: &Ligne, c: &Colonne, genre: SorteDeRangee) -> String {
     let v = l.get(c.cle);
     if matches!(v, Some(None)) && c.genre == Genre::Montant && genre.est_une_ligne() {
         "—".to_string()
@@ -1021,6 +1045,16 @@ fn lire_nom(ctx: Option<&Contexte>) -> Option<&str> {
 
 // ---------------------------------------------------------------------- csv
 
+/// L'en-tete de la colonne qui dit, en tete du CSV et du TSV d'un etat qui detaille ses lignes, la sorte de chaque
+/// rangee (`SorteDeRangee::code` : « ligne », « detail », « sous_total », « total_general ») : qui additionne une
+/// colonne n'y prend que les lignes.
+const COLONNE_DE_LA_SORTE: &str = "Rangée";
+
+/// La case de la sorte d'une rangee, en tete, quand le tableau detaille ses lignes (`Tableau::detaille`) ; rien sinon.
+fn case_de_la_sorte(t: &Tableau, sorte: SorteDeRangee) -> Option<String> {
+    t.detaille().then(|| sorte.code().to_string())
+}
+
 /// `csv_tableau` : point-virgule, virgule decimale, UTF-8 avec BOM.
 pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let mut s = String::from("\u{feff}");
@@ -1029,14 +1063,15 @@ pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ligne(&mut s, &[x]);
     }
     ligne(&mut s, &[]);
-    ligne(&mut s, &t.colonnes.iter().map(|c| c.libelle.clone()).collect::<Vec<_>>());
-    let mut precedent = Rangee::Ligne;
+    let entete: Vec<String> = t.detaille().then(|| COLONNE_DE_LA_SORTE.to_string()).into_iter().chain(t.colonnes.iter().map(|c| c.libelle.clone())).collect();
+    ligne(&mut s, &entete);
+    let mut precedent = SorteDeRangee::Ligne;
     for (d, genre) in rangees(t) {
-        if genre == Rangee::General && precedent == Rangee::Total {
+        if genre == SorteDeRangee::TotalGeneral && precedent == SorteDeRangee::SousTotal {
             ligne(&mut s, &[]);
         }
-        ligne(&mut s, &t.colonnes.iter().map(|c| texte(d.val(c.cle), c)).collect::<Vec<_>>());
-        if genre == Rangee::Total {
+        ligne(&mut s, &case_de_la_sorte(t, genre).into_iter().chain(t.colonnes.iter().map(|c| texte(d.val(c.cle), c))).collect::<Vec<_>>());
+        if genre == SorteDeRangee::SousTotal {
             ligne(&mut s, &[]);
         }
         precedent = genre;
@@ -1056,16 +1091,19 @@ pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
 
 // ---------------------------------------------------------------------- tsv
 
-/// `tsv_tableau` : les donnees seules. Une colonne « Groupe » en tete quand il y a plusieurs sections.
+/// `tsv_tableau` : les donnees seules. Une colonne « Groupe » en tete quand il y a plusieurs sections, puis celle de la
+/// sorte de chaque rangee quand l'etat detaille ses lignes (`COLONNE_DE_LA_SORTE`).
 pub fn tsv_tableau(t: &Tableau, _ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let groupe = t.sections.len() > 1;
     let mut s = String::new();
     let mut entete: Vec<String> = if groupe { vec!["Groupe".to_string()] } else { Vec::new() };
+    entete.extend(t.detaille().then(|| COLONNE_DE_LA_SORTE.to_string()));
     entete.extend(t.colonnes.iter().map(|c| c.libelle.clone()));
     s.push_str(&socle::csv::ligne(&entete, '\t'));
     for sec in &t.sections {
-        for (l, _) in sec.a_plat() {
+        for (l, sorte) in sec.a_plat() {
             let mut cel: Vec<String> = if groupe { vec![sec.libelle.clone()] } else { Vec::new() };
+            cel.extend(case_de_la_sorte(t, sorte));
             cel.extend(t.colonnes.iter().map(|c| texte(l.val(c.cle), c)));
             s.push_str(&socle::csv::ligne(&cel, '\t'));
         }
@@ -1167,12 +1205,15 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     };
     for (d, genre) in rangees(t) {
         let (gras, corps) = match genre {
-            Rangee::General => (true, 12),
-            Rangee::Total => (true, CORPS_DU_CLASSEUR),
-            Rangee::Ligne | Rangee::Detail => (false, CORPS_DU_CLASSEUR),
+            SorteDeRangee::TotalGeneral => (true, 12),
+            SorteDeRangee::SousTotal => (true, CORPS_DU_CLASSEUR),
+            SorteDeRangee::Ligne | SorteDeRangee::Detail => (false, CORPS_DU_CLASSEUR),
         };
+        // Le detail d'une ligne, comme au PDF : en gris, sa premiere case ecrite en retrait (`en_retrait`).
+        let detail = genre == SorteDeRangee::Detail;
+        let premiere = t.colonnes.iter().position(|c| d.val(c.cle).is_some_and(|v| !matches!(v, Val::Txt(s) if s.is_empty())));
         for (i, c) in t.colonnes.iter().enumerate() {
-            let texte = Style { gras, corps, ..Style::CLASSEUR };
+            let texte = Style { gras, corps, gris: detail, retrait: detail && premiere == Some(i), ..Style::CLASSEUR };
             let nombre = Style { format: nombre_de(c), ..texte.clone() };
             ecrire_cellule(&mut ws, ligne, i as u16, d.val(c.cle), &nombre, &texte);
         }
@@ -1218,7 +1259,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
             };
             cel.push_str(&format!("<td{}>{}</td>", if c.a_droite() { " class='n'" } else { "" }, s));
         }
-        corps.push_str(&format!("<tr{}>{}</tr>", genre.classe().iter().map(|classe| format!(" class='{}'", classe)).collect::<String>(), cel));
+        corps.push_str(&format!("<tr{}>{}</tr>", classe_html(genre).iter().map(|classe| format!(" class='{}'", classe)).collect::<String>(), cel));
     }
     let th: String = t.colonnes.iter().map(|c| format!("<th{}>{}</th>", if c.a_droite() { " class='n'" } else { "" }, echapper(&c.libelle))).collect();
     let nom = lire_nom(ctx);
@@ -1247,8 +1288,6 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
 
 const PAGE_LARGEUR: pdf::Mesure = mesure!("841.89");
 const PAGE_HAUTEUR: pdf::Mesure = mesure!("595.28");
-/// Un etat d'au plus tant de colonnes tient en A4 portrait (`description_pdf`).
-const COLONNES_EN_PORTRAIT: usize = 6;
 pub(crate) const ROUGE: &str = "#B22222";
 pub(crate) const ENCRE: &str = "#2C3E50";
 
@@ -1260,7 +1299,7 @@ const LIGNE_DE_TEXTE: usize = 40;
 
 /// La largeur de chaque colonne, en fraction de la largeur utile. Une longueur s'y compte en caracteres (gonfles d'un
 /// dixieme pour un total, de trois pour le total general), une largeur en points.
-pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Rangee)], utile: pdf::Mesure) -> Vec<pdf::Mesure> {
+pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, SorteDeRangee)], utile: pdf::Mesure) -> Vec<pdf::Mesure> {
     use pdf::Mesure;
     let n = entetes.len();
     let mut plus_long = vec![Mesure::ZERO; n];
@@ -1269,11 +1308,11 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Ran
     for (i, (libelle, _)) in entetes.iter().enumerate() {
         mot_entete[i] = libelle.split(socle::texte::blanc).map(|m| m.chars().count()).fold(0, usize::max) * Mesure::UN;
     }
-    let gonfle = |caracteres: usize, genre: Rangee| {
+    let gonfle = |caracteres: usize, genre: SorteDeRangee| {
         let gonflement = match genre {
-            Rangee::Total => mesure!("1.1"),
-            Rangee::General => mesure!("1.3"),
-            Rangee::Ligne | Rangee::Detail => Mesure::UN,
+            SorteDeRangee::SousTotal => mesure!("1.1"),
+            SorteDeRangee::TotalGeneral => mesure!("1.3"),
+            SorteDeRangee::Ligne | SorteDeRangee::Detail => Mesure::UN,
         };
         caracteres * gonflement
     };
@@ -1342,17 +1381,16 @@ pub(crate) fn ligne_de(cellules: Vec<String>) -> pdf::Ligne {
     }
 }
 
-/// La description (FORMAT.md) d'un etat -- A4 (portrait s'il est etroit, paysage sinon), son titre, son tableau, ses
-/// notes. `entetes` : (libelle, a droite) ; `rangees` : (cellules en texte, ce qu'est la rangee).
+/// La description (FORMAT.md) d'un etat -- A4 dans le sens que l'etat choisit (`OrientationDeLaPage`), son titre, son
+/// tableau, ses notes. `entetes` : (libelle, a droite) ; `rangees` : (cellules en texte, ce qu'est la rangee).
 pub(crate) fn description_pdf(
-    titre: &str, periode: &str, nom: Option<&str>, sous_titre: &str, pied: &str, entetes: &[(String, bool)], rangees: &[(Vec<String>, Rangee)], notes: &[String],
-    sources: &[String],
+    titre: &str, periode: &str, nom: Option<&str>, sous_titre: &str, pied: &str, entetes: &[(String, bool)], rangees: &[(Vec<String>, SorteDeRangee)], notes: &[String],
+    sources: &[String], orientation: OrientationDeLaPage,
 ) -> pdf::Description {
-    // A4 en portrait pour un etat etroit (l'etat des virements : six colonnes), en paysage au-dela.
-    let (largeur, hauteur) = if entetes.len() <= COLONNES_EN_PORTRAIT { (PAGE_HAUTEUR, PAGE_LARGEUR) } else { (PAGE_LARGEUR, PAGE_HAUTEUR) };
+    let (largeur, hauteur) = orientation.dimensions();
     let fr = fractions(entetes, rangees, largeur - mesure!("68"));
     // Un etat qui detaille ses lignes (les virements et leurs paies) les ecrit en gras, et leur detail en gris.
-    let detaille = rangees.iter().any(|(_, genre)| *genre == Rangee::Detail);
+    let detaille = rangees.iter().any(|(_, genre)| *genre == SorteDeRangee::Detail);
     let colonnes = fr
         .iter()
         .zip(entetes)
@@ -1362,15 +1400,15 @@ pub(crate) fn description_pdf(
         .iter()
         .map(|(cellules, genre)| {
             let mut l = ligne_de(cellules.clone());
-            if *genre == Rangee::Ligne && detaille {
+            if *genre == SorteDeRangee::Ligne && detaille {
                 l.gras = true;
-            } else if *genre == Rangee::Detail {
+            } else if *genre == SorteDeRangee::Detail {
                 l.couleur = Some("#777777".to_string());
-            } else if *genre == Rangee::Total {
+            } else if *genre == SorteDeRangee::SousTotal {
                 l.gras = true;
                 l.filet_haut = filets("#999999", mesure!("0.5"));
                 l.filet_bas = filets("#999999", mesure!("0.5"));
-            } else if *genre == Rangee::General {
+            } else if *genre == SorteDeRangee::TotalGeneral {
                 l.gras = true;
                 l.taille = Some(mesure!("8"));
                 l.couleur = Some(ROUGE.to_string());
@@ -1458,8 +1496,8 @@ const RETRAIT_DU_DETAIL: &str = "\u{a0}\u{a0}\u{a0}";
 
 /// Les cellules d'une rangee au PDF : celles du detail d'une ligne en retrait (sa premiere case ecrite), les autres
 /// telles quelles.
-fn en_retrait(mut cellules: Vec<String>, genre: Rangee) -> Vec<String> {
-    if genre == Rangee::Detail {
+fn en_retrait(mut cellules: Vec<String>, genre: SorteDeRangee) -> Vec<String> {
+    if genre == SorteDeRangee::Detail {
         if let Some(c) = cellules.iter_mut().find(|c| !c.is_empty()) {
             c.insert_str(0, RETRAIT_DU_DETAIL);
         }
@@ -1467,13 +1505,14 @@ fn en_retrait(mut cellules: Vec<String>, genre: Rangee) -> Vec<String> {
     cellules
 }
 
-/// `pdf_tableau` : A4 (portrait ou paysage, `description_pdf`), l'en-tete des colonnes a chaque page, un pied numerote.
+/// `pdf_tableau` : A4 dans le sens de l'etat (`Tableau::orientation`), l'en-tete des colonnes a chaque page, un pied
+/// numerote.
 pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let sous = format!("{}{}", t.periode, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
-    let rangs: Vec<(Vec<String>, Rangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
-    let rangs: Vec<(Vec<String>, Rangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
+    let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
+    let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
-    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.avertissements, &t.sources);
+    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.avertissements, &t.sources, t.orientation);
     pdf_fabrique(&d)
 }
 
@@ -1526,15 +1565,10 @@ pub fn ecrire(t: &mut Tableau, dossier: &Path, nom: &str, ctx: &Contexte) -> R<P
 
 // ------------------------------------------------------------------ petits outils
 
-/// « Septembre 2026 » (le nom en titre).
+/// « Décembre 2026 » : le mois d'un etat (sa periode, son titre, ses sections), avec ses accents, la majuscule en tete
+/// (`Graphie::TitreAccentue`).
 pub fn libelle_mois(m: Mois) -> String {
-    // Un état se lit : le mois s'écrit avec ses accents, sa majuscule en tête (« Décembre 2026 »).
-    let accentue = m.libelle(socle::mois::Graphie::Accentuee);
-    let mut c = accentue.chars();
-    match c.next() {
-        Some(premiere) => premiere.to_uppercase().chain(c).collect(),
-        None => accentue,
-    }
+    m.libelle(socle::mois::Graphie::TitreAccentue)
 }
 
 /// AAAA-MM-JJ -> JJ/MM/AAAA ; le reste tel quel.

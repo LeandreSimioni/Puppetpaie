@@ -16,7 +16,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::classeur::{Feuille, Style, Vertical, CORPS_DU_CLASSEUR};
-use crate::tableaux_export::Rangee;
+use crate::tableaux_export::OrientationDeLaPage;
+use socle::ecran::SorteDeRangee;
 use serde::Serialize;
 
 use engagement::calcul::Paie;
@@ -830,15 +831,15 @@ fn cellules_totaux(tot: &Totaux, libelle: &str, coordonnees: bool) -> Vec<CelL> 
 }
 
 /// Les lignes du livre dans l'ordre d'ecriture : (cellules, ce qu'est la rangee).
-fn rangees_livre(livre: &LivreDePaie) -> Vec<(Vec<CelL>, Rangee)> {
+fn rangees_livre(livre: &LivreDePaie) -> Vec<(Vec<CelL>, SorteDeRangee)> {
     let mut out = Vec::new();
     for g in &livre.groupes {
         for l in &g.lignes {
-            out.push((cellules(l, livre.coordonnees), Rangee::Ligne));
+            out.push((cellules(l, livre.coordonnees), SorteDeRangee::Ligne));
         }
-        out.push((cellules_totaux(&g.totaux, &format!("Total {}", g.libelle), livre.coordonnees), Rangee::Total));
+        out.push((cellules_totaux(&g.totaux, &format!("Total {}", g.libelle), livre.coordonnees), SorteDeRangee::SousTotal));
     }
-    out.push((cellules_totaux(&livre.totaux, "TOTAL GENERAL", livre.coordonnees), Rangee::General));
+    out.push((cellules_totaux(&livre.totaux, "TOTAL GENERAL", livre.coordonnees), SorteDeRangee::TotalGeneral));
     out
 }
 
@@ -934,7 +935,7 @@ pub fn pdf_livre(ctx: &Contexte, livre: &LivreDePaie) -> R<Vec<u8>> {
             CelL::M(Some(d)) => socle::texte::a_virgule(*d),
         }
     };
-    let rangs: Vec<(Vec<String>, Rangee)> = rangees_livre(livre).iter().map(|(c, g)| (c.iter().map(cel).collect(), *g)).collect();
+    let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees_livre(livre).iter().map(|(c, g)| (c.iter().map(cel).collect(), *g)).collect();
     let etiquette = |c: &str| -> String {
         match c {
             "Salarie" => "Salarié",
@@ -958,6 +959,7 @@ pub fn pdf_livre(ctx: &Contexte, livre: &LivreDePaie) -> R<Vec<u8>> {
         &rangs,
         &livre.avertissements,
         &[],
+        OrientationDeLaPage::Paysage,
     );
     crate::tableaux_export::pdf_fabrique(&d)
 }
@@ -1242,11 +1244,12 @@ fn net_verse(l: &LigneLivre) -> Option<Montant> {
 }
 
 /// UN VIREMENT DE L'ETAT DES VIREMENTS : les paies d'un mois d'un salarie (sa cle, pas son nom) payees le meme jour, et
-/// leur net (`net`, la somme de leurs nets verses). Une paie sans date de paiement est un virement a elle seule ; une
-/// paie sans net n'en est pas un (`net` vide) : elle s'ecrit a part, et ne s'additionne a rien.
+/// leur net (`net`, la somme de leurs nets verses). Une paie sans net ou sans date de paiement n'en est pas un
+/// (`compte` faux) : elle s'ecrit a part, seule, sans motif, et ne se joint a rien.
 struct Virement<'l> {
     paies: Vec<&'l LigneLivre>,
     net: Option<Montant>,
+    compte: bool,
 }
 
 /// Les virements des paies d'un mois (`lignes`), dans l'ordre du salarie, du jour, puis du contrat.
@@ -1254,9 +1257,10 @@ fn virements_du_mois<'l>(lignes: &[&'l LigneLivre]) -> Vec<Virement<'l>> {
     let mut out: Vec<Virement<'l>> = Vec::new();
     for &l in lignes {
         let net = net_verse(l);
+        let compte = net.is_some() && l.verse_le.is_some();
         // Le virement du meme salarie au meme jour, quand la paie a son net et sa date.
         let joint = match (net, l.verse_le) {
-            (Some(n), Some(jour)) => out.iter_mut().find(|v| v.net.is_some() && v.paies[0].cle_salarie == l.cle_salarie && v.paies[0].verse_le == Some(jour)).map(|v| (v, n)),
+            (Some(n), Some(jour)) => out.iter_mut().find(|v| v.compte && v.paies[0].cle_salarie == l.cle_salarie && v.paies[0].verse_le == Some(jour)).map(|v| (v, n)),
             _ => None,
         };
         match joint {
@@ -1264,7 +1268,7 @@ fn virements_du_mois<'l>(lignes: &[&'l LigneLivre]) -> Vec<Virement<'l>> {
                 v.paies.push(l);
                 v.net = v.net.map(|somme| somme + n);
             }
-            None => out.push(Virement { paies: vec![l], net }),
+            None => out.push(Virement { paies: vec![l], net, compte }),
         }
     }
     for v in out.iter_mut() {
@@ -1283,34 +1287,37 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let lignes = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
-    if compagnie.is_none() {
-        avert.push("Le nom d'usage de la compagnie manque (fiche Entreprise) : le motif des virements reste vide.".to_string());
-    }
-    let mut motif_refuse: Option<String> = None;
+    let mut motif_refuse: Option<socle::echec::Echec> = None;
     let (mut sections, mut virements) = (Vec::new(), 0usize);
+    let mut sans_date = Vec::new();
     for &m in &p.mois {
         let du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
         if du_mois.is_empty() {
             continue;
         }
+        let n_sans_date = du_mois.iter().filter(|l| l.verse_le.is_none()).count();
+        if n_sans_date > 0 {
+            let (paies, carte) = if n_sans_date == 1 { ("paie", "sa carte") } else { ("paies", "leur carte") };
+            sans_date.push(format!("{} : {} {} sans date de paiement, à remplir sur {} (Avancé).", libelle_mois(m), n_sans_date, paies, carte));
+        }
         let mut rangs = Vec::new();
         for v in virements_du_mois(&du_mois) {
             let premiere = v.paies[0];
-            // Une paie sans net n'est pas un virement : elle n'a pas de motif.
-            let motif = match (v.net, compagnie) {
-                (Some(_), Some(nom)) => {
+            // Une paie sans net ou sans date de paiement n'est pas un virement : elle n'a pas de motif.
+            let motif = match (v.compte, compagnie) {
+                (true, Some(nom)) => {
                     let contrats: Vec<engagement::numeros::NumeroContrat> = v.paies.iter().filter_map(|l| l.contrat.clone()).collect();
                     match crate::motif_de_virement::MotifDeVirement::de(nom, m, &contrats) {
                         Ok(motif) => Some(motif.texte().to_string()),
                         Err(e) => {
-                            motif_refuse = Some(e.phrase);
+                            motif_refuse.get_or_insert(e);
                             None
                         }
                     }
                 }
                 _ => None,
             };
-            if v.net.is_some() {
+            if v.compte {
                 virements += 1;
             }
             let mut x = Ligne::nouvelle();
@@ -1334,10 +1341,15 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
         sections.push(Section::nouvelle(libelle_mois(m), rangs));
     }
-    if let Some(phrase) = motif_refuse {
-        avert.push(phrase);
+    if compagnie.is_none() && virements > 0 {
+        avert.push("Remplir le nom d'usage (fiche Entreprise) : sans lui, les virements n'ont pas de motif.".to_string());
     }
+    if let Some(e) = motif_refuse {
+        avert.push(e.phrase);
+    }
+    avert.extend(sans_date);
     let mut t = Tableau::nouveau(EtatDExport::EtatDesVirements, "État des virements de salaires", p.libelle.clone());
+    t.orientation = OrientationDeLaPage::Portrait;
     t.mois = p.mois.clone();
     t.avertissements = avert;
     t.sections = sections;

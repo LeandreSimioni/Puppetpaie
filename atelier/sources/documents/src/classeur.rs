@@ -1,5 +1,5 @@
 //! UN CLASSEUR EXCEL (.xlsx) ECRIT PAR LE LOGICIEL : une feuille, ses cellules (texte, ou nombre exact), et ce que nos
-//! etats en mettent en forme (gras, corps, retour a la ligne, alignement, format de nombre, largeur des colonnes,
+//! etats en mettent en forme (gras, corps, gris, retour a la ligne, alignement, retrait, format de nombre, largeur des colonnes,
 //! hauteur d'une ligne, lignes figees, cellules fusionnees), et rien d'autre.
 //!
 //! Un .xlsx est une archive zip de XML (Office Open XML, ECMA-376, partie 1 : SpreadsheetML) : `[Content_Types].xml`,
@@ -32,17 +32,24 @@ pub struct Style {
     pub gras: bool,
     /// Le corps de la police, en points (celui du classeur : `CORPS_DU_CLASSEUR`).
     pub corps: u32,
+    /// La police en gris (`GRIS`) : le detail d'une ligne d'un etat, comme au PDF.
+    pub gris: bool,
     pub retour_a_la_ligne: bool,
     /// Centre horizontalement.
     pub centre: bool,
+    /// Calee a gauche, en retrait d'un cran : le detail d'une ligne d'un etat, comme au PDF.
+    pub retrait: bool,
     pub vertical: Option<Vertical>,
     /// Le format d'un nombre (`# ##0.00 €`).
     pub format: Option<&'static str>,
 }
 
+/// Le gris d'une police en gris (`Style::gris`), celui du detail d'une ligne au PDF (`#777777`), en ARGB.
+const GRIS: &str = "FF777777";
+
 impl Style {
     /// Celle du classeur : rien de plus que sa police.
-    pub const CLASSEUR: Style = Style { gras: false, corps: CORPS_DU_CLASSEUR, retour_a_la_ligne: false, centre: false, vertical: None, format: None };
+    pub const CLASSEUR: Style = Style { gras: false, corps: CORPS_DU_CLASSEUR, gris: false, retour_a_la_ligne: false, centre: false, retrait: false, vertical: None, format: None };
 
     /// En gras, au corps dit.
     pub fn gras(corps: u32) -> Style {
@@ -220,14 +227,14 @@ impl Feuille {
 /// `styles` (le premier est celui du classeur).
 fn feuille_de_styles(styles: &[Style]) -> String {
     let mut formats: Vec<&'static str> = Vec::new();
-    let mut polices: Vec<(bool, u32)> = vec![(false, CORPS_DU_CLASSEUR)];
+    let mut polices: Vec<(bool, u32, bool)> = vec![(false, CORPS_DU_CLASSEUR, false)];
     for s in styles {
         if let Some(f) = s.format {
             if !formats.contains(&f) {
                 formats.push(f);
             }
         }
-        let p = (s.gras, s.corps);
+        let p = (s.gras, s.corps, s.gris);
         if !polices.contains(&p) {
             polices.push(p);
         }
@@ -242,8 +249,9 @@ fn feuille_de_styles(styles: &[Style]) -> String {
         x.push_str("</numFmts>");
     }
     x.push_str(&format!("<fonts count=\"{}\">", polices.len()));
-    for (gras, corps) in &polices {
-        x.push_str(&format!("<font>{}<sz val=\"{}\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>", if *gras { "<b/>" } else { "" }, corps));
+    for (gras, corps, gris) in &polices {
+        let couleur = if *gris { format!("<color rgb=\"{}\"/>", GRIS) } else { "<color theme=\"1\"/>".to_string() };
+        x.push_str(&format!("<font>{}<sz val=\"{}\"/>{}<name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>", if *gras { "<b/>" } else { "" }, corps, couleur));
     }
     x.push_str("</fonts>");
     x.push_str("<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>");
@@ -258,7 +266,7 @@ fn feuille_de_styles(styles: &[Style]) -> String {
             },
             None => FORMAT_GENERAL,
         };
-        let police = match polices.iter().position(|p| *p == (s.gras, s.corps)) {
+        let police = match polices.iter().position(|p| *p == (s.gras, s.corps, s.gris)) {
             Some(i) => i,
             None => unreachable!("chaque police d'un style est dans la liste des polices"),
         };
@@ -269,11 +277,13 @@ fn feuille_de_styles(styles: &[Style]) -> String {
         if police != 0 {
             attributs.push_str(" applyFont=\"1\"");
         }
-        let alignement = s.retour_a_la_ligne || s.centre || s.vertical.is_some();
+        let alignement = s.retour_a_la_ligne || s.centre || s.retrait || s.vertical.is_some();
         if alignement {
             let mut a = String::from("<alignment");
             if s.centre {
                 a.push_str(" horizontal=\"center\"");
+            } else if s.retrait {
+                a.push_str(" horizontal=\"left\" indent=\"1\"");
             }
             match s.vertical {
                 Some(Vertical::Centre) => a.push_str(" vertical=\"center\""),
