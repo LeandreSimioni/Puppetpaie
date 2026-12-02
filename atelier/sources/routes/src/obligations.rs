@@ -133,7 +133,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::AccidentRecapitulatif,
-        geste: "Écrire le récapitulatif d'un accident du travail ou de trajet, à recopier dans sa déclaration.",
+        geste: "Écrire le récapitulatif d'un accident, à recopier dans sa déclaration.",
         charge: &ChargeRecapitulatif::CHARGE,
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02"}"#,
         rend: "chemin (le PDF, dans sorties/<mois>/, relatif à la compagnie)",
@@ -1562,7 +1562,11 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
     }
     let mois = a.dernier_jour_travaille.mois_civil();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let paies = engagement::etats::validees_du_mois(ctx, mois, &departs)?.map(|(_, p)| p).unwrap_or_default();
+    // Un mois sans paie validee n'a pas celle du contrat suspendu : le refus plus bas le dit.
+    let paies = match engagement::etats::validees_du_mois(ctx, mois, &departs)? {
+        Some((_, p)) => p,
+        None => Vec::new(),
+    };
     let du_contrat = |p: &&engagement::calcul::Paie| match &a.contrat_numero {
         Some(n) => p.engagement.numero.as_ref() == Some(n),
         None => p.engagement.contrat().debut() == a.contrat_debut,
