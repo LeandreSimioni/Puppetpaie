@@ -559,6 +559,17 @@ case) ; `droit::fiche::IdentifiantSpst` et `CodeMedecine::identifiant_spst`. Le 
 pas en toutes lettres que l'identifiant de la DSN est le code de la DPAE ; les deux viennent du même référentiel
 (`../urssaf-sst-dpae/LISEZ-MOI.md`).
 
+## Le « i » des rubriques (02/12/2026, lot « i »)
+
+Fiche 827 (ce qu'est un avantage en nature, et ses types) : `avantage_nature`. Fiche 3272 (la suspension, l'absence
+sans maintien de la rémunération) : `absence_non_remuneree`. Fiche 3381 (les indemnités conventionnelles « qui se
+distinguent et s'ajoutent aux indemnités légales ») : `indemnite_licenciement_conventionnelle`,
+`indemnite_rupture_conventionnelle_supplement` et sa jumelle imposable, `indemnite_mise_a_la_retraite_conventionnelle`,
+`indemnite_depart_retraite_conventionnelle`.
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

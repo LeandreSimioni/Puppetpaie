@@ -562,6 +562,23 @@ R3261-11 à R3261-13-2 ajoutés à `TEXTES` (domaine `frais_de_transport`) ; dé
 **Où le moteur s'en sert** : le `fondement` et la `source` de la rubrique `forfait_mobilites_durables`
 (`logiciel/donnees/rubriques-base.json`) ; la limite de l'année, `engagement::forfait_mobilites_au_dela`.
 
+## Le « i » des rubriques : ce que chacune paie (02/12/2026, lot « i »)
+
+Le `fondement` d'une rubrique de `logiciel/donnees/rubriques-base.json` est le passage qui dit ce qu'elle paie ; la route
+le rend sous le « i » de sa ligne (`routes::ouverture::DOuVientLaRubrique`). Du relevé `articles-20261110.md` (cité avec
+son article de Legifrance) : `heure_supplementaire` et `majoration` (L3121-28), `majoration` (L3123-8), `semaine`
+(L3121-35), `mois` et `acompte` (L3242-1), `absence_deuil_enfant` (L3142-1-1), `maintien_salaire` (L1226-1),
+`indemnite_compensatrice_conges` (L3141-28), `indemnite_precarite` (L1243-8), `indemnite_preavis` (L1234-5),
+`indemnite_preavis_inaptitude` (L1226-14), `indemnite_delai_prevenance` (L1221-25), `indemnite_licenciement` (L1234-9),
+`indemnite_rupture_conventionnelle` et sa jumelle imposable (L1237-13), `indemnite_mise_a_la_retraite` (L1237-7),
+`indemnite_depart_retraite` (L1237-9). De l'entrepôt LEGI (`../legi-entrepot/articles.jsonl.gz#travail`), les articles
+que ce relevé ne porte pas : `heure` (L3121-1), `prime` (L3221-3), `absence_maternite` (L1225-17), `absence_paternite`
+(L1225-35), `absence_adoption` (L1225-37), `absence_dispense_grossesse` (L1225-12, L1225-14), `absence_conge_naissance`
+(L1225-46-2), `absence_conges_payes` (L3141-1).
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
+des sources ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

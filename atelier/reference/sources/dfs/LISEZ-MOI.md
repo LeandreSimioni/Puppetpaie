@@ -278,6 +278,15 @@ du cahier Agirc-Arrco, inchangée) ; aucune fiche lue (866 sur 869) ne contredit
 chapitre 9 qu'on y trouve). `curl` : `Recv failure: Connection reset by peer` à l'ouverture TLS (HTTP en clair : redirection 302 vers
 HTTPS). Même résultat pour `boss.gouv.fr/` et `www.boss.gouv.fr/`. À imprimer depuis le poste.
 
+## Le « i » des rubriques de frais (02/12/2026, lot « i »)
+
+De l'arrêté du 4 septembre 2025 (`arrete-2025-frais-professionnels/articles-20261110.md`) : art. 1er et art. 2, 2°
+(`defraiement_forfait`), art. 1er et art. 2, 1° (`defraiement_reel`), art. 3, 1° (`repas`), art. 3, 2°
+(`restauration`), art. 5, I, 1° (`nuitee`), art. 5, I, 4° (`journee_a_l_etranger`).
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

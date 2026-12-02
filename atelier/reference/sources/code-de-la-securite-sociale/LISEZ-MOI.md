@@ -243,6 +243,16 @@ déposé ; la limite que le moteur prend est celle du CGI (art. 81, 19° ter, b)
 **Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
 (`logiciel/donnees/rubriques-base.json`).
 
+## Le « i » des rubriques : ce que chacune paie (02/12/2026, lot « i »)
+
+Du relevé `articles-20261110.md` : L321-1 (l'incapacité de travail que la caisse indemnise : `absence_maladie`), L411-1
+(l'accident du travail : `absence_accident_travail`), L411-2 (l'accident de trajet : `absence_accident_trajet`), L461-1
+(la maladie professionnelle : `absence_maladie_professionnelle`), R323-11 (la subrogation de l'employeur dans les
+indemnités journalières : `ijss_brutes`).
+
+**Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
+`etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).

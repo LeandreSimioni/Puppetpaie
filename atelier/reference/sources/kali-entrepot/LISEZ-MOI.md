@@ -68,7 +68,10 @@ feu habillé, la participation au jeu, art. 2 et 3 de ses accords de salaires ; 
 2024 et art. 3 de celui de 2026, que le relevé du chœur reprend en minimum, XVI.5), dont l'aide d'une ligne cite le
 passage ;
 et, dans `rubriques-base.json`, le passage qui fonde chaque
-rubrique d'une convention (`d_une_convention` : la majoration des heures de nuit de la 3090 ; les activités connexes, la
+rubrique d'une convention, que la route `etat` rend sous le « i » de sa ligne (`d_une_convention` : la majoration des
+heures de nuit de la 3090, et ce que paient le cachet (annexe II, II.5, art. 1er : « Le cachet est une rémunération
+forfaitaire »), le cachet de répétition (annexe IV, 2.2.1), le service de répétition (annexe I, 1.12), la journée
+(annexe II, III.3, art. 10), l'indemnité vestimentaire (annexe IV, 2.3.9) et la prime d'ancienneté (annexe I, 3.11) ; le cachet, le cachet de répétition (X.3) et le service de répétition (XV.2) de la 1285 ; les activités connexes, la
 représentation supplémentaire, le petit déjeuner, les indemnités d'installation, de double résidence, de chausson, d'équipement, de conduite, le feu de participation au jeu et
 l'indemnité spéciale CDII, la prime de feux, le feu parlé, la partie soliste, le dépassement du temps d'un service,
 l'intéressement à la recette, la majoration de service supplémentaire et l'indemnité de rupture pendant l'essai de la
