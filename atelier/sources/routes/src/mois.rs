@@ -1555,24 +1555,26 @@ fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
         .iter()
         .map(|l| {
             let taux = match l.taux {
-                Some(t) => format!("{} à {}", l.rubrique, socle::texte::euros(t)),
+                Some(t) => format!("{} à {}", l.rubrique, socle::texte::euros_du_taux(t)),
                 None => l.rubrique.to_string(),
             };
             match l.taux_avant {
-                Some(a) => format!("{} au lieu de {}", taux, socle::texte::euros(a)),
+                Some(a) => format!("{} au lieu de {}", taux, socle::texte::euros_du_taux(a)),
                 None => taux,
             }
         })
         .collect();
     if let Some(Some(s)) = &change.salaire_mensuel {
-        faut.push(format!("salaire du mois à {}", socle::texte::euros(*s)));
+        faut.push(format!("salaire du mois à {}", socle::texte::euros_du_taux(*s)));
     }
     let avec = if faut.is_empty() { String::new() } else { format!(" ; {}", faut.join(", ")) };
     let ecart = atteint - vise;
     let pres = if ecart.est_nul() {
         " au centime près".to_string()
     } else {
-        format!(" ({}{} : un taux se paie au centime)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
+        // Aucun taux au dix-millieme n'atteint le montant au centime (un centime de brut fait bouger les cotisations de
+        // plusieurs centimes) : la visee rend le plus proche.
+        format!(" ({}{} : au plus près)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
     };
     // La ligne se nomme par sa rubrique (« ligne Cachet ») ; son rang n'est que celui de la charge.
     let de_la_ligne = match c.ligne {
@@ -2458,7 +2460,7 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
             h(a.au_dela),
             h(a.amplitude),
             h(heures),
-            socle::texte::euros(taux),
+            socle::texte::euros_du_taux(taux),
             pourcentage
         ),
         montant: c.paiement.montant().au_centime(),
@@ -2623,10 +2625,10 @@ fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Optio
                 libelle: crate::ouverture::libelle_de_la_cle(Cle::Majore),
                 forme: Forme::de_la_cle(Cle::Majore),
                 valeur: m.majore.map(code),
-                choix: engagement::ligne::taux_des_heures(&heures).into_iter().map(|t| crate::ouverture::Choix::de(code(t), socle::texte::euros(t))).collect(),
+                choix: engagement::ligne::taux_des_heures(&heures).into_iter().map(|t| crate::ouverture::Choix::de(code(t), socle::texte::euros_du_taux(t))).collect(),
             });
             let taux = match engagement::ligne::ligne_majoree(&heures, m.majore) {
-                Ok((_, t)) => Some(socle::texte::euros(t)),
+                Ok((_, t)) => Some(socle::texte::euros_du_taux(t)),
                 Err(phrase) => {
                     manque = Some(phrase);
                     None
@@ -3273,12 +3275,12 @@ fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: 
                                 " Le bulletin dit : {}, {} h à {} × {} %.",
                                 r.libelle,
                                 q.au_centieme().dit(),
-                                socle::texte::euros(taux),
+                                socle::texte::euros_du_taux(taux),
                                 socle::texte::virgule(socle::grandeurs::sans_zero(p))
                             ),
                             _ => String::new(),
                         };
-                        format!("Les {} sont le taux de la ligne « {} », déjà payée.{}", socle::texte::euros(taux), h.libelle, au_bulletin)
+                        format!("Les {} sont le taux de la ligne « {} », déjà payée.{}", socle::texte::euros_du_taux(taux), h.libelle, au_bulletin)
                     }
                     (Err(phrase), _, _) => {
                         let mut c = phrase.chars();

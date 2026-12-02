@@ -48,17 +48,19 @@ pub const IDENTITE_EXTENSIONS: [&str; 3] = [".svg", ".png", ".jpg"];
 
 // ------------------------------------------------------------ les formats (util)
 
-/// Le taux d'une ligne de remuneration au bulletin : un montant par unite (« 1 234,50 »), ou le pourcentage de sa base
-/// qu'une ligne en pourcentage paie (« 10 % »).
+/// Le taux d'une ligne de remuneration au bulletin : un montant par unite tel qu'il est applique (« 1 234,50 »,
+/// « 13,7903 » : `socle::texte::chiffres_du_taux`), ou le pourcentage de sa base qu'une ligne en pourcentage paie
+/// (« 10 % »).
 fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
+    use socle::texte::chiffres_du_taux;
     match t {
         // Le montant d'une unite.
-        engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_en_euros(u),
+        engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_du_taux(u),
         engagement::ligne::TauxDeLigne::PartDeLaBase(c) => format!("{} %", socle::texte::virgule(c.en_taux())),
         // Des heures majorees : le taux horaire de la ligne qu'elles majorent, et leur pourcentage (C. trav. R. 3243-1,
         // 5° : « en mentionnant le ou les taux appliqués aux heures correspondantes »,
         // `atelier/reference/sources/code-du-travail/articles-20260921.md`).
-        engagement::ligne::TauxDeLigne::Majore(u, c) => format!("{} × {} %", chiffres_en_euros(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
+        engagement::ligne::TauxDeLigne::Majore(u, c) => format!("{} × {} %", chiffres_du_taux(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
     }
 }
 

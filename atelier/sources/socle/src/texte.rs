@@ -249,6 +249,32 @@ pub fn chiffres_en_euros<E: EnEuros>(x: E) -> String {
     chiffres(x.decimal_ecrit(scelle::JETON))
 }
 
+/// LE TAUX D'UNE LIGNE DE PAIE TEL QU'ON LE LIT, et le seul endroit qui en écrit un (le bulletin, le contrat, l'avenant,
+/// les phrases d'une carte) : le montant d'une unité tel qu'il est appliqué, « 13,7903 € » (C. trav. R. 3243-1, 5° : « le
+/// ou les taux appliqués », `atelier/reference/sources/code-du-travail/xml/R3243-1.xml`). Deux décimales au moins
+/// (« 13,79 € », jamais « 13,7900 € ») ; au plus quatre, le dix-millième où « Viser » le cherche
+/// (`MontantUnitaire::a_quatre_decimales`) : un taux qu'une division donne (une indemnité sur ses jours) n'a pas de fin.
+/// Les milliers et l'euro séparés par une espace insécable, comme `euros`.
+pub fn euros_du_taux(u: crate::grandeurs::MontantUnitaire) -> String {
+    format!("{}\u{a0}€", taux_ecrit(u, '\u{a0}'))
+}
+
+/// LE TAUX D'UNE LIGNE DE PAIE DANS UNE COLONNE DU BULLETIN OU UN MARQUEUR DES DOCUMENTS DU CONTRAT : écrit comme
+/// `euros_du_taux`, sans « € », les milliers séparés par une espace ordinaire, comme `chiffres_en_euros` (« 13,7903 »).
+pub fn chiffres_du_taux(u: crate::grandeurs::MontantUnitaire) -> String {
+    taux_ecrit(u, ' ')
+}
+
+/// L'écriture de `euros_du_taux` et de `chiffres_du_taux` : au dix-millième au plus, sans zéro inutile au-delà du
+/// centième, le signe de ce qui s'écrit.
+fn taux_ecrit(u: crate::grandeurs::MontantUnitaire, separateur: char) -> String {
+    let mut d = crate::grandeurs::decimal(u.a_quatre_decimales()).normalize();
+    if d.scale() < 2 {
+        d.rescale(2);
+    }
+    aux_centimes(d.is_sign_negative() && !d.is_zero(), d.abs(), separateur)
+}
+
 /// DES HEURES DANS UNE COLONNE DE MONTANTS DU BULLETIN (la base d'une ligne de cotisation qui compte des heures), écrites
 /// comme `chiffres_en_euros` : « 1 234,50 », au centième, sans unité.
 pub fn chiffres_d_heures(h: crate::grandeurs::Heures) -> String {
@@ -281,8 +307,9 @@ fn au_centime(d: rust_decimal::Decimal) -> rust_decimal::Decimal {
     crate::grandeurs::decimal(crate::grandeurs::du_decimal::<crate::grandeurs::Montant>(d).au_centime())
 }
 
-/// Les chiffres d'un montant au centime `c`, positif, precedes de « - » si `negatif`, les milliers separes par
-/// `separateur`, la virgule decimale : l'ecriture de `euros` et de `chiffres_en_euros`.
+/// Les chiffres d'un montant au centime `c` (ou d'un taux, `taux_ecrit` : ses decimales telles qu'elles sont ecrites),
+/// positif, precedes de « - » si `negatif`, les milliers separes par `separateur`, la virgule decimale : l'ecriture de
+/// `euros`, de `chiffres_en_euros` et des taux.
 fn aux_centimes(negatif: bool, c: rust_decimal::Decimal, separateur: char) -> String {
     let t = c.to_string();
     let (entier, centimes) = match t.split_once('.') {
