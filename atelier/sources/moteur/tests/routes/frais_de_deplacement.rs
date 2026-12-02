@@ -235,6 +235,8 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     let (_, c) = rejouer_dossier(&sc, &d);
     let m = |v: &Value| grandeur::<Montant>(v.to_string().trim_matches('"'));
     let ligne = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == code)).cloned();
+    // La paie ecrite nomme sa rubrique `code` ; l'apercu, `rubrique`.
+    let ligne_ecrite = |p: &Value, code: &str| p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["code"] == code)).cloned();
     let novembre = le_mois("2026-11");
     let lignes = json!([
         {"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []},
@@ -252,7 +254,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     reussi(&route(&c, "enregistrer-fiche", vehicule, "2026-11-02"));
     reussi(&valider_la_carte(&c, novembre, "FULLER", "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
-    assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
+    assert_eq!(m(&ligne_ecrite(&p, "indemnite_kilometrique").expect("l'indemnité de novembre")["montant"]), grandeur("1908"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("300"), "{}", p);
 
     let changements = json!([
