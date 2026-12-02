@@ -1946,7 +1946,8 @@ pub enum FormeSaisie {
     /// cases (`frais_au_dela`, `crate::a_un_lieu`).
     Frais,
     /// Une journee a l'etranger (`crate::JOURNEE_A_L_ETRANGER`) : son pays, et ce que la compagnie a paye elle-meme, qui
-    /// reduisent sa limite (`crate::journees_a_l_etranger`).
+    /// reduisent sa limite, le palier de son affectation sur un meme lieu, et le justificatif conserve qui exonere ce qui
+    /// la depasse (`crate::journees_a_l_etranger`).
     JourneeALEtranger,
     /// Un frais au forfait a une limite seule (la restauration sur le lieu de travail, l'installation, `frais_au_dela`) : ni lieu ni case
     /// qui choisisse sa limite, la seule case du justificatif conserve.
@@ -2019,7 +2020,9 @@ impl FormeSaisie {
             // metropole, qui change sa limite, est son territoire ; sa limite de grand deplacement suit le palier de
             // l'affectation sur un meme lieu (`Frais::affectation`).
             FormeSaisie::Frais => &[Dates, Planning, Quantite, Rubrique, Taux, Territoire, Affectation, Cases],
-            FormeSaisie::JourneeALEtranger => &[Dates, Planning, Quantite, Rubrique, Taux, Pays, Cases],
+            // Une journee a l'etranger : son pays, le palier de son affectation sur un meme lieu (sous « Avancé », comme
+            // celui d'une nuitee), et ses cases (ce que la compagnie a paye, le justificatif conserve).
+            FormeSaisie::JourneeALEtranger => &[Dates, Planning, Quantite, Rubrique, Taux, Pays, Affectation, Cases],
             FormeSaisie::FraisALimiteSeule => &[Dates, Planning, Quantite, Rubrique, Taux, Cases],
             FormeSaisie::FraisSansLieu => &[Dates, Planning, Quantite, Rubrique, Taux],
             FormeSaisie::FraisAuBareme => &[Dates, Planning, Quantite, Rubrique],

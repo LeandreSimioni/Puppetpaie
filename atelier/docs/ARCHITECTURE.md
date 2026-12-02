@@ -3711,7 +3711,7 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   qui couvre le mois ; une paie que la DSN déclare a les dates du contrat, et le mois qu'elle paie se lit sur sa ligne
   (des heures égales à la quotité déclarée, ou le mois). Un bulletin qui n'imprime ses heures nulle part sans DSN qui
   les déclare, une ligne en heures qui n'en paie pas la quotité déclarée (une absence, des congés), un mois partiel, le
-  mois où le contrat finit ou une autre ligne que ses frais à limite (repas, nuitées, restauration) (ses congés, ses absences, ses primes, qui se
+  mois où le contrat finit ou une autre ligne que ses frais à limite (repas, nuitées, restauration, double résidence, installation, journée à l'étranger) (ses congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
   (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
   chaque paie importée se compare, la compagnie complète, sans écart, au taux AT/MP de la compagnie (celui que la DSN
