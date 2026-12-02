@@ -364,7 +364,11 @@ pub(crate) fn empreinte_de(racine: &Path, mois: Option<Mois>, jour: Jour) -> Emp
     signer_dossier(&mut h, racine, socle::fichiers::CONFIG.texte(), true, &|n| {
         (ouverture || !n.ends_with(".bin")) && !n.ends_with(".tmp") && !HORS_DE_L_ECRAN.iter().any(|c| c.texte() == n)
     });
-    signer_dossier(&mut h, racine, envois::journal::JOURNAL.texte(), false, &|n| n.ends_with(".json") && !HORS_DE_L_ECRAN.iter().any(|c| c.texte() == n));
+    // Le journal des envois (`depots.jsonl`) est la source des carres DPAE, Contrat et Documents : une note « reçu signe »
+    // n'ecrit que lui. Le journal de la fenetre (`interface.log`), reecrit a chaque demande, n'en est pas.
+    signer_dossier(&mut h, racine, envois::journal::JOURNAL.texte(), false, &|n| {
+        (n.ends_with(".json") || n == envois::journal::DEPOTS.texte()) && !HORS_DE_L_ECRAN.iter().any(|c| c.texte() == n)
+    });
     for d in [engagement::imprevus::DOSSIER, import::mois::HISTORIQUE, envois::retours::RETOURS] {
         signer_dossier(&mut h, racine, d.texte(), true, &|n| !n.ends_with(".tmp"));
     }
