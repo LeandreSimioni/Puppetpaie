@@ -70,7 +70,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::RecalculerLesPaies,
-        geste: "Recalculer les paies du mois qu'une mise à jour change (un taux nouveau, un calcul corrigé).",
+        geste: "Recalculer les paies du mois qu'une mise à jour change.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "mois, recalculees (le nombre de paies refaites ; aucune quand rien n'attendait, et rien ne change), phrase",
