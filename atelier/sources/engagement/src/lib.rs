@@ -1842,7 +1842,9 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], qui: &str) -> R<Monta
     let mut total = Montant::ZERO;
     for l in lignes {
         match abonnement_obligatoire(l) {
-            Ok(m) => total += m.unwrap_or(Montant::ZERO),
+            Ok(Some(m)) => total += m,
+            // Une ligne d'une autre rubrique.
+            Ok(None) => {}
             Err(quoi) => {
                 return Err(a_finir(format!(
                     "{}{}{} de son abonnement de transport, sur son autre carte du mois : la limite du forfait mobilités durables le compte.",
