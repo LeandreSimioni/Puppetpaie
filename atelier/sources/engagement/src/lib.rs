@@ -1925,10 +1925,13 @@ pub(crate) fn kilometres_au_bareme(
             }
             continue;
         }
-        x.taux = None;
+        // Une ligne sans kilometre ce mois-ci (ses jours sont au planning d'un autre mois) ne paie rien ce mois : zero euro
+        // par kilometre, sans vehicule a lire.
         if km.est_nul() {
+            x.taux = Some(MontantUnitaire::ZERO);
             continue;
         }
+        x.taux = None;
         let fiche = ctx.salarie_au(salarie, &jour)?;
         let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs) {
             Ok(v) => v,
