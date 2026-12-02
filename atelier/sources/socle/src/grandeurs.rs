@@ -1083,8 +1083,9 @@ impl MontantUnitaire {
         (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
     }
 
-    /// A quatre decimales, la moitie au pair : le taux horaire majore d'une heure en plus (`engagement::heures_en_plus` ;
-    /// aucun texte deposé ne dit cet arrondi).
+    /// A quatre decimales, la moitie au pair : le taux horaire majore d'une heure en plus (`engagement::heures_en_plus`),
+    /// le taux que « Viser » cherche (`engagement::viser`), le taux qu'on lit (`texte::euros_du_taux`) ; aucun texte
+    /// deposé ne dit cet arrondi.
     pub fn a_quatre_decimales(self) -> MontantUnitaire {
         MontantUnitaire(self.0.round_dp(4))
     }

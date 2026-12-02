@@ -839,7 +839,7 @@ pub fn ligne_majoree(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -
             .iter()
             .find(|h| h.taux == Some(t))
             .map(|h| (h, t))
-            .ok_or_else(|| format!("la ligne d'heures à {} n'est plus sur la carte : choisissez le taux majoré.", socle::texte::euros(t)));
+            .ok_or_else(|| format!("la ligne d'heures à {} n'est plus sur la carte : choisissez le taux majoré.", socle::texte::euros_du_taux(t)));
     }
     let Some(premiere) = heures.first() else {
         return Err("sans ligne d'heures sur la carte, la majoration ne se calcule pas : ajoutez la ligne d'heures qu'elle majore.".to_string());
@@ -1431,14 +1431,15 @@ impl TauxDeLigne {
         }
     }
 
-    /// TEL QU'UNE PHRASE LE DIT (un contrat, un avenant) : un montant unitaire en euros (« 120,00 € »), la part d'une
-    /// ligne en pourcentage en pourcent (« 10,00 % »), des heures majorees par leur taux horaire et leur pourcentage
-    /// (« 15,00 € × 15 % » : C. trav. R. 3243-1, 5°, « le ou les taux appliqués aux heures correspondantes »).
+    /// TEL QU'UNE PHRASE LE DIT (un contrat, un avenant) : un montant unitaire en euros, tel qu'il est applique
+    /// (« 120,00 € », « 13,7903 € » : `socle::texte::euros_du_taux`), la part d'une ligne en pourcentage en pourcent
+    /// (« 10,00 % »), des heures majorees par leur taux horaire et leur pourcentage (« 15,00 € × 15 % » : C. trav.
+    /// R. 3243-1, 5°, « le ou les taux appliqués aux heures correspondantes »).
     pub fn dit(self) -> String {
         match self {
-            TauxDeLigne::ParUnite(u) => socle::texte::euros(u),
+            TauxDeLigne::ParUnite(u) => socle::texte::euros_du_taux(u),
             TauxDeLigne::PartDeLaBase(c) => socle::texte::pourcent(c.en_taux()),
-            TauxDeLigne::Majore(u, c) => format!("{} × {} %", socle::texte::euros(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
+            TauxDeLigne::Majore(u, c) => format!("{} × {} %", socle::texte::euros_du_taux(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
         }
     }
 }
