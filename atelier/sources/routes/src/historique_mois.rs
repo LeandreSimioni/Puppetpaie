@@ -756,7 +756,9 @@ fn rapport_lu(rapport: &Rapport, o: &[u8], nature: NatureDuRetour) -> Lecture {
             Some(TypeDInformationLu::NonPrevu(autre)) => format!("Information ({})", autre),
             None => "Information".to_string(),
         };
-        let donnees: Vec<String> = i.donnees.iter().map(|d| format!("{} : {}", d.nom, d.valeur)).collect();
+        // Chaque donnee par le nom de sa balise, dit en mots : le schema des bilans les nomme en minuscules liees d'un
+        // blanc souligne (`date_calcul`, `donnees_paie`, et les balises generiques de `rubriques` : VT2.2, l. 296-322).
+        let donnees: Vec<String> = i.donnees.iter().map(|d| format!("{} : {}", d.nom.replace('_', " "), d.valeur)).collect();
         l.phrases.push(if donnees.is_empty() { format!("{}.", quoi) } else { format!("{} — {}.", quoi, donnees.join(" ; ")) });
     }
     if nature == NatureDuRetour::TauxPas {
@@ -927,7 +929,8 @@ fn neores_lu(crm: &Neores) -> Lecture {
     }
     // Chaque type de parametre de la table est un effectif du compte rendu 118 (`TypeDeParametreNeores`).
     if crm.parametres.iter().any(|x| x.type_parametre.is_some()) {
-        l.phrases.push("Ces effectifs sont repris d'eux-mêmes dans config/effectifs.json à chaque relevé des retours : ce sont eux qui décident des seuils de cotisation.".into());
+        // Repris dans `config/effectifs.json` (`envois::releve_retours::ecrire_effectifs`) : le fichier ne se dit pas a l'ecran.
+        l.phrases.push("Ces effectifs sont repris d'eux-mêmes à chaque relevé des retours : ce sont eux qui décident des seuils de cotisation.".into());
     }
     for i in &crm.identites {
         let (d, rf) = (&i.declaree, &i.reference);
