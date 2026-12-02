@@ -2,10 +2,10 @@
 <ARTICLE>
 <META>
 <META_COMMUN>
-<ID>LEGIARTI000053560507</ID>
+<ID>LEGIARTI000055032575</ID>
 <ANCIEN_ID/>
 <ORIGINE>LEGI</ORIGINE>
-<URL>article/LEGI/ARTI/00/00/53/56/05/LEGIARTI000053560507.xml</URL>
+<URL>article/LEGI/ARTI/00/00/55/03/25/LEGIARTI000055032575.xml</URL>
 <NATURE>Article</NATURE>
 </META_COMMUN>
 <META_SPEC>
@@ -13,10 +13,10 @@
 
 <NUM>81</NUM>
 
-<ETAT>VIGUEUR</ETAT>
+<ETAT>ABROGE_DIFF</ETAT>
 
-<DATE_DEBUT>2026-02-21</DATE_DEBUT>
-<DATE_FIN>2999-01-01</DATE_FIN>
+<DATE_DEBUT>2026-10-31</DATE_DEBUT>
+<DATE_FIN>2029-01-01</DATE_FIN>
 
 
 
@@ -334,8 +334,20 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2026-01-01" etat="MODIFIE" fin="2026-02-21" id="LEGIARTI000053542733" num="81" origine="LEGI"/>
 </VERSION>
-<VERSION etat="VIGUEUR">
-<LIEN_ART debut="2026-02-21" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000053560507" num="81" origine="LEGI"/>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-02-21" etat="MODIFIE" fin="2026-07-01" id="LEGIARTI000053560507" num="81" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-07-01" etat="MODIFIE" fin="2026-08-19" id="LEGIARTI000054374080" num="81" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-08-19" etat="MODIFIE" fin="2026-10-31" id="LEGIARTI000054703556" num="81" origine="LEGI"/>
+</VERSION>
+<VERSION etat="ABROGE_DIFF">
+<LIEN_ART debut="2026-10-31" etat="ABROGE_DIFF" fin="2029-01-01" id="LEGIARTI000055032575" num="81" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR_DIFF">
+<LIEN_ART debut="2029-01-01" etat="VIGUEUR_DIFF" fin="2999-01-01" id="LEGIARTI000054354206" num="81" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
@@ -359,6 +371,7 @@
 <p>b. L'allocation de reconnaissance prévue à l'article 6 de la loi n° 2005-158 du 23 février 2005 portant reconnaissance de la Nation et contribution nationale en faveur des Français rapatriés ;</p>
 <p>c. L'allocation prévue à l'article 133 de la loi n° 2015-1785 du 29 décembre 2015 de finances pour 2016 ;</p>
 <p>d. La somme forfaitaire valant réparation prévue à l'article 3 de la loi n° 2022-229 du 23 février 2022 portant reconnaissance de la Nation envers les harkis et les autres personnes rapatriées d'Algérie anciennement de statut civil de droit local et réparation des préjudices subis par ceux-ci et leurs familles du fait de l'indignité de leurs conditions d'accueil et de vie dans certaines structures sur le territoire français ;</p>
+<p> d bis. La somme forfaitaire valant réparation prévue à l'article 3 de la loi n° 2026-1008 du 29 octobre 2026 portant reconnaissance de la Nation envers les rapatriés d'Indochine et réparation des préjudices subis par ceux-ci et leurs familles du fait de l'indignité de leurs conditions d'accueil et de vie dans certaines structures sur le territoire français ; </p>
 <p>e. Les rentes ou capitaux versés en application du décret n° 2000-657 du 13 juillet 2000 instituant une mesure de réparation pour les orphelins dont les parents ont été victimes de persécutions antisémites ou du décret n° 2004-751 du 27 juillet 2004 instituant une aide financière en reconnaissance des souffrances endurées par les orphelins dont les parents ont été victimes d'actes de barbarie durant la Deuxième Guerre mondiale ;</p>
 <p>4° bis Les prestations de retraite versées sous forme de capital :</p>
 <p>a) En application des troisième à septième alinéas de l'article L. 132-23 du code des assurances ou des 1° à 5° du I de l'article L. 224-4 du code monétaire et financier ;</p>
@@ -403,7 +416,7 @@
 <p>L'exonération s'applique sous réserve du dépôt de l'accord d'intéressement, dans les conditions prévues aux articles L. 3313-3 et L. 3314-4 du code du travail, auprès de l'autorité administrative compétente.</p>
 <p>Les dispositions du premier alinéa bénéficient également, dans les mêmes conditions et limites aux dividendes des actions de travail attribuées aux salariés des sociétés anonymes à participation ouvrière régies par la loi du 26 avril 1917, à compter du 1er janvier 1991 ;</p>
 <p>18° ter Les sommes versées par les employeurs au titre du financement de contrats de retraite qui sont assujetties à la contribution mentionnée à l'article L. 137-11-2 du code de la sécurité sociale, ainsi que le montant de la revalorisation des droits correspondants prévue au 5° du I du même article ;</p>
-<p>19° Dans la limite de 7,26 € par titre, le complément de rémunération résultant de la contribution de l'employeur à l'acquisition par le salarié des titres-restaurant émis conformément aux dispositions du chapitre II du titre VI du livre II de la troisième partie du code du travail, lorsque cette contribution est comprise entre un minimum et un maximum fixés par arrêté du ministre chargé du budget. La limite d'exonération est relevée chaque année dans la même proportion que la variation de l'indice des prix à la consommation hors tabac entre le 1er octobre de l'avant-dernière année et le 1er octobre de l'année précédant celle de l'acquisition des titres-restaurant et arrondie, s'il y a lieu, au centime d'euro le plus proche.</p>
+<p>19° Dans la limite de 7,32 € par titre, le complément de rémunération résultant de la contribution de l'employeur à l'acquisition par le salarié des titres-restaurant émis conformément aux dispositions du chapitre II du titre VI du livre II de la troisième partie du code du travail, lorsque cette contribution est comprise entre un minimum et un maximum fixés par arrêté du ministre chargé du budget. La limite d'exonération est relevée chaque année dans la même proportion que la variation de l'indice des prix à la consommation hors tabac entre le 1er octobre de l'avant-dernière année et le 1er octobre de l'année précédant celle de l'acquisition des titres-restaurant et arrondie, s'il y a lieu, au centime d'euro le plus proche.</p>
 <p>Cette exonération est subordonnée à la condition que le salarié se conforme aux obligations qui sont mises à sa charge par le même chapitre II ;</p>
 <p>19° bis l'avantage résultant de la contribution de l'employeur à l'acquisition des chèques-vacances dans les conditions et limite prévues à la section 1 du chapitre Ier du titre Ier du livre IV du code du tourisme ;</p>
 <p>19° ter a. L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de transports publics de voyageurs ou de services publics de location de vélos entre leur résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du travail ;</p>
@@ -428,6 +441,7 @@
 <p>27° L'allocation forfaitaire complémentaire, les aides spécifiques au logement et les aides spécifiques en faveur des conjoints survivants servies en application de la loi n° 94-488 du 11 juin 1994 relative aux rapatriés anciens membres des formations supplétives et assimilés ou victimes de la captivité en Algérie ;</p>
 <p>28° (Sans objet)</p>
 <p>29° Les indemnités, l'allocation de vétérance personnelle ou de reversion, la prestation de fidélisation et de reconnaissance et la nouvelle prestation de fidélisation et de reconnaissance servies aux sapeurs-pompiers volontaires ou à leurs ayants droit, en application du titre III de la loi n° 96-370 du 3 mai 1996 relative au développement du volontariat dans les corps de sapeurs-pompiers ;</p>
+<p>29° bis La solde et les accessoires versés en application du premier alinéa de l'article L. 4251-1 du code de la défense ainsi que la prime de fidélité et les autres mesures d'encouragement versées en application du second alinéa du même article L. 4251-1 ;</p>
 <p>30° Le pécule modulable d'incitation au départ des militaires, versé en application du I de l'article 38 de la loi n° 2013-1168 du 18 décembre 2013 relative à la programmation militaire pour les années 2014 à 2019 et portant diverses dispositions concernant la défense et la sécurité nationale ;</p>
 <p>30° bis L'indemnité de départ volontaire versée en application du I de l'article 150 de la loi n° 2008-1425 du 27 décembre 2008 de finances pour 2009 ;</p>
 <p>31° (Périmé)</p>
@@ -508,7 +522,17 @@
 
 
 
-<LIEN cidtexte="JORFTEXT000053508155" datesignatexte="2026-02-19" id="LEGIARTI000053511653" naturetexte="LOI" nortexte="CPPX2524517L" num="17" numtexte="2026-103" sens="cible" typelien="MODIFIE">LOI n°2026-103 du 19 février 2026 - art. 17 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000054340930" datesignatexte="2026-06-29" id="LEGIARTI000054352140" naturetexte="LOI" nortexte="MOMX2603080L" num="3" numtexte="2026-555" sens="cible" typelien="CITATION">LOI n°2026-555 du 29 juin 2026 - art. 3 (V)</LIEN>
+
+
+
+
+
+<LIEN cidtexte="JORFTEXT000055002911" datesignatexte="2026-10-20" id="LEGITEXT000055003912" naturetexte="DECRET" nortexte="CPPS2621386D" num="" numtexte="2026-973" sens="cible" typelien="CITATION">Décret n°2026-973 du 20 octobre 2026 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000055029360" datesignatexte="2026-10-29" id="JORFARTI000055029363" naturetexte="LOI" nortexte="ARMX2516107L" num="3" numtexte="2026-1008" sens="source" typelien="CITATION">LOI n°2026-1008 du 29 octobre 2026 - art. 3</LIEN>
+<LIEN cidtexte="JORFTEXT000055029360" datesignatexte="2026-10-29" id="LEGIARTI000055031281" naturetexte="LOI" nortexte="ARMX2516107L" num="5" numtexte="2026-1008" sens="cible" typelien="CITATION">LOI n°2026-1008 du 29 octobre 2026 - art. 5</LIEN>
+<LIEN cidtexte="JORFTEXT000055029360" datesignatexte="2026-10-29" id="LEGIARTI000055031281" naturetexte="LOI" nortexte="ARMX2516107L" num="5" numtexte="2026-1008" sens="cible" typelien="MODIFIE">LOI n°2026-1008 du 29 octobre 2026 - art. 5</LIEN>
 <LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000006226508" naturetexte="CODE" nortexte="" num="L225-270" numtexte="" sens="source" typelien="CITATION">Code de commerce - art. L225-270</LIEN>
 
 <LIEN cidtexte="LEGITEXT000006074069" datesignatexte="2999-01-01" id="LEGIARTI000044399324" naturetexte="CODE" nortexte="" num="L245-6" numtexte="" sens="cible" typelien="CITATION">Code de l'action sociale et des familles - art. L245-6 (V)</LIEN>
@@ -526,7 +550,7 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031012174" naturetexte="CODE" nortexte="" num="L3334-8" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3334-8 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006070633" datesignatexte="2999-01-01" id="LEGIARTI000033805436" naturetexte="CODE" nortexte="" num="L1621-1" numtexte="" sens="cible" typelien="CITATION">Code général des collectivités territoriales - art. L1621-1 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000044989320" naturetexte="CODE" nortexte="" num="1391 B ter" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1391 B ter (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053544248" naturetexte="CODE" nortexte="" num="1417" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1417 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373249" naturetexte="CODE" nortexte="" num="1417" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1417 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000047288764" naturetexte="CODE" nortexte="" num="154 bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 154 bis (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053543192" naturetexte="CODE" nortexte="" num="157" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 157 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000041468289" naturetexte="CODE" nortexte="" num="158" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 158 (M)</LIEN>
@@ -553,6 +577,7 @@
 
 
 
+<LIEN cidtexte="LEGITEXT000006071307" datesignatexte="2999-01-01" id="LEGIARTI000006540384" naturetexte="CODE" nortexte="" num="L4251-1" numtexte="" sens="source" typelien="CITATION">Code de la défense. - art. L4251-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006071335" datesignatexte="2999-01-01" id="LEGIARTI000006555864" naturetexte="CODE" nortexte="" num="L104" numtexte="" sens="source" typelien="CITATION">Code du service national - art. L104</LIEN>
 <LIEN cidtexte="LEGITEXT000006071335" datesignatexte="2999-01-01" id="LEGIARTI000021956566" naturetexte="CODE" nortexte="" num="L120-21" numtexte="" sens="source" typelien="CITATION">Code du service national - art. L120-21</LIEN>
 <LIEN cidtexte="LEGITEXT000006071335" datesignatexte="2999-01-01" id="LEGIARTI000006555986" naturetexte="CODE" nortexte="" num="L122-12" numtexte="" sens="source" typelien="CITATION">Code du service national - art. L122-12</LIEN>
@@ -564,9 +589,9 @@
 <LIEN cidtexte="LEGITEXT000006072026" datesignatexte="2999-01-01" id="LEGIARTI000038818170" naturetexte="CODE" nortexte="" num="L224-20" numtexte="" sens="source" typelien="CITATION">Code monétaire et financier - art. L224-20</LIEN>
 <LIEN cidtexte="LEGITEXT000006072026" datesignatexte="2999-01-01" id="LEGIARTI000038818182" naturetexte="CODE" nortexte="" num="L224-23" numtexte="" sens="source" typelien="CITATION">Code monétaire et financier - art. L224-23</LIEN>
 <LIEN cidtexte="LEGITEXT000006072026" datesignatexte="2999-01-01" id="LEGIARTI000038507473" naturetexte="CODE" nortexte="" num="L224-4" numtexte="" sens="source" typelien="CITATION">Code monétaire et financier - art. L224-4</LIEN>
-<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006178037" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail</LIEN>
-<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006160768" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGITEXT000006072050" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006160768" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006178037" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033006809" naturetexte="CODE" nortexte="" num="L3152-4" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3152-4</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902931" naturetexte="CODE" nortexte="" num="L3261-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-2</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902932" naturetexte="CODE" nortexte="" num="L3261-3" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-3</LIEN>

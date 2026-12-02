@@ -13,7 +13,15 @@
   "1": {
    "debut": "2013-07-11",
    "en_vigueur": true,
-   "id": "LEGIARTI000027684779"
+   "id": "LEGIARTI000027684779",
+   "versions": [
+    {
+     "debut": "2013-07-11",
+     "fichier": "1-20130711.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000027684779"
+    }
+   ]
   }
  }
 }

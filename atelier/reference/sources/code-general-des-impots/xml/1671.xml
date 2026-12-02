@@ -2,10 +2,10 @@
 <ARTICLE>
 <META>
 <META_COMMUN>
-<ID>LEGIARTI000041471931</ID>
+<ID>LEGIARTI000053188936</ID>
 <ANCIEN_ID/>
 <ORIGINE>LEGI</ORIGINE>
-<URL>article/LEGI/ARTI/00/00/41/47/19/LEGIARTI000041471931.xml</URL>
+<URL>article/LEGI/ARTI/00/00/53/18/89/LEGIARTI000053188936.xml</URL>
 <NATURE>Article</NATURE>
 </META_COMMUN>
 <META_SPEC>
@@ -13,9 +13,9 @@
 
 <NUM>1671</NUM>
 
-<ETAT>VIGUEUR</ETAT>
+<ETAT>VIGUEUR_DIFF</ETAT>
 
-<DATE_DEBUT>2019-12-30</DATE_DEBUT>
+<DATE_DEBUT>2027-01-01</DATE_DEBUT>
 <DATE_FIN>2999-01-01</DATE_FIN>
 
 
@@ -52,12 +52,17 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2019-12-30" id="LEGIARTI000033780835" num="1671" origine="LEGI"/>
 </VERSION>
-<VERSION etat="VIGUEUR">
-<LIEN_ART debut="2019-12-30" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000041471931" num="1671" origine="LEGI"/>
+<VERSION etat="ABROGE_DIFF">
+<LIEN_ART debut="2019-12-30" etat="ABROGE_DIFF" fin="2027-01-01" id="LEGIARTI000041471931" num="1671" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR_DIFF">
+<LIEN_ART debut="2027-01-01" etat="VIGUEUR_DIFF" fin="2999-01-01" id="LEGIARTI000053188936" num="1671" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
-<CONTENU/>
+<CONTENU>
+<p>Conformément à l'article 49 de l'ordonnance n° 2025-1247 du 17 décembre 2025 dans sa rédaction résultant de l'article 17 de l'ordonnance n° 2026-671 du 27 juillet 2026, ces dispositions, dans leur rédaction issue de ladite ordonnance n° 2025-1247, entrent en vigueur le 1<sup>er</sup> janvier 2027.</p>
+</CONTENU>
 </NOTA>
 <BLOC_TEXTUEL>
 <CONTENU>
@@ -70,8 +75,7 @@
 <p>Par dérogation au troisième alinéa du présent 2, l'employeur dont l'effectif est de moins de onze salariés peut opter, dans des conditions fixées par décret, pour un versement au plus tard le premier mois du trimestre suivant celui au cours duquel ont eu lieu les prélèvements.</p>
 <p>3. Par dérogation au 2, lorsque les employeurs ont recours aux dispositifs simplifiés prévus à l'article L. 133-5-6 du code de la sécurité sociale ou à l'article L. 7122-23 du code du travail, la retenue à la source est reversée au comptable public par l'intermédiaire des organismes mentionnés aux articles L. 133-5-10 ou L. 133-9 du code de la sécurité sociale, dans les conditions prévues par ces mêmes articles.</p>
 <p>4. Sauf dans les cas mentionnés à l'article L. 133-5-6 du code de la sécurité sociale ou à l'article L. 7122-23 du code du travail, la retenue à la source prévue au 2 du présent article est acquittée par télérèglement.</p>
-<p>5. La retenue à la source est recouvrée et contrôlée selon les mêmes modalités et sous les mêmes garanties et sûretés que la taxe sur la valeur ajoutée.</p>
-<p>Les réclamations du débiteur ou du bénéficiaire des revenus sont présentées, instruites et jugées selon les règles applicables à cette taxe, selon des modalités précisées par décret en Conseil d'Etat.</p>
+<p>5. L'article L. 180-1 du code des impositions sur les biens et services est applicable à la retenue à la source. </p>
 <p>Par dérogation au premier alinéa du présent 5, lorsque la retenue à la source prévue au 2 a été avancée par les institutions de garantie mentionnées à l'article L. 3253-14 du code du travail, elle est garantie par un privilège de même rang que celui des revenus sur lesquels elle a été précomptée.</p>
 </CONTENU>
 </BLOC_TEXTUEL>
@@ -79,16 +83,13 @@
 <LIEN cidtexte="JORFTEXT000034566336" datesignatexte="2017-05-02" id="LEGITEXT000034568201" naturetexte="DECRET" nortexte="ECFE1705741D" num="" numtexte="2017-697" sens="cible" typelien="CITATION">Décret n°2017-697 du 2 mai 2017 (V)</LIEN>
 
 
-<LIEN cidtexte="JORFTEXT000039683923" datesignatexte="2019-12-28" id="LEGIARTI000039793285" naturetexte="LOI" nortexte="CPAX1925229L" num="173" numtexte="2019-1479" sens="cible" typelien="MODIFIE">LOI n° 2019-1479 du 28 décembre 2019 - art. 173</LIEN>
+<LIEN cidtexte="LEGITEXT000044595989" datesignatexte="2999-01-01" id="LEGIARTI000044598181" naturetexte="CODE" nortexte="" num="L180-1" numtexte="" sens="source" typelien="CITATION">Code des impositions sur les biens et services - art. L180-1</LIEN>
+<LIEN cidtexte="JORFTEXT000053091516" datesignatexte="2025-12-17" id="LEGIARTI000053100835" naturetexte="ORDONNANCE" nortexte="ECOE2528369R" num="11" numtexte="2025-1247" sens="cible" typelien="MODIFIE">Ordonnance n°2025-1247 du 17 décembre 2025 - art. 11</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000051288201" naturetexte="CODE" nortexte="" num="L133-5-12" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-12 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000046875399" naturetexte="CODE" nortexte="" num="1731" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1731 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000036354392" naturetexte="CODE" nortexte="" num="1759-0 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1759-0 A (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000036354454" naturetexte="CODE" nortexte="" num="1771 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1771 A (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006308473" naturetexte="CODE" nortexte="" num="204 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 A</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780133" naturetexte="CODE" nortexte="" num="204 F" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 F</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780137" naturetexte="CODE" nortexte="" num="204 H" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 H</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000049641463" naturetexte="CODE" nortexte="" num="302 decies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 302 decies (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006302588" naturetexte="CODE" nortexte="" num="87 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87 A</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373376" naturetexte="CODE" nortexte="" num="302 decies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 302 decies (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000038021717" naturetexte="CODE" nortexte="" num="111 quinquies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 111 quinquies (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000034737306" naturetexte="CODE" nortexte="" num="357 H bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 357 H bis (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000034737297" naturetexte="CODE" nortexte="" num="357 H quater" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 357 H quater (VD)</LIEN>

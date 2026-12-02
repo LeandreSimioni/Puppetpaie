@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000033780180</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/33/78/01/LEGIARTI000033780180.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>204 E</NUM>
+
+<ETAT>MODIFIE</ETAT>
+
+<DATE_DEBUT>2019-01-01</DATE_DEBUT>
+<DATE_FIN>2025-09-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006069577" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code général des impôts, CGI." debut="1952-02-14" fin="2999-01-01" id_txt="LEGITEXT000006069577">Code général des impôts</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1952-02-14" fin="2999-01-01" id="LEGISCTA000006084232">Livre premier : Assiette et liquidation de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1952-02-14" fin="2999-01-01" id="LEGISCTA000006114494">Première Partie : Impôts d'État</TITRE_TM>
+<TM>
+<TITRE_TM debut="1954-08-05" fin="2999-01-01" id="LEGISCTA000006133844">Titre premier : Impôts directs et taxes assimilées</TITRE_TM>
+<TM>
+<TITRE_TM debut="1954-08-05" fin="2999-01-01" id="LEGISCTA000006147017">Chapitre premier : Impôt sur le revenu</TITRE_TM>
+<TM>
+<TITRE_TM debut="2018-01-01" fin="2999-01-01" id="LEGISCTA000033780155">Section VIII : Prélèvement à la source de l'impôt sur le revenu&#13;
+</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2025-09-01" id="LEGIARTI000033780180" num="204 E" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2025-09-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000048806579" num="204 E" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément à l'article 1er de l'ordonnance n° 2017-1390 du 22 septembre 2017, les dispositions du présent article s'appliquent aux revenus perçus ou réalisés à compter du 1er janvier 2019.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Le prélèvement prévu à l'article 204 A est calculé en appliquant au montant des revenus, déterminé dans les conditions prévues aux articles 204 F et 204 G, un taux selon les modalités prévues aux articles 204 H et 204 I. </p>
+<p>Le prélèvement peut être modifié sur demande du contribuable dans les conditions prévues à l'article 204 J. </p>
+<p>Le taux du prélèvement pour les conjoints ou partenaires liés par un pacte civil de solidarité peut être individualisé dans les conditions prévues à l'article 204 M.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000033734169" datesignatexte="2016-12-29" id="LEGIARTI000038836271" naturetexte="LOI" nortexte="ECFX1623958L" num="60" numtexte="2016-1917" sens="cible" typelien="CREE">LOI n°2016-1917 du 29 décembre 2016 - art. 60 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000037985908" naturetexte="CODE" nortexte="" num="1663 C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1663 C (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006308473" naturetexte="CODE" nortexte="" num="204 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 A (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780133" naturetexte="CODE" nortexte="" num="204 F" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 F (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780135" naturetexte="CODE" nortexte="" num="204 G" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 G (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000047622957" naturetexte="CODE" nortexte="" num="204 H" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 H (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780139" naturetexte="CODE" nortexte="" num="204 I" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 I (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780141" naturetexte="CODE" nortexte="" num="204 J" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 J (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780274" naturetexte="CODE" nortexte="" num="204 K" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 K (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780147" naturetexte="CODE" nortexte="" num="204 M" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 204 M (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069583" datesignatexte="2999-01-01" id="LEGIARTI000036354604" naturetexte="CODE" nortexte="" num="L288 A" numtexte="" sens="cible" typelien="CITATION">Livre des procédures fiscales - art. L288 A (VD)</LIEN>
+</LIENS>
+</ARTICLE>

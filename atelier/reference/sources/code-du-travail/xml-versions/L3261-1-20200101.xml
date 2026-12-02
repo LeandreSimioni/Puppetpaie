@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000039785092</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/39/78/50/LEGIARTI000039785092.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3261-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145404">Livre II : Salaire et avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160765">Titre VI : Avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178036">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006189674">Section 1 : Champ d'application.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000006902930" num="L3261-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000039785092" num="L3261-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au VI de l’article 82 de la loi n° 2019-1428 du 24 décembre 2019, ces dispositions entrent en vigueur le 1er janvier 2020.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Les dispositions du présent chapitre s'appliquent aux employeurs mentionnés à l'article L. 3211-1. <br/>
+<br/>Elles s'appliquent également, dans des conditions et selon des modalités prévues par décret, aux magistrats et aux personnels civils et militaires de l'Etat, des collectivités territoriales et de leurs établissements publics, des établissements mentionnés à l'article 2 de la loi n° 86-33 du 9 janvier 1986 portant dispositions statutaires relatives à la fonction publique hospitalière et des groupements d'intérêt public.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="JORFTEXT000000880224" naturetexte="LOI" nortexte="" num="" numtexte="82-684" sens="source" typelien="CONCORDANCE">Loi 82-684 1982-08-04 art. 1 alinéa 1 début, art. 2 milieu</LIEN>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="LEGIARTI000006338621" naturetexte="LOI" nortexte="" num="1" numtexte="82-684" sens="cible" typelien="CONCORDE">Loi n°82-684 du 4 août 1982 - art. 1 (AbD)</LIEN>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="LEGIARTI000006338622" naturetexte="LOI" nortexte="" num="2" numtexte="82-684" sens="cible" typelien="CONCORDE">Loi n°82-684 du 4 août 1982 - art. 2 (AbD)</LIEN>
+<LIEN cidtexte="JORFTEXT000000512459" datesignatexte="1986-01-09" id="LEGIARTI000006695785" naturetexte="LOI" nortexte="" num="2" numtexte="86-33" sens="source" typelien="CITATION">LOI n° 86-33 du 9 janvier 1986 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000000465978" datesignatexte="2007-03-12" id="JORFTEXT000000465978" naturetexte="ORDONNANCE" nortexte="SOCX0700017R" num="" numtexte="2007-329" sens="source" typelien="CODIFICATION">Ordonnance n°2007-329 du 12 mars 2007</LIEN>
+<LIEN cidtexte="JORFTEXT000039666574" datesignatexte="2019-12-24" id="LEGIARTI000039668729" naturetexte="LOI" nortexte="TRET1821032L" num="82" numtexte="2019-1428" sens="cible" typelien="MODIFIE">LOI n°2019-1428 du 24 décembre 2019 - art. 82 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858525" datesignatexte="2020-05-09" id="LEGITEXT000041862812" naturetexte="DECRET" nortexte="CPAF2006446D" num="" numtexte="2020-543" sens="cible" typelien="CITATION">Décret n°2020-543 du 9 mai 2020 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041858525" datesignatexte="2020-05-09" id="LEGIARTI000046735487" naturetexte="DECRET" nortexte="CPAF2006446D" num="1" numtexte="2020-543" sens="cible" typelien="CITATION">Décret n°2020-543 du 9 mai 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042636614" datesignatexte="2020-12-09" id="LEGITEXT000046734392" naturetexte="DECRET" nortexte="TERB2021322D" num="" numtexte="2020-1547" sens="cible" typelien="CITATION">Décret n°2020-1547 du 9 décembre 2020 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042636614" datesignatexte="2020-12-09" id="LEGIARTI000046735466" naturetexte="DECRET" nortexte="TERB2021322D" num="1" numtexte="2020-1547" sens="cible" typelien="CITATION">Décret n°2020-1547 du 9 décembre 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042636881" datesignatexte="2020-12-09" id="LEGIARTI000046734851" naturetexte="DECRET" nortexte="SSAH2028815D" num="1" numtexte="2020-1554" sens="cible" typelien="CITATION">Décret n°2020-1554 du 9 décembre 2020 - art. 1 (M)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000049496781" datesignatexte="2024-05-02" id="LEGITEXT000049497091" naturetexte="DECRET" nortexte="TFPF2405150D" num="" numtexte="2024-406" sens="cible" typelien="CITATION">Décret n°2024-406 du 2 mai 2024 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049745992" datesignatexte="2024-06-18" id="LEGITEXT000049749970" naturetexte="DECRET" nortexte="IOMB2400053D" num="" numtexte="2024-558" sens="cible" typelien="CITATION">Décret n°2024-558 du 18 juin 2024 (V)</LIEN>
+
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018533536" naturetexte="CODE" nortexte="" num="D3261-36" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D3261-36 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902816" naturetexte="CODE" nortexte="" num="L3211-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3211-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000020080199" naturetexte="CODE" nortexte="" num="R3261-16" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-16 (V)</LIEN>
+
+
+</LIENS>
+</ARTICLE>

@@ -87,6 +87,9 @@ pub const ANTERIEUR: &str = "xml-anterieur";
 /// ou elle commence (`fichier_de_la_version`). Le nom ne change pas quand une version neuve paraît : un bareme d'une
 /// annee cite celle de son annee.
 pub const VERSIONS: &str = "xml-versions";
+/// LE PREMIER JOUR QU'UN BAREME LIVRE COUVRE (`logiciel/donnees/baremes/2025.json`, le plus ancien) : une version finie
+/// avant ne se cite pas, et ne s'ecrit pas dans `VERSIONS`. Un bareme plus ancien qui entrerait le recule.
+const VERSIONS_DEPUIS: &str = "2025-01-01";
 /// L'entrepot des textes suivis, a cote des releves.
 pub const ENTREPOT: &str = "legi-entrepot";
 
@@ -716,7 +719,10 @@ fn ecrire(
             std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
             // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
             let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
-            let mut toutes: Vec<&VersionLegi> = std::iter::once(&celle_ci).chain(a.versions.iter().flatten()).collect();
+            // Seules les versions qu'un bareme livre peut citer : en vigueur un jour depuis `VERSIONS_DEPUIS`.
+            let depuis = socle::piece::Zone::lue(VERSIONS_DEPUIS, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("VERSIONS_DEPUIS « {} » n'est pas un jour", VERSIONS_DEPUIS))?;
+            let mut toutes: Vec<&VersionLegi> =
+                std::iter::once(&celle_ci).chain(a.versions.iter().flatten().filter(|v| v.fin.map_or(true, |f| f > depuis))).collect();
             toutes.sort_by(|x, y| (x.debut, &x.id).cmp(&(y.debut, &y.id)));
             std::fs::create_dir_all(&pv).map_err(|e| refus!("{} : {}", pv.display(), e))?;
             let mut versions = Vec::new();

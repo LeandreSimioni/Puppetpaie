@@ -89,7 +89,6 @@
 <LIEN cidtexte="JORFTEXT000041547677" datesignatexte="2020-02-07" id="LEGIARTI000041550553" naturetexte="DECRET" nortexte="JUSC1931877D" num="10" numtexte="2020-101" sens="cible" typelien="CITATION">Décret n°2020-101 du 7 février 2020 - art. 10</LIEN>
 <LIEN cidtexte="JORFTEXT000042576815" datesignatexte="2020-11-19" id="LEGIARTI000042585976" naturetexte="ARRETE" nortexte="MTRD2031908A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 novembre 2020 - art. (V)</LIEN>
 
-
 <LIEN cidtexte="JORFTEXT000053229629" datesignatexte="2025-12-30" id="LEGIARTI000053274310" naturetexte="DECRET" nortexte="CPPS2429996D" num="2" numtexte="2025-1429" sens="cible" typelien="CITATION">Décret n°2025-1429 du 30 décembre 2025 - art. 2 (V)</LIEN>
 
 <LIEN cidtexte="JORFTEXT000054050450" datesignatexte="2026-05-08" id="LEGITEXT000054052339" naturetexte="DECRET" nortexte="PMEI2612236D" num="" numtexte="2026-356" sens="cible" typelien="CITATION">Décret n°2026-356 du 8 mai 2026 (V)</LIEN>
@@ -97,6 +96,7 @@
 <LIEN cidtexte="JORFTEXT000054596204" datesignatexte="2026-08-01" id="LEGITEXT000054598465" naturetexte="DECRET" nortexte="PMEI2619918D" num="" numtexte="2026-720" sens="cible" typelien="CITATION">Décret n°2026-720 du 1er août 2026 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000054816700" datesignatexte="2026-09-09" id="LEGITEXT000054817692" naturetexte="DECRET" nortexte="PMEI2622577D" num="" numtexte="2026-850" sens="cible" typelien="CITATION">Décret n°2026-850 du 9 septembre 2026 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000054945438" datesignatexte="2026-10-02" id="LEGITEXT000054947897" naturetexte="DECRET" nortexte="PMEI2625078D" num="" numtexte="2026-921" sens="cible" typelien="CITATION">Décret n°2026-921 du 2 octobre 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055053504" datesignatexte="2026-11-03" id="LEGITEXT000055054068" naturetexte="DECRET" nortexte="PMEI2628139D" num="" numtexte="2026-1023" sens="cible" typelien="CITATION">Décret n°2026-1023 du 3 novembre 2026 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900783" naturetexte="CODE" nortexte="" num="L1111-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1111-2</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900784" naturetexte="CODE" nortexte="" num="L1111-3" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1111-3</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900875" naturetexte="CODE" nortexte="" num="L1224-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1224-1</LIEN>
@@ -114,6 +114,7 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000045950343" naturetexte="CODE" nortexte="" num="D5213-63" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5213-63</LIEN>
 <LIEN cidtexte="LEGITEXT000006070633" datesignatexte="2999-01-01" id="LEGIARTI000042063598" naturetexte="CODE" nortexte="" num="D2333-91" numtexte="" sens="cible" typelien="CITATION">Code général des collectivités territoriales - art. D2333-91 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006070633" datesignatexte="2999-01-01" id="LEGIARTI000042063588" naturetexte="CODE" nortexte="" num="D2531-9" numtexte="" sens="cible" typelien="CITATION">Code général des collectivités territoriales - art. D2531-9 (V)</LIEN>
+
 
 </LIENS>
 </ARTICLE>

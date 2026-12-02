@@ -13,37 +13,93 @@
   "1": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206403"
-  },
-  "10": {
-   "debut": "2025-09-07",
-   "en_vigueur": true,
-   "id": "LEGIARTI000052206421"
+   "id": "LEGIARTI000052206403",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "1-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206403"
+    }
+   ]
   },
   "2": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206405"
+   "id": "LEGIARTI000052206405",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "2-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206405"
+    }
+   ]
   },
   "3": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206407"
+   "id": "LEGIARTI000052206407",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "3-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206407"
+    }
+   ]
   },
   "4": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206409"
+   "id": "LEGIARTI000052206409",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "4-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206409"
+    }
+   ]
   },
   "5": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206411"
+   "id": "LEGIARTI000052206411",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "5-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206411"
+    }
+   ]
   },
   "9": {
    "debut": "2025-09-07",
    "en_vigueur": true,
-   "id": "LEGIARTI000052206419"
+   "id": "LEGIARTI000052206419",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "9-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206419"
+    }
+   ]
+  },
+  "10": {
+   "debut": "2025-09-07",
+   "en_vigueur": true,
+   "id": "LEGIARTI000052206421",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "10-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206421"
+    }
+   ]
   }
  }
 }
