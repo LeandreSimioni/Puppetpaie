@@ -1,18 +1,12 @@
-// LA PAGE D'UNE CONVENTION COLLECTIVE (puppetpaie.fr/convention/?idcc=…&article=…&passage=…). Elle ne décide rien :
-// elle prend le texte de la convention là où GitHub le sert (`TEXTES_SERVIS`, la même adresse que le logiciel prend à
-// son ouverture : droit::texte_de_convention::TEXTES_SERVIS), le pose dans la compagnie fictive du moteur du
-// navigateur (le worker de la démo, /demo/moteur.js, comme la page des droits), et demande la route `convention`,
-// celle du logiciel : le plan, l'article, le passage surligné, et les liens, sont ce que la route rend. Les clés de
-// l'adresse sont celles de la route (droit::texte_de_convention::CLES_DE_L_ADRESSE) : un lien du logiciel ouvre ici
-// la même page. Un lien du plan redemande la route, sans recharger le moteur.
+// LA PAGE D'UNE CONVENTION COLLECTIVE (puppetpaie.fr/convention/?…). Elle ne décide rien : elle démarre le moteur du
+// navigateur (le worker de la démo, /demo/moteur.js, comme la page des droits), passe les paramètres de son adresse à
+// la route `convention`, celle du logiciel, telle quelle ; quand le texte manque à la compagnie fictive, la route dit
+// où il est servi et où il se pose (`servi`) : la page le télécharge, le pose et redemande la route. Le plan, l'article,
+// le passage surligné et les liens sont ce que la route rend ; un lien du logiciel ouvre ici la même page. Un lien du
+// plan redemande la route, sans recharger le moteur.
 "use strict";
 
 (function () {
-  // L'adresse où GitHub sert le texte de chaque convention (`<IDCC>.json`), celle de TEXTES_SERVIS.
-  var TEXTES_SERVIS = "https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/conventions/";
-  // Les clés de l'adresse d'une page de la convention, celles de CLES_DE_L_ADRESSE, dans leur ordre.
-  var CLES = ["idcc", "article", "passage"];
-
   var $ = function (id) { return document.getElementById(id); };
   var echapper = function (s) {
     return String(s === undefined || s === null ? "" : s)
@@ -132,13 +126,12 @@
 
   // ---------------------------------------------------------------- l'adresse de la page
 
-  // La charge de la route, depuis l'adresse (`?idcc=…&article=…&passage=…`) : ce qui est écrit, rien de plus.
+  // La charge de la route : les paramètres de l'adresse, tels qu'écrits (ce sont les clés de sa charge ; la route
+  // refuse une clé qu'elle ne connaît pas, et dit laquelle).
   function chargeDe(recherche) {
-    var p = new URLSearchParams(recherche);
     var charge = {};
-    CLES.forEach(function (k) {
-      var v = p.get(k);
-      if (v !== null && v !== "") charge[k] = v;
+    new URLSearchParams(recherche).forEach(function (v, k) {
+      if (v !== "") charge[k] = v;
     });
     return charge;
   }
@@ -247,26 +240,25 @@
   // ---------------------------------------------------------------- la page
 
   var dossier = null;
-  var posee = null;
 
-  // L'IDCC de l'adresse : son texte, pris chez GitHub, posé dans la fictive (une fois par convention), puis la route.
+  // La route ; si le texte manque à la fictive, il se prend là où la route dit qu'il est servi, se pose là où elle dit,
+  // et la route se redemande (une fois).
   function ouvrir(recherche) {
     var charge = chargeDe(recherche);
-    if (!charge.idcc) {
-      avis("L'adresse ne nomme aucune convention : ajoutez ?idcc= suivi de son numéro (3090 par exemple).");
-      return Promise.resolve();
-    }
-    var pret = posee === charge.idcc ? Promise.resolve() : fetch(TEXTES_SERVIS + encodeURIComponent(charge.idcc) + ".json").then(function (r) {
-      if (r.status === 404) throw new Error("Le texte de la convention " + charge.idcc + " n'est pas publié.");
-      if (!r.ok) throw new Error("Le texte de la convention ne se télécharge pas (code " + r.status + ").");
-      return r.arrayBuffer();
-    }).then(function (octets) {
-      return poser(dossier + "/config/conventions", [{ nom: charge.idcc + ".json", octets: octets }]);
-    }).then(function (ok) {
-      if (!ok) throw new Error("Le texte de la convention ne se pose pas dans le logiciel.");
-      posee = charge.idcc;
-    });
-    return pret.then(function () { return route("convention", charge); }).then(montrer);
+    return route("convention", charge).then(function (r) {
+      var s = r.servi;
+      if (!s) return r;
+      return fetch(s.adresse).then(function (reponse) {
+        if (reponse.status === 404) throw new Error("Le texte de cette convention n'est pas publié.");
+        if (!reponse.ok) throw new Error("Le texte de la convention ne se télécharge pas (code " + reponse.status + ").");
+        return reponse.arrayBuffer();
+      }).then(function (octets) {
+        return poser(dossier + "/" + s.dossier, [{ nom: s.nom, octets: octets }]);
+      }).then(function (ok) {
+        if (!ok) throw new Error("Le texte de la convention ne se pose pas dans le logiciel.");
+        return route("convention", charge);
+      });
+    }).then(montrer);
   }
 
   // Un lien que la route rend (une autre page de la convention) redemande la route, sans recharger le moteur.

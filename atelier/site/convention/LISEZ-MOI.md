@@ -1,15 +1,17 @@
 # La page d'une convention collective
 
 `https://puppetpaie.fr/convention/?idcc=<IDCC>[&article=<KALIARTI>][&passage=<texte>]` montre le texte d'une convention
-collective tel que le logiciel le montre : le plan à gauche, l'article ouvert au centre, le passage surligné. Les clés
-de l'adresse sont celles de la route `convention` (`droit::texte_de_convention::CLES_DE_L_ADRESSE`) : l'adresse qu'un
-lien du logiciel porte (`/convention?…`) ouvre ici la même page.
+collective tel que le logiciel le montre : le plan à gauche, l'article ouvert au centre, le passage surligné. Les
+paramètres de l'adresse sont la charge de la route `convention`, passés tels quels (`droit::texte_de_convention::
+CLES_DE_L_ADRESSE` ; la page n'en écrit aucun) : l'adresse qu'un lien du logiciel porte (`/convention?…`) ouvre ici la
+même page.
 
-La page ne décide rien : elle prend le fichier de la convention là où GitHub le sert (`conventions/<IDCC>.json` du
-dépôt, `droit::texte_de_convention::TEXTES_SERVIS`, la même adresse que le logiciel prend à son ouverture :
-`conventions/LISEZ-MOI.md`), démarre le moteur de la démo dans un worker (`/demo/moteur.js`, comme `/droits/`), ouvre
-la compagnie fictive de la démo (la route `compagnies`, puis le geste `choisir`), pose le fichier dans sa
-`config/conventions/` (le message `poser` du worker) et demande la route `convention`. Le dessin est celui du logiciel
+La page ne décide rien et n'écrit aucune adresse : elle démarre le moteur de la démo dans un worker (`/demo/moteur.js`,
+comme `/droits/`), ouvre la compagnie fictive de la démo (la route `compagnies`, puis le geste `choisir`) et demande la
+route `convention`. Quand le texte manque à la fictive, la route rend `servi` : l'adresse où GitHub le sert
+(`droit::texte_de_convention::adresse_servie`, la même que le logiciel prend à son ouverture :
+`conventions/LISEZ-MOI.md`), le dossier et le nom où il se pose ; la page le télécharge, le pose (le message `poser`
+du worker) et redemande la route. Le dessin est celui du logiciel
 (`logiciel/interface/js/convention.js`, `convention.html` et `.convention` d'`interface.css`), recopié ici : la page du
 site est un programme à part. Un lien du plan ou de l'article redemande la route, sans recharger le moteur ; le lien
 Légifrance s'ouvre dans un autre onglet.

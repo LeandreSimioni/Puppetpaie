@@ -784,9 +784,11 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
 }
 
 /// `fichier <dossier> [<IDCC>...]` : lit la base une fois, assemble le texte de chaque convention nommee (sans IDCC, de
-/// chaque convention suivie : celles que sert le depot public, `conventions/`), et l'ecrit dans `<dossier>/<IDCC>.json` ;
-/// rend ce que la commande dit. Une convention qui ne s'assemble pas n'arrete pas les autres : chacune est dite, et la
-/// commande refuse a la fin en les nommant.
+/// chaque convention suivie : celles que sert le depot public, `conventions/`), et l'ecrit dans le chemin ou il est servi,
+/// sous `<dossier>` (`texte_de_convention::servi_sous` : `<FORME_SERVIE>/<IDCC>.json`), chacun d'un coup et sur le disque
+/// (`socle::ecriture::ecrire_octets_sur_le_disque`) ; rend ce que la commande dit. Une convention qui n'est pas suivie,
+/// qui ne s'assemble pas ou ne s'ecrit pas n'arrete pas les autres : chacune est dite, et la commande refuse a la fin en
+/// les nommant.
 pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Manifeste, source: &dyn Source, aujourdhui: Jour) -> R<String> {
     let idccs: Vec<Idcc> = if idccs.is_empty() {
         let mut toutes: Vec<Idcc> = Vec::new();
@@ -800,12 +802,21 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
     } else {
         idccs.to_vec()
     };
-    let conteneurs = idccs.iter().map(|i| conteneur_de(manifeste, i)).collect::<R<Vec<IdDila>>>()?;
-    let (fichiers, lu) = lire_la_base(source, conteneurs)?;
-    std::fs::create_dir_all(dossier).map_err(|e| socle::echec::du_disque(&dossier, &e))?;
-    let mut dit = String::new();
     let mut rates = Vec::new();
-    for (idcc, f) in idccs.iter().zip(&fichiers) {
+    let mut suivies: Vec<Idcc> = Vec::new();
+    let mut conteneurs: Vec<IdDila> = Vec::new();
+    for idcc in idccs {
+        match conteneur_de(manifeste, &idcc) {
+            Ok(c) => {
+                suivies.push(idcc);
+                conteneurs.push(c);
+            }
+            Err(e) => rates.push(format!("{} : {}", idcc, e.en_lignes())),
+        }
+    }
+    let (fichiers, lu) = lire_la_base(source, conteneurs)?;
+    let mut dit = String::new();
+    for (idcc, f) in suivies.iter().zip(&fichiers) {
         let texte = match assembler(idcc, f, lu.clone(), aujourdhui) {
             Ok(t) => t,
             Err(e) => {
@@ -813,16 +824,19 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
                 continue;
             }
         };
-        let chemin = dossier.join(format!("{}.json", idcc));
-        let ecrit = socle::ecriture::json_en_ligne(&texte);
-        std::fs::write(&chemin, format!("{}\n", ecrit)).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+        let chemin = dossier.join(droit::texte_de_convention::servi_sous(idcc));
+        let ecrit = format!("{}\n", socle::ecriture::json_en_ligne(&texte));
+        if let Err(e) = socle::ecriture::ecrire_octets_sur_le_disque(&chemin, ecrit.as_bytes()) {
+            rates.push(format!("{} : {}", idcc, e.en_lignes()));
+            continue;
+        }
         dit += &format!(
             "{} : {} articles ({} textes) en vigueur ou depuis le {}, {} octets.\n",
             chemin.display(),
             texte.plan.iter().flat_map(|r| r.textes.iter()).map(|t| articles_portes(&t.contenu)).sum::<usize>(),
             texte.plan.iter().map(|r| r.textes.len()).sum::<usize>(),
             texte.depuis.jj_mm_aaaa(),
-            ecrit.len() + 1
+            ecrit.len()
         );
     }
     if !rates.is_empty() {

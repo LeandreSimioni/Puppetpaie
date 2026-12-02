@@ -697,10 +697,26 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
     let mut texte = String::new();
     ecrire(&donnees, indent, 0, &mut texte);
     texte.push('\n');
+    poser(chemin, texte.as_bytes(), sur_le_disque)
+}
+
+/// Comme `ecrire_json_sur_le_disque`, pour des octets tels quels : un fichier recu qui se garde octet pour octet (le
+/// texte servi d'une convention, `routes::convention::tenir_a_jour`) ou fabrique d'un trait (`moteur-atelier
+/// releve-conventions fichier`).
+pub fn ecrire_octets_sur_le_disque(chemin: &Path, octets: &[u8]) -> R<()> {
+    if let Some(dossier) = chemin.parent() {
+        std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
+    }
+    poser(chemin, octets, true)
+}
+
+/// Pose `octets` a la place de `chemin`, d'un coup (le fichier provisoire d'a cote prend sa place), et, `sur_le_disque`,
+/// sur le disque avant de rendre la main (`ecrire_json_sur_le_disque`).
+fn poser(chemin: &Path, octets: &[u8], sur_le_disque: bool) -> R<()> {
     if sur_le_disque {
         let provisoire = provisoire(chemin);
         let ecrit = std::fs::File::create(&provisoire).and_then(|mut f| {
-            std::io::Write::write_all(&mut f, texte.as_bytes())?;
+            std::io::Write::write_all(&mut f, octets)?;
             f.sync_all()
         });
         ecrit.map_err(|e| crate::echec::du_disque(&provisoire, &e))?;
@@ -724,16 +740,6 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
     // Le fichier d'a cote est a cette ecriture seule (le processus, un numero) : la fenetre sert ses routes dans son
     // processus, et deux fils qui ecrivent le meme fichier ne s'ecrivent jamais l'un sur l'autre. En `.tmp` :
     // ni l'empreinte de l'etat d'un mois ni la sauvegarde ne le voient le temps qu'il existe.
-    ecrire_octets(chemin, texte.as_bytes())
-}
-
-/// Ecrit `octets` dans `chemin`, tels quels et d'un coup (le fichier provisoire d'a cote prend sa place : `ecrire_json`
-/// dit pourquoi) ; cree le dossier. Un fichier recu qui se garde octet pour octet (le texte servi d'une convention,
-/// `routes::convention::tenir_a_jour`) s'ecrit ainsi.
-pub fn ecrire_octets(chemin: &Path, octets: &[u8]) -> R<()> {
-    if let Some(dossier) = chemin.parent() {
-        std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
-    }
     let provisoire = provisoire(chemin);
     std::fs::write(&provisoire, octets).map_err(|e| crate::echec::du_disque(&provisoire, &e))?;
     std::fs::rename(&provisoire, chemin).map_err(|e| crate::echec::du_disque(&chemin, &e))?;

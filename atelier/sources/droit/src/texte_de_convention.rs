@@ -1,7 +1,8 @@
 //! LE TEXTE D'UNE CONVENTION COLLECTIVE, TEL QUE LA DILA LE LIVRE (la base KALI), que la compagnie garde dans son dossier
 //! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
-//! releve-conventions fichier`) ; le depot public le sert, tel quel (`TEXTES_SERVIS`), au logiciel qui le prend dans le
-//! dossier de la compagnie et a la page de puppetpaie.fr qui le montre ; la route `convention` le montre. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
+//! releve-conventions fichier`) ; le depot public le sert, tel quel (`adresse_servie`), au logiciel qui le prend dans le
+//! dossier de la compagnie et a la page de puppetpaie.fr qui le montre ; la route `convention` le montre. Il porte le
+//! plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
 //! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
 //! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
 //! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. Un mois ferme n'a plus besoin de
@@ -25,10 +26,29 @@ pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventi
 
 /// OU LE TEXTE DE CHAQUE CONVENTION EST SERVI : le dossier `conventions/` du depot public, sur `main`, tel que GitHub le
 /// sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce que mon serveur il est pas très
-/// performant »). Un fichier par convention, `<IDCC>.json`, tel que l'atelier le fabrique : la compagnie le garde tel
+/// performant »). Il ne se lit que par `servi_sous` et `adresse_servie`.
+const TEXTES_SERVIS: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/conventions/");
+
+/// LA FORME DU FICHIER SERVI (`TexteDeLaConvention`), ecrite dans son adresse : `conventions/<FORME_SERVIE>/<IDCC>.json`.
+/// Une installation lit le fichier dans la forme de sa version, en strict : une forme qui change (une cle de plus, une
+/// cle retiree, un type autre) prend le numero suivant, et ses fichiers un dossier neuf ; le dossier de l'ancienne forme
+/// reste tel quel, servi aux installations qui ne sont pas a jour. Le fichier que la compagnie garde d'une ancienne
+/// forme ne se lit plus : l'ouverture le remplace (`routes::convention::tenir_a_jour`).
+pub const FORME_SERVIE: u32 = 1;
+
+/// LE CHEMIN DU TEXTE DE LA CONVENTION `idcc` SOUS `TEXTES_SERVIS` (`<FORME_SERVIE>/<IDCC>.json`) : celui que l'adresse
+/// porte (`adresse_servie`) et celui ou l'atelier l'ecrit dans le dossier `conventions/` (`moteur-atelier
+/// releve-conventions fichier`).
+pub fn servi_sous(idcc: &Idcc) -> String {
+    format!("{}/{}.json", FORME_SERVIE, idcc)
+}
+
+/// L'ADRESSE OU LE TEXTE DE LA CONVENTION `idcc` EST SERVI, tel que l'atelier le fabrique : la compagnie le garde tel
 /// quel dans `CONVENTIONS` (`routes::convention::tenir_a_jour`), et la page de puppetpaie.fr qui montre une convention
-/// (`atelier/site/convention/`) le prend a la meme adresse.
-pub const TEXTES_SERVIS: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/main/conventions/");
+/// (`atelier/site/convention/`) le prend a la meme adresse, que la route `convention` lui rend.
+pub fn adresse_servie(idcc: &Idcc) -> socle::garde_reseau::Url {
+    TEXTES_SERVIS.joindre(&servi_sous(idcc))
+}
 
 /// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
 /// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge
@@ -57,7 +77,12 @@ pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::
 
 /// Le fichier du texte de la convention `idcc` dans la compagnie de racine `racine`.
 pub fn fichier_de(racine: &std::path::Path, idcc: &Idcc) -> socle::echec::R<std::path::PathBuf> {
-    Ok(CONVENTIONS.joint(&NomDeFichier::lire(&format!("{}.json", idcc))?).dans(racine))
+    Ok(CONVENTIONS.joint(&nom_du_fichier(idcc)?).dans(racine))
+}
+
+/// Le nom du fichier du texte de la convention `idcc` dans `CONVENTIONS` : `<IDCC>.json`.
+pub fn nom_du_fichier(idcc: &Idcc) -> socle::echec::R<NomDeFichier> {
+    NomDeFichier::lire(&format!("{}.json", idcc))
 }
 
 /// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la

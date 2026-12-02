@@ -6,8 +6,8 @@
 //!
 //! Elle ne lit qu'un fichier et rend du texte : rien que le moteur du navigateur (la cible `wasm32-wasip1`) n'ait.
 //!
-//! LE FICHIER VIENT DE L'ADRESSE OU LE DEPOT PUBLIC LE SERT (`texte_de_convention::TEXTES_SERVIS`) : celui de la convention
-//! de la fiche Entreprise, pris a l'ouverture du logiciel et quand la fiche change de convention (`tenir_a_jour`). Seule
+//! LE FICHIER VIENT DE L'ADRESSE OU LE DEPOT PUBLIC LE SERT (`texte_de_convention::adresse_servie`) : celui de la
+//! convention de la fiche Entreprise, pris a l'ouverture du logiciel (`tenir_a_jour`). Seule
 //! la convention de la compagnie se prend (Leandre, 02/12/2026 : « on prend que la convention de la compagnie, ça sert à
 //! rien de livrer plein de conventions »).
 
@@ -23,7 +23,7 @@ use droit::contexte::Contexte;
 use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    fichier_de, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
+    adresse_servie, fichier_de, nom_du_fichier, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, SectionDuPlan, TexteDeLaConvention, TexteDuPlan,
     CONVENTIONS,
 };
 
@@ -33,7 +33,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (le fichier illisible, l'article ou le passage introuvables) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (le texte absent : son adresse, son dossier, son nom) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
     refus: &[FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -86,6 +86,19 @@ struct LaConvention {
     phrases: Vec<Phrase>,
     #[serde(skip_serializing_if = "Option::is_none")]
     convention: Option<ConventionMontree>,
+    /// Le texte absent du dossier : ou il est servi, et ou il se pose dans la compagnie.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    servi: Option<TexteServi>,
+}
+
+/// LE TEXTE D'UNE CONVENTION, LA OU IL EST SERVI (`texte_de_convention::adresse_servie`) ET LA OU IL SE POSE dans la
+/// compagnie : son dossier (`CONVENTIONS`) et son nom. La page de puppetpaie.fr qui montre une convention le prend
+/// ainsi, sans ecrire ni l'adresse ni le dossier.
+#[derive(Debug, Serialize)]
+struct TexteServi {
+    adresse: String,
+    dossier: String,
+    nom: String,
 }
 
 impl Dite for LaConvention {
@@ -375,31 +388,41 @@ impl Montrer<'_> {
 // ------------------------------------------------------------------ le texte servi, tenu a jour
 
 /// L'attente d'une reponse de l'adresse ou le texte est servi : la connexion, et chaque silence de la lecture.
-const ATTENTE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs(20);
+const ATTENTE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// TOUT LE TELECHARGEMENT DU TEXTE SERVI, au plus : l'ouverture l'attend avant de rendre la main. Le texte d'une
+/// convention fait quelques centaines de kilo-octets compresses en route : quelques secondes sur une ligne lente ; au-dela
+/// de trente, le reseau ne sert pas, et l'ouverture suivante reessaie plutot que de faire attendre la compagnie.
+const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// LE TEXTE DE LA CONVENTION `idcc`, TENU A JOUR dans le dossier de la compagnie de racine `racine` depuis l'adresse ou il
-/// est servi (`TEXTES_SERVIS`). Le fichier servi se telecharge en entier, compresse en route (`Accept-Encoding: gzip`, que
-/// `envois::transport::envoyer` demande et que GitHub honore), une fois par ouverture du logiciel : le comparer sans le
-/// telecharger demanderait de garder a cote ce que le serveur en dit (son `ETag`), un fichier de plus dans la compagnie.
-/// Il se lit d'abord par sa forme stricte (`TexteDeLaConvention`) et doit porter la convention demandee : un fichier qui
-/// ne se lit pas ne remplace rien. Identique octet pour octet a celui du dossier, rien ne s'ecrit ; absent ou different,
-/// il prend sa place, tel que servi. Une compagnie fictive ne va pas au reseau (`bridage::branchement`) : rien.
+/// est servi (`adresse_servie`). Le fichier servi se telecharge en entier, compresse en route (`Accept-Encoding: gzip`,
+/// que `envois::transport::envoyer` demande et que GitHub honore), une fois par ouverture du logiciel : le comparer sans
+/// le telecharger demanderait de garder a cote ce que le serveur en dit (son `ETag`), un fichier de plus dans la
+/// compagnie. Il se lit d'abord par sa forme stricte (`TexteDeLaConvention`) et doit porter la convention demandee : un
+/// fichier qui ne se lit pas ne remplace rien. Identique a celui du dossier, rien ne s'ecrit ; absent ou different (celui
+/// d'une ancienne forme, `FORME_SERVIE`, compris), il prend sa place, tel que servi. Une convention que l'adresse ne sert
+/// pas (404 : le depot ne la suit pas) n'a rien a prendre : rien, ni phrase ni incident.
 ///
-/// RIEN NE SE REFUSE, RIEN NE BLOQUE : sans reseau, la phrase rendue le dit (l'ouverture la range avec ce qui n'a pas
-/// repondu, `trier_hors_ligne`), et l'ouverture suivante reessaie ; tout autre echec (l'adresse qui ne sert pas cette
-/// convention, un fichier qui ne se lit pas, le disque) est un incident silencieux pour l'editeur, et ne rend rien.
-pub fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
+/// SEULE UNE COMPAGNIE DU MONDE REEL va au reseau : l'ouverture, son seul appelant, ne l'appelle que pour elle
+/// (`bridage::branchement` : `Monde`) ; ni une fictive livree, ni une fictive ajoutee (le « + » d'un logiciel bride, la
+/// compagnie d'un scenario rejoue), ni la demo.
+///
+/// RIEN NE SE REFUSE, RIEN NE BLOQUE : sans reseau (injoignable, delai depasse, serveur en panne ou qui demande
+/// d'attendre, mandataire qui refuse), la phrase rendue le dit (l'ouverture la range avec ce qui n'a pas repondu,
+/// `trier_hors_ligne`), et l'ouverture suivante reessaie ; tout autre echec (un fichier servi qui ne se lit pas, une
+/// autre convention, le disque) est un incident silencieux pour l'editeur, et ne rend rien.
+pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
     match prendre_le_texte_servi(racine, idcc) {
         Ok(()) => None,
         Err(e) if e.classe == Some(socle::echec::Classe::Reseau) => Some(format!("Texte de la convention {} : {}", idcc, e.phrase)),
         Err(e) => {
             let resume = format!("Le texte servi de la convention {} ne se pose pas dans le dossier de la compagnie : {}", idcc, e.phrase);
-            let genre = format!("{:?}", e.classe);
             let note = compagnie::incidents::Note {
                 nature: compagnie::incidents::LOGICIEL,
                 resume: &resume,
                 ou: "convention/texte-servi",
-                quoi: &genre,
+                quoi: "texte servi qui ne se pose pas",
                 detail: idcc,
                 trace: None,
                 sans_contexte: true,
@@ -414,45 +437,63 @@ pub fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
 
 /// Le texte servi de la convention `idcc`, pris et pose (`tenir_a_jour`) ; l'echec du reseau porte la classe `Reseau`.
 fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
-    if compagnie::bridage::branchement(racine)?.joue() {
-        return Ok(());
-    }
     use envois::transport::{envoyer, Panne, Requete};
-    let url = droit::texte_de_convention::TEXTES_SERVIS.joindre(&format!("{}.json", idcc));
-    let (octets, _) = envoyer(&Requete::get(&url, ATTENTE_DU_TEXTE_SERVI)).map_err(|p| match p {
-        Panne::Reseau(r) => socle::echec::erreur(socle::echec::Classe::Reseau, format!("réseau injoignable ({} : {}).", url, r)),
-        Panne::Statut { code, .. } => socle::refus!("{} répond HTTP {}.", url, code.as_str()),
-        Panne::Brute(e) => e,
-    })?;
+    use socle::echec::Classe;
+    let url = adresse_servie(idcc);
+    let injoignable = |pourquoi: &str| socle::echec::erreur(Classe::Reseau, format!("réseau injoignable ({} : {}).", url, pourquoi));
+    let requete = Requete { total: Some(DUREE_DU_TEXTE_SERVI), ..Requete::get(&url, ATTENTE_DU_TEXTE_SERVI) };
+    let octets = match envoyer(&requete) {
+        Ok((octets, _)) => octets,
+        Err(Panne::Statut { code, .. }) => match code.as_u16() {
+            404 => return Ok(()),
+            407 | 408 | 429 | 500..=599 => return Err(injoignable(&format!("HTTP {}", code.as_str()))),
+            _ => return Err(socle::refus!("{} répond HTTP {}.", url, code.as_str())),
+        },
+        Err(Panne::Reseau(r)) => return Err(injoignable(&r)),
+        Err(Panne::Brute(e)) => match e.classe {
+            Some(Classe::Reseau | Classe::DelaiDepasse) => return Err(injoignable(&e.phrase)),
+            _ => return Err(e),
+        },
+    };
     let texte = std::str::from_utf8(&octets).map_err(|e| socle::refus!("{} : ce n'est pas du texte ({}).", url, e))?;
     let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte servi de la convention ne se lit pas.")?;
     if lu.idcc != *idcc {
         return Err(socle::refus!("{} porte la convention {}, pas la {} : il ne remplace rien.", url, lu.idcc, idcc));
     }
     let chemin = fichier_de(racine, idcc)?;
-    if socle::fichiers::existe_lu(&chemin)? && std::fs::read(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))? == octets {
-        return Ok(());
+    match socle::fichiers::lire_texte(&chemin) {
+        Ok(garde) if garde == texte => return Ok(()),
+        Ok(_) => {}
+        // Un fichier garde qui n'est pas du texte (`InvalidData`) est remplace comme un fichier different.
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidData) => {}
+        Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
     }
-    socle::ecriture::ecrire_octets(&chemin, &octets)
+    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
 }
 
 /// `convention` : la convention du dossier, l'article demande (le premier du plan sans lui), le passage surligne.
 fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
-    let sans_texte = |phrase: Phrase, phrases: Vec<Phrase>| Ok(LaConvention { phrase, phrases, convention: None });
+    let sans_texte = |phrase: Phrase, phrases: Vec<Phrase>| Ok(LaConvention { phrase, phrases, convention: None, servi: None });
     let chemin = fichier_de(&ctx.racine, &c.idcc)?;
-    if !chemin.is_file() {
-        return sans_texte(socle::phrase!("La convention {} n'est pas dans le dossier de la compagnie.", c.idcc), Vec::new());
-    }
-    // UN FICHIER QUI NE SE LIT PAS se dit, comme un fichier absent : c'est une lecture, elle repond toujours. Il est a
-    // reposer ; ce qui ne se lit pas, et ou, suit la phrase.
-    let texte: TexteDeLaConvention = match socle::forme::lire_fichier(&chemin, "Le texte de la convention ne se lit pas") {
-        Ok(t) => t,
-        Err(e) => {
-            return sans_texte(
-                socle::phrase!("Le texte de la convention {} ne se lit pas : il est à reposer dans le dossier.", c.idcc),
-                vec![socle::phrase!("{}/{}.json : {}", CONVENTIONS, c.idcc, e.en_lignes())],
-            )
+    // UN FICHIER ABSENT, OU QUI NE SE LIT PAS DANS LA FORME DE CETTE VERSION (celui d'une ancienne forme, `FORME_SERVIE`),
+    // se dit de meme : c'est une lecture, elle repond toujours ; l'ouverture du logiciel pose le texte servi a sa place
+    // (`tenir_a_jour`), et la reponse dit ou il est servi.
+    let lu = if chemin.is_file() {
+        match socle::forme::lire_fichier::<TexteDeLaConvention>(&chemin, "Le texte de la convention ne se lit pas") {
+            Ok(t) => Some(t),
+            Err(_ancienne_forme) => None,
         }
+    } else {
+        None
+    };
+    let Some(texte) = lu else {
+        let servi = TexteServi { adresse: adresse_servie(&c.idcc).to_string(), dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
+        return Ok(LaConvention {
+            phrase: socle::phrase!("Le texte de la convention {} n'est pas dans le dossier : l'ouverture du logiciel l'y pose.", c.idcc),
+            phrases: Vec::new(),
+            convention: None,
+            servi: Some(servi),
+        });
     };
     let places = a_leur_place(&texte);
     let mut phrases = Vec::new();
@@ -509,5 +550,5 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         texte.fabrique_le.jj_mm_aaaa()
     );
     let montree = ConventionMontree { titre: texte.titre.clone(), source, route: Route::Convention, plan: montrer.plan(), article };
-    Ok(LaConvention { phrase, phrases, convention: Some(montree) })
+    Ok(LaConvention { phrase, phrases, convention: Some(montree), servi: None })
 }

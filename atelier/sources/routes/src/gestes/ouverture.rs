@@ -824,7 +824,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// retours, eux, se relevent : ce sont ceux des depots de test qu'on y fait.
 ///
 /// LA COMPAGNIE FICTIVE : l'horloge d'abord, les retours des depots joues, les signatures et les fiches qui repondent, le filet,
-/// et rien d'autre (ni coffre, ni reseau, ni sauvegarde, ni texte de la convention).
+/// et rien d'autre (ni coffre, ni reseau, ni sauvegarde, ni texte de la convention ; une fictive ajoutee non plus).
 pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut apres_releve: Option<&mut dyn FnMut()>) -> R<Ouverture> {
     let debut = std::time::Instant::now();
     let mut r = Ouverture::commence();
@@ -971,13 +971,16 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
     // LE TEXTE DE LA CONVENTION DE LA COMPAGNIE, a l'ouverture du logiciel et non a chaque tour de la veille (Leandre,
     // 02/12/2026 : « à l'ouverture du logiciel, il faut qu'il regarde s'il y a une nouvelle version de la convention ») :
     // absent du dossier ou change a l'adresse ou il est servi, il s'y pose (`convention::tenir_a_jour`). Sans convention
-    // dans la fiche, rien ; sans reseau, la phrase rejoint ce qui n'a pas repondu ; rien ne se refuse.
-    if !opt.veille {
+    // dans la fiche, rien ; sans reseau, la phrase rejoint ce qui n'a pas repondu ; rien ne se refuse. Seule une compagnie
+    // du monde reel va au reseau : ni une fictive, livree ou ajoutee, ni la demo.
+    if !opt.veille && branchement == envois::branchement::Branchement::Monde {
         use droit::fiche::Lue as _;
         if let Some(idcc) = ctx.entreprise.idcc.dite() {
+            dire_l_etape(ctx, &mut r, "Convention collective : son texte…")?;
             if let Some(injoignable) = crate::convention::tenir_a_jour(&ctx.racine, idcc) {
                 r.incidents.push(injoignable);
             }
+            r.finir_l_etape();
         }
     }
 

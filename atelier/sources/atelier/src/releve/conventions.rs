@@ -44,7 +44,7 @@ const USAGE: &str = "usage : moteur-atelier releve-conventions mettre-a-jour <so
 Le texte complet des conventions collectives suivies (celles que cite logiciel/donnees/sources.json), tenu a jour dans
 <sources>/kali-entrepot/ depuis la base KALI de la DILA (open data). `mettre-a-jour` n'applique que les livraisons
 nouvelles (`--reconstruire` relit la base entiere, 180 Mo) ; `article` rend les articles en vigueur d'un numero ;
-`chercher` liste les articles en vigueur dont le texte porte le mot. `fichier` ecrit <dossier>/<IDCC>.json, le texte
+`chercher` liste les articles en vigueur dont le texte porte le mot. `fichier` ecrit <dossier>/<forme>/<IDCC>.json, le texte
 d'une convention tel que la compagnie le garde (config/conventions/) : le plan, et chaque article en blocs, ceux en
 vigueur et ceux qui l'ont ete dans les douze derniers mois ; sans IDCC, de chaque convention suivie (le dossier
 conventions/ du depot, que GitHub sert) ; il relit une fois la base entiere (180 Mo) et les livraisons.";
