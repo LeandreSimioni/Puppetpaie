@@ -70,8 +70,10 @@ use socle::echec::{Echec, R};
 use socle::temps::ecrit::secondes_dites;
 
 pub const BASE: &str = "https://echanges.dila.gouv.fr/OPENDATA/LEGI/";
-pub const GLOBAL: &str = "Freemium_legi_global_20250713-140000.tar.gz";
-pub const DEPUIS: &str = "20250713";
+/// L'archive globale que le serveur sert (il n'en garde qu'une : la precedente, du 13/07/2025, rend 404 depuis), et son
+/// estampille : les livraisons qui la suivent sont celles qu'on applique par-dessus.
+pub const GLOBAL: &str = "Freemium_legi_global_20261108-140000.tar.gz";
+pub const DEPUIS: &str = "20261108-140000";
 /// Le sous-dossier des pieces justificatives.
 pub const XML: &str = "xml";
 /// Les versions d'avant, a cote des pieces (`comparer`).
@@ -193,7 +195,7 @@ impl TrouAvantLesServies {
     fn entre(servies_avant: Option<&[LivraisonDila]>, lues: &HashSet<LivraisonDila>, servies: &[LivraisonDila]) -> Option<TrouAvantLesServies> {
         let mut manquees: Vec<LivraisonDila> = servies_avant?
             .iter()
-            .filter(|l| l.jour().aaaammjj().as_str() > DEPUIS && !lues.contains(*l) && !servies.contains(*l))
+            .filter(|l| l.texte() > DEPUIS && !lues.contains(*l) && !servies.contains(*l))
             .cloned()
             .collect();
         manquees.sort();
@@ -408,7 +410,7 @@ fn livraisons(source: &dyn Source) -> R<Vec<LivraisonDila>> {
     if toutes.is_empty() {
         return Err(refus!("l'index LEGI ({}) ne liste aucune livraison : la page a change ?", BASE));
     }
-    Ok(toutes.into_iter().filter(|n| n.jour().aaaammjj().as_str() > DEPUIS).collect())
+    Ok(toutes.into_iter().filter(|n| n.texte() > DEPUIS).collect())
 }
 
 /// L'archive globale en flux, rejouee trois fois : elle fait 1,1 Go, et une coupure de transport n'est pas une reponse.
@@ -563,7 +565,8 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
     dire(&format!("== textes ajoutes depuis la construction : {} ==", absents.join(", ")));
     let (vus, sec) = passer_le_global(ent, journal, source, Some(absents))?;
     dire(&format!("  {} fichiers d'article de ces textes lus en {}s", vus, secondes_dites(sec)));
-    let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().collect();
+    // Seules les livraisons qui suivent l'archive globale : celles d'avant y sont deja.
+    let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().filter(|l| l.texte() > DEPUIS).collect();
     lues.sort();
     let urls: Vec<String> = lues.iter().map(|n| format!("{}LEGI_{}.tar.gz", BASE, n)).collect();
     let mut panne: Option<Echec> = None;

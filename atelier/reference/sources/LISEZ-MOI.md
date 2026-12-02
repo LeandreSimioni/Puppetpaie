@@ -92,7 +92,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `code-de-la-construction-et-de-l-habitation/articles-20261015.md` : `f2f2a46368f15aa73c3eeeef0979ab07c7b157702fa92f921e03bcc9961ae232`
 - `code-de-la-construction-et-de-l-habitation/articles-20261103.md` : `3863ea67d0bcdcf0ae554c1c8bcff066fcbd93054e04ca9b8a21751dbfd96692`
 - `code-de-la-construction-et-de-l-habitation/articles-20261110.md` : `35b525b6e4c4047ea41fb2040669d622d5776fbd921e025cd9ec099763721ed1`
-- `code-de-la-construction-et-de-l-habitation/releve.json` : `4b50ab110540211552767f1dde7f6f8607f8e542a044fb1ef11bf41cda7c7938`
+- `code-de-la-construction-et-de-l-habitation/articles-20261202.md` : `8f3b2bbe9e9db291514131fff7defc5b7d9d277dbc11969eb39f6f76268da85c`
+- `code-de-la-construction-et-de-l-habitation/releve.json` : `3c0cde06f2de1de29fd52cfa8e8edebc3d7d127911a766d88fb7155e5fa494e8`
 - `code-de-la-construction-et-de-l-habitation/xml/L313-1.xml` : `d227e386400c15558f9f9ec90eb5d9c6a3125f4446b88b76b7f63bd428ae3482`
 - `code-general-des-collectivites-territoriales/articles-20260921.md` : `0367ab41f1b1bb2c2f82a42bab6af70e94284276734563f976b870fbf0dfcf03`
 - `code-general-des-collectivites-territoriales/articles-20260923.md` : `6a1d7314a050361e95bfa8b9e4ac7602cf7745fef8622154547e13b3a2232896`
@@ -101,7 +102,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `code-general-des-collectivites-territoriales/articles-20261015.md` : `47a4b9aca38f9b805de73b56e903f990ed0592240c2f28683abd0f42e993f1ea`
 - `code-general-des-collectivites-territoriales/articles-20261103.md` : `93b50050a4162f2e964d47f36b1308b7441ab8591247aceb698788c7aa328537`
 - `code-general-des-collectivites-territoriales/articles-20261110.md` : `330caa62dba6eb40775420119452041b956b74033017fa87628c07a21682aefe`
-- `code-general-des-collectivites-territoriales/releve.json` : `57ec37adbba1386699c6248022714ebf145f7e59a226edb4afa614fcd91ebf09`
+- `code-general-des-collectivites-territoriales/articles-20261202.md` : `12f57d58158b7d0f80eefd0b6ba70fb9138814ac11da968eedea732b4c7230f6`
+- `code-general-des-collectivites-territoriales/releve.json` : `0b1ba0533da279b8994e700aee0301ab777211af3b697d38c7fd233b034cc570`
 - `code-general-des-collectivites-territoriales/xml/L2333-64.xml` : `85b9b5223dee1b8b6066aefa28a2b535b50f7b8bfc14166e0f73ee0bdd28b755`
 - `code-general-des-collectivites-territoriales/xml/L2333-66.xml` : `0366d859b949b6119c111041c0b2bb990f9b144a45d0d7883e891c8d1f5ea0f0`
 - `code-general-des-collectivites-territoriales/xml/L2333-67.xml` : `a2835d9a68359747cdc208d6ddae9ba120f3dc64f0e74c51f3e01209791466a8`
@@ -167,8 +169,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `kali-3252-frais-sante-art842-financement-20260929.md` : `92d609d60d862c5204fb803884ba54768e9e704c59edec19225263eeb5deef72`
 - `kali-3252-mannequins-annexe-v-avenant-2-20260929.md` : `d2b05a17269eb2e0b2dd9ff3eacac09e9ea5564fa79a7bb3f2eeed041d92a0bb`
 - `lecture-comparee-20260921.md` : `8dc226afbb372b2f089c894a0f609e77787de9840464f2c98f520f966a248f39`
-- `legi-entrepot/articles.jsonl.gz` : `5693c653608b46e6178c4a83bca22e6ffc2643e181db2b35c0987d9db39e07bb`
-- `legi-entrepot/etat.json` : `920c71a088dd28124fd34ae3b9128bec3dd08e7c18a8629ed588936b441f44b8`
+- `legi-entrepot/articles.jsonl.gz` : `a85718f468698b9dc106dad1d1ab7b93c450b068128a59a94942b256624be8f1`
+- `legi-entrepot/etat.json` : `daefdf68576876c03301a88010a58f9d2cab35653c4a926e4be81bbbec16419c`
 - `legifrance-1285-accord-salaires-20240502.md` : `6508f70dd6612d1bf4d7c548134224381bda9d9155265f34c5709cef2e6afa2d`
 - `legifrance-1285-prevoyance-titre12-20260919.md` : `a4c603d44222ea0964a6e1e79830453ce3042f776756e18f449de8fd3057d75f`
 - `legifrance-3090-avenant-salaires-20250721.md` : `9a38a50eef6c3047cf7ed62d75111156ba49d80afc071e1bd98006ae2b20f060`
@@ -177,7 +179,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `loi-de-finances-2026/articles-20261015.md` : `53b954b5ab3f2522f2a07e313804cd3f95d765c738fdd1fae6ed1d4a9291ceb0`
 - `loi-de-finances-2026/articles-20261103.md` : `0e3ec948ca61405bec12e8dfe046a185240937ec35f090c3556c4b2be3b7877b`
 - `loi-de-finances-2026/articles-20261110.md` : `538a9bd5c5ba80a16b5b53068535cfc516e0269371104069c3049fb52466a745`
-- `loi-de-finances-2026/releve.json` : `9ca32f7c23fdccd29b6164b775de831588fccbbd284a5ac983b9664ec5858002`
+- `loi-de-finances-2026/articles-20261202.md` : `671af0ab2019dcfbdae09726875c9398ca0376721e17bafe2ce036f383d8a536`
+- `loi-de-finances-2026/releve.json` : `c00e16665be8b4027adeff3fc5cb08234b5599c787cc629dfb2f1f7fcf914f36`
 - `loi-de-finances-2026/xml/135.xml` : `a0a4fac96789bbf7d670d2c12c1d9c75ec061ffc9cd433650d325a7a537c6917`
 - `movinmotion-agepro-cotisations-conventionnelles-20260929.md` : `9bf560ded08b1096e195848730bcde3227309f83d82b6c34f5796f6f1b101a14`
 - `spiac-cgt-pav-minima-20260101.csv` : `d8a5c85f4c782c0515735c6de15199b5648e106ef725804730af0ba737eb2bdd`

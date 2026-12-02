@@ -26,6 +26,9 @@ emploi) fait signer au salarié : `engagement::signe_ailleurs`, `documents::aven
   « ne pouvait être raisonnablement prévu lors de la conclusion du contrat » et dont « les effets ne peuvent être évités par
   des mesures appropriées ». Empêchement temporaire : l'exécution est suspendue ; définitif : le contrat est résolu de plein
   droit et les parties sont libérées « dans les conditions prévues aux articles 1351 et 1351-1 ».
+- **1351** : « L'impossibilité d'exécuter la prestation libère le débiteur à due concurrence lorsqu'elle procède d'un cas
+  de force majeure et qu'elle est définitive, à moins qu'il n'ait convenu de s'en charger ou qu'il ait été préalablement
+  mis en demeure. » **1351-1** : la perte de la chose due ; il ne concerne pas un contrat de travail.
 - C'est la « force majeure » que nomment L. 1243-1 et L. 1243-4 du code du travail (`../code-du-travail/`) pour la rupture
   anticipée d'un CDD, et le motif 083 de S21.G00.62.002 (« Rupture pour force majeure ou fait du prince »). Une
   représentation que la compagnie annule n'en est pas une d'elle-même : c'est la compagnie, débitrice du contrat, qui
@@ -42,3 +45,10 @@ emploi) fait signer au salarié : `engagement::signe_ailleurs`, `documents::aven
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `articles-20261202.md` : `c5ccf7a21abf79155c16db4a9e5dacfeaed11a330d3bf1b843965f9ccc7efe8f`
+- `releve.json` : `7daf380e382748c27d86571c649507c05455ce6048e957295389c2b34a9bde19`
+- `xml/1193.xml` : `7ff365498f9a5bd515998288cff3d76a50d490f94b044e798fd3c9d0a595a159`
+- `xml/1218.xml` : `458257748af183dd2fe44649ebc806d63143db987e3f75ff17725697347476af`
+- `xml/1351-1.xml` : `25990afef12ea1fb0650d345305eba586e5e46db87d2ab53eed624d620c7cd13`
+- `xml/1351.xml` : `b4b68448b9770c3f6432270e6a6b71804d6dafcb5b7e2ef61e64ee814d58a6ca`
