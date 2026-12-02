@@ -162,10 +162,39 @@ struct ReleveDUnTexte {
     livraisons_totales: usize,
     /// Ce qui reste a lire quand un passage s'interrompt : le document le dira, plutot que de se donner pour complet.
     complet: bool,
+    /// Le trou entre ce que l'entrepot avait lu et la premiere livraison que le serveur sert encore : ce qui y est paru ne
+    /// se lit plus nulle part, et le releve n'est pas complet. Absent : pas de trou.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trou: Option<TrouAvantLesServies>,
     derniere_livraison: Option<LivraisonDila>,
     changes_depuis_le_global: Vec<ChangeLegi>,
     releve_le: Jour,
     articles: EnOrdre<ArticleReleve>,
+}
+
+/// LE TROU AVANT LES LIVRAISONS SERVIES : le serveur ne garde que ses dernieres livraisons, et l'entrepot n'avait lu que
+/// jusqu'a `lu_jusqu_au` (la derniere livraison lue avant `premiere_servie`, ou l'archive globale), plus tot que la veille
+/// de `premiere_servie`. Ce qui est paru entre les deux ne se lit plus.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrouAvantLesServies {
+    lu_jusqu_au: LivraisonDila,
+    premiere_servie: LivraisonDila,
+}
+
+impl TrouAvantLesServies {
+    /// Le trou entre `lues` (les livraisons que l'entrepot a appliquees) et `servies` (celles que le serveur sert
+    /// encore) : aucun si l'entrepot avait lu, avant la premiere servie, une livraison de sa veille ou de son jour (ou
+    /// si l'archive globale est de ce jour-la), ou si le serveur n'en sert aucune.
+    fn entre(lues: &[LivraisonDila], servies: &[LivraisonDila]) -> R<Option<TrouAvantLesServies>> {
+        let Some(premiere) = servies.iter().min() else { return Ok(None) };
+        let lu_jusqu_au = match lues.iter().filter(|l| *l < premiere).max() {
+            Some(l) => l.clone(),
+            None => LivraisonDila::lire(GLOBAL.trim_start_matches("Freemium_legi_global_").trim_end_matches(".tar.gz"))?,
+        };
+        let veille = premiere.jour().avant(socle::date::Duree::jours(1))?;
+        Ok(if lu_jusqu_au.jour() >= veille { None } else { Some(TrouAvantLesServies { lu_jusqu_au, premiere_servie: premiere.clone() }) })
+    }
 }
 
 /// Un article d'un releve : sa version, le jour depuis lequel elle vaut, si elle est en vigueur (son XML est a cote).
@@ -483,7 +512,8 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     // en a applique bien d'autres avant elles.
     let servies: HashSet<&LivraisonDila> = toutes.iter().collect();
     let lues_servies = lues.iter().filter(|l| servies.contains(l)).count();
-    ecrire(racine, &articles, &lues, lues_servies, toutes.len(), &changes_voulus, jour)?;
+    let trou = TrouAvantLesServies::entre(&lues, &toutes)?;
+    ecrire(racine, &articles, &lues, lues_servies, toutes.len(), trou.as_ref(), &changes_voulus, jour)?;
     let gardes: HashSet<(&str, &str)> = articles.iter().map(|a| (a.cle[0].as_str(), a.cle[1].as_str())).collect();
     let mut manque: Vec<String> = TEXTES
         .iter()
@@ -500,6 +530,9 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     vus_changes.sort();
     dire("== fini ==");
     dire(&format!("  livraisons : {} appliquees sur {}", lues_servies, toutes.len()));
+    if let Some(t) = &trou {
+        dire(&format!("  trou      : l'entrepot n'avait lu que jusqu'a {}, et la premiere servie est {} -- releve incomplet", t.lu_jusqu_au, t.premiere_servie));
+    }
     dire(&format!("  manquants : {}", if manque.is_empty() { "aucun".to_string() } else { manque.join(" ") }));
     // LE GARDE-FOU : un article garde dans une version perimee ferait appliquer un droit abroge sans que rien ne le signale.
     dire(&format!("  perimes   : {}", if perimes.is_empty() { "aucun".to_string() } else { perimes.join(" ") }));
@@ -544,8 +577,19 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
 /// CHAQUE DOSSIER SE LIT SEUL : son `releve.json` ne parle que de ses articles, et le nombre de livraisons lues y est
 /// repete. Un texte dont le releve ne dirait ou il en est que par le dossier d'a cote serait un releve qu'on croit complet.
 /// `lues_servies` : combien des `totales` livraisons que le serveur sert sont appliquees ; `lues`, toutes celles que
-/// l'entrepot a appliquees, la derniere dite.
-fn ecrire(racine: &Path, articles: &[&ArticleLegi], lues: &[LivraisonDila], lues_servies: usize, totales: usize, changes: &[&ChangeLegi], jour: Jour) -> R<()> {
+/// l'entrepot a appliquees, la derniere dite ; `trou`, ce que l'entrepot n'a pas lu avant la premiere servie. Le releve
+/// n'est complet que s'il a lu toutes les servies, sans trou avant elles.
+#[allow(clippy::too_many_arguments)]
+fn ecrire(
+    racine: &Path,
+    articles: &[&ArticleLegi],
+    lues: &[LivraisonDila],
+    lues_servies: usize,
+    totales: usize,
+    trou: Option<&TrouAvantLesServies>,
+    changes: &[&ChangeLegi],
+    jour: Jour,
+) -> R<()> {
     for texte in TEXTES {
         let dossier = racine.join(texte.dossier);
         // Le XML de chaque article dans `xml/`, le releve a cote : c'est la piece justificative qui reste a cote du compte
@@ -566,7 +610,8 @@ fn ecrire(racine: &Path, articles: &[&ArticleLegi], lues: &[LivraisonDila], lues
             legitext: texte.legitext.clone(),
             livraisons_lues: lues_servies,
             livraisons_totales: totales,
-            complet: lues_servies == totales,
+            complet: lues_servies == totales && trou.is_none(),
+            trou: trou.cloned(),
             derniere_livraison: lues.last().cloned(),
             changes_depuis_le_global: changes.iter().filter(|c| c.texte == texte.cle).map(|c| (*c).clone()).collect(),
             releve_le: jour,
@@ -677,7 +722,15 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
     ];
     // CE QUI RESTE A LIRE, quand un passage s'est interrompu. Un releve qui tairait la difference se donnerait pour
     // complet, et c'est precisement ce qu'on ne veut pas d'une source.
-    if !meta.complet {
+    if let Some(trou) = &meta.trou {
+        lignes.push(format!(
+            "**PASSAGE INCOMPLET.** L'entrepot n'avait lu les livraisons que jusqu'a `{}`, et la premiere que le serveur \
+             sert encore est `{}` : ce qui est paru entre les deux ne se lit plus. Ce qui suit peut donc manquer un \
+             changement de cette periode.",
+            trou.lu_jusqu_au, trou.premiere_servie
+        ));
+        lignes.push(String::new());
+    } else if !meta.complet {
         let reste = totales.checked_sub(lues).ok_or_else(|| refus!("{} : {} livraisons lues sur {}.", dossier.join("releve.json").display(), lues, totales))?;
         let au = match &meta.derniere_livraison {
             Some(l) => format!("au {}", l.jour().jj_mm_aaaa()),
