@@ -1626,7 +1626,9 @@ pub(crate) fn cle_obligatoire(r: &Rubrique, forme: engagement::ligne::FormeSaisi
     }
 }
 
-pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
+/// La rubrique `r` telle que la page la saisit, a une compagnie de la convention `idcc` (aucune : elle n'en dit pas),
+/// dont le « i » ne cite que ce qu'elle lit (`droit::source::Fondement::pour_la_convention`).
+pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc>) -> R<RubriqueDeLaPage> {
     let Some(forme) = engagement::ligne::FormeSaisie::de(r)? else {
         return Err(socle::refus!("La rubrique « {} » ne se saisit pas : le moteur la pose lui-même. Le signaler au développeur.", r.libelle));
     };
@@ -1747,7 +1749,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique) -> R<RubriqueDeLaPage> {
         origine: r.origine,
         non_appliques,
         source: r.source.clone(),
-        d_ou_elle_vient: r.fondement.as_ref().and_then(DOuVientLaRubrique::de),
+        d_ou_elle_vient: r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(idcc))),
         dit: r.dit.clone(),
         mots,
     })
@@ -1767,18 +1769,17 @@ pub(crate) struct DOuVientLaRubrique {
 }
 
 impl DOuVientLaRubrique {
-    /// D'ou vient la rubrique, de ses sources `f`, avec ce qu'elles disent (une route de lecture repond toujours) : chaque
+    /// D'ou vient la rubrique, des sources `sources` que sa compagnie lit (`Fondement::pour_la_convention`), avec ce qu'elles disent (une route de lecture repond toujours) : chaque
     /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
     /// convention dont le releve ne se lit pas se dit par son numero, un numero qui ne se lit pas par son fichier, chacun
     /// suivi de ce qui l'empeche.
     /// `None` : aucune source.
-    fn de(f: &droit::source::Fondement) -> Option<DOuVientLaRubrique> {
-        let sources = f.sources();
+    fn de(sources: &[&droit::source::Source]) -> Option<DOuVientLaRubrique> {
         let mut d_ou: Vec<String> = Vec::new();
         let mut citations = Vec::new();
         let mut cites = Vec::new();
-        for s in &sources {
+        for s in sources {
             // La convention d'un article de l'entrepot des conventions : son numero est celui du fichier depose.
             let lu = match (&s.article, s.fichier.code()) {
                 (Some(droit::source::ArticleCite::DeKali(_)), Some(code)) => Some(droit::fiche::Idcc::lire(code)),
@@ -1970,7 +1971,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
     // Le catalogue qui paie, deja dans l'ordre ou le proposer.
     let cat = catalogue::catalogue(&ctx.racine, &ctx.lue_au)?;
     // Une rubrique que le moteur pose (`saisie` vide) ne se propose pas.
-    let rubriques: Vec<RubriqueDeLaPage> = cat.iter().filter(|r| !r.saisie.is_empty()).map(rubrique_de_la_page).collect::<R<_>>()?;
+    let rubriques: Vec<RubriqueDeLaPage> = cat.iter().filter(|r| !r.saisie.is_empty()).map(|r| rubrique_de_la_page(r, ctx.entreprise.idcc.dite())).collect::<R<_>>()?;
 
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let joue = branchement.joue();

@@ -40,6 +40,11 @@ pub static TEXTES: &[Texte] = &[
         dossier: droit::dila::CodeDeLoi::Travail.dossier(),
         titre: "Code du travail -- ce que la paie lit",
         domaines: &[
+            // CE QUE PAIE UNE RUBRIQUE, sous le « i » de sa ligne (`fondement` de `rubriques-base.json`) : la duree du
+            // travail effectif (L3121-1, l'heure), la remuneration (L3221-3, la prime), les conges de maternite, de
+            // paternite, d'adoption et de naissance et la dispense de la salariee enceinte (L1225-12, L1225-14,
+            // L1225-17, L1225-35, L1225-37, L1225-46-2), le conge paye (L3141-1).
+            Domaine { cle: "rubriques", titre: "Ce que paie une rubrique", numeros: &["L3121-1", "L3221-3", "L1225-12", "L1225-14", "L1225-17", "L1225-35", "L1225-37", "L1225-46-2", "L3141-1"] },
             Domaine { cle: "conges", titre: "Les conges payes", numeros: &["L3141-3", "L3141-4", "L3141-5", "L3141-5-1", "L3141-6", "L3141-9", "L3141-10", "R3141-4", "L3141-24", "L3141-28", "L3141-30"] },
             Domaine { cle: "feries", titre: "Les jours feries", numeros: &["L3133-1", "L3133-2", "L3133-3", "L3133-4", "L3133-5", "L3133-6"] },
             Domaine { cle: "maintien", titre: "Le maintien de salaire pendant un arret de travail", numeros: &["L1226-1", "D1226-1", "D1226-2", "D1226-3", "D1226-4", "D1226-5", "D1226-6", "D1226-7", "D1226-8"] },
@@ -230,8 +235,9 @@ pub static TEXTES: &[Texte] = &[
     Texte {
         cle: "securite-sociale",
         legitext: IdDila::du_moteur("LEGITEXT000006073189"),
-        nom: "Code de la securite sociale",
-        dossier: "code-de-la-securite-sociale",
+        // Son nom et son dossier sont ceux que le moteur lit d'une source qui cite un de ses articles.
+        nom: droit::dila::CodeDeLoi::SecuriteSociale.nom(),
+        dossier: droit::dila::CodeDeLoi::SecuriteSociale.dossier(),
         titre: "Code de la securite sociale -- ce que la paie lit",
         domaines: &[
             // R242-1 : son troisieme alinea renvoie a des

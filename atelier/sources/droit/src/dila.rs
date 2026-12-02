@@ -146,12 +146,14 @@ impl<'de> serde::Deserialize<'de> for ArticleDeCode {
     }
 }
 
-/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`) : son nom et le
-/// dossier des sources ou son releve se depose, que l'atelier reprend pour le relever.
+/// UN CODE DE LOI dont une source cite un article, sous le nom que l'entrepot LEGI lui donne (`travail`,
+/// `securite-sociale`) : son nom et le dossier des sources ou son releve se depose, que l'atelier reprend pour le relever.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
 pub enum CodeDeLoi {
+    #[serde(rename = "travail")]
     Travail,
+    #[serde(rename = "securite-sociale")]
+    SecuriteSociale,
 }
 
 impl CodeDeLoi {
@@ -159,6 +161,7 @@ impl CodeDeLoi {
     pub const fn nom(self) -> &'static str {
         match self {
             CodeDeLoi::Travail => "Code du travail",
+            CodeDeLoi::SecuriteSociale => "Code de la sécurité sociale",
         }
     }
 
@@ -166,6 +169,7 @@ impl CodeDeLoi {
     pub const fn dossier(self) -> &'static str {
         match self {
             CodeDeLoi::Travail => "code-du-travail",
+            CodeDeLoi::SecuriteSociale => "code-de-la-securite-sociale",
         }
     }
 }

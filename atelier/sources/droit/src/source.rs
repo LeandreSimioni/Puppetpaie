@@ -359,6 +359,23 @@ impl Fondement {
         }
     }
 
+    /// LES TEXTES QUE LIT UNE COMPAGNIE DE LA CONVENTION `idcc` (aucune : elle n'en dit pas) : les passages de sa
+    /// convention, quand le fondement en a ; sinon ceux qui ne sont d'aucune convention (la loi, le BOSS, net-entreprises) ;
+    /// jamais le passage d'une autre convention (Leandre, 02/12/2026 : une compagnie de la 1285 ne lit pas la 3090). Un
+    /// passage de convention est a la convention de l'entrepot qui le porte (`CheminDepose::code`).
+    pub fn pour_la_convention(&self, idcc: Option<&crate::fiche::Idcc>) -> Vec<&Source> {
+        let sources = self.sources();
+        let de_la_sienne: Vec<&Source> = sources
+            .iter()
+            .copied()
+            .filter(|s| s.emetteur == Emetteur::Convention && s.fichier.de_kali() && idcc.is_some_and(|i| s.fichier.code() == Some(i.to_string().as_str())))
+            .collect();
+        if !de_la_sienne.is_empty() {
+            return de_la_sienne;
+        }
+        sources.into_iter().filter(|s| s.emetteur != Emetteur::Convention).collect()
+    }
+
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
     /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
     /// sans ses centimes, « 135 € »), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,

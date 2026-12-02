@@ -566,13 +566,15 @@ R3261-11 à R3261-13-2 ajoutés à `TEXTES` (domaine `frais_de_transport`) ; dé
 
 Le `fondement` d'une rubrique de `logiciel/donnees/rubriques-base.json` est le passage qui dit ce qu'elle paie ; la route
 le rend sous le « i » de sa ligne (`routes::ouverture::DOuVientLaRubrique`). Du relevé `articles-20261110.md` (cité avec
-son article de Legifrance) : `heure_supplementaire` et `majoration` (L3121-28), `majoration` (L3123-8), `semaine`
+son article de Legifrance) : `heure_supplementaire` (L3121-28), `semaine`
 (L3121-35), `mois` et `acompte` (L3242-1), `absence_deuil_enfant` (L3142-1-1), `maintien_salaire` (L1226-1),
 `indemnite_compensatrice_conges` (L3141-28), `indemnite_precarite` (L1243-8), `indemnite_preavis` (L1234-5),
 `indemnite_preavis_inaptitude` (L1226-14), `indemnite_delai_prevenance` (L1221-25), `indemnite_licenciement` (L1234-9),
 `indemnite_rupture_conventionnelle` et sa jumelle imposable (L1237-13), `indemnite_mise_a_la_retraite` (L1237-7),
 `indemnite_depart_retraite` (L1237-9). De l'entrepôt LEGI (`../legi-entrepot/articles.jsonl.gz#travail`), les articles
-que ce relevé ne porte pas : `heure` (L3121-1), `prime` (L3221-3), `absence_maternite` (L1225-17), `absence_paternite`
+que ce relevé ne porte pas encore (ils sont au domaine `rubriques` de `atelier/src/releve/codes/textes.rs` depuis le
+02/12/2026 : le prochain `moteur-atelier releve-codes moissonner` puis `rapport` les relève, et leur `fondement` passe
+alors au relevé, avec son article de Legifrance) : `heure` (L3121-1), `prime` (L3221-3), `absence_maternite` (L1225-17), `absence_paternite`
 (L1225-35), `absence_adoption` (L1225-37), `absence_dispense_grossesse` (L1225-12, L1225-14), `absence_conge_naissance`
 (L1225-46-2), `absence_conges_payes` (L3141-1).
 
