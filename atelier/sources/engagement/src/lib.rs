@@ -2125,7 +2125,10 @@ pub fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
     match case {
         RESTAURANT => Some("Arrêté du 4 septembre 2025, art. 3, 1° ; BOSS, frais professionnels, § 240 à 260."),
         PARIS => Some("Arrêté du 4 septembre 2025, art. 5, I, 1°."),
-        LOGE | MIDI_OFFERT | SOIR_OFFERT => Some("Arrêté du 3 juillet 2006, art. 2 ; arrêté du 4 septembre 2025, art. 5, I, 4°."),
+        LOGE => Some(
+            "BOSS, frais professionnels, § 1390 : « logé gratuitement, c'est-à-dire lorsque l'employeur fournit le logement ou prend en charge directement les frais d'hébergement en réglant directement l'hôtelier ».",
+        ),
+        MIDI_OFFERT | SOIR_OFFERT => Some("Arrêté du 3 juillet 2006, art. 2 : « lorsqu'il est nourri à l'un des repas du midi ou du soir »."),
         JUSTIFICATIF => Some("BOSS, frais professionnels, § 120 et § 270."),
         _ => None,
     }
@@ -2148,9 +2151,9 @@ pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantU
         )),
         (RESTAURANT, None) => Some("Le salarié ne pouvait pas rentrer et a dû manger au restaurant : le repas est exonéré jusqu'à une limite plus haute.".to_string()),
         (JUSTIFICATIF, _) => Some("La compagnie garde la facture : tout le montant est exonéré.".to_string()),
-        (LOGE, _) => Some("Cochez le jour où la compagnie a payé l'hôtel elle-même.".to_string()),
-        (MIDI_OFFERT, _) => Some("Cochez le jour où la compagnie a payé le repas de midi elle-même.".to_string()),
-        (SOIR_OFFERT, _) => Some("Cochez le jour où la compagnie a payé le repas du soir elle-même.".to_string()),
+        (LOGE, _) => Some("Le salarié est logé gratuitement : la compagnie fournit le logement, ou règle directement l'hôtelier.".to_string()),
+        (MIDI_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du midi.".to_string()),
+        (SOIR_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du soir.".to_string()),
         _ => None,
     }
 }
@@ -2615,7 +2618,7 @@ pub fn cases_avant_le_calcul(l: &LignePaie) -> Vec<(CaseCochee, Option<String>)>
 
 /// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire. La ligne d'une
 /// carte qui se calcule (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
-pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "Une ligne par séjour à l'étranger : les jours, ce que la compagnie verse par jour, le pays. Cochez, jour par jour, ce que la compagnie a payé elle-même (l'hôtel, un repas).";
+pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "L'indemnité journalière versée au salarié en déplacement à l'étranger, pour compenser ses dépenses supplémentaires de repas et de logement.\nArrêté du 4 septembre 2025, art. 5, I, 4° : « les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement » ; BOSS, frais professionnels, § 1380 : « l'indemnité journalière pour les déplacements temporaires à l'étranger ».";
 
 /// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer) :
 /// l'indemnite kilometrique, la journee a l'etranger.

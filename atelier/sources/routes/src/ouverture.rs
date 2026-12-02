@@ -1443,8 +1443,8 @@ pub(crate) struct CleDeLaLigne {
 fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<crate::mois::AideDeLaCase> {
     match c {
         engagement::ligne::Cle::Genre => Some(crate::mois::AideDeLaCase::de(
-            "Ce que la compagnie fournit au salarié : la DSN déclare l'avantage sous ce genre.",
-            "Cahier technique de la DSN, S21.G00.54.001 « Type d'autre élément de revenu brut ».",
+            "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
+            "Net-entreprises, fiche 827 : « Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle. Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage. »",
         )),
         _ => None,
     }
