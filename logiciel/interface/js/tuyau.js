@@ -59,15 +59,35 @@ function retenirLesLectures(lectures) { Object.keys(lectures).forEach((k) => LEC
 let CATALOGUE = {};
 const acteDe = (route) => CATALOGUE[route].acte;
 /** « AVANCÉ » EST LE MÊME POUR LES DEUX ACTEURS : une porte de l'écran (`data-route`, la route qu'elle ouvre) dont la fiche
- *  est marquée avancée va dans le groupe « Avancé » de sa barre, après le chemin simple. */
+ *  est marquée avancée va dans la liste « Avancé ▾ » de sa barre, dans l'ordre de la barre. */
 function rangerLAvance() {
   document.querySelectorAll("[data-route]").forEach((porte) => {
     const groupe = porte.parentElement && porte.parentElement.querySelector(":scope > .sous-onglets-avance");
     if (!groupe || !CATALOGUE[porte.dataset.route].avance) return;
-    groupe.appendChild(porte);
+    porte.setAttribute("role", "menuitem");
+    groupe.querySelector(":scope > .avance-liste").appendChild(porte);
     groupe.hidden = false;
   });
 }
+/* La liste « Avancé ▾ » : son mot l'ouvre ou la ferme ; tout autre clic (une porte de la liste comprise) ou Échap la
+ * ferme. */
+function fermerLesListesAvancees(sauf) {
+  document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
+    if (groupe === sauf) return;
+    groupe.querySelector(":scope > .avance-liste").hidden = true;
+    groupe.querySelector(":scope > .avance-ouvrir").setAttribute("aria-expanded", "false");
+  });
+}
+document.addEventListener("click", (e) => {
+  const mot = e.target instanceof Element && e.target.closest(".sous-onglets-avance > .avance-ouvrir");
+  if (mot) {
+    const liste = mot.parentElement.querySelector(":scope > .avance-liste");
+    liste.hidden = !liste.hidden;
+    mot.setAttribute("aria-expanded", String(!liste.hidden));
+  }
+  fermerLesListesAvancees(mot ? mot.parentElement : null);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerLesListesAvancees(null); });
 let LU = null;            // { mois, lectures, perime } : la dernière lecture `mois`
 let LU_EN_COURS = null;   // { mois, promesse, perimeAdmis } : celle qui est en route
 let LU_GENERATION = 0;

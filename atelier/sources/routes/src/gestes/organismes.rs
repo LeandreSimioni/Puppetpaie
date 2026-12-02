@@ -48,7 +48,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Rendu(Place::Organismes),
+        // La porte de l'écran, sous « Avancé » de la barre.
+        ecran: Ecran::RenduAvance(Place::Organismes),
     },
     Fiche {
         route: Route::OrganismesEnregistrer,

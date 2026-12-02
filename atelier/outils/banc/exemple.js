@@ -103,6 +103,7 @@ function etape(t) { console.log(`\n== ${t}`); }
 
   etape("les organismes et contrats de la DSN");
   await page.click("button[data-vue=configuration]");
+  await page.click("#vue-configuration .avance-ouvrir");
   await page.click("button[data-fiche=organismes]"); await page.waitForTimeout(1500);
   // Un écran dont les textes donnent tout n'a pas de bouton : il n'y a rien à enregistrer.
   const enregistrerOrganismes = page.locator("#config-liste [data-enregistrer]");
