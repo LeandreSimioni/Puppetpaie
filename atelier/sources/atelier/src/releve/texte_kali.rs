@@ -16,7 +16,12 @@
 //!
 //! LA PERIODE : un mois ferme n'a plus besoin de la convention ; le fichier ne garde que les articles sans fin, ou dont la
 //! fin tombe dans les douze mois avant le jour de sa fabrication, et les textes et sections qui en portent ; une version
-//! d'une section finie avant ne se garde pas non plus (`Assemblage::de_la_periode`).
+//! d'une section finie avant ne se garde pas non plus (`Assemblage::de_la_periode`). SAUF UN ARTICLE QUE CITENT NOS
+//! DONNEES (`citations`) : il se garde, quelle que soit sa fin, a sa place, avec les sections qui le portent
+//! (`assembler`) ; un lien de nos donnees vers le texte ne casse jamais.
+//!
+//! LE PASSAGE DE LA SEMAINE DIT CE QU'IL FAUT TRAITER (`comparer`) : pour chaque article cite, le fichier servi sur `main`
+//! et celui qui vient de se refaire ; un lien casse fait echouer le flux, un article cite qui change se nomme dans la PR.
 //!
 //! RIEN NE SE PERD EN SILENCE : une section ou un article que la structure range dans la periode et que la base ne porte
 //! pas, un article dont le texte n'est pas dans le conteneur refusent la commande en les nommant. Une section sans titre
@@ -37,8 +42,7 @@ use droit::texte_de_convention::{
     AlignementDeConvention, AlignementVerticalDeConvention, AlineaDeConvention, ArticleDeLaConvention, BlocDuTexte, CaseDeConvention, ContenuDeCaseDeConvention,
     DivisionDeConvention, ElementDuPlan, MorceauDeConvention, RangeeDeConvention, RubriqueDuPlan, SectionDuPlan, StyleDeConvention, TableauDeConvention,
     TexteDeLaConvention, TexteDuPlan,
-};
-use socle::date::{Duree, Jour};
+};use socle::date::{Duree, Jour};
 use socle::echec::R;
 
 /// LA FIN QUE LA BASE ECRIT POUR « SANS FIN » : un article en vigueur porte `DATE_FIN` 2999-01-01 (releve le 28/11/2026
@@ -588,10 +592,15 @@ fn articles_portes(contenu: &[ElementDuPlan]) -> usize {
         .sum()
 }
 
-/// CE QUE LE PLAN GARDE : la periode, et les articles deja ranges (chacun n'a qu'une place).
+/// CE QUE LE PLAN GARDE : la periode, les articles cites que la periode ecarterait (`cites`), et les articles deja ranges
+/// (chacun n'a qu'une place).
 struct Assemblage<'f> {
     fichiers: &'f FichiersDeLaConvention,
     depuis: Jour,
+    /// LES ARTICLES QUE CITENT NOS DONNEES ET QUE LA PERIODE ECARTERAIT : ils se gardent, quelle que soit leur fin, a
+    /// leur place dans le plan, et les sections qui les portent avec eux, meme finies. Vide, l'assemblage ne garde que
+    /// la periode.
+    cites: &'f HashSet<String>,
     vus: HashSet<String>,
 }
 
@@ -604,9 +613,9 @@ impl Assemblage<'_> {
         Ok(fin_lue(lien.attribute("fin").map(str::to_string), ou)?.is_none_or(|f| f >= self.depuis))
     }
 
-    /// L'article `id`, qu'un lien de la periode range ici : lu, s'il est de la periode et n'est pas deja range plus haut
-    /// (deux versions d'une section, toutes deux de la periode, portent les memes articles : le premier lien les range).
-    /// Un article que la base ne porte pas refuse la commande : son texte serait perdu.
+    /// L'article `id`, qu'un lien range ici : lu, s'il est de la periode (ou cite, `cites`) et n'est pas deja range plus
+    /// haut (deux versions d'une section, toutes deux de la periode, portent les memes articles : le premier lien les
+    /// range). Un article que la base ne porte pas refuse la commande : son texte serait perdu.
     fn article(&mut self, id: &str, ou: &str) -> R<Option<ArticleDeLaConvention>> {
         if self.vus.contains(id) {
             return Ok(None);
@@ -615,7 +624,7 @@ impl Assemblage<'_> {
             return Err(refus!("{} : l'article {} que la structure range n'est pas dans la base lue", ou, id));
         };
         let (a, _) = article(xml, id)?;
-        if a.fin.is_some_and(|f| f < self.depuis) {
+        if a.fin.is_some_and(|f| f < self.depuis) && !self.cites.contains(id) {
             return Ok(None);
         }
         self.vus.insert(id.to_string());
@@ -625,24 +634,36 @@ impl Assemblage<'_> {
     /// Ce que porte la structure `n` (celle d'un texte, `STRUCT`, ou d'une section, `STRUCTURE_TA`), dans son ordre : ses
     /// sections et ses articles, ceux de la periode ; une section qui n'en porte aucun ne se garde pas. Une section de la
     /// periode que la base ne porte pas refuse la commande : ses articles seraient perdus.
-    fn contenu(&mut self, n: Node, ou: &str) -> R<Vec<ElementDuPlan>> {
+    ///
+    /// UN LIEN HORS DE LA PERIODE (ou sous une section qui l'est : `hors`) ne garde que les articles cites (`cites`), et
+    /// les sections qui les portent : sans article cite, il ne se lit meme pas, comme avant qu'un article soit cite. Une
+    /// section ou un article qu'il range et que la base ne porte pas n'y sont pas cherches : un article cite qu'aucun
+    /// lien n'atteint se range a la fin de son texte (`assembler`).
+    fn contenu(&mut self, n: Node, ou: &str, hors: bool) -> R<Vec<ElementDuPlan>> {
         let mut out = Vec::new();
         for c in n.children().filter(|x| x.is_element()) {
             let id = c.attribute("id").ok_or_else(|| refus!("{} : un lien <{}> sans identifiant", ou, c.tag_name().name()))?;
             if !matches!(c.tag_name().name(), "LIEN_ART" | "LIEN_SECTION_TA") {
                 return Err(refus!("{} : un lien <{}> dans une structure, que la lecture ne connaît pas", ou, c.tag_name().name()));
             }
-            if !self.de_la_periode(c, id)? {
+            let seulement_les_cites = hors || !self.de_la_periode(c, id)?;
+            if seulement_les_cites && self.cites.is_empty() {
                 continue;
             }
             match c.tag_name().name() {
                 "LIEN_ART" => {
+                    if seulement_les_cites && !self.cites.contains(id) {
+                        continue;
+                    }
                     if let Some(a) = self.article(id, ou)? {
                         out.push(ElementDuPlan::Article(a));
                     }
                 }
                 _ => {
                     let Some(xml) = self.fichiers.sections.get(id) else {
+                        if seulement_les_cites {
+                            continue;
+                        }
                         return Err(refus!("{} : la section {} que la structure range n'est pas dans la base lue", ou, id));
                     };
                     let doc = document(xml, id)?;
@@ -652,7 +673,7 @@ impl Assemblage<'_> {
                     // et II de l'avenant n° 10 du 05/07/2007) comme dans la 2642 (KALISCTA000049812223, vide).
                     let titre = texte_au_bout(racine, &["TITRE_TA"]).or_else(|| texte_simple(c));
                     let contenu = match enfant(racine, "STRUCTURE_TA") {
-                        Some(s) => self.contenu(s, id)?,
+                        Some(s) => self.contenu(s, id, seulement_les_cites)?,
                         None => Vec::new(),
                     };
                     if !contenu.is_empty() {
@@ -672,7 +693,7 @@ impl Assemblage<'_> {
             Some(xml) => {
                 let doc = document(xml, id)?;
                 match enfant(doc.root_element(), "STRUCT") {
-                    Some(s) => self.contenu(s, id)?,
+                    Some(s) => self.contenu(s, id, false)?,
                     None => Vec::new(),
                 }
             }
@@ -720,18 +741,8 @@ impl Assemblage<'_> {
     }
 }
 
-/// LE TEXTE DE LA CONVENTION, assemble depuis les fichiers lus : le plan du conteneur (ses rubriques, leurs textes, leurs
-/// sections, leurs articles de la periode, chacun a sa place). Un article de la convention que le plan n'atteint pas se
-/// range a la fin de son texte (le dire le compte) ; un article dont le texte n'est pas dans le conteneur n'a pas de
-/// place : la commande refuse en le nommant, son texte serait perdu.
-fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour) -> R<TexteDeLaConvention> {
-    let ou = f.conteneur.texte();
-    let fiche = f.fiche.as_deref().ok_or_else(|| refus!("{} : le conteneur n'est pas dans la base lue", ou))?;
-    let doc = document(fiche, ou)?;
-    let racine = doc.root_element();
-    let titre = texte_au_bout(racine, &["META", "META_SPEC", "META_CONTENEUR", "TITRE"]).ok_or_else(|| refus!("{} : un conteneur sans titre", ou))?;
-    let depuis = aujourdhui.avant(Duree::mois(12))?;
-    let mut a = Assemblage { fichiers: f, depuis, vus: HashSet::new() };
+/// LE PLAN DU CONTENEUR `racine` : ses rubriques, leurs textes, ce qu'ils portent, assembles par `a`.
+fn plan_du_conteneur(a: &mut Assemblage, racine: Node, ou: &str) -> R<Vec<RubriqueDuPlan>> {
     let mut plan = Vec::new();
     let structure = enfant(racine, "STRUCTURE_TXT").ok_or_else(|| refus!("{} : un conteneur sans STRUCTURE_TXT", ou))?;
     for tm in structure.children().filter(|x| x.is_element()) {
@@ -752,12 +763,41 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
         }
         plan.push(RubriqueDuPlan { titre: titre_tm, textes });
     }
+    Ok(plan)
+}
+
+/// LE TEXTE DE LA CONVENTION, assemble depuis les fichiers lus : le plan du conteneur (ses rubriques, leurs textes, leurs
+/// sections, leurs articles de la periode, chacun a sa place). Un article de la convention que le plan n'atteint pas se
+/// range a la fin de son texte (le dire le compte) ; un article dont le texte n'est pas dans le conteneur n'a pas de
+/// place : la commande refuse en le nommant, son texte serait perdu.
+///
+/// UN ARTICLE QUE CITENT NOS DONNEES (`cites`, `citations`) NE QUITTE JAMAIS LE FICHIER : une donnee d'une annee passee
+/// cite legitimement un article fini (la 1285 en porte un fini le 01/07/2025, la 3090 deux finis en 2021 et 2023, releve
+/// du 02/12/2026), et son lien vers le texte ne doit pas casser. Le plan s'assemble d'abord sur la periode seule ; les
+/// articles cites de la convention qu'il n'a pas gardes s'y ajoutent ensuite, a leur place, en le refaisant avec eux
+/// (`Assemblage::cites`) : un article cite qu'il garde deja reste la ou la periode le range.
+fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour, cites: &HashSet<String>) -> R<TexteDeLaConvention> {
+    let ou = f.conteneur.texte();
+    let fiche = f.fiche.as_deref().ok_or_else(|| refus!("{} : le conteneur n'est pas dans la base lue", ou))?;
+    let doc = document(fiche, ou)?;
+    let racine = doc.root_element();
+    let titre = texte_au_bout(racine, &["META", "META_SPEC", "META_CONTENEUR", "TITRE"]).ok_or_else(|| refus!("{} : un conteneur sans titre", ou))?;
+    let depuis = aujourdhui.avant(Duree::mois(12))?;
+    let aucun = HashSet::new();
+    let mut a = Assemblage { fichiers: f, depuis, cites: &aucun, vus: HashSet::new() };
+    let mut plan = plan_du_conteneur(&mut a, racine, ou)?;
+    let a_garder: HashSet<String> = f.articles.keys().filter(|id| cites.contains(*id) && !a.vus.contains(*id)).cloned().collect();
+    if !a_garder.is_empty() {
+        dire(&format!("  {} article(s) cité(s) par nos données que la période écarterait : gardé(s) à leur place", a_garder.len()));
+        a = Assemblage { fichiers: f, depuis, cites: &a_garder, vus: HashSet::new() };
+        plan = plan_du_conteneur(&mut a, racine, ou)?;
+    }
     // Les articles de la convention que le plan n'a pas atteints : a la fin de leur texte, dans l'ordre de leur numero.
     let mut restes: Vec<(&String, ArticleDeLaConvention, IdDila)> = Vec::new();
     for (id, xml) in &f.articles {
         if !a.vus.contains(id) {
             let (x, texte) = article(xml, id)?;
-            if x.fin.is_none_or(|fin| fin >= depuis) {
+            if x.fin.is_none_or(|fin| fin >= depuis) || a.cites.contains(id) {
                 restes.push((id, x, texte));
             }
         }
@@ -833,8 +873,9 @@ fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
 /// sous `<dossier>` (`texte_de_convention::servi_sous` : `<FORME_SERVIE>/<IDCC>.json`), chacun d'un coup et sur le disque
 /// (`socle::ecriture::ecrire_octets_sur_le_disque`) ; rend ce que la commande dit. Une convention qui n'est pas suivie,
 /// qui ne s'assemble pas ou ne s'ecrit pas n'arrete pas les autres : chacune est dite, et la commande refuse a la fin en
-/// les nommant.
-pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Manifeste, source: &dyn Source, aujourdhui: Jour) -> R<String> {
+/// les nommant. `code` : le dossier des donnees livrees, dont chaque article cite se garde (`citations`).
+pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Manifeste, code: &Path, source: &dyn Source, aujourdhui: Jour) -> R<String> {
+    let cites: HashSet<String> = citations(code)?.into_iter().map(|c| c.article.texte().to_string()).collect();
     let idccs: Vec<Idcc> = if idccs.is_empty() {
         let mut toutes: Vec<Idcc> = Vec::new();
         for (_, i) in &crate::releve::conventions::suivies(manifeste).0 {
@@ -862,7 +903,7 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
     let (fichiers, lu) = lire_la_base(source, conteneurs)?;
     let mut dit = String::new();
     for (idcc, f) in suivies.iter().zip(&fichiers) {
-        let texte = match assembler(idcc, f, lu.clone(), aujourdhui) {
+        let texte = match assembler(idcc, f, lu.clone(), aujourdhui, &cites) {
             Ok(t) => t,
             Err(e) => {
                 rates.push(format!("{} : {}", idcc, e.en_lignes()));
@@ -899,4 +940,323 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
         return Err(refus!("{}Ces conventions ne se sont pas assemblées :\n{}", dit, rates.join("\n")));
     }
     Ok(dit)
+}
+
+// ------------------------------------------------------------------ les articles que citent nos donnees
+
+/// L'identifiant d'un article de KALI, tel qu'une donnee l'ecrit.
+fn motif_kaliarti() -> &'static regex::bytes::Regex {
+    static M: OnceLock<regex::bytes::Regex> = OnceLock::new();
+    M.get_or_init(|| regex::bytes::Regex::new(r"KALIARTI[0-9]{12}").expect("motif"))
+}
+
+/// UN ENDROIT D'UNE DONNEE LIVREE QUI CITE UN ARTICLE DE CONVENTION : l'article, le fichier (relatif au dossier des
+/// donnees), l'endroit dans le fichier (le pointeur JSON de la valeur qui le porte ; hors JSON, la ligne), et ce que dit
+/// l'entree qui le porte (la rubrique, le metier, le minimum : l'objet d'une liste le plus proche), quand il y en a une.
+#[derive(Debug, Clone)]
+pub struct CitationDeConvention {
+    pub article: droit::dila::Kaliarti,
+    pub fichier: String,
+    pub endroit: String,
+    pub entree: Option<String>,
+}
+
+impl std::fmt::Display for CitationDeConvention {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "`{}` {}", self.fichier, self.endroit)?;
+        match &self.entree {
+            Some(e) => write!(f, " ({})", e),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Les fichiers sous `dossier`, dans l'ordre de leur chemin.
+fn tous_les_fichiers(dossier: &Path, out: &mut Vec<std::path::PathBuf>) -> R<()> {
+    let mut entrees: Vec<std::path::PathBuf> = std::fs::read_dir(dossier)
+        .map_err(|e| socle::echec::du_disque(dossier, &e))?
+        .map(|e| e.map(|e| e.path()).map_err(|e| socle::echec::du_disque(dossier, &e)))
+        .collect::<R<_>>()?;
+    entrees.sort();
+    for p in entrees {
+        if p.is_dir() {
+            tous_les_fichiers(&p, out)?;
+        } else {
+            out.push(p);
+        }
+    }
+    Ok(())
+}
+
+/// Ce que dit une entree : ses valeurs simples, dans l'ordre du fichier (`clé : valeur`), sans ses notes (un texte de
+/// plus de 80 caracteres, ou qui cite lui-meme un article) ni ce qu'elle porte en dessous.
+fn dire_l_entree(o: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
+    use serde_json::Value;
+    let v: Vec<String> = o
+        .iter()
+        .filter_map(|(k, x)| match x {
+            Value::String(s) if s.chars().count() <= 80 && !motif_kaliarti().is_match(s.as_bytes()) => Some(format!("{} : {}", k, s)),
+            Value::Number(n) => Some(format!("{} : {}", k, n)),
+            Value::Bool(b) => Some(format!("{} : {}", k, b)),
+            _ => None,
+        })
+        .collect();
+    if v.is_empty() {
+        None
+    } else {
+        Some(v.join(" · "))
+    }
+}
+
+/// Un segment d'un pointeur JSON (RFC 6901 : `~` s'ecrit `~0`, `/` s'ecrit `~1`).
+fn segment(k: &str) -> String {
+    k.replace('~', "~0").replace('/', "~1")
+}
+
+/// Ajoute a `out` chaque article que cite la valeur `v` (ses textes, ses cles, ce qu'elle porte), a l'endroit `pointeur`
+/// ; `entree` : l'objet d'une liste le plus proche au-dessus.
+fn dans_la_valeur(
+    v: &serde_json::Value,
+    pointeur: &str,
+    entree: Option<&serde_json::Map<String, serde_json::Value>>,
+    fichier: &str,
+    out: &mut Vec<CitationDeConvention>,
+) -> R<()> {
+    use serde_json::Value;
+    let noter = |texte: &str, ou: &str, out: &mut Vec<CitationDeConvention>| -> R<()> {
+        for m in motif_kaliarti().find_iter(texte.as_bytes()) {
+            out.push(CitationDeConvention {
+                article: droit::dila::Kaliarti::lire(&String::from_utf8_lossy(m.as_bytes()))?,
+                fichier: fichier.to_string(),
+                endroit: if ou.is_empty() { "/".to_string() } else { ou.to_string() },
+                entree: entree.and_then(dire_l_entree),
+            });
+        }
+        Ok(())
+    };
+    match v {
+        Value::String(s) => noter(s, pointeur, out),
+        Value::Array(a) => {
+            for (i, x) in a.iter().enumerate() {
+                let e = match x {
+                    Value::Object(o) => Some(o),
+                    _ => entree,
+                };
+                dans_la_valeur(x, &format!("{}/{}", pointeur, i), e, fichier, out)?;
+            }
+            Ok(())
+        }
+        Value::Object(o) => {
+            for (k, x) in o {
+                let ici = format!("{}/{}", pointeur, segment(k));
+                noter(k, &ici, out)?;
+                dans_la_valeur(x, &ici, entree, fichier, out)?;
+            }
+            Ok(())
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) => Ok(()),
+    }
+}
+
+/// LES ARTICLES DE CONVENTION QUE CITENT NOS DONNEES : chaque identifiant KALIARTI qu'ecrit un fichier du dossier des
+/// donnees livrees `code` (`logiciel/donnees/`), a son endroit, dans l'ordre des fichiers.
+///
+/// POURQUOI UNE LECTURE A PLAT, et non par les formes declarees : une donnee cite un article dans sa `source` (que
+/// `droit::source::lus` lit), mais aussi dans ses notes (`note`, `quoi`, le texte d'une rubrique ou d'un champ : « annexe
+/// 4, art. 2.2.1, KALIARTI000028157829 »), qu'aucune forme ne declare comme une citation, et chaque fichier a sa forme.
+/// Le chemin le plus simple qui n'en rate aucun : chaque fichier du dossier, octet par octet ; un JSON se lit en arbre
+/// pour dire l'endroit et l'entree, un autre fichier par ligne. Un fichier compresse (le modele `.xlsx` d'Audiens) ne
+/// se lit pas ainsi : aucun de ceux du dossier ne cite d'article.
+pub fn citations(code: &Path) -> R<Vec<CitationDeConvention>> {
+    let mut fichiers = Vec::new();
+    tous_les_fichiers(code, &mut fichiers)?;
+    let mut out = Vec::new();
+    for chemin in fichiers {
+        let octets = std::fs::read(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+        if !motif_kaliarti().is_match(&octets) {
+            continue;
+        }
+        let rel = chemin.strip_prefix(code).unwrap_or(&chemin).to_string_lossy().replace('\\', "/");
+        if chemin.extension().is_some_and(|e| e == "json") {
+            let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), &chemin))?;
+            let v: serde_json::Value = serde_json::from_str(texte).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du JSON ({}).", e), &chemin))?;
+            dans_la_valeur(&v, "", None, &rel, &mut out)?;
+        } else {
+            for (n, ligne) in socle::texte::lignes_du_texte(&String::from_utf8_lossy(&octets)).into_iter().enumerate() {
+                for m in motif_kaliarti().find_iter(ligne.as_bytes()) {
+                    out.push(CitationDeConvention {
+                        article: droit::dila::Kaliarti::lire(&String::from_utf8_lossy(m.as_bytes()))?,
+                        fichier: rel.clone(),
+                        endroit: format!("ligne {}", n + 1),
+                        entree: None,
+                    });
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// UN ARTICLE DE CONVENTION QUE CITENT NOS DONNEES : l'article, sa convention (celle que l'entrepot KALI lui donne,
+/// `conventions::convention_des_articles` ; aucune s'il ne le tient pas), et chaque endroit d'une donnee qui le cite.
+#[derive(Debug, Clone)]
+pub struct ArticleCiteParNosDonnees {
+    pub article: droit::dila::Kaliarti,
+    pub convention: Option<Idcc>,
+    pub citations: Vec<CitationDeConvention>,
+}
+
+impl ArticleCiteParNosDonnees {
+    /// Les endroits qui le citent, en une ligne.
+    pub fn cite_par(&self) -> String {
+        self.citations.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ; ")
+    }
+}
+
+/// LES ARTICLES QUE CITENT LES DONNEES LIVREES `code`, chacun une fois, avec sa convention (l'entrepot KALI de
+/// `sources`, `atelier/reference/sources`) : dans l'ordre de leur convention, puis de leur identifiant.
+pub fn articles_cites(code: &Path, sources: &Path) -> R<Vec<ArticleCiteParNosDonnees>> {
+    let conventions = crate::releve::conventions::convention_des_articles(&crate::releve::conventions::charger(sources)?)?;
+    let mut out: Vec<ArticleCiteParNosDonnees> = Vec::new();
+    for c in citations(code)? {
+        match out.iter_mut().find(|a| a.article == c.article) {
+            Some(a) => a.citations.push(c),
+            None => out.push(ArticleCiteParNosDonnees { article: c.article.clone(), convention: conventions.get(c.article.texte()).cloned(), citations: vec![c] }),
+        }
+    }
+    out.sort_by(|a, b| (&a.convention, a.article.texte()).cmp(&(&b.convention, b.article.texte())));
+    Ok(out)
+}
+
+/// LE TEXTE SERVI DE LA CONVENTION `idcc` SOUS `dossier` (`<dossier>/<FORME_SERVIE>/<IDCC>.json`), lu dans sa forme
+/// stricte ; aucun s'il n'y est pas.
+pub fn texte_servi(dossier: &Path, idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
+    let chemin = dossier.join(droit::texte_de_convention::servi_sous(idcc));
+    match socle::fichiers::lire_texte(&chemin) {
+        Ok(t) => Ok(Some(socle::forme::lire_texte(&t, &format!("{} ne se lit pas.", chemin.display()))?)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(socle::echec::du_disque(&chemin, &e)),
+    }
+}
+
+/// POURQUOI LE LIEN DE `cite` VERS LE TEXTE SERVI EST CASSE, s'il l'est : sa convention ne se sait pas, son texte n'est
+/// pas servi, ou il ne porte pas l'article. `servi` : le texte servi de sa convention, s'il l'est.
+pub fn lien_casse(cite: &ArticleCiteParNosDonnees, servi: Option<&TexteDeLaConvention>) -> Option<String> {
+    let Some(idcc) = &cite.convention else {
+        return Some(format!("`{}` : l'entrepôt KALI ne le tient pas, sa convention ne se sait pas", cite.article));
+    };
+    match servi {
+        None => Some(format!("`{}` (convention {}) : le texte de la convention n'est pas servi", cite.article, idcc)),
+        Some(t) if !t.articles().iter().any(|a| a.id == cite.article) => {
+            Some(format!("`{}` (convention {}) : absent du texte servi", cite.article, idcc))
+        }
+        Some(_) => None,
+    }
+}
+
+/// L'article `id` de `t`, et le texte du plan qui le porte.
+fn trouver<'t>(t: &'t TexteDeLaConvention, id: &droit::dila::Kaliarti) -> Option<(&'t TexteDuPlan, &'t ArticleDeLaConvention)> {
+    t.plan.iter().flat_map(|r| r.textes.iter()).find_map(|x| x.articles().into_iter().find(|a| &a.id == id).map(|a| (x, a)))
+}
+
+/// CE QUI CHANGE D'UN ARTICLE CITE entre l'ancien texte servi et le neuf : sa fin, son etat, son contenu (ses blocs, sa
+/// note), ce qu'il dit de lui (son numero, son titre, son debut) ; rien, s'il ne change pas.
+fn ce_qui_change(ancien: &ArticleDeLaConvention, neuf: &ArticleDeLaConvention) -> Vec<String> {
+    let mut v = Vec::new();
+    match (ancien.fin, neuf.fin) {
+        (None, Some(f)) => v.push(format!("fini le {}", f.jj_mm_aaaa())),
+        (Some(a), Some(n)) if a != n => v.push(format!("sa fin passe du {} au {}", a.jj_mm_aaaa(), n.jj_mm_aaaa())),
+        (Some(_), None) => v.push("il n'a plus de fin".to_string()),
+        _ => {}
+    }
+    if ancien.etat != neuf.etat {
+        let dit = |e: Option<EtatDuTexteDila>| e.map(|e| e.to_string()).unwrap_or_else(|| "sans état".to_string());
+        v.push(format!("état {} → {}", dit(ancien.etat), dit(neuf.etat)));
+    }
+    let contenu = |a: &ArticleDeLaConvention| socle::ecriture::json_en_ligne(&(&a.blocs, &a.nota));
+    if contenu(ancien) != contenu(neuf) {
+        v.push("son contenu change".to_string());
+    }
+    if (&ancien.num, &ancien.titre, ancien.debut) != (&neuf.num, &neuf.titre, neuf.debut) {
+        v.push("son numéro, son titre ou son début change".to_string());
+    }
+    v
+}
+
+/// LES ARTICLES QUI REMPLACENT `a` DANS `texte`, tels que la base le dit par ses dates : ceux du meme texte, du meme
+/// numero, dont la version commence le jour ou la sienne finit. Aucun sans fin ou sans numero.
+fn remplacants<'t>(texte: &'t TexteDuPlan, a: &ArticleDeLaConvention) -> Vec<&'t ArticleDeLaConvention> {
+    let (Some(fin), Some(num)) = (a.fin, &a.num) else {
+        return Vec::new();
+    };
+    texte.articles().into_iter().filter(|x| x.id != a.id && x.num.as_ref() == Some(num) && x.debut == Some(fin)).collect()
+}
+
+/// CE QUE LE PASSAGE DE LA SEMAINE A A TRAITER : les liens casses (un article cite absent du texte neuf de sa
+/// convention), puis les articles cites qui changent, chacun en une ligne.
+pub struct Comparaison {
+    pub casses: Vec<String>,
+    pub changent: Vec<String>,
+}
+
+impl Comparaison {
+    /// Les deux listes, telles que le corps de la PR les porte.
+    pub fn en_markdown(&self) -> String {
+        let liste = |v: &[String], rien: &str| if v.is_empty() { format!("{}\n", rien) } else { v.iter().map(|l| format!("- {}\n", l)).collect() };
+        format!(
+            "**Liens cassés** : un article cité par nos données (`logiciel/donnees/`) absent du texte neuf de sa convention ; le flux finit en échec.\n\n{}\n**Articles cités qui changent : à traiter avant de fusionner.**\n\n{}",
+            liste(&self.casses, "Aucun : chaque article cité est dans le texte neuf de sa convention."),
+            liste(&self.changent, "Aucun article cité ne change.")
+        )
+    }
+}
+
+/// `comparer <sources> <ancien> <neuf>` : POUR CHAQUE ARTICLE QUE CITENT LES DONNEES LIVREES `code`, le texte servi de
+/// sa convention sous `ancien` (celui de `main`, avant le passage) et sous `neuf` (celui qui vient de se refaire).
+/// Un lien casse : cite, absent du neuf. Un article cite qui change : dans l'ancien et le neuf, et il a fini, change
+/// d'etat ou de contenu ; avec la donnee qui le cite et, si la base le dit, l'article qui le remplace. Une donnee d'une
+/// annee passee cite legitimement un article fini : un changement se traite avant de fusionner, il ne fait pas echouer
+/// le flux.
+pub fn comparer(sources: &Path, code: &Path, ancien: &Path, neuf: &Path) -> R<Comparaison> {
+    let mut c = Comparaison { casses: Vec::new(), changent: Vec::new() };
+    let mut lus: Vec<(Idcc, Option<TexteDeLaConvention>, Option<TexteDeLaConvention>)> = Vec::new();
+    for cite in articles_cites(code, sources)? {
+        let Some(idcc) = &cite.convention else {
+            if let Some(pourquoi) = lien_casse(&cite, None) {
+                c.casses.push(format!("{} ; cité par {}", pourquoi, cite.cite_par()));
+            }
+            continue;
+        };
+        let rang = match lus.iter().position(|(i, _, _)| i == idcc) {
+            Some(r) => r,
+            None => {
+                lus.push((idcc.clone(), texte_servi(ancien, idcc)?, texte_servi(neuf, idcc)?));
+                lus.len() - 1
+            }
+        };
+        let (_, vieux, frais) = &lus[rang];
+        if let Some(pourquoi) = lien_casse(&cite, frais.as_ref()) {
+            c.casses.push(format!("{} ; cité par {}", pourquoi, cite.cite_par()));
+            continue;
+        }
+        // Un article absent de l'ancien texte (une convention neuve, un lien que le passage repare) n'a rien qui change.
+        let (Some(vieux), Some(frais)) = (vieux.as_ref(), frais.as_ref()) else {
+            continue;
+        };
+        let (Some((_, a)), Some((texte, n))) = (trouver(vieux, &cite.article), trouver(frais, &cite.article)) else {
+            continue;
+        };
+        let change = ce_qui_change(a, n);
+        if change.is_empty() {
+            continue;
+        }
+        let remplace: Vec<String> = remplacants(texte, n).iter().map(|r| format!("`{}`", r.id)).collect();
+        let par = if remplace.is_empty() { String::new() } else { format!(" ; remplacé par {}", remplace.join(", ")) };
+        let nom = match &n.num {
+            Some(x) => format!(", article {}", x),
+            None => String::new(),
+        };
+        c.changent.push(format!("`{}` (convention {}{}) : {}{} ; cité par {}", cite.article, idcc, nom, change.join(", "), par, cite.cite_par()));
+    }
+    Ok(c)
 }

@@ -6,8 +6,8 @@
 //!
 //! Elle ne lit qu'un fichier et rend du texte : rien que le moteur du navigateur (la cible `wasm32-wasip1`) n'ait.
 //!
-//! LE FICHIER VIENT DE L'ADRESSE OU LE DEPOT PUBLIC LE SERT (`texte_de_convention::adresse_servie`) : celui de la
-//! convention de la fiche Entreprise, pris a l'ouverture du logiciel (`tenir_a_jour`). Seule
+//! LE FICHIER VIENT DE L'ADRESSE OU LE DEPOT PUBLIC LE SERT, au tag de la version publiee de l'installation
+//! (`adresse_servie`) : celui de la convention de la fiche Entreprise, pris a l'ouverture du logiciel (`tenir_a_jour`). Seule
 //! la convention de la compagnie se prend (Leandre, 02/12/2026 : « on prend que la convention de la compagnie, ça sert à
 //! rien de livrer plein de conventions »).
 
@@ -23,9 +23,30 @@ use droit::contexte::Contexte;
 use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    adresse_servie, fichier_de, nom_du_fichier, nombres, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan,
-    CONVENTIONS,
+    fichier_de, nom_du_fichier, nombres, servi_sous, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan,
+    CONVENTIONS, DOSSIER_DU_DEPOT,
 };
+
+/// LE DEPOT PUBLIC, tel que GitHub le sert brut (Leandre, 02/12/2026 : « c'est mieux de la servir depuis GitHub, parce
+/// que mon serveur il est pas très performant »). Il ne se lit que par `adresse_servie`.
+const DEPOT_SERVI: socle::garde_reseau::Url = socle::garde_reseau::Url::du_moteur("https://raw.githubusercontent.com/LeandreSimioni/PuppetPaie/");
+
+/// L'ADRESSE OU LE TEXTE DE LA CONVENTION `idcc` EST SERVI A CETTE INSTALLATION : le depot public au tag de sa version
+/// publiee (`v<VERSION>`, le nom que le flux « Publier » donne a chaque Release, comme `maj::depot_de_la_version`), sous
+/// `DOSSIER_DU_DEPOT` et la forme du fichier (`servi_sous`). Jamais `main` : le texte d'une convention part a « Publier »,
+/// avec les donnees de calcul qui le citent, apres qu'on l'a traite (Leandre, 02/12/2026 : « il faut qu'on décide nous
+/// quand la version à jour part en production, après traitement »). La compagnie le garde tel quel dans `CONVENTIONS`
+/// (`tenir_a_jour`), et la page de puppetpaie.fr qui montre une convention (`atelier/site/convention/`) le prend a la
+/// meme adresse, que la route `convention` lui rend : celle de la version de la demo qu'elle fait tourner.
+///
+/// LA VERSION EST CELLE QUE TOUT LE LOGICIEL LIT (`compagnie::maj::courante`, `logiciel/VERSION`), comme la mise a jour
+/// et le filet : une copie de developpement ou un worktree porte le `logiciel/VERSION` du depot (celui de la derniere
+/// version qu'on y a ecrite), et prend le texte a ce tag, qui ne le sert pas toujours (un 404 : rien a prendre). Un
+/// `VERSION` qui ne se lit pas refuse, comme il refuse la mise a jour : aucune version ne s'invente.
+pub(crate) fn adresse_servie(idcc: &Idcc) -> R<socle::garde_reseau::Url> {
+    let version = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
+    Ok(DEPOT_SERVI.joindre(&format!("v{}/{}/{}", version, DOSSIER_DU_DEPOT, servi_sous(idcc))))
+}
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -90,7 +111,7 @@ struct LaConvention {
     servi: TexteServi,
 }
 
-/// LE TEXTE D'UNE CONVENTION, LA OU IL EST SERVI (`texte_de_convention::adresse_servie`) ET LA OU IL SE POSE dans la
+/// LE TEXTE D'UNE CONVENTION, LA OU IL EST SERVI (`adresse_servie`) ET LA OU IL SE POSE dans la
 /// compagnie : son dossier (`CONVENTIONS`) et son nom. La page de puppetpaie.fr qui montre une convention le prend
 /// ainsi, sans ecrire ni l'adresse ni le dossier.
 #[derive(Debug, Serialize)]
@@ -403,7 +424,9 @@ const ATTENTE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_se
 const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// LE TEXTE DE LA CONVENTION `idcc`, TENU A JOUR dans le dossier de la compagnie de racine `racine` depuis l'adresse ou il
-/// est servi (`adresse_servie`). Le fichier servi se telecharge en entier, compresse en route (`Accept-Encoding: gzip`,
+/// est servi (`adresse_servie` : au tag de la version installee). Il ne change donc qu'avec la version : le passage de la
+/// semaine (`.github/workflows/conventions.yml`) propose le texte neuf en PR sur `main`, qui part a la publication
+/// suivante ; une installation a jour le prend a son ouverture suivante. Le fichier servi se telecharge en entier, compresse en route (`Accept-Encoding: gzip`,
 /// que `envois::transport::envoyer` demande et que GitHub honore), une fois par ouverture du logiciel : le comparer sans
 /// le telecharger demanderait de garder a cote ce que le serveur en dit (son `ETag`), un fichier de plus dans la
 /// compagnie. Il se lit d'abord par sa forme stricte (`TexteDeLaConvention`) et doit porter la convention demandee : un
@@ -416,10 +439,11 @@ const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs
 /// compagnie d'un scenario rejoue), ni la demo.
 ///
 /// RIEN NE SE REFUSE, RIEN NE BLOQUE : sans le fichier servi (injoignable, delai depasse, tout statut hors 2xx autre que
-/// 404, un corps qui n'est pas du JSON), la phrase rendue le dit (l'ouverture la range avec ce qui n'a pas repondu,
-/// `trier_hors_ligne`), et l'ouverture suivante reessaie ; un JSON recu qui n'est pas le texte de cette convention (une
-/// autre forme, une autre convention, aucun article) ou le disque qui refuse est un incident silencieux pour l'editeur,
-/// et ne rend rien.
+/// 404, un corps qui n'est pas du JSON), la phrase rendue le dit (« Texte de la convention 3090 : réseau injoignable. »,
+/// que l'ouverture range avec ce qui n'a pas repondu, `trier_hors_ligne`, par ses mots « réseau injoignable »), l'adresse
+/// et la cause vont au diagnostic, et l'ouverture suivante reessaie ; un JSON recu qui n'est pas le texte de cette
+/// convention (une autre forme, une autre convention, aucun article), une version installee qui ne se lit pas
+/// (`adresse_servie`) ou le disque qui refuse est un incident silencieux pour l'editeur, et ne rend rien.
 pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<String> {
     match prendre_le_texte_servi(racine, idcc) {
         Ok(()) => None,
@@ -447,8 +471,12 @@ pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<Stri
 fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     use envois::transport::{envoyer, Panne, Requete};
     use socle::echec::Classe;
-    let url = adresse_servie(idcc);
-    let injoignable = |pourquoi: &str| socle::echec::erreur(Classe::Reseau, format!("réseau injoignable ({} : {}).", url, pourquoi));
+    let url = adresse_servie(idcc)?;
+    // La phrase dit ce que la compagnie a a savoir ; l'adresse et la cause vont au diagnostic.
+    let injoignable = |pourquoi: &str| {
+        compagnie::diagnostic::noter_moteur(&format!("Texte de la convention {} : {} ne répond pas ({}).", idcc, url, pourquoi));
+        socle::echec::erreur(Classe::Reseau, "réseau injoignable.")
+    };
     let requete = Requete { total: Some(DUREE_DU_TEXTE_SERVI), ..Requete::get(&url, ATTENTE_DU_TEXTE_SERVI) };
     // CE QUI N'EST PAS LE FICHIER SERVI EST UNE PANNE DU RESEAU, jamais un incident : un statut hors 2xx (un mandataire qui
     // demande a s'identifier, un portail captif, un serveur en panne), une panne du transport, un corps qui n'est pas du
@@ -476,7 +504,7 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     if lu.idcc != *idcc {
         return Err(socle::refus!("{} porte la convention {}, pas la {} : il ne remplace rien.", url, lu.idcc, idcc));
     }
-    if a_leur_place(&lu).is_empty() {
+    if !lu.porte_un_article() {
         return Err(socle::refus!("{} ne porte aucun article : il ne remplace rien.", url));
     }
     let chemin = fichier_de(racine, idcc)?;
@@ -492,8 +520,9 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
 
 /// `convention` : la convention du dossier, l'article demande (le premier du plan sans lui), le passage surligne.
 fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
-    // OU LE TEXTE EST SERVI, rendu a chaque fois : la page de puppetpaie.fr montre toujours le texte servi sur `main`.
-    let servi = TexteServi { adresse: adresse_servie(&c.idcc).to_string(), dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
+    // OU LE TEXTE EST SERVI, rendu a chaque fois : la page de puppetpaie.fr montre toujours le texte servi a la version
+    // qu'elle fait tourner.
+    let servi = TexteServi { adresse: adresse_servie(&c.idcc)?.to_string(), dossier: CONVENTIONS.to_string(), nom: nom_du_fichier(&c.idcc)?.to_string() };
     let chemin = fichier_de(&ctx.racine, &c.idcc)?;
     // UN FICHIER ABSENT ET UN FICHIER QUI NE SE LIT PAS SONT DEUX CHOSES, chacune sa phrase : c'est une lecture, elle
     // repond toujours. Celui qui ne se lit pas (une ancienne forme, `FORME_SERVIE`) n'est pas « absent » : la cause va au

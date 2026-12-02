@@ -40,14 +40,18 @@ const USAGE: &str = "usage : moteur-atelier releve-conventions mettre-a-jour <so
        moteur-atelier releve-conventions article <sources> <IDCC> <numero> [...]
        moteur-atelier releve-conventions chercher <sources> <IDCC> <mot>
        moteur-atelier releve-conventions fichier <dossier> [<IDCC>...]
+       moteur-atelier releve-conventions comparer <sources> <ancien> <neuf>
 
 Le texte complet des conventions collectives suivies (celles que cite logiciel/donnees/sources.json), tenu a jour dans
 <sources>/kali-entrepot/ depuis la base KALI de la DILA (open data). `mettre-a-jour` n'applique que les livraisons
 nouvelles (`--reconstruire` relit la base entiere, 180 Mo) ; `article` rend les articles en vigueur d'un numero ;
 `chercher` liste les articles en vigueur dont le texte porte le mot. `fichier` ecrit <dossier>/<forme>/<IDCC>.json, le texte
 d'une convention tel que la compagnie le garde (config/conventions/) : le plan, et chaque article en blocs, ceux en
-vigueur et ceux qui l'ont ete dans les douze derniers mois ; sans IDCC, de chaque convention suivie (le dossier
-conventions/ du depot, que GitHub sert) ; il relit une fois la base entiere (180 Mo) et les livraisons.";
+vigueur, ceux qui l'ont ete dans les douze derniers mois et ceux que citent les donnees livrees ; sans IDCC, de chaque
+convention suivie (le dossier conventions/ du depot, que GitHub sert) ; il relit une fois la base entiere (180 Mo) et les
+livraisons. `comparer` dit, pour chaque article que citent les donnees livrees, ce qui change entre le texte servi sous
+<ancien> et celui sous <neuf> (les dossiers des formes, comme conventions/) : les liens casses (cite, absent du neuf ; la
+commande finit en echec) et les articles cites qui changent, en Markdown sur la sortie.";
 
 /// UN ARTICLE D'UNE CONVENTION, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (IDCC,
 /// identifiant KALIARTI), son numero, son etat, ses dates, son conteneur, le texte auquel il appartient, son chemin de
@@ -368,6 +372,14 @@ pub fn articles<'a>(ent: &'a EntrepotKali, idcc: &Idcc, num: Option<&str>, en_vi
     out
 }
 
+/// LA CONVENTION DE CHAQUE ARTICLE QUE L'ENTREPOT TIENT (l'identifiant KALIARTI, en texte, et l'IDCC de sa cle) : celle
+/// dont le fichier servi le porte (`texte_kali::fabriquer` range un article dans chaque convention dont le conteneur
+/// cite son texte ou que son contexte nomme, et l'entrepot lui donne la premiere de ces conventions dans l'ordre du
+/// manifeste, `lire`).
+pub fn convention_des_articles(ent: &EntrepotKali) -> R<std::collections::HashMap<String, Idcc>> {
+    ent.articles.0.iter().map(|(_, a)| Ok((a.id.texte().to_string(), Idcc::lire(&a.cle[0])?))).collect()
+}
+
 /// Un element de l'article tel que la transcription l'ecrit.
 fn dit(t: &Option<String>) -> &str {
     match t {
@@ -484,9 +496,26 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                 compagnie::installation::fixer_le_code()?;
                 let m = crate::sources::manifeste(&socle::fichiers::dossier_du_code())?;
                 let jour = droit::contexte::aujourdhui_sans_note()?;
-                crate::releve::texte_kali::fabriquer(racine, &idccs, &m, &dila::Reseau, jour)
+                crate::releve::texte_kali::fabriquer(racine, &idccs, &m, &socle::fichiers::dossier_du_code(), &dila::Reseau, jour)
             });
             sortie(r)
+        }
+        // Les deux listes vont sur la sortie dans tous les cas (le corps de la PR) ; un lien casse fait finir en echec.
+        "comparer" if args.len() == 4 => {
+            let r = compagnie::installation::fixer_le_code()
+                .and_then(|()| crate::releve::texte_kali::comparer(racine, &socle::fichiers::dossier_du_code(), Path::new(&args[2]), Path::new(&args[3])));
+            match r {
+                Ok(c) => {
+                    let dite = sortie(Ok(c.en_markdown()));
+                    if c.casses.is_empty() {
+                        dite
+                    } else {
+                        eprintln!("{} lien(s) cassé(s) : un article cité par nos données manque au texte neuf de sa convention.", c.casses.len());
+                        ExitCode::FAILURE
+                    }
+                }
+                Err(e) => sortie(Err(e)),
+            }
         }
         _ => {
             eprintln!("{}", USAGE);

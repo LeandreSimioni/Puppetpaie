@@ -1,8 +1,19 @@
 # LE TEXTE DES CONVENTIONS COLLECTIVES, REFAIT CHAQUE SEMAINE (conventions/LISEZ-MOI.md).
 #
 # L'entrepot KALI (`atelier/reference/sources/kali-entrepot/`) prend les livraisons nouvelles de la DILA, puis le fichier
-# de chaque convention suivie se refait (`<DOSSIER>/<forme>/<IDCC>.json`, que GitHub sert depuis `main` au logiciel et a
-# puppetpaie.fr). Le binaire de l'atelier commite s'en charge : rien ne se compile.
+# de chaque convention suivie se refait (`<DOSSIER>/<forme>/<IDCC>.json`). Le binaire de l'atelier commite s'en
+# charge : rien ne se compile.
+#
+# CE FLUX NE SERT RIEN PAR LUI-MEME : GitHub sert le texte au tag de chaque version publiee (`v<VERSION>`,
+# `routes::convention::adresse_servie`), jamais `main`. Le texte neuf va en PR sur `main`, se traite, et part a la
+# publication suivante, avec les donnees de calcul qui le citent (Leandre, 02/12/2026 : « il faut qu'on décide nous
+# quand la version à jour part en production, après traitement »).
+#
+# CE QU'IL FAUT TRAITER, la PR le dit (`releve-conventions comparer`) : pour chaque article que citent nos donnees
+# (`logiciel/donnees/`), le texte servi sur `main` (avant le passage) et le neuf. Un lien casse (cite, absent du neuf) fait
+# finir le flux en echec ; un article cite qui change (fini, remplace, son contenu autre) se nomme, avec la donnee qui le
+# cite et l'article qui le remplace : a traiter avant de fusionner, sans echec (une donnee d'une annee passee cite
+# legitimement un article fini).
 #
 # Un fichier ne se reecrit que si son texte change (`releve-conventions fichier` laisse tel quel celui qui dit la meme
 # chose). Rien de change dans le dossier ni dans les articles de l'entrepot : le flux s'arrete, sans PR. L'etat de
@@ -52,6 +63,10 @@ jobs:
           "$ATELIER" releve-conventions mettre-a-jour atelier/reference/sources
           "$ATELIER" empreintes
 
+      # Le texte servi sur `main`, avant le passage : celui auquel le neuf se compare.
+      - name: L'ancien texte
+        run: cp -r "$DOSSIER" "$RUNNER_TEMP/ancien"
+
       # Une convention qui ne s'assemble pas n'arrete pas les autres : la commande les ecrit, puis refuse en la nommant.
       # Ce qui s'est ecrit part quand meme en PR, qui dit ce qui a rate ; le flux finit en echec (la derniere etape).
       - name: Le fichier de chaque convention suivie
@@ -59,6 +74,17 @@ jobs:
         continue-on-error: true
         shell: bash
         run: '"$ATELIER" releve-conventions fichier "$DOSSIER" 2>&1 | tee "$RUNNER_TEMP/fichier.txt"'
+
+      # Les deux listes (liens casses, articles cites qui changent) vont dans le corps de la PR ; un lien casse fait finir
+      # le flux en echec (la derniere etape), comme ce que la commande n'a pas su lire.
+      - name: Les articles que citent nos donnees
+        id: cites
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          "$ATELIER" releve-conventions comparer atelier/reference/sources "$RUNNER_TEMP/ancien" "$DOSSIER" \
+            2> >(tee "$RUNNER_TEMP/cites-erreur.txt" >&2) | tee "$RUNNER_TEMP/cites.md"
 
       - name: Ce qui a change
         id: change
@@ -83,6 +109,20 @@ jobs:
               echo "- $(jq -r '"\(.idcc) : \(.titre)"' "$F") (\`$F\`)"
             done
             echo
+            echo "### Les articles que citent nos données"
+            echo
+            if [ -s "$RUNNER_TEMP/cites.md" ]; then
+              cat "$RUNNER_TEMP/cites.md"
+              echo
+            fi
+            if [ "${{ steps.cites.outcome }}" = "failure" ]; then
+              echo "**La comparaison des articles cités finit en échec** (un lien cassé, ou ce qu'elle n'a pas su lire) :"
+              echo
+              echo '```'
+              tail -n 40 "$RUNNER_TEMP/cites-erreur.txt"
+              echo '```'
+              echo
+            fi
             if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
               echo "**Des conventions ne se sont pas refaites** (leur ancien texte reste servi) :"
               echo
@@ -111,8 +151,14 @@ jobs:
             gh pr create --draft --base main --head "$BRANCHE" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
           fi
 
-      - name: Des conventions ne se sont pas refaites
-        if: steps.fichier.outcome == 'failure'
+      - name: Des conventions ne se sont pas refaites, ou un lien casse
+        if: steps.fichier.outcome == 'failure' || steps.cites.outcome == 'failure'
         run: |
-          echo "La commande « releve-conventions fichier » a refuse (voir son etape) : le flux finit en echec."
+          if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
+            echo "La commande « releve-conventions fichier » a refuse (voir son etape)."
+          fi
+          if [ "${{ steps.cites.outcome }}" = "failure" ]; then
+            echo "La commande « releve-conventions comparer » a refuse : un article cite par nos donnees manque au texte neuf de sa convention, ou elle n'a pas su lire (voir son etape)."
+          fi
+          echo "Le flux finit en echec."
           exit 1

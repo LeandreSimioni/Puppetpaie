@@ -844,8 +844,8 @@ fn courriels_gardes(racine: &Path) -> R<std::collections::HashSet<String>> {
 /// sous le chemin ou il est servi, `servi_sous`), sans reseau : la fictive le porte dans son dossier comme une compagnie
 /// du monde reel apres son ouverture, et tout s'y essaie hors ligne, dans le logiciel comme dans la demo. L'IDCC est
 /// celui de la fiche Entreprise de la compagnie rejouee `racine`, au jour `fin` ; sans IDCC, rien. Le fichier qui manque
-/// au depot, qui ne se lit pas dans la forme de cette version ou porte une autre convention refuse la livraison en le
-/// nommant.
+/// au depot, qui ne se lit pas dans la forme de cette version, porte une autre convention ou ne porte aucun article
+/// (`TexteDeLaConvention::porte_un_article`) refuse la livraison en le nommant.
 fn convention_du_depot(depot: &Path, racine: &Path, fin: Option<Moment>) -> R<Option<(droit::fiche::Idcc, Vec<u8>)>> {
     use droit::fiche::Lue as _;
     use droit::texte_de_convention::{servi_sous, TexteDeLaConvention, DOSSIER_DU_DEPOT};
@@ -872,6 +872,9 @@ fn convention_du_depot(depot: &Path, racine: &Path, fin: Option<Moment>) -> R<Op
     let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte de la convention du dépôt ne se lit pas.")?;
     if lu.idcc != *idcc {
         return Err(au_chemin(format!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), &chemin));
+    }
+    if !lu.porte_un_article() {
+        return Err(au_chemin("Il ne porte aucun article : la fictive ne se livre pas sans le texte de sa convention.", &chemin));
     }
     Ok(Some((idcc.clone(), octets)))
 }

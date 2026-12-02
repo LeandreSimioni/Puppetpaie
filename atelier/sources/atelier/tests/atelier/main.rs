@@ -6,6 +6,7 @@
 // Les aides, dont les oracles communs a plusieurs crates : publiques, ce binaire n'en prend que ce qu'il emploie.
 pub mod outils;
 
+mod conventions_servies;
 mod donnees_reelles;
 mod referentiels;
 mod verifier_avant_commit;

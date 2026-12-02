@@ -38,6 +38,9 @@ moteur = { path = "../moteur", features = ["atelier"] }
 # Les bulletins fictifs et les releves des cahiers en PDF.
 fabrique-pdf = { path = "../fabrique-pdf" }
 serde = { workspace = true }
+# Les articles de convention que citent les donnees livrees (`releve::texte_kali::citations`) : chaque fichier de
+# `logiciel/donnees/` lu en arbre, quelle que soit sa forme, pour dire ou la citation est, notes comprises.
+serde_json = { workspace = true }
 # Le gzip des livraisons de la DILA (`releve::entrepot_dila`), deja lie par la fabrique de PDF.
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # Les textes de la DILA sont du XML : lecture seule, Rust pur (`releve::kali`).
