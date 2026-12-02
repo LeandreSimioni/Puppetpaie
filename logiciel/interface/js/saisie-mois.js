@@ -33,7 +33,15 @@ function vueApercu(a) {
           <span class="discret">· ${echapper(g.engagements_dit)}</span></span>
         <b>${netPaye(g.net_paye)}</b>
       </li>`).join("")}
-    </ul>${phrase}`;
+    </ul>${phrase}
+    <div class="mois-gestes">${boutonsDesGestes(a.gestes)}</div>`;
+}
+
+/** Les gestes du mois sous ses nombres (`gestes` : « Préparer les virements ») ; ce qu'un geste écrit (`chemin`)
+ *  s'ouvre. */
+function brancherLesGestesDuMois(cible, a) {
+  const zone = cible.querySelector(".mois-gestes");
+  if (zone) brancherLesGestes(zone, a.gestes, {}, (r) => ouvrirEtDire(r.chemin, r.phrase));
 }
 
 /** L'APERÇU DU MOIS (`apercu`), et la paie de chaque carte (`poserLesPaies`). `lu` : l'aperçu tel que la lecture du
@@ -51,6 +59,7 @@ async function calculerApercu(lu) {
     if (MOIS_AFFICHE !== mois) return;
     // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
     cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
+    brancherLesGestesDuMois(cible, a);
     poserLesPaies(a);
     return null;
   } catch (e) {

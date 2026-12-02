@@ -343,8 +343,12 @@ function gestesImprevu(i) {
 }
 
 function brancherGestesImprevu(r, i, apres) {
+  // Un document écrit (le récapitulatif d'un accident : `chemin`, que la route rend) s'ouvre.
   brancherLesGestes(r.querySelector(".imprevu-gestes"), i.gestes,
-    { titre: i.qui, dit: [i.quoi, i.periode].filter(Boolean).join(", ") }, apres);
+    { titre: i.qui, dit: [i.quoi, i.periode].filter(Boolean).join(", ") }, async (rendu) => {
+      await apres(rendu);
+      if (rendu && rendu.chemin) await ouvrirEtDire(rendu.chemin, rendu.phrase);
+    });
 }
 
 /** D'où vient la boîte : la carte (`{div}`) ou le dossier (`{salarie}`). */

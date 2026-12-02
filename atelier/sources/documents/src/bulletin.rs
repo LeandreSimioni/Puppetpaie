@@ -280,7 +280,7 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
 /// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
 /// dit (`Engagement::niveau`), cadre ou non tel que la DSN le declare de la fiche de la paie (`emplois::cadre_du_contrat`).
-fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement) -> R<Option<String>> {
+pub(crate) fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement) -> R<Option<String>> {
     let dit = droit::clauses::DitParLEngagement {
         statut: e.emploi.ecrit.statut,
         niveau: e.niveau.clone(),
@@ -319,7 +319,7 @@ fn nom_imprime(sal: &ChampsSalarie) -> R<String> {
 
 /// L'emploi tel que le bulletin l'imprime : celui que l'engagement choisit, lisible et accorde a la fiche
 /// (`emploi_affichage`), sinon celui de la fiche, sinon le libelle que la DSN declare (`emploi`, S21.G00.40.006).
-fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> {
+pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> {
     let lisible = e.emploi.emploi_affichage.clone().filter(|t| !t.trim().is_empty())
         .or_else(|| sal.emploi_affichage.portee().filter(|t| !t.trim().is_empty()).map(str::to_string));
     match lisible {

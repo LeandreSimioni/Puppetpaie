@@ -1407,6 +1407,9 @@ section.bloc > .encart { margin-bottom: 10px; }
 .mois-salaries li { display: flex; justify-content: space-between; gap: 12px;
                     padding: 6px 0; border-top: 1px solid var(--bord); font-size: 13px; }
 .mois-salaries li b { white-space: nowrap; }
+/* Les gestes du mois (« Préparer les virements »), en bas à droite de ses nombres. */
+.mois-gestes { display: flex; justify-content: flex-end; gap: 10px; margin: -8px 0 18px; }
+.mois-gestes:empty { display: none; }
 
 /* LES ÉTAPES DU MOIS : une rangée par étape, des cases sur les colonnes du mois (la première, la grande, à 1,4 ; les
    autres à 1), et l'arbre des traits droits qui les relie. Rien ne se coupe : le texte fait la hauteur de la case. */
