@@ -1276,21 +1276,31 @@ impl Changements {
         Changements(Vec::new())
     }
 
-    /// LES JOURS DONT CES CHANGEMENTS DISENT LES HEURES, dans leurs lignes (`JourDeLigne::heures`), du mois ou a venir.
-    /// Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas (`ligne::UnitesEtHeures::tenue`) : la
-    /// reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`).
-    pub fn jours_aux_heures(&self) -> Vec<socle::date::Jour> {
-        self.0
+    /// LES JOURS DONT CES CHANGEMENTS DISENT LES HEURES, du mois ou a venir, dans celles de leurs lignes qui disent leurs
+    /// heures (`ligne::FormeSaisie::UnitesEtHeures`, sa rubrique lue au catalogue de la compagnie, `racine`, au jour de
+    /// la ligne sur une carte de `mois`, comme `ligne::ranger`) : une autre ligne (un cachet) ne lit pas les heures d'un
+    /// jour. Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas (`ligne::UnitesEtHeures::tenue`) :
+    /// la reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`). Une ligne qui ne dit pas sa
+    /// rubrique n'en dit aucune : `appliquer` la refuse.
+    pub fn jours_aux_heures(&self, racine: &std::path::Path, mois: socle::mois::Mois) -> R<Vec<Jour>> {
+        let lignes = self
+            .0
             .iter()
             .filter_map(|ch| match ch {
                 Changement::Lignes(Some(l)) => Some(l),
                 _ => None,
             })
-            .flatten()
-            .flat_map(|l| l.dates.iter().flatten().chain(l.planning.iter().flatten()))
-            .filter(|d| d.heures().is_some())
-            .map(crate::DateDeLigne::jour)
-            .collect()
+            .flatten();
+        let mut jours = Vec::new();
+        for l in lignes {
+            let dits: Vec<Jour> = l.dates.iter().flatten().chain(l.planning.iter().flatten()).filter(|d| d.heures().is_some()).map(crate::DateDeLigne::jour).collect();
+            let Some(code) = l.rubrique.as_ref().filter(|_| !dits.is_empty()) else { continue };
+            let r = droit::catalogue::rubrique_a_saisir(racine, code, &l.jour(mois))?;
+            if crate::ligne::FormeSaisie::de(&r)? == Some(crate::ligne::FormeSaisie::UnitesEtHeures) {
+                jours.extend(dits);
+            }
+        }
+        Ok(jours)
     }
 
     /// LA LIGNE D'UNE CARTE NEUVE : une ligne de la rubrique `rubrique`, ses autres cles vides (Leandre, 30/11/2026 :

@@ -1092,15 +1092,10 @@ function lireLesLignes(bloc) {
     }
     if (!r) return lu;
     const donnee = ligneDonnee(lu, r);
-    // La quantité de la ligne part quand on a touché à sa case, ou quand un jour neuf (choisi au calendrier) ne dit pas
-    // la sienne : la route la répartit (`LignePaie::jours_tenus`). Quand ses jours disent la leur, chacun dans sa case du
-    // Détail, elle ne part pas : la route prend leur somme, et un jour changé ou retiré compte (le seul confort de la
-    // saisie : quelle case a bougé).
+    // La quantité de la ligne ne part que si l'on a touché à sa case (le seul confort de la saisie : quelle case a
+    // bougé) ; sinon la route prend la somme des jours (`LignePaie::jours_tenus`), et un jour changé ou retiré compte.
     const q = rangee.querySelector('[data-case][data-cle="quantite"]');
-    const avant = JSON.parse(rangee.dataset.valeur);
-    const deLaLigne = [...(avant.dates || []), ...(avant.planning || [])].map(jourDe);
-    const neuf = (donnee.dates || []).some((d) => !deLaLigne.includes(jourDe(d)));
-    if (q && q.value === q.defaultValue && !neuf && rangee.querySelector('[data-jour-cle="quantite"]')) delete donnee.quantite;
+    if (q && q.value === q.defaultValue && rangee.querySelector('[data-jour-cle="quantite"]')) delete donnee.quantite;
     return donnee;
   });
 }

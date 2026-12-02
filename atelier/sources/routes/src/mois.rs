@@ -1171,10 +1171,16 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         }
     };
     let nomme = c.changements.nomment_le_salarie();
-    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas : la reponse le
-    // dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`).
-    let jours_aux_heures = c.changements.jours_aux_heures();
-    let avec_les_heures_a_venir = |p: Phrase, vit: Mois| match engagement::ligne::heures_qui_ne_s_ecrivent_pas(&jours_aux_heures, vit) {
+    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`b`, les changements appliques)
+    // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
+    // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
+    let jours_aux_heures = c.changements.jours_aux_heures(&ctx.racine, mois);
+    let heures_a_venir = |b: &Brouillon| -> R<Option<String>> {
+        let jours = jours_aux_heures.as_ref().map_err(Clone::clone)?;
+        let vit = engagement::stock::mois_ou_vit(&ctx.racine, mois, &b.en_carte())?;
+        Ok(engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours, vit))
+    };
+    let avec_les_heures_a_venir = |p: Phrase, n: Option<String>| match n {
         Some(n) => socle::phrase!("{} {}", p, n),
         None => p,
     };
@@ -1190,7 +1196,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
             let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
             let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
             return Ok(CarteEcrite {
-                phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), mois),
+                phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
                 engagement: i.clone(),
                 brouillon: brouillon_ecrit(ctx, mois, i)?,
@@ -1219,6 +1225,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     if let Ok(b) = brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())) {
         brouillon = b;
     }
+    let a_venir = heures_a_venir(&brouillon)?;
     // La carte se relit sur l'ecran qui la montre : celui du mois, ou celui ou ses dates l'ont fait passer.
     let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
     let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
@@ -1238,7 +1245,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
                 Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
                 None => Phrase::fixe("Carte enregistrée."),
             },
-            ecran,
+            a_venir,
         ),
         mois: ecran,
         engagement: id,
@@ -2167,29 +2174,37 @@ fn case_de_la_quantite(q: Option<engagement::ligne::QuantiteDeLigne>) -> CaseDuD
 /// (`LignePaie::heures_au_detail`), ses jours : la quantite de chacun, quand le « Détail » d'une ligne qui se rend la
 /// montre (la croix d'un jour le retire, sa quantite avec lui), et ses heures (`case_des_heures`), que le refus demande
 /// (« le 19/12, dans le Détail ») : la carte demande de les remplir. Aucune cle du pied n'est un taux : ce qu'il prend du
-/// tarif ne s'y lit pas. Une ligne qui ne se lit pas ne se rend pas, et sa raison va a `fautes`, que la carte dit
-/// (`CarteRendue::faute`) : les autres se rendent (une route de lecture repond avec ce qu'elle sait).
-fn lignes_qui_demandent(ctx: &Contexte, e: &SaisieCarte, mois: Mois, fautes: &mut Vec<String>) -> Vec<LigneRendue> {
+/// tarif ne s'y lit pas. Ses jours sont ceux du mois ou la carte vit, comme dans `lignes_rendues`. Une ligne qui ne se lit
+/// pas ne se rend pas, et sa raison va aux fautes rendues, que la carte dit (`CarteRendue::faute`) : les autres se rendent
+/// (une route de lecture repond avec ce qu'elle sait). `faute` : celle qui a fait refuser `lignes_rendues` ; elle ne se
+/// dit qu'une fois, avec le rang de sa ligne quand c'est la faute d'une ligne.
+fn lignes_qui_demandent(ctx: &Contexte, e: &SaisieCarte, mois: Mois, faute: String) -> (Vec<LigneRendue>, Vec<String>) {
     let vit = match engagement::stock::mois_ou_vit(&ctx.racine, mois, e) {
         Ok(v) => v,
-        Err(m) => {
-            fautes.push(m.phrase);
-            return Vec::new();
-        }
+        Err(m) if m.phrase == faute => return (Vec::new(), vec![faute]),
+        Err(m) => return (Vec::new(), vec![faute, m.phrase]),
     };
     let mut out = Vec::new();
+    let mut fautes = Vec::new();
+    let mut dite = false;
     for (i, (rang, l)) in engagement::ligne::RangDeLigne::de_chacun(e.lignes.iter().flatten()).enumerate() {
-        match ligne_qui_demande(ctx, rang, l, mois, vit) {
+        match ligne_qui_demande(ctx, rang, &l.jours_ranges(vit), mois, vit) {
             Ok(Some(rendue)) => out.push(rendue),
             Ok(None) => {}
-            Err(m) => fautes.push(format!("Ligne {} : {}", i + 1, m.phrase)),
+            Err(m) => {
+                dite |= m.phrase == faute;
+                fautes.push(format!("Ligne {} : {}", i + 1, m.phrase));
+            }
         }
     }
-    out
+    if !dite {
+        fautes.insert(0, faute);
+    }
+    (out, fautes)
 }
 
-/// LA LIGNE `l`, DE RANG `rang`, D'UNE CARTE DE L'ECRAN DE `mois` QUI VIT AU MOIS `vit`, TELLE QUE `lignes_qui_demandent`
-/// LA REND ; `None` : elle n'a pas de « Détail » qui demande quelque chose.
+/// LA LIGNE `l`, DE RANG `rang`, D'UNE CARTE DE L'ECRAN DE `mois` QUI VIT AU MOIS `vit`, SES JOURS RANGES A CE MOIS-LA,
+/// TELLE QUE `lignes_qui_demandent` LA REND ; `None` : elle n'a pas de « Détail » qui demande quelque chose.
 fn ligne_qui_demande(ctx: &Contexte, rang: engagement::ligne::RangDeLigne, l: &LignePaie, mois: Mois, vit: Mois) -> R<Option<LigneRendue>> {
     let r = catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?;
     let Some(forme) = engagement::ligne::FormeSaisie::de(&r)? else { return Ok(None) };
@@ -2489,9 +2504,11 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
     let mut out = Vec::new();
     let vit = engagement::stock::mois_ou_vit(&ctx.racine, mois, e)?;
     let se_visent = engagement::viser::lignes_qui_se_visent(ctx, e, mois)?;
-    // Les lignes d'heures de la carte, que ses majorations d'heures majorent, lues comme l'engagement les lit (au dernier
-    // jour du mois, `engagement::Engagement::nouveau`).
-    let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
+    // Les lignes de la carte, leurs jours ranges au mois ou elle vit, quel que soit l'ecran (l'apercu d'un engagement
+    // valide dont les jours passent au mois suivant) : les jours qu'elle rend sont ceux ou la place de leurs heures se
+    // decide (`LignePaie::heures_au_detail`). Ses lignes d'heures, que ses majorations d'heures majorent, lues comme
+    // l'engagement les lit (au dernier jour du mois, `engagement::Engagement::nouveau`).
+    let toutes: Vec<LignePaie> = e.lignes.iter().flatten().map(|l| l.jours_ranges(vit)).collect();
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
     // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
     // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.
@@ -2542,7 +2559,7 @@ fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Pai
         }
         None => (std::collections::BTreeSet::new(), std::collections::BTreeMap::new()),
     };
-    for (k, ((rang, l), (r, tarif))) in RangDeLigne::de_chacun(e.lignes.iter().flatten()).zip(rubriques.into_iter().zip(tarifs)).enumerate() {
+    for (k, ((rang, l), (r, tarif))) in RangDeLigne::de_chacun(&toutes).zip(rubriques.into_iter().zip(tarifs)).enumerate() {
         // UNE MAJORATION D'HEURES : le taux horaire qu'elle majore, ecrit ; la case qui le choisit quand il se choisit ;
         // son montant, heures x taux horaire x pourcentage, au centime comme le calcul le pose
         // (`engagement::calcul::ligne_brut`) ; ce qui lui manque, sur elle.
@@ -2944,8 +2961,9 @@ fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteur
     let lignes = match lignes_rendues(ctx, e, mois, paie) {
         Ok(l) => l,
         Err(m) => {
-            ne_se_preremplit.push(m.phrase);
-            lignes_qui_demandent(ctx, e, mois, &mut ne_se_preremplit)
+            let (lignes, fautes) = lignes_qui_demandent(ctx, e, mois, m.phrase);
+            ne_se_preremplit.extend(fautes);
+            lignes
         }
     };
     // De meme, une case d'une autre fiche qui ne se lit pas ne se montre pas, et la carte le dit.

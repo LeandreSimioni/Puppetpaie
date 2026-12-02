@@ -365,21 +365,29 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     // LA MODIFICATION SE FAIT DANS UN BROUILLON (`engagement::stock::Brouillon`) : calculee en memoire, elle ne s'ecrit
     // sur le disque que quand elle est faite ; rien n'a change, un avertissement a confirmer, un refus : rien n'est ecrit.
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas : la reponse le
-    // dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`).
-    let jours_aux_heures = changements.jours_aux_heures();
-    let avec_les_heures_a_venir = |p: Phrase, vit: Mois| match engagement::ligne::heures_qui_ne_s_ecrivent_pas(&jours_aux_heures, vit) {
-        Some(n) => socle::phrase!("{} {}", p, n),
-        None => p,
+    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`vit`, les changements appliques)
+    // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
+    // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
+    let jours_aux_heures = changements.jours_aux_heures(&ctx.racine, mois);
+    let avec_les_heures_a_venir = |p: Phrase, vit: Mois| -> R<Phrase> {
+        Ok(match engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours_aux_heures.as_ref().map_err(Clone::clone)?, vit) {
+            Some(n) => socle::phrase!("{} {}", p, n),
+            None => p,
+        })
     };
-    let (depuis, ecran, k, fichier) = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
-        Issue::Ecrite { depuis, ecran, rang, fichier } => (depuis, ecran, rang, fichier),
-        Issue::Rien => return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: avec_les_heures_a_venir(Phrase::fixe("Rien n'a changé : rien n'est écrit."), mois) }),
+    let (depuis, ecran, k, fichier, vit) = match modifier_puis_revalider(ctx, mois, i, &o, changements, confirme, jour)? {
+        Issue::Ecrite { depuis, ecran, rang, fichier, vit } => (depuis, ecran, rang, fichier, vit),
+        Issue::Rien { vit } => return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: avec_les_heures_a_venir(Phrase::fixe("Rien n'a changé : rien n'est écrit."), vit)? }),
         Issue::Avertir(a) => {
             let phrases = avertissement_en_phrases(&a);
             return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
         }
     };
+    let phrase = match depuis {
+        Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
+        None => Phrase::fixe("Engagement modifié."),
+    };
+    let phrase = avec_les_heures_a_venir(phrase, vit)?;
     brouillon.ecrire()?;
     let id = k
         .pris(engagement::stock::identites(&engagement::stock::objets_du_mois(&ctx.racine, ecran)?))
@@ -394,23 +402,20 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
-    let phrase = match depuis {
-        Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
-        None => Phrase::fixe("Engagement modifié."),
-    };
-    Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase: avec_les_heures_a_venir(phrase, ecran) })
+    Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase })
 }
 
-/// Ce que la modification a donne.
+/// Ce que la modification a donne. `vit` : le mois ou vit la carte changee (`engagement::stock::mois_ou_vit`), celui ou
+/// ses heures se tiennent.
 enum Issue {
     /// Rien n'a change.
-    Rien,
+    Rien { vit: Mois },
     /// Ce qui est parti le demande : l'avertissement, a confirmer.
     Avertir(Avertissement),
     /// Ecrite : l'engagement revalide ; le jour d'ou vaut un terme qu'elle change dans un mois d'apres le premier
     /// (`depuis`) ; l'ecran qui le montre et son rang (`engagement::stock::poser_la_saisie`) ; le mois du fichier qui le
     /// porte (`fichier`).
-    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois },
+    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois, vit: Mois },
 }
 
 /// « Ce qui change vaut à partir du 01/09/2026… » : un terme change du jour `j` au changement suivant ; un montant d'un
@@ -450,6 +455,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
     // autre mois quand ses dates ont change de mois, ou qu'un moteur d'avant l'avait laisse dans le fichier de son ancien
     // mois (`engagement::stock::PlaceEcrite`).
     let vers = engagement::stock::ou_vit(&ctx.racine, o, lu, &carte.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let vit = engagement::stock::mois_ou_vit(&ctx.racine, lu, &carte.en_carte())?;
     if vers != o.place.fichier {
         crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
     }
@@ -461,7 +467,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let passe = devenu.place.fichier != o.place.fichier;
     if !passe && !engagement::etats::a_revalider_rouvert(ctx, ecran, k)? {
-        return Ok(Issue::Rien);
+        return Ok(Issue::Rien { vit });
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let depuis = a_partir_de(o, &devenu, lu)?;
@@ -483,7 +489,7 @@ fn modifier_puis_revalider(ctx: &Contexte, lu: Mois, i: RangDansLeMois, o: &enga
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
         return Ok(Issue::Avertir(Avertissement::de(vec![touche], depuis)));
     }
-    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier })
+    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier, vit })
 }
 
 /// L'avertissement d'une modification en phrases : ce que le changement entraine pour chaque engagement touche, puis
