@@ -559,9 +559,9 @@ impl Mention {
     }
 }
 
-/// UNE LIGNE DE PAIE, sa forme dite (`forme`). Elle se lit par sa forme ecrite (`LigneEcrite`).
+/// UNE LIGNE DE PAIE, sa forme dite (`forme`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "forme", rename_all = "snake_case", deny_unknown_fields, from = "LigneEcrite")]
+#[serde(tag = "forme", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LignePaie {
     Mention(Mention),
     MajorationDHeures(MajorationDHeures),
@@ -575,56 +575,6 @@ pub enum LignePaie {
     RetenueArret(RetenueArret),
     IndemniteJournaliere(IndemniteJournaliere),
     Maintien(Maintien),
-}
-
-/// UNE LIGNE DE PAIE TELLE QU'UN FICHIER L'ECRIT : chaque forme qu'une installation a pu ecrire, lue a la porte, qui
-/// devient la ligne de paie (`LignePaie`). L'abonnement de transport s'ecrivait au montant, et ce montant etait la prise en
-/// charge obligatoire seule (la `source` de sa rubrique disait : « Ce qui depasse les 50 % [...] n'est pas cette
-/// ligne ») : il se lit dans sa forme d'aujourd'hui (`FormeSaisie::Abonnement`), la part obligatoire
-/// (`crate::PART_OBLIGATOIRE_DE_L_ABONNEMENT`) du prix qu'elle fait, son montant garde, et se reecrit ainsi au premier
-/// enregistrement. Toute autre ligne se lit telle qu'elle s'ecrit.
-#[derive(Deserialize)]
-#[serde(tag = "forme", rename_all = "snake_case", deny_unknown_fields)]
-enum LigneEcrite {
-    Mention(Mention),
-    MajorationDHeures(MajorationDHeures),
-    Unites(Unites),
-    UnitesEtHeures(UnitesEtHeures),
-    Frais(Frais),
-    Pourcentage(EnPourcentage),
-    Montant(AuMontant),
-    AvantageEnNature(AvantageEnNature),
-    Composee(Composee),
-    RetenueArret(RetenueArret),
-    IndemniteJournaliere(IndemniteJournaliere),
-    Maintien(Maintien),
-}
-
-impl From<LigneEcrite> for LignePaie {
-    fn from(l: LigneEcrite) -> LignePaie {
-        match l {
-            LigneEcrite::Montant(AuMontant { rubrique, montant }) if rubrique == crate::ABONNEMENT_TRANSPORT => {
-                let part = crate::PART_OBLIGATOIRE_DE_L_ABONNEMENT;
-                LignePaie::Pourcentage(EnPourcentage {
-                    rubrique,
-                    base: montant.map(|m| m.prorata(Taux::CENT_POUR_CENT, part)),
-                    taux_majoration: montant.map(|_| part),
-                })
-            }
-            LigneEcrite::Mention(x) => LignePaie::Mention(x),
-            LigneEcrite::MajorationDHeures(x) => LignePaie::MajorationDHeures(x),
-            LigneEcrite::Unites(x) => LignePaie::Unites(x),
-            LigneEcrite::UnitesEtHeures(x) => LignePaie::UnitesEtHeures(x),
-            LigneEcrite::Frais(x) => LignePaie::Frais(x),
-            LigneEcrite::Pourcentage(x) => LignePaie::Pourcentage(x),
-            LigneEcrite::Montant(x) => LignePaie::Montant(x),
-            LigneEcrite::AvantageEnNature(x) => LignePaie::AvantageEnNature(x),
-            LigneEcrite::Composee(x) => LignePaie::Composee(x),
-            LigneEcrite::RetenueArret(x) => LignePaie::RetenueArret(x),
-            LigneEcrite::IndemniteJournaliere(x) => LignePaie::IndemniteJournaliere(x),
-            LigneEcrite::Maintien(x) => LignePaie::Maintien(x),
-        }
-    }
 }
 
 /// CE QUE LE MOTEUR POSE SUR UNE LIGNE DE FRAIS CALCULEE, pour l'ecran (`frais_au_dela`) : son rang parmi les lignes de

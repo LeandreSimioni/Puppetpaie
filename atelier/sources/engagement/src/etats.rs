@@ -1692,7 +1692,7 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
         Some(FormeDePaie {
             avertissements: Vec::new(),
             part_abattue_csg: None,
-            remuneration: p.remuneration.iter().map(|l| sans_la_facon_de_compter(crate::calcul::LigneBrut { heures_faites: None, ..l.clone() })).collect(),
+            remuneration: p.remuneration.iter().map(|l| crate::calcul::LigneBrut { heures_faites: None, ..l.clone() }).collect(),
             engagement: crate::paie_ecrite::FormeDEngagement { lignes: p.engagement.lignes.iter().map(crate::ligne::LignePaie::sans_le_detail).collect(), ..p.engagement.clone() },
             lignes: p.lignes.iter().filter(|l| !(l.base.est_nulle() && l.montant_pat.est_nul() && l.montant_sal.est_nul())).cloned().collect(),
             bases: p.bases.iter().filter(|(a, _)| autre.bases.contains_key(*a)).map(|(a, b)| (*a, b.clone())).collect(),
@@ -1701,23 +1701,6 @@ fn egales_sans_avis(a: &FormeDePaie<Avis>, b: &FormeDePaie<Avis>) -> bool {
         })
     }
     matches!((sans_avis(a, b), sans_avis(b, a)), (Some(x), Some(y)) if x == y)
-}
-
-/// UNE LIGNE DE REMUNERATION SANS LA FACON DONT ELLE COMPTE SON MONTANT, quand cette facon ne se declare pas : un forfait
-/// (des unites a un prix : `PaiementDeLigne::Unites`) ou une part d'une base (`PaiementDeLigne::Base`) ne disent a la DSN
-/// que leur montant, et leurs heures (`heures_annexes`), qui se comparent ; l'abonnement de transport ecrit au montant
-/// (un forfait) et relu au prix et a sa part (`ligne::LigneEcrite`) paie la meme chose. Le reste se compare tel quel :
-/// des cachets, des heures, des jours, des services, des semaines, une part du mois se comptent et se declarent.
-fn sans_la_facon_de_compter(l: crate::calcul::LigneBrut) -> crate::calcul::LigneBrut {
-    use crate::ligne::PaiementDeLigne as P;
-    match l.paiement {
-        P::Unites(..) | P::Base(..) => crate::calcul::LigneBrut {
-            unite: droit::catalogue::Unite::Forfait,
-            paiement: P::une_fois(droit::catalogue::Unite::Forfait, l.montant),
-            ..l
-        },
-        _ => l,
-    }
 }
 
 /// Pourquoi la paie a change de `avant` a `apres` : son prelevement seul, une regle datee nouvelle, la saisie d'un autre

@@ -157,11 +157,15 @@ pub struct Engagement {
 }
 
 /// QUI LIT LES CARTES D'UNE SAISIE (`engagements`, `charger_donnees`) : ce qui se saisit, se valide, se montre ou se
-/// declare (`Saisie`), qui ne lit qu'une carte valide ; ou la comparaison d'une paie importee (`Comparaison`, que seule
-/// `ecarts::refaire` fabrique), qui lit aussi un CDDU dont les pieces ne disent pas le spectacle (`carte::CarteLue`).
+/// declare (`Saisie`), qui ne lit qu'une carte valide ; la relecture d'une paie ecrite (`Relecture`, que seul
+/// `relire::engagements_ecrits` lit), qui lit la carte comme la saisie mais ne refuse aucune de ses lignes pour sa
+/// rubrique (`frais_d_un_mois_paye`, `lignes_d_un_contrat_d_usage`) : la paie est faite, elle se relit telle qu'elle a
+/// ete calculee ; ou la comparaison d'une paie importee (`Comparaison`, que seule `ecarts::refaire` fabrique), qui lit
+/// aussi un CDDU dont les pieces ne disent pas le spectacle (`carte::CarteLue`).
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum LectureDesCartes {
     Saisie,
+    Relecture,
     Comparaison(ecarts::PourLaComparaison),
 }
 
@@ -1287,10 +1291,10 @@ pub(crate) fn engagements(
         if jours.is_empty() && !nat.mensuelle() && !carte.lignes().is_empty() {
             return Err(a_finir(format!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
         }
-        if nat.mensuelle() {
-            frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?;
-        } else {
-            lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?;
+        match (lecture, nat.mensuelle()) {
+            (LectureDesCartes::Relecture, _) => {}
+            (_, true) => frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?,
+            (_, false) => lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?,
         }
         lignes_dites(ctx, carte.lignes(), &qui)?;
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
@@ -1847,7 +1851,7 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], qui: &str) -> R<Monta
             Ok(None) => {}
             Err(quoi) => {
                 return Err(a_finir(format!(
-                    "{}{}{} de son abonnement de transport, sur son autre carte du mois : la limite du forfait mobilités durables le compte.",
+                    "{}{}{} de son abonnement de transport : la limite du forfait mobilités durables le compte.",
                     qui, LIGNE_A_DIRE, quoi
                 )))
             }
@@ -2417,7 +2421,8 @@ fn frais_a_l_etranger(lignes: &mut [LignePaie], etrangeres: &[(usize, droit::mis
 
 /// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite, repas, nuitees, restauration (`FRAIS_LIMITES`),
 /// son abonnement de transport et son forfait mobilites durables (`se_saisit_au_mois`). Le reste de sa paie se compose de
-/// ses faits (`conges::lignes_du_mois`) : une autre ligne se refuse, et sa carte seule.
+/// ses faits (`conges::lignes_du_mois`) : une autre ligne se refuse comme une saisie pas finie (`a_finir`), pour sa carte
+/// seule ; la relecture d'une paie ecrite ne la refuse pas (`LectureDesCartes::Relecture`).
 fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
         let code = l.rubrique();
@@ -2425,32 +2430,40 @@ fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()
             continue;
         }
         let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
-        return Err(socle::refus!(
+        return Err(a_finir(format!(
             "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
              résidence, installation, abonnement de transport, forfait mobilités durables) ; son \
              salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
             libelle
-        ));
+        )));
     }
     Ok(())
 }
 
 /// LES LIGNES DE LA CARTE D'UN CONTRAT D'USAGE : toutes, sauf celles d'une rubrique qu'il ne paie pas
-/// (`Rubrique::hors_d_un_contrat_d_usage` : le salaire d'un mois et ce qu'une absence, un arret ou des conges pris en
-/// retirent, la rupture d'un contrat a duree indeterminee). Une telle ligne se refuse, et sa carte seule.
+/// (`Rubrique::hors_d_un_contrat_d_usage` : un texte le dit, ou son calcul ne sait pas la payer). Une telle ligne se
+/// refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la relecture d'une paie ecrite ne la refuse pas
+/// (`LectureDesCartes::Relecture`).
 fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
+    use droit::catalogue::HorsDUnContratDUsage as H;
     for (i, l) in lignes.iter().enumerate() {
         let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
-        if r.hors_d_un_contrat_d_usage() {
-            return Err(socle::refus!(
-                "{} : retirez sa ligne {} (« {} ») : un contrat d'usage paie ses jours de travail, sans salaire au mois, absence, congés pris ni rupture d'un CDI.",
-                qui,
-                i + 1,
-                r.libelle
-            ));
-        }
+        let Some(pourquoi) = r.hors_d_un_contrat_d_usage() else { continue };
+        let raison = match pourquoi {
+            H::RuptureDUnCdi => "elle paie la rupture d'un CDI, qu'un contrat d'usage n'a pas",
+            H::PieceDuSalarieAuMois => "le logiciel ne la pose que dans la paie d'un salarié au mois",
+            H::SalaireDUnMois => {
+                "le logiciel paie un contrat d'usage aux jours, heures, services ou cachets de ses lignes, pas au mois"
+            }
+            H::CongesPris => "le logiciel ne tient pas de compteur de congés pour un contrat d'usage",
+            H::RetenueSurLeMois => {
+                "un contrat d'usage n'a pas de salaire du mois d'où la retirer : un jour non travaillé ne se met pas en \
+                 ligne, et un arrêt se saisit dans les imprévus du salarié"
+            }
+        };
+        return Err(a_finir(format!("{} : retirez sa ligne {} (« {} ») : {}.", qui, i + 1, r.libelle, raison)));
     }
     Ok(())
 }

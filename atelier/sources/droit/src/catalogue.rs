@@ -439,14 +439,25 @@ impl Rubrique {
         None
     }
 
-    /// UNE LIGNE DE CETTE RUBRIQUE NE SE PAIE PAS SUR UN CONTRAT D'USAGE : elle compose le salaire d'un mois (le salaire
-    /// mensuel de base, ce qu'une absence, un arret ou des conges pris en retirent ou en retablissent : les cases
-    /// `salaire_de_base`, `retabli`, `suspension`, `arret_de_travail`, `conges_pris`), que le contrat d'usage n'a pas, il
-    /// paie ses jours de travail ; ou elle paie la rupture d'un contrat a duree indeterminee (`rupture_d_un_cdi`). Les
-    /// autres indemnites de la fin d'un contrat (fin de contrat, conges payes, delai de prevenance, rupture pendant
-    /// l'essai) peuvent etre dues a un contrat a duree determinee : elles se paient.
-    pub fn hors_d_un_contrat_d_usage(&self) -> bool {
-        self.salaire_de_base || self.retabli || self.suspension || self.arret_de_travail || self.conges_pris || self.rupture_d_un_cdi
+    /// POURQUOI UNE LIGNE DE CETTE RUBRIQUE NE SE PAIE PAS SUR UN CONTRAT D'USAGE (`HorsDUnContratDUsage`), ou `None` : elle
+    /// s'y paie. Un texte le dit (`rupture_d_un_cdi`), ou le calcul d'un contrat d'usage ne sait pas la payer : elle est
+    /// une piece du salarie au mois (`Piece::Permanent`), le salaire d'un mois (`salaire_de_base`), des conges pris
+    /// (`conges_pris`), ou ce qu'une absence ou un arret en retire (`suspension`, `arret_de_travail`). Le maintien de
+    /// salaire (`retabli` seul) est un salaire, qu'il paie.
+    pub fn hors_d_un_contrat_d_usage(&self) -> Option<HorsDUnContratDUsage> {
+        if self.rupture_d_un_cdi {
+            Some(HorsDUnContratDUsage::RuptureDUnCdi)
+        } else if self.piece == Some(Piece::Permanent) {
+            Some(HorsDUnContratDUsage::PieceDuSalarieAuMois)
+        } else if self.salaire_de_base {
+            Some(HorsDUnContratDUsage::SalaireDUnMois)
+        } else if self.conges_pris {
+            Some(HorsDUnContratDUsage::CongesPris)
+        } else if self.suspension || self.arret_de_travail {
+            Some(HorsDUnContratDUsage::RetenueSurLeMois)
+        } else {
+            None
+        }
     }
 
     /// Le statut auquel la rubrique est reservee : le service et le cachet ne sont des unites de paie que pour un
@@ -596,13 +607,35 @@ pub struct HeuresDejaComptees {
 }
 
 /// UNE RUBRIQUE DE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE (`ruptures_d_un_cdi` de `rubriques-base.json`) : le
-/// licenciement, son preavis, la rupture conventionnelle, le depart ou la mise a la retraite. Un contrat a duree
-/// determinee, d'usage compris, ne se rompt pas ainsi (C. trav. L. 1243-1) : une de ses lignes ne se paie pas sur un
-/// contrat d'usage (`Rubrique::hors_d_un_contrat_d_usage`). `source` : le texte qui le dit.
+/// preavis d'un licenciement, la rupture conventionnelle, le depart ou la mise a la retraite, que le code du travail range
+/// sous son titre « Rupture du contrat de travail à durée indéterminée » (L. 1234-5, L. 1237-7, L. 1237-9, L. 1237-11), et
+/// l'indemnite de L. 1226-14, qu'il retire au contrat a duree determinee (L. 1226-20). Une de ses lignes ne se paie pas sur
+/// un contrat d'usage (`Rubrique::hors_d_un_contrat_d_usage`). L'indemnite de licenciement n'en est pas : la rupture d'un
+/// contrat a duree determinee pour inaptitude ouvre droit a une indemnite au moins egale (L. 1226-4-3). `source` : le texte
+/// qui le dit.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuptureDUnCdi {
     pub source: crate::source::Fondement,
+}
+
+/// POURQUOI UNE LIGNE NE SE PAIE PAS SUR UN CONTRAT D'USAGE (`Rubrique::hors_d_un_contrat_d_usage`) : un texte le dit, ou
+/// le calcul d'un contrat d'usage ne sait pas la payer. Le refus de la ligne le dit (`engagement`, sur sa carte seule).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HorsDUnContratDUsage {
+    /// Elle paie la rupture d'un contrat a duree indeterminee (`RuptureDUnCdi`, son texte).
+    RuptureDUnCdi,
+    /// Le moteur la pose dans la paie d'un salarie au mois (`Piece::Permanent` : la subrogation, l'indemnite de conges) ;
+    /// le calcul d'un contrat d'usage ne la compose pas.
+    PieceDuSalarieAuMois,
+    /// Le salaire d'un mois : le calcul d'un contrat d'usage paie les jours, heures, services ou cachets de ses lignes, il
+    /// ne compose pas de salaire au mois (ni son prorata d'un mois commence ou fini en cours).
+    SalaireDUnMois,
+    /// Des conges pris : le calcul d'un contrat d'usage ne tient pas de compteur de conges.
+    CongesPris,
+    /// Ce qu'une absence ou un arret retire d'un salaire du mois (les indemnites journalieres brutes comprises) : le calcul
+    /// d'un contrat d'usage n'a pas de salaire du mois d'ou le retirer.
+    RetenueSurLeMois,
 }
 
 /// UNE RUBRIQUE QUI NE CHANGE PAS LE CONTRAT (`hors_du_contrat` de `rubriques-base.json`) : ce qu'une de ses lignes paie
