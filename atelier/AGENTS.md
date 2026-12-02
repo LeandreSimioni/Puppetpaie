@@ -136,7 +136,10 @@ s'est rendu compte qu'on pouvait faire beaucoup plus simple », « je veux absol
 carte sans mon consentement »). Une case, un bouton, une phrase qui s'affiche de plus ou de moins : avant d'être écrit,
 il se montre en maquette tirée d'une capture de l'écran réel, et attend son oui. Une consigne ne commande jamais un
 changement visible sans cette maquette validée ; elle dit « rien ne change à l'écran », ou joint la maquette. Une case
-pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert.
+pour un cas rare n'est pas sur la carte : au plus sous « Avancé », et seulement là où elle sert. **Toutes les
+rubriques restent accessibles sur toutes les cartes** (Léandre, 02/12/2026 : « Toutes les rubriques accessibles, ça doit
+être la règle. Juste pas dans celle avant la barre ») : la liste d'une ligne met au-dessus de la barre celles que ce
+genre de carte emploie, et toutes les autres en dessous ; on ne retire jamais une rubrique d'une liste.
 
 **L'écran sert le logiciel, et reste le plus simple possible** (Léandre, 20/11/2026 : « il y a un logiciel et après,
 il y a un écran qui sert le logiciel. Mais il doit être le plus simple possible »). Un lot d'écran (une mise en page,
