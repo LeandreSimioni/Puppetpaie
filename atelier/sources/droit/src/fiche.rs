@@ -1434,7 +1434,7 @@ impl FicheNommee {
 pub struct NomDeCase(&'static str);
 
 impl NomDeCase {
-    /// LA LIGNE DE L'HISTOIRE D'UNE FICHE (`historique`, forme `histoire` de `champs-base.json`) : ce que la route compose
+    /// LA LIGNE DE L'HISTOIRE D'UNE FICHE (`historique`, la ligne de `champs-base.json` qui n'est pas une case) : ce que la route compose
     /// des listes datees ; elle ne se saisit pas et n'est pas une case de la forme.
     pub const HISTORIQUE: NomDeCase = NomDeCase("historique");
 

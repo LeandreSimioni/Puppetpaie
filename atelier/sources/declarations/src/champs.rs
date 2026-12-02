@@ -2084,21 +2084,20 @@ pub fn trop_lourde(html: &str) -> Option<String> {
 
 /// LES CASES D'UNE STRUCTURE, DITES (`champs`) : leur nom, leur forme et leurs valeurs, d'apres la seule table qui les
 /// decrit (`champs-base.json`). « tva : assujettie ou exoneree ; part_tva : nombre decimal ; ... ».
-pub fn cases_dites(cases: &[Case]) -> String {
-    cases
-        .iter()
-        .filter(|s| !s.calcule())
-        .filter_map(|s| {
-            let valeurs: Vec<&str> = s.choix.iter().flatten().map(String::as_str).filter(|v| !v.is_empty()).collect();
-            let forme = match s.sorte()? {
-                SorteDeCase::OuiNon => "true ou false".to_string(),
-                _ if !valeurs.is_empty() => valeurs.join(" ou "),
-                f => f.libelle().to_string(),
-            };
-            Some(format!("{} : {}", s.cle, forme))
-        })
-        .collect::<Vec<_>>()
-        .join(" ; ")
+pub fn cases_dites(cases: &[Case]) -> R<String> {
+    let mut dites = Vec::new();
+    for s in cases.iter().filter(|s| !s.calcule()) {
+        let valeurs: Vec<&str> = s.choix.iter().flatten().map(String::as_str).filter(|v| !v.is_empty()).collect();
+        // Toute case d'une structure a une sorte, que `ranger` pose ; sinon la table livree est fausse.
+        let sorte = s.sorte().ok_or_else(|| socle::echec::livree(&BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
+        let forme = match sorte {
+            SorteDeCase::OuiNon => "true ou false".to_string(),
+            _ if !valeurs.is_empty() => valeurs.join(" ou "),
+            f => f.libelle().to_string(),
+        };
+        dites.push(format!("{} : {}", s.cle, forme));
+    }
+    Ok(dites.join(" ; "))
 }
 
 /// « Prénom » devient « prénom » dans une phrase ; « IBAN » reste « IBAN ».

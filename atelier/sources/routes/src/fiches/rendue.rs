@@ -649,8 +649,11 @@ fn case_du_champ(ctx: &Contexte, c: &Champ, valeur: Option<ValeurDeCase>, ecrite
     let parties_decrites = c.champs.as_deref().filter(|l| !l.is_empty());
     // UNE LISTE DE VALEURS D'UNE LISTE FERMEE (les jours travailles) : sa forme les declare (`Declaree::valeurs`), elle se
     // coche valeur par valeur.
-    // La ligne de l'histoire n'est pas une case : elle n'a pas de sorte.
-    let Some(sorte) = c.sorte() else { return Ok(None) };
+    // La ligne de l'histoire n'est pas une case.
+    if c.cle == CaseDeFiche::Case(droit::fiche::NomDeCase::HISTORIQUE) {
+        return Ok(None);
+    }
+    let sorte = sorte_de_la_case(c)?;
     let valeurs = c.declaree.as_ref().map(|d| d.valeurs).filter(|v| !v.is_empty());
     let forme = match (sorte, parties_decrites, &c.ligne, valeurs) {
         (SorteDeCase::Structure, Some(_), Some(_), _) => Forme::Rangees,
@@ -680,14 +683,10 @@ fn case_du_champ(ctx: &Contexte, c: &Champ, valeur: Option<ValeurDeCase>, ecrite
         },
         (_, v) => v,
     };
-    // UNE GRANDEUR SE REND ECRITE A LA FRANCAISE (`nombre_dit`), la case elle-meme ou chaque partie montree qui en est une.
-    let valeur = valeur.map(|v| {
-        let v = nombre_dit(v, &[], sorte);
-        montrees.iter().fold(v, |v, s| match s.sorte() {
-            Some(x) => nombre_dit(v, &s.cle.to_string().split('.').collect::<Vec<_>>(), x),
-            None => v,
-        })
-    });
+    let valeur = match valeur {
+        Some(v) => Some(a_la_francaise(c, sorte, v)?),
+        None => None,
+    };
     Ok(Some(CaseDeLaFiche {
         cle: c.cle,
         bloc: c.bloc.clone(),
@@ -761,6 +760,44 @@ fn forme_de(s: SorteDeCase) -> Forme {
 /// LA VALEUR `v` D'UNE CASE, LA GRANDEUR AU BOUT DE `chemin` DE SORTE `sorte` ECRITE A LA FRANCAISE (`texte::dans_sa_case`),
 /// telle que la personne la lit et la retape : un montant et un taux a deux decimales au moins (« 29 848,68 », « 1,50 »),
 /// un nombre sans zero inutile (« 17,5 »). Une autre sorte reste telle qu'elle s'ecrit.
+/// LA SORTE DE LA CASE `c` (`Champ::sorte`) : toute case de la table en a une, que `ranger` pose ; sinon la table livree
+/// est fausse.
+fn sorte_de_la_case(c: &Champ) -> R<SorteDeCase> {
+    c.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case n'a pas de sorte", c.cle)))
+}
+
+/// UNE VALEUR DE LA CASE `c`, DE SORTE `sorte`, ECRITE A LA FRANCAISE (`nombre_dit`) : la case elle-meme, ou chaque partie
+/// montree qui est une grandeur. La case la rend ainsi, et son historique la dit ainsi (`en_mots`).
+fn a_la_francaise(c: &Champ, sorte: SorteDeCase, v: ValeurDeCase) -> R<ValeurDeCase> {
+    Ok(ALaFrancaise::de(c, sorte)?.dire(v))
+}
+
+/// CE QUI ECRIT A LA FRANCAISE UNE VALEUR D'UNE CASE (`a_la_francaise`) : sa sorte, et celle de chaque partie montree,
+/// lues une fois (une partie sans sorte refuse : la table livree est fausse).
+struct ALaFrancaise {
+    sorte: SorteDeCase,
+    parties: Vec<(String, SorteDeCase)>,
+}
+
+impl ALaFrancaise {
+    fn de(c: &Champ, sorte: SorteDeCase) -> R<ALaFrancaise> {
+        let mut parties = Vec::new();
+        for s in c.champs.iter().flatten().filter(|s| s.ecran && !s.calcule()) {
+            let x = s.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
+            parties.push((s.cle.to_string(), x));
+        }
+        Ok(ALaFrancaise { sorte, parties })
+    }
+
+    fn dire(&self, v: ValeurDeCase) -> ValeurDeCase {
+        let mut v = nombre_dit(v, &[], self.sorte);
+        for (cle, x) in &self.parties {
+            v = nombre_dit(v, &cle.split('.').collect::<Vec<_>>(), *x);
+        }
+        v
+    }
+}
+
 fn nombre_dit(v: ValeurDeCase, chemin: &[&str], sorte: SorteDeCase) -> ValeurDeCase {
     use SorteDeCase as S;
     let decimales = match sorte {
@@ -1127,15 +1164,25 @@ fn historique<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, table: &[Ch
             Some(c) => c.libelle.clone(),
             None => k.to_string(),
         };
-        out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, v))) });
+        // Une grandeur s'y dit comme la case la rend, a la francaise.
+        let francaise = match champ {
+            Some(c) => Some(ALaFrancaise::de(c, sorte_de_la_case(c)?)?),
+            None => None,
+        };
+        out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, francaise.as_ref(), v))) });
     }
     Ok(out)
 }
 
 /// UNE VALEUR D'UNE CASE, EN MOTS : le libelle d'une valeur d'une liste de choix, « oui » ou « non » d'une case a
-/// cocher, le texte tel qu'il s'ecrit (`ValeurDeCase::en_mots`) ; une case vide, un tiret.
-fn en_mots(champ: Option<&Champ>, v: Option<ValeurDeCase>) -> String {
+/// cocher, une grandeur a la francaise (`francaise`), le texte tel qu'il s'ecrit (`ValeurDeCase::en_mots`) ; une case
+/// vide, un tiret.
+fn en_mots(champ: Option<&Champ>, francaise: Option<&ALaFrancaise>, v: Option<ValeurDeCase>) -> String {
     let Some(v) = v else { return "—".to_string() };
+    let v = match francaise {
+        Some(f) => f.dire(v),
+        None => v,
+    };
     if let (Some(libelles), MotEcrit::Mot(code)) = (champ.and_then(|c| c.libelles.as_ref()), v.ecrite()) {
         if let Some(l) = libelles.de(&code) {
             return l.to_string();

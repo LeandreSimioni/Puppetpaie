@@ -211,7 +211,10 @@ fn manque_de_la_case(cle: impl Into<CaseDeFiche>, libelle: String, bloque: &str,
     let nom: CaseDeFiche = cle.into();
     let piece = PieceQuiLaPorte::de_la_case(NomDeFiche::Entreprise, &crate::champs::CheminDeFiche::de(nom));
     let mut l = Manque::bloquante(nom.nom(), libelle, bloque, ENTREPRISE, Some(nom), trouver).portee_par(piece);
-    l.cases = champ_entreprise(nom)?.champs.as_deref().map(crate::champs::cases_dites);
+    l.cases = match champ_entreprise(nom)?.champs.as_deref() {
+        Some(cases) => Some(crate::champs::cases_dites(cases)?),
+        None => None,
+    };
     Ok(l)
 }
 
