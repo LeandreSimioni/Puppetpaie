@@ -2070,7 +2070,12 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
         let (mut l, lim) = match l {
             LignePaie::Frais(mut f) if f.rubrique == JOURNEE_A_L_ETRANGER => {
                 f.marques.rang = Some(rang);
-                let jour = f.dates.first().map(DateDeLigne::jour).unwrap_or_else(|| mois.premier_jour());
+                // Le bareme et l'entreprise du premier jour de la ligne ; une ligne qui ne dit pas encore ses jours lit
+                // ceux du mois de sa paie, et se refuse plus loin (`journees_a_l_etranger`).
+                let jour = match f.dates.first() {
+                    Some(d) => d.jour(),
+                    None => mois.premier_jour(),
+                };
                 let bar = ctx.bareme(&jour)?;
                 let ent = ctx.entreprise_au(&jour);
                 let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|x| *x == JOURNEE_A_L_ETRANGER));
