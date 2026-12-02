@@ -92,6 +92,18 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
     },
+    Fiche {
+        route: Route::MessageLu,
+        geste: "Noter lu un message de l'éditeur : il ne revient plus à l'ouverture.",
+        charge: &crate::messages::ChargeMessageLu::CHARGE,
+        exemple: r#"{"id":"exemple"}"#,
+        rend: "id, phrase",
+        refus: &[RefusFiche { classe: Classe::Refuse, corriger: "un message que rappels rend, par son identifiant" }, FORME],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: Ecran::Geste(Place::Paie),
+    },
 ];
 
 // ------------------------------------------------------------------ les charges
@@ -200,6 +212,11 @@ impl Ord for CleDEcheance {
 pub(crate) struct Rappels {
     phrase: Phrase,
     rappels: Vec<EcheanceDite>,
+    /// Les messages de l'editeur que la compagnie n'a pas lus, chacun avec son geste « Lu » (`messages`).
+    messages: Vec<crate::messages::MessageDit>,
+    /// Les messages de l'editeur ne se lisent pas : pourquoi ; ils se lisent : rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    messages_illisibles: Option<String>,
     /// La boite des rappels se ferme « plus tard » quand il y a quelque chose a faire.
     fermer_dit: &'static str,
     /// LA BOITE DE L'OUVERTURE S'OUVRE-T-ELLE : quand il y a quelque chose a montrer, et seulement alors (un rappel du, une
@@ -343,6 +360,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             en_json(echeancier(ctx)?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
+        Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),
         Route::PourDemarrer => {
             let SansCharge {} = charge.lire()?;
             en_json(pour_demarrer_vu(ctx, pour_demarrer(ctx)?)?)
@@ -879,19 +897,26 @@ fn rappels(ctx: &Contexte, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> 
         Ok((d, _)) => !d.manques.is_empty() || d.dsn.is_some(),
         Err(_) => true,
     };
-    let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose;
-    let mut phrases: Vec<String> = rappels
-        .iter()
-        .map(|r| {
-            let quand = if r.quand_dit.is_empty() { String::new() } else { format!(" Échéance : {}.", r.quand_dit) };
-            format!("{} ({}) : {} {}{}", r.titre, r.pastille.mots, r.question, r.detail, quand).replace("  ", " ")
-        })
-        .collect();
+    // LES MESSAGES DE L'EDITEUR que la compagnie n'a pas lus : ils ouvrent la boite. Illisibles, ils se disent et ne
+    // ferment pas le reste.
+    let (messages, messages_illisibles) = match crate::messages::non_lus(ctx) {
+        Ok(m) => (m, None),
+        Err(e) => (Vec::new(), Some(e.phrase)),
+    };
+    let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty() || messages_illisibles.is_some();
+    let mut phrases: Vec<String> = messages_illisibles.iter().cloned().collect();
+    phrases.extend(messages.iter().map(crate::messages::MessageDit::en_phrase));
+    phrases.extend(rappels.iter().map(|r| {
+        let quand = if r.quand_dit.is_empty() { String::new() } else { format!(" Échéance : {}.", r.quand_dit) };
+        format!("{} ({}) : {} {}{}", r.titre, r.pastille.mots, r.question, r.detail, quand).replace("  ", " ")
+    }));
     phrases.extend(sans_numero_conges_spectacles(ctx));
     Ok(Rappels {
         phrase: socle::phrase!("Rappels : {}.", rappels.len()),
         fermer_dit: if rappels.is_empty() { "Fermer" } else { "Plus tard" },
         rappels,
+        messages,
+        messages_illisibles,
         ouvrir_a_l_ouverture,
         phrases,
     })

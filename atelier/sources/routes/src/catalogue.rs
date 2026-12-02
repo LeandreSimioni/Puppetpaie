@@ -213,6 +213,7 @@ routes! {
         Echeancier = "echeancier",
         PourDemarrer = "pour-demarrer",
         EcheanceFaite = "echeance-faite",
+        MessageLu = "message-lu",
         ConseilDuJour = "conseil-du-jour",
         ConseilsSalarie = "conseils-salarie",
         ConseilsResume = "conseils-resume",

@@ -1521,6 +1521,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
+| message de l'éditeur (livré avec la mise à jour, `donnees/messages.json` : son identifiant, sa date, son titre, son texte), tel que la boîte de l'ouverture le montre avec son geste « Lu », et ceux que la compagnie a lus (`config/messages-lus.json`) | `IdDuMessage`, `MessageDeLEditeur`, `MessageDit`, `MessagesLus` | `routes/src/messages.rs` |
 | ce que vise l'échéance d'un salarié | `QuoiDuSalarie` | `routes/src/rappels.rs` |
 | étape d'une échéance | `EtapeDEcheance` | `routes/src/rappels.rs` |
 | tournure d'une échéance | `droit::echeances::Tournure` | `droit/src/echeances.rs` |

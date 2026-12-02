@@ -97,6 +97,7 @@ pub mod gestes;
 mod historique_mois;
 pub mod horloge;
 mod importation;
+mod messages;
 mod metier;
 mod non_lus;
 mod obligations;

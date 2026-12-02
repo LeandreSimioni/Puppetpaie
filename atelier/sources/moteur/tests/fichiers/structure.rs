@@ -361,6 +361,13 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 }
                 route(&reelle, f.nom(), exemple, "2026-11-02")
             }
+            // Le message de l'exemple, livre avec un code a part (le fichier livre part vide).
+            Route::MessageLu => {
+                let code = dossier_de_test("structure", "code-des-messages");
+                crate::outils::copier(&crate::outils::code_livre(), &code);
+                std::fs::write(code.join("messages.json"), json!({"quoi": "essai", "messages": [{"id": "exemple", "date": "2026-11-02", "titre": "Essai", "texte": "Un message d'essai."}]}).to_string()).unwrap();
+                route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple"), ("PUPPETPAIE_CODE", code.to_str().unwrap())])
+            }
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };
         assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);
