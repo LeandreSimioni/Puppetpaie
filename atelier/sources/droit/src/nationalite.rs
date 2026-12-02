@@ -187,8 +187,8 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
         // Un code 03 ou 02 que le pays contredit d'un cran (03 pour un pays hors EEE, 02 pour l'Islande, le
         // Liechtenstein ou la Norvege) se recode depuis le pays : le pays tranche.
         Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(refus(format!(
-            "La fiche de {} dit la nationalité {} et le pays de nationalité {}, qui se déclare {} (S21.G00.30.013 : 01 \
-             France, 02 Union européenne, 03 EEE hors Union, 04 reste du monde). Corriger l'un ou l'autre dans sa fiche.",
+            "La fiche de {} porte le code de nationalité {}, et le pays {}, qui se déclare {} : choisissez sa nationalité \
+             et enregistrez sa fiche.",
             fiche.qui,
             c,
             iso,

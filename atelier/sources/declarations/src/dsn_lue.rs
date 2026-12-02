@@ -951,7 +951,9 @@ impl IndividuDeclare {
             } = i;
         };
         use CaseSalarie::*;
-        vec![Nom, Prenom, DateNaissance, LieuNaissance, DepartementNaissance, PaysNaissance, CodeNationaliteDsn, Adresse, CodePostal, Commune]
+        // La nationalite que la fiche demande est son pays (`PaysNationalite`) ; le code que la DSN pose
+        // (`code_nationalite_dsn`) la dit, et la fiche ne la demande plus (`exige_si` de `pays_nationalite`).
+        vec![Nom, Prenom, DateNaissance, LieuNaissance, DepartementNaissance, PaysNaissance, PaysNationalite, CodeNationaliteDsn, Adresse, CodePostal, Commune]
     }
 }
 
