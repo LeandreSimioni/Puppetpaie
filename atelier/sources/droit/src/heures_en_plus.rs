@@ -145,15 +145,22 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     Ok(r)
 }
 
-/// LES HEURES SUPPLEMENTAIRES D'UNE SEMAINE, par majoration, sous la regle `s` d'une annexe
-/// (`clauses::HeuresSupplementairesDeLaSemaine`) : `heures` faites dans la semaine apres `avant` heures deja faites ;
-/// les heures de rang au-dela de `s.au_dela` sont supplementaires, et chacune prend la majoration du palier ou tombe son
-/// rang (« de la 36e à la 43e heure », puis « à compter de la 44e heure »).
-pub fn de_la_semaine(s: &crate::clauses::HeuresSupplementairesDeLaSemaine, avant: Heures, heures: Heures) -> Vec<Palier> {
+/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUE LA LOI MAJORE (`permanents::HeuresSupplementaires` : au-dela de la duree
+/// legale, L3121-27 et L3121-28, en deux paliers, L3121-36), celles que les annexes II et IV de la 3090 reprennent
+/// (`clauses::HeuresSupplementairesDeLaSemaine`).
+pub fn loi_de_la_semaine() -> R<crate::permanents::HeuresSupplementaires> {
+    Ok(loi()?.heures_supplementaires)
+}
+
+/// LES HEURES SUPPLEMENTAIRES D'UNE SEMAINE, par majoration, sous la loi `loi` (`loi_de_la_semaine`) : `heures` faites
+/// dans la semaine apres `avant` heures qui y prennent rang avant elles ; les heures de rang au-dela de la duree legale
+/// sont supplementaires, et chacune prend la majoration du palier ou tombe son rang (« de la 36e à la 43e heure », puis
+/// « à compter de la 44e heure »).
+pub fn de_la_semaine(loi: &crate::permanents::HeuresSupplementaires, avant: Heures, heures: Heures) -> Vec<Palier> {
     let mut out = Vec::new();
     let (debut, fin) = (avant, avant + heures);
-    let mut seuil = s.au_dela;
-    for p in [&s.paliers.0, &s.paliers.1] {
+    let mut seuil = loi.duree_legale_hebdomadaire;
+    for p in [&loi.paliers_hebdomadaires.0, &loi.paliers_hebdomadaires.1] {
         let haut = p.heures.map(|h| seuil + h);
         let bas = debut.max(seuil);
         let ici = match haut {

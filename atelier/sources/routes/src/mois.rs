@@ -1530,7 +1530,7 @@ fn ajuster(ctx: &Contexte, c: ChargeAjuster) -> R<Ajuste> {
         (Some(a), Some((b, p))) => (a, b, p),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
-    let vue = vue_paie(ctx, paie, apres, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.racine)?)?;
+    let vue = vue_paie(ctx, paie, i, &c.engagement, &v.saisie,&lignes_preremplies(ctx, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.racine)?)?;
     let atteint = v.atteint.au_centime();
     let mut change = ce_qui_a_change(avant, apres, i);
     // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
@@ -2457,11 +2457,11 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
     })
 }
 
-/// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES DES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`LignePosee`), sous la regle
-/// `s` : une ligne `m` de leur majoration, a un palier, ou la majoration d'amplitude qui s'en deduit
+/// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES DES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`LignePosee`), sous la loi
+/// `s` qui les majore : une ligne `m` de leur majoration, a un palier, ou la majoration d'amplitude qui s'en deduit
 /// (`engagement::heures_en_plus::de_la_semaine`) ; ce qu'elle dit et son montant, au centime comme la paie le pose, ote
 /// du brut pour la majoration deduite.
-fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::clauses::HeuresSupplementairesDeLaSemaine) -> R<LignePosee> {
+fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::permanents::HeuresSupplementaires) -> R<LignePosee> {
     use engagement::ligne::PaiementDeLigne;
     let LignePaie::Composee(c) = m else {
         return Err(socle::refus!("Une ligne des heures supplémentaires n'est pas une ligne composée : le signaler au développeur."));
@@ -2473,7 +2473,7 @@ fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::clauses::HeuresSupplement
     let PaiementDeLigne::HeuresMajorees(heures, taux, part) = c.paiement else {
         return Err(socle::refus!("Une ligne des heures supplémentaires ne paie pas des heures majorées : le signaler au développeur."));
     };
-    let Some(p) = [&s.paliers.0, &s.paliers.1].into_iter().find(|p| p.majoration.en_coefficient() == part) else {
+    let Some(p) = [&s.paliers_hebdomadaires.0, &s.paliers_hebdomadaires.1].into_iter().find(|p| p.majoration.en_coefficient() == part) else {
         return Err(socle::refus!("Une ligne des heures supplémentaires n'a la majoration d'aucun palier : le signaler au développeur."));
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(p.majoration));
@@ -2482,7 +2482,7 @@ fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::clauses::HeuresSupplement
         dit: format!(
             "Heures supplémentaires majorées de {} % (au-delà de {} h dans la semaine) : {} h × {} × {} %",
             pourcentage,
-            h(s.au_dela),
+            h(s.duree_legale_hebdomadaire),
             h(heures),
             socle::texte::euros_du_taux(taux),
             pourcentage
@@ -2558,16 +2558,17 @@ impl FauteDesLignes {
     }
 }
 
-/// LES LIGNES DE LA CARTE `e` DE L'ECRAN DE `mois`, RENDUES (`LigneRendue`), ou la faute qui les en empeche
-/// (`FauteDesLignes`), que la carte dit ; le disque qui refuse remonte (`Echec::vient_du_disque`).
-fn lignes_rendues(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
-    match lignes_ou_leur_faute(ctx, e, mois, paie) {
+/// LES LIGNES DE LA CARTE DE RANG `rang` PARMI LES CARTES `cartes` DE L'ECRAN DE `mois`, RENDUES (`LigneRendue`), ou la
+/// faute qui les en empeche (`FauteDesLignes`), que la carte dit ; le disque qui refuse remonte (`Echec::vient_du_disque`).
+fn lignes_rendues(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
+    match lignes_ou_leur_faute(ctx, cartes, rang, mois, paie) {
         Err(f) if f.echec().vient_du_disque() => Err(f.en_echec()),
         rendues => Ok(rendues),
     }
 }
 
-fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> Result<Vec<LigneRendue>, FauteDesLignes> {
+fn lignes_ou_leur_faute(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>) -> Result<Vec<LigneRendue>, FauteDesLignes> {
+    let e = rang.dans(cartes).ok_or_else(|| FauteDesLignes::DuMois(socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang)))?;
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
     let vit = engagement::stock::mois_ou_vit(&ctx.racine, mois, e).map_err(FauteDesLignes::DuMois)?;
@@ -2634,10 +2635,9 @@ fn lignes_ou_leur_faute(ctx: &Contexte, e: &SaisieCarte, mois: Mois, paie: Optio
             }
             au_dela = engagement::amplitude::jours_au_dela(&avec, a);
         }
-        let semaine = engagement::heures_en_plus::de_la_semaine(ctx, e, &avec, mois).map_err(de_la_carte)?;
-        if let Some(s) = engagement::heures_en_plus::regle_de_la_semaine(ctx, e).map_err(de_la_carte)?.filter(|_| !semaine.is_empty()) {
-            for (k, m) in semaine {
-                posees.entry(k).or_default().push(ligne_posee_de_la_semaine(&m, &s).map_err(de_la_carte)?);
+        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, cartes, rang, &avec, mois).map_err(de_la_carte)? {
+            for (k, m) in &s.lignes {
+                posees.entry(*k).or_default().push(ligne_posee_de_la_semaine(m, &s.loi).map_err(de_la_carte)?);
             }
         }
     }
@@ -3044,17 +3044,18 @@ fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: 
     }
 }
 
-/// LA CARTE RENDUE DE LA SAISIE `e` (`CarteRendue`). Ses cases se lisent des faits ; un fait qui ne se lit pas ne laisse
-/// que les cases de toute carte, et le dit (`faute`), avec ce qui ne se pre-remplit pas. `mois` : celui de la carte. Le
-/// disque qui refuse en lisant ses lignes remonte (`lignes_rendues`).
-fn carte_rendue(ctx: &Contexte, e: &SaisieCarte, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
+/// LA CARTE RENDUE DE LA SAISIE DE RANG `rang` PARMI LES CARTES `cartes` DE L'ECRAN DE `mois` (`CarteRendue`). Ses cases
+/// se lisent des faits ; un fait qui ne se lit pas ne laisse que les cases de toute carte, et le dit (`faute`), avec ce
+/// qui ne se pre-remplit pas. Le disque qui refuse en lisant ses lignes remonte (`lignes_rendues`).
+fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
+    let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte de l'écran n'est pas dans son mois."))?;
     let Some(n) = e.nature else {
         return Ok(CarteRendue { cases: Vec::new(), avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
     };
     let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
     // Chacune rend toujours les cases qu'elle demande, a son pied (`lignes_qui_demandent`).
-    let lignes = match lignes_rendues(ctx, e, mois, paie)? {
+    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie)? {
         Ok(l) => l,
         Err(faute) => {
             let (lignes, fautes) = lignes_qui_demandent(ctx, e, mois, faute)?;
@@ -3466,10 +3467,11 @@ impl MontantsQuiSeVisent {
     }
 }
 
-/// Une paie pour l'ecran. `brut` : la carte de l'engagement, `id` : son identite dans l'ecran du mois ; `data` : la
-/// saisie du mois (son `taux_cachet`) ; `lignes` : ce qu'une ligne neuve prend (`lignes_preremplies`), lu une fois pour
-/// le mois.
-pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<VuePaie> {
+/// Une paie pour l'ecran. `rang` : celui de la carte de l'engagement dans `data`, `id` : son identite dans l'ecran du
+/// mois ; `data` : la saisie du mois (son `taux_cachet`, ses cartes) ; `lignes` : ce qu'une ligne neuve prend
+/// (`lignes_preremplies`), lu une fois pour le mois.
+pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<VuePaie> {
+    let brut = rang.dans(&data.engagements).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."))?;
     let e = &p.engagement;
     let nat = e.nat()?;
     let s = &p.salarie;
@@ -3585,7 +3587,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, brut: &SaisieCarte, id: &Identi
     let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
     metier_du_dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit);
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
-    let carte = carte_rendue(ctx, brut, data.mois, sait)?;
+    let carte = carte_rendue(ctx, &data.engagements, rang, data.mois, sait)?;
     let rupture = FinDuContrat::de(rupture);
     Ok(VuePaie {
         carte,
@@ -3998,7 +4000,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.blocs).into_iter();
     let mois = data.mois;
-    for ((e, m), id) in tous.iter().zip(&manques).zip(ids) {
+    for ((rang, e), (m, id)) in RangDansLeMois::de_chacun(tous).zip(manques.iter().zip(ids)) {
         match m {
             None => {
                 r.paies.extend(calculees.next());
@@ -4021,7 +4023,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                 let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
                 metier_du_dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit);
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
-                let carte = carte_rendue(ctx, e, mois, sait)?;
+                let carte = carte_rendue(ctx, tous, rang, mois, sait)?;
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
                     carte,
                     a_completer: m.phrase.clone(),
@@ -4083,10 +4085,10 @@ fn apercu_de(ctx: &Contexte, data: &VueDuMois, ids: &[Identite], lignes: &R<Lign
     let tous = &data.engagements;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
     let carte = |i: usize| tous.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."));
-    let id = |i: usize| ids.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son identité."));
+    let id = |i: RangDansLeMois| i.dans(ids).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son identité."));
     let mut vues = Vec::new();
-    for (i, p) in paies.iter().enumerate() {
-        vues.push(vue_paie(ctx, p, carte(i)?, id(i)?, data, lignes, dans_les_paies)?);
+    for (i, p) in RangDansLeMois::de_chacun(&paies) {
+        vues.push(vue_paie(ctx, p, i, id(i)?, data, lignes, dans_les_paies)?);
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la

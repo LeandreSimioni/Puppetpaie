@@ -337,8 +337,11 @@ forme! {
 }
 
 forme! {
-    /// L3121-36 : deux paliers de la semaine, les huit premieres heures puis les suivantes.
+    /// LES HEURES SUPPLEMENTAIRES DE LA LOI : celles de la semaine au-dela de la duree legale (L3121-27 : trente-cinq
+    /// heures ; L3121-28 : « Toute heure accomplie au delà de la durée légale hebdomadaire [...] est une heure
+    /// supplémentaire »), majorees en deux paliers, les huit premieres heures puis les suivantes (L3121-36).
     pub struct HeuresSupplementaires {
+        pub duree_legale_hebdomadaire: Heures,
         pub paliers_hebdomadaires: (PalierHebdomadaire, PalierHebdomadaire),
     }
 }

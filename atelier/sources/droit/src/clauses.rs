@@ -69,18 +69,17 @@ forme! {
 
 forme! {
     /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ses techniciens, quelle que soit la nature de leur
-    /// contrat, une par annexe avec son texte (`source`) : les heures de la semaine civile au-dela de `au_dela` heures,
-    /// majorees palier par palier (`paliers` : les huit premieres, puis les suivantes ; 3090, annexe IV, art. 3.2.9 :
-    /// « Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à
-    /// compter de la 44e heure » ; annexe II, III.3, art. 3). `amplitude_deduite` : la majoration des journees de grande
-    /// amplitude de la semaine (`AmplitudeJournaliere`) se deduit de la leur (annexe IV, art. 3.3.1 ; note [1] de
-    /// l'avenant de salaires du 21/07/2025). Elle vaut pour qui la majoration d'amplitude de la meme annexe vaut
-    /// (`heures_supplementaires_de_la_semaine`). `article` : ce qu'une ligne qu'elle pose en dit.
+    /// contrat, une par annexe avec son texte (`source`) : celles de la semaine civile au-dela de la duree legale, aux
+    /// taux de la loi (3090, annexe IV, art. 3.2.9 : « Les heures supplémentaires sont payées au taux majoré de 25 % de
+    /// la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure » ; annexe II, III.3, art. 3 : les memes que
+    /// L3121-27 et L3121-36, `permanents::HeuresSupplementaires`, que la donnee ne recopie pas). Ce que l'annexe y
+    /// ajoute : `amplitude_deduite`, la majoration des journees de grande amplitude de la semaine
+    /// (`AmplitudeJournaliere`) se deduit de la leur (annexe IV, art. 3.3.1 ; note [1] de l'avenant de salaires du
+    /// 21/07/2025). Elle vaut pour qui la majoration d'amplitude de la meme annexe vaut
+    /// (`heures_supplementaires_de_la_semaine`).
     pub struct HeuresSupplementairesDeLaSemaine {
         pub article: String,
         pub annexe: AnnexeConvention,
-        pub au_dela: Heures,
-        pub paliers: (crate::permanents::PalierHebdomadaire, crate::permanents::PalierHebdomadaire),
         pub amplitude_deduite: bool,
     }
 }

@@ -1528,6 +1528,29 @@ impl CommeALaValidation {
     }
 }
 
+/// LES CARTES VALIDES DE `salarie` DANS L'ECRAN DE `mois`, telles que sa saisie les dit, sans rien calculer : un
+/// engagement en cours de validation (`EN_VALIDATION`, et ceux que `CommeALaValidation` calcule comme leur validation)
+/// y compte valide, comme son calcul le compte. La lecture se note (`saisie <mois> <salarie>`, son empreinte comptant
+/// valides ces engagements, celle que la saisie aura une fois la validation ecrite) : qu'une de ces cartes change, la paie
+/// qui les a lues se recalcule.
+pub(crate) fn cartes_validees(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::saisie::Carte>> {
+    let Some(s) = stock::vue_et_empreinte(&ctx.racine, mois)? else { return Ok(Vec::new()) };
+    let en_cours: Vec<stock::PlaceEcrite> = EN_VALIDATION.with(|e| e.borrow().iter().flatten().map(|(p, _)| *p).collect());
+    let mut vue = s.0.clone();
+    if !en_cours.is_empty() {
+        for (i, o) in RangDansLeMois::de_chacun(stock::objets_du_mois(&ctx.racine, mois)?) {
+            if !en_cours.contains(&o.place) {
+                continue;
+            }
+            if let Some(c) = i.dans_mut(&mut vue.engagements).filter(|c| c.valide.is_none()) {
+                c.valide = Some(crate::saisie::Validee::default());
+            }
+        }
+    }
+    socle::fichiers::noter_lecture(&stock::cle_de_saisie(mois, Some(salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&vue, Some(salarie))));
+    Ok(vue.engagements.into_iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie)).collect())
+}
+
 /// Ce qui distingue l'etat de la validation en cours (les engagements et les mois deja calcules) : ce que lit
 /// `paies_validees` en depend.
 pub(crate) fn marque_de_validation() -> String {

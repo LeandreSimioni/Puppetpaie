@@ -396,7 +396,7 @@
         {
           "article": "annexe 4 « Techniciens en tournée », art. 3.2.9",
           "quoi": "Les heures supplémentaires du personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat, comme la majoration d'amplitude de la même annexe.",
-          "note": "Le taux est celui de la loi (L3121-36 : 25 % pour les huit premières heures de la semaine, 50 % au-delà) ; la semaine est la semaine civile (art. 3.2.5) et ses heures sont celles du salarié chez la compagnie, tous contrats compris. La majoration d'amplitude de la semaine (art. 3.3.1) se déduit de la sienne. Le contingent de 250 heures (même article) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
+          "note": "Le seuil et les taux sont ceux de la loi (L3121-27, L3121-36 : au-delà de 35 heures, 25 % pour les huit premières heures supplémentaires de la semaine, 50 % au-delà), que `permanents-base.json` porte (`heures_en_plus.heures_supplementaires`) ; la semaine est la semaine civile (art. 3.2.5) et ses heures sont celles du salarié chez la compagnie, tous contrats compris, chaque heure à son rang dans la semaine. La majoration d'amplitude de la semaine (art. 3.3.1) se déduit de la sienne. Le contingent de 250 heures (même article) n'est pas porté : aucun calcul ne le lit pour un contrat d'usage.",
           "source": {
             "sources": [
               {
@@ -420,11 +420,6 @@
             ]
           },
           "annexe": "4",
-          "au_dela": 35,
-          "paliers": [
-            {"heures": 8, "majoration": 25},
-            {"heures": null, "majoration": 50}
-          ],
           "amplitude_deduite": true
         },
         {
@@ -454,11 +449,6 @@
             ]
           },
           "annexe": "2",
-          "au_dela": 35,
-          "paliers": [
-            {"heures": 8, "majoration": 25},
-            {"heures": null, "majoration": 50}
-          ],
           "amplitude_deduite": true
         }
       ]

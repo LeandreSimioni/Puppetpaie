@@ -223,3 +223,28 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
     assert_eq!(de("majoration_heures_supplementaires"), vec![grandeur("34.56"), grandeur("60.48")], "{}", paie);
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
 }
+
+/// LA SEMAINE PARTAGEE ENTRE DEUX CONTRATS NE PAIE SES HEURES SUPPLEMENTAIRES QU'UNE FOIS (bug du 02/12/2026 : chaque paie
+/// comptait les heures de l'autre « avant » elle). FORTUNY, deux CDDU dans la semaine du 23/11/2026, 10 h par jour a
+/// 17,28 € : A du lundi au mercredi (30 h, aucune heure supplementaire ; amplitude 3 x 2 x 17,28 x 25 % = 25,92 €), B
+/// jeudi et vendredi (20 h, de la 31e a la 50e heure : 8 h a 25 % = 34,56 € et 7 h a 50 % = 60,48 € ; amplitude 17,28 €).
+/// L'amplitude de la semaine (43,20 €) se deduit des heures supplementaires (3.3.1), dans la paie qui les porte : B
+/// -43,20 €. Bruts : A 30 x 17,28 + 25,92 = 544,32 € ; B 20 x 17,28 + 17,28 + 95,04 - 43,20 = 414,72 €.
+#[test]
+fn la_semaine_partagee_entre_deux_contrats_ne_paie_ses_heures_supplementaires_qu_une_fois() {
+    let c = les_treteaux_et_leur_regisseur("semaine_partagee");
+    let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
+    let carte = |jours: &[&str]| {
+        let dates: Vec<Value> = jours.iter().map(|j| json!({"jour": j, "quantite": {"heures": 10}})).collect();
+        json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
+            "lignes": [{"rubrique": "heure", "quantite": {"heures": 10 * jours.len()}, "taux": nombre("17.28"), "lieu": null, "dates": dates, "planning": []}]})
+    };
+    reussi(&valider(&c, "2026-11", None, &carte(&["2026-11-23", "2026-11-24", "2026-11-25"]), JOUR));
+    reussi(&valider(&c, "2026-11", None, &carte(&["2026-11-26", "2026-11-27"]), JOUR));
+    let f: Value = serde_json::from_str(&std::fs::read_to_string(c.join("paies/2026-11.json")).unwrap()).unwrap();
+    let mut bruts: Vec<Montant> =
+        f["paies"].as_array().unwrap().iter().filter(|e| e["salarie"] == "FORTUNY").map(|e| montant(&e["presente"]["paie"]["brut"])).collect();
+    bruts.sort();
+    assert_eq!(bruts, vec![grandeur("414.72"), grandeur("544.32")], "{}", f);
+}
