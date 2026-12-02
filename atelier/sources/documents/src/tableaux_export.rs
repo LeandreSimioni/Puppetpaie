@@ -402,6 +402,8 @@ colonnes_des_etats! {
         LibelleCompte = "libelle_compte", "Libellé du compte";
         Lieu = "lieu", "à";
         Mode = "mode", "Mode";
+        /// Le motif d'un virement de salaire (`motif_de_virement::MotifDeVirement`).
+        Motif = "motif", "Motif du virement";
         /// Le mois d'une ligne.
         Mois = "mois", "Mois";
         Naissance = "naissance", "Date de naissance";
@@ -558,6 +560,11 @@ impl ColonneDEtat {
 pub struct Ligne {
     #[serde(serialize_with = "socle::ecriture::en_ordre")]
     champs: Vec<(ColonneDEtat, Option<Val>)>,
+    /// LES LIGNES QUI LA DETAILLENT (les paies d'un virement), ecrites sous elle, chacune a sa place (`Rangee::Detail`) ;
+    /// un total ne les compte pas : il compte la ligne qu'elles detaillent. La section les ecrit a plat
+    /// (`lignes_a_plat`).
+    #[serde(skip)]
+    detail: Vec<Ligne>,
 }
 
 /// LES CASES D'UNE LIGNE se posent par leur colonne, qui dit ce qu'elle recoit (`Recoit`) : une case d'une colonne
@@ -651,6 +658,12 @@ impl Ligne {
         self.poser(k, Some(Val::Rang(r)))
     }
 
+    /// Les lignes qui la detaillent, ecrites sous elle (`Ligne::detail`).
+    pub fn detaillee(&mut self, detail: Vec<Ligne>) -> &mut Ligne {
+        self.detail = detail;
+        self
+    }
+
     /// Une case presente et vide (la source ne la dit pas, ou un total qui n'a pas de sens).
     pub fn rien(&mut self, k: impl Into<ColonneDEtat>) -> &mut Ligne {
         self.poser(k, None)
@@ -732,6 +745,8 @@ impl Colonne {
 #[derive(Clone, Debug, Serialize)]
 pub struct Section {
     pub libelle: String,
+    /// Ses lignes ; chacune s'ecrit suivie de celles qui la detaillent (`Ligne::detail`).
+    #[serde(serialize_with = "lignes_a_plat")]
     pub lignes: Vec<Ligne>,
     pub total: Option<Ligne>,
 }
@@ -740,6 +755,18 @@ impl Section {
     pub fn nouvelle(libelle: impl Into<String>, lignes: Vec<Ligne>) -> Section {
         Section { libelle: libelle.into(), lignes, total: None }
     }
+
+    /// Ses lignes dans l'ordre ou elles s'ecrivent : chacune, puis celles qui la detaillent.
+    fn a_plat(&self) -> Vec<(&Ligne, Rangee)> {
+        self.lignes.iter().flat_map(|l| std::iter::once((l, Rangee::Ligne)).chain(l.detail.iter().map(|d| (d, Rangee::Detail)))).collect()
+    }
+}
+
+/// Les lignes d'une section telles que la route les rend : chacune, puis celles qui la detaillent, dans le meme ordre
+/// que le fichier (`Section::a_plat`).
+#[allow(clippy::ptr_arg)]
+fn lignes_a_plat<S: Serializer>(lignes: &Vec<Ligne>, s: S) -> Result<S::Ok, S::Error> {
+    s.collect_seq(lignes.iter().flat_map(|l| std::iter::once(l).chain(l.detail.iter())))
 }
 
 /// UN TABLEAU, tel que la route le rend : son fichier ne s'ecrit que par son nom.
@@ -920,33 +947,39 @@ pub fn texte(v: Option<&Val>, c: &Colonne) -> String {
     .collect()
 }
 
-/// Ce qu'une rangee d'un tableau est : une ligne, le sous-total d'une section, ou le total general.
+/// Ce qu'une rangee d'un tableau est : une ligne, une ligne qui en detaille une autre (`Ligne::detail`), le sous-total
+/// d'une section, ou le total general.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Rangee {
     Ligne,
+    Detail,
     Total,
     General,
 }
 
 impl Rangee {
-    /// La classe HTML d'un total ; une ligne n'en a pas.
+    /// La classe HTML d'un detail ou d'un total ; une ligne n'en a pas.
     fn classe(self) -> Option<&'static str> {
         match self {
             Rangee::Ligne => None,
+            Rangee::Detail => Some("detail"),
             Rangee::Total => Some("total"),
             Rangee::General => Some("general"),
         }
     }
+
+    /// Une ligne du tableau, ou son detail : ni un sous-total, ni le total general.
+    fn est_une_ligne(self) -> bool {
+        matches!(self, Rangee::Ligne | Rangee::Detail)
+    }
 }
 
-/// (cellules, genre) dans l'ordre d'ecriture : lignes, sous-totaux, total.
+/// (cellules, genre) dans l'ordre d'ecriture : lignes (chacune suivie de son detail), sous-totaux, total.
 fn rangees(t: &Tableau) -> Vec<(&Ligne, Rangee)> {
     let plusieurs = t.sections.len() > 1 && t.sous_totaux;
     let mut out: Vec<(&Ligne, Rangee)> = Vec::new();
     for s in &t.sections {
-        for l in &s.lignes {
-            out.push((l, Rangee::Ligne));
-        }
+        out.extend(s.a_plat());
         if plusieurs {
             if let Some(tot) = &s.total {
                 out.push((tot, Rangee::Total));
@@ -962,7 +995,7 @@ fn rangees(t: &Tableau) -> Vec<(&Ligne, Rangee)> {
 /// `(texte, genre)` de chaque cellule d'une ligne, `—` pour un montant de ligne que la source ne dit pas.
 fn cellule_lisible(l: &Ligne, c: &Colonne, genre: Rangee) -> String {
     let v = l.get(c.cle);
-    if matches!(v, Some(None)) && c.genre == Genre::Montant && genre == Rangee::Ligne {
+    if matches!(v, Some(None)) && c.genre == Genre::Montant && genre.est_une_ligne() {
         "—".to_string()
     } else {
         texte(v.and_then(|x| x.as_ref()), c)
@@ -1031,7 +1064,7 @@ pub fn tsv_tableau(t: &Tableau, _ctx: Option<&Contexte>) -> R<Vec<u8>> {
     entete.extend(t.colonnes.iter().map(|c| c.libelle.clone()));
     s.push_str(&socle::csv::ligne(&entete, '\t'));
     for sec in &t.sections {
-        for l in &sec.lignes {
+        for (l, _) in sec.a_plat() {
             let mut cel: Vec<String> = if groupe { vec![sec.libelle.clone()] } else { Vec::new() };
             cel.extend(t.colonnes.iter().map(|c| texte(l.val(c.cle), c)));
             s.push_str(&socle::csv::ligne(&cel, '\t'));
@@ -1136,7 +1169,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         let (gras, corps) = match genre {
             Rangee::General => (true, 12),
             Rangee::Total => (true, CORPS_DU_CLASSEUR),
-            Rangee::Ligne => (false, CORPS_DU_CLASSEUR),
+            Rangee::Ligne | Rangee::Detail => (false, CORPS_DU_CLASSEUR),
         };
         for (i, c) in t.colonnes.iter().enumerate() {
             let texte = Style { gras, corps, ..Style::CLASSEUR };
@@ -1164,7 +1197,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
 
 // --------------------------------------------------------------- html / pdf
 
-const CSS: &str = "\n* { font-family: Arial, sans-serif; }\nbody { font-size: 7pt; color: #2C3E50; }\nh1 { font-size: 11pt; color: #B22222; margin: 0 0 1pt 0;\n     text-transform: uppercase; letter-spacing: 0.5pt; }\n.sub { font-size: 6.8pt; color: #555; margin: 0 0 6pt 0; }\n.rs { font-size: 8.5pt; font-weight: bold; color: #2C3E50; margin: 0 0 1pt 0; }\ntable { width: 100%; border-collapse: collapse; }\nth { font-size: 6pt; color: #B22222; text-transform: uppercase;\n     letter-spacing: 0.3pt; text-align: left; padding: 0 3pt 2pt 0;\n     border-bottom: 0.7pt solid #B22222; }\ntd { font-size: 7pt; padding: 1.6pt 3pt 1.6pt 0; border-bottom: 0.3pt solid #eee; }\nth.n, td.n { text-align: right; }\ntr.total td { font-weight: bold; border-top: 0.5pt solid #999;\n              border-bottom: 0.5pt solid #999; }\ntr.general td { font-weight: bold; font-size: 8pt; color: #B22222; }\n.note { font-size: 6.3pt; color: #777; margin: 6pt 0 0 0; }\n.source { font-size: 6pt; color: #999; margin: 2pt 0 0 0; }\n";
+const CSS: &str = "\n* { font-family: Arial, sans-serif; }\nbody { font-size: 7pt; color: #2C3E50; }\nh1 { font-size: 11pt; color: #B22222; margin: 0 0 1pt 0;\n     text-transform: uppercase; letter-spacing: 0.5pt; }\n.sub { font-size: 6.8pt; color: #555; margin: 0 0 6pt 0; }\n.rs { font-size: 8.5pt; font-weight: bold; color: #2C3E50; margin: 0 0 1pt 0; }\ntable { width: 100%; border-collapse: collapse; }\nth { font-size: 6pt; color: #B22222; text-transform: uppercase;\n     letter-spacing: 0.3pt; text-align: left; padding: 0 3pt 2pt 0;\n     border-bottom: 0.7pt solid #B22222; }\ntd { font-size: 7pt; padding: 1.6pt 3pt 1.6pt 0; border-bottom: 0.3pt solid #eee; }\nth.n, td.n { text-align: right; }\ntr.total td { font-weight: bold; border-top: 0.5pt solid #999;\n              border-bottom: 0.5pt solid #999; }\ntr.general td { font-weight: bold; font-size: 8pt; color: #B22222; }\ntr.detail td { color: #777; }\n.note { font-size: 6.3pt; color: #777; margin: 6pt 0 0 0; }\n.source { font-size: 6pt; color: #999; margin: 2pt 0 0 0; }\n";
 
 /// `tableaux._e`.
 fn echapper(v: &str) -> String {
@@ -1178,7 +1211,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         let mut cel = String::new();
         for c in &t.colonnes {
             let v = d.get(c.cle);
-            let s = if matches!(v, Some(None)) && c.genre == Genre::Montant && genre == Rangee::Ligne {
+            let s = if matches!(v, Some(None)) && c.genre == Genre::Montant && genre.est_une_ligne() {
                 "&mdash;".to_string()
             } else {
                 echapper(&texte(v.and_then(|x| x.as_ref()), c))
@@ -1240,7 +1273,7 @@ pub(crate) fn fractions(entetes: &[(String, bool)], rangees: &[(Vec<String>, Ran
         let gonflement = match genre {
             Rangee::Total => mesure!("1.1"),
             Rangee::General => mesure!("1.3"),
-            Rangee::Ligne => Mesure::UN,
+            Rangee::Ligne | Rangee::Detail => Mesure::UN,
         };
         caracteres * gonflement
     };
@@ -1318,6 +1351,8 @@ pub(crate) fn description_pdf(
     // A4 en portrait pour un etat etroit (l'etat des virements : six colonnes), en paysage au-dela.
     let (largeur, hauteur) = if entetes.len() <= COLONNES_EN_PORTRAIT { (PAGE_HAUTEUR, PAGE_LARGEUR) } else { (PAGE_LARGEUR, PAGE_HAUTEUR) };
     let fr = fractions(entetes, rangees, largeur - mesure!("68"));
+    // Un etat qui detaille ses lignes (les virements et leurs paies) les ecrit en gras, et leur detail en gris.
+    let detaille = rangees.iter().any(|(_, genre)| *genre == Rangee::Detail);
     let colonnes = fr
         .iter()
         .zip(entetes)
@@ -1327,7 +1362,11 @@ pub(crate) fn description_pdf(
         .iter()
         .map(|(cellules, genre)| {
             let mut l = ligne_de(cellules.clone());
-            if *genre == Rangee::Total {
+            if *genre == Rangee::Ligne && detaille {
+                l.gras = true;
+            } else if *genre == Rangee::Detail {
+                l.couleur = Some("#777777".to_string());
+            } else if *genre == Rangee::Total {
                 l.gras = true;
                 l.filet_haut = filets("#999999", mesure!("0.5"));
                 l.filet_bas = filets("#999999", mesure!("0.5"));
@@ -1414,10 +1453,25 @@ pub fn pdf_fabrique(description: &pdf::Description) -> R<Vec<u8>> {
     fabrique_pdf::fabriquer(description).map_err(|r| crate::fabrique::echec(r).reformuler(|p| format!("PDF impossible : la fabrique de PDF refuse cet état ({}). Aucun PDF n'est fait autrement.", p)))
 }
 
+/// Le retrait du detail d'une ligne au PDF : des espaces insecables devant sa premiere case ecrite.
+const RETRAIT_DU_DETAIL: &str = "\u{a0}\u{a0}\u{a0}";
+
+/// Les cellules d'une rangee au PDF : celles du detail d'une ligne en retrait (sa premiere case ecrite), les autres
+/// telles quelles.
+fn en_retrait(mut cellules: Vec<String>, genre: Rangee) -> Vec<String> {
+    if genre == Rangee::Detail {
+        if let Some(c) = cellules.iter_mut().find(|c| !c.is_empty()) {
+            c.insert_str(0, RETRAIT_DU_DETAIL);
+        }
+    }
+    cellules
+}
+
 /// `pdf_tableau` : A4 (portrait ou paysage, `description_pdf`), l'en-tete des colonnes a chaque page, un pied numerote.
 pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let sous = format!("{}{}", t.periode, if t.donnees_personnelles { " — porte des données personnelles" } else { "" });
     let rangs: Vec<(Vec<String>, Rangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
+    let rangs: Vec<(Vec<String>, Rangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
     let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.avertissements, &t.sources);
     pdf_fabrique(&d)

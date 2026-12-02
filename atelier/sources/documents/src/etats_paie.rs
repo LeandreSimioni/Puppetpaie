@@ -967,8 +967,13 @@ pub fn pdf_livre(ctx: &Contexte, livre: &LivreDePaie) -> R<Vec<u8>> {
 /// Le format, les totaux, puis -- si on ecrit -- le fichier `<nom>-<periode>.<ext>` dans le dossier
 /// de la periode (celui d'`exports/` sans periode).
 pub fn finir(ctx: &Contexte, t: &mut Tableau, p: Option<&Periode>, nom: &str, format: Option<FormatDExport>, ecrire: bool) -> R<()> {
+    finir_sous(ctx, t, p, nom, format, ecrire, TOTAL_GENERAL)
+}
+
+/// `finir`, le total general sous le libelle `total` (l'etat des virements y dit combien il en compte).
+fn finir_sous(ctx: &Contexte, t: &mut Tableau, p: Option<&Periode>, nom: &str, format: Option<FormatDExport>, ecrire: bool, total: &str) -> R<()> {
     t.format = format_possible(format, &FORMATS_TABLEAU)?;
-    totaliser(t, TOTAL_GENERAL);
+    totaliser(t, total);
     if ecrire {
         ecrire_fini(ctx, t, p, nom)?;
     }
@@ -1227,36 +1232,126 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ===================================================== 4. l'etat des virements
 
-/// Le net a verser, salarie par salarie et mois par mois.
+/// Ce qui part au salarie pour une paie : le net a payer du bulletin, son prelevement a la source deduit quand il en
+/// porte un ; vide quand le bulletin ne dit pas son net.
+fn net_verse(l: &LigneLivre) -> Option<Montant> {
+    l.net_a_payer.map(|n| match l.pas {
+        Some(p) => n - p,
+        None => n,
+    })
+}
+
+/// UN VIREMENT DE L'ETAT DES VIREMENTS : les paies d'un mois d'un salarie (sa cle, pas son nom) payees le meme jour, et
+/// leur net (`net`, la somme de leurs nets verses). Une paie sans date de paiement est un virement a elle seule ; une
+/// paie sans net n'en est pas un (`net` vide) : elle s'ecrit a part, et ne s'additionne a rien.
+struct Virement<'l> {
+    paies: Vec<&'l LigneLivre>,
+    net: Option<Montant>,
+}
+
+/// Les virements des paies d'un mois (`lignes`), dans l'ordre du salarie, du jour, puis du contrat.
+fn virements_du_mois<'l>(lignes: &[&'l LigneLivre]) -> Vec<Virement<'l>> {
+    let mut out: Vec<Virement<'l>> = Vec::new();
+    for &l in lignes {
+        let net = net_verse(l);
+        // Le virement du meme salarie au meme jour, quand la paie a son net et sa date.
+        let joint = match (net, l.verse_le) {
+            (Some(n), Some(jour)) => out.iter_mut().find(|v| v.net.is_some() && v.paies[0].cle_salarie == l.cle_salarie && v.paies[0].verse_le == Some(jour)).map(|v| (v, n)),
+            _ => None,
+        };
+        match joint {
+            Some((v, n)) => {
+                v.paies.push(l);
+                v.net = v.net.map(|somme| somme + n);
+            }
+            None => out.push(Virement { paies: vec![l], net }),
+        }
+    }
+    for v in out.iter_mut() {
+        v.paies.sort_by_key(|l| l.contrat.clone());
+    }
+    out.sort_by_cached_key(|v| (v.paies[0].salarie.clone(), v.paies[0].verse_le, v.paies[0].contrat.clone()));
+    out
+}
+
+/// L'ETAT DES VIREMENTS DE SALAIRES : un virement par salarie et par date de paiement (`Virement`), son net, sa date et
+/// son motif (`MotifDeVirement`) ; sous un virement de plusieurs paies, une ligne par paie (son contrat, son spectacle,
+/// son net verse). Le total dit combien de virements il compte.
 pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let mut lignes = Vec::new();
-    for l in lignes_livre(ctx, &p, &mut avert, &d.departs)? {
-        let mut x = Ligne::nouvelle();
-        x.m(C::Mois, l.mois).t(C::Salarie, l.salarie.clone()).ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty()));
-        // Ce qui part au salarie : le net a payer du bulletin, son prelevement a la source deduit quand il en porte un.
-        let verse = l.net_a_payer.map(|n| match l.pas {
-            Some(p) => n - p,
-            None => n,
-        });
-        x.om(C::NetAPayer, verse).ot(C::VerseLe, l.verse_le.map(|j| j.jj_mm_aaaa()));
-        lignes.push(x);
+    let lignes = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
+    let compagnie = ctx.entreprise.nom_affichage.remplie();
+    if compagnie.is_none() {
+        avert.push("Le nom d'usage de la compagnie manque (fiche Entreprise) : le motif des virements reste vide.".to_string());
+    }
+    let mut motif_refuse: Option<String> = None;
+    let (mut sections, mut virements) = (Vec::new(), 0usize);
+    for &m in &p.mois {
+        let du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
+        if du_mois.is_empty() {
+            continue;
+        }
+        let mut rangs = Vec::new();
+        for v in virements_du_mois(&du_mois) {
+            let premiere = v.paies[0];
+            // Une paie sans net n'est pas un virement : elle n'a pas de motif.
+            let motif = match (v.net, compagnie) {
+                (Some(_), Some(nom)) => {
+                    let contrats: Vec<engagement::numeros::NumeroContrat> = v.paies.iter().filter_map(|l| l.contrat.clone()).collect();
+                    match crate::motif_de_virement::MotifDeVirement::de(nom, m, &contrats) {
+                        Ok(motif) => Some(motif.texte().to_string()),
+                        Err(e) => {
+                            motif_refuse = Some(e.phrase);
+                            None
+                        }
+                    }
+                }
+                _ => None,
+            };
+            if v.net.is_some() {
+                virements += 1;
+            }
+            let mut x = Ligne::nouvelle();
+            x.t(C::Salarie, premiere.salarie.clone());
+            if let [seule] = v.paies.as_slice() {
+                x.ot(C::Contrat, seule.contrat.clone()).ot(C::Spectacle, Some(seule.spectacle.clone()).filter(|s| !s.is_empty()));
+            } else {
+                let detail = v
+                    .paies
+                    .iter()
+                    .map(|l| {
+                        let mut paie = Ligne::nouvelle();
+                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::NetAPayer, net_verse(l));
+                        paie
+                    })
+                    .collect();
+                x.detaillee(detail);
+            }
+            x.om(C::NetAPayer, v.net).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
+            rangs.push(x);
+        }
+        sections.push(Section::nouvelle(libelle_mois(m), rangs));
+    }
+    if let Some(phrase) = motif_refuse {
+        avert.push(phrase);
     }
     let mut t = Tableau::nouveau(EtatDExport::EtatDesVirements, "État des virements de salaires", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
-    t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| cle_tri(l, &[C::Salarie, C::Contrat])))?;
+    t.sections = sections;
     t.colonnes = vec![
-        C::Mois.colonne(),
         C::Salarie.colonne(),
         C::Contrat.colonne(),
         C::Spectacle.colonne(),
         C::NetAPayer.titree("Net versé"),
         C::VerseLe.colonne(),
+        C::Motif.colonne(),
     ];
-    t.sources = vec!["net à payer du bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001)".to_string()];
-    finir(ctx, &mut t, Some(&p), "etat-des-virements", d.format,d.ecrire)?;
+    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; un virement par salarié et par date de paiement".to_string()];
+    let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
+    finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
     Ok(t)
 }
 

@@ -1395,7 +1395,7 @@ paies écrites des engagements validés (`documents/src/etats_paie.rs`, en tête
 | | `livre-de-paie-detaille` | chaque bulletin ligne à ligne : rémunération, cotisations (base, taux, deux parts) | saisie |
 | | `recapitulatif-annuel` | un salarié par ligne, le brut des 12 mois, les cumuls (année ou toutes) | saisie + DSN |
 | | `masse-salariale` | un mois par ligne : salariés, bulletins, masses, coût | saisie + DSN |
-| | `etat-des-virements` | le net à verser par salarié et par mois, et sa date quand la DSN la déclare | saisie + DSN |
+| | `etat-des-virements` | un virement par salarié et par date de paiement : son net, sa date, son motif (`MotifDeVirement`), et sous lui chacune de ses paies | saisie + DSN |
 | | `prelevement-a-la-source` | assiette, abattement, type de taux, taux, montant (`--coordonnees` : NIR) | saisie + DSN |
 | cotisations | `cotisations-par-organisme` | par organisme (ou `--par mois`) : base, taux, parts ; RGDU ventilée | saisie |
 | | `versements-organismes` | les versements ordonnés par chaque DSN déposée (bloc 20) | DSN déposée |

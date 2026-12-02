@@ -673,8 +673,9 @@ pub(crate) struct ChargeDesVirements {
 const PREPARER_LES_VIREMENTS: Affiche = Affiche::new("Préparer les virements");
 
 /// « PRÉPARER LES VIREMENTS » DE `mois` (Leandre, 02/12/2026 : « un petit bouton préparer les virements ») : l'etat des
-/// virements de salaires du mois (`documents::etats_paie::etat_des_virements`, chaque salarie, son net a verser, sa date
-/// de paiement, le total), ecrit en PDF par `exporter`, qui rend son chemin. Il part sans case.
+/// virements de salaires du mois (`documents::etats_paie::etat_des_virements` : un virement par salarie et par date de
+/// paiement, son net, son motif, ses paies sous lui, le total), ecrit en PDF par `exporter`, qui rend son chemin. Il part
+/// sans case.
 pub(crate) fn geste_des_virements(mois: Mois) -> GesteDeRoute<ChargeDesVirements, SansCharge, SansCharge> {
     let charge = ChargeDesVirements { etat: EtatDExport::EtatDesVirements, periode: mois, format: FormatDExport::Pdf };
     GesteDeRoute::avec_cases(Route::Exporter, charge, PREPARER_LES_VIREMENTS, Vec::new(), SansCharge {}, SansCharge {}).secondaire()
