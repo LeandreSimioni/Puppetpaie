@@ -2591,6 +2591,12 @@ fn annee_de_la_retraite(
 /// sur l'annee (un cadre intermittent, sur ses tranches journalieres ; une paie au mois, sur ses tranches du mois) n'y
 /// entre pas.
 pub(crate) fn ajouter_a_la_retraite_de_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: &Paie) -> R<()> {
+    // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE, d'un mois de la meme annee, comme dans la masse du plafond
+    // (`ajouter_a_l_annee`) : « les remunerations versees dans l'annee » (circulaire Agirc-Arrco 2018-09-DC, annexe A,
+    // art. 1), chacun pour sa difference et les tranches qu'il a ajoutees (`rappel::RappelCotise::en_paie`).
+    for r in p.rappels.iter().filter(|r| r.mois_rappele.annee() == p.engagement.mois.annee()) {
+        ajouter_a_la_retraite_de_l_annee(annee, &r.en_paie(p))?;
+    }
     if !p.periodes.is_empty() {
         for part in &p.periodes {
             ajouter_a_la_retraite_de_l_annee(annee, part)?;

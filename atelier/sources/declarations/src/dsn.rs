@@ -344,7 +344,11 @@ fn emploi_declare(p: &Paie) -> (Option<String>, Option<String>, Option<String>) 
 /// en saisie n'y est pas : une declaration ne lit que l'engagement valide. Ils completent ceux qu'une declaration
 /// porte : la DSN d'un etablissement ne porte pas les contrats d'un autre, un signalement n'en porte qu'un.
 pub fn contrats_du_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
-    Ok(engagement::etats::validees_du_mois(ctx, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect())
+    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois(ctx, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect();
+    // Un contrat fini dont des rappels de salaire se versent ce mois (`engagement::etats::versements_valides_du_mois`) :
+    // la DSN du mois le declare, son bloc 40 compris.
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
+    Ok(paies)
 }
 
 /// `S21.G00.40.036` (code emplois multiples) du contrat `p` : « 02 - emplois multiples » si le salarie tient plus

@@ -313,6 +313,14 @@ impl<'a> Passe<'a> {
                     g.comptees.extend(lignes);
                 }
             }
+            // Les versements de rappels valides des contrats finis (`etats::versements_valides_du_mois`) : des paies du
+            // mois qui ne versent que des rappels, que la DSN du mois declare comme ceux d'une paie.
+            for p in crate::etats::versements_valides_du_mois(ctx, stem)? {
+                if self.salaries.as_ref().is_none_or(|s| s.contains(&p.salarie.id)) {
+                    let lignes = lignes_de_paie(ctx, &p, &mut g.non_comptees)?;
+                    g.comptees.extend(lignes);
+                }
+            }
             self.lus.borrow_mut().insert(stem, g.clone());
             groupes.push((stem, g));
         }

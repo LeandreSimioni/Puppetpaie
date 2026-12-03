@@ -24,6 +24,17 @@ pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie, bar: &droit:
     (p.base_csg + bar.abattement_de(p.part_abattue_csg)).au_centime()
 }
 
+/// L'ASSIETTE DE LA TAXE SUR LES SALAIRES D'UNE PAIE VALIDEE ET DES RAPPELS DE SALAIRE VERSES AVEC ELLE
+/// (`calcul::Contenu::rappels`), chacun compte comme elle, de son assiette de la CSG et de la part qu'il abat. La taxe
+/// porte sur « les sommes payées à titre de rémunérations » (CGI art. 231, 1,
+/// `atelier/reference/sources/code-general-des-impots/articles-20261015.md`, l. 57) : un rappel compte dans l'annee ou il
+/// est paye, celle de la paie qui le verse, comme la DSN de ce mois declare sa base au taux normal (la paie du rappel,
+/// `rappel::RappelCotise::en_paie`, sous `base_au_taux_normal`). Ce que lisent les totaux de l'annee : l'etat « taxe sur
+/// les salaires » (`assiette_d_une_paie_du_mois`) et le bloc 44 de decembre (`declarations::assujettissement`).
+pub fn assiette_avec_les_rappels(p: &engagement::calcul::Paie, bar: &droit::forme_bareme::Pile) -> Montant {
+    p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p, bar), |a, r| a + (r.base_csg + bar.abattement_de(r.part_abattue_csg)).au_centime())
+}
+
 /// LA BASE IMPOSABLE AU TAUX NORMAL D'UNE PAIE (S21.G00.79.001 de type « 91 », sous la base 03) : son assiette
 /// (`assiette_taxe_sur_les_salaires`), multipliee par la part taxee des remunerations (`part`, le rapport de CGI art. 231,
 /// 1, que `taxe_sur_les_salaires_de_la_fiche` conclut), au centime. Les textes (`atelier/reference/norme-dsn/texte/`) :
@@ -46,7 +57,7 @@ pub fn base_au_taux_normal(p: &engagement::calcul::Paie, bar: &droit::forme_bare
 /// telle que l'import la donne (`assiette_d_une_reprise`) ; `None` : ni ses pieces ni la compagnie ne disent son brut.
 pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     match p {
-        engagement::etats::PaieDuMois::Validee(v) => Ok(Some(assiette_taxe_sur_les_salaires(v, bar))),
+        engagement::etats::PaieDuMois::Validee(v) => Ok(Some(assiette_avec_les_rappels(v, bar))),
         engagement::etats::PaieDuMois::Importee(_) => Ok(assiette_d_une_reprise(p.brut(), p.base_csg()?, bar)),
     }
 }

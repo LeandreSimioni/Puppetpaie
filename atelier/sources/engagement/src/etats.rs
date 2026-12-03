@@ -1271,6 +1271,21 @@ impl PaieDuMois {
         }
     }
 
+    /// LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE (`calcul::Contenu::rappels`), que comptent son brut, ses cotisations et
+    /// ses nets ; aucun pour une paie importee.
+    pub fn rappels(&self) -> &[crate::rappel::RappelCotise] {
+        match self {
+            PaieDuMois::Validee(p) => &p.rappels,
+            PaieDuMois::Importee(_) => &[],
+        }
+    }
+
+    /// Les lignes de cotisation de ses rappels de salaire, en difference (`rappel::RappelCotise::lignes`), telles que le
+    /// bulletin les imprime sous « Au titre de … » : elles s'ajoutent a `cotisations`, dont les totaux les comptent deja.
+    pub fn cotisations_des_rappels(&self) -> Vec<CotisationDuMois<'_>> {
+        self.rappels().iter().flat_map(|r| r.lignes.iter().map(CotisationDuMois::Calculee)).collect()
+    }
+
     /// L'ACTIVITE DE LA PAIE (cachets, heures, jours de travail remunere) : celle que son engagement compte, ou, pour
     /// une paie importee, celle que les pieces disent du mois (`importe::Importe::activite_du_mois`, la seule regle),
     /// chaque mesure qu'elles taisent vide.
@@ -1979,7 +1994,7 @@ pub(crate) fn rappels_des_lignes(
                 .ok_or_else(|| nomme(socle::refus!("le contrat n° {} n'est pas un contrat du salarié", n)))?,
         };
         let ctx_r = ctx.du_mois(r).map_err(nomme)?;
-        let avant = rappels_verses_avant(ctx, &o, r, mois)?;
+        let avant = rappels_verses_avant(ctx, &o, porteur.is_some_and(|p| p.place == o.place), r, mois)?;
         let sans = paie_rappelee(&ctx_r, &o, r, avant.clone()).map_err(nomme)?;
         let avec = paie_rappelee(&ctx_r, &o, r, avant.into_iter().chain(de_ces_lignes.iter().cloned()).collect()).map_err(nomme)?;
         let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r)).collect::<R<Vec<_>>>().map_err(nomme)?;
@@ -1991,17 +2006,24 @@ pub(crate) fn rappels_des_lignes(
 /// LES RAPPELS DE SALAIRE DU MOIS `r` DU CONTRAT `o` VERSES ENTRE `r` ET `verse` (exclus), d'ou qu'ils soient portes :
 /// les cartes de ce contrat (`Objet::rappels_verses_avant`), ses versements de rappels (`paies::versement`), et les
 /// cartes des autres engagements du salarie qui le nomment (`ligne::MoisRappele::contrat`), dans l'ordre des mois.
-pub(crate) fn rappels_verses_avant(ctx: &Contexte, o: &Objet, r: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
-    let mut out = o.rappels_verses_avant(r, verse)?;
+///
+/// CE QUI N'EST PAS VALIDE N'EXISTE PAS (AGENTS.md) : seuls comptent les rappels d'un engagement valide et d'un versement
+/// valide. Les cartes de `o` lui-meme comptent aussi quand il est le porteur (`porteur`) : elles se valident avec la carte
+/// qui verse le rappel qu'on calcule.
+pub(crate) fn rappels_verses_avant(ctx: &Contexte, o: &Objet, porteur: bool, r: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
+    let mut out = match porteur || o.est_valide() {
+        true => o.rappels_verses_avant(r, verse)?,
+        false => Vec::new(),
+    };
     let Some(numero) = o.carte().numero.clone() else { return Ok(out) };
     let salarie = o.carte().salarie.clone();
     let mut m = r.suivant();
     while m < verse {
-        if let Some(v) = crate::paies::versement(o, m)? {
+        if let Some(v) = crate::paies::versement(o, m)?.filter(|v| v.valide.is_some()) {
             out.extend(v.lignes.iter().filter(|l| o.rappelle(l, r) || nomme(l, &numero, r)).cloned());
         }
         for autre in stock::objets_du_mois(&ctx.racine, m)? {
-            if autre.place == o.place || autre.carte().salarie != salarie {
+            if autre.place == o.place || autre.carte().salarie != salarie || !autre.est_valide() {
                 continue;
             }
             if let Some(carte) = autre.vue(m)? {
