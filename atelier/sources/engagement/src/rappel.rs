@@ -74,6 +74,15 @@ pub struct RappelCotise {
     pub net_imposable: Montant,
     #[serde(with = "nombre")]
     pub cout_employeur: Montant,
+    /// LA SITUATION DU MOIS QU'IL CORRIGE, telle que le calcul de ce mois l'a lue : la nature de son contrat, le statut
+    /// du salarie et la deduction forfaitaire specifique (sa `montant` : ce que le rappel y ajoute). Le rappel « est
+    /// rattaché au mois d'avril » (guide Urssaf des regularisations v5.2, § 3.1, l. 651-654) : ce que sa paie en dit
+    /// (`en_paie`) est la situation de ce mois, pas celle du mois qui le verse (la masse de l'annee,
+    /// `calcul::ajouter_a_l_annee`, et ses bases en DSN).
+    pub nature: droit::natures::NatureDeContrat,
+    pub statut: droit::fiche::Statut,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deduction_forfaitaire: Option<crate::calcul::DeductionForfaitaire>,
 }
 
 impl RappelCotise {
@@ -96,7 +105,16 @@ impl RappelCotise {
                 bases.insert(a, d);
             }
         }
+        // La deduction du mois qu'il corrige, pour ce qu'il y ajoute : sans elle avant lui, toute la sienne est de lui.
+        let deduction_forfaitaire = match (&avec.deduction_forfaitaire, &sans.deduction_forfaitaire) {
+            (Some(a), Some(s)) => Some(crate::calcul::DeductionForfaitaire { montant: a.montant - s.montant, ..a.clone() }),
+            (Some(a), None) => Some(a.clone()),
+            (None, _) => None,
+        };
         Ok(RappelCotise {
+            nature: avec.engagement.nature,
+            statut: crate::calcul::statut_de(&avec.salarie)?,
+            deduction_forfaitaire,
             mois_rappele: r,
             contrat,
             periode: avec.engagement.periode_payee()?,
@@ -129,6 +147,10 @@ impl RappelCotise {
             c.engagement.numero = Some(n.clone());
         }
         c.engagement.periode = Some(self.periode);
+        // La situation du mois qu'il corrige (`nature`, `statut`, `deduction_forfaitaire`), pas celle de `de`.
+        c.engagement.nature = self.nature;
+        c.salarie.fiche.champs.statut = Some(self.statut);
+        c.deduction_forfaitaire = self.deduction_forfaitaire.clone();
         c.brut = self.brut;
         // Il n'ouvre aucun plafond (BOSS, assiette generale, § 920, l. 1229-1231 : « aucun plafond n'est applicable »).
         c.plafond = Montant::ZERO;

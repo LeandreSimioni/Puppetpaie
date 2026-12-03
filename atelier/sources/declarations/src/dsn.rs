@@ -3258,8 +3258,9 @@ fn affiliations_des_mois_rappeles(
     let mut out = Vec::new();
     for r in p.rappels.iter().filter(|r| garder(r)) {
         let b = bar_de(r.mois_rappele)?;
+        // La nature du contrat du mois rappele (`RappelCotise::nature`), que sa paie porte.
         let q = r.en_paie(p);
-        let refs = affiliations(orgs, &*p.engagement.nat()?, &b.contributions_du_mois, &r.periode)?;
+        let refs = affiliations(orgs, &*q.engagement.nat()?, &b.contributions_du_mois, &r.periode)?;
         out.extend(rattachements(&q, orgs, &b.entreprise.fiche, refs)?);
     }
     Ok(out)
