@@ -1238,7 +1238,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     // (`engagement::etats::versement_de_la_carte`, Leandre, 03/12/2026, decision B : le contrat ne se rouvre pas) : son
     // brouillon d'engagement s'efface et le versement s'ecrit.
     if !ecrit.as_ref().is_some_and(|o| o.est_valide()) {
-        let carte = brouillon.en_carte();
+        let carte = engagement::etats::avec_les_contrats_vises(ctx, mois, &brouillon.en_carte(), ecrit.as_ref())?;
         if let Some(n) = engagement::etats::versement_de_la_carte(ctx, mois, &carte)? {
             if let Some(o) = &ecrit {
                 let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
@@ -1314,7 +1314,7 @@ fn enregistrer_le_versement(
     }
     let _verrou = verrou?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
-    let carte = brouillon.en_carte();
+    let carte = engagement::etats::avec_les_contrats_vises(ctx, mois, &brouillon.en_carte(), None)?;
     match engagement::etats::versement_de_la_carte(ctx, mois, &carte)? {
         Some(n) => {
             if n != v.numero {
@@ -1434,7 +1434,17 @@ fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option
 /// est ce qu'elle montrait, et un refus nomme la carte neuve (`qui_de_la_carte`).
 fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee> {
     let mois = c.mois;
-    let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
+    // La carte d'un versement de rappels d'un contrat fini se copie comme les autres, de ce qu'elle montre.
+    let (source, qui) = match engagement::etats::versement_designe(ctx, mois, &c.engagement)? {
+        Some(v) => {
+            let qui = qui_de_la_carte(ctx, &v.carte);
+            (Brouillon::de_la_carte(&v.carte, &qui).map_err(|m| m.reclasser(Classe::Refuse))?, qui)
+        }
+        None => {
+            let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
+            (source, qui)
+        }
+    };
     let n = source.nature();
     let changements = source.proposee_a_un_autre_salarie(&droit::catalogue::Regles::lire(&ctx.racine)?);
     let mut brouillon = Brouillon::neuf(n);
@@ -1786,7 +1796,7 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
 }
 
 /// Le salarie qu'une carte nomme, pour un refus (« Cette carte » sans lui).
-fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
+pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
     match &c.salarie {
         Some(s) => ctx.nomme(s),
         None => "Cette carte".to_string(),

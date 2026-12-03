@@ -2041,6 +2041,28 @@ pub fn versement_de_la_carte(ctx: &Contexte, mois: Mois, carte: &crate::saisie::
     Ok(fini.then(|| n.clone()))
 }
 
+/// LA CARTE `carte` DE `mois`, SES RAPPELS DE SALAIRE VISANT LEUR CONTRAT : un rappel dont le mois rappele ne dit pas de
+/// contrat vise celui de la carte (`ligne::MoisRappele::contrat_vise`) ; quand le contrat de la carte (`de_la_carte`,
+/// aucun pour une carte neuve) n'a pas ete paye ce mois-la et qu'un seul contrat du salarie l'a ete
+/// (`paies::mois_rappelables_du_salarie`), le rappel nomme ce contrat. Sinon la ligne reste telle qu'elle est.
+pub fn avec_les_contrats_vises(ctx: &Contexte, mois: Mois, carte: &crate::saisie::Carte, de_la_carte: Option<&Objet>) -> R<crate::saisie::Carte> {
+    let (Some(salarie), Some(lignes)) = (&carte.salarie, &carte.lignes) else { return Ok(carte.clone()) };
+    if !lignes.iter().any(|l| l.rappel().is_some_and(|r| r.mois_rappele.as_ref().is_some_and(|m| m.contrat.is_none()))) {
+        return Ok(carte.clone());
+    }
+    let rappelables = crate::paies::mois_rappelables_du_salarie(&ctx.racine, salarie, de_la_carte, mois)?;
+    let mut lignes = lignes.clone();
+    for l in lignes.iter_mut() {
+        let crate::LignePaie::Rappel(r) = l else { continue };
+        let Some(m) = r.mois_rappele.as_mut().filter(|m| m.contrat.is_none()) else { continue };
+        let du_mois: Vec<&crate::ligne::MoisRappele> = rappelables.iter().map(|(x, _)| x).filter(|x| x.mois == m.mois).collect();
+        if let [seul] = du_mois[..] {
+            m.contrat = seul.contrat.clone();
+        }
+    }
+    Ok(crate::saisie::Carte { lignes: Some(lignes), ..carte.clone() })
+}
+
 /// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT FINI `numero` DE `salarie` S'ECRIT EN SAISIE : `lignes`, toutes des
 /// rappels de salaire, chacun d'un mois de ce contrat qui le nomme (`ligne::MoisRappele::contrat`) ou dont le mois n'est
 /// pas encore dit, et le jour que la carte dit (`date_paiement`). Le contrat ne se rouvre pas : sa paie rappelee reste

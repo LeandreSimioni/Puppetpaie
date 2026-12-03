@@ -164,6 +164,9 @@ charge! {
 pub(crate) enum GestesDeLaCarte {
     Brouillon { retirer: Action, valider: Action },
     Valide { retirer: Action, imprevu: &'static str, reduire: Action, annuler: Action, modifier: Action },
+    /// Un versement de rappels d'un contrat fini valide (`engagement::etats::CarteDeVersement`) : les gestes d'un
+    /// engagement valide, sans la porte des imprevus (le contrat est fini).
+    Versement { retirer: Action, reduire: Action, annuler: Action, modifier: Action },
     Neuve { annuler: Action },
 }
 
@@ -187,6 +190,15 @@ impl GestesDeLaCarte {
             reduire: action(Route::Saisie, ChargeMois { mois }, None, "Réduire".into()).secondaire(),
             annuler: action(Route::Saisie, ChargeMois { mois }, None, "Annuler".into()).secondaire(),
             modifier: action(Route::ModifierEngagement, charge, None, "Modifier l'engagement".into()).principale(),
+        }
+    }
+
+    /// Les gestes de la carte du versement de rappels `engagement` de l'ecran de `mois` : ceux d'un engagement en saisie,
+    /// ou valide sans la porte des imprevus.
+    pub(crate) fn du_versement(mois: Mois, engagement: &Identite, valide: bool) -> GestesDeLaCarte {
+        match GestesDeLaCarte::de(mois, engagement, valide) {
+            GestesDeLaCarte::Valide { retirer, reduire, annuler, modifier, .. } => GestesDeLaCarte::Versement { retirer, reduire, annuler, modifier },
+            g => g,
         }
     }
 }
@@ -306,6 +318,12 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
     let ChargeValider { mois, engagement: id } = carte;
     let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
+    // LE VERSEMENT DE RAPPELS D'UN CONTRAT FINI se valide par son chemin (`engagement::etats::valider_le_versement`).
+    if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
+        engagement::etats::valider_le_versement(ctx, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
+        brouillon.ecrire()?;
+        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") });
+    }
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
     let (i, o) = engagement::stock::designe(&ctx.racine, mois, &id)?;
@@ -355,6 +373,9 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
 fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
     let ChargeModifier { mois, engagement: id, changements, confirme } = charge;
     let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
+    if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
+        return modifier_le_versement(ctx, mois, id, v, changements, confirme);
+    }
     let (i, o) = designe(ctx, mois, &id)?;
     if !o.est_valide() {
         return Err(refus(format!(
@@ -403,6 +424,47 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
     Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase })
+}
+
+/// « MODIFIER L'ENGAGEMENT » SUR LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`v`, d'identite `id`) : sa carte
+/// prend les changements comme toute carte (`Changements::appliquer`), puis le versement repasse en saisie, s'ecrit et
+/// se revalide, d'un geste, dans un brouillon de fichiers. Comme une paie, ce qu'une DSN en a emporte reste declare
+/// (`engagement::etats::modifier_le_versement`) et la correction suit le chemin de toute correction : un versement deja
+/// declare avertit d'abord, avec ce qui arrive a la DSN de son mois (`la_dsn_qui_change`). Refus, rien d'ecrit : un
+/// versement en saisie (il se valide), une carte qui ne verse plus seulement des rappels de ce contrat, un calcul qui
+/// refuse.
+fn modifier_le_versement(ctx: &Contexte, mois: Mois, id: Identite, v: engagement::etats::CarteDeVersement, changements: Changements, confirme: bool) -> R<Modification> {
+    let qui = crate::mois::qui_de_la_carte(ctx, &v.carte);
+    if v.versement.valide.is_none() {
+        return Err(refus(format!("{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.", qui)));
+    }
+    let mut carte = Brouillon::de_la_carte(&v.carte, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let avant = carte.en_carte();
+    changements.appliquer(ctx, mois, None, &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let apres = engagement::etats::avec_les_contrats_vises(ctx, mois, &carte.en_carte(), None)?;
+    if apres == avant {
+        return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") });
+    }
+    if engagement::etats::versement_de_la_carte(ctx, mois, &apres)?.as_ref() != Some(&v.numero) {
+        return Err(refus(format!(
+            "{} : la carte ne porte que des rappels de salaire du contrat n° {} ; un autre engagement se saisit sur une carte neuve. Rien n'est écrit.",
+            qui, v.numero
+        )));
+    }
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    if !confirme && engagement::etats::versement_declare(ctx, &v.salarie, &v.numero, mois, &departs)? {
+        let mut m = crate::etapes::Moteur::nouveau(ctx);
+        let touche = Touche { qui, consequences: vec![la_dsn_qui_change(&mut m, ctx, mois)?] };
+        let a = Avertissement::de(vec![touche], None);
+        let phrases = avertissement_en_phrases(&a);
+        return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
+    }
+    let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
+    engagement::etats::modifier_le_versement(ctx, &v.salarie, &v.numero, mois, &departs)?;
+    engagement::etats::ecrire_le_versement(ctx, &v.salarie, &v.numero, mois, apres.lignes().to_vec(), apres.date_paiement).map_err(|e| e.reclasser(Classe::Refuse))?;
+    engagement::etats::valider_le_versement(ctx, &v.salarie, &v.numero, mois).map_err(|e| e.reclasser(Classe::Refuse))?;
+    brouillon.ecrire()?;
+    Ok(Modification::Faite { change: true, mois, engagement: id, phrase: Phrase::fixe("Engagement modifié.") })
 }
 
 /// Ce que la modification a donne. `vit` : le mois ou vit la carte changee (`engagement::stock::mois_ou_vit`), celui ou
@@ -570,6 +632,14 @@ fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois) 
 fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
     let mois = charge.mois;
     let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
+    // Le versement de rappels d'un contrat fini s'efface tant que rien ne l'a valide ni declare
+    // (`engagement::etats::retirer_le_versement`) ; sinon il se modifie, son montant a zero.
+    if let Some(v) = engagement::etats::versement_designe(ctx, mois, &charge.engagement)? {
+        let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
+        engagement::etats::retirer_le_versement(ctx, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
+        brouillon.ecrire()?;
+        return Ok(Retrait { phrase: Phrase::fixe("Engagement retiré."), avertissement: None });
+    }
     let (i, o) = designe(ctx, mois, &charge.engagement)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !charge.confirme {
