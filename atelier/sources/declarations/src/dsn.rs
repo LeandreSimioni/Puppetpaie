@@ -2158,10 +2158,45 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     // CDDU, le CDD d'un artiste ou d'un technicien de la liste de l'annexe 8) declare le code de son metier dans la
     // nomenclature des emplois du spectacle, que France Travail Spectacle lit.
     let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie)?;
-    match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
-        Some(c) => f.add(droit::rubrique!("S21.G00.40.005"), c),
-        None => f.add_case(droit::rubrique!("S21.G00.40.005"), &s.code_emploi_ft, "code_emploi_ft")?,
-    }
+    let complement = match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
+        Some(c) => droit::fiche::CodeEmploiFt::lire(&c)?,
+        None => match &s.code_emploi_ft {
+            Some(c) => c.clone(),
+            None => return Err(socle::fichiers::absent("code_emploi_ft")),
+        },
+    };
+    // Une PCS a qui la norme impose son complement (CCH-14, la 643a : `CodePcsEse::complements_de_la_norme`) ne prend
+    // que lui, et le « 999SPT » d'un emploi permanent y est interdit : le metier de la paie dit lequel
+    // (`FicheDuCatalogue::complement_pcs_ese`). Dans l'autre sens, ces complements sont interdits a toute autre PCS
+    // (`CodeEmploiFt::reserve_par_la_norme`).
+    let complement = match s.pcs_ese.as_ref().and_then(|pcs| pcs.complements_de_la_norme().map(|permis| (pcs, permis))) {
+        None if complement.reserve_par_la_norme() => {
+            return Err(refus!(
+                "Contrat {} : le complément PCS-ESE {} (S21.G00.40.005) ne se déclare qu'avec la PCS-ESE 643a (CCH-14), et la fiche du salarié dit {}. Corriger le code emploi déclaré ou la PCS-ESE de la fiche du salarié.",
+                e.numero_declare()?,
+                complement.as_str(),
+                match s.pcs_ese.as_ref() {
+                    Some(p) => p.to_string(),
+                    None => "aucune PCS-ESE".to_string(),
+                }
+            ))
+        }
+        None => complement,
+        Some((_, permis)) if permis.contains(&complement) => complement,
+        Some((pcs, permis)) => match metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.complement_pcs_ese.as_ref()).filter(|c| permis.contains(c)) {
+            Some(c) => c.clone(),
+            None => {
+                return Err(refus!(
+                    "Contrat {} : la PCS-ESE {} se déclare avec le complément {} (S21.G00.40.005, CCH-14), pas {}, et le métier de l'engagement ne dit pas lequel. Choisir ce métier dans le catalogue (Chauffeur-coursier, Distributeur tracteur, afficheur), ou corriger la PCS-ESE de la fiche du salarié.",
+                    e.numero_declare()?,
+                    pcs,
+                    permis.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(" ou "),
+                    complement.as_str()
+                ))
+            }
+        },
+    };
+    f.add(droit::rubrique!("S21.G00.40.005"), complement.as_str());
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, "emploi")?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?;

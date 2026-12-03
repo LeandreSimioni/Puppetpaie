@@ -1,0 +1,365 @@
+SOURCE : https://www.insee.fr/fr/metadonnees/pcsese2017/rubriqueRegroupee/425a
+
+false
+
+[Veuillez-patienter...]
+
+  Aller au contenu
+
+Aide [Accès sourds et malentendants]
+
+Thèmes
+
+Recherche
+
+[Insee - Institut national de la statistique et des études économiques - Mesurer pour comprendre - Accueil] [Insee - Institut national de la statistique et des études économiques - Mesurer pour comprendre - Accueil]
+
+English
+
+Presse
+
+Menu
+
+-   Menu
+-   Blog
+-   Presse
+-   Aide
+-   [Accès sourds et malentendants]
+-   English
+
+[Veuillez-patienter...]
+
+Lancer la recherche sur le site
+
+Thèmes
+
+-   
+-   Statistiques et études
+    Cherchez vos statistiques par…
+
+    -   Thèmes
+        -   Économie - conjoncture - comptes nationaux
+        -   Démographie
+        -   Entreprises
+        -   Plus de thèmes…
+    -   Niveaux géographiques
+        -   France
+        -   Toutes les régions ou tous les départements
+        -   Toutes les communes
+        -   Plus de niveaux géographiques…
+    -   Catégories
+        -   Données
+        -   Publications
+        -   Plus de catégories…
+    -   Collections
+        -   Insee Première
+        -   Notes et points de conjoncture
+        -   Plus de collections…
+-   Définitions, méthodes et qualité
+    -   Définitions
+    -   Sources statistiques et indicateurs
+        -   Liste des sources statistiques
+        -   Liste des indicateurs
+        -   Documentation complémentaire sur le recensement
+    -   La qualité dans le Service statistique public (SSP)
+        -   Le cadre de référence
+        -   La gouvernance
+        -   La politique et la stratégie qualité du SSP
+        -   Les engagements européens
+    -   Nomenclatures
+        -   Nomenclature d’activités française
+        -   Nomenclature agrégée – NA
+        -   Classification des produits française
+        -   Classification des fonctions de consommation des ménages
+        -   Catégories juridiques
+        -   Nomenclatures des professions et catégories socioprofessionnelles
+    -   Géographie administrative et d'étude
+        -   Recherche sur une zone géographique
+        -   Téléchargement de fichiers
+        -   Historique des communes
+    -   Modèles, méthodes et outils statistiques
+        -   Les modèles statistiques
+        -   Les outils statistiques
+        -   Méthodologie statistique
+    -   Courrier des statistiques
+    -   Offre de données ouvertes
+        -   Le catalogue des données de l'Insee
+        -   Le catalogue des API de l'Insee
+        -   L'offre de données au travers de nos produits de diffusion
+        -   Les formats de mise à disposition des données
+        -   Nos données disponibles sur d'autres plateformes
+-   Services
+    -   Réviser une pension, un loyer, bail ou contrat
+        -   Réviser une pension alimentaire
+        -   Réviser un loyer d'habitation
+        -   Réviser un bail commercial ou professionnel
+        -   Indexer un contrat
+        -   Convertisseur franc-euro : pouvoir d'achat de l'euro et du franc
+    -   Consulter les indices et séries chronologiques
+        -   Actualités des indices et séries chronologiques
+        -   Accès des séries et indices chronologiques par thème
+        -   Recherche par identifiant ou par mot-clé
+        -   Service web SDMX
+        -   Tables de passage
+    -   Sirene
+        -   Obtenir un avis de situation au répertoire Sirene
+        -   Demander la modification de son statut de diffusion
+        -   Code APE : vérifier, modifier, préparer le changement de 2027
+        -   Immatriculation, cessation ou modification des données au répertoire Sirene
+        -   Obtenir sa catégorie d'entreprise
+        -   Consulter et télécharger la base Sirene
+        -   Identifiant unique des intervenants sur les marchés financiers (LEI)
+        -   Réponses à vos questions sur le répertoire Sirene
+    -   Découvrir, apprendre, enseigner
+        -   Pour commencer...
+        -   Visualiser les données
+        -   La Compétition européenne de statistiques
+        -   Pour approfondir...
+    -   Répondre à une enquête de l'Insee
+        -   Enquêtes auprès des particuliers
+        -   Enquêtes auprès des entreprises
+        -   Vrai ou faux enquêteur de l’Insee, fraude, malveillance : comment vérifier ?
+    -   S’informer sur l’actualité de notre diffusion
+        -   Agenda de diffusion des indicateurs économiques
+        -   Dernières publications de l’Insee
+        -   Dernières publications des Services statistiques ministériels
+        -   Évènements annoncés à la Une du site
+        -   Thèmes d'actualité
+    -   Gérer les répertoires des personnes physiques
+        -   Recueil des données d'état civil
+        -   Le Répertoire électoral unique
+        -   Dématérialisation des échanges de données
+        -   Nombre de décès quotidiens par département
+        -   Fichiers des personnes décédées depuis 1970
+    -   Bibliothèque de l’Insee Alain Desrosières
+        -   Portail documentaire et catalogue
+        -   La Bibliothèque numérique de la statistique publique
+    -   Commander une prestation, acheter une publication
+        -   Diffusion sur mesure
+        -   Acheter nos publications
+    -   Nous suivre
+        -   Lettres d'information
+        -   Abonnements aux lettres d'information et aux avis de parution
+        -   Abonnement aux flux RSS
+        -   L'Insee sur les médias sociaux
+        -   Insee Mobile
+    -   Aide et contacts
+        -   Réponses à vos questions
+        -   Obtenir des informations par téléphone
+    -   Espace presse
+        -   Événements presse
+        -   Calendrier des publications
+        -   Communiqués de presse nationaux
+        -   Communiqués de presse régionaux
+        -   Nominations
+-   L'Insee et la statistique publique
+    -   L'Insee
+        -   Connaître l'Insee
+        -   L’Insee en toute confiance
+        -   Travailler à l'Insee
+        -   Événements et colloques
+        -   Un peu d'histoire
+        -   Rapports d'activité
+    -   Les activités de l'Insee
+        -   Suivre l’économie française
+        -   Connaître les entreprises
+        -   Observer l'évolution de la société
+        -   Réaliser le recensement de la population
+        -   Décrire et analyser les régions et les territoires
+        -   Gérer des grands répertoires
+        -   Diffuser et valoriser ses productions
+        -   Perfectionner ses méthodes et évaluer la qualité
+        -   Contribuer à la construction de la statistique européenne et internationale
+    -   La statistique publique
+        -   Cadre juridique et institutionnel
+        -   Le service statistique public
+        -   Secret statistique
+        -   Protection des données personnelles
+        -   Règles de diffusion du SSP
+        -   Accès aux documents administratifs
+    -   La construction de la statistique européenne
+        -   Les producteurs de statistiques européennes en France
+        -   Textes juridiques de la gouvernance statistique européenne
+        -   Les règlements cadres et sectoriels
+    -   Mesure de la qualité de service
+        -   Les indicateurs de qualité du programme Transparence
+        -   Résultats des enquêtes de satisfaction
+    -   Services Publics+ : un service public plus proche, plus simple, plus efficace
+
+NomenclatureFicheController 1766151120002 pcsese2017 categorieSocioprofessionnelleAgregee categorieSocioprofessionnelle rubriqueRegroupee 425a
+
+1.  ">Accueil
+2.  Définitions, méthodes et qualité
+3.  Nomenclatures
+4.  Nomenclatures des professions et catégories socioprofessionnelles
+5.  Nomenclatures des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics
+6.  Consulter la nomenclature de la PCS-ESE 2017
+
+Consulter la nomenclature de la PCS-ESE 2017 Nomenclatures des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics
+
+Pour les emplois salariés des employeurs privés et publics, la PCS-ESE 2017 est une ventilation plus détaillée de la PCS.
+
+Les trois premiers caractères de ces deux nomenclatures sont communs, sauf pour les agriculteurs, artisans et commerçants salariés de leur exploitation ou de leur entreprise.
+
+Nomenclatures
+
+Date de publication : 19/12/2025
+
+Recherche nomenclature
+
+Menu nomenclature
+
+Rechercher dans la nomenclature
+
+Tous les niveaux catégorie socioprofessionnelle agrégée catégorie socioprofessionnelle rubrique
+
+[Veuillez-patienter…]
+
+2025-12-19T14:31:59.978+01:00
+
+1.  Catégorie socioprofessionnelle agrégée 4 : Professions intermédiaires
+2.  Catégorie socioprofessionnelle 42 : Professeurs des écoles, instituteurs et professions assimilées
+
+Rubrique 425a : Sous-bibliothécaires, cadres intermédiaires du patrimoine
+
+Cadres intermédiaires de la fonction publique (catégorie B ou équivalent) ou du secteur privé, chargés de recueillir, d'organiser ou de traiter une documentation complexe pour la rendre accessible aux utilisateurs, de participer à la conservation et à l'archivage de documents, d'intervenir dans la préservation et la protection du patrimoine.
+
+Nomenclatures
+
+Dernière mise à jour le : 19/12/2025
+
+Professions les plus typiques
+
+Bibliothécaire adjoint, technicien, agent de maîtrise
+
+Chargé de relations (patrimoine), technicien, agent de maîtrise
+
+Documentaliste d'entreprise, non cadre
+
+Sous-bibliothécaire, technicien, agent de maîtrise
+
+Professions assimilées
+
+Aide-restaurateur (musée), technicien, agent de maîtrise
+
+Animateur scientifique (patrimoine), technicien, agent de maîtrise
+
+Archiviste, technicien, agent de maîtrise
+
+Assistant de conservation du patrimoine et des bibliothèques (musée, patrimoine), technicien, agent de maîtrise
+
+Assistant gestionnaire du patrimoine naturel, technicien, agent de maîtrise
+
+Assistant qualifié de conservation du patrimoine, technicien, agent de maîtrise
+
+Bibliothécaire, technicien, agent de maîtrise
+
+Chargé d'étude documentaire, technicien, agent de maîtrise
+
+Médiateur du livre, technicien, agent de maîtrise
+
+Médiateur scientifique (patrimoine), technicien, agent de maîtrise
+
+Responsable de la documentation, technicien, agent de maîtrise
+
+Secrétaire de documentation
+
+Professions exclues
+
+Aide documentaliste (Etat, coll. loc.) (voir 524b, 524c)
+
+Aide documentaliste (sauf Etat, coll. loc.) (voir 543g si employé.)
+
+-   Nos sites partenaires
+
+-   -   Système Statistique Européen
+    -   Réseau Quetelet
+    -   Centre d'Accès Sécurisé Distant aux données (CASD)
+    -   site data.gouv
+    -   Services Publics +
+
+Abonnez-vous
+
+Avis de parution
+
+Nous suivre
+
+[] []
+
+Contact
+
+Aide et contact
+
+-   Statistiques et études
+
+-   Définitions, méthodes et qualité
+
+    -   Définitions
+
+    -   Sources statistiques et indicateurs
+
+    -   La qualité dans le Service statistique public (SSP)
+
+    -   Nomenclatures
+
+    -   Géographie administrative et d'étude
+
+    -   Modèles, méthodes et outils statistiques
+
+    -   Courrier des statistiques
+
+    -   Offre de données ouvertes
+
+-   Services
+
+    -   Réviser une pension, un loyer, bail ou contrat
+
+    -   Consulter les indices et séries chronologiques
+
+    -   Sirene
+
+    -   Découvrir, apprendre, enseigner
+
+    -   Répondre à une enquête de l'Insee
+
+    -   S’informer sur l’actualité de notre diffusion
+
+    -   Gérer les répertoires des personnes physiques
+
+    -   Bibliothèque de l’Insee Alain Desrosières
+
+    -   Commander une prestation, acheter une publication
+
+    -   Nous suivre
+
+    -   Aide et contacts
+
+    -   Espace presse
+
+-   L'Insee et la statistique publique
+
+    -   L'Insee
+
+    -   Les activités de l'Insee
+
+    -   La statistique publique
+
+    -   La construction de la statistique européenne
+
+    -   Mesure de la qualité de service
+
+    -   Services Publics+ : un service public plus proche, plus simple, plus efficace
+
+-   [Système Statistique Européen]
+-   [Réseau Quetelet]
+-   [Centre d'Accès Sécurisé Distant aux données (CASD)]
+-   [site data.gouv]
+-   [Services Publics +]
+
+-   Mentions légales et crédits
+-   Accessibilité : partiellement conforme
+-   Accès sourds et malentendants
+-   Sécurité
+-   Plan du site
+
+Haut de page

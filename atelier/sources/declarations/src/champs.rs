@@ -2011,7 +2011,8 @@ fn croises_salarie(d: &ChampsSalarie) -> R<Vec<Constat>> {
         if let Some(code_emploi) = d.code_emploi_ft.dite() {
             let statut: String = d.statut.code().into_iter().collect();
             let pcs: String = d.pcs_ese.en_texte().into_iter().collect();
-            for msg in droit::emplois::controler_fiche(code_emploi, &statut, &pcs)? {
+            let emploi: String = d.emploi.en_texte().into_iter().collect();
+            for msg in droit::emplois::controler_fiche(code_emploi, &emploi, &statut, &pcs)? {
                 out.push(constat(S::CodeEmploiFt, Gravite::Avertissement, msg));
             }
         }

@@ -115,15 +115,11 @@ pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<MontantUnitaire> {
     }
 }
 
-/// LES HEURES PAR MOIS DU CONTRAT d'un salarie au mois (S21.G00.40.013) : celles que la carte dit ; un contrat qui ne
-/// les dit pas est a la duree legale que sa nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans
-/// `contrats-base.json`). Des heures nulles se refusent en nommant la case.
+/// LES HEURES PAR MOIS DU CONTRAT d'un salarie au mois (S21.G00.40.013) : celles que la carte dit
+/// (`droit::natures::Nature::heures_par_mois_du_contrat`, la seule lecture de la case) ; vide ou nulle, le calcul la
+/// demande, en nommant le salarie.
 pub(crate) fn quotite_du_contrat(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Heures> {
-    match e.quotite_contrat {
-        Some(q) if !q.est_nul() => Ok(q),
-        Some(_) => Err(socle::refus!("{} : ses heures par mois sont nulles : la case « Heures par mois » dit la durée du contrat signé.", qui(ctx, e))),
-        None => duree_legale(nat),
-    }
+    nat.heures_par_mois_du_contrat(e.quotite_contrat).map_err(|x| x.reformuler(|p| format!("{} : {}", qui(ctx, e), p)))
 }
 
 /// La duree legale d'un contrat au mois que sa nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans
