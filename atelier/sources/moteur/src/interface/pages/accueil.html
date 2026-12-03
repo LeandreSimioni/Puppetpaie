@@ -172,6 +172,14 @@
   .boite-mdp .barre button.second { background:#fff; color:var(--texte); border-color:var(--bord); font-weight:normal; }
 </style>
 <link rel="stylesheet" href="/mise-a-jour.css?v={{EMPREINTE}}">
+<link rel="stylesheet" href="/filet.css?v={{EMPREINTE}}">
+<style>
+  /* « Un problème, une idée ? » en haut à droite, comme dans le bandeau d'une compagnie ; au-dessus de la bande qui tire
+     la fenêtre. */
+  .accueil-signaler { position:fixed; top:44px; right:24px; z-index:3; }
+</style>
+<!-- UN PROBLEME, UNE IDEE ? : la boite du poste, la meme que dans une compagnie (`js/filet.js`, `filet.css`). -->
+<button type="button" class="signaler accueil-signaler" id="signaler" data-place="Un problème, une idée ?" title="Écrire à l'éditeur">Un problème, une idée ?</button>
 <!-- CE QUI SE LIT DEFILE, le pied reste en bas (`main`, `mise-a-jour.css`). -->
 <main>
 <div class="accueil">
@@ -421,6 +429,7 @@
 </script>
 <!-- LA BOITE D'UN GESTE (`js/boites.js`), celle de la page d'une compagnie : un geste d'un ecran rendu l'ouvre. -->
 <div class="voile cachee" id="voile">
+  <button type="button" class="signaler sur-voile" id="signaler-voile" title="Écrire à l'éditeur">Un problème, une idée ?</button>
   <div class="boite" id="boite"></div>
 </div>
 <!-- LE MOT DE PASSE DU LOGICIEL (`js/boites.js`, demanderMotDePasse), celui de la page d'une compagnie : un geste rendu
@@ -524,6 +533,9 @@
     });
   })();
 </script>
+<!-- « Un probleme, une idee ? » : la boite et la pastille des reponses, celles de la page d'une compagnie. -->
+<script src="/js/filet.js?v={{EMPREINTE}}"></script>
+<script>dessinerPastilleReponses();</script>
 <!-- Le pied : l'indicateur de la mise a jour a gauche ; l'auteur a droite (de la route `compagnies`). -->
 <div class="pied" id="pied"></div>
 <script type="application/json" id="auteur-donnee">{{AUTEUR}}</script>

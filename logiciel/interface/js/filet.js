@@ -1,8 +1,8 @@
 /* « Un probleme, une idee ? », les captures, le filet. */
 "use strict";
 
-/* SIGNALER UN PROBLÈME. Le bouton de la page (`#signaler` : le bandeau d'une compagnie), sur tous ses
- * écrans.
+/* SIGNALER UN PROBLÈME. Le bouton de la page (`#signaler` : le bandeau d'une compagnie, le haut à droite de
+ * l'accueil), sur tous ses écrans : la même boîte, celle du poste.
  *
  * PAS SEULEMENT UN PROBLÈME : on peut aussi
  * émettre une envie, une idée : le bouton s'appelle « Un problème, une
@@ -25,11 +25,13 @@ function retenirSignalements(r) {
   return r;
 }
 
+/* L'écran où l'on était ; sans onglet (l'accueil), aucun : la case reste vide, et rien ne part pour elle. */
 function ecranCourant() {
   const b = document.querySelector(".onglets button.actif");
-  const nom = b ? b.textContent.trim() : "";
+  if (!b) return undefined;
+  const nom = b.textContent.trim();
   const mois = document.getElementById("mois");
-  return nom === "Engagements" && mois && mois.value ? `${nom} > ${mois.value}` : nom;
+  return nom === "Engagements" && mois && mois.value ? `${nom} > ${mois.value}` : nom || undefined;
 }
 
 function boiteSignalement() {
@@ -328,8 +330,8 @@ function copieAvecSaisie(noeud, doc) {
 function vosMessages(liste) {
   if (!liste.length) return "";
   return `<h4 class="sg-titre-messages">Vos messages</h4><ul class="sg-messages">${liste.map((s) => `
-    <li${s.reponse && !s.lu ? ' class="nouveau"' : ""}><span class="discret">${echapper(s.quand_dit)}</span>
-      ${echapper(s.texte)}
+    <li${s.reponse && !s.lu ? ' class="nouveau"' : ""}><span class="discret">${echapper(s.quand_dit)} ·</span>
+      <b class="discret">${echapper(s.de)}</b> ${echapper(s.texte)}
       ${s.reponse ? `<p class="sg-reponse">${echapper(s.reponse)}</p>` : etatDuMessage(s)}</li>`).join("")}</ul>`;
 }
 

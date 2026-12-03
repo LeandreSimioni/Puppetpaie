@@ -6,6 +6,9 @@
 button.signaler { border: none; background: none; color: var(--discret, #7A8794); font-size: 12px; font-weight: normal;
                   width: auto; margin: 0; padding: 4px 8px; cursor: pointer; text-decoration: underline dotted; }
 button.signaler:hover { color: var(--texte, #2C3E50); }
+/* La boite a la largeur de celle d'une compagnie (`interface.css`), sur l'accueil aussi. */
+.boite:has(#sg-boite) { width: 560px; }
+#sg-boite .champ-boite { display: block; margin: 10px 0 0; }
 #sg-texte { width: 100%; box-sizing: border-box; font: inherit; }
 .sg-vignettes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .sg-vignettes:empty { display: none; }
@@ -55,3 +58,49 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 .sg-envoi.envoye { color: var(--succes, #4A7C46); }
 .sg-envoi.envoye::before { content: "✓ "; }
 .sg-envoi.alerte { color: var(--alerte, #C77B27); }
+
+/* CE QUE LA BOITE PREND A LA CHARTE (`interface.css`), pour se dessiner a l'accueil, qui ne la charge pas, comme dans une
+   compagnie : les memes valeurs, sous `#sg-boite`, plus fortes que les regles generales de l'accueil (`button`, `p`,
+   `.discret`, `.boite`, `pre`) ; dans une compagnie, elles redisent la charte. */
+.boite:has(#sg-boite) { padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+#sg-boite h3 { margin: 0 0 10px; font-size: 16px; }
+#sg-boite label { font-size: 12px; color: var(--discret, #7A8794); }
+#sg-texte { display: block; margin-top: 3px; padding: 6px 8px; color: var(--texte, #2C3E50);
+            border: 1px solid var(--bord, #DDD8D2); border-radius: 3px; background: var(--carte, #FFFFFF); }
+#sg-texte:focus { outline: none; border-color: var(--action, #2E6A57); }
+#sg-boite .note { font-size: 12px; color: var(--discret, #7A8794); margin: 10px 0 0; }
+#sg-erreur { border-left: 3px solid var(--erreur, #B22222); padding: 8px 12px; margin: 12px 0; min-height: 0;
+             background: var(--fond, #F7F6F4); font-size: 13px; color: var(--texte, #2C3E50); }
+#sg-resultat { margin: 1em 0; }
+#sg-boite .actions { margin-top: 18px; }
+#sg-boite .actions button.primaire, #sg-boite .actions button.secondaire {
+  width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: 3px; cursor: pointer; }
+#sg-boite .actions button.primaire { background: var(--action, #2E6A57); border: 1px solid var(--action, #2E6A57);
+                                     color: #fff; font-weight: bold; }
+#sg-boite .actions button.primaire:hover { background: var(--action-fonce, #22503F); }
+#sg-boite .actions button.secondaire { background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #DDD8D2);
+                                       color: var(--texte, #2C3E50); font-weight: normal; }
+#sg-boite .actions button.secondaire:hover { border-color: var(--discret, #7A8794); }
+#sg-boite .actions button:disabled { opacity: .45; cursor: default; }
+/* « voir ce qui part » : ce qui part, tel quel (`.d-pre`). */
+#sg-pre { font-family: monospace; font-size: 11px; color: var(--texte, #2C3E50); white-space: pre-wrap;
+          word-break: break-word; background: var(--fond, #F7F6F4); padding: 8px; border-radius: 6px; }
+/* Vos messages : la date et le texte a la taille du texte ; le nom de la compagnie en gras. */
+#sg-messages .discret, #sg-resultat .discret { font-size: inherit; color: var(--discret, #7A8794); }
+.sg-messages b.discret { font-weight: bold; }
+/* « Avancé » : les routes de la place, dessinees par `js/avance.js` (`dessinerAvance`) comme dans une compagnie. */
+#sg-avance .carte { width: auto; max-width: none; padding: 18px; background: var(--carte, #FFFFFF);
+                    border: 1px solid var(--bord, #DDD8D2); border-radius: 4px; }
+#sg-avance .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
+#sg-avance .case { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--discret, #7A8794); min-width: 0; }
+#sg-avance .case input, #sg-avance .case select { display: block; width: 100%; margin-top: 3px; padding: 6px 8px; font: inherit;
+                    color: var(--texte, #2C3E50); border: 1px solid var(--bord, #DDD8D2); border-radius: 3px;
+                    background: var(--carte, #FFFFFF); }
+#sg-avance .case input[type="checkbox"] { width: auto; align-self: flex-start; }
+#sg-avance .case > [data-case] { color: var(--texte, #2C3E50); }
+#sg-avance p { margin: 1em 0; }
+#sg-avance button.secondaire { width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: 3px; cursor: pointer;
+                               background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #DDD8D2);
+                               color: var(--texte, #2C3E50); font-weight: normal; }
+#sg-avance .encart { border-left: 3px solid var(--erreur, #B22222); padding: 8px 12px; margin: 12px 0;
+                     background: var(--fond, #F7F6F4); font-size: 13px; color: var(--texte, #2C3E50); }
