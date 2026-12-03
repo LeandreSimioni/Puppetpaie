@@ -70,7 +70,7 @@ pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, P
 pub fn livrer(sc: &Path, dossier: &Path, jour: socle::date::Jour) -> PathBuf {
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let dest = dossier.join("installation").join("fictives").join(sc.file_name().unwrap());
-    routes::scenario::livrer(sc, &dest, &depot(), Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
+    routes::scenario::livrer(sc, &dest, Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
     dest
 }
 

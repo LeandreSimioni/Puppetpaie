@@ -2,7 +2,8 @@
 //! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
 //! releve-conventions fichier`) ; le depot public le sert, tel quel, au tag de chaque version publiee
 //! (`routes::convention::adresse_servie`), au logiciel qui le prend dans le dossier de la compagnie et a la page de
-//! puppetpaie.fr qui le montre ; la route `convention` le montre. Il porte le
+//! puppetpaie.fr qui le montre ; le logiciel envoie celui de la 1285 et de la 3090 avec ses donnees (`ENVOYEES`) ; la
+//! route `convention` le montre. Il porte le
 //! plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
 //! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
 //! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
@@ -28,8 +29,21 @@ pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventi
 
 /// LE DOSSIER DES TEXTES SERVIS DANS LE DEPOT PUBLIC, relatif a sa racine : celui que GitHub sert au tag de chaque
 /// version publiee (`routes::convention::adresse_servie`). L'atelier y ecrit (`moteur-atelier releve-conventions
-/// fichier`) ; une fictive livree y prend le texte de sa convention (`routes::scenario::livrer`), sans reseau.
+/// fichier`).
 pub const DOSSIER_DU_DEPOT: &str = "conventions";
+
+/// LES CONVENTIONS DONT LE LOGICIEL ENVOIE LE TEXTE avec ses donnees : celles dont le moteur porte les minima et les
+/// clauses (`minima-conventionnels.json`, `clauses-conventionnelles-base.json`), la 1285 et la 3090. Une compagnie de
+/// l'une d'elles a son texte des sa premiere ouverture, sans reseau, fictive et demo comprises
+/// (`routes::convention::poser_le_texte_envoye`).
+pub const ENVOYEES: [Idcc; 2] = [crate::clauses::IDCC_CCNEAC, crate::fiche::IDCC_3090];
+
+/// LE TEXTE ENVOYE DE LA CONVENTION `idcc` dans le dossier des donnees livrees `code` (`logiciel/donnees/`) :
+/// `conventions/<IDCC>.json.gz`, le fichier servi (`servi_sous`) tel quel, compresse. L'atelier l'ecrit avec lui
+/// (`moteur-atelier releve-conventions fichier`) : a une meme version, le texte envoye et le texte servi sont le meme.
+pub fn envoye_sous(code: &std::path::Path, idcc: &Idcc) -> std::path::PathBuf {
+    code.join(DOSSIER_DU_DEPOT).join(format!("{}.json.gz", idcc))
+}
 
 /// LA FORME DU FICHIER SERVI (`TexteDeLaConvention`), ecrite dans son adresse : `conventions/<FORME_SERVIE>/<IDCC>.json`.
 /// Une installation lit le fichier dans la forme de sa version, en strict : une forme qui change (une cle de plus, une
@@ -101,8 +115,8 @@ impl TexteDeLaConvention {
     }
 
     /// PORTE-T-IL UN ARTICLE ? Le seul chemin de la question : un texte servi qui n'en porte aucun ne remplace rien
-    /// (`routes::convention::tenir_a_jour`), une fictive ne se livre pas avec lui (`routes::scenario::livrer`), et le
-    /// depot ne le sert pas (le test `conventions_servies` de l'atelier).
+    /// (`routes::convention::tenir_a_jour`), le texte envoye non plus (`routes::convention::poser_le_texte_envoye`), et
+    /// le depot ne le sert pas (le test `conventions_servies` de l'atelier).
     pub fn porte_un_article(&self) -> bool {
         !self.articles().is_empty()
     }

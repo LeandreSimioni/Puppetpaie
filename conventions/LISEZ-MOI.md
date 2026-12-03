@@ -4,7 +4,8 @@ Un fichier par convention suivie, `<forme>/<IDCC>.json` : le texte de la convent
 livre (le plan, et chaque article en blocs : ceux en vigueur, ceux qui l'ont été dans les douze mois avant sa
 fabrication, et chaque article que citent nos données, `logiciel/donnees/`, quelle que soit sa fin), dans la forme que
 la compagnie garde (`droit::texte_de_convention::TexteDeLaConvention`). Ce dossier est hors de `logiciel/` : il ne part
-pas dans l'archive de mise à jour, mais il part à « Publier » : GitHub le sert au tag de la version publiée.
+pas dans l'archive de mise à jour, mais il part à « Publier » : GitHub le sert au tag de la version publiée. Seul le
+texte de la 1285 et de la 3090 part aussi avec le logiciel, compressé (« Le texte envoyé avec le logiciel », plus bas).
 
 ## La forme est dans l'adresse
 
@@ -45,10 +46,14 @@ qui ne sert pas ce dossier répond 404, et rien ne se prend.
 Un fichier changé ici sur `main` n'est servi qu'à la publication suivante ; les compagnies le prennent à leur ouverture
 qui suit leur mise à jour.
 
-**Les fictives livrées** (le Fil de Fer, l'Hôtel de Bourgogne, et la démo, qui prend le Fil de Fer) ne vont pas au
-réseau : leur livraison (`routes::scenario::livrer`, que « Publier » appelle) prend ici, dans le dépôt, le fichier de la
-convention que dit leur fiche Entreprise et le pose dans leur `config/conventions/<IDCC>.json`. Le fichier manque : la
-livraison refuse en le nommant.
+**Le texte envoyé avec le logiciel** : celui de la 1285 et de la 3090 (`droit::texte_de_convention::ENVOYEES`) part
+aussi dans `logiciel/donnees/conventions/<IDCC>.json.gz`, le fichier de ce dossier octet pour octet, compressé ;
+`releve-conventions fichier` l'écrit avec lui. À l'ouverture de toute compagnie de l'une d'elles, fictives et démo
+comprises, sans réseau, il se pose dans `config/conventions/<IDCC>.json` s'il y manque
+(`routes::convention::poser_le_texte_envoye`) ; un texte déjà posé ne se touche pas ; une compagnie qu'on n'a pas
+ouverte ne l'a pas. Pour une compagnie du monde réel, le texte servi se prend ensuite (`tenir_a_jour`) : à une même
+version, c'est le même texte, et rien ne s'écrit ; s'ils diffèrent (une copie de développement dont le tag sert un
+autre texte), le texte servi l'emporte.
 
 ## Le lire
 

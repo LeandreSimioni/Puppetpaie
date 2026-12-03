@@ -871,6 +871,34 @@ fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
     Ok(ce_qu_il_dit(&ancien) == ce_qu_il_dit(texte))
 }
 
+/// LE TEXTE ENVOYE AVEC LE LOGICIEL d'une convention qu'il envoie (`texte_de_convention::ENVOYEES`) : le fichier servi
+/// `servi`, octet pour octet, compresse dans les donnees livrees `code` (`envoye_sous`), recrit s'il ne dit pas deja ces
+/// octets ; a une meme version, le texte envoye et le texte servi sont donc le meme. Rend ce que la commande dit, rien
+/// pour une convention que le logiciel n'envoie pas ou un texte envoye deja le meme.
+fn envoyer(code: &Path, idcc: &Idcc, servi: &Path) -> R<Option<String>> {
+    use std::io::Write as _;
+    if !droit::texte_de_convention::ENVOYEES.contains(idcc) {
+        return Ok(None);
+    }
+    let octets = std::fs::read(servi).map_err(|e| socle::echec::du_disque(servi, &e))?;
+    let envoye = droit::texte_de_convention::envoye_sous(code, idcc);
+    match std::fs::read(&envoye) {
+        Ok(c) => {
+            let mut deja = Vec::new();
+            if flate2::read::GzDecoder::new(c.as_slice()).read_to_end(&mut deja).is_ok() && deja == octets {
+                return Ok(None);
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(socle::echec::du_disque(&envoye, &e)),
+    }
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    gz.write_all(&octets).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+    let compresse = gz.finish().map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+    socle::ecriture::ecrire_octets_sur_le_disque(&envoye, &compresse)?;
+    Ok(Some(format!("{} : le texte envoyé avec le logiciel, {} octets.\n", envoye.display(), compresse.len())))
+}
+
 /// `fichier <dossier> [<IDCC>...]` : lit la base une fois, assemble le texte de chaque convention nommee (sans IDCC, de
 /// chaque convention suivie : celles que sert le depot public, `conventions/`), et l'ecrit dans le chemin ou il est servi,
 /// sous `<dossier>` (`texte_de_convention::servi_sous` : `<FORME_SERVIE>/<IDCC>.json`), chacun d'un coup et sur le disque
@@ -917,6 +945,11 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
         match deja_ecrit(&chemin, &texte) {
             Ok(true) => {
                 dit += &format!("{} : le même texte, laissé tel qu'il est.\n", chemin.display());
+                match envoyer(code, idcc, &chemin) {
+                    Ok(Some(d)) => dit += &d,
+                    Ok(None) => {}
+                    Err(e) => rates.push(format!("{} : {}", idcc, e.en_lignes())),
+                }
                 continue;
             }
             Ok(false) => {}
@@ -938,6 +971,11 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
             texte.depuis.jj_mm_aaaa(),
             ecrit.len()
         );
+        match envoyer(code, idcc, &chemin) {
+            Ok(Some(d)) => dit += &d,
+            Ok(None) => {}
+            Err(e) => rates.push(format!("{} : {}", idcc, e.en_lignes())),
+        }
     }
     if !rates.is_empty() {
         return Err(refus!("{}Ces conventions ne se sont pas assemblées :\n{}", dit, rates.join("\n")));
@@ -1011,12 +1049,13 @@ fn dire_l_entree(entree: &[(String, String)]) -> Option<String> {
 /// 4, art. 2.2.1, KALIARTI000028157829 »), qu'aucune forme ne declare comme une citation, et chaque fichier a sa forme.
 /// Le chemin le plus simple qui n'en rate aucun : chaque fichier du dossier, octet par octet ; un JSON se lit en arbre
 /// pour dire l'endroit et l'entree, un autre fichier par ligne. Un fichier compresse (le modele `.xlsx` d'Audiens) ne
-/// se lit pas ainsi : aucun de ceux du dossier ne cite d'article.
+/// se lit pas ainsi : aucun de ceux du dossier ne cite d'article. Le texte envoye d'une convention (`.json.gz`,
+/// `texte_de_convention::envoye_sous`) est le texte cite, pas une donnee qui le cite : il ne se lit pas.
 pub fn citations(code: &Path) -> R<Vec<CitationDeConvention>> {
     let mut fichiers = Vec::new();
     tous_les_fichiers(code, &mut fichiers)?;
     let mut out = Vec::new();
-    for chemin in fichiers {
+    for chemin in fichiers.into_iter().filter(|c| !c.extension().is_some_and(|e| e == "gz")) {
         let octets = std::fs::read(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
         if !motif_kaliarti().is_match(&octets) {
             continue;

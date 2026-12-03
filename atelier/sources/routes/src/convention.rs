@@ -469,6 +469,39 @@ pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<Stri
     }
 }
 
+/// LE TEXTE QUE LE LOGICIEL ENVOIE de la convention `idcc` (`texte_de_convention::ENVOYEES`, `envoye_sous` dans le dossier
+/// des donnees livrees), pose dans le dossier de la compagnie de racine `racine` quand il y manque : a l'ouverture, pour
+/// toute compagnie, fictive et demo comprises, sans reseau. Un texte deja pose ne se touche pas (celui du monde reel, le
+/// texte servi le tient a jour : `tenir_a_jour`) ; une convention que le logiciel n'envoie pas n'a rien a poser. Le texte
+/// envoye se lit d'abord par sa forme stricte et doit porter la convention et un article : sinon, rien ne se pose, et
+/// l'erreur remonte (l'ouverture en fait un incident).
+pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
+    use std::io::Read as _;
+    use droit::texte_de_convention::{envoye_sous, ENVOYEES};
+    if !ENVOYEES.contains(idcc) {
+        return Ok(());
+    }
+    let chemin = fichier_de(racine, idcc)?;
+    match std::fs::metadata(&chemin) {
+        Ok(_) => return Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
+    }
+    let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
+    let compresse = std::fs::read(&envoye).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+    let mut octets = Vec::new();
+    flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+    let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), &envoye))?;
+    let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte envoyé de la convention ne se lit pas.")?;
+    if lu.idcc != *idcc {
+        return Err(socle::echec::au_chemin(format!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), &envoye));
+    }
+    if !lu.porte_un_article() {
+        return Err(socle::echec::au_chemin("Il ne porte aucun article.", &envoye));
+    }
+    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
+}
+
 /// Le texte servi de la convention `idcc`, pris et pose (`tenir_a_jour`) ; l'echec du reseau porte la classe `Reseau`.
 fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     use envois::transport::{envoyer, Panne, Requete};
