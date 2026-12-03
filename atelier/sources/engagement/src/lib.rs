@@ -1264,9 +1264,10 @@ pub(crate) fn engagements(
             }
         }
     }
-    for (rang, carte) in saisie::RangDansLeMois::de_chacun(&data.engagements) {
+    let ids = stock::identites_des_cartes(&data.engagements);
+    for ((rang, carte), id) in saisie::RangDansLeMois::de_chacun(&data.engagements).zip(&ids) {
         // Les mois d'avant d'un engagement en saisie ne se lisent que pour sa carte (`etats::pour_la_carte`).
-        let _comme_validee = crate::etats::pour_la_carte(carte)?;
+        let _comme_validee = crate::etats::pour_la_carte(mois_dit, id)?;
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
@@ -3128,8 +3129,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, data, lignes, lecture)?;
     let mut paies = Vec::new();
-    for (e, carte) in engs.iter().zip(&data.engagements) {
-        let _comme_validee = crate::etats::pour_la_carte(carte)?;
+    for (e, id) in engs.iter().zip(stock::identites_des_cartes(&data.engagements)) {
+        let _comme_validee = crate::etats::pour_la_carte(mois, &id)?;
         let p = crate::calcul::calculer_apres(ctx, e, &paies)?;
         paies.push(p);
     }

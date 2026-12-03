@@ -1141,9 +1141,17 @@ pub struct Identite {
     pub rang: usize,
 }
 
-/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan), dans son ordre.
+/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan), dans son ordre : celle de sa carte ecrite
+/// (`identites_des_cartes`).
 pub fn identites(objets: &[Objet]) -> Vec<Identite> {
-    let paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)> = objets.iter().map(|o| (o.carte().salarie.clone(), crate::debut_brut(&o.brut))).collect();
+    identites_des_cartes(objets.iter().map(Objet::carte))
+}
+
+/// L'IDENTITE DE CHAQUE CARTE D'UNE LISTE, dans son ordre : celle de l'ecran (`objets_du_mois`, `VueDuMois::engagements`)
+/// donne a chaque carte l'identite de son engagement. Son debut est celui qu'elle dit, sinon son premier jour joue
+/// (`Carte::debut_lu`), comme celui de l'engagement ecrit (`debut_brut`).
+pub fn identites_des_cartes<'a>(cartes: impl IntoIterator<Item = &'a Carte>) -> Vec<Identite> {
+    let paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)> = cartes.into_iter().map(|c| (c.salarie.clone(), c.debut_lu())).collect();
     paires
         .iter()
         .enumerate()

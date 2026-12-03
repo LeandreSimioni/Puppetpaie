@@ -313,11 +313,14 @@ fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
 /// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
 /// annee de service dans l'entreprise ») ET LE SALAIRE DE REFERENCE (R1234-4, la « duree de service ») : le debut du
 /// contrat de la carte `e` ; pour un CDI qui poursuit a son issue un contrat a duree determinee du meme salarie, valide
-/// ici ou repris d'un ancien logiciel, le debut de ce contrat : « Le salarie conserve l'anciennete qu'il avait acquise au
-/// terme du contrat de travail a duree determinee » (C. trav. L1243-11,
+/// ici ou repris en entier d'un ancien logiciel, le debut de ce contrat : « Le salarie conserve l'anciennete qu'il avait
+/// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
 /// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
-/// « A l'issue » se lit comme pour l'indemnite de fin de contrat (`cdi_a_l_issue`, `a_l_issue` : INFERENCE, sans jour de
-/// semaine entre les deux). Un engagement en saisie n'y est pas : ce qui n'est pas valide n'existe pas. La saisie du
+/// L1243-11 ne vise que ce passage : seul compte le CDD qui precede immediatement le CDI, et non un CDD plus ancien que
+/// d'autres ont suivi. « A l'issue » se lit comme pour l'indemnite de fin de contrat (`cdi_a_l_issue`, `a_l_issue` :
+/// INFERENCE, sans jour de semaine entre les deux). Un engagement en saisie n'y est pas, ni un contrat repris d'un ancien
+/// logiciel qui continue ici en saisie : ce qui n'est pas valide n'existe pas, et seuls ses mois repris sont des faits,
+/// pas le terme que sa saisie dit (`Objet::importe_seul`). La saisie du
 /// salarie dans le mois du debut et celui d'avant, ou finit un tel contrat, se note (`stock::cle_de_saisie`) : qu'il s'y
 /// valide ou s'en retire, la paie qui l'a lu se recalcule.
 fn debut_du_service(ctx: &Contexte, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
@@ -334,7 +337,7 @@ fn debut_du_service(ctx: &Contexte, e: &Carte, nat: &Nature) -> R<socle::date::J
     let mut service = debut;
     for o in crate::stock::objets(&ctx.racine)? {
         let c = o.carte();
-        if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.est_importe()) {
+        if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.importe_seul()) {
             continue;
         }
         let (Some(d), Some(f)) = (c.debut_lu(), c.fin_lue()) else { continue };

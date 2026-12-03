@@ -4400,8 +4400,9 @@ décident. Les articles sont relevés et datés dans
   deux formules (R1234-4), sur les mois du service du salarié, douze au
   plus, depuis le début de son service, comme l'ancienneté de l'indemnité
   elle-même et du préavis (`solde::debut_du_service`) : le début du contrat
-  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris,
-  que le CDI poursuit à son issue (L1243-11 : « Le salarié conserve
+  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris
+  en entier, qui précède immédiatement le CDI et que celui-ci poursuit à son
+  issue (L1243-11 : « Le salarié conserve
   l'ancienneté qu'il avait acquise au terme du contrat de travail à durée
   déterminée » ; « à son issue » se lit comme pour l'indemnité de fin de
   contrat, inférence). Un mois du contrat sans paie connue
@@ -4409,7 +4410,9 @@ décident. Les articles sont relevés et datés dans
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,
   encore en saisie, s'y calculent comme sa validation les calculera, pour le
-  calcul de sa seule carte (`etats::CommeALaValidation`, `etats::pour_la_carte`) ;
+  calcul de sa seule carte, qui le désigne par son identité
+  (`stock::Identite`, rang compris ; `etats::CommeALaValidation`,
+  `etats::pour_la_carte`) ;
   un autre engagement du même salarié encore en saisie ne s'y lit pas, ni à
   l'écran ni à la validation, et ne fait rien refuser : ce qui n'est pas validé
   n'existe pas. Un montant **supra-légal est refusé** : son régime
