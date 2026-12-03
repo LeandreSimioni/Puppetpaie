@@ -794,6 +794,58 @@ fn ecart_avec_le_bulletin_parti(
     })
 }
 
+/// LE RECTIFICATIF DE CHAQUE PAIE PARTIE PUIS REFAITE de `mois`, au rang de sa paie dans `paies` (les paies des
+/// engagements valides du mois, `engagement::etats::validees_du_mois`, au meme rang que `ecrits`). Tant que la DSN du
+/// mois se refait, il remplace le bulletin parti ; quand elle ne se refait plus (`se_corrige_ailleurs`), il porte l'ecart
+/// avec ce bulletin, verse avec la paie du mois dont la DSN declare la correction (`ecart_avec_le_bulletin_parti`).
+fn rectificatifs_du_mois(
+    ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs, paies: &[Paie], ecrits: &[engagement::etats::NumerosEcrits],
+) -> R<HashMap<usize, documents::bulletin::Rectificatif>> {
+    let clos = regularisations::se_corrige_ailleurs(ctx, departs, mois)?;
+    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
+    let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
+    for (i, apres) in paies.iter().enumerate() {
+        let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
+        let parti = match (clos, valides.get(i)) {
+            (true, Some(v)) => engagement::etats::paie_partie(ctx, v.objet(), departs, mois)?.map(|p| (p, v)),
+            _ => None,
+        };
+        let ecart = match parti {
+            Some((parti, v)) => {
+                let porteur = crate::regularisation::dsn_qui_porte_la_correction(ctx, v, departs, mois)?;
+                Some(ecart_avec_le_bulletin_parti(ctx, v, departs, mois, apres, &parti, porteur)?)
+            }
+            None => None,
+        };
+        rectificatifs.insert(i, documents::bulletin::Rectificatif { rectifie: r, mois_origine: mois, ecart });
+    }
+    Ok(rectificatifs)
+}
+
+/// LES ECARTS VERSES AVEC LA PAIE DE `mois` : l'ecart de chaque rectificatif d'un mois d'avant qui le porte
+/// (`rectificatifs_du_mois`, `Ecart::mois_versement`), avec la paie refaite qu'il rectifie. Ce que l'etat des virements
+/// de `mois` verse en plus de ses paies (`documents::etats_paie::etat_des_virements`) : le bulletin rectificatif le dit
+/// « versé avec la paie » de ce mois. Un mois d'avant dont aucune paie n'est rectifiee, ou dont la DSN se refait encore
+/// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun.
+pub(crate) fn ecarts_verses_avec(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
+    let mut out = Vec::new();
+    for avant in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m < mois) {
+        let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs)?;
+        if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
+            continue;
+        }
+        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, avant, departs)? else { continue };
+        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, avant, departs, &paies, &ecrits)?.into_iter().collect();
+        rectificatifs.sort_by_key(|(i, _)| *i);
+        for (i, r) in rectificatifs {
+            let Some(ecart) = r.ecart.filter(|e| e.mois_versement == mois) else { continue };
+            let apres = paies.get(i).cloned().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un rectificatif n'a pas sa paie.".to_string()))?;
+            out.push((apres, ecart));
+        }
+    }
+    Ok(out)
+}
+
 /// Le numero d'un bulletin dans un nom de fichier : `12/2026` -> `12-2026`.
 fn numero_en_nom(n: &NumeroDeBulletin) -> String {
     n.to_string().replace('/', "-")
@@ -881,27 +933,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
             numerotees[i] = true;
         }
     }
-    // LE RECTIFICATIF D'UNE PAIE PARTIE PUIS REFAITE. Tant que la DSN du mois se refait, il remplace le bulletin parti ;
-    // quand elle ne se refait plus (`se_corrige_ailleurs`), il porte l'ecart avec ce bulletin, verse avec la paie du mois
-    // dont la DSN declare la correction (`ecart_avec_le_bulletin_parti`).
-    let clos = regularisations::se_corrige_ailleurs(ctx, &departs, mois)?;
-    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, mois, &departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
-    let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
-    for i in 0..paies.len() {
-        let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
-        let parti = match (clos, valides.get(i)) {
-            (true, Some(v)) => engagement::etats::paie_partie(ctx, v.objet(), &departs, mois)?.map(|p| (p, v)),
-            _ => None,
-        };
-        let ecart = match parti {
-            Some((parti, v)) => {
-                let porteur = crate::regularisation::dsn_qui_porte_la_correction(ctx, v, &departs, mois)?;
-                Some(ecart_avec_le_bulletin_parti(ctx, v, &departs, mois, &paies[i], &parti, porteur)?)
-            }
-            None => None,
-        };
-        rectificatifs.insert(i, documents::bulletin::Rectificatif { rectifie: r, mois_origine: mois, ecart });
-    }
+    let rectificatifs = rectificatifs_du_mois(ctx, mois, &departs, &paies, &ecrits)?;
 
     // LES CERTIFICATS CONGES SPECTACLES : un par contrat qui finit ce mois-ci, numerotes dans la sequence continue, dans
     // l'ordre ou les documents partent, salarie par salarie, comme les bulletins.
