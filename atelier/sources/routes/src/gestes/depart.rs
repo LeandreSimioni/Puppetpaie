@@ -479,7 +479,7 @@ fn imprevus_declares(
         if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, a)?)? {
             continue;
         }
-        let resume = crate::imprevus::resume_arret(ctx, nomenclature, a)?;
+        let motif_libelle = crate::imprevus::libelle_motif(nomenclature, a)?;
         let reprise = a.reprise;
         let fin = match reprise {
             Some(r) => r,
@@ -488,12 +488,12 @@ fn imprevus_declares(
         avis.push(info(format!(
             "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
             a.salarie,
-            resume.motif_libelle,
+            motif_libelle,
             engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
             fin.jj_mm_aaaa(),
             if reprise.is_some() { " (reprise)" } else { " (fin previsionnelle)" }
         )));
-        if !resume.signale {
+        if !crate::imprevus::signale(ctx, a)? {
             non_signales += 1;
         }
     }

@@ -1592,20 +1592,18 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
     }
 
     // CE QU'UN ARRET FAIT NAITRE : tous les arrets du magasin des imprevus (`crate::metier::imprevus::tous_les_arrets`), leurs
-    // obligations comptees par `obligations::de_l_arret` au jour du rappel.
+    // obligations comptees au jour du rappel sur leur resume, qui lit une fois ce qui en est parti
+    // (`imprevus::resume_d_arret_complet`) : un arret dont ce qui est parti ne se lit pas le dit sur ses obligations, et
+    // ne ferme pas les rappels des autres.
     let arrets = crate::metier::imprevus::tous_les_arrets(st.ctx)?;
     if !arrets.is_empty() {
         let n = crate::metier::imprevus::nomenclatures()?;
         let suivi = crate::obligations::Suivi::lire(st.ctx)?;
         for a in &arrets {
-            let obligations = crate::obligations::de_l_arret(st.ctx, a, &suivi, st.aujourdhui)?;
-            if !obligations.iter().any(du) {
-                continue;
-            }
             let resume = crate::imprevus::resume_d_arret_complet(st.ctx, &n, a, &suivi, st.aujourdhui)?;
             let nom = st.ctx.nomme(&a.salarie);
             let dernier = a.dernier_jour_travaille;
-            for o in obligations.iter().filter(|o| du(o)) {
+            for o in resume.obligations().iter().filter(|o| du(o)) {
                 let mut r = rappel_d_obligation(
                     o,
                     CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::Obligation(o.cle), salarie: a.salarie.clone(), jour: dernier },
