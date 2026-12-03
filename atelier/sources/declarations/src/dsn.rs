@@ -3091,8 +3091,12 @@ impl Display for NumeroDeVersement {
 }
 
 /// Le versement de `p` ; ses bases 31 citent les affiliations que le bloc 70 du contrat a ecrites dans la declaration
-/// (`affiliation_de_la_base`) ; `numero` : celui du versement (50.003).
-fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes, numero: NumeroDeVersement, taux_pas: Option<&TauxRecu>) -> R<()> {
+/// (`affiliation_de_la_base`) ; `numero` : celui du versement (50.003). `bar_de` : le bareme de chaque mois que ses
+/// rappels de salaire corrigent (`rappels_du_versement`).
+fn bloc_versement(
+    f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>, orgs: &Organismes,
+    numero: NumeroDeVersement, taux_pas: Option<&TauxRecu>,
+) -> R<()> {
     let e = &p.engagement;
     let periode = e.periode_payee()?;
     // La norme ecrit la periode en deux zones, son debut et sa fin.
@@ -3166,7 +3170,7 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
             f.ecrire_code(code_declare(&c)?)?;
             f.add(droit::rubrique!("S21.G00.81.004"), "0.00");
         }
-        return rappels_du_versement(f, p, bar, orgs);
+        return rappels_du_versement(f, p, bar_de, orgs);
     }
     autre_revenu(f, p, bar, &periode, Signe::Plus)?;
     // Le net social de la periode (le versement est date par 50.001 ci-dessus).
@@ -3177,7 +3181,7 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
     for q in p.elementaires() {
         bases_et_cotisations(f, p, q, bar, orgs, &q.engagement.periode_payee()?, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
-    rappels_du_versement(f, p, bar, orgs)
+    rappels_du_versement(f, p, bar_de, orgs)
 }
 
 /// LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE `p` (`engagement::rappel::RappelCotise`), sous son versement : pour chacun,
@@ -3187,9 +3191,11 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
 /// l'erreur porte sur une assiette, la régularisation s'opère en différentiel » (guide Urssaf des regularisations v5.2,
 /// § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654 et 714). Son
 /// net imposable, son prelevement et son net social sont ceux du versement (`bloc_versement`, `net_social`). Une
-/// remuneration nulle ne s'ecrit pas. INFERENCE : les codes de cotisation et les affiliations sont lus au bareme du mois
-/// du versement (`bar`), celui sous lequel le versement cite ses affiliations.
-fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes) -> R<()> {
+/// remuneration nulle ne s'ecrit pas. Les codes de cotisation et les affiliations se lisent au bareme du mois rappele
+/// (`bar_de`), comme l'agrege (`lignes_regularisees`) : nominatif et agrege concordent base par base. Ses affiliations
+/// sont posees sous le contrat (`affiliations_des_mois_rappeles`) ; un code de ce bareme que la norme du mois declare
+/// n'admet pas se refuse en le nommant (`Fichier::ecrire_code`).
+fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>, orgs: &Organismes) -> R<()> {
     let e = &p.engagement;
     for r in &p.rappels {
         let (debut, fin) = (r.periode.debut(), r.periode.fin());
@@ -3210,9 +3216,24 @@ fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Or
             f.add(droit::rubrique!("S21.G00.51.013"), ms(montant, Signe::Plus));
         }
         let q = r.en_paie(p);
-        bases_et_cotisations(f, p, &q, bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        let bar = bar_de(r.mois_rappele)?;
+        bases_et_cotisations(f, p, &q, &bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
     Ok(())
+}
+
+/// LES AFFILIATIONS DES MOIS QUE LES RAPPELS DE SALAIRE DE `p` CORRIGENT (`engagement::rappel::RappelCotise`) : ses
+/// rattachements a chacun, au bareme de ce mois (`bar_de`), que ses bases citent (`rappels_du_versement`), comme celles
+/// d'une regularisation (`affiliations_des_mois_regularises`).
+fn affiliations_des_mois_rappeles(p: &Paie, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>) -> R<Vec<Affiliation>> {
+    let mut out = Vec::new();
+    for r in &p.rappels {
+        let b = bar_de(r.mois_rappele)?;
+        let q = r.en_paie(p);
+        let refs = affiliations(orgs, &*p.engagement.nat()?, &b.contributions_du_mois, &r.periode)?;
+        out.extend(rattachements(&q, orgs, &b.entreprise.fiche, refs)?);
+    }
+    Ok(out)
 }
 
 /// Un versement tel que la mensuelle l'ecrit pour un contrat : les affiliations du contrat (S21.G00.70.012, 70.013) et
@@ -3233,13 +3254,17 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
     let orgs = ctx.organismes()?;
     let bar = bar_du(ctx, &orgs, &nic, mois)?;
+    let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?)) };
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
     if let Some(numero) = &p.engagement.numero {
         f.add(droit::rubrique!("S21.G00.40.009"), numero);
-        bloc_70(&mut f, p, &orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), NatureDeLaDeclaration::Mensuelle)?;
+        let places = places_par_contrat(&bar)?;
+        bloc_70(&mut f, p, &orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places), NatureDeLaDeclaration::Mensuelle)?;
+        let des_mois = affiliations_des_mois_rappeles(p, &orgs, &mut bar_de)?;
+        affilier_aux_mois_regularises(&mut f, numero, RangDuContrat::PREMIER, places, des_mois)?;
     }
     let debut_versement = f.lignes.len();
-    bloc_versement(&mut f, p, &bar, &orgs, NumeroDeVersement::PREMIER, None)?;
+    bloc_versement(&mut f, p, &bar, &mut bar_de, &orgs, NumeroDeVersement::PREMIER, None)?;
     let affiliations = match &p.engagement.numero {
         Some(numero) => affiliations_ecrites(&f, numero)?.into_iter().map(|(reference, id)| (id, reference)).collect(),
         None => Vec::new(),
@@ -6079,9 +6104,11 @@ certificat de conformite du depot precedent.",
             let declare = bloc_40_declare(ctx, p, mois, &etats_du_mois, departs, &orgs)?;
             crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref())?;
             // Les adhesions des mois que ses regularisations corrigent, que ce mois ne rattache plus au contrat.
+            // Celles des mois que ses rappels de salaire corrigent, de meme (`rappels_du_versement`).
             let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
-            if !siennes.is_empty() {
-                let des_mois = affiliations_des_mois_regularises(&siennes, &orgs, &mut bar_de)?;
+            if !siennes.is_empty() || !p.rappels.is_empty() {
+                let mut des_mois = affiliations_des_mois_regularises(&siennes, &orgs, &mut bar_de)?;
+                des_mois.extend(affiliations_des_mois_rappeles(p, &orgs, &mut bar_de)?);
                 affilier_aux_mois_regularises(&mut f, p.engagement.numero_declare()?, *rang, places, des_mois)?;
             }
         }
@@ -6151,7 +6178,7 @@ certificat de conformite du depot precedent.",
         };
         for p in &lot {
             // Un contrat paye ce mois, un versement ; ses bases citent les affiliations de son bloc 70.
-            bloc_versement(&mut f, p, &bar, &orgs, numero_suivant()?, taux_pas.as_ref())?;
+            bloc_versement(&mut f, p, &bar, &mut bar_de, &orgs, numero_suivant()?, taux_pas.as_ref())?;
         }
         // POINT 18 : une regularisation d'un contrat aussi paye ce mois cite les affiliations de ce contrat, mais n'a pas
         // son numero de versement -- deux blocs 50 au meme numero sous un individu, la CCH-11 du bloc 50 l'interdit
