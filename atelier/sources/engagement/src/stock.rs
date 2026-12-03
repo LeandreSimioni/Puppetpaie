@@ -936,10 +936,12 @@ impl Objet {
     /// LES LIGNES QUI REVIENNENT CHAQUE MOIS D'UN CONTRAT PAYE AU MOIS, telles que `mois` les tient sans rien dire (Leandre,
     /// 02/12/2026 : « ça se reproduit tous les mois, c'est toujours le même remboursement, à moins qu'on change le
     /// truc ») : celles de l'abonnement de transport (`crate::ABONNEMENT_TRANSPORT`, une ligne pour le mois, sans jour :
-    /// `ligne::FormeSaisie::Abonnement`) du dernier mois avant lui qui dit ses lignes (un mois qui a ses faits, ou le
-    /// premier), telles qu'il les dit. Un mois qui dit ses lignes sans abonnement l'arrete, un mois qui le change le change
-    /// pour la suite. Les autres lignes d'un mois (un repas, une nuitee) sont ses faits : elles ne reviennent pas. Rendues
-    /// en carte (`Carte::default()` quand aucune ne revient), ce que le mois tient seul (`vue`, `poser_le_mois`).
+    /// `ligne::FormeSaisie::Abonnement`) et celles d'un avantage en nature (un logement, un vehicule fournis chaque mois :
+    /// `ligne::FormeSaisie::AvantageEnNature`, une ligne pour le mois, sans jour) du dernier mois avant lui qui dit ses
+    /// lignes (un mois qui a ses faits, ou le premier), telles qu'il les dit. Un mois qui dit ses lignes sans elles les
+    /// arrete, un mois qui les change les change pour la suite. Les autres lignes d'un mois (un repas, une nuitee) sont ses
+    /// faits : elles ne reviennent pas. Rendues en carte (`Carte::default()` quand aucune ne revient), ce que le mois tient
+    /// seul (`vue`, `poser_le_mois`).
     fn lignes_qui_reviennent(&self, mois: Mois) -> R<Carte> {
         let dites = self.brut.saisie.faits.range(..mois).rev().find_map(|(_, f)| f.lignes.as_deref());
         let source = match dites {
@@ -947,7 +949,8 @@ impl Objet {
             None => self.carte().lignes(),
         };
         let regles = droit::catalogue::Regles::lire(&self.racine)?;
-        let reviennent: Vec<crate::LignePaie> = source.iter().filter(|l| regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT).cloned().collect();
+        let revient = |l: &crate::LignePaie| regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT || matches!(l, crate::LignePaie::AvantageEnNature(_));
+        let reviennent: Vec<crate::LignePaie> = source.iter().filter(|l| revient(l)).cloned().collect();
         if reviennent.is_empty() {
             return Ok(Carte::default());
         }

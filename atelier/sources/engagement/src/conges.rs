@@ -1637,11 +1637,13 @@ pub(crate) fn lignes_du_mois(
         }
     }
 
-    // --- les repas et les nuitees de la carte
+    // --- les frais et les avantages en nature de la carte
+    // Un avantage en nature de la carte, verse ce mois (`plafond_du_mois` : BOSS, assiette generale, § 830).
+    let avantage_maintenu = e.lignes().iter().any(|l| matches!(l, LignePaie::AvantageEnNature(a) if a.montant.is_some_and(|m| m > Montant::ZERO)));
     if let Some(l) = &e.lignes {
         lignes.extend(crate::frais_au_dela(ctx, e, l.clone(), mois, &qui(ctx, e))?);
     }
-    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee);
+    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
     Ok((lignes, avert, Some(jours_travailles), Some(sans_remuneration)))
 }
 
@@ -1663,11 +1665,22 @@ pub(crate) fn lignes_du_mois(
 /// plafond de ce mois (`rappel::RappelCotise`) : il n'ouvre rien dans le mois ou il est verse. La prime d'anciennete de la
 /// convention n'en est pas (`lignes_du_mois`).
 ///
+/// L'AVANTAGE EN NATURE MAINTENU (`avantage_maintenu` : une ligne d'avantage en nature de la carte, de montant positif) :
+/// § 830 (l. 1146-1157), « Sont assimilées à une absence rémunérée par l'employeur : [...] le maintien d'un avantage en
+/// nature par l'employeur », et « L'absence avec maintien d'un avantage en nature par l'employeur est assimilée à une
+/// absence rémunérée par l'employeur. Le plafond ne peut donc pas être réduit. » Le texte le dit de l'absence pendant
+/// laquelle l'avantage est maintenu ; la ligne d'un avantage vaut pour le mois, sans jour (`ligne::AvantageEnNature`) :
+/// le mois qui la verse le maintient pendant chacune de ses absences, et aucun de leurs jours ne reduit le plafond. Un
+/// avantage retire en cours de mois, avant une absence, ne se distingue pas sur la carte.
+///
 /// Le prorata du contrat (R. 242-2, I, al. 3) et la correction du temps partiel (§ 910) s'appliquent ensuite
 /// (`droit::plafond::plafond_de_la_periode`).
 fn plafond_du_mois(
-    sans_remuneration: std::collections::BTreeSet<socle::date::Jour>, presence: &Periode, prime_versee: bool,
+    sans_remuneration: std::collections::BTreeSet<socle::date::Jour>, presence: &Periode, prime_versee: bool, avantage_maintenu: bool,
 ) -> droit::plafond::JoursSansRemuneration {
+    if avantage_maintenu {
+        return droit::plafond::JoursSansRemuneration::aucun();
+    }
     let aucun_jour_remunere = presence.jours().all(|j| sans_remuneration.contains(&j));
     if prime_versee && aucun_jour_remunere {
         return droit::plafond::JoursSansRemuneration::aucun();
