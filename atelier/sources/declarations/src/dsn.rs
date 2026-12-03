@@ -3725,9 +3725,10 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
     let caisse = mensuelle && p.declaree_a_la_caisse_des_conges()?;
     // L'artiste, permanent ou non, sous les CTP des artistes ; le permanent qui ne l'est pas, sous ceux du cas general
     // au taux plein (`assiettes_ctp`).
-    let tech = !mensuelle && technicien(p);
-    let art = !technicien(p);
-    let plein = mensuelle && !art;
+    let population = PopulationDuBordereau::de(p)?;
+    let tech = population == PopulationDuBordereau::TechnicienIntermittent;
+    let art = population == PopulationDuBordereau::Artiste;
+    let plein = population == PopulationDuBordereau::PermanentAuTauxPlein;
     let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)?;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
     let l = lecture(p, bar)?;
@@ -3934,10 +3935,29 @@ fn ecrire_lignes_23(f: &mut Fichier, lignes: &[LigneBordereau]) -> R<()> {
     Ok(())
 }
 
-/// Le salarie est-il technicien (`statut`) ? Le bordereau range a part les techniciens ; tout autre salarie va avec
-/// les artistes.
-fn technicien(p: &Paie) -> bool {
-    p.salarie.statut.dite() == Some(&droit::fiche::Statut::Technicien)
+/// LA POPULATION D'UNE PAIE AU BORDEREAU : sous quels CTP ses cotisations de securite sociale se totalisent. L'artiste,
+/// quel que soit son contrat, sous ceux des artistes, aux taux reduits (Urssaf, taux reduits cas particuliers,
+/// `urssaf-taux-reduits-cas-particuliers-20261123.txt`, l. 24 et 29) ; le permanent qui n'est pas artiste, sous ceux du
+/// cas general au taux plein ; le technicien intermittent, sous les siens. Le bordereau (`assiettes_ctp`) et
+/// l'assiette que le nominatif declare (`assiette_declaree`) la lisent ici, et nulle part ailleurs. Le statut est
+/// exige : sans lui, le bareme de la paie ne s'est pas fait non plus (`bareme::bareme_applique`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PopulationDuBordereau {
+    Artiste,
+    PermanentAuTauxPlein,
+    TechnicienIntermittent,
+}
+
+impl PopulationDuBordereau {
+    fn de(p: &Paie) -> R<PopulationDuBordereau> {
+        Ok(if *p.salarie.statut.exigee("statut")? == droit::fiche::Statut::Artiste {
+            PopulationDuBordereau::Artiste
+        } else if p.engagement.nat()?.mensuelle() {
+            PopulationDuBordereau::PermanentAuTauxPlein
+        } else {
+            PopulationDuBordereau::TechnicienIntermittent
+        })
+    }
 }
 
 /// L'assiette d'une cotisation : la base de son taux (81.003), sinon celle de son bloc 78.
@@ -3997,8 +4017,9 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // l. 24 et 29 ; arrete du 24/01/1975, art. 1, les artistes du 15° de L. 311-3, sans condition de contrat). Le permanent
     // artiste cotise donc sous les CTP des artistes (312 ou 313, 636, 432, 334 ou 316), comme son bulletin ; les CTP du
     // cas general au taux plein (100, 635, 430, 332, 381) ne gardent que les autres permanents.
-    let art = |i: usize| !technicien(paies[i]);
-    let perm_plein = |i: usize| perm(i) && !art(i);
+    let population: Vec<PopulationDuBordereau> = paies.iter().map(|p| PopulationDuBordereau::de(p)).collect::<R<_>>()?;
+    let art = |i: usize| population[i] == PopulationDuBordereau::Artiste;
+    let perm_plein = |i: usize| population[i] == PopulationDuBordereau::PermanentAuTauxPlein;
     out.insert(CleCtp::Assiette(A::BrutPermanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::CsgPermanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Csg)));
     // La tranche 1 de chaque permanent, et la meme majoree pour un contrat declare a la caisse (`t1_mensuelle_x115`,
@@ -4054,7 +4075,7 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     for i in 0..paies.len() {
         if a_l_urssaf[i] {
             rg_perm += reduction_a_l_urssaf(paies[i], bar)?;
-        } else if technicien(paies[i]) {
+        } else if population[i] == PopulationDuBordereau::TechnicienIntermittent {
             rg_tech += reduction_a_l_urssaf(paies[i], bar)?;
         }
     }
@@ -4064,12 +4085,12 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // Le FNAL plafonne des permanents (CTP 332 sous 921) : la tranche 1, majoree pour un contrat declare a la caisse
     // (`calcul::calculer`, `t1_mensuelle_x115`). Le 100 sous 921 garde `t1_permanent`.
     out.insert(CleCtp::Assiette(A::T1X115Permanent), t1_x115);
-    let tech = |i: usize| inter(i) && technicien(paies[i]);
+    let tech = |i: usize| population[i] == PopulationDuBordereau::TechnicienIntermittent;
     out.insert(CleCtp::Assiette(A::BrutTechnicien), somme(&tech, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutX115Technicien), somme(&tech, &|i| assiette(&b[i], Assiette::BrutX115)));
     out.insert(CleCtp::Assiette(A::BrutArtiste), somme(&art, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutX115Artiste), somme(&art, &|i| assiette(&b[i], Assiette::BrutX115)));
-    // L'Alsace-Moselle (l'etablissement du salarie, `bareme::alsace_moselle`) : l'artiste intermittent y releve du CTP
+    // L'Alsace-Moselle (l'etablissement du salarie, `bareme::alsace_moselle`) : l'artiste, permanent ou non, y releve du CTP
     // 313, dont le taux deplafonne porte son regime local (0,91 : 10,29 contre 9,38 au 312, la part salariale 1,19
     // contre 0,28 ; table des CTP de l'Urssaf, `atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml`),
     // les autres salaries de la zone du CTP 381 (1,30), sur la meme assiette que la cotisation 115 du nominatif.
@@ -4288,7 +4309,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         let (mut artistes, mut autres) = (Montant::ZERO, Montant::ZERO);
         for p in paies {
             let a = assiette(&bases(p, &*bareme_de(p, bar)?)?, Assiette::BrutX115);
-            if !technicien(p) {
+            if PopulationDuBordereau::de(p)? == PopulationDuBordereau::Artiste {
                 artistes += a;
             } else {
                 autres += a;

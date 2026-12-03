@@ -101,12 +101,12 @@
       {"code": "260", "qualifiant": "920", "assiette": "csg",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'260';CSG CRDS REGIME GENERAL"}},
       {"code": "312", "qualifiant": "920", "assiette": "brut_artiste_hors_alsace_moselle", "taux_at": "bareme", "statut": "artiste",
-        "note": "Les artistes intermittents hors d'Alsace-Moselle ; ceux d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle relèvent du 313.",
+        "note": "Les artistes, intermittents ou au mois (`dsn::PopulationDuBordereau`), hors d'Alsace-Moselle ; ceux d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle relèvent du 313.",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01"}},
       {"code": "312", "qualifiant": "921", "assiette": "brut_artiste_hors_alsace_moselle", "statut": "artiste",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.38;0.0;2026-01-01"}},
       {"code": "313", "qualifiant": "920", "assiette": "brut_artiste_alsace_moselle", "taux_at": "bareme", "statut": "artiste",
-        "note": "Les artistes intermittents d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`), à la place du 312 : le même taux plafonné (10,82), et un taux déplafonné de 10,29 contre 9,38, soit 0,91 de plus, tout entier dans la part salariale (1,19 contre 0,28 au fichier XML de la table) : la cotisation du régime local de l'artiste (barème, `regime_local_alsace_moselle`, 0,91 %). INFÉRENCE : l'artiste n'est donc pas déclaré sous le 381 (1,30), qui compterait son régime local une seconde fois.",
+        "note": "Les artistes, intermittents ou au mois, d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`), à la place du 312 : le même taux plafonné (10,82), et un taux déplafonné de 10,29 contre 9,38, soit 0,91 de plus, tout entier dans la part salariale (1,19 contre 0,28 au fichier XML de la table) : la cotisation du régime local de l'artiste (barème, `regime_local_alsace_moselle`, 0,91 %). INFÉRENCE : l'artiste n'est donc pas déclaré sous le 381 (1,30), qui compterait son régime local une seconde fois.",
         "source": {"sources": [
           {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01"},
           {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml", "emetteur": "urssaf", "citation": "<ligne tpcode=\"D\" fmttaux=\"F\" taux=\"10.29\" tauxpo=\"1.19\">"},
@@ -117,7 +117,7 @@
       {"code": "313", "qualifiant": "921", "assiette": "brut_artiste_alsace_moselle", "statut": "artiste",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'313';ARTISTES CAS GENERAL ABATTEMENT 30% AL;ARTISTES;A;10.82;10.29;0.0;2026-01-01"}},
       {"code": "381", "qualifiant": "920", "assiette": "brut_regime_local",
-        "note": "Le régime local d'Alsace-Moselle (cotisation 115 du nominatif) des salariés d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle qui ne relèvent pas du 313 : techniciens intermittents et permanents. La ligne ne s'écrit que si son assiette n'est pas nulle (`AssietteDuBordereau::de_l_alsace_moselle`).",
+        "note": "Le régime local d'Alsace-Moselle (cotisation 115 du nominatif) des salariés d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle qui ne relèvent pas du 313 : techniciens intermittents, et permanents qui ne sont pas artistes. La ligne ne s'écrit que si son assiette n'est pas nulle (`AssietteDuBordereau::de_l_alsace_moselle`).",
         "source": {"sources": [
           {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'381';MAJO ALSACE MOSELLE - SECTEUR PRIVE AL;MAJ ALS MOS PR;E;;1.3;;2022-01-04;;"},
           {"fichier": "atelier/reference/sources/regime-local-alsace-moselle/regime-local-cotisation-20261104.txt", "emetteur": "regime_local", "citation": "Une cotisation de 1,3% depuis le 1er avril 2022"}
@@ -138,14 +138,14 @@
           {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}
         ]}},
       {"code": "432", "qualifiant": "920", "assiette": "brut_artiste", "statut": "artiste",
-        "note": "Le complément d'allocations familiales au taux abattu des ARTISTES, sur le brut des artistes intermittents (`brut_artiste`, sans les techniciens) : un technicien intermittent relève du 430.",
+        "note": "Le complément d'allocations familiales au taux abattu des ARTISTES, sur le brut des artistes, intermittents ou au mois (`brut_artiste`, sans les techniciens) : un technicien relève du 430.",
         "source": {"sources": [
           {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26"},
           {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "Ce CTP artistes est à utiliser si la Réduction proportionnelle du taux de cotisations d’allocations familiales n’est pas applicable"},
           {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."}
         ]}},
       {"code": "636", "qualifiant": "920", "assiette": "brut_artiste", "statut": "artiste",
-        "note": "Le complément maladie au taux abattu des ARTISTES, sur le brut des artistes intermittents (`brut_artiste`, sans les techniciens) : un technicien intermittent relève du 635.",
+        "note": "Le complément maladie au taux abattu des ARTISTES, sur le brut des artistes, intermittents ou au mois (`brut_artiste`, sans les techniciens) : un technicien relève du 635.",
         "source": {"sources": [
           {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.2"},
           {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "Ce CTP est à utiliser en cas de versement du complément de cotisation maladie à taux réduit pour les artistes."},
@@ -187,7 +187,7 @@
         "note": "La réduction générale des intermittents, dont l'assurance chômage n'est pas recouvrée par l'Urssaf : un montant de cotisation en euros (23.005), positif. Sa régularisation : le CTP 801.",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'671';REDUCTION GENERALE SANS CHOMAGE;REDUC GEN SANS CHOM;F;100.0;;;2026-01-01"}},
       {"code": "100", "qualifiant": "920", "assiette": "brut_permanent", "taux_at": "bareme", "nature": "permanent",
-        "note": "Le régime général, cas général, du permanent : l'assiette déplafonnée, et le taux AT/MP notifié à l'établissement.",
+        "note": "Le régime général, cas général, du permanent qui n'est pas artiste (l'artiste au mois relève du 312 ou du 313 : `dsn::PopulationDuBordereau`) : l'assiette déplafonnée, et le taux AT/MP notifié à l'établissement.",
         "source": {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'100';RG CAS GENERAL;CAS GENER;A;15.45;13.26;0.0;2026-01-01"}},
       {"code": "100", "qualifiant": "921", "assiette": "t1_permanent", "nature": "permanent",
         "note": "Le régime général, cas général, assiette plafonnée : la tranche 1 du mois, le plafond de la Sécurité sociale de la période, proratisé quand le contrat ne couvre pas tout le mois.",
