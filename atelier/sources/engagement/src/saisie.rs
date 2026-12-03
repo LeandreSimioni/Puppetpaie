@@ -198,6 +198,13 @@ carte! {
         /// `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt` l. 1229-1231), et la DSN le declare en
         /// regularisation de ce mois (`declarations::produire_regularisations`).
         pub rappels_recus: Option<Vec<LignePaie>>,
+        #[portee]
+        /// L'ENGAGEMENT ECRIT DONT LA CARTE EST LA VUE (sa place, `stock::PlaceEcrite`) : une cle portee, que la vue d'un
+        /// engagement ecrit pose (`stock::Objet::vue`) et que la carte garde dans toute saisie qui la reprend, entiere
+        /// ou en partie, et quand l'ecran la change sans l'ecrire (`stock::en_forme` l'ote). Le calcul d'une saisie y
+        /// lit l'engagement de chaque carte (`etats::CommeALaValidation`, `etats::pour_la_carte`), jamais sa place dans
+        /// la saisie. `None` : une carte qu'aucun engagement ecrit ne porte (une carte neuve, une paie fictive).
+        pub place: Option<crate::stock::PlaceEcrite>,
         #[champ(Terme, Lieu)]
         pub lieu: Option<String>,
         #[champ(Terme, MotifRecours)]

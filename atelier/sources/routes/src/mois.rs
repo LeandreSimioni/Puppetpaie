@@ -1652,9 +1652,15 @@ pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoI
         m.changements.appliquer_sur_l_ecran(ctx, mois, Some(i.dans(&objets).ok_or_else(ecran)?), &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
         let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
         // L'avenant du mois se deduit des termes dates de l'engagement ecrit (`stock::Objet::vue`) : le brouillon ne le
-        // porte pas ; la ligne du metier cree que l'engagement garde, sa cle portee, ne s'ecrit pas (`stock::en_forme`).
-        *i.dans_mut(&mut v.engagements).ok_or_else(ecran)? =
-            SaisieCarte { date_modification: ecrit.date_modification.clone(), avant: ecrit.avant.clone(), metier_cree: ecrit.metier_cree.clone(), ..saisie };
+        // porte pas ; ses cles portees (la ligne du metier cree, la place de l'engagement) ne s'ecrivent pas
+        // (`stock::en_forme`) : la carte changee reste celle de son engagement, quel que soit le debut qu'elle dit.
+        *i.dans_mut(&mut v.engagements).ok_or_else(ecran)? = SaisieCarte {
+            date_modification: ecrit.date_modification.clone(),
+            avant: ecrit.avant.clone(),
+            metier_cree: ecrit.metier_cree.clone(),
+            place: ecrit.place,
+            ..saisie
+        };
         *i.dans_mut(&mut appliquees).ok_or_else(ecran)? = Some(b);
     }
     Ok((v, ids, appliquees))

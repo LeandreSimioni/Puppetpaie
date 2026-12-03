@@ -1265,6 +1265,8 @@ pub(crate) fn engagements(
         }
     }
     for (rang, carte) in saisie::RangDansLeMois::de_chacun(&data.engagements) {
+        // Les mois d'avant d'un engagement en saisie ne se lisent que pour sa carte (`etats::pour_la_carte`).
+        let _comme_validee = crate::etats::pour_la_carte(mois_dit, carte)?;
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
@@ -3165,14 +3167,15 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     // Une derivation pour tout le mois : le brut d'un mois anterieur se
     // recalcule une fois, pas une fois par salarie (meme resultat).
     let _derivation = crate::conges::Derivation::ouvrir();
-    // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent.
+    // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
+    // calcul de sa carte seule (`etats::pour_la_carte`, ici et dans `engagements`).
     let mois = data.mois;
-    let salaries: Vec<&IdSalarie> = data.engagements.iter().filter_map(|e| e.salarie.as_ref()).collect();
-    let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, mois, &salaries)?;
+    let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, data, lignes, lecture)?;
     let mut paies = Vec::new();
-    for e in &engs {
+    for (e, carte) in engs.iter().zip(&data.engagements) {
+        let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
         let p = crate::calcul::calculer_apres(ctx, e, &paies)?;
         paies.push(p);
     }
@@ -3322,6 +3325,9 @@ pub fn embauche(ctx: &Contexte, eng: &Engagement) -> R<calcul::Paie> {
 /// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
 #[cfg(feature = "ecran")]
 pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
+    // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
+    // dans sa paie (`charger_donnees`).
+    let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let mut paies = Vec::new();
     for e in &engagements_de_la_saisie(ctx, data)? {
         paies.push(embauche(ctx, e)?);

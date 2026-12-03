@@ -1395,7 +1395,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que le contrat écrit d'un engagement appelle sur sa carte (contrat signé ici, modèles au choix, numéro à dire) | `routes::mois::ContratAppelle` | `routes/src/mois.rs` |
 | partie d'une valeur faite de parties (le type et les dates d'un préavis) | `routes::catalogue::Partie` | `routes/src/catalogue.rs` |
 | clé gardée d'une carte ou d'une ligne (écrite et relue telle quelle, sans case : le taux du cachet d'une carte, le cadre qu'une carte disait de son métier, le lieu d'une ligne de frais) | aucun type : la marque `#[garde]` de `saisie::carte!`, et `ligne::FormeSaisie::gardees` | `engagement/src/saisie.rs`, `engagement/src/ligne.rs` |
-| clé portée d'une carte (posée par la vue d'un engagement écrit pour le moteur, portée par son brouillon, ni case, ni écrite, ni lue, ni rendue : la ligne du métier créé que la carte choisit, `Carte::metier_cree`, qui s'écrit dans `Saisie::metiers_crees`) | aucun type : la marque `#[portee]` de `saisie::carte!`, qui la fait sauter par `serde` | `engagement/src/saisie.rs` |
+| clé portée d'une carte (posée par la vue d'un engagement écrit pour le moteur, portée par son brouillon, ni case, ni écrite, ni lue, ni rendue : la ligne du métier créé que la carte choisit, `Carte::metier_cree`, qui s'écrit dans `Saisie::metiers_crees` ; la place de l'engagement écrit qu'elle montre, `Carte::place`, qui ne s'écrit jamais ; les rappels de salaire saisis sur un mois d'après qui corrigent le sien, `Carte::rappels_recus`) | aucun type : la marque `#[portee]` de `saisie::carte!`, qui la fait sauter par `serde` | `engagement/src/saisie.rs` |
 | saisie d'un engagement telle qu'une installation l'a écrite (une case qu'aucune nature de l'engagement n'a plus, le lieu d'un CDDU écrit avant, s'y lit et ne dit rien : `carte::sans_les_cases_retirees`) | `SaisieEcrite` (la forme écrite de `stock::Saisie`) | `engagement/src/stock.rs` |
 | avis de la paie (sa phrase, s'il se montre en gris (`info`) : il renseigne sans rien demander, ou il vient de la convention (sous un minimum conventionnel, sous le plus bas cachet de la convention), et en orange ce qui vient de la loi (le SMIC), et les textes qu'il renvoie à lire, à part de la phrase, leur libellé et leur adresse résolus quand il se fabrique (`droit::source::TexteALire`) ; sa forme écrite, `AvisEcrit`, `liens`, qui lit aussi l'ancienne, l'adresse de sa seule convention (`convention`), ou collée au bout de la phrase telle qu'elle s'écrivait ; sa forme rendue, `AvisVu`, sa phrase et ses textes à lire tels qu'il les garde : elle ne relit rien et ne refuse pas) | `engagement::Avis` | `engagement/src/lib.rs` |
 | avenant d'un engagement (les termes qui changent à partir d'un jour, et ceux qui se retirent ; sa forme écrite, `AvenantEcrit`, dont chaque retiré, `Retire`, est un champ de la carte ou la clé gardée `cadre`) | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
@@ -4407,15 +4407,25 @@ décident. Les articles sont relevés et datés dans
 - **indemnité de licenciement** : huit mois d'ancienneté (L1234-9), un quart
   puis un tiers de mois (R1234-2), salaire de référence le plus favorable des
   deux formules (R1234-4), sur les mois du service du salarié, douze au
-  plus, depuis le début du contrat de la carte, comme l'ancienneté de
-  l'indemnité elle-même : inférence, le texte ne dit pas si un contrat
-  antérieur dans l'entreprise y entre. Un mois du contrat sans paie connue
+  plus, depuis le début de son service, comme l'ancienneté de l'indemnité
+  elle-même et du préavis (`solde::debut_du_service`) : le début du contrat
+  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris
+  en entier, qui précède immédiatement le CDI et que celui-ci poursuit à son
+  issue (L1243-11 : « Le salarié conserve
+  l'ancienneté qu'il avait acquise au terme du contrat de travail à durée
+  déterminée » ; « à son issue » se lit comme pour l'indemnité de fin de
+  contrat, inférence). Un mois du contrat sans paie connue
   n'est pas un zéro : le salaire de référence et la précarité refusent en le
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,
-  encore en saisie, s'y calculent comme sa validation les calculera ; un autre
-  engagement du même salarié encore en saisie se lit à l'écran et pas à la
-  validation. Un montant **supra-légal est refusé** : son régime
+  encore en saisie, s'y calculent comme sa validation les calculera, pour le
+  calcul de sa seule carte, qui porte la place de son engagement écrit
+  (`saisie::Carte::place`, une clé portée que la vue pose et que la carte
+  garde dans toute saisie qui la reprend, entière ou en partie ;
+  `etats::CommeALaValidation`, `etats::pour_la_carte`) ;
+  un autre engagement du même salarié encore en saisie ne s'y lit pas, ni à
+  l'écran ni à la validation, et ne fait rien refuser : ce qui n'est pas validé
+  n'existe pas. Un montant **supra-légal est refusé** : son régime
   social est autre, et le moteur ne sait pas l'assujettir ;
 - **les trois autres fins d'un CDI** — et c'est le
   **motif de rupture** qui choisit, jamais la ressemblance :
