@@ -886,6 +886,9 @@ fn refaire<'a>(
         // L'etablissement de la paie, comme sa paie rangee (`PaieVersee::etablissement_dans`) : son bareme (la zone, la
         // surcharge de l'etablissement) est celui que la paie importee a eu.
         etablissement: p.etablissement_dans(&ctx.entreprise),
+        // La carte refaite est celle de l'engagement importe : son calcul lit les mois d'avant de lui seul
+        // (`etats::pour_la_carte`).
+        place: Some(imp.objet().place),
         ..Default::default()
     };
     // Une case que la nature d'un contrat paye au mois exige, et que ni son bulletin ni l'engagement importe ne disent :
