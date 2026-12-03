@@ -20,9 +20,9 @@ pub trait ListeFermee: Sized + 'static {
 
 /// LE REFUS D'UNE VALEUR QU'UNE LISTE FERMEE N'A PAS, a sa lecture : la meme phrase que la porte dit d'une `enum` que
 /// serde lit (`forme::en_clair`), precedee de ce que la liste nomme (`quoi`) : les valeurs qu'elle a, puis celle qui
-/// est venue.
+/// est venue (`forme::citee` : une espace en bord ou un retour a la ligne s'y voient).
 pub fn pas_de_la_liste(quoi: &str, valeur: &str, connues: &[&str]) -> String {
-    format!("{} : on attend {}, pas « {} »", quoi, crate::forme::liste_en_clair(connues), valeur)
+    format!("{} : on attend {}, pas {}", quoi, crate::forme::liste_en_clair(connues), crate::forme::citee(valeur))
 }
 
 /// LE CODE D'UNE VALEUR QUE SERDE ECRIT EN UN MOT : celui-la meme que sa lecture attend (`socle::ecriture::mot`).

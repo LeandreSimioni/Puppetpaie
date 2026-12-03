@@ -25,7 +25,9 @@ use serde_json::Value;
 /// n'y passe jamais par un flottant, que la lecture d'une `Value` lui donnerait.
 #[track_caller]
 pub fn lire<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
-    lire_texte(&v.to_string(), phrase)
+    let texte = v.to_string();
+    let mut d = serde_json::Deserializer::from_str(&texte);
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, None, &e, &texte, false)) }
 }
 
 thread_local! {
@@ -88,11 +90,11 @@ pub fn lire_saisie<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
         Ok(t) => return Ok(t),
         Err(e) => e,
     };
-    let detail = en_clair(e.inner(), true);
+    let detail = en_clair(e.inner(), true, &texte, false);
     match (case_au_chemin(v, e.path()), cle_qui_manque(&e.inner().to_string())) {
         (Some(case), _) => Err(case_refusee_a(phrase, case, e.path().to_string(), detail)),
         (None, Some(cle)) => Err(case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.clone()), cle, detail)),
-        (None, None) => Err(refus(phrase, None, &e)),
+        (None, None) => Err(refus(phrase, None, &e, &texte, false)),
     }
 }
 
@@ -148,7 +150,7 @@ pub fn range_si_saisi(texte: String, ranger: fn(&str) -> String) -> String {
 #[track_caller]
 pub fn lire_texte<T: DeserializeOwned>(texte: &str, phrase: &str) -> R<T> {
     let mut d = serde_json::Deserializer::from_str(texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, None, &e)) }
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, None, &e, texte, true)) }
 }
 
 /// UNE FORME QUI EST LA REPONSE D'UN TIERS (Google, qui ajoute des cles a ses reponses sans prevenir) : elle se declare
@@ -182,7 +184,7 @@ pub fn textes_du_json(texte: &str, phrase: &str) -> R<Vec<TexteDuJson>> {
     let mut d = serde_json::Deserializer::from_str(texte);
     let v: Value = match serde_path_to_error::deserialize(&mut d) {
         Ok(v) => v,
-        Err(e) => return Err(refus(phrase, None, &e)),
+        Err(e) => return Err(refus(phrase, None, &e, texte, true)),
     };
     let mut out = Vec::new();
     balayer(&v, "", &[], &mut out);
@@ -305,7 +307,7 @@ impl Objet {
             let _remise = EnSaisie::ouverte();
             let texte = v.to_string();
             let mut d = serde_json::Deserializer::from_str(&texte);
-            crate::grandeurs::lu::entier(&mut d, "un jour du mois, de 1 à 31").map_err(|e| refusee(en_clair(&e, true)))?
+            crate::grandeurs::lu::entier(&mut d, "un jour du mois, de 1 à 31").map_err(|e| refusee(en_clair(&e, true, &texte, false)))?
         };
         match u32::try_from(n).ok().and_then(|n| mois.jour(n)) {
             Some(j) => Ok(Some(j)),
@@ -396,7 +398,7 @@ fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, 
                 None if chemin == "." => String::new(),
                 None => chemin,
             };
-            Err((chemin, en_clair(e.inner(), true)))
+            Err((chemin, en_clair(e.inner(), true, &texte, false)))
         }
     }
 }
@@ -616,30 +618,32 @@ impl serde::Serialize for ClesInconnues {
 pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
     let texte = match crate::fichiers::lire_texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
     let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e)) }
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true)) }
 }
 
 /// UNE DONNEE DONT LES VALEURS NE S'AFFICHENT JAMAIS (l'identite d'une vraie compagnie, `compagnie::essai`) : le
 /// texte JSON `texte` lu en `T`, comme `lire_texte`, jusqu'a sa fin. Son refus ne dit que le chemin de la cle fautive, et
 /// ce qui ne va pas sans la valeur : la cle qui manque, la cle inconnue (son nom), la forme attendue, la ligne et la
-/// colonne d'un texte qui n'est pas du JSON. Le message de serde, qui peut citer la valeur, ne sort pas.
+/// colonne d'un texte qui n'est pas du JSON. Aucun message libre (celui de serde, celui du moteur), qui peut citer la
+/// valeur, ne sort : `en_clair` sans `dire_la_valeur`.
 #[track_caller]
 pub fn lire_texte_sans_valeur<T: DeserializeOwned>(texte: &str, phrase: &str) -> R<T> {
     let mut d = serde_json::Deserializer::from_str(texte);
-    let t = match serde_path_to_error::deserialize(&mut d) { Ok(t) => t, Err(e) => return Err(refus_sans_valeur(phrase, &e.path().to_string(), e.inner())) };
-    match d.end() { Ok(()) => Ok(t), Err(e) => Err(refus_sans_valeur(phrase, ".", &e)) }
+    let t = match serde_path_to_error::deserialize(&mut d) { Ok(t) => t, Err(e) => return Err(refus_sans_valeur(phrase, &e.path().to_string(), e.inner(), texte)) };
+    match d.end() { Ok(()) => Ok(t), Err(e) => Err(refus_sans_valeur(phrase, ".", &e, texte)) }
 }
 
 #[track_caller]
-fn refus_sans_valeur(phrase: &str, chemin: &str, e: &serde_json::Error) -> Echec {
-    let detail = en_clair(e, false);
+fn refus_sans_valeur(phrase: &str, chemin: &str, e: &serde_json::Error, texte: &str) -> Echec {
+    let detail = en_clair(e, false, texte, true);
     refus_avec(phrase, Lieu { cle: Some(if chemin == "." { String::new() } else { chemin.to_string() }), detail: Some(detail), ..Lieu::default() })
 }
 
+/// Le refus d'une lecture du texte `texte` (`ecrit` : tel qu'il est ecrit ; sinon une `Value` relue, `en_clair`).
 #[track_caller]
-fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>) -> Echec {
+fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str, ecrit: bool) -> Echec {
     let cle = e.path().to_string();
-    let detail = en_clair(e.inner(), true);
+    let detail = en_clair(e.inner(), true, texte, ecrit);
     refus_avec(
         phrase,
         Lieu {
@@ -657,41 +661,59 @@ fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<se
 /// `de/mod.rs` et `de/impls.rs` ; serde_derive 1.0.229 ; serde_json 1.0.151, `error.rs` et `value/de.rs`) ; un message
 /// que le moteur ecrit lui-meme (`Error::custom`, un `expecting` du depot) est deja en francais et passe tel quel. Sans
 /// `dire_la_valeur` (une donnee dont les valeurs ne s'affichent jamais, `lire_texte_sans_valeur`), ce qui est venu ne
-/// se dit pas.
-fn en_clair(e: &serde_json::Error, dire_la_valeur: bool) -> String {
+/// se dit pas, ni aucun message libre. `texte` : le texte lu ; `ecrit`, s'il l'est tel qu'on l'a ecrit (un fichier, un
+/// texte recu), sa faute se situe par sa ligne et sa colonne ; sinon c'est une `Value` relue (une charge), dont le texte
+/// n'a ete tape par personne : sa position ne dit rien.
+fn en_clair(e: &serde_json::Error, dire_la_valeur: bool, texte: &str, ecrit: bool) -> String {
     use serde_json::error::Category;
     let brut = e.to_string();
     let m = match brut.rsplit_once(" at line ") {
         Some((avant, _)) => avant,
         None => brut.as_str(),
     };
-    let ou = format!("(ligne {}, colonne {})", e.line(), e.column());
+    let ou = match ecrit {
+        true => format!(" (ligne {}, colonne {})", e.line(), e.column()),
+        false => String::new(),
+    };
+    // Une faute de syntaxe sur un JSON lisible vient de la forme (serde_json la dit dans la lecture) : un nombre, un
+    // oui ou une liste la ou un choix s'attend (`deserialize_enum`, « expected value »), un element de plus que la liste
+    // n'en lit (`end_seq`, « trailing characters »). Une `Value` relue est toujours un JSON lisible.
+    let lisible = !ecrit || serde_json::from_str::<serde::de::IgnoredAny>(texte).is_ok();
     match e.classify() {
-        Category::Data => donnee_en_clair(m, dire_la_valeur),
-        Category::Eof => format!("le texte s'arrête avant sa fin {}", ou),
+        Category::Data => donnee_en_clair(m, dire_la_valeur, nombre_avant(texte, e.line(), e.column())),
+        Category::Syntax | Category::Eof | Category::Io if lisible => match m {
+            "expected value" => format!("la valeur n'est pas un des choix prévus{}", ou),
+            "trailing characters" => format!("la liste a trop d'éléments{}", ou),
+            _ => format!("la valeur n'a pas la forme attendue{}", ou),
+        },
+        Category::Eof => format!("le texte s'arrête avant sa fin{}", ou),
         Category::Syntax | Category::Io => match m {
-            "trailing characters" => format!("il y a de trop après la fin {}", ou),
-            "trailing comma" => format!("une virgule est de trop {}", ou),
-            "number out of range" => format!("le nombre est trop grand {}", ou),
-            // Aussi un nombre, un oui ou une liste la ou serde_json attend le nom d'un choix (`deserialize_enum`).
-            "expected value" => format!("la valeur n'a pas la forme attendue {}", ou),
-            _ => format!("ce n'est pas un JSON lisible {}", ou),
+            "trailing characters" => format!("il y a de trop après la fin{}", ou),
+            "trailing comma" => format!("une virgule est de trop{}", ou),
+            "number out of range" => format!("le nombre est trop grand{}", ou),
+            _ => format!("ce n'est pas un JSON lisible{}", ou),
         },
     }
 }
 
 /// Une faute de forme (`en_clair`, `Category::Data`), sans sa position.
-fn donnee_en_clair(m: &str, dire_la_valeur: bool) -> String {
+/// `nombre` : le nombre que serde_json venait de lire, quand il ne l'ecrit pas (`nombre_avant`).
+fn donnee_en_clair(m: &str, dire_la_valeur: bool, nombre: Option<&str>) -> String {
+    const SANS_FORME: &str = "la valeur n'a pas la forme attendue";
     let pas = |recu: String| if dire_la_valeur { format!(", pas {}", recu) } else { String::new() };
+    // Ce que serde n'attend pas sous un nom qu'on sait dire : la valeur venue, si elle se dit.
+    let sans_forme = |recu: String| if dire_la_valeur { format!("{} n'a pas la forme attendue", recu) } else { SANS_FORME.to_string() };
     if let Some(r) = m.strip_prefix("invalid type: ").or_else(|| m.strip_prefix("invalid value: ")) {
-        return match r.rsplit_once(", expected ") {
-            Some((recu, attendu)) => format!("on attend {}{}", attendu_en_clair(attendu), pas(recu_en_clair(recu))),
-            None => "la valeur n'a pas la forme attendue".to_string(),
+        return match r.rsplit_once(", expected ").map(|(recu, attendu)| (recu_en_clair(recu, nombre), attendu_en_clair(attendu))) {
+            Some((recu, Some(attendu))) => format!("on attend {}{}", attendu, pas(recu)),
+            Some((recu, None)) => sans_forme(recu),
+            None => SANS_FORME.to_string(),
         };
     }
     if let Some(r) = m.strip_prefix("invalid length ") {
-        return match r.rsplit_once(", expected ") {
-            Some((n, attendu)) => format!("on attend {}{}", attendu_en_clair(attendu), pas(format!("une liste {}", d_elements(n)))),
+        return match r.rsplit_once(", expected ").map(|(n, attendu)| (format!("une liste {}", d_elements(n)), attendu_en_clair(attendu))) {
+            Some((recu, Some(attendu))) => format!("on attend {}{}", attendu, pas(recu)),
+            Some((recu, None)) => sans_forme(recu),
             None => "la liste n'a pas la longueur attendue".to_string(),
         };
     }
@@ -709,6 +731,10 @@ fn donnee_en_clair(m: &str, dire_la_valeur: bool) -> String {
             None => format!("la clé « {} » n'est pas connue ici : aucune n'est attendue", cle),
         };
     }
+    // Sous `#[serde(flatten)]` et `deny_unknown_fields`, la cle de trop se dit seule (serde_derive, `de/struct_.rs`).
+    if let Some(cle) = m.strip_prefix("unknown field `").and_then(|r| r.strip_suffix('`')) {
+        return format!("la clé « {} » n'est pas connue ici", cle);
+    }
     if let Some(cle) = m.strip_prefix("missing field `").and_then(|r| r.strip_suffix('`')) {
         return format!("la clé « {} » manque", cle);
     }
@@ -718,7 +744,28 @@ fn donnee_en_clair(m: &str, dire_la_valeur: bool) -> String {
     if m.starts_with("data did not match any variant of untagged enum ") {
         return "la valeur n'a aucune des formes admises ici".to_string();
     }
-    m.to_string()
+    // Les autres messages de serde (serde `private/de.rs`, serde_core `de/mod.rs` et `de/impls.rs`, serde_derive).
+    if m.starts_with("no variant of enum ") && m.ends_with(" found in flattened data") {
+        return "aucun des choix prévus n'est écrit".to_string();
+    }
+    if m.starts_with("overflow deserializing ") {
+        return "le nombre est trop grand".to_string();
+    }
+    match m {
+        "value is missing" => return "la valeur manque".to_string(),
+        "unexpected map key" => return "une clé n'est pas connue ici".to_string(),
+        "can only flatten structs and maps"
+        | "untagged and internally tagged enums do not support enum input"
+        | "i128 is not supported"
+        | "u128 is not supported"
+        | "cannot deserialize `!`" => return SANS_FORME.to_string(),
+        _ => {}
+    }
+    // Un message que le moteur ecrit lui-meme (`Error::custom`), en francais ; il peut citer la valeur.
+    match dire_la_valeur {
+        true => m.to_string(),
+        false => SANS_FORME.to_string(),
+    }
 }
 
 /// Les noms entre accents graves d'une liste de serde (« `a` », « `a` or `b` », « one of `a`, `b` »).
@@ -727,12 +774,21 @@ fn entre_accents(l: &str) -> Vec<&str> {
 }
 
 /// Des choix, des cles, dits en francais : « « a », « b » ou « c » » (`en_clair`, `liste::pas_de_la_liste`).
-pub(crate) fn liste_en_clair(noms: &[&str]) -> String {
+pub fn liste_en_clair(noms: &[&str]) -> String {
     let dits: Vec<String> = noms.iter().map(|n| format!("« {} »", n)).collect();
     match dits.split_last() {
         Some((dernier, [])) => dernier.clone(),
         Some((dernier, avant)) => format!("{} ou {}", avant.join(", "), dernier),
         None => String::new(),
+    }
+}
+
+/// UNE VALEUR VENUE, CITEE : « x » ; une valeur vide, une espace en bord ou un caractere de controle (un retour a la
+/// ligne) ne se verraient pas entre chevrons : elle s'ecrit alors echappee, entre apostrophes (`fichiers::repr`).
+pub fn citee(t: &str) -> String {
+    match t.is_empty() || t != t.trim() || t.chars().any(char::is_control) {
+        true => crate::fichiers::repr(t),
+        false => format!("« {} »", t),
     }
 }
 
@@ -744,23 +800,35 @@ fn d_elements(n: &str) -> String {
     }
 }
 
-/// CE QUE SERDE ATTEND (`Visitor::expecting`), dit en francais ; un `expecting` du depot, deja en francais, tel quel.
-fn attendu_en_clair(a: &str) -> String {
-    // Un nombre primitif s'attend par le nom de son type : `i` signe, `u` sans signe, `f` a virgule, puis sa largeur.
-    const LARGEURS: [&str; 6] = ["8", "16", "32", "64", "128", "size"];
-    let largeur = |sorte: char| a.strip_prefix(sorte).is_some_and(|l| LARGEURS.contains(&l));
-    let dit = match a {
+/// CE QUE SERDE ATTEND (`Visitor::expecting`), dit en francais. Un `expecting` du depot est ecrit en francais et
+/// commence par son determinant (« un objet », « le nom d'un jour de la semaine », « l'… ») : il passe tel quel. Toute
+/// autre forme que serde ou une crate ecrit, et que cette liste ne dit pas, est de l'anglais : aucune (`None`), la faute
+/// se dit sans elle (« la valeur n'a pas la forme attendue »).
+fn attendu_en_clair(a: &str) -> Option<String> {
+    // Ce que serde_derive ajoute a l'`expecting` d'une forme lue en liste : « … with 2 elements ».
+    let (forme, elements) = match a.rsplit_once(" with ") {
+        Some((f, n)) if n.ends_with(" elements") || n == "1 element" => (f, n.split(' ').next()),
+        _ => (a, None),
+    };
+    let en_liste = || match elements {
+        Some(n) => format!("une liste {}", d_elements(n)),
+        None => "une liste".to_string(),
+    };
+    let dit = match forme {
         "a string" | "a borrowed string" | "string" | "os string" | "path string" | "a borrowed path" => "un texte",
-        "a boolean" => "oui ou non",
+        "a boolean" => "vrai ou faux (true ou false)",
         "a character" => "un seul caractère",
         "integer with support for saturating semantics" => "un nombre entier",
+        "f32" | "f64" => "un nombre",
         "a sequence" => "une liste",
         "an empty array" => "une liste vide",
         "fewer elements in array" => "une liste plus courte",
         "a map" => "un objet",
+        "map with a single key" => "un objet d'une seule clé",
+        "string or map" => "un texte ou un objet",
         "fewer elements in map" => "un objet de moins de clés",
-        "unit" => "une valeur vide",
-        "option" => "une valeur, ou rien",
+        "unit" => "une case vide",
+        "option" => "une valeur, ou une case vide",
         "any value" => "une valeur",
         "byte array" | "a byte array" | "a borrowed byte array" => "des octets",
         "variant identifier" => "un des choix prévus",
@@ -768,51 +836,136 @@ fn attendu_en_clair(a: &str) -> String {
         "tuple variant" => "un choix avec sa liste",
         "struct variant" => "un choix avec ses clés",
         "field identifier" => "le nom d'une clé",
-        _ if largeur('i') => "un nombre entier",
-        _ if largeur('u') => "un nombre entier positif ou nul",
-        _ if largeur('f') => "un nombre",
         _ => {
-            if let Some(t) = a.strip_prefix("a nonzero ") {
-                return if t.starts_with('u') { "un nombre entier positif" } else { "un nombre entier non nul" }.to_string();
+            if let Some(t) = forme.strip_prefix("a nonzero ") {
+                return plage(t).map(|(min, max)| match min.starts_with('-') {
+                    true => format!("un nombre entier non nul de {} à {}", min, max),
+                    false => format!("un nombre entier de 1 à {}", max),
+                });
             }
-            if let Some(n) = a.strip_prefix("a tuple of size ").or_else(|| a.strip_prefix("an array of length ")) {
-                return format!("une liste {}", d_elements(n));
+            if let Some((min, max)) = plage(forme) {
+                return Some(format!("un nombre entier de {} à {}", min, max));
             }
-            if let Some(n) = a.strip_suffix(" elements in sequence").or_else(|| a.strip_suffix(" element in sequence")) {
-                return format!("une liste {}", d_elements(n));
+            if let Some(n) = forme.strip_prefix("a tuple of size ").or_else(|| forme.strip_prefix("an array of length ")) {
+                return Some(format!("une liste {}", d_elements(n)));
             }
-            if let Some(n) = a.strip_suffix(" elements in map").or_else(|| a.strip_suffix(" element in map")) {
-                return match n {
+            if let Some(n) = forme.strip_suffix(" elements in sequence").or_else(|| forme.strip_suffix(" element in sequence")) {
+                return Some(format!("une liste {}", d_elements(n)));
+            }
+            if let Some(n) = forme.strip_suffix(" elements in map").or_else(|| forme.strip_suffix(" element in map")) {
+                return Some(match n {
                     "1" => "un objet d'une seule clé".to_string(),
                     _ => format!("un objet de {} clés", n),
-                };
+                });
             }
-            if a.starts_with("tuple struct ") {
-                return "une liste".to_string();
+            if forme.starts_with("tuple struct ") || forme.starts_with("tuple variant ") {
+                return Some(en_liste());
             }
-            if a.starts_with("struct ") {
-                return "un objet".to_string();
+            if forme.starts_with("struct ") {
+                return Some("un objet".to_string());
             }
-            if a.starts_with("unit struct ") {
-                return "une valeur vide".to_string();
+            if forme.starts_with("unit struct ") {
+                return Some("une case vide".to_string());
             }
-            if a.starts_with("enum ") || a.starts_with("internally tagged enum ") || a.starts_with("adjacently tagged enum ") {
-                return "un des choix prévus".to_string();
+            if forme.starts_with("unit variant ") {
+                return Some("le choix seul".to_string());
             }
-            a
+            if ["enum ", "internally tagged enum ", "adjacently tagged enum ", "variant of enum "].iter().any(|p| forme.starts_with(p)) {
+                return Some("un des choix prévus".to_string());
+            }
+            // Les cles d'une enum etiquetee (serde `private/de.rs`) : « "t" or "c" », « "t", "c", or other ignored fields »,
+            // « a type tag `t` or any other value ».
+            if let Some(t) = forme.strip_prefix("a type tag `").and_then(|r| r.strip_suffix("` or any other value")) {
+                return Some(format!("la clé « {} », ou une autre", t));
+            }
+            if forme.starts_with('"') {
+                let noms: Vec<&str> = forme.split('"').skip(1).step_by(2).collect();
+                return Some(match forme.ends_with(", or other ignored fields") {
+                    true => format!("{}, ou une autre clé", noms.iter().map(|n| format!("« {} »", n)).collect::<Vec<_>>().join(", ")),
+                    false => liste_en_clair(&noms),
+                });
+            }
+            let premier = forme.split([' ', '\'']).next().unwrap_or("");
+            return match ["un", "une", "des", "du", "le", "la", "les", "l", "ce", "ces"].contains(&premier) {
+                true => Some(a.to_string()),
+                false => None,
+            };
         }
     };
-    dit.to_string()
+    Some(dit.to_string())
 }
 
-/// CE QUE SERDE A RECU (`de::Unexpected`), dit en francais.
-fn recu_en_clair(r: &str) -> String {
+/// LA PLAGE D'UN TYPE D'ENTIER (`u8`, `i32`, `usize`…), dite comme on l'ecrit : « -128 », « 4 294 967 295 ».
+fn plage(t: &str) -> Option<(String, String)> {
+    let (min, max) = match t {
+        "u8" => (u8::MIN.to_string(), u8::MAX.to_string()),
+        "u16" => (u16::MIN.to_string(), u16::MAX.to_string()),
+        "u32" => (u32::MIN.to_string(), u32::MAX.to_string()),
+        "u64" => (u64::MIN.to_string(), u64::MAX.to_string()),
+        "u128" => (u128::MIN.to_string(), u128::MAX.to_string()),
+        "usize" => (usize::MIN.to_string(), usize::MAX.to_string()),
+        "i8" => (i8::MIN.to_string(), i8::MAX.to_string()),
+        "i16" => (i16::MIN.to_string(), i16::MAX.to_string()),
+        "i32" => (i32::MIN.to_string(), i32::MAX.to_string()),
+        "i64" => (i64::MIN.to_string(), i64::MAX.to_string()),
+        "i128" => (i128::MIN.to_string(), i128::MAX.to_string()),
+        "isize" => (isize::MIN.to_string(), isize::MAX.to_string()),
+        _ => return None,
+    };
+    Some((par_milliers(&min), par_milliers(&max)))
+}
+
+/// Un entier ecrit en chiffres, par tranches de trois (« -2 147 483 648 »).
+fn par_milliers(n: &str) -> String {
+    let (signe, chiffres) = match n.strip_prefix('-') {
+        Some(c) => ("-", c),
+        None => ("", n),
+    };
+    let mut out = String::from(signe);
+    for (i, c) in chiffres.chars().enumerate() {
+        if i > 0 && (chiffres.len() - i) % 3 == 0 {
+            out.push(' ');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// LE NOMBRE QUE LE TEXTE `texte` ECRIT JUSTE AVANT SA POSITION (`ligne`, `colonne`, celles de l'erreur) : serde_json
+/// situe la faute d'un nombre qu'il garde en texte (`arbitrary_precision`) apres ce nombre, sans l'ecrire. Aucun si ce
+/// qui precede n'est pas un nombre.
+fn nombre_avant(texte: &str, ligne: usize, colonne: usize) -> Option<&str> {
+    let avant = texte.lines().nth(ligne.checked_sub(1)?)?.get(..colonne)?;
+    let debut = avant.rfind(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'))).map_or(0, |i| i + 1);
+    Some(&avant[debut..]).filter(|n| n.parse::<f64>().is_ok())
+}
+
+/// Un nombre ecrit comme on le tape : entier s'il l'est (`3.0`, « 3 »), sinon a virgule (`1.5`, « 1,5 »).
+fn nombre_dit(x: &str) -> String {
+    match x.strip_suffix(".0") {
+        Some(entier) => format!("le nombre {}", entier),
+        None => format!("le nombre {}", x.replace('.', ",")),
+    }
+}
+
+/// CE QUE SERDE A RECU (`de::Unexpected`, et `null` de serde_json), dit en francais ; `nombre`, le texte d'un nombre que
+/// serde_json ne cite pas (`number`). Une forme qu'on ne sait pas dire : « une autre valeur ».
+fn recu_en_clair(r: &str, nombre: Option<&str>) -> String {
     let entre = |prefixe: &str, fin: char| r.strip_prefix(prefixe).and_then(|v| v.strip_suffix(fin));
-    if let Some(n) = entre("integer `", '`').or_else(|| entre("floating point `", '`')) {
+    if let Some(n) = entre("integer `", '`') {
         return format!("le nombre {}", n);
     }
+    if let Some(x) = entre("floating point `", '`') {
+        return nombre_dit(x);
+    }
+    if r == "number" {
+        return match nombre {
+            Some(x) => nombre_dit(x),
+            None => "un nombre".to_string(),
+        };
+    }
     if let Some(b) = entre("boolean `", '`') {
-        return if b == "true" { "la réponse oui" } else { "la réponse non" }.to_string();
+        return if b == "true" { "la valeur vrai (true)" } else { "la valeur faux (false)" }.to_string();
     }
     if let Some(c) = entre("character `", '`') {
         return format!("le caractère « {} »", c);
@@ -822,15 +975,14 @@ fn recu_en_clair(r: &str) -> String {
     }
     match r {
         "byte array" => "des octets",
-        "unit value" => "une valeur vide",
+        "null" | "unit value" => "une case vide",
         "Option value" => "une valeur facultative",
         "newtype struct" => "une valeur",
         "sequence" => "une liste",
         "map" => "un objet",
         "unit variant" => "un choix seul",
         "enum" | "newtype variant" | "tuple variant" | "struct variant" => "un choix",
-        "number" => "un nombre",
-        _ => r,
+        _ => "une autre valeur",
     }
     .to_string()
 }
@@ -1414,14 +1566,14 @@ where
 pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     let texte = match crate::fichiers::lire_texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
     let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e)) }
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, &texte)) }
 }
 
 #[track_caller]
-fn refus_en_phrase(phrase: &impl Fn(&str, &str) -> String, e: &serde_path_to_error::Error<serde_json::Error>) -> Echec {
+fn refus_en_phrase(phrase: &impl Fn(&str, &str) -> String, e: &serde_path_to_error::Error<serde_json::Error>, texte: &str) -> Echec {
     let chemin = e.path().to_string();
     let chemin = if chemin == "." { String::new() } else { chemin };
-    let detail = en_clair(e.inner(), true);
+    let detail = en_clair(e.inner(), true, texte, true);
     refus_avec(phrase(&chemin, &detail), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
 }
 
@@ -1479,7 +1631,7 @@ fn des_octets<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -
     let mut d = serde_json::Deserializer::from_slice(octets);
     let t = match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => t,
-        Err(e) if e.inner().classify() == serde_json::error::Category::Data => return Err(refus(phrase, None, &e)),
+        Err(e) if e.inner().classify() == serde_json::error::Category::Data => return Err(refus(phrase, None, &e, &String::from_utf8_lossy(octets), true)),
         Err(e) => return Err(crate::echec::du_disque(&chemin, e.inner())),
     };
     match d.end() { Ok(()) => Ok(t), Err(e) => Err(crate::echec::du_disque(&chemin, &e)) }
@@ -1672,6 +1824,53 @@ mod tests {
             #[serde(rename = "x")]
             _x: (),
         },
+        D((), ()),
+    }
+
+    // Une enum lue sous `flatten` ou sous une enum etiquetee : serde la lit dans ce qu'il a garde (serde `private/de.rs`).
+    #[derive(Debug, Deserialize)]
+    struct AplatChoix {
+        #[serde(flatten)]
+        _c: Choix,
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct AplatNombre {
+        #[serde(flatten)]
+        _n: u32,
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Interne {
+        #[serde(rename = "a")]
+        _a: u32,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct AplatStrict {
+        #[serde(flatten)]
+        _i: Interne,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(tag = "t")]
+    enum Porte {
+        P {
+            #[serde(rename = "c")]
+            _c: Choix,
+        },
+    }
+
+    // Un message libre du moteur (`Error::custom`) qui cite la valeur.
+    #[derive(Debug)]
+    struct Bavard;
+
+    impl<'de> Deserialize<'de> for Bavard {
+        fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Bavard, D::Error> {
+            let t = String::deserialize(d)?;
+            Err(serde::de::Error::custom(format!("« {} » ne se lit pas", t)))
+        }
     }
 
     #[derive(Debug, Deserialize)]
@@ -1709,6 +1908,16 @@ mod tests {
             autre => panic!("{} : pas de lieu ({:?})", texte, autre.is_some()),
         };
         [detail(lire_texte::<T>(texte, "x").unwrap_err()), detail(lire_texte_sans_valeur::<T>(texte, "x").unwrap_err())]
+    }
+
+    /// Le detail que la porte rend d'une saisie (`lire_saisie`, la charge d'une route), sa case comprise.
+    fn saisie<T: DeserializeOwned + std::fmt::Debug>(texte: &str) -> String {
+        let v: Value = serde_json::from_str(texte).unwrap();
+        match lire_saisie::<T>(&v, "x").unwrap_err().a_part {
+            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
+            Some(crate::echec::APart::Case(c)) => c.detail,
+            autre => panic!("{} : pas de detail ({:?})", texte, autre.is_some()),
+        }
     }
 
     /// UNE ERREUR DE SERDE NE SORT DE LA PORTE QU'EN FRANCAIS (`en_clair`) : un echantillon de chaque forme que serde et
@@ -1752,14 +1961,44 @@ mod tests {
         d(details::<Vec<u32>>("[1 2]"));
         d(details::<Vec<u32>>("[1,]"));
         d(details::<Fiche>("{\"a\" 1}"));
+        d(details::<u8>("300"));
+        d(details::<i8>("-300"));
+        d(details::<Choix>("{\"D\": 1}"));
+        d(details::<AplatChoix>("{\"x\": 1}"));
+        d(details::<AplatNombre>("{}"));
+        d(details::<AplatStrict>("{\"a\": 1, \"b\": 2}"));
+        d(details::<Porte>("{\"t\": \"P\", \"c\": 1}"));
+        d(details::<Porte>("{\"t\": \"P\", \"c\": {}}"));
+        let [bavard, bavard_tu] = details::<Bavard>("\"secret\"");
+        assert!(bavard.contains("secret") && !bavard_tu.contains("secret"), "{} / {}", bavard, bavard_tu);
+        dits.extend([bavard, bavard_tu]);
+        // Les memes par une saisie (une `Value` relue) : sans position, et un choix qui recoit un nombre, une liste ou
+        // vrai le dit.
+        let saisies = [
+            saisie::<String>("null"),
+            saisie::<String>("1.5"),
+            saisie::<u8>("300"),
+            saisie::<Paire>("[1]"),
+            saisie::<Choix>("1"),
+            saisie::<Choix>("[1]"),
+            saisie::<Choix>("true"),
+            saisie::<Choix>("{\"D\": 1}"),
+            saisie::<AplatChoix>("{\"x\": 1}"),
+            saisie::<Porte>("{\"t\": \"P\", \"c\": 1}"),
+        ];
+        for choix in &saisies[4..7] {
+            assert!(choix.contains("un des choix prévus") && !choix.contains("ligne"), "« {} »", choix);
+        }
+        dits.extend(saisies.iter().cloned());
         // Les mots de serde et de serde_json (`en_clair`), et le nom d'un type de nombre (une lettre, sa largeur).
-        const ANGLAIS: [&str; 57] = [
+        const ANGLAIS: [&str; 75] = [
             "invalid", "expected", "unknown", "missing", "duplicate", "field", "fields", "variant", "variants", "integer",
             "floating", "boolean", "string", "sequence", "map", "struct", "enum", "unit", "option", "array", "tuple",
             "length", "size", "character", "byte", "identifier", "element", "elements", "data", "match", "untagged",
             "eof", "parsing", "trailing", "line", "column", "number", "value", "nonzero", "borrowed", "newtype", "one",
             "there", "are", "comma", "characters", "range", "while", "fewer", "any", "path", "ident", "escape", "key",
-            "must", "tagged", "internally",
+            "must", "tagged", "internally", "null", "with", "single", "or", "flatten", "flattened", "found", "no", "can",
+            "only", "structs", "maps", "is", "other", "ignored", "type", "tag", "supported",
         ];
         let type_de_nombre = |m: &str| m.len() > 1 && m.starts_with(['i', 'u', 'f']) && m[1..].chars().all(|c| c.is_ascii_digit());
         for dit in &dits {
@@ -1768,6 +2007,15 @@ mod tests {
                 dit.split(|c: char| !c.is_alphanumeric()).filter(|m| ANGLAIS.contains(&m.to_lowercase().as_str()) || type_de_nombre(m)).collect();
             assert!(anglais.is_empty(), "« {} » dit {:?}", dit, anglais);
         }
-        assert!(dits.contains(&"on attend un texte, pas le nombre 1".to_string()), "{:#?}", dits);
+        for attendu in [
+            "on attend un texte, pas le nombre 1",
+            "on attend un texte, pas une case vide",
+            "on attend un texte, pas le nombre 1,5",
+            "on attend un nombre entier de 0 à 255, pas le nombre 300",
+            "on attend une liste de 2 éléments, pas une liste d'un seul élément",
+        ] {
+            assert!(dits.iter().any(|d| d == attendu), "« {} » : {:#?}", attendu, dits);
+        }
+        assert!(dits.iter().any(|d| d.starts_with("ce n'est pas un JSON lisible (ligne ")), "{:#?}", dits);
     }
 }
