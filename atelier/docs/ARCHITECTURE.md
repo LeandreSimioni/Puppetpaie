@@ -4410,9 +4410,10 @@ décident. Les articles sont relevés et datés dans
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,
   encore en saisie, s'y calculent comme sa validation les calculera, pour le
-  calcul de sa seule carte, qui le désigne par son identité
-  (`stock::Identite`, rang compris ; `etats::CommeALaValidation`,
-  `etats::pour_la_carte`) ;
+  calcul de sa seule carte, qui porte la place de son engagement écrit
+  (`saisie::Carte::place`, une clé portée que la vue pose et que la carte
+  garde dans toute saisie qui la reprend, entière ou en partie ;
+  `etats::CommeALaValidation`, `etats::pour_la_carte`) ;
   un autre engagement du même salarié encore en saisie ne s'y lit pas, ni à
   l'écran ni à la validation, et ne fait rien refuser : ce qui n'est pas validé
   n'existe pas. Un montant **supra-légal est refusé** : son régime

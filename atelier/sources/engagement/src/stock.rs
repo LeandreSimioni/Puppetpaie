@@ -760,6 +760,7 @@ impl Objet {
         self.termes_au(&mut v, &mois.dernier_jour());
         v.cadre = self.cadre_garde(&mois.dernier_jour());
         v.metier_cree = v.metier.as_ref().and_then(|c| self.brut.saisie.ligne_choisie(c)).cloned();
+        v.place = Some(self.place);
         if mois > self.fichier && mensuel {
             self.avenant_du_mois(&mut v, mois)?;
         }
@@ -1141,17 +1142,12 @@ pub struct Identite {
     pub rang: usize,
 }
 
-/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan), dans son ordre : celle de sa carte ecrite
-/// (`identites_des_cartes`).
+/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan, `objets_du_mois`), dans son ordre : celle de sa carte ecrite,
+/// son debut celui qu'elle dit, sinon son premier jour joue (`Carte::debut_lu`, comme `debut_brut`). C'est ce par quoi la
+/// page designe un engagement ; le calcul d'une saisie, lui, lit l'engagement de chaque carte a sa place portee
+/// (`Carte::place`).
 pub fn identites(objets: &[Objet]) -> Vec<Identite> {
-    identites_des_cartes(objets.iter().map(Objet::carte))
-}
-
-/// L'IDENTITE DE CHAQUE CARTE D'UNE LISTE, dans son ordre : celle de l'ecran (`objets_du_mois`, `VueDuMois::engagements`)
-/// donne a chaque carte l'identite de son engagement. Son debut est celui qu'elle dit, sinon son premier jour joue
-/// (`Carte::debut_lu`), comme celui de l'engagement ecrit (`debut_brut`).
-pub fn identites_des_cartes<'a>(cartes: impl IntoIterator<Item = &'a Carte>) -> Vec<Identite> {
-    let paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)> = cartes.into_iter().map(|c| (c.salarie.clone(), c.debut_lu())).collect();
+    let paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)> = objets.iter().map(Objet::carte).map(|c| (c.salarie.clone(), c.debut_lu())).collect();
     paires
         .iter()
         .enumerate()
@@ -1822,8 +1818,10 @@ fn poser_sur(o: &mut Objet, mois: Mois, saisie: &Carte, le: Option<Jour>) -> R<(
 pub fn en_forme(saisie: &Carte) -> R<Carte> {
     // Ce que le moteur deduit, ou tient seul.
     let mut saisie = saisie.sans(&[Groupe::Deduit, Groupe::Vue]);
-    // Sa cle portee non plus : la ligne du metier cree s'ecrit dans la saisie (`Saisie::metiers_crees`).
+    // Ses cles portees non plus : la ligne du metier cree s'ecrit dans la saisie (`Saisie::metiers_crees`) ; la place
+    // est celle de l'engagement ecrit.
     saisie.metier_cree = None;
+    saisie.place = None;
     if !saisie.nature_lue()?.mensuelle() && saisie.lignes.is_none() && saisie.debut.is_some() && saisie.fin.is_some() {
         // UN MOIS DU CONTRAT SANS CACHET : un contrat aux bornes dites, sans ligne, s'ecrit `lignes: []` -- la DSN porte
         // le contrat avec un versement a zero, sans bulletin.

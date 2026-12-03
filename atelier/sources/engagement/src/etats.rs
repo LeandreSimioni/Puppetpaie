@@ -1491,10 +1491,9 @@ impl Drop for EnValidation {
 
 thread_local! {
     /// Le mois du calcul de l'ecran en cours, et les engagements qu'il calcule comme leur validation
-    /// (`CommeALaValidation`) : pour chacun, l'identite par laquelle sa carte le designe dans la saisie du calcul
-    /// (`stock::Identite`, rang compris), sa place, et les paies de ses mois d'avant telles que sa validation les
-    /// calculera, ou le refus de leur calcul, que seule sa carte rend.
-    static A_L_ECRAN: RefCell<Option<(Mois, Vec<(stock::Identite, stock::PlaceEcrite, R<BTreeMap<Mois, Arc<PaieEcrite>>>)>)>> = const { RefCell::new(None) };
+    /// (`CommeALaValidation`) : pour chacun, sa place, que sa carte porte (`saisie::Carte::place`), et les paies de ses
+    /// mois d'avant telles que sa validation les calculera, ou le refus de leur calcul, que seule sa carte rend.
+    static A_L_ECRAN: RefCell<Option<(Mois, Vec<(stock::PlaceEcrite, R<BTreeMap<Mois, Arc<PaieEcrite>>>)>)>> = const { RefCell::new(None) };
 }
 
 /// UN ENGAGEMENT EN SAISIE SE CALCULE POUR L'ECRAN COMME SA VALIDATION LE CALCULERA, ET POUR LUI SEUL : le calcul de
@@ -1507,12 +1506,12 @@ thread_local! {
 /// Un engagement valide se calcule de meme dans les mois d'apres le present, qui n'ont pas encore sa paie ; ses mois
 /// ecrits se lisent tels qu'ils sont (`valides_lues`).
 pub(crate) struct CommeALaValidation {
-    avant: Option<Option<(Mois, Vec<(stock::Identite, stock::PlaceEcrite, R<BTreeMap<Mois, Arc<PaieEcrite>>>)>)>>,
+    avant: Option<Option<(Mois, Vec<(stock::PlaceEcrite, R<BTreeMap<Mois, Arc<PaieEcrite>>>)>)>>,
 }
 
 impl CommeALaValidation {
-    /// Ouvert pour la saisie `data` du calcul : seuls ses engagements se calculent, ceux qu'une carte de `data` designe
-    /// par son identite (`stock::identites_des_cartes`, dans l'ordre de l'ecran, et `stock::identites`) ; un engagement
+    /// Ouvert pour la saisie `data` du calcul : seuls ses engagements se calculent, ceux dont une carte de `data` porte la
+    /// place (`saisie::Carte::place`), que la saisie soit l'ecran entier ou une partie de ses cartes ; un engagement
     /// que la saisie du calcul ne porte pas n'y compte pour rien. Hors d'une validation, il remplace, tant qu'il vit, ce
     /// qu'un calcul qui l'englobe avait pose, meme quand il n'a rien a calculer : un calcul d'un autre mois ne lit que
     /// les siens.
@@ -1522,12 +1521,11 @@ impl CommeALaValidation {
         }
         let mois = data.mois;
         let present = mois_present(ctx);
-        let de_la_saisie = stock::identites_des_cartes(&data.engagements);
-        let objets = stock::objets_du_mois(&ctx.racine, mois)?;
-        let ids = stock::identites(&objets);
+        let de_la_saisie: Vec<stock::PlaceEcrite> = data.engagements.iter().filter_map(|c| c.place).collect();
         let mut calcules = Vec::new();
-        for (o, id) in objets.into_iter().zip(ids) {
-            if o.fichier >= mois || (o.est_valide() && mois <= present) || id.salarie.is_none() || id.debut.is_none() || !de_la_saisie.contains(&id) {
+        for o in stock::objets_du_mois(&ctx.racine, mois)? {
+            let ecrite = o.carte();
+            if o.fichier >= mois || (o.est_valide() && mois <= present) || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
             }
             let en_cours = EnValidation::ouvrir(&o);
@@ -1541,7 +1539,7 @@ impl CommeALaValidation {
                 }
                 Ok(en_cours.paies())
             })();
-            calcules.push((id, o.place, paies));
+            calcules.push((o.place, paies));
         }
         Ok(CommeALaValidation { avant: Some(A_L_ECRAN.with(|e| e.replace(Some((mois, calcules))))) })
     }
@@ -1555,20 +1553,19 @@ impl Drop for CommeALaValidation {
     }
 }
 
-/// LE CALCUL DE LA CARTE D'IDENTITE `id` DE LA SAISIE DE `mois`, COMME SA VALIDATION LE FERA (`CommeALaValidation`) :
-/// tant que le garde rendu vit, ses mois d'avant se lisent comme ceux d'un engagement en cours de validation
-/// (`EN_VALIDATION`), et eux seuls. `None` : une validation est en cours (elle tient ses mois), ou la carte n'a aucun
-/// mois d'avant a calculer (une carte neuve, que rien d'ecrit ne porte, ou un engagement valide de ce mois). Refus : un
-/// de ses mois d'avant ne se calcule pas (sans lui, l'indemnite montree ne serait pas celle de sa validation), pour elle
-/// seule.
-pub(crate) fn pour_la_carte(mois: Mois, id: &stock::Identite) -> R<Option<impl Drop>> {
+/// LE CALCUL DE LA CARTE `carte` DE LA SAISIE DE `mois`, COMME SA VALIDATION LE FERA (`CommeALaValidation`) : tant que
+/// le garde rendu vit, les mois d'avant de son engagement (celui de sa place portee, `saisie::Carte::place`) se lisent
+/// comme ceux d'un engagement en cours de validation (`EN_VALIDATION`), et eux seuls. `None` : une validation est en
+/// cours (elle tient ses mois), ou la carte n'a aucun mois d'avant a calculer (une carte neuve, que rien d'ecrit ne
+/// porte, ou un engagement valide de ce mois). Refus : un de ses mois d'avant ne se calcule pas (sans lui, l'indemnite
+/// montree ne serait pas celle de sa validation), pour elle seule.
+pub(crate) fn pour_la_carte(mois: Mois, carte: &crate::saisie::Carte) -> R<Option<impl Drop>> {
     if EN_VALIDATION.with(|e| e.borrow().is_some()) {
         return Ok(None);
     }
-    let sien = A_L_ECRAN.with(|e| {
-        e.borrow().as_ref().filter(|(m, _)| *m == mois).and_then(|(_, v)| v.iter().find(|(i, _, _)| i == id).map(|(_, place, paies)| (*place, paies.clone())))
-    });
-    let Some((place, paies)) = sien else { return Ok(None) };
+    let Some(place) = carte.place else { return Ok(None) };
+    let sien = A_L_ECRAN.with(|e| e.borrow().as_ref().filter(|(m, _)| *m == mois).and_then(|(_, v)| v.iter().find(|(p, _)| *p == place).map(|(_, paies)| paies.clone())));
+    let Some(paies) = sien else { return Ok(None) };
     let paies = paies?;
     Ok(Some(EnValidation(EN_VALIDATION.with(|e| e.replace(Some(vec![(place, paies)]))))))
 }
