@@ -22,10 +22,17 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des
   métiers ne suivent pas : 354b compte un « Accordeur » (l. 54) ; 354f un « Mannequin », un « Présentateur », un
   « Animateur (radio, télévision » (l. 47, 56, 59) ; 465b des « tâches technico-administratives » (l. 35). Le statut
   ainsi posé se corrige sur la fiche du salarié.
+- `droit::emplois::Metier::pcs_ese_dans` (que lisent `resoudre` et `controler_fiche`) : la PCS-ESE qu'une convention
+  donne à un emploi qu'elle classe dans une catégorie dont la fiche Insee de sa PCS ne veut pas, quand la table par
+  catégorie ne la remplace pas (`pcs_selon_la_convention` de `logiciel/donnees/emplois-base.json`) : cadres dans la
+  1285, le programmateur prend la 353b (« responsables de programmation [...] des spectacles », l. 34), le responsable
+  presse et communication la 375b (« Cadres des relations publiques et de la communication »), par INFERENCE le
+  responsable de billetterie la 374d (« Cadres commerciaux des petites et moyennes entreprises ») et le responsable de
+  l'accueil la 373d (« Cadres des autres services administratifs des petites et moyennes entreprises »).
 - `droit::emplois::resoudre` : la PCS-ESE (S21.G00.40.004) d'un métier du catalogue dont l'engagement dit le niveau
   suit la catégorie de ce niveau (de même pour un métier que la convention du contrat classe autrement que le catalogue
-  par défaut, `cadre_selon_la_convention`, `statut_selon_la_convention` : le programmateur cadre de la 1285 prend la
-  353c, l'infographiste agent de maîtrise de la 1285 la 465b) (`pcs_par_categorie` de `logiciel/donnees/emplois-base.json`), quand sa PCS du
+  par défaut, `cadre_selon_la_convention`, `statut_selon_la_convention` : l'infographiste agent de maîtrise de la 1285
+  prend la 465b) (`pcs_par_categorie` de `logiciel/donnees/emplois-base.json`), quand sa PCS du
   catalogue est une de celles que l'entrée remplace (`remplace`, parmi 353c, 465b, 637c) : un cadre 353c (catégorie
   agrégée 3, « Cadres », l. 32 ; 637c renvoie le chef costumier « cadre » en 353c, l. 70), un agent de maîtrise 465b
   (catégorie agrégée 4, « Professions intermédiaires », l. 32, qui « comprend également les personnels techniques

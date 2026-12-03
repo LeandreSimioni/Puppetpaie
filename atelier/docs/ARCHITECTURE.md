@@ -2922,7 +2922,9 @@ datée, vérifiable**.
   04, 01 et 353c ; « Agents de maîtrise », 05, 04 et 465b ; un niveau « Cadres » déclaré non cadre (40.003 = 04) se
   classe 04 en 40.002, « au sens de la convention collective », et reste cadre de la convention, sauf le classement non
   cadre que le métier dit lui-même (un métier créé) ; un employé d'un métier en 353c, 465b ; la PCS ne change que
-  pour un métier du catalogue dont la PCS est une de celles que l'entrée de la table remplace, `PcsDUneCategorie`) ; une carte qui dit un niveau sans métier le dit du métier
+  pour un métier du catalogue dont la PCS est une de celles que l'entrée de la table remplace, `PcsDUneCategorie`, ou
+  que sa fiche du catalogue dit pour la convention, `pcs_selon_la_convention` : le responsable presse et communication,
+  cadre de la 1285, 375b ; `Metier::pcs_ese_dans` est la seule lecture de ces sources) ; une carte qui dit un niveau sans métier le dit du métier
   de la fiche de son salarié, résolu de même, dont il ne prend que la PCS-ESE et les statuts (l'emploi et son libellé
   restent ceux de la fiche). Le minimum de l'aide et de l'avertissement la lit aussi, et la catégorie de `profil` quand
   elle est vide (`Metier::niveau_de_l_aide`, le plus bas sans elle, `Engagement::niveau`) ; la prime, jamais sur le plus
