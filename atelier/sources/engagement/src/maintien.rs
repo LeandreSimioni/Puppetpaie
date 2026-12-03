@@ -355,10 +355,10 @@ fn suites(taux: &[Coefficient], arret: &Periode, absence: &Periode) -> R<Vec<(Pe
     Ok(out)
 }
 
-/// La part du salaire du mois que les jours `absents` retirent : la retenue au reel (`imprevus::lignes_du_mois`).
+/// La part du salaire du mois que les jours `absents` retirent : les heures et le taux de la retenue du bulletin
+/// (`imprevus::MoisDuContrat::heures_d_absence`, `taux_de_l_heure`), la garantie part de ce que le bulletin retire.
 fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, absents: &Periode) -> R<(Montant, Heures)> {
-    let jours = droit::periodes::part_du_mois(absents, m.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, m.horaire)?.jours;
-    let heures = jours * m.heures_par_jour;
+    let heures = m.heures_d_absence(absents)?;
     Ok((heures * taux_horaire, heures))
 }
 
@@ -382,8 +382,7 @@ pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: 
     }
     let Some(arret) = crate::imprevus::absence_d_arret(imp)? else { return Ok(()) };
     let Some(absence) = arret.croise(&m.presence) else { return Ok(()) };
-    let heures_du_mois = m.jours_payes * m.heures_par_jour;
-    let Some(taux_horaire) = m.salaire_du_mois.par_heure(heures_du_mois).filter(|_| heures_du_mois > Heures::ZERO) else { return Ok(()) };
+    let Some(taux_horaire) = m.taux_de_l_heure() else { return Ok(()) };
     let subroge = imp.subrogation == Some(droit::arrets::SubrogationDeLArret::Oui);
     let regles = droit::permanents::regles()?;
     let rij = &regles.indemnites_journalieres;

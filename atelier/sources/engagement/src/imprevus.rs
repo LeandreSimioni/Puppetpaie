@@ -758,6 +758,27 @@ pub struct MoisDuContrat<'a> {
     pub horaire: &'a droit::periodes::Horaire,
 }
 
+impl MoisDuContrat<'_> {
+    /// LES HEURES DE TRAVAIL DU MOIS, au centieme, telles que le bulletin les ecrit.
+    pub fn heures_du_mois(&self) -> Heures {
+        (self.jours_payes * self.heures_par_jour).au_centieme()
+    }
+
+    /// LE TAUX DE L'HEURE D'ABSENCE : le salaire du mois sur ses heures de travail (Cass. soc. 11/02/1982). `None` : aucune
+    /// heure.
+    pub fn taux_de_l_heure(&self) -> Option<MontantUnitaire> {
+        let h = self.heures_du_mois();
+        taux_exact(self.salaire_du_mois, h).filter(|_| h > Heures::ZERO)
+    }
+
+    /// LES HEURES QU'UNE ABSENCE RETIRE AU MOIS, au centieme, telles que le bulletin les ecrit : la retenue du bulletin et
+    /// la garantie du maintien partent d'elles (`maintien::ajouter`).
+    pub fn heures_d_absence(&self, absence: &Periode) -> R<Heures> {
+        let jours = droit::periodes::part_du_mois(absence, self.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, self.horaire)?.jours;
+        Ok((jours * self.heures_par_jour).au_centieme())
+    }
+}
+
 /// UN TAUX SANS ARRONDI : le quotient tel quel, sans zero inutile, pour que la quantite fois le taux, arrondi une fois
 /// au centime par la ligne (`calcul::lignes_brut`), donne le montant du quotient -- et le salaire entier quand les
 /// heures sont toutes celles du mois. Un taux arrondi au centime AVANT de multiplier laissait 0,07 EUR de salaire sur un
@@ -843,9 +864,8 @@ pub fn lignes_du_mois(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, m: &
     let nat = e.nature_lue()?;
     // Les sommes du mois, a zero avant le premier arret.
     let mut maintien = crate::maintien::DuMois::vide();
-    // Le taux de l'heure d'absence : le salaire du mois sur ses heures de travail (Cass. soc. 11/02/1982).
-    let heures_du_mois = (m.jours_payes * m.heures_par_jour).au_centieme();
-    let taux_horaire = taux_exact(m.salaire_du_mois, heures_du_mois).filter(|_| heures_du_mois > Heures::ZERO);
+    let heures_du_mois = m.heures_du_mois();
+    let taux_horaire = m.taux_de_l_heure();
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
     let imprevus: Vec<_> = e
         .debut
@@ -862,7 +882,10 @@ pub fn lignes_du_mois(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, m: &
             None => Jours::ZERO,
         };
         let jours_d_absence = dans_le_mois.iter().flat_map(|a| a.jours()).collect::<Vec<Jour>>();
-        let heures = (jours * m.heures_par_jour).au_centieme();
+        let heures = match &dans_le_mois {
+            Some(absence) => m.heures_d_absence(absence)?,
+            None => Heures::ZERO,
+        };
         // Les heures retirees et leur taux, quand le mois en retire.
         let retenue = || -> R<Option<(Heures, MontantUnitaire)>> {
             match taux_horaire {
