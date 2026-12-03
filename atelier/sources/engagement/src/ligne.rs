@@ -21,7 +21,7 @@ use socle::forme::Nombre;
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::{refus, Echec, R};
-use socle::grandeurs::{courte, sans_zero, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{courte, sans_zero, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, StrictementPositif, Taux};
 
 /// UNE DATE D'UNE LIGNE : le jour nu (`"2026-10-02"`), ou detaille quand il dit sa quantite, ou il se joue ou ce que le
 /// contrat en dit (`{"jour": "2026-10-02", "quantite": {"heures": "4"}, "lieu": "Berlin", "detail": "2 services"}`,
@@ -705,8 +705,17 @@ pub struct AvantageEnNature {
 pub struct RappelDeSalaire {
     pub rubrique: CodeDeRubrique,
     pub mois_rappele: Option<MoisRappele>,
-    #[serde(with = "texte_option")]
-    pub montant: Option<Montant>,
+    /// Ce qu'il verse au salarie : plus que zero (Leandre, 03/12/2026 : « Quand on met un montant, on ne peut pas mettre
+    /// un montant négatif ») ; reprendre un trop-percu n'est pas un rappel. Le calcul le lit en montant (`montant_verse`).
+    #[serde(with = "texte_option_positif")]
+    pub montant: Option<StrictementPositif<Montant>>,
+}
+
+impl RappelDeSalaire {
+    /// Ce qu'il verse, en montant : la seule lecture de sa case `montant`.
+    pub fn montant_verse(&self) -> Option<Montant> {
+        self.montant.map(StrictementPositif::grandeur)
+    }
 }
 
 /// LE MOIS QU'UN RAPPEL DE SALAIRE CORRIGE, ET LE CONTRAT QU'IL CORRIGE (`RappelDeSalaire::mois_rappele`) : le mois, et le
@@ -1087,6 +1096,19 @@ mod texte {
 mod texte_option {
     pub use socle::grandeurs::ecrit::texte::option::serialize;
     pub use socle::grandeurs::lu::nombre_ou_texte::option::deserialize;
+}
+
+/// `texte_option`, une grandeur plus grande que zero : une autre se refuse a la lecture, en le disant.
+mod texte_option_positif {
+    use socle::grandeurs::{Grandeur, StrictementPositif};
+
+    pub fn serialize<G: Grandeur, S: serde::Serializer>(g: &Option<StrictementPositif<G>>, s: S) -> Result<S::Ok, S::Error> {
+        super::texte_option::serialize(&g.map(StrictementPositif::grandeur), s)
+    }
+
+    pub fn deserialize<'de, G: Grandeur, D: serde::Deserializer<'de>>(d: D) -> Result<Option<StrictementPositif<G>>, D::Error> {
+        super::texte_option::deserialize::<G, D>(d)?.map(StrictementPositif::lue).transpose().map_err(serde::de::Error::custom)
+    }
 }
 
 /// LA QUANTITE ET LE TAUX D'UNE LIGNE EN TEXTE, sans leur unite, son echelle gardee (`socle::grandeurs::ecrit::texte`) :
@@ -1805,9 +1827,8 @@ impl LignePaie {
     pub fn base(&self, unite: Unite) -> Option<Montant> {
         match self {
             LignePaie::Pourcentage(l) => l.base,
-            LignePaie::Montant(AuMontant { montant, .. })
-            | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. })
-            | LignePaie::Rappel(RappelDeSalaire { montant, .. }) => montant.filter(|_| unite == Unite::Pourcentage),
+            LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => montant.filter(|_| unite == Unite::Pourcentage),
+            LignePaie::Rappel(r) => r.montant_verse().filter(|_| unite == Unite::Pourcentage),
             LignePaie::Composee(Composee { paiement, .. }) | LignePaie::RetenueArret(RetenueArret { paiement, .. }) | LignePaie::Maintien(Maintien { paiement, .. }) => paiement.quantite_ou_base().err(),
             LignePaie::Mention(_) | LignePaie::MajorationDHeures(_) | LignePaie::Unites(_) | LignePaie::UnitesEtHeures(_) | LignePaie::Frais(_) | LignePaie::IndemniteJournaliere(_) => None,
         }
@@ -1827,7 +1848,7 @@ impl LignePaie {
             LignePaie::Pourcentage(l) => l.taux_majoration.map(|t| PartDeLaBase(t.en_coefficient())),
             LignePaie::Montant(l) => l.montant.map(|m| ParUnite(m.pour_une_unite())),
             LignePaie::AvantageEnNature(l) => l.montant.map(|m| ParUnite(m.pour_une_unite())),
-            LignePaie::Rappel(l) => l.montant.map(|m| ParUnite(m.pour_une_unite())),
+            LignePaie::Rappel(l) => l.montant_verse().map(|m| ParUnite(m.pour_une_unite())),
             LignePaie::Composee(l) => Some(l.paiement.taux()),
             LignePaie::RetenueArret(l) => Some(l.paiement.taux()),
             LignePaie::IndemniteJournaliere(l) => Some(ParUnite(l.taux)),
@@ -1868,9 +1889,10 @@ impl LignePaie {
             LignePaie::Mention(l) => Err(socle::refus!("la ligne « {} » ne paie rien : elle ne se calcule pas. Le signaler au développeur.", l.rubrique)),
             // L'engagement la compose en ligne payee, au taux de la ligne qu'elle majore (`MajorationDHeures::payee`).
             LignePaie::MajorationDHeures(l) => Err(socle::refus!("la ligne « {} » se paie au taux de la ligne qu'elle majore, que l'engagement lit : le signaler au développeur.", l.rubrique)),
-            LignePaie::Montant(AuMontant { montant, .. })
-            | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. })
-            | LignePaie::Rappel(RappelDeSalaire { montant, .. }) => Ok(PaiementDeLigne::une_fois(unite, montant.ok_or_else(|| socle::fichiers::absent("montant"))?)),
+            LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => {
+                Ok(PaiementDeLigne::une_fois(unite, montant.ok_or_else(|| socle::fichiers::absent("montant"))?))
+            }
+            LignePaie::Rappel(r) => Ok(PaiementDeLigne::une_fois(unite, r.montant_verse().ok_or_else(|| socle::fichiers::absent("montant"))?)),
             LignePaie::Composee(Composee { paiement, .. }) | LignePaie::RetenueArret(RetenueArret { paiement, .. }) | LignePaie::Maintien(Maintien { paiement, .. }) => Ok(*paiement),
             LignePaie::IndemniteJournaliere(l) => Ok(PaiementDeLigne::Jours(l.jours, l.taux)),
             LignePaie::Pourcentage(l) => {
@@ -2134,8 +2156,10 @@ impl LignePaie {
     /// cases les disent dans l'unite `unite` de sa rubrique, ou le montant qu'une ligne au montant dit ; `None` : une case
     /// vide.
     pub fn montant_dit(&self, unite: Unite) -> Option<Montant> {
-        if let LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) | LignePaie::Rappel(RappelDeSalaire { montant, .. }) = self {
-            return *montant;
+        match self {
+            LignePaie::Montant(AuMontant { montant, .. }) | LignePaie::AvantageEnNature(AvantageEnNature { montant, .. }) => return *montant,
+            LignePaie::Rappel(r) => return r.montant_verse(),
+            _ => {}
         }
         match (self.quantite(unite), self.base(unite), self.taux()) {
             (Some(q), _, Some(TauxDeLigne::ParUnite(u))) => Some(PaiementDeLigne::de(q, u).montant()),
@@ -2367,7 +2391,7 @@ impl LignePaie {
             LignePaie::Pourcentage(l) => LignePaie::Pourcentage(EnPourcentage { base: o(l.base), taux_majoration: o(l.taux_majoration), ..l }),
             LignePaie::Montant(l) => LignePaie::Montant(AuMontant { montant: o(l.montant), ..l }),
             LignePaie::AvantageEnNature(l) => LignePaie::AvantageEnNature(AvantageEnNature { montant: o(l.montant), ..l }),
-            LignePaie::Rappel(l) => LignePaie::Rappel(RappelDeSalaire { montant: o(l.montant), ..l }),
+            LignePaie::Rappel(l) => LignePaie::Rappel(RappelDeSalaire { montant: l.montant.map(StrictementPositif::sans_zero), ..l }),
             LignePaie::Composee(l) => LignePaie::Composee(Composee { paiement: l.paiement.sans_zero(), heures: o(l.heures), ..l }),
             LignePaie::RetenueArret(l) => LignePaie::RetenueArret(RetenueArret { paiement: l.paiement.sans_zero(), ..l }),
             LignePaie::IndemniteJournaliere(l) => {
@@ -2862,7 +2886,7 @@ impl LignePaie {
             LignePaie::Pourcentage(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), base: Some(l.base), taux_majoration: Some(l.taux_majoration), ..LigneDonnee::default() },
             LignePaie::Montant(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), montant: Some(l.montant), ..LigneDonnee::default() },
             LignePaie::AvantageEnNature(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), montant: Some(l.montant), genre: Some(l.genre.clone()), ..LigneDonnee::default() },
-            LignePaie::Rappel(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), mois_rappele: Some(l.mois_rappele.clone()), montant: Some(l.montant), ..LigneDonnee::default() },
+            LignePaie::Rappel(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), mois_rappele: Some(l.mois_rappele.clone()), montant: Some(l.montant_verse()), ..LigneDonnee::default() },
             LignePaie::Composee(_) | LignePaie::RetenueArret(_) | LignePaie::IndemniteJournaliere(_) | LignePaie::Maintien(_) => return None,
         })
     }
@@ -3068,7 +3092,11 @@ impl LigneDonnee {
             FormeSaisie::Pourcentage | FormeSaisie::Abonnement => LignePaie::Pourcentage(EnPourcentage { rubrique, base: dit(self.base), taux_majoration: dit(self.taux_majoration) }),
             FormeSaisie::Montant => LignePaie::Montant(AuMontant { rubrique, montant: dit(self.montant) }),
             FormeSaisie::AvantageEnNature => LignePaie::AvantageEnNature(AvantageEnNature { rubrique, montant: dit(self.montant), genre: self.genre.flatten() }),
-            FormeSaisie::Rappel => LignePaie::Rappel(RappelDeSalaire { rubrique, mois_rappele: dit(self.mois_rappele), montant: dit(self.montant) }),
+            // Ce qu'un rappel verse est plus que zero : la porte le lit dans son type, ici, une fois.
+            FormeSaisie::Rappel => {
+                let montant = dit(self.montant).map(StrictementPositif::lue).transpose().map_err(|e| socle::refus!("la ligne « {} » : {}.", r.libelle, e))?;
+                LignePaie::Rappel(RappelDeSalaire { rubrique, mois_rappele: dit(self.mois_rappele), montant })
+            }
             FormeSaisie::Mention => LignePaie::Mention(Mention { rubrique, quantite: dit(self.quantite), dates: jours(self.dates), planning: Vec::new() }),
             FormeSaisie::MajorationDHeures => LignePaie::MajorationDHeures(MajorationDHeures {
                 rubrique,
