@@ -783,41 +783,33 @@ impl<'a> Cx<'a> {
         if *self.idcc != IDCC_3090 {
             return Ok(None);
         }
-        let Some(classement) = self.m.classification_3090() else {
+        // Un technicien que seule la grille technique range se lit dans ce que la convention lui fixe (`Cx::releve`,
+        // `droit::minima::Convention::releve_du_metier`), comme son aide le dit.
+        let Some(niveau) = self.m.classification_3090().and_then(niveau_administratif) else {
             return Ok(None);
         };
-        let niveau = classement.niveau.clone();
         let t3090 = self.c3090()?;
-        let communes_cl = t3090.clauses_communes.as_ref().ok_or_else(|| manque("3090.clauses_communes"))?;
-        if classement.grille == droit::minima::ADMINISTRATIF {
-            // Grille mensuelle pour un temps plein, ramenee a l'heure sur 151,67 h.
-            let Some(valeurs) = communes_cl.administratifs_mensuel_echelons.du_niveau(&niveau) else { return Ok(None) };
-            if valeurs.is_empty() {
-                return Err(refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau))));
-            }
-            // Le cadre du groupe 1 n'a qu'une valeur : aucune anciennete a lire.
-            let (montant, d_ou) = if valeurs.len() == 1 {
-                (valeurs[0], "sans échelon".to_string())
-            } else {
-                let (echelon, d_ou) = self.echelon_3090()?;
-                let montant = *valeurs.get(echelon.min(valeurs.len()) - 1).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
-                (montant, d_ou)
-            };
-            let heures_du_mois = heures_mensuelles(t3090, "3090")?;
-            return Ok(plancher(
-                horaire_du_mensuel(montant, heures_du_mois, "3090.heures_mensuelles")?,
-                format!(
-                    "CCN 3090, grille administrative, {}, {} : {} par mois ramenés à l'heure sur {}",
-                    niveau.as_str().replace('_', " "),
-                    d_ou,
-                    euros(montant),
-                    socle::texte::heures(heures_du_mois)
-                ),
-            ));
-        }
-        // Un technicien de la grille technique se lit dans ce que la convention lui fixe (`Cx::releve`,
-        // `droit::minima::Convention::releve_du_metier`), comme son aide le dit.
-        Ok(None)
+        // Grille mensuelle pour un temps plein, ramenee a l'heure sur 151,67 h. Le cadre du groupe 1 n'a qu'une valeur :
+        // aucune anciennete a lire.
+        let Some(echelons) = echelons_administratifs(t3090, niveau)? else { return Ok(None) };
+        let (montant, d_ou) = if echelons.len() == 1 {
+            (echelons[0], "sans échelon".to_string())
+        } else {
+            let (echelon, d_ou) = self.echelon_3090()?;
+            let montant = *echelons.get(echelon.min(echelons.len()) - 1).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
+            (montant, d_ou)
+        };
+        let heures_du_mois = heures_mensuelles(t3090, "3090")?;
+        Ok(plancher(
+            horaire_du_mensuel(montant, heures_du_mois, "3090.heures_mensuelles")?,
+            format!(
+                "CCN 3090, grille administrative, {}, {} : {} par mois ramenés à l'heure sur {}",
+                niveau.as_str().replace('_', " "),
+                d_ou,
+                euros(montant),
+                socle::texte::heures(heures_du_mois)
+            ),
+        ))
     }
 
     /// Le plancher d'une ligne, ou rien.
@@ -863,6 +855,28 @@ impl<'a> Cx<'a> {
             return self.plancher_horaire();
         }
         Ok(None)
+    }
+}
+
+/// LE NIVEAU DU METIER DANS LA GRILLE ADMINISTRATIVE DE LA 3090 (`c`) : celui de sa grille quand c'est elle, sinon
+/// celui ou elle le range aussi (`Classification3090::administratif`, le souffleur) ; rien : elle ne le range pas.
+fn niveau_administratif(c: &droit::emplois::Classification3090) -> Option<&CleDeGrille> {
+    match c.grille == droit::minima::ADMINISTRATIF {
+        true => Some(&c.niveau),
+        false => c.administratif.as_ref(),
+    }
+}
+
+/// LES MENSUELS DU NIVEAU `niveau` DE LA GRILLE ADMINISTRATIVE DE LA 3090 (`grille`), echelon par echelon (avenant du
+/// 21/07/2025, KALIARTI000053721751) : la seule lecture de cette grille, pour l'avertissement (`Cx::plancher_horaire`)
+/// et pour l'aide (`CeQueFixeAuMetier::minimum_de_l_autre_grille`). Rien : la grille n'a pas ce niveau ; un niveau
+/// sans aucun echelon se refuse.
+fn echelons_administratifs<'g>(grille: &'g Convention, niveau: &CleDeGrille) -> R<Option<&'g [MontantUnitaire]>> {
+    let communes = grille.clauses_communes.as_ref().ok_or_else(|| manque("3090.clauses_communes"))?;
+    match communes.administratifs_mensuel_echelons.du_niveau(niveau) {
+        None => Ok(None),
+        Some(v) if v.is_empty() => Err(refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau)))),
+        Some(v) => Ok(Some(v.as_slice())),
     }
 }
 
@@ -972,14 +986,19 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
     // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
     let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));
     let du_releve = cx.minimum_releve(releve, l, jour.as_ref())?;
-    if !cx.grille_hors_du_releve(releve, l)? {
+    // La grille administrative vaut aussi pour un metier que la grille technique range et qu'elle range aussi, sans que le
+    // texte dise laquelle s'applique (le souffleur, `Classification3090::administratif`) : le plus bas des deux sonne,
+    // celui que la comparaison trouve, et l'aide de la ligne dit les deux (`CeQueFixeAuMetier::minimum_de_l_autre_grille`).
+    let range_aussi = cx.m.classification_3090().is_some_and(|c| c.administratif.is_some());
+    if !range_aussi && !cx.grille_hors_du_releve(releve, l)? {
         return Ok(du_releve);
     }
     let de_la_grille = minimum_du_plancher(cx, l, cx.plancher_administratif(l))?;
-    // Ce qui manque a l'un (une case de la fiche, un tarif) empeche de savoir le plus bas : la ligne le dit.
+    // Ce qui manque a l'un (une case de la fiche, un tarif) empeche de savoir le plus bas : la ligne le dit. Deux
+    // minimums ne se comparent que dans la meme unite.
     Ok(match (du_releve, de_la_grille) {
         (Err(e), _) | (_, Err(e)) => Err(e),
-        (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.montant < a.montant { b } else { a })),
+        (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.par == a.par && b.montant < a.montant { b } else { a })),
         (Ok(a), Ok(b)) => Ok(a.or(b)),
     })
 }
@@ -1769,10 +1788,7 @@ impl CeQueFixeAuMetier {
         if !par_heure && *code != crate::conges::MOIS_PAYE {
             return Ok(None);
         }
-        let communes = grille.clauses_communes.as_ref().ok_or_else(|| manque("3090.clauses_communes"))?;
-        let mensuel = *communes
-            .administratifs_mensuel_echelons
-            .du_niveau(niveau)
+        let mensuel = *echelons_administratifs(grille, niveau)?
             .and_then(|v| v.first())
             .ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau))))?;
         let quoi = format!("Grille des emplois administratifs et commerciaux, {}, échelon 1", niveau.as_str().replace('_', " "));

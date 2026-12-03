@@ -293,6 +293,14 @@ fn aide_de_l_annexe(
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
+    // Le minimum de l'autre grille qui range aussi le metier (le souffleur, technique et administratif) : l'aide met en
+    // tete le plus bas des deux, celui que l'avertissement compare (`engagement::minima`, `minimum_dans`), et dit l'autre
+    // sous les siens.
+    let autre_grille = f.minimum_de_l_autre_grille(convention, &r.rubrique)?;
+    let minimum = match (minimum, &autre_grille) {
+        (Some((m, _, _)), Some((quoi, a))) if *a < m => Some((*a, quoi.clone(), Vec::new())),
+        (m, _) => m,
+    };
     // Les tarifs que ses minimums reprennent, au meme jour (`engagement::minima::tarifs_repris`) : un tarif que ce que la
     // compagnie a pose empeche de lire n'a pas de montant, et la ligne de son minimum dit pourquoi.
     let (tarifs, tarif_illisible) = match engagement::minima::tarifs_repris(ctx, &r.minima, Some(jour))? {
@@ -347,7 +355,7 @@ fn aide_de_l_annexe(
         detail.push(ligne);
     }
     // Le minimum de l'autre grille qui range aussi le metier (le souffleur, technique et administratif), sous les siens.
-    if let Some((quoi, montant)) = f.minimum_de_l_autre_grille(convention, &r.rubrique)? {
+    if let Some((quoi, montant)) = autre_grille {
         detail.push(LigneDuDetail { dit: format!("{} :", quoi), minimum: Some(montant_dit(montant, Some("(SMIC)"))?), lire: Vec::new() });
     }
     // Les abattements que le texte fixe a une categorie de salaries sur la grille dont ces minimums reprennent les
