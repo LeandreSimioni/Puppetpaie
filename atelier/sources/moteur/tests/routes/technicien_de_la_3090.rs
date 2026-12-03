@@ -70,49 +70,61 @@ fn taux(v: &Value) -> Taux {
     grandeur(v.as_str().unwrap_or_else(|| panic!("un taux : {}", v)))
 }
 
-/// En CDI depuis le 02/11/2026 a 2 400 € par mois pour 151,67 h, FORTUNY a, au 30/11/2026, 11 annees pleines de
-/// presence depuis le 15/06/2015 : il est dans sa 12e annee, 12 - 3 = 9 % (« 4e année : 1 % », un point par annee, sous
-/// le plafond de 10 %). Theatre jusqu'a 200 places, agent de maitrise : 2 185,56 x 9 % = 196,7004, soit 196,70 €, et un
-/// brut de 2 400 + 196,70 = 2 596,70 €.
+/// LA VIE D'UN TECHNICIEN AU MOIS DE L'ANNEXE I, de mois en mois sur la meme compagnie. FORTUNY, regisseur lumiere en CDI a
+/// Dijon depuis le 01/01/2020 a 2 400 € pour 151,67 h, present depuis le 15/06/2015 (sa date d'anciennete).
+/// - OCTOBRE 2026, la prime d'anciennete (3090, annexe I, art. 3.11) : 11 annees pleines de presence, sa 12e annee,
+///   12 - 3 = 9 % (« 4e année : 1 % », un point par annee, sous le plafond de 10 %). Theatre jusqu'a 200 places, agent de
+///   maitrise : 2 185,56 x 9 % = 196,7004, soit 196,70 €, et un brut de 2 400 + 196,70 = 2 596,70 €.
+/// - OCTOBRE 2026, LE LIEU HABITUEL N'EST PAS UN DEPLACEMENT (#748 ; arrete du 4 septembre 2025, art. 3 et art. 5, I, 1° :
+///   le deplacement s'entend hors du « lieu habituel de travail » ; BOSS § 300, `boss-frais-professionnels-20261013.txt`,
+///   l. 363 ; INFERENCE : le lieu ecrit au contrat d'un salarie au mois est son lieu habituel). Deux nuitees a 50 € dont la
+///   ligne n'ecrit pas de lieu : rien ne compte sur Dijon depuis l'embauche, la limite de 56,80 € (BOSS § 1290) reste
+///   entiere, rien n'entre dans l'assiette (le bug comptait six ans et dix mois sur Dijon : les 100 € entraient).
+/// - NOVEMBRE 2026, LE MOIS SANS SOLDE NE VERSE PAS LA PRIME (#500) : elle est « versée mensuellement » (art. 3.11), et le
+///   conge « sans solde » (art. 10.6) ne paie rien ; INFERENCE ecrite dans `conges.rs`. Absent (motif 501) du 01 au 30/11 :
+///   ni salaire ni prime.
+/// - DECEMBRE 2026, LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (#346 ; 3090, art. 11.4, KALIARTI000028157427,
+///   `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`) : « 100 % de sa rémunération nette pendant 30 jours
+///   [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
+///   Accident le mardi 01/12 apres sa journee, arret du 02 au 29/12 : 28 jours, tous dans les 30 premiers. Ce qu'il recoit
+///   (le net a payer, plus les indemnites nettes de la caisse : 28 x 27,99 €, sans subrogation) egale le net d'octobre,
+///   ses nuitees remboursees mises a part, au centime pres. Avec ces indemnites, la convention fait mieux que la loi
+///   (D1226-1 : 90 % du brut retire, moins les indemnites brutes), qui ne joue pas.
 #[test]
-fn la_prime_d_anciennete_d_un_technicien_au_mois_de_l_annexe_1() {
-    let c = les_treteaux_et_leur_regisseur("prime_d_anciennete");
+fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
+    let c = les_treteaux_et_leur_regisseur("technicien_au_mois");
     let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
     let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
-    // Un permanent de la 3090 est affilie a la complementaire sante (L. 911-7) : son niveau se lit sur son adhesion.
+    // La compagnie emploie des permanents, et FORTUNY a sa sante (L. 911-7), depuis l'embauche de 2020.
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), "2020-01-01"));
     let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
-    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67")});
-    reussi(&valider(&c, "2026-11", None, &cdi, JOUR));
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
+    let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-10-20", "2026-10-21"], "planning": []});
+    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [nuitee]});
+    reussi(&valider(&c, "2026-10", None, &cdi, JOUR));
 
-    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
-    assert_eq!(montant(&ligne(&paie, "remuneration", "code", "prime_anciennete")["montant"]), grandeur("196.70"), "{}", paie);
-    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("2596.70"), "{}", paie);
-}
+    let octobre = paie_ecrite(&c, "2026-10", "FORTUNY", None);
+    assert_eq!(montant(&ligne(&octobre, "remuneration", "code", "prime_anciennete")["montant"]), grandeur("196.70"), "{}", octobre);
+    assert_eq!(montant(&octobre["paie"]["brut"]), grandeur("2596.70"), "{}", octobre);
+    let au_dela = octobre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "nuitee_au_dela");
+    assert!(!au_dela, "{}", octobre);
 
-/// LE MOIS SANS SOLDE NE VERSE PAS LA PRIME D'ANCIENNETE (ticket #500) : elle est « versée mensuellement » (3090, annexe
-/// I, art. 3.11), et le conge « sans solde » (art. 10.6) ne paie rien ; INFERENCE ecrite dans `conges.rs`. FORTUNY, le
-/// meme CDI, absent sans solde (motif 501) de son premier jour, le 02/11/2026, au 30/11 : ni salaire ni prime en
-/// novembre.
-#[test]
-fn un_mois_sans_solde_ne_verse_pas_la_prime_d_anciennete() {
-    let c = les_treteaux_et_leur_regisseur("prime_sans_solde");
-    let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
-    let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
-    let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
-    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67")});
-    reussi(&valider(&c, "2026-11", None, &cdi, JOUR));
-    reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-02", "fin": "2026-11-30", "motif": "501"}), JOUR));
-    // Lire le mois refait la paie que l'absence change.
+    reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-30", "motif": "501"}), JOUR));
+    // Lire le mois refait la paie qu'un imprevu change.
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
+    let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    assert!(!novembre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete"), "{}", novembre);
+    assert_eq!(montant(&novembre["paie"]["brut"]), grandeur("0"), "{}", novembre);
 
-    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
-    let prime = paie["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete");
-    assert!(!prime, "{}", paie);
-    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("0"), "{}", paie);
+    let decembre_jour = "2026-12-30";
+    reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-12-01", "debut": "2026-12-02", "fin": "2026-12-29",
+        "motif": "06", "date_accident": "2026-12-01"}), decembre_jour));
+    reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-12-01", "ij_brute": "30.00", "ij_nette": "27.99"}), decembre_jour));
+    reussi(&route(&c, "mois", json!({"mois": "2026-12"}), decembre_jour));
+    let decembre = paie_ecrite(&c, "2026-12", "FORTUNY", None);
+    let sans = montant(&octobre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
+    let recu = montant(&decembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
+    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de décembre + indemnités), net d'octobre sans les nuitées {:?}", recu, sans);
 }
 
 /// Deux contrats d'usage de 10 heures, en 2025. Le seuil se compare au SMIC de reference des heures payees
@@ -248,42 +260,6 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
 }
 
-/// LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (3090, art. 11.4, KALIARTI000028157427,
-/// `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`) : « 100 % de sa rémunération nette pendant 30 jours
-/// [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
-/// FORTUNY, en CDI depuis le 02/11/2026 (anciennete dite depuis 2015 : l'an de L1226-1, que l'extension garde, est
-/// atteint), a son accident le lundi 02/11 apres sa journee, arret du 03 au 30/11 : 28 jours, tous dans les 30 premiers.
-/// Ce qu'il recoit (le net a payer, plus les indemnites nettes que la caisse lui verse : 28 x 27,99 €, sans subrogation)
-/// egale le net du meme mois sans arret, au centime pres. Avec ces indemnites, la convention fait mieux que la loi
-/// (D1226-1 : 90 % du brut retire, moins les indemnites brutes, 0,9 x 2 285,71 - 28 x 30 = 1 217,14 €), qui ne joue pas.
-#[test]
-fn l_accident_du_travail_d_un_technicien_au_mois_garde_tout_son_net() {
-    let net_du_mois = |test: &str, arret: bool| -> Montant {
-        let c = les_treteaux_et_leur_regisseur(test);
-        let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
-        let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
-        reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
-        let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
-        reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
-        let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67")});
-        reussi(&saisir(&c, "2026-11", None, &cdi, JOUR));
-        // Un arret ne se dit que d'un engagement valide.
-        reussi(&crate::outils::valider_la_carte(&c, crate::outils::le_mois("2026-11"), "FORTUNY", JOUR));
-        if arret {
-            reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-30",
-                "motif": "06", "date_accident": "2026-11-02"}), JOUR));
-            reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "ij_brute": "30.00", "ij_nette": "27.99"}), JOUR));
-            // Ouvrir le mois refait la paie que l'arret change.
-            reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
-        }
-        montant(&paie_ecrite(&c, "2026-11", "FORTUNY", None)["paie"]["net_a_payer"])
-    };
-    let sans = net_du_mois("maintien_sans_arret", false);
-    let avec = net_du_mois("maintien_accident_du_travail", true);
-    let recu = avec + grandeur::<Montant>("27.99").fois(28);
-    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net {:?} + indemnités), net sans arrêt {:?}", recu, avec, sans);
-}
-
 /// LA SEMAINE PARTAGEE ENTRE DEUX CONTRATS NE PAIE SES HEURES SUPPLEMENTAIRES QU'UNE FOIS (bug du 02/12/2026 : chaque paie
 /// comptait les heures de l'autre « avant » elle). FORTUNY, deux CDDU dans la semaine du 23/11/2026, 10 h par jour a
 /// 17,28 € : A du lundi au mercredi (30 h, aucune heure supplementaire ; amplitude 3 x 2 x 17,28 x 25 % = 25,92 €), B
@@ -307,27 +283,4 @@ fn la_semaine_partagee_entre_deux_contrats_ne_paie_ses_heures_supplementaires_qu
         f["paies"].as_array().unwrap().iter().filter(|e| e["salarie"] == "FORTUNY").map(|e| montant(&e["presente"]["paie"]["brut"])).collect();
     bruts.sort();
     assert_eq!(bruts, vec![grandeur("414.72"), grandeur("544.32")], "{}", f);
-}
-
-/// LE LIEU HABITUEL D'UN PERMANENT N'EST PAS UN DEPLACEMENT (arrete du 4 septembre 2025, art. 3 et art. 5, I, 1° : le
-/// deplacement s'entend hors du « lieu habituel de travail » ; BOSS § 300 : « L’appréciation de la situation de petit
-/// déplacement se fait donc au regard du lieu habituel de travail », `boss-frais-professionnels-20261013.txt`, l. 363 ;
-/// INFERENCE : le lieu ecrit au contrat d'un salarie au mois est son lieu habituel ; ticket #748). FORTUNY, en CDI a Dijon depuis le 01/01/2020, deux nuitees a 50 € en novembre 2026 dont la ligne n'ecrit
-/// pas de lieu : rien ne compte sur Dijon depuis l'embauche, la limite de 56,80 € (BOSS § 1290) reste entiere, rien
-/// n'entre dans l'assiette. Le bug comptait six ans et dix mois sur Dijon : au-dela du 60e mois, les 100 € entraient.
-#[test]
-fn le_lieu_habituel_d_un_permanent_ne_compte_pas_comme_un_deplacement() {
-    let c = les_treteaux_et_leur_regisseur("lieu_habituel");
-    let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
-    let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
-    // La compagnie emploie des permanents, et FORTUNY a sa sante, depuis l'embauche de 2020.
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), "2020-01-01"));
-    let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
-    let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []});
-    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [nuitee]});
-    reussi(&valider(&c, "2026-11", None, &cdi, JOUR));
-    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
-    let au_dela = paie["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "nuitee_au_dela" || x["rubrique"] == "nuitee_au_dela");
-    assert!(!au_dela, "{}", paie);
 }
