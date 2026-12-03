@@ -660,6 +660,13 @@ impl Paie {
         self.net_imposable - reintegrations(&self.lignes)
     }
 
+    /// UNE PAIE SANS PAIE : un mois du contrat sans aucune ligne (`Engagement::sans_paie`), et qui ne verse aucun rappel
+    /// de salaire (`Contenu::rappels`) : DSN oui, bulletin non. Un mois dont la seule ligne est un rappel le verse, avec
+    /// son bulletin et son prelevement.
+    pub fn sans_paie(&self) -> bool {
+        self.engagement.sans_paie() && self.rappels.is_empty()
+    }
+
     /// Le contrat de cette paie est-il declare a la caisse des Conges Spectacles (`caisse_conges::affilie`, D. 7121-41).
     pub fn declaree_a_la_caisse_des_conges(&self) -> R<bool> {
         declaree_a_la_caisse_des_conges(self)

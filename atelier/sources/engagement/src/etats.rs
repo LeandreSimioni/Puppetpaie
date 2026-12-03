@@ -945,7 +945,7 @@ impl PaieDeCote {
 /// validee qui ne se calcule pas faute d'une case) n'y est pas : elle se rend a part, et l'etat qui lit le mois la dit sans refuser le reste.
 pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<PaieDuMois>, Vec<PaieDeCote>)> {
     let ici = match validees_lues(ctx, mois, departs, &|_| true, Lire::CeQuiSeLit)? {
-        Some((_, p, d)) => (p.into_iter().filter(|p| !p.engagement.sans_paie()).collect::<Vec<_>>(), d),
+        Some((_, p, d)) => (p.into_iter().filter(|p| !p.sans_paie()).collect::<Vec<_>>(), d),
         None => (Vec::new(), Vec::new()),
     };
     // REGARDER N'EST JAMAIS REFUSE (« Le logiciel est doux ») : un contrat repris dont la nature reste a dire ne ferme pas
@@ -1160,7 +1160,7 @@ impl PaieDuMois {
     /// rattachee a une rubrique.
     pub fn sans_paie(&self) -> bool {
         match self {
-            PaieDuMois::Validee(p) => p.engagement.sans_paie(),
+            PaieDuMois::Validee(p) => p.sans_paie(),
             PaieDuMois::Importee(p) => p.remuneration.iter().all(|(_, r)| r.is_none()),
         }
     }
@@ -1684,7 +1684,7 @@ pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
 /// grille refuse le calcul : un prelevement ne se devine pas (regle 1), et aucun document ne le calcule a la place.
 pub(crate) fn prelevement(ctx: &Contexte, p: &Paie) -> R<Option<droit::pas::Versement>> {
     let e = &p.engagement;
-    if e.sans_paie() {
+    if p.sans_paie() {
         return Ok(None);
     }
     let cle = &p.salarie.id;

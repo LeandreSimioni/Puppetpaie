@@ -34,7 +34,7 @@ pub fn des_paies(ctx: &Contexte, paies: &[Paie], departs: &engagement::departs::
 }
 
 fn de_la_paie(ctx: &Contexte, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
-    if pa.engagement.sans_paie() {
+    if pa.sans_paie() {
         return Ok(None);
     }
     if let Some(v) = deja_declare(ctx, pa, departs)? {

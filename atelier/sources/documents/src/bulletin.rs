@@ -1460,7 +1460,7 @@ pub fn jeux_et_description(
     }
     let mut jeux = Vec::new();
     for (i, p) in paies.iter().enumerate() {
-        if p.engagement.sans_paie() {
+        if p.sans_paie() {
             continue;
         }
         let cle = &p.salarie.id;

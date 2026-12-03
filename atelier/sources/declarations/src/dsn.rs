@@ -3138,7 +3138,8 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
         let dates = dates_du_58_du_mois(f, &periode)?;
         dater_le_58(f, dates);
         f.add(droit::rubrique!("S21.G00.58.003"), "03");
-        f.add(droit::rubrique!("S21.G00.58.004"), "0.00");
+        // Un mois sans cachet qui verse un rappel de salaire : son net social (`rappels_du_versement`).
+        f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
         let mut vues: Vec<Option<AdhesionDeLaCotisation>> = Vec::new();
         let mut lues = None;
         for c in cotisations(p, bar)? {
@@ -3165,7 +3166,7 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
             f.ecrire_code(code_declare(&c)?)?;
             f.add(droit::rubrique!("S21.G00.81.004"), "0.00");
         }
-        return Ok(());
+        return rappels_du_versement(f, p, bar, orgs);
     }
     autre_revenu(f, p, bar, &periode, Signe::Plus)?;
     // Le net social de la periode (le versement est date par 50.001 ci-dessus).

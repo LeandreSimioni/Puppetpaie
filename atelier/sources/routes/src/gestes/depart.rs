@@ -578,7 +578,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
         avertissements.extend(p.avertissements.iter().cloned());
     }
     for p in paies {
-        if p.engagement.sans_paie() {
+        if p.sans_paie() {
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
                 "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement a zero.",
@@ -889,7 +889,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     let validees = engagement::etats::validees_du_mois(ctx, mois, &departs)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
-        exiges_des_bulletins(&ent, paies.iter().filter(|p| cles.contains(&p.salarie.id) && !p.engagement.sans_paie()))?;
+        exiges_des_bulletins(&ent, paies.iter().filter(|p| cles.contains(&p.salarie.id) && !p.sans_paie()))?;
     }
     let verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
     let mut faits = DocumentsFabriques { _verrou: verrou, reserves: Reserves::default(), a_poser: Vec::new(), avertissements: Vec::new() };
@@ -913,7 +913,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     let mut numeros: Vec<Option<NumeroDeBulletin>> = vec![None; paies.len()];
     let mut numerotees: Vec<bool> = vec![false; paies.len()];
     for i in 0..paies.len() {
-        if paies[i].engagement.sans_paie() {
+        if paies[i].sans_paie() {
             continue;
         }
         if let Some(b) = ecrits.get(i).and_then(|e| e.bulletin.clone()) {
@@ -923,7 +923,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     }
     for cle in cles {
         for i in (0..paies.len()).filter(|i| cle_de(&paies[*i]) == *cle) {
-            if paies[i].engagement.sans_paie() || numerotees[i] {
+            if paies[i].sans_paie() || numerotees[i] {
                 continue;
             }
             let numero = faits.reserves.prochain_bulletin(ctx, an)?;
@@ -1698,7 +1698,7 @@ fn refaire_les_documents(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::
                 };
                 rectificatifs.insert(paies.len(), documents::bulletin::Rectificatif { rectifie: r.clone(), mois_origine: mois, ecart });
             }
-            numeros.push(if p.engagement.sans_paie() { None } else { p.numero_bulletin.clone() });
+            numeros.push(if p.sans_paie() { None } else { p.numero_bulletin.clone() });
             premiers_ce.push(ecrite.as_ref().and_then(|x| x.ce));
             paies.push(p);
         }

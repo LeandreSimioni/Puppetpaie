@@ -1305,8 +1305,10 @@ pub(crate) fn engagements(
             }
         }
         let jours = if nat.mensuelle() { Vec::new() } else { carte.dates() };
-        // `lignes: []` ecrit est un mois du contrat sans cachet ; une ligne sans date est incomplete.
-        if jours.is_empty() && !nat.mensuelle() && !carte.lignes().is_empty() {
+        // `lignes: []` ecrit est un mois du contrat sans cachet ; une ligne sans date est incomplete. Un rappel de salaire
+        // n'a pas de jours (`ligne::RappelDeSalaire`) : un mois dont il est la seule ligne est un mois sans cachet, qui
+        // le verse.
+        if jours.is_empty() && !nat.mensuelle() && carte.lignes().iter().any(|l| l.rappel().is_none()) {
             return Err(a_finir(format!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
         }
         match (lecture, nat.mensuelle()) {
