@@ -673,6 +673,8 @@ fn en_clair(e: &serde_json::Error, dire_la_valeur: bool) -> String {
             "trailing characters" => format!("il y a de trop après la fin {}", ou),
             "trailing comma" => format!("une virgule est de trop {}", ou),
             "number out of range" => format!("le nombre est trop grand {}", ou),
+            // Aussi un nombre, un oui ou une liste la ou serde_json attend le nom d'un choix (`deserialize_enum`).
+            "expected value" => format!("la valeur n'a pas la forme attendue {}", ou),
             _ => format!("ce n'est pas un JSON lisible {}", ou),
         },
     }
@@ -762,6 +764,9 @@ fn attendu_en_clair(a: &str) -> String {
         "any value" => "une valeur",
         "byte array" | "a byte array" | "a borrowed byte array" => "des octets",
         "variant identifier" => "un des choix prévus",
+        "newtype variant" => "un choix avec sa valeur",
+        "tuple variant" => "un choix avec sa liste",
+        "struct variant" => "un choix avec ses clés",
         "field identifier" => "le nom d'une clé",
         _ if largeur('i') => "un nombre entier",
         _ if largeur('u') => "un nombre entier positif ou nul",
@@ -822,7 +827,8 @@ fn recu_en_clair(r: &str) -> String {
         "newtype struct" => "une valeur",
         "sequence" => "une liste",
         "map" => "un objet",
-        "enum" | "unit variant" | "newtype variant" | "tuple variant" | "struct variant" => "un choix",
+        "unit variant" => "un choix seul",
+        "enum" | "newtype variant" | "tuple variant" | "struct variant" => "un choix",
         "number" => "un nombre",
         _ => r,
     }
