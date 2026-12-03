@@ -127,7 +127,7 @@ fn victime(ctx: &Contexte, p: &Paie) -> R<Rubrique> {
     lignes.push(("Date d'embauche", e.contrat().debut().jj_mm_aaaa()));
     lignes.push(("Profession", crate::bulletin::emploi_imprime(e, s)?));
     let (idcc, _) = crate::bulletin::convention_du_contrat(&ctx.entreprise, p.spectacle.as_ref(), s, s.metier_de_la_paie()?.as_ref(), &e.fin_mois())?;
-    lignes.push(("Qualification professionnelle", ou_vide(crate::bulletin::classification(Some(&idcc), s, e)?.as_deref())));
+    lignes.push(("Qualification professionnelle", ou_vide(crate::bulletin::classification(Some(&idcc), ctx.entreprise.annexe_convention.dite().copied(), s, e)?.as_deref())));
     lignes.push(("Contrat de travail", e.nat()?.libelle.clone()));
     Ok(("La victime", lignes))
 }

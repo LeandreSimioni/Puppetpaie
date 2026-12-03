@@ -18,13 +18,26 @@
       },
       "categories": {
         "quoi": "La convention classe par CATÉGORIE (artistes-interprètes ; employés, employés qualifiés ; agents de maîtrise ; cadres) — et l'annexe I a ses cadres de direction.",
-        "note": "Le moteur la lit du seul métier de l'engagement, dans cet ordre : le statut artiste ; puis cadre ou non (comme la DSN le déclare : la fiche du salarié ne le dit que pour une carte sans métier) ; puis le niveau 3090 du métier (`emplois-base.json`, `classification_3090.niveau`). Un métier de niveau cadre déclaré non cadre prend la catégorie du classement conventionnel (S21.G00.40.002) qu'il dit lui-même, celui d'un métier créé ou du catalogue : 05, agent de maîtrise ; 06 ou 07, employé (des inférences, écrites dans `droit::clauses`). Sans ce classement, rien ne la dit.",
+        "note": "Le moteur la lit du seul métier de l'engagement, dans cet ordre : le statut artiste ; puis, dans l'annexe I, le cadre de direction (`cadres_de_direction`) ; puis cadre ou non (comme la DSN le déclare : la fiche du salarié ne le dit que pour une carte sans métier) ; puis le niveau 3090 du métier (`emplois-base.json`, `classification_3090.niveau`). Un métier de niveau cadre déclaré non cadre prend la catégorie du classement conventionnel (S21.G00.40.002) qu'il dit lui-même, celui d'un métier créé ou du catalogue : 05, agent de maîtrise ; 06 ou 07, employé (des inférences, écrites dans `droit::clauses`). Sans ce classement, il est cadre, comme la DSN le classe (04 : « Le classement s'entend au sens de la convention collective applicable dans l'entreprise », S21.G00.40.002).",
         "valeurs": {
           "artiste": "Artiste-interprète.",
           "employe": "Employé, employé qualifié (groupes 1 et 2).",
           "agent_de_maitrise": "Agent de maîtrise.",
           "cadre": "Cadre, groupes 1 à 3.",
-          "cadre_de_direction": "Cadre de direction au sens du titre V de l'annexe I. Jamais déduit : aucun métier ne le dit."
+          "cadre_de_direction": "Cadre de direction au sens du titre V de l'annexe I."
+        },
+        "cadres_de_direction": {
+          "quoi": "Annexe I, titre V, art. 5.1 : les fonctions administratives classées cadre groupe 1 (le directeur général, le directeur, le directeur délégué, l'administrateur général, le secrétaire général, le directeur administratif et financier, le directeur artistique).",
+          "note": "Le métier de l'engagement le dit par son niveau dans la grille administrative (`emplois-base.json`, `classification_3090`), et seulement dans l'annexe I que dit la fiche de l'entreprise (`annexe_convention`). La norme DSN classe 03 le « cadre dirigeant (votant au collège employeur des élections prud'homales) » (S21.G00.40.002) : aucun texte déposé ne dit que le cadre de direction de l'annexe I en est un ; la DSN le déclare 04, comme tout cadre de la convention.",
+          "source": {
+            "idcc": "3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028196662",
+            "citation": "Il concerne les fonctions administratives classifiées en cadre groupe 1 définies à l'article VI. 2 des dispositions communes de la présente convention collective"
+          },
+          "annexe": "1",
+          "grille": "administratif",
+          "niveau": "cadre_groupe_1"
         },
         "par_niveau_3090": {
           "employe": "employe",
@@ -138,7 +151,7 @@
             },
             "cadre_de_direction": {
               "article": "annexe I, 5.6.1",
-              "quoi": "Le cadre de direction. Rien ne le dit aujourd'hui : ni le métier de l'engagement, ni la fiche du salarié (ticket #779).",
+              "quoi": "Le cadre de direction : le métier de l'engagement le dit (`categories.cadres_de_direction`).",
               "note": "« Par année de présence » : une année entamée compte-t-elle à son prorata, comme R1234-1 le dit de l'indemnité légale, ou seulement les années pleines ? Le texte ne le dit pas. Les deux lectures divergent dès qu'une année est entamée : le moteur les montre et demande le montant retenu. Le salaire : 1/12 des 12 derniers mois ou 1/3 des 3 derniers, hors primes.",
               "source": {
                 "idcc": "3090",
@@ -559,12 +572,29 @@
       },
       "categories": {
         "quoi": "Cadres, agents de maîtrise, employés et ouvriers (V.8).",
-        "note": "Les artistes ont leur préavis dans les titres qui leur sont propres (XIV à XVII), non relevés. Pas de lecture par le métier : la grille de la 1285 n'est pas celle de la 3090. La catégorie vient du métier de l'engagement : cadre, ou artiste.",
+        "note": "Les artistes ont leur préavis dans les titres qui leur sont propres (XIV à XVII), non relevés. La catégorie vient du métier de l'engagement : artiste ; cadre, comme la DSN le déclare ; sinon le groupe que le catalogue donne au métier dans la 1285 (`emplois-base.json`, `classement`), que l'article XI.3.1 range par catégorie (`par_classement`). Un métier sans groupe 1285 ne la dit pas.",
+        "source": {
+          "idcc": "1285",
+          "emetteur": "convention",
+          "article": "KALIARTI000046655294",
+          "citation": "Les 4 premiers groupes relèvent de la catégorie \" cadre ”. Les groupes 5 à 7 relèvent de la catégorie \" agent de maîtrise ”. Les groupes 8 et 9 relèvent de la catégorie \" employé-ouvrier ”."
+        },
         "valeurs": {
           "artiste": "Artiste (préavis dans les titres XIV à XVII, non relevés).",
           "employe": "Employé ou ouvrier.",
           "agent_de_maitrise": "Agent de maîtrise.",
           "cadre": "Cadre."
+        },
+        "par_classement": {
+          "groupe_1": "cadre",
+          "groupe_2": "cadre",
+          "groupe_3": "cadre",
+          "groupe_4": "cadre",
+          "groupe_5": "agent_de_maitrise",
+          "groupe_6": "agent_de_maitrise",
+          "groupe_7": "agent_de_maitrise",
+          "groupe_8": "employe",
+          "groupe_9": "employe"
         }
       },
       "preavis": {
@@ -717,11 +747,17 @@
         "depart_a_la_retraite": "la convention de la production audiovisuelle ne prevoit rien pour le depart a la retraite (base KALI, 25/09/2026) : la loi seule (L1237-9)."
       },
       "categories": {
-        "quoi": "La 2642 ne distingue pas les catégories pour le préavis ni pour l'indemnité : l'ancienneté seule (V.1.2). La catégorie ne sert qu'à la période d'essai.",
+        "quoi": "La 2642 ne distingue pas les catégories pour le préavis ni pour l'indemnité : l'ancienneté seule (V.1.2). Elle ne distingue que le cadre et le non-cadre (IV.1, et la période d'essai, V.1.1) : le métier de l'engagement le dit.",
+        "source": {
+          "idcc": "2642",
+          "emetteur": "convention",
+          "article": "KALIARTI000042548514",
+          "citation": "Les emplois listés dans les niveaux « hors niveau » (HN), I, II, et III A ont le statut de cadre. Ce n'est pas le cas des emplois listés dans les niveaux III B, IV, V et VI."
+        },
+        "cadre_ou_non_cadre": true,
         "valeurs": {
           "artiste": "Artiste (préavis dans les titres XIV à XVII, non relevés).",
-          "employe": "Employé ou ouvrier.",
-          "agent_de_maitrise": "Agent de maîtrise.",
+          "non_cadre": "Salarié non cadre.",
           "cadre": "Cadre."
         }
       },
