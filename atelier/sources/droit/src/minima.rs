@@ -542,24 +542,80 @@ impl MinimumDeLAnnexe {
     }
 }
 
-/// LE PALIER D'UN MINIMUM RELEVE : ses bornes (`de`, `jusqu_a`, comprises ; une absente : sans borne de ce cote), et ce
-/// qu'elles comptent (`comptent`), que le releve dit pour chaque minimum, tel que son texte le dit.
+/// LE PALIER D'UN MINIMUM RELEVE, selon ce que ses bornes comptent, tel que son texte le dit, avec ses bornes dans la
+/// grandeur qu'il compte (`BornesDuPalier`) : les representations du salarie dans le mois, des cachets ; les heures par
+/// semaine du contrat de l'engagement (« Salaire contrat de 6 heures semaine », « Salaire contrats de plus de 6 heures
+/// semaine », 3090, avenant du 21/07/2025, KALIARTI000053721754), des heures ; ce que le logiciel ne compte pas, des
+/// cachets. Il s'ecrit a plat (`MinimumEcrit`).
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PalierDuMinimum {
-    pub de: Option<Cachets>,
-    pub jusqu_a: Option<Cachets>,
-    pub comptent: CeQueComptentLesPaliers,
+pub enum PalierDuMinimum {
+    RepresentationsDuMois(BornesDuPalier<Cachets>),
+    HeuresParSemaineDuContrat(BornesDuPalier<Heures>),
+    NonCompte(BornesDuPalier<Cachets>),
 }
 
-/// La forme ecrite d'un minimum releve : a plat, ses bornes (`de`, `jusqu_a`) et ce qu'elles comptent (`compte`)
-/// ensemble, ou rien de tout cela.
+/// LES BORNES D'UN PALIER, dans la grandeur qu'il compte : la basse (`de`) et la haute (`jusqu_a`) ; une absente : sans
+/// borne de ce cote.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BornesDuPalier<G> {
+    pub de: Option<BorneDuPalier<G>>,
+    pub jusqu_a: Option<BorneDuPalier<G>>,
+}
+
+/// UNE BORNE D'UN PALIER : sa valeur, dans la grandeur que le palier compte, et son sens (`SensDeLaBorne`) : comprise
+/// (« de 1 à 4 représentations », « contrat de 6 heures semaine »), ou stricte (« plus de 6 heures semaine »).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BorneDuPalier<G> {
+    pub valeur: G,
+    pub sens: SensDeLaBorne,
+}
+
+/// LE SENS D'UNE BORNE DE PALIER (`BorneDuPalier`) : la valeur de la borne est dans le palier (comprise), ou non
+/// (stricte : « plus de »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SensDeLaBorne {
+    Comprise,
+    Stricte,
+}
+
+impl<G: PartialOrd + Copy> BornesDuPalier<G> {
+    /// `n` est-il dans le palier ? Au-dessus de sa borne basse (ou egal, comprise) et au-dessous de sa haute (ou egal,
+    /// comprise).
+    pub fn contient(&self, n: G) -> bool {
+        let au_dessus = self.de.is_none_or(|d| match d.sens {
+            SensDeLaBorne::Comprise => n >= d.valeur,
+            SensDeLaBorne::Stricte => n > d.valeur,
+        });
+        let au_dessous = self.jusqu_a.is_none_or(|j| match j.sens {
+            SensDeLaBorne::Comprise => n <= j.valeur,
+            SensDeLaBorne::Stricte => n < j.valeur,
+        });
+        au_dessus && au_dessous
+    }
+}
+
+impl PalierDuMinimum {
+    /// Ce que ses bornes comptent, tel que le releve l'ecrit (`compte`).
+    pub fn comptent(&self) -> CeQueComptentLesPaliers {
+        match self {
+            PalierDuMinimum::RepresentationsDuMois(_) => CeQueComptentLesPaliers::RepresentationsDuMois,
+            PalierDuMinimum::HeuresParSemaineDuContrat(_) => CeQueComptentLesPaliers::HeuresParSemaineDuContrat,
+            PalierDuMinimum::NonCompte(_) => CeQueComptentLesPaliers::NonCompte,
+        }
+    }
+}
+
+/// La forme ecrite d'un minimum releve : a plat, ses bornes et ce qu'elles comptent (`compte`) ensemble, ou rien de tout
+/// cela. Ses bornes s'ecrivent dans la grandeur que `compte` dit : la basse, comprise (`de`) ou stricte (`plus_de`), et
+/// la haute, comprise (`jusqu_a`).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MinimumEcrit {
     quoi: String,
     compte: Option<CeQueComptentLesPaliers>,
-    de: Option<Cachets>,
-    jusqu_a: Option<Cachets>,
+    de: Option<socle::forme::Nombre>,
+    plus_de: Option<socle::forme::Nombre>,
+    jusqu_a: Option<socle::forme::Nombre>,
     montant: Option<MontantDuMinimum>,
     journee: Option<JourneeEnCachets>,
     si_salarie: Option<SiSalarie>,
@@ -567,14 +623,31 @@ struct MinimumEcrit {
     note: Option<String>,
 }
 
+impl MinimumEcrit {
+    /// Ses bornes, lues dans la grandeur `lire` ; un nombre que la grandeur refuse, ou deux bornes basses, se refusent.
+    fn bornes<G>(&self, lire: impl Fn(socle::forme::Nombre) -> Result<G, String>) -> Result<BornesDuPalier<G>, String> {
+        let de = match (self.de, self.plus_de) {
+            (Some(_), Some(_)) => return Err("un palier a une seule borne basse, comprise (`de`) ou stricte (`plus_de`)".to_string()),
+            (Some(n), None) => Some(BorneDuPalier { valeur: lire(n)?, sens: SensDeLaBorne::Comprise }),
+            (None, Some(n)) => Some(BorneDuPalier { valeur: lire(n)?, sens: SensDeLaBorne::Stricte }),
+            (None, None) => None,
+        };
+        let jusqu_a = self.jusqu_a.map(|n| lire(n).map(|valeur| BorneDuPalier { valeur, sens: SensDeLaBorne::Comprise })).transpose()?;
+        Ok(BornesDuPalier { de, jusqu_a })
+    }
+}
+
 impl TryFrom<MinimumEcrit> for MinimumDeLAnnexe {
-    type Error = &'static str;
-    fn try_from(e: MinimumEcrit) -> Result<Self, &'static str> {
-        let palier = match (e.compte, e.de.is_some() || e.jusqu_a.is_some()) {
-            (Some(comptent), true) => Some(PalierDuMinimum { de: e.de, jusqu_a: e.jusqu_a, comptent }),
+    type Error = String;
+    fn try_from(e: MinimumEcrit) -> Result<Self, String> {
+        let a_des_bornes = e.de.is_some() || e.plus_de.is_some() || e.jusqu_a.is_some();
+        let palier = match (e.compte, a_des_bornes) {
+            (Some(CeQueComptentLesPaliers::RepresentationsDuMois), true) => Some(PalierDuMinimum::RepresentationsDuMois(e.bornes(|n| n.cachets())?)),
+            (Some(CeQueComptentLesPaliers::HeuresParSemaineDuContrat), true) => Some(PalierDuMinimum::HeuresParSemaineDuContrat(e.bornes(|n| Ok(n.grandeur::<Heures>()))?)),
+            (Some(CeQueComptentLesPaliers::NonCompte), true) => Some(PalierDuMinimum::NonCompte(e.bornes(|n| n.cachets())?)),
             (None, false) => None,
-            (None, true) => return Err("un minimum à palier (`de`, `jusqu_a`) dit ce que ses bornes comptent (`compte`)"),
-            (Some(_), false) => return Err("un minimum sans palier (`de`, `jusqu_a`) n'a rien à compter (`compte`)"),
+            (None, true) => return Err("un minimum à palier (`de`, `plus_de`, `jusqu_a`) dit ce que ses bornes comptent (`compte`)".to_string()),
+            (Some(_), false) => return Err("un minimum sans palier (`de`, `plus_de`, `jusqu_a`) n'a rien à compter (`compte`)".to_string()),
         };
         Ok(MinimumDeLAnnexe { quoi: e.quoi, palier, montant: e.montant, journee: e.journee, si_salarie: e.si_salarie, source: e.source, note: e.note })
     }
@@ -585,9 +658,11 @@ socle::noms_fermes! {
     /// dit : les representations du salarie dans le mois (« Nombre de représentations par mois »), que le logiciel
     /// compte (`CompteDuMois`) ; ou ce qu'il ne compte pas (les journees de repetition d'un spectacle, les
     /// representations sur trois mois ou prevues au contrat, une grille qui ne dit pas sur quelle periode) : chacun de
-    /// ces paliers peut alors valoir.
+    /// ces paliers peut alors valoir ; ou les heures par semaine du contrat de l'engagement (`HeuresDuContrat`), que
+    /// l'avertissement lit, et sans lesquelles il ne choisit aucun de ces paliers : il dit ce qui manque.
     CeQueComptentLesPaliers, "Ce que comptent les paliers" {
         RepresentationsDuMois = "representations_du_mois",
+        HeuresParSemaineDuContrat = "heures_par_semaine_du_contrat",
         NonCompte = "non_compte",
     }
 }
@@ -718,21 +793,35 @@ pub struct RepetitionReprise {
 
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
 /// (`CeQueComptentLesPaliers`) : ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet`
-/// (`engagement::minima::compte_du_salarie`).
+/// (`engagement::minima::compte_du_salarie`) ; et les heures par semaine du contrat de l'engagement dont la ligne se
+/// compare (`HeuresDuContrat`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
+    pub heures_du_contrat: HeuresDuContrat,
 }
 
-impl CompteDuMois {
-    /// Ce que le salarie compte, dans le mois, de ce que comptent les paliers `comptent` : ses representations ; rien de
-    /// ce que le logiciel ne compte pas.
-    pub fn pour(&self, comptent: CeQueComptentLesPaliers) -> Option<Cachets> {
-        match comptent {
-            CeQueComptentLesPaliers::RepresentationsDuMois => Some(self.representations),
-            CeQueComptentLesPaliers::NonCompte => None,
-        }
-    }
+/// LES HEURES PAR SEMAINE DU CONTRAT D'UN ENGAGEMENT, que compte un palier (`PalierDuMinimum::HeuresParSemaineDuContrat`) :
+/// celles que le contrat dit (ses heures par mois, la case « Heures par mois », fois 12 sur 52 : « la rémunération
+/// mensuelle [...] en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire », C. trav.
+/// L. 3242-1, `atelier/reference/sources/code-du-travail/xml/L3242-1.xml` ; `engagement::minima::heures_du_contrat`) ;
+/// un contrat qui ne les dit pas (`NonDites`) : aucun de ces paliers ne se choisit, et l'avertissement le dit
+/// (`RubriqueDeLAnnexe::palier_qui_ne_se_compte_pas`) ; sans contrat (`SansContrat` : l'aide d'une ligne, qui ne lit
+/// pas l'engagement), chacun peut valoir, et l'aide les dit tous.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum HeuresDuContrat {
+    ParSemaine(Heures),
+    NonDites,
+    SansContrat,
+}
+
+/// CE QU'UN PALIER DIT DE CE QUE LE SALARIE COMPTE (`MinimumDeLAnnexe::selon_le_palier`) : il vaut, il ne vaut pas, ou
+/// il ne se compte pas (les heures du contrat que le contrat ne dit pas).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SelonLePalier {
+    Vaut,
+    NeVautPas,
+    NeSeComptePas,
 }
 
 socle::noms_fermes! {
@@ -891,7 +980,17 @@ impl Convention {
             Some(MontantDuMinimum::DuTarif(t)) => return Ok(tarifs.and_then(|x| x.du(t.tarif)).and_then(|n| n.0)),
             Some(MontantDuMinimum::DeLaGrille(g)) => {
                 let grille = self.annexes.as_ref().and_then(|a| a.get(&g.annexe)).and_then(|a| a.cachets.as_ref()).and_then(|c| c.get(&g.cachets));
-                let jusqu_a = m.palier.and_then(|p| p.jusqu_a);
+                // Le palier de la grille finit ou finit le minimum, en cachets, borne comprise ; un minimum qui palie autre
+                // chose ne reprend pas une grille de cachets.
+                let jusqu_a = match m.palier {
+                    None => None,
+                    Some(PalierDuMinimum::RepresentationsDuMois(b) | PalierDuMinimum::NonCompte(b)) => match b.jusqu_a {
+                        None => None,
+                        Some(BorneDuPalier { valeur, sens: SensDeLaBorne::Comprise }) => Some(valeur),
+                        Some(BorneDuPalier { sens: SensDeLaBorne::Stricte, .. }) => return Err(socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, un palier strict", g.annexe, g.cachets))),
+                    },
+                    Some(PalierDuMinimum::HeuresParSemaineDuContrat(_)) => return Err(socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, un palier en heures", g.annexe, g.cachets))),
+                };
                 let palier = grille.and_then(|x| x.paliers.iter().find(|p| p.jusqu_a == jusqu_a));
                 let montant = palier.map(|p| p.montant).ok_or_else(|| socle::echec::livree(&BASE, &format!("annexes.{}.cachets.{}, le palier jusqu'à {:?}", g.annexe, g.cachets, jusqu_a)))?;
                 return Ok(Some(match g.part {
@@ -1123,18 +1222,31 @@ pub type FicheLue<'a> = &'a dyn Fn(&SiSalarie) -> Option<bool>;
 
 impl MinimumDeLAnnexe {
     /// LE MINIMUM PEUT-IL VALOIR pour ce que le salarie compte dans le mois (`compte`) et pour ce que sa fiche dit
-    /// (`fiche`) ? Sans palier, toujours ; son palier, quand le salarie compte ce que ses bornes comptent
-    /// (`CompteDuMois::pour`) ; sinon (sans compte : une carte sans salarie, un mois qui ne se lit pas ; ou des bornes qui
-    /// comptent ce que le logiciel ne compte pas), toujours. Et ce qu'il attend de la fiche (`si_salarie`), tant qu'elle
-    /// ne dit pas autre chose : une case vide, ou pas de fiche, le laissent valoir.
+    /// (`fiche`) ? Sans palier, toujours ; son palier, quand ce que le salarie compte est entre ses bornes
+    /// (`selon_le_palier`) ; un palier qui ne se compte pas (sans compte : une carte sans salarie, un mois qui ne se lit
+    /// pas ; des bornes qui comptent ce que le logiciel ne compte pas ; les heures d'un contrat qui ne les dit pas) peut
+    /// valoir. Et ce qu'il attend de la fiche (`si_salarie`), tant qu'elle ne dit pas autre chose : une case vide, ou pas
+    /// de fiche, le laissent valoir.
     pub fn peut_valoir(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>) -> bool {
         let par_la_fiche = self.si_salarie.as_ref().is_none_or(|si| fiche.is_none_or(|f| f(si) != Some(false)));
-        let Some(p) = self.palier else { return par_la_fiche };
-        par_la_fiche
-            && match compte.and_then(|x| x.pour(p.comptent)) {
-                Some(n) => p.de.is_none_or(|d| n >= d) && p.jusqu_a.is_none_or(|j| n <= j),
-                None => true,
-            }
+        par_la_fiche && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
+    }
+
+    /// CE QUE SON PALIER DIT DE CE QUE LE SALARIE COMPTE (`compte`) : sans palier, ou sans compte, ou des bornes qui
+    /// comptent ce que le logiciel ne compte pas, il vaut ; ses representations du mois, ou les heures par semaine du
+    /// contrat, entre ses bornes ou non (`BornesDuPalier::contient`) ; les heures d'un contrat qui ne les dit pas
+    /// (`HeuresDuContrat::NonDites`), il ne se compte pas ; sans contrat (l'aide), il vaut.
+    fn selon_le_palier(&self, compte: Option<&CompteDuMois>) -> SelonLePalier {
+        let dans = |oui: bool| if oui { SelonLePalier::Vaut } else { SelonLePalier::NeVautPas };
+        match (self.palier, compte) {
+            (None, _) | (Some(_), None) | (Some(PalierDuMinimum::NonCompte(_)), _) => SelonLePalier::Vaut,
+            (Some(PalierDuMinimum::RepresentationsDuMois(b)), Some(c)) => dans(b.contient(c.representations)),
+            (Some(PalierDuMinimum::HeuresParSemaineDuContrat(b)), Some(c)) => match c.heures_du_contrat {
+                HeuresDuContrat::ParSemaine(h) => dans(b.contient(h)),
+                HeuresDuContrat::NonDites => SelonLePalier::NeSeComptePas,
+                HeuresDuContrat::SansContrat => SelonLePalier::Vaut,
+            },
+        }
     }
 }
 
@@ -1148,7 +1260,15 @@ impl RubriqueDeLAnnexe {
     /// SES MINIMUMS DEPENDENT-ILS DES REPRESENTATIONS DU SALARIE DANS LE MOIS ? L'un d'eux a un palier qui les compte
     /// (`CeQueComptentLesPaliers::RepresentationsDuMois`).
     pub fn compte_les_representations(&self) -> bool {
-        self.minima.iter().any(|m| m.palier.is_some_and(|p| p.comptent == CeQueComptentLesPaliers::RepresentationsDuMois))
+        self.minima.iter().any(|m| m.palier.is_some_and(|p| p.comptent() == CeQueComptentLesPaliers::RepresentationsDuMois))
+    }
+
+    /// LE PREMIER DE SES MINIMUMS D'UNE UNITE dont le palier ne se compte pas pour ce que le salarie compte (`compte` : les
+    /// heures par semaine d'un contrat qui ne les dit pas, `HeuresDuContrat::NonDites`), parmi ceux que sa fiche laisse
+    /// valoir (`fiche`) ; ou rien. Tant qu'il y en a un, le plus bas ne se sait pas (`minimum_pour` n'en choisit aucun),
+    /// et qui compare le dit (`engagement::minima`, l'avertissement).
+    pub fn palier_qui_ne_se_compte_pas<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>) -> Option<&'a MinimumDeLAnnexe> {
+        self.minima_qui_peuvent_valoir(compte, fiche).find(|m| m.selon_le_palier(compte) == SelonLePalier::NeSeComptePas)
     }
 
     /// Les minimums d'une unite de la rubrique (non ceux d'une journee en plusieurs cachets, `MinimumDeLAnnexe::journee`,
@@ -1176,6 +1296,10 @@ impl RubriqueDeLAnnexe {
         salarie: Option<&dyn Fn(&SiSalarie) -> bool>,
         tarifs: Option<&crate::forme_bareme::Tarifs>,
     ) -> R<Option<(&'a MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)>> {
+        // Un palier qui ne se compte pas (les heures d'un contrat qui ne les dit pas) : aucun taux ne se choisit.
+        if self.palier_qui_ne_se_compte_pas(compte, fiche).is_some() {
+            return Ok(None);
+        }
         let mut le_plus_bas: Option<(&'a MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)> = None;
         for m in self.minima_qui_peuvent_valoir(compte, fiche) {
             let Some((montant, abattement)) = c.montant_pour(m, salarie, tarifs)? else { return Ok(None) };

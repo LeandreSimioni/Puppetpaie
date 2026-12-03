@@ -63,9 +63,21 @@ fn representations<'a>(racine: &std::path::Path, lignes: impl IntoIterator<Item 
 /// toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025). Un palier dont
 /// les bornes comptent autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne
 /// et l'avertissement de minimum comptent l'un comme l'autre.
-pub fn compte_du_salarie(racine: &std::path::Path, vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> R<droit::minima::CompteDuMois> {
+pub fn compte_du_salarie(racine: &std::path::Path, vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie, heures_du_contrat: droit::minima::HeuresDuContrat) -> R<droit::minima::CompteDuMois> {
     let cartes = vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
-    Ok(droit::minima::CompteDuMois { representations: representations(racine, cartes.flat_map(|c| c.lignes()))? })
+    Ok(droit::minima::CompteDuMois { representations: representations(racine, cartes.flat_map(|c| c.lignes()))?, heures_du_contrat })
+}
+
+/// LES HEURES PAR SEMAINE DU CONTRAT DE L'ENGAGEMENT `e` (`droit::minima::HeuresDuContrat`), que compte le palier d'un
+/// minimum : ses heures par mois (la case « Heures par mois », S21.G00.40.013), fois 12 sur 52, sans arrondi (« la
+/// rémunération mensuelle [...] en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire »,
+/// C. trav. L. 3242-1, `atelier/reference/sources/code-du-travail/xml/L3242-1.xml` ; INFERENCE : le rapport du mois a
+/// la semaine que le texte pose pour la duree legale vaut pour toute duree). Un contrat qui ne les dit pas : `NonDites`.
+pub fn heures_du_contrat(e: &Engagement) -> droit::minima::HeuresDuContrat {
+    match e.quotite_contrat {
+        Some(par_mois) => droit::minima::HeuresDuContrat::ParSemaine(par_mois.fois(12).reparties_sur(52)),
+        None => droit::minima::HeuresDuContrat::NonDites,
+    }
 }
 fn horaire(c: &RegleDeRubrique) -> bool {
     [HEURE, JOURNEE, SEMAINE].contains(c)
@@ -233,6 +245,19 @@ impl<'a> Cx<'a> {
         let mut illisible = None;
         for a in releve.annexes_de(self.annexe.as_ref()) {
             let Some(r) = a.rubrique(code) else { continue };
+            // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
+            // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
+            if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite)) {
+                return Ok(Err(socle::echec::cle(
+                    format!(
+                        "Le minimum de « {} » dépend des heures par semaine du contrat ({}), et l'engagement ne dit pas ses heures : les écrire dans la case « Heures par mois ».",
+                        r.nom,
+                        m.quoi
+                    ),
+                    "quotite_contrat",
+                )
+                .reclasser(socle::echec::Classe::CaseExigee)));
+            }
             match minimum_de_la_rubrique(self.ctx, self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
                 Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
                 Ok(None) => {}
