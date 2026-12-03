@@ -1984,8 +1984,8 @@
     ]
    },
    {
-    "metiers": ["CAT-COMMIS-DE-SALLE", "CAT-COMMIS-DE-BAR", "CAT-CAVISTE", "CAT-PLONGEUR", "CAT-CHASSEUR", "CAT-VOITURIER", "CAT-PORTIER", "CAT-PHYSIONOMISTE"],
-    "note": "Les employés de la filière salle et restauration des cabarets (annexe 3, titre VII, art. 7.4) que le catalogue n'avait pas : le commis de salle, le commis de bar, le caviste, le plongeur (en salle et en cuisine), le chasseur, le voiturier, le portier et le physionomiste. L'échelon est « 1 ou 2 », sans que le texte dise ce qui le fait : l'aide dit les deux, l'avertissement le plus bas. Emplois permanents, hors des annexes 8 et 10.",
+    "metiers": ["CAT-COMMIS-DE-SALLE", "CAT-COMMIS-DE-BAR", "CAT-CAVISTE", "CAT-PLONGEUR", "CAT-CHASSEUR", "CAT-VOITURIER", "CAT-PORTIER", "CAT-PHYSIONOMISTE", "CAT-AGENT-DE-VESTIAIRE", "CAT-HOTE-D-ACCUEIL"],
+    "note": "Les employés de la filière salle et restauration des cabarets (annexe 3, titre VII, art. 7.4) : le commis de salle, le commis de bar, le caviste, le plongeur (en salle et en cuisine), le chasseur, le voiturier, le portier, le physionomiste, et le « Vestiaire » et l'« Agent d'accueil » du tableau, que le catalogue tient déjà par la grille administrative (agent de vestiaire, hôte d'accueil) : dans un cabaret, c'est la grille salle/cuisine/plonge qui les paie. L'échelon est « 1 ou 2 », sans que le texte dise ce qui le fait : l'aide dit les deux, l'avertissement le plus bas. Emplois permanents, hors des annexes 8 et 10.",
     "annexes": [
      {"annexe": "3", "nom": "Employés, filière salle et restauration", "rubriques": [
       {"rubrique": "heure", "nom": "Taux horaire", "texte": "avenant du 21/07/2025", "minima": [

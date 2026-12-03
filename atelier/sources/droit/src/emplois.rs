@@ -1562,25 +1562,48 @@ pub fn familles() -> R<Vec<FamilleDeMetier>> {
     Ok(out)
 }
 
-/// Ce qu'une fiche salarie declare (son code emploi, son statut, sa PCS-ESE ; vide : elle ne le dit pas), confronte au
-/// catalogue. Des phrases d'avertissement, jamais d'erreur : la fiche peut avoir raison contre le catalogue.
-pub fn controler_fiche(code: &CodeEmploiFt, statut: &str, pcs_ese: &str) -> R<Vec<String>> {
-    let mut avis = Vec::new();
-    // « 999SPT » ne nomme aucun metier de la nomenclature : il dit un emploi permanent (CCH-18, `CodeEmploiFt`).
-    if code.est_permanent() {
-        return Ok(avis);
+/// L'EMPLOI PERMANENT DU CATALOGUE (sans annexe) dont l'emploi est `emploi` (`FicheDuCatalogue::emploi`, celui que la
+/// fiche d'un salarie ecrit de son metier), quand un seul le porte ; `None` sinon (un emploi que le catalogue n'a pas).
+fn emploi_permanent_nomme(emploi: &str) -> R<Option<Metier>> {
+    let emploi = emploi.trim();
+    if emploi.is_empty() {
+        return Ok(None);
     }
-    let Some(m) = metier(code)? else {
-        avis.push(format!("Code emploi France Travail {} inconnu de la nomenclature (S21.G00.40.005).", repr(code)));
-        return Ok(avis);
+    let base = base()?;
+    let mut trouves = base.emplois.iter().filter(|(_, f)| f.annexe.is_none() && f.emploi == emploi).map(|(code, _)| code);
+    match (trouves.next(), trouves.next()) {
+        (Some(code), None) => code.du_catalogue_ou_de_la_nomenclature().map(Some),
+        _ => Ok(None),
+    }
+}
+
+/// Ce qu'une fiche salarie declare (son code emploi, son emploi, son statut, sa PCS-ESE ; vide : elle ne le dit pas),
+/// confronte au catalogue. Des phrases d'avertissement, jamais d'erreur : la fiche peut avoir raison contre le catalogue.
+pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese: &str) -> R<Vec<String>> {
+    let mut avis = Vec::new();
+    // « 999SPT » ne nomme aucun metier de la nomenclature : il dit un emploi permanent (CCH-18, `CodeEmploiFt`), que la
+    // fiche nomme par son emploi ; un emploi que le catalogue n'a pas ne se confronte a rien.
+    let m = if code.est_permanent() {
+        match emploi_permanent_nomme(emploi)? {
+            Some(m) => m,
+            None => return Ok(avis),
+        }
+    } else {
+        match metier(code)? {
+            Some(m) => m,
+            None => {
+                avis.push(format!("Code emploi France Travail {} inconnu de la nomenclature (S21.G00.40.005).", repr(code)));
+                return Ok(avis);
+            }
+        }
     };
     let libelle = m.libelle();
-    // Un code de la nomenclature nomme toujours un metier d'une annexe (`BaseEmplois::tenue`).
-    if let Some(a) = m.annexe().filter(|_| !statut.is_empty() && statut != m.statut().as_str()) {
-        avis.push(format!(
-            "Le code emploi {} ({}) est de l'annexe {}, donc {} ; la fiche dit {}.",
-            code, libelle, a.numero(), m.statut(), repr(statut)
-        ));
+    // Un code de la nomenclature nomme toujours un metier d'une annexe (`BaseEmplois::tenue`) ; un emploi permanent n'en a pas.
+    if !statut.is_empty() && statut != m.statut().as_str() {
+        avis.push(match m.annexe() {
+            Some(a) => format!("Le code emploi {} ({}) est de l'annexe {}, donc {} ; la fiche dit {}.", code, libelle, a.numero(), m.statut(), repr(statut)),
+            None => format!("{} est un emploi permanent, donc {} ; la fiche dit {}.", libelle, m.statut(), repr(statut)),
+        });
     }
     if let Some(attendu) = m.pcs_ese().filter(|_| !pcs_ese.is_empty()) {
         if pcs_ese.to_lowercase() != attendu.to_lowercase() {
