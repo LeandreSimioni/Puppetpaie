@@ -128,8 +128,9 @@ const TABLEAU: &str = "tableau";
 
 /// Ce que la page lit en s'ouvrant, hors de l'ecran d'un mois (`js/demarrage.js`) : la route et sa charge. Chacune est
 /// rendue telle quelle (resultat ou refus), au format d'une reponse de la page. Le mois a ouvrir y est aussi, lu en sa
-/// forme (`etapes::le_mois_a_ouvrir`). Ce qui vit dans la memoire de la fenetre (la veille, la mise a jour) et ce que
-/// l'ecran ne garde pas (`journal/signalements.json`) se lit a chaque ouverture, a cote (`interface/api.rs`).
+/// forme (`etapes::le_mois_a_ouvrir`). Ce qui vit dans la memoire de la fenetre (la veille, la mise a jour) et la boite
+/// des messages, qui est celle du poste et non de la compagnie (`problemes::boite_de`), se lisent a chaque demarrage de
+/// la page, a cote (`ACote::de`).
 /// `rappels` et `pour-demarrer` y sont aussi, faites ensemble : la liste de « Pour démarrer » ne se calcule qu'une fois
 /// (`rappels::rappels_et_pour_demarrer`).
 const LECTURES_OUVERTURE: [(Route, &str); 4] = [
@@ -297,8 +298,8 @@ fn signer_dossier(h: &mut Sha256, base: &Path, rel: &str, profond: bool, garder:
 ///   veille ; lue par l'envoi des incidents et des signalements et l'import ;
 /// - `config/horloge.json` : la memoire de l'horloge d'une compagnie fictive (`horloge.rs`), reecrite a chaque tour de
 ///   veille ; lue par l'horloge seulement (le jour d'un `Contexte` ne la lit pas) ;
-/// - `journal/signalements.json` : « Un probleme, une idee ? » (`problemes.rs`) ; lu par `signalements` et
-///   `importation-etat` ;
+/// - `journal/signalements.json` : la boite « Un probleme, une idee ? » que la compagnie gardait avant que la boite soit
+///   celle du poste (`problemes.rs`) ; lu par sa reprise a l'ouverture (`reprendre_l_ancienne_boite`), qui l'efface ;
 /// - `journal/incidents.json` : le journal des incidents ;
 /// - `config/.ouverture-etape.json` : l'etape d'un passage de l'ouverture, reecrite a chaque etape ; lue par la veille
 ///   de la fenetre seulement (`gestes::ouverture::etape_en_cours`).
@@ -560,7 +561,7 @@ impl Dite for Demarrage<'_> {
 }
 
 /// CE QUI SE LIT A COTE DE L'ETAT GARDE, a chaque demarrage : ce qui vit dans la memoire de la fenetre (la veille, la
-/// recherche de la mise a jour) et ce que l'etat garde ne suit pas (les signalements, `journal/signalements.json`).
+/// recherche de la mise a jour) et ce que l'etat garde ne suit pas (les signalements, dans la boite du poste).
 pub struct ACote {
     pub veille: Option<crate::veille::EtatDeLaVeille>,
     pub maj: compagnie::maj::EtatDeLaRecherche,
@@ -570,7 +571,7 @@ pub struct ACote {
 impl ACote {
     /// Ce qui se lit a cote pour `racine` ; `veille` : celle de la fenetre, s'il y en a une.
     pub fn de(racine: &Path, veille: Option<crate::veille::EtatDeLaVeille>) -> ACote {
-        let signalements = Reponse::de(Route::Signalements, crate::filet::signalements_route(racine, false).and_then(en_json));
+        let signalements = Reponse::de(Route::Signalements, crate::filet::signalements_route(&compagnie::problemes::boite_de(racine), false).and_then(en_json));
         ACote { veille, maj: compagnie::maj::RECHERCHE.etat(), signalements }
     }
 }

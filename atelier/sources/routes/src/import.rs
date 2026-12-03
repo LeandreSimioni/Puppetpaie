@@ -1347,8 +1347,8 @@ fn copies_reprises(racine: &Path) -> R<usize> {
     Ok(n)
 }
 
-/// `editeur` de `importation-etat` : les incidents (`journal/incidents.json`) et les signalements
-/// (`journal/signalements.json`) de ce poste qui parlent de l'import -- un incident de nature `refus` n'en est pas : la
+/// `editeur` de `importation-etat` : les incidents (`journal/incidents.json`) et les signalements partis de la compagnie
+/// (la boite du poste, `problemes::boite_de`) qui parlent de l'import -- un incident de nature `refus` n'en est pas : la
 /// phrase a ete dite a l'ecran. Rien que ce qu'ils portent deja (caviarde).
 fn attend_l_editeur(racine: &Path) -> R<Vec<MessageEditeur>> {
     let parle_d_import = |t: &str| {
@@ -1372,8 +1372,11 @@ fn attend_l_editeur(racine: &Path) -> R<Vec<MessageEditeur>> {
         let dit = if l.resume.is_empty() { l.genre } else { l.resume };
         out.push(message(SorteDeMessage::Incident, l.quand,Some(dit), parti, false));
     }
-    for s in compagnie::problemes::signalements(racine)? {
-        if !parle_d_import(&s.garde.texte) {
+    // Ceux de la boite du poste qui sont partis de cette compagnie.
+    let boite = compagnie::problemes::boite_de(racine);
+    let ici = compagnie::installation::DossierRattache::de(boite.installation(), racine)?;
+    for s in compagnie::problemes::signalements(&boite)? {
+        if ici.is_none() || s.garde.compagnie != ici || !parle_d_import(&s.garde.texte) {
             continue;
         }
         let (parti, repondu) = (s.etat == compagnie::problemes::EtatDuMessage::Arrive, s.garde.reponse.is_some());

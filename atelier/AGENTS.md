@@ -488,7 +488,8 @@ lot, il ne lance que les tests des crates que le lot touche (`-p <crate>` ; dans
 des tests, ~3 Go). **Avant chaque PR aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
 `cargo check --locked --target x86_64-pc-windows-gnu --manifest-path moteur/Cargo.toml`, puis celui de
 `fenetre/Cargo.toml` (dans un conteneur neuf : `rustup target add x86_64-pc-windows-gnu` et le paquet
-`gcc-mingw-w64-x86-64`) ; le flux « Tests » le fait aussi, lancé à la main (son passage `windows`). **Et la cible du
+`gcc-mingw-w64-x86-64`) ; le flux « Tests » le fait aussi (son passage `windows`), après chaque fusion sur `main` ou
+lancé à la main : un rouge sur `main` dit au suivant que rien n'est vert, et se corrige par une PR avant de publier. **Et la cible du
 navigateur**, celle de la démo : `cargo check --locked --target wasm32-wasip1 --manifest-path moteur/Cargo.toml`, puis
 celui d'`onglet/Cargo.toml` (dans
 un conteneur neuf : `rustup target add wasm32-wasip1` ; le C de `ring` passe par le `clang` du système) ; le flux

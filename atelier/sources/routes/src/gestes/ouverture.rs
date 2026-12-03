@@ -984,6 +984,12 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         }
     }
 
+    // LA BOITE « Un probleme, une idee ? » QUE LA COMPAGNIE GARDAIT sous sa racine entre, une fois, dans celle du poste
+    // (`problemes::reprendre_l_ancienne_boite`) : ce qu'elle a ecrit se lit encore apres la mise a jour.
+    if let Err(e) = compagnie::problemes::reprendre_l_ancienne_boite(&ctx.racine) {
+        r.incidents.push(format!("Messages à l'éditeur gardés par la compagnie : {}", nomme(&ctx.racine, &e)));
+    }
+
     // LE DIAGNOSTIC A DISTANCE : ce que le journal des incidents a note part chez l'editeur -- pas depuis la
     // copie de developpement (ses refus sont ceux qu'on provoque pour essayer), mais depuis une compagnie fictive. Et les
     // reponses de l'editeur aux signalements de ce poste. Pas pendant les tests (`PUPPETPAIE_INCIDENTS` pose : le journal est
@@ -1007,18 +1013,13 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         if let Some(e) = compagnie::signal_de_vie::envoyer_si_du(ctx).erreur {
             compagnie::diagnostic::noter_moteur(&format!("Signal de vie chez l'éditeur : {}", e));
         }
-        // Les messages ecrits sans compagnie qui attendent encore de partir (`filet::sans_compagnie`) passent une fois dans
-        // la boite de la compagnie, et partent avec les siens. Une fictive ne les prend pas : ils partiraient sous son nom.
-        if !fictive {
-            if let Err(e) = compagnie::problemes::recueillir(&ctx.racine, &crate::filet::sans_compagnie_de(&ctx.racine)) {
-                r.incidents.push(format!("Messages écrits sans compagnie : {}", nomme(&ctx.racine, &e)));
-            }
-        }
-        // Les messages « Un probleme, une idee ? » que l'envoi en fond n'a pas fait partir (serveur injoignable...).
-        if let Some(e) = compagnie::problemes::partir(&ctx.racine).erreur {
+        // Les messages « Un probleme, une idee ? » de la boite du poste que l'envoi en fond n'a pas fait partir (serveur
+        // injoignable...), et les reponses de l'editeur : la boite du poste part et releve sous son identite.
+        let boite = compagnie::problemes::boite_de(&ctx.racine);
+        if let Some(e) = compagnie::problemes::partir(&boite).erreur {
             r.incidents.push(format!("Messages à l'éditeur : {}", e));
         }
-        if let Err(e) = compagnie::problemes::relever_reponses(&ctx.racine) {
+        if let Err(e) = compagnie::problemes::relever_reponses(&boite) {
             r.incidents.push(format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
         }
         r.finir_l_etape();

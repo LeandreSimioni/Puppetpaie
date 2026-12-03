@@ -1033,6 +1033,14 @@ impl Fenetre {
                 let (racine, veille, etats) = match self.phase() {
                     Phase::Ouverte { racine, veille, etats } => (racine, Some(veille), Some(etats)),
                     Phase::MotDePasse { racine, premiere: true } => (racine, None, None),
+                    // « Un probleme, une idee ? » sans compagnie ouverte (l'accueil) : la boite du poste, comme en ligne
+                    // de commande sans `--racine` (`routes::filet::route_sans_compagnie`).
+                    _ if routes::catalogue::dans(routes::filet::ROUTES, nom).is_some() => {
+                        let debut = Instant::now();
+                        let rendu = self.route_de_l_installation(nom, &charge);
+                        self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));
+                        return Reponse::json(200, &rendu);
+                    }
                     _ => return Reponse::json(200, &RouteReponse::refusee_par(nom, Refus::nouveau(Classe::Refuse, "Aucune compagnie n'est ouverte."))),
                 };
                 // LE JOURNAL DE L'INTERFACE note chaque route et sa duree (de quoi mesurer l'ouverture sur le poste) :
@@ -1544,6 +1552,8 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     // prochain lancement de la fenetre.
     preparer_l_installation();
     compagnie::maj::chercher_en_fond();
+    // Les reponses de l'editeur aux messages de la boite du poste, de meme, en fond (`routes::filet::relever_en_fond`).
+    routes::filet::relever_en_fond();
     let demarre = match options.port {
         Some(p) => demarrer_sur(veille, p),
         None => demarrer(veille, &prise),
