@@ -356,9 +356,13 @@ fn suites(taux: &[Coefficient], arret: &Periode, absence: &Periode) -> R<Vec<(Pe
 }
 
 /// La part du salaire du mois que les jours `absents` retirent : les heures et le taux de la retenue du bulletin
-/// (`imprevus::MoisDuContrat::heures_d_absence`, `taux_de_l_heure`), la garantie part de ce que le bulletin retire.
-fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, absents: &Periode) -> R<(Montant, Heures)> {
-    let heures = m.heures_d_absence(absents)?;
+/// (`imprevus::MoisDuContrat::heures_d_absence`, `taux_de_l_heure`), la garantie part de ce que le bulletin retire. Les
+/// suites d'un arret dans le mois se suivent depuis le jour `depuis` : les heures d'une suite sont celles de ce jour a sa
+/// fin, moins `deja`, celles des suites d'avant ; arrondies ainsi, elles font ensemble les heures de la retenue du bulletin.
+fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, depuis: Jour, suite: &Periode, deja: &mut Heures) -> R<(Montant, Heures)> {
+    let jusque_la = m.heures_d_absence(&Periode::du_au(depuis, suite.fin())?)?;
+    let heures = jusque_la - *deja;
+    *deja = jusque_la;
     Ok((heures * taux_horaire, heures))
 }
 
@@ -444,8 +448,11 @@ pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: 
         // sont maintenus que si le complement net qu'elle y verse est positif (`AuNet::jours`).
         let en_net = matches!(t, Texte::Convention) && r.base == Base::Net;
         let mut jours_au_net = std::collections::BTreeSet::new();
-        for (s, f) in suites(&taux, &arret, &absence)? {
-            let (x, h) = retenue(m, taux_horaire, &s)?;
+        let suites = suites(&taux, &arret, &absence)?;
+        let depuis = suites.first().map(|(s, _)| s.debut());
+        let mut heures_d_avant = Heures::ZERO;
+        for (s, f) in suites {
+            let (x, h) = retenue(m, taux_horaire, depuis.unwrap_or(s.debut()), &s, &mut heures_d_avant)?;
             let (ib, inet) = ij_de(&s);
             parts.push((x, f));
             if f > Coefficient::ZERO {
