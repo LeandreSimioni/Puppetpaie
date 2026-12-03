@@ -30,6 +30,10 @@ fn main() -> std::process::ExitCode {
         eprintln!("{}", m.phrase);
         return std::process::ExitCode::from(2);
     }
+    // Un binaire d'avant les sources le dit, a chaque lancement (`atelier::fraicheur`).
+    if let Some(attention) = atelier::fraicheur::avertissement() {
+        eprintln!("{}", attention);
+    }
     routes::brancher();
     let args = socle::ligne::arguments();
     // Les commandes de l'atelier que l'on lance par leur nom ; le reste est la ligne de commande du moteur, avec celles de

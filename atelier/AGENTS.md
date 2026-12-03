@@ -525,8 +525,10 @@ refait après chaque fusion sur `main`). **Toute compilation et tout test de l'o
   feature `atelier` de ce qu'il prend, donc il se construit et se teste dans sa propre cible (`<cible>-atelier`,
   `-p atelier`) ; ce qui est sous `#[cfg(feature = "atelier")]` y compile sans avertissement. **Le dépôt le garde
   compilé** (`atelier/sources/atelier/bin/linux/moteur-atelier`) : le garde avant commit et la publication s'en servent
-  sans rien compiler. L'exécutant ne le compile jamais ; quand un lot change l'atelier, l'orchestrateur le refait à
-  l'arrivée du lot (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
+  sans rien compiler. Il embarque les routes et le calcul : à son lancement, il compare l'empreinte des sources qu'il
+  porte à celle des sources présentes (`atelier::fraicheur`) et dit « ATTENTION » s'il date d'avant elles ; ce qu'il
+  rejoue alors ne prouve rien. L'exécutant ne le compile jamais ; l'orchestrateur le refait avant chaque PR dont il voit
+  l'avertissement (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
 
 ## Les règles de fond du logiciel
 
