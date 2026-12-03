@@ -38,7 +38,8 @@ pub struct BaseEmplois {
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     pub emplois: Vec<(CodeEmploi, FicheDuCatalogue)>,
     /// La PCS-ESE (S21.G00.40.004) d'un metier dont l'engagement dit le niveau, par la categorie que la convention du
-    /// contrat donne a ce niveau (`Metier::categorie_du_niveau_dit`) : celle que les fiches Insee donnent a cette
+    /// contrat donne a ce niveau (`Metier::categorie_du_niveau_dit`), ou d'un metier que la convention du contrat classe
+    /// autrement que le catalogue par defaut (`Metier::categorie_selon_la_convention`) : celle que les fiches Insee donnent a cette
     /// categorie du personnel technique des spectacles (`resoudre`), a la place de la PCS du catalogue que l'entree
     /// remplace (`PcsDUneCategorie::remplace`). Une categorie absente, ou une autre PCS, garde la PCS du catalogue.
     pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
@@ -925,6 +926,27 @@ impl Metier {
         self.au_catalogue().is_some_and(|f| f.cadre_selon_la_convention.as_ref().is_some_and(|c| !c.is_empty()))
     }
 
+    /// LA CATEGORIE QUE LA CONVENTION `idcc` DONNE AU METIER quand elle le classe autrement que le defaut du catalogue
+    /// (`FicheDuCatalogue::cadre_selon_la_convention`, `statut_selon_la_convention`) : cadre (`cadre`), sinon celle de son
+    /// statut non cadre (`statut_non_cadre` : 05 agent de maitrise, 06 et 07 employe ; 04, cadre de la convention).
+    /// `None` : elle ne le classe pas autrement, ou il est hors catalogue.
+    fn categorie_selon_la_convention(&self, idcc: Option<&Idcc>, cadre: bool, dit: Option<&CleDeGrille>) -> R<Option<crate::fiche::CategorieConventionnelle>> {
+        use crate::fiche::CategorieConventionnelle as C;
+        let Some((f, idcc)) = self.au_catalogue().zip(idcc) else { return Ok(None) };
+        let dite = f.cadre_selon_la_convention.as_ref().is_some_and(|c| c.contains_key(idcc)) || f.statut_selon_la_convention.as_ref().is_some_and(|s| s.contains_key(idcc));
+        if !dite {
+            return Ok(None);
+        }
+        if cadre {
+            return Ok(Some(C::Cadre));
+        }
+        Ok(self.statut_non_cadre(Some(idcc), dit)?.map(|s| match s {
+            StatutConventionnel::Cadre03 | StatutConventionnel::Cadre04 => C::Cadre,
+            StatutConventionnel::AgentDeMaitrise => C::AgentDeMaitrise,
+            StatutConventionnel::Employe06 | StatutConventionnel::Employe07 => C::Employe,
+        }))
+    }
+
     /// Le statut conventionnel DSN (40.002) du metier declare NON cadre pour la retraite complementaire (40.003 = 04).
     /// L'artiste-interprete : 05, par inference (`statut_conventionnel` dans la `note` de `emplois-base.json` :
     /// « Non-cadres » de la 3090, art. 6.3, hors de la categorie cadre de la 1285, art. XI.2.1 ; 05 par l'exemple de la
@@ -1100,7 +1122,14 @@ pub fn resoudre(m: &Metier, cadre: Option<bool>, feminin: bool, idcc: Option<&Id
     // La PCS-ESE suit la categorie du niveau dit (`BaseEmplois::pcs_par_categorie`), comme le cadre et le statut, pour
     // un metier dont le catalogue dit une PCS que la table remplace ; une carte qui garde sa cle `cadre` decide seule du
     // cadre, et garde la PCS du catalogue. Hors catalogue, la PCS reste celle de la fiche.
-    let du_niveau = match (cadre, m.pcs_ese(), m.categorie_du_niveau_dit(idcc, niveau)?) {
+    // De meme, la PCS suit la categorie que la convention du contrat donne au metier quand elle le classe autrement que
+    // le catalogue par defaut (`cadre_selon_la_convention`, `statut_selon_la_convention` : le programmateur, cadre dans la
+    // 1285 ; l'infographiste, agent de maitrise dans la 1285).
+    let categorie = match m.categorie_du_niveau_dit(idcc, niveau)? {
+        Some(c) => Some(c),
+        None => m.categorie_selon_la_convention(idcc, est_cadre, niveau)?,
+    };
+    let du_niveau = match (cadre, m.pcs_ese(), categorie) {
         (None, Some(du_catalogue), Some(c)) => base()?.pcs_par_categorie.get(&c).filter(|p| p.remplace.contains(du_catalogue)).map(|p| p.pcs_ese.clone()),
         _ => None,
     };

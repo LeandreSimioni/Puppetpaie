@@ -23,7 +23,9 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des
   « Animateur (radio, télévision » (l. 47, 56, 59) ; 465b des « tâches technico-administratives » (l. 35). Le statut
   ainsi posé se corrige sur la fiche du salarié.
 - `droit::emplois::resoudre` : la PCS-ESE (S21.G00.40.004) d'un métier du catalogue dont l'engagement dit le niveau
-  suit la catégorie de ce niveau (`pcs_par_categorie` de `logiciel/donnees/emplois-base.json`), quand sa PCS du
+  suit la catégorie de ce niveau (de même pour un métier que la convention du contrat classe autrement que le catalogue
+  par défaut, `cadre_selon_la_convention`, `statut_selon_la_convention` : le programmateur cadre de la 1285 prend la
+  353c, l'infographiste agent de maîtrise de la 1285 la 465b) (`pcs_par_categorie` de `logiciel/donnees/emplois-base.json`), quand sa PCS du
   catalogue est une de celles que l'entrée remplace (`remplace`, parmi 353c, 465b, 637c) : un cadre 353c (catégorie
   agrégée 3, « Cadres », l. 32 ; 637c renvoie le chef costumier « cadre » en 353c, l. 70), un agent de maîtrise 465b
   (catégorie agrégée 4, « Professions intermédiaires », l. 32, qui « comprend également les personnels techniques
