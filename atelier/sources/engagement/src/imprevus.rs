@@ -667,7 +667,7 @@ pub fn jours_de_conges_non_acquis(
 
 /// L'ANCIENNETE QUE LES SUSPENSIONS LAISSENT : le jour d'ou se compte l'anciennete du salarie `cle` au
 /// `a`, `depuis` recule des jours de suspension qui n'y comptent pas, et ce qu'il y a a en dire. Pour les droits que le
-/// salarie tient de son anciennete (le maintien de salaire, L1226-1 ; la prime d'anciennete de la 3090) :
+/// salarie tient de son anciennete (le maintien de salaire, L1226-1) :
 ///
 /// - le conge parental d'education a temps plein (632) « est prise en compte pour moitie pour la determination des droits
 ///   que le salarie tient de son anciennete » (C. trav. L1225-54, `atelier/reference/sources/suspension-non-remuneree/
@@ -678,8 +678,35 @@ pub fn jours_de_conges_non_acquis(
 ///   qu'au conge parental : inference) et l'avertit ;
 /// - une suspension remuneree (637) compte entiere ; un arret de travail n'est pas touche ici.
 ///
-/// Tous les contrats du salarie comptent : l'anciennete est celle de l'entreprise (`date_anciennete`).
+/// Tous les contrats du salarie comptent : l'anciennete est celle de l'entreprise (`date_anciennete`). La prime
+/// d'anciennete de la 3090 compte ses annees autrement (`presence_depuis`).
 pub fn anciennete_depuis(racine: &Path, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
+    retranche(racine, cle, depuis, a, CeQuiSeCompte::Anciennete)
+}
+
+/// LES ANNEES DE PRESENCE DE LA PRIME D'ANCIENNETE (3090, annexe I, art. 3.11, KALIARTI000028157577 : « Après 3 ans de
+/// présence », « 13 années de présence ») : le jour d'ou elles se comptent, `depuis` recule de la moitie du conge
+/// parental d'education a temps plein (L1225-54, comme `anciennete_depuis`), et de rien d'autre. Une autre suspension
+/// ne les retranche pas : quand le texte compte l'anciennete par la presence dans l'entreprise sans exclure les
+/// periodes de suspension, et que la prime en depend, « qui est distincte de l'assiduité, il ne saurait être tenu
+/// compte des absences pour l'attribution de la prime d'ancienneté » (Cass. soc. 17/03/1982, n° 80-40.167,
+/// `atelier/reference/sources/prime-anciennete-absence/cass-soc-19820317-80-40167-JURITEXT000007010395.xml`).
+/// INFERENCE : l'art. 3.11 compte des « années de présence » sans exclure les suspensions, comme le texte juge en 1982 ;
+/// l'absence ne joue que sur le montant du mois (`conges::lignes_du_mois`).
+pub fn presence_depuis(racine: &Path, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
+    retranche(racine, cle, depuis, a, CeQuiSeCompte::Presence)
+}
+
+/// Ce que compte le jour que les suspensions reculent : l'anciennete (`anciennete_depuis`), ou les annees de presence
+/// de la prime d'anciennete (`presence_depuis`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CeQuiSeCompte {
+    Anciennete,
+    Presence,
+}
+
+/// Le jour `depuis`, recule des jours de suspension non remuneree que `compte` ne compte pas, au `a`.
+fn retranche(racine: &Path, cle: &IdSalarie, depuis: &Jour, a: &Jour, compte: CeQuiSeCompte) -> R<(Jour, Vec<Avis>)> {
     let mut retranches = socle::date::Duree::jours(0);
     let mut dit = Vec::new();
     // Avant `depuis`, l'anciennete ne court pas : aucune suspension ne s'en retranche.
@@ -711,7 +738,7 @@ pub fn anciennete_depuis(racine: &Path, cle: &IdSalarie, depuis: &Jour, a: &Jour
                 f.jj_mm_aaaa(),
                 jours
             )));
-        } else {
+        } else if compte == CeQuiSeCompte::Anciennete {
             retranches = retranches.plus(jours);
             dit.push(avertir(format!(
                 "{} : {} ({}) du {} au {} -- {} NON comptes dans l'anciennete : aucun texte depose ne dit comment \
@@ -727,6 +754,40 @@ la compte, a reprendre a la main.",
         }
     }
     Ok((depuis.apres(retranches)?, dit))
+}
+
+/// LE PREMIER JOUR DE L'ARRET POUR SA SANTE QUI DURE JUSQU'A LA FIN `fin` DU CONTRAT du salarie `cle`, ou `None` s'il
+/// n'est pas arrete pour sa sante a la fin : l'arret d'une maladie ou d'un accident (le motif porte une `origine`,
+/// `arrets-base.json`) ou un temps partiel therapeutique (`temps_partiel_therapeutique`), dont le dernier jour d'absence
+/// atteint la veille de la fin ; et, quand d'autres arrets de sante le precedent sans un jour de travail entre eux, le
+/// premier jour du premier. Le salaire de reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`,
+/// Cass. soc. 23/05/2017, 12/06/2024, 05/03/2025).
+pub fn debut_de_l_arret_de_sante_a_la_fin(racine: &Path, cle: &IdSalarie, fin: &Jour) -> R<Option<Jour>> {
+    let mut absences = Vec::new();
+    for imp in du_salarie(racine, cle)? {
+        let Imprevu::Arret(a) = imp else { continue };
+        let Some(motif) = droit::arrets::motif_d_arret(a.motif)? else { continue };
+        if motif.origine.is_none() && motif.temps_partiel_therapeutique != Some(true) {
+            continue;
+        }
+        if let Some(p) = absence_d_arret(&a)? {
+            absences.push(p);
+        }
+    }
+    let mut debut: Option<Jour> = None;
+    loop {
+        // L'arret doit atteindre la veille de ce qu'il precede (la fin, puis le debut de l'arret qu'il prolonge), et
+        // commencer avant lui.
+        let (atteint, avant) = match debut {
+            None => (fin.avant(socle::date::Duree::jours(1))?, fin.apres(socle::date::Duree::jours(1))?),
+            Some(d) => (d.avant(socle::date::Duree::jours(1))?, d),
+        };
+        let plus_tot = absences.iter().filter(|p| p.fin() >= atteint && p.debut() < avant).map(|p| p.debut()).min();
+        match plus_tot {
+            Some(j) if debut.is_none_or(|d| j < d) => debut = Some(j),
+            Some(_) | None => return Ok(debut),
+        }
+    }
 }
 
 /// Les arrets du magasin qui suspendent ce contrat et croisent [debut, fin] (le FCTU les reporte, bloc 60).

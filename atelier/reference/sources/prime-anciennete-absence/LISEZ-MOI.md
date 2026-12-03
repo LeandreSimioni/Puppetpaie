@@ -62,10 +62,11 @@ décisions de la chambre sociale, les sommaires qui parlent de prime d'anciennet
 
 ## Où le moteur s'en sert
 
-Nulle part encore (déposé pour #816). La prime se calcule dans `droit::clauses::prime_anciennete`
-(`logiciel/donnees/clauses-conventionnelles-base.json`, `prime_anciennete`, qui cite l'art. 3.11) : le pourcentage du
-salaire conventionnel du niveau, proratisé à la quotité du contrat ; elle ne lit pas l'absence du mois. Ce que ces
-textes demanderaient est décrit dans la passation du lot, sans être fait.
+- Le montant du mois (1980, 2025, 2009) : `engagement::conges::lignes_du_mois`, la prime d'ancienneté perd la part
+  que perd le salaire pour les jours sans rémunération (`imprevus::MoisDuContrat::part_remuneree`) : rien un mois
+  entier sans salaire, entière quand l'absence est payée.
+- Le nombre d'années (1982) : `engagement::imprevus::presence_depuis`, qui ne retranche des années de présence que la
+  moitié du congé parental à temps plein (L1225-54).
 
 ## Empreintes
 

@@ -992,6 +992,47 @@ pub struct IndemniteDuDepart {
     pub pourquoi: Option<String>,
 }
 
+/// LES MOIS DU SALAIRE DE REFERENCE (R1234-4 : « la moyenne mensuelle des douze derniers mois précédant le
+/// licenciement, ou lorsque la durée de service du salarié est inférieure à douze mois, la moyenne mensuelle de la
+/// rémunération de l'ensemble des mois précédant le licenciement » ; « le tiers des trois derniers mois »), du plus
+/// recent au plus ancien : les douze mois civils, au plus, qui precedent le mois `fin` de la rupture, sans remonter
+/// avant le mois du `debut_du_service`.
+///
+/// Quand le salarie est en arret pour sa sante a la rupture, les mois sont ceux qui precedent le mois ou cet arret
+/// commence (`arret_de_sante`, le premier jour de l'arret, ou du temps partiel therapeutique et de l'arret qui l'a
+/// precede) : « le salaire de référence [...] est, selon la formule la plus avantageuse pour le salarié, celui des douze
+/// ou des trois derniers mois précédant l'arrêt de travail pour maladie » (Cass. soc. 23/05/2017, n° 15-22.223, au visa
+/// de L1132-1, l'etat de sante ; `atelier/reference/sources/salaire-de-reference-suspension/
+/// cass-soc-20170523-15-22223-JURITEXT000034813531.xml`) ; « celle des douze ou des trois derniers mois précédant le
+/// temps partiel thérapeutique et l'arrêt de travail pour maladie l'ayant, le cas échéant, précédé » (Cass. soc.
+/// 12/06/2024, n° 23-13.975, `cass-soc-20240612-23-13975-JURITEXT000049733698.xml` ; et 05/03/2025, n° 23-20.172,
+/// `cass-soc-20250305-23-20172-JURITEXT000051311721.xml`). INFERENCE : le mois ou l'arret commence n'est pas un des
+/// mois « précédant l'arrêt » (il en porte une part) ; et l'arret d'un accident ou d'une maladie professionnelle suit
+/// la meme regle, son fondement etant le meme (L1132-1, l'etat de sante).
+///
+/// LES AUTRES SUSPENSIONS SANS SALAIRE (conge sans solde, sabbatique, mise a pied, greve, conge parental a temps
+/// plein) ne deplacent rien : aucun texte depose n'etend ces arrets a une suspension sans lien avec la sante (recherche
+/// du 03/12/2026, `salaire-de-reference-suspension/LISEZ-MOI.md`, « Ce qu'aucun texte trouvé ne dit »). Le texte est
+/// donc celui de R1234-4 a la lettre : leurs mois sont parmi « les douze derniers mois », et comptent pour ce qu'ils ont
+/// verse, zero s'ils n'ont rien verse (`salaire_de_reference`). La question reste ouverte pour le conge parental a
+/// temps plein : la clause 2, point 6, de l'accord-cadre (CJUE 08/05/2019, C-486/18) maintient les droits acquis
+/// pendant le conge, et aucun texte depose ne l'applique au salaire de reference d'un conge a temps plein.
+pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &Jour, arret_de_sante: Option<&Jour>) -> R<Vec<socle::mois::Mois>> {
+    let avant = match arret_de_sante.map(Jour::mois_civil) {
+        Some(m) if m < fin => m,
+        Some(_) | None => fin,
+    };
+    let mut mois = Vec::new();
+    for i in 1..=12 {
+        let m = avant.avant(Duree::mois(i))?;
+        if m < debut_du_service.mois_civil() {
+            break;
+        }
+        mois.push(m);
+    }
+    Ok(mois)
+}
+
 /// Le salaire de reference de l'indemnite de licenciement : la moyenne des
 /// douze derniers mois ou le tiers des trois derniers, le plus favorable.
 /// Sans aucun brut des mois precedents, il ne se calcule pas : le refus le dit.

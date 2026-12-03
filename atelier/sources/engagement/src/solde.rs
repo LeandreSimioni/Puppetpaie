@@ -1402,11 +1402,17 @@ fn salaire_de_reference(lue: &mut Option<permanents::SalaireDeReference>, ctx: &
 /// salarie, douze au plus avant `mois` : sa « duree de service » part du debut de son service (`debut_du_service`), comme
 /// l'anciennete de l'indemnite elle-meme (`contrat.anciennete()`, plus haut) : les deux lisent la meme notion par le meme
 /// jour, et un contrat a duree determinee que le CDI poursuit a son issue y entre (L1243-11). Un mois d'avant ce jour ne
-/// compte pas, que d'autres salaries y soient payes ou non. Chaque
+/// compte pas, que d'autres salaries y soient payes ou non. Un salarie en arret pour sa sante a la fin du contrat prend
+/// les mois d'avant cet arret ; une autre suspension sans salaire ne deplace rien, et ses mois comptent pour ce qu'ils
+/// ont verse, zero s'ils n'ont rien verse (`droit::permanents::mois_du_salaire_de_reference`, qui cite les textes). Chaque
 /// mois se lit par `brut_d_un_mois_de_service`.
 fn bruts_precedents(ctx: &Contexte, e: &Carte, mois: Mois) -> R<(Vec<Montant>, Vec<Montant>)> {
     let salarie = salarie_de(e)?;
     let depuis = debut_du_service(ctx, e, &*e.nature_lue()?)?;
+    let arret = match e.fin {
+        Some(fin) => crate::imprevus::debut_de_l_arret_de_sante_a_la_fin(&ctx.racine, salarie, &fin)?,
+        None => None,
+    };
     let refus = |pourquoi: String| {
         socle::refus!(
             "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des trois \
@@ -1415,11 +1421,7 @@ fn bruts_precedents(ctx: &Contexte, e: &Carte, mois: Mois) -> R<(Vec<Montant>, V
         )
     };
     let mut bruts = Vec::new();
-    for i in 1..=12 {
-        let m = mois.avant(socle::date::Duree::mois(i))?;
-        if m < depuis.mois_civil() {
-            break;
-        }
+    for m in permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())? {
         bruts.push(brut_d_un_mois_de_service(ctx, e, salarie, m, depuis)?.map_err(refus)?);
     }
     let trois = bruts.iter().take(3).copied().collect();

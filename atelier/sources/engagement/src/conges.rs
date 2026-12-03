@@ -1570,7 +1570,7 @@ pub(crate) fn lignes_du_mois(
     // --- la prime d'anciennete de l'annexe I de la 3090
     let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
     let cle = salarie.clone();
-    // Les annees de presence que les suspensions laissent (L1225-54 : `imprevus::anciennete_depuis`).
+    // Les annees de presence que les suspensions laissent (L1225-54, Cass. soc. 17/03/1982 : `imprevus::presence_depuis`).
     let mut sur_l_anciennete = Vec::new();
     // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
     // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
@@ -1579,7 +1579,7 @@ pub(crate) fn lignes_du_mois(
         crate::calcul::DebutDeLAnciennete::NonDite => None,
     };
     if let Some(depuis) = depuis {
-        let (retenu, dit) = crate::imprevus::anciennete_depuis(&ctx.racine, &cle, &depuis, &fin_mois)?;
+        let (retenu, dit) = crate::imprevus::presence_depuis(&ctx.racine, &cle, &depuis, &fin_mois)?;
         fiche.date_anciennete = Some(retenu);
         if retenu != depuis {
             sur_l_anciennete = dit;
@@ -1599,12 +1599,22 @@ pub(crate) fn lignes_du_mois(
         // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         let base = base_conv.prorata(quotite, reference).au_centime();
         let entiere = base.fois_taux(pourcentage).au_centime();
-        // LE MOIS SANS SOLDE NE LA VERSE PAS. Elle est « versée mensuellement » en pourcentage du salaire conventionnel
-        // (3090, annexe I, art. 3.11), un element du salaire du mois ; la convention dit l'absence qu'elle autorise « non
-        // rémunérée » (art. 10.3) et ses conges complementaires « sans solde » (art. 10.6 ; `conventions/`). INFERENCE :
-        // elle perd donc ce que le salaire perd pour les jours sans remuneration du mois (une suspension non remuneree, un
-        // arret non maintenu : `imprevus::lignes_du_mois`), au meme taux de l'heure (`MoisDuContrat::part_remuneree`).
-        // Ce qu'elle verse reste un element du travail du mois : il ne rend pas son plafond au mois (`plafond_du_mois`).
+        // LE MOIS SANS SALAIRE NE LA VERSE PAS. L'art. 3.11 (3090, annexe I) la calcule « de 1 % du salaire
+        // conventionnel, versée mensuellement », et ne dit rien de l'absence. Une telle clause « concerne uniquement le
+        // mode de calcul de la prime, indépendant du salaire réel, sans pour autant reconnaître au salarié le droit de la
+        // percevoir même en cas de suspension de son contrat de son chef », et la reduire en proportion de l'absence est
+        // legitime (Cass. soc. 12/05/1980, n° 79-40.306, `atelier/reference/sources/prime-anciennete-absence/
+        // cass-soc-19800512-79-40306-transcription.txt`) ; le salarie « ne peut toutefois pas prétendre au versement de
+        // cette prime pendant son absence pour maladie non rémunérée » (Cass. soc. 02/04/2025, n° 23-22.190,
+        // `cass-soc-20250402-23-22190-JURITEXT000051464760.xml`, point 7) ; et toutes les absences, « hormis celles qui
+        // sont légalement assimilées à un temps de travail effectif », la reduisent de la meme facon (Cass. soc.
+        // 23/06/2009, n° 07-42.677, `cass-soc-20090623-07-42677-JURITEXT000020801203.xml`). INFERENCE : ces arrets jugent
+        // des clauses de meme forme que l'art. 3.11, qui n'a pas d'alinea propre. Elle perd donc ce que le salaire perd
+        // pour les jours sans remuneration du mois (une suspension non remuneree, un arret non maintenu :
+        // `imprevus::lignes_du_mois`), par le meme calcul, au meme taux de l'heure (`MoisDuContrat::part_remuneree`) :
+        // rien un mois entier sans salaire, la meme part un mois en partie suspendu, entiere quand l'absence est payee
+        // (une suspension remuneree, un arret maintenu). Ce qu'elle verse reste un element du travail du mois : il ne
+        // rend pas son plafond au mois (`plafond_du_mois`).
         let montant = mois_du_contrat.part_remuneree(entiere, &sans_remuneration)?;
         // Une prime se paie en une fois, dans l'unite de sa rubrique ; un mois sans aucun jour remunere n'en a pas.
         let unite = droit::catalogue::rubrique(&ctx.racine, clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;

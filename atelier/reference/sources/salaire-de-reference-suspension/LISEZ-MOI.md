@@ -72,10 +72,13 @@ déposé ne l'applique au salaire de référence d'un congé à temps plein.
 
 ## Où le moteur s'en sert
 
-Nulle part encore (déposé pour #817). Le salaire de référence se calcule dans `engagement::solde::bruts_precedents`
-et `droit::permanents::salaire_de_reference` : il prend les bruts des douze (et trois) mois qui précèdent le mois de la
-fin, un mois payé zéro comptant zéro. Ce que ces textes demanderaient est décrit dans la passation du lot, sans être
-fait.
+`droit::permanents::mois_du_salaire_de_reference` (les mois de la fenêtre) et `engagement::solde::bruts_precedents` :
+un salarié en arrêt pour sa santé à la fin du contrat (maladie, accident, temps partiel thérapeutique, et les arrêts
+qui le précèdent sans reprise : `engagement::imprevus::debut_de_l_arret_de_sante_a_la_fin`) prend les douze et les
+trois mois qui précèdent le mois où l'arrêt commence (2017, 2024, 2025) ; une autre suspension ne déplace rien, et ses
+mois comptent pour ce qu'ils ont versé, zéro s'ils n'ont rien versé (R1234-4 à la lettre). Le congé parental à temps
+partiel (CJUE 2019, Cass. 2020) et L1226-16 ne sont pas appliqués : le moteur ne sait pas dire qu'un mois est en congé
+parental à temps partiel, et n'a pas l'indemnité spéciale de L1226-14.
 
 ## Empreintes
 

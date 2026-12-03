@@ -149,6 +149,10 @@ fn anciennete_mois(a: &(Jour, Jour)) -> String {
 fn preavis_mois(a: &(A, Motif)) -> Rendu<Option<String>> {
     p::preavis_mois(a.0 .0, motif(&a.1), false).map(|m| m.map(socle::grandeurs::ecrit::texte::dit)).into()
 }
+/// Le mois de la rupture, le debut du service, le premier jour d'un arret pour sa sante a la rupture.
+fn mois_du_salaire_de_reference(a: &(socle::mois::Mois, Jour, Option<Jour>)) -> Vec<socle::mois::Mois> {
+    p::mois_du_salaire_de_reference(a.0, &a.1, a.2.as_ref()).unwrap()
+}
 fn salaire_de_reference(a: &(Vec<M>, Vec<M>)) -> SalaireDeReference {
     let montants = |l: &[M]| l.iter().map(|m| m.0).collect::<Vec<Montant>>();
     let s = p::salaire_de_reference(&montants(&a.0), &montants(&a.1)).unwrap();
@@ -179,6 +183,7 @@ fn la_fin_du_contrat() {
     jouer("permanents/indemnite_precarite.json", cas_de("permanents/indemnite_precarite.json"), indemnite_precarite);
     jouer("permanents/anciennete_mois.json", cas_de("permanents/anciennete_mois.json"), anciennete_mois);
     jouer("permanents/preavis_mois.json", cas_de("permanents/preavis_mois.json"), preavis_mois);
+    jouer("permanents/mois_du_salaire_de_reference.json", cas_de("permanents/mois_du_salaire_de_reference.json"), mois_du_salaire_de_reference);
     jouer("permanents/salaire_de_reference.json", cas_de("permanents/salaire_de_reference.json"), salaire_de_reference);
     jouer("permanents/indemnite_licenciement.json", cas_de("permanents/indemnite_licenciement.json"), indemnite_licenciement);
     jouer("permanents/indemnite_mise_a_la_retraite.json", cas_de("permanents/indemnite_mise_a_la_retraite.json"), indemnite_mise_a_la_retraite);

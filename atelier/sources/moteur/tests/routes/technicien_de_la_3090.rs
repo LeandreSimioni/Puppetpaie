@@ -80,9 +80,11 @@ fn taux(v: &Value) -> Taux {
 ///   l. 363 ; INFERENCE : le lieu ecrit au contrat d'un salarie au mois est son lieu habituel). Deux nuitees a 50 € dont la
 ///   ligne n'ecrit pas de lieu : rien ne compte sur Dijon depuis l'embauche, la limite de 56,80 € (BOSS § 1290) reste
 ///   entiere, rien n'entre dans l'assiette (le bug comptait six ans et dix mois sur Dijon : les 100 € entraient).
-/// - NOVEMBRE 2026, LE MOIS SANS SOLDE NE VERSE PAS LA PRIME (#500) : elle est « versée mensuellement » (art. 3.11), et le
-///   conge « sans solde » (art. 10.6) ne paie rien ; INFERENCE ecrite dans `conges.rs`. Absent (motif 501) du 01 au 30/11 :
-///   ni salaire ni prime.
+/// - NOVEMBRE 2026, LE MOIS SANS SALAIRE NE VERSE PAS LA PRIME (#500, #816) : la clause qui la calcule sur le salaire
+///   conventionnel ne la doit pas pendant une suspension sans salaire, et la reduit en proportion (Cass. soc. 12/05/1980,
+///   n° 79-40.306 ; 02/04/2025, n° 23-22.190 : `atelier/reference/sources/prime-anciennete-absence/` ; INFERENCE ecrite
+///   dans `conges.rs`). Absent (motif 501) du 01 au 30/11 : ni salaire ni prime. L'absence ramenee au 15/11 : la prime
+///   garde la part du mois que le salaire garde (196,70 € fois le salaire paye sur 2 400 €).
 /// - DECEMBRE 2026, LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (#346 ; 3090, art. 11.4, KALIARTI000028157427,
 ///   `conventions/`) : « 100 % de sa rémunération nette pendant 30 jours
 ///   [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
@@ -115,6 +117,15 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     assert!(!novembre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete"), "{}", novembre);
     assert_eq!(montant(&novembre["paie"]["brut"]), grandeur("0"), "{}", novembre);
+    // L'absence ramenee au 15/11 : la prime perd la part que perd le salaire.
+    reussi(&route(&c, "suspension-modifier", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-15"}), JOUR));
+    reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
+    let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let prime = montant(&ligne(&novembre, "remuneration", "code", "prime_anciennete")["montant"]);
+    let salaire = montant(&novembre["paie"]["brut"]) - prime;
+    assert!(salaire > Montant::ZERO && salaire < grandeur("2400"), "{}", novembre);
+    let attendue = grandeur::<Montant>("196.70").prorata(salaire, grandeur::<Montant>("2400")).au_centime();
+    assert!((prime - attendue).abs() <= Montant::UN_CENTIME, "prime {:?}, {:?} attendus : {}", prime, attendue, novembre);
 
     let decembre_jour = "2026-12-30";
     reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-12-01", "debut": "2026-12-02", "fin": "2026-12-29",
