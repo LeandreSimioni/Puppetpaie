@@ -235,6 +235,13 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
     })
 }
 
+/// LE VERSEMENT DECLARE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI, `avant` (son dernier etat declare en paie de `mois`,
+/// `engagement::etats::VersementACorriger::declare`) : il s'ecrit comme la mensuelle l'a ecrit (`de_la_paie`), au taux
+/// de prelevement de son versement, celui « initialement utilise » (BOFiP, BOI-IR-PAS-30-10-50, § 90).
+pub fn du_versement_de_rappels(ctx: &Contexte, avant: &Paie, mois: Mois) -> R<VersementDeclare> {
+    de_la_paie(ctx, avant, mois, avant.pas.as_ref().map(|p| p.taux))
+}
+
 /// Le dernier etat declare d'un contrat avant la DSN d'un mois : ce qu'une correction de ce contrat annule.
 pub struct DernierDeclare {
     /// Le versement de la derniere paie declaree, ses montants nets sociaux ramenes a la periode d'origine.
