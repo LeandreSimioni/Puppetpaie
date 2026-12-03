@@ -206,6 +206,24 @@ forme! {
         /// La categorie de chaque niveau de la grille 3090 (`emplois-base.json`, `classification_3090.niveau`).
         #[serde(default, deserialize_with = "categories_des_niveaux")]
         pub par_niveau_3090: Option<BTreeMap<CleDeGrille, CategorieConventionnelle>>,
+        /// La categorie de chaque classement que le catalogue donne au metier dans cette convention
+        /// (`emplois::Metier::cle_par_classement` : le groupe d'un emploi autre qu'artistique de la 1285, XI.3.1).
+        #[serde(default, deserialize_with = "categories_des_niveaux")]
+        pub par_classement: Option<BTreeMap<CleDeGrille, CategorieConventionnelle>>,
+        /// Les fonctions que la convention range parmi ses cadres de direction, dans une de ses annexes.
+        pub cadres_de_direction: Option<CadresDeDirection>,
+    }
+}
+
+forme! {
+    /// LES CADRES DE DIRECTION D'UNE ANNEXE DE LA CONVENTION (`CategorieConventionnelle::CadreDeDirection`) : les
+    /// fonctions d'une grille a un niveau, que son texte nomme ainsi (3090, annexe I, titre V, art. 5.1 : « les fonctions
+    /// administratives classifiées en cadre groupe 1 »). Le metier de l'engagement le dit par son niveau
+    /// (`emplois-base.json`, `classification_3090`), dans l'annexe que la fiche de l'entreprise dit.
+    pub struct CadresDeDirection {
+        pub annexe: AnnexeConvention,
+        pub grille: CleDeGrille,
+        pub niveau: CleDeGrille,
     }
 }
 
@@ -220,7 +238,7 @@ fn categories_en_ordre<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(Ca
     lues.into_iter().map(|(k, v)| Ok((de_la_convention(&k)?, v))).collect()
 }
 
-/// La categorie de chaque niveau de la grille 3090, quand la convention la dit.
+/// La categorie de chaque cle d'une grille (un niveau 3090, un classement), quand la convention la dit.
 fn categories_des_niveaux<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<BTreeMap<CleDeGrille, CategorieConventionnelle>>, D::Error> {
     let lues: Option<BTreeMap<CleDeGrille, String>> = Deserialize::deserialize(d)?;
     lues.map(|l| l.into_iter().map(|(k, v)| Ok((k, de_la_convention(&v)?))).collect()).transpose()
@@ -756,13 +774,16 @@ pub struct Profil {
 
 /// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION, POUR UN ENGAGEMENT : l'engagement et son metier seuls la disent (le
 /// metier appartient a l'engagement ; la fiche du salarie ne la dit pas, sauf, comme pour la DSN, cadre ou non quand la
-/// carte n'a pas de metier). Le statut artiste ; cadre ou non, tel que la
+/// carte n'a pas de metier). Le statut artiste ; le cadre de direction de l'annexe de l'entreprise (`annexe`) dont la
+/// convention nomme la fonction (`CadresDeDirection`) ; cadre ou non, tel que la
 /// DSN le declare (`emplois::cadre_du_contrat` : le statut categoriel que l'emploi de l'engagement ecrit sur `fiche`, la
 /// fiche telle que l'engagement la voit) ; non cadre, la categorie que la convention donne au niveau du metier, et, pour
 /// un niveau qu'elle range chez ses cadres, le classement non cadre que le metier dit lui-meme
-/// (`Metier::classement_dit`, S21.G00.40.002 : `categorie_du_classement`). Le metier est celui de la paie
+/// (`Metier::classement_dit`, S21.G00.40.002 : `categorie_du_classement`), sinon cadre, comme la DSN le classe
+/// (`emplois::Metier::statut_non_cadre` : 04, « au sens de la convention collective ») ; ou la categorie que la
+/// convention donne au classement du metier (`Categories::par_classement`). Le metier est celui de la paie
 /// (`emplois::metier_paye`) : celui que la carte choisit, sinon celui que nomme le code emploi de `fiche`.
-pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement) -> R<Profil> {
+pub fn profil(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, fiche: &ChampsSalarie, e: &DitParLEngagement) -> R<Profil> {
     let t = table()?;
     let sec = t.convention(idcc).and_then(|c| c.categories.as_ref());
     let m = e.metier_lu(fiche)?;
@@ -783,6 +804,13 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement)
     };
     // Le code que les phrases citent : celui du metier de la paie (son code propre, pas le voisin qu'il declare).
     let code = &m.code;
+    // Le cadre de direction : sa fonction, au niveau de la grille que le texte nomme, dans l'annexe de l'entreprise. Un
+    // niveau dont la grille hesite (`parmi`) ne le dit pas.
+    if let Some(dir) = sec.and_then(|s| s.cadres_de_direction.as_ref()) {
+        if annexe == Some(dir.annexe) && c3090.is_some_and(|c| c.grille == dir.grille && c.niveau == dir.niveau && c.parmi.is_none()) {
+            return Ok(profil(Some(CategorieConventionnelle::CadreDeDirection), format!("le métier {} est une fonction de direction", code)));
+        }
+    }
     let est_cadre = emplois::cadre_du_contrat(fiche, Some(m), idcc, e.niveau.as_ref())?.map(|rc| rc == StatutCategorielRc::Cadre);
     let Some(est_cadre) = est_cadre else {
         if e.metier.is_none() {
@@ -813,11 +841,15 @@ pub fn profil(idcc: Option<&Idcc>, fiche: &ChampsSalarie, e: &DitParLEngagement)
         }
         return Ok(match m.classement_dit(idcc).and_then(categorie_du_classement) {
             Some(c) => profil(Some(c), format!("le classement conventionnel du métier {}", code)),
-            None => profil(None, format!(
-                "le métier {} est de niveau {} dans la grille 3090 sans être cadre : choisissez sur la carte un métier dont le classement conventionnel dit agent de maîtrise ou employé, ou créez-le dans Configuration › Métiers",
-                code, niveau
-            )),
+            None => profil(Some(CategorieConventionnelle::Cadre), format!("le niveau 3090 du métier {} ({})", code, niveau)),
         });
+    }
+    let par_classement = match (sec.and_then(|s| s.par_classement.as_ref()), idcc) {
+        (Some(p), Some(i)) => m.cle_par_classement(i)?.and_then(|k| p.get(&k).copied().map(|c| (k, c))),
+        _ => None,
+    };
+    if let Some((k, c)) = par_classement {
+        return Ok(profil(Some(c), format!("le classement du métier {} dans {} ({})", code, nom(idcc), k)));
     }
     Ok(profil(None, format!(
         "le métier {} ne dit pas la catégorie du salarié dans {} : choisissez sur la carte un métier qui la dit, ou créez-le dans Configuration › Métiers",

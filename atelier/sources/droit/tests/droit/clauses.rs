@@ -166,7 +166,7 @@ pub(crate) fn profil_lu(idcc: &str, fiche: &str, eng: Option<&Eng>) -> R<Profil>
         let r = droit::emplois::resoudre(m, eng.and_then(|e| e.cadre), false, idcc.as_ref(), d.niveau.as_ref())?;
         champs.statut_categoriel_rc = Some(r.statut_categoriel_rc);
     }
-    c::profil(idcc.as_ref(), &champs, &d)
+    c::profil(idcc.as_ref(), None, &champs, &d)
 }
 
 pub(crate) fn bloc_profil(g: &Grilles, idcc: &str, code: &str) -> Vec<R<Profil>> {

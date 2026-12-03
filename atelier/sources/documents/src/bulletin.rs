@@ -279,15 +279,21 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// (`droit::clauses::profil` : le metier de l'engagement, jamais devinee) dite par le libelle de la convention, puis le
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
 /// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
-/// dit (`Engagement::niveau`), cadre ou non tel que la DSN le declare de la fiche de la paie (`emplois::cadre_du_contrat`).
-pub(crate) fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement) -> R<Option<String>> {
+/// dit (`Engagement::niveau`), cadre ou non tel que la DSN le declare de la fiche de la paie (`emplois::cadre_du_contrat`),
+/// dans l'annexe de la convention que la fiche de l'entreprise dit (`annexe`).
+pub(crate) fn classification(
+    idcc: Option<&droit::fiche::Idcc>,
+    annexe: Option<droit::fiche::AnnexeConvention>,
+    sal: &droit::fiche::SalarieDuContrat,
+    e: &engagement::Engagement,
+) -> R<Option<String>> {
     let dit = droit::clauses::DitParLEngagement {
         statut: e.emploi.ecrit.statut,
         niveau: e.niveau.clone(),
         metier: sal.metier_de_la_carte().cloned(),
         ..Default::default()
     };
-    let profil = droit::clauses::profil(idcc, sal, &dit)?;
+    let profil = droit::clauses::profil(idcc, annexe, sal, &dit)?;
     // La categorie dite par la convention ; celle que la convention ne nomme pas s'imprime telle que le moteur la nomme.
     let categorie = match profil.categorie {
         Some(c) => Some(match droit::clauses::categorie_imprimee(idcc, &c)? {
@@ -1109,7 +1115,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         k("Emploi :"),
         mt(format!(" {}\n", emploi_imprime(e, sal)?)),
     ];
-    if let Some(c) = classification(Some(&conv.0), sal, e)? {
+    if let Some(c) = classification(Some(&conv.0), ent.annexe_convention.dite().copied(), sal, e)? {
         salarie.push(k("Classification :"));
         salarie.push(mt(format!(" {}\n", c)));
     }
