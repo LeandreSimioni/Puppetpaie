@@ -1061,6 +1061,15 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
         None => Vec::new(),
     };
     let saisi = lu.saisi_le();
+    // Le salarie, rattache a l'etablissement du contrat que l'imprevu suspend : seule la DSN mensuelle de cet
+    // etablissement le declare (une DSN par etablissement, `gestes::depart`).
+    let du_contrat = engagement::imprevus::fiche_du_salarie(ctx, lu)?;
+    let de_son_etablissement = |mois: socle::mois::Mois, nic: Option<&droit::fiche::Nic>| -> R<bool> {
+        let fiche = ctx.entreprise_du_mois(mois);
+        // Une ligne qui ne nomme pas l'etablissement est celle du principal (`envois::journal::Ligne::etablissement`).
+        let nic = nic.or(fiche.nic_principal()).cloned();
+        crate::gestes::depart::de_l_etablissement(&fiche, nic.as_ref(), &du_contrat)
+    };
     // Une DSN mensuelle a reporte l'imprevu : celle d'un mois qu'il traverse, partie apres sa saisie (a la minute ; une DSN
     // datee d'un jour seul, avant toute saisie de ce jour) ; ou la DSN suivante qui reporte l'imprevu saisi apres le depart
     // de celles de ses mois (`declarations::dsn::a_reporter`).
@@ -1087,7 +1096,7 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
             (N::SignalementArret | N::SignalementReprise, Some(dj), _) if declare_lu.is_some() && d.evenement == declare_lu && du_salarie => {
                 partis.push(EnvoiDeLArret { fichier: dans(dj.mois_civil()), nature_declaration: nature, type_declaration, ordre, mois: None, quand });
             }
-            (N::Mensuelle, _, Some(mois)) if reporte(mois, quand)? => {
+            (N::Mensuelle, _, Some(mois)) if de_son_etablissement(mois, d.etablissement.as_ref())? && reporte(mois, quand)? => {
                 partis.push(EnvoiDeLArret { fichier: dans(mois), nature_declaration: nature, type_declaration, ordre, mois: Some(mois), quand });
             }
             _ => {}
