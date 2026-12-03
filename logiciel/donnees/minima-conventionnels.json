@@ -1805,6 +1805,35 @@
     ]
    },
    {
+    "metiers": ["CAT-CONTROLEUR", "CAT-AGENT-DE-VESTIAIRE", "CAT-HOTE-D-ACCUEIL", "CAT-AGENT-DE-PLACEMENT", "CAT-AGENT-DE-BILLETTERIE", "CAT-CHEF-CONTROLEUR", "CAT-RESPONSABLE-PLACEMENT"],
+    "note": "Le personnel d'accueil, de placement et de contrôle (annexe 1, titre IV) : un emploi permanent, dont le salaire minimum est celui de son niveau dans la grille des emplois administratifs et commerciaux (`classification_3090`). L'annexe lui fixe la garantie de chaque service et la majoration des heures demandées hors du délai de prévenance ; le moteur ne les calcule pas : il les dit.",
+    "annexes": [
+     {"annexe": "1", "nom": "Personnel d'accueil, de placement et de contrôle", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire",
+       "texte": "annexe 1, titre IV, art. 4.4 et 4.7",
+       "minima": [],
+       "regles": [
+        {"dit": "Chaque service se paie au moins 3 heures au salaire horaire, indemnités et primes en plus ; la rémunération peut être versée en pourboires des spectateurs.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157591", "citation": "Il doit cependant être garanti aux personnels d'accueil, de placement et de contrôle pour chaque service une rémunération égale à la valeur de 3 heures au salaire horaire en vigueur assortie des indemnités conventionnelles ou des primes instituées par les dispositions légales."}},
+        {"dit": "Les heures demandées moins de 7 jours à l'avance se comptent à 110 %.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157586", "citation": "Lorsque le délai de prévenance est réduit en deçà de 7 jours, les heures effectuées sont comptabilisées à 110 %."}}
+       ]}
+     ]}
+    ]
+   },
+   {
+    "metiers": ["CAT-CAISSIER"],
+    "note": "Le caissier, personnel de billetterie (annexe 1, titre IV) : un emploi permanent, dont le salaire minimum est celui de son niveau dans la grille des emplois administratifs et commerciaux (`classification_3090`). La garantie de 3 heures par service ne vise que l'accueil, le placement et le contrôle (art. 4.7) ; la majoration hors du délai de prévenance, tout le titre IV.",
+    "annexes": [
+     {"annexe": "1", "nom": "Personnel de billetterie", "rubriques": [
+      {"rubrique": "heure", "nom": "Salaire horaire",
+       "texte": "annexe 1, titre IV, art. 4.4",
+       "minima": [],
+       "regles": [
+        {"dit": "Les heures demandées moins de 7 jours à l'avance se comptent à 110 %.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157586", "citation": "Lorsque le délai de prévenance est réduit en deçà de 7 jours, les heures effectuées sont comptabilisées à 110 %."}}
+       ]}
+     ]}
+    ]
+   },
+   {
     "metiers": ["MET040"],
     "note": "Le metteur en scène de théâtre : l'annexe 1 lui donne son titre VI (du 10/11/2016 ; aucun avenant de salaires ne le nomme), hors comédies musicales, spectacles d'humour et revues. Son salaire se compte au SMIC horaire : la convention ne lui fixe aucun minimum de plus, le SMIC est son minimum (aucun montant ici). Les autres annexes ne le nomment pas.",
     "annexes": [
