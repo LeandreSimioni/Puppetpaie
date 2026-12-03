@@ -240,16 +240,27 @@ function montrer(chemin) {
   return false;
 }
 
-// POSER DES FICHIERS DANS UN DOSSIER DU DISQUE, qui ne garde qu'eux (la page des droits, /droits/ : les bulletins
-// déposés, dans le dossier que la route `droits-des-pieces` nomme) : rend vrai si le dossier existe. Il ne pose que dans
-// `mes-pieces/` de l'installation (`/demo/mes-pieces`), qu'il vide d'abord ; tout autre chemin est refusé (faux).
+// POSER DES FICHIERS DANS UN DOSSIER DU DISQUE, qui ne garde qu'eux : rend vrai si le dossier existe. Il ne pose que
+// dans deux dossiers, qu'il vide d'abord ; tout autre chemin est refusé (faux) :
+// - `mes-pieces/` de l'installation (`/demo/mes-pieces`) : la page des droits (/droits/), les bulletins déposés, dans le
+//   dossier que la route `droits-des-pieces` nomme ;
+// - `config/conventions/` d'une compagnie fictive (`/demo/fictives/<dossier>/config/conventions`, créé s'il manque) : la
+//   page d'une convention (/convention/), le texte servi, là où la route `convention` le lit.
 // Chaque fichier prend la date de sa pose, et le dossier aussi : le moteur voit qu'ils ont changé.
 function poser(chemin, fichiers) {
   const parties = chemin.split("/").filter((x) => x !== "" && x !== ".");
-  if (parties.length !== 2 || parties[0] !== "demo" || parties[1] !== "mes-pieces") return false;
+  const pieces = parties.length === 2 && parties[0] === "demo" && parties[1] === "mes-pieces";
+  const conventions = parties.length === 5 && parties[0] === "demo" && parties[1] === "fictives" && parties[3] === "config" && parties[4] === "conventions";
+  if (!pieces && !conventions) return false;
   let ici = disque.get(parties[0]);
   for (const p of parties.slice(1)) {
-    ici = ici instanceof Directory ? ici.contents.get(p) : undefined;
+    let suivant = ici instanceof Directory ? ici.contents.get(p) : undefined;
+    if (suivant === undefined && conventions && p === "conventions" && ici instanceof Directory) {
+      suivant = new Directory(new Map());
+      suivant.parent = ici;
+      ici.contents.set(p, suivant);
+    }
+    ici = suivant;
   }
   if (!(ici instanceof Directory)) return false;
   ici.contents.clear();

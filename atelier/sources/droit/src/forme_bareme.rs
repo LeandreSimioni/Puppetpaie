@@ -1245,7 +1245,7 @@ forme! {
     pub struct Profession {
         pub libelle: String,
         pub categorie: CategorieDfs,
-        pub frais_hors_assiette: Vec<crate::catalogue::CodeDeRubrique>,
+        pub frais_hors_assiette: Vec<crate::catalogue::RegleDeRubrique>,
         pub taux: Option<Taux>,
     }
 }

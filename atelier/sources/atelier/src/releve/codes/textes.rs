@@ -144,9 +144,10 @@ pub static TEXTES: &[Texte] = &[
             // `engagement::heures_en_plus`.
             Domaine { cle: "heures_supplementaires", titre: "Les heures supplementaires et complementaires : majoration et contingent", numeros: &["L3121-29", "L3121-30", "L3121-33", "L3121-34", "L3121-35", "L3121-36", "L3123-22", "L3123-29"] },
             // LA DUREE MAXIMALE DU TRAVAIL ET LE REPOS QUOTIDIEN : une journee saisie au-dela de la duree quotidienne
-            // maximale (L3121-18, ses derogations L3121-19 ; la semaine, L3121-20) ou qui ne laisse pas les onze heures
-            // de repos (L3131-1) se dit a la saisie, sans se refuser (`engagement::duree`).
-            Domaine { cle: "duree_maximale", titre: "La duree maximale du travail et le repos quotidien", numeros: &["L3121-18", "L3121-19", "L3121-20", "L3131-1", "L3131-2"] },
+            // maximale (L3121-18, ses derogations L3121-19 ; la semaine, L3121-20 ; la moyenne sur douze semaines,
+            // L3121-22) ou qui ne laisse pas les onze heures de repos (L3131-1) se dit a la saisie, sans se refuser
+            // (`engagement::duree`).
+            Domaine { cle: "duree_maximale", titre: "La duree maximale du travail et le repos quotidien", numeros: &["L3121-18", "L3121-19", "L3121-20", "L3121-22", "L3131-1", "L3131-2"] },
             // LES CONGES POUR EVENEMENTS FAMILIAUX : ils
             // << n'entrainent pas de reduction de la remuneration >> (L3142-2).
             // C'est ce que dit `remunere` du motif 637 (`permanents-base.json`),
@@ -574,6 +575,25 @@ pub static TEXTES: &[Texte] = &[
             // 80 quinquies (les indemnites journalieres sont imposables, sauf affection de longue duree) et 81, 8° (celles
             // d'un accident du travail le sont pour moitie). BOFiP BOI-IR-PAS-20-10-10 § 80 a 110. `engagement::maintien`.
             Domaine { cle: "indemnites_journalieres", titre: "L'impot sur le revenu des indemnites journalieres", numeros: &["154 quinquies", "80 quinquies", "81"] },
+        ],
+    },
+    // ------------------------------------------------------------------
+    // LE CODE CIVIL : le droit commun auquel le contrat de travail est soumis (C. trav. L1221-1). Son LEGITEXT se lit
+    // dans les liens des articles du code du travail deposes qui le citent (« Code civil - art. 2377 »).
+    Texte {
+        cle: "civil",
+        legitext: IdDila::du_moteur("LEGITEXT000006070721"),
+        nom: "Code civil",
+        dossier: "code-civil",
+        titre: "Code civil -- ce que la paie lit",
+        domaines: &[
+            // LA FORCE OBLIGATOIRE DU CONTRAT : un terme du contrat qui change se fait signer par le salarie, d'ou
+            // l'avenant (`engagement::signe_ailleurs`, `documents::avenant`).
+            Domaine { cle: "force_obligatoire", titre: "La force obligatoire du contrat", numeros: &["1193"] },
+            // LA FORCE MAJEURE : celle que nomment L1243-1 et L1243-4 du code du travail pour la rupture anticipee d'un
+            // CDD, et le motif 083 de S21.G00.62.002 (`contrats-base.json`, `routes::ouverture`) ; l'impossibilite
+            // d'executer qui en resulte (1351, 1351-1).
+            Domaine { cle: "force_majeure", titre: "La force majeure et l'impossibilite d'executer", numeros: &["1218", "1351", "1351-1"] },
         ],
     },
 ];

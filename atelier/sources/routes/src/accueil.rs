@@ -30,7 +30,7 @@ use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
 use crate::gestes::administrateur;
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
@@ -143,14 +143,15 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::PortableCompleter,
         geste: "Ajouter au dossier les systèmes qui lui manquent (Windows, Linux, macOS).",
-        charge: &ChargePortable::CHARGE,
+        charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
-        ecran: Ecran::Auto(Place::Accueil, Affiche::new("Ajouter les systèmes qui manquent")),
+        // Un geste de « Où est le logiciel », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
+        ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
         route: Route::Basculer,
@@ -245,14 +246,6 @@ charge! {
     #[derive(Debug)]
     struct ChargeSuivre {
         suivis: Vec<administrateur::ASuivre> = dit("Déclarations à suivre", "la liste des « suivre » des résultats partis en réel, tels qu'administrateur-deposer les rend"),
-    }
-}
-
-charge! {
-    /// La charge de `portable-completer`.
-    #[derive(Debug)]
-    struct ChargePortable {
-        portable: Option<bool> = dit("Rendre ce dossier portable", "vrai : faire aussi de ce dossier un dossier portable, pour une clé USB (PORTABLE.json)"),
     }
 }
 
@@ -432,9 +425,9 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             en_json(Bascule { bride, phrase })
         }
         Route::PortableCompleter => {
-            let c: ChargePortable = charge.lire()?;
+            let super::SansCharge {} = charge.lire()?;
             let cles = compagnie::maj::cles_de_l_editeur();
-            let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, c.portable == Some(true), &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
             en_json(complete)
         }
         Route::AdministrateurDeposer => {

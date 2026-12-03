@@ -358,8 +358,8 @@ Le domaine `modification_du_contrat` (L1221-1, L1222-6) ajouté à `atelier/src/
 `rapport`) : `articles-20261102.md`, l. 972-980 ; XML : `xml/L1221-1.xml`, `xml/L1222-6.xml`.
 
 - **L1221-1** (`LEGIARTI000006900839`) : « Le contrat de travail est soumis aux règles du droit commun. » Le droit commun
-  (code civil, article 1193 : « Les contrats ne peuvent être modifiés ou révoqués que du consentement mutuel des parties », déposé
-  dans `../code-civil/legifrance-code-civil-art1193-force-obligatoire-20261102.md`, relevé par Léandre le 02/11/2026) : un
+  (code civil, article 1193 : « Les contrats ne peuvent être modifiés ou révoqués que du consentement mutuel des parties », relevé
+  dans `../code-civil/` par `moteur-atelier releve-codes`, `xml/1193.xml`) : un
   terme du contrat (salaire, durée du travail, emploi) qui change se fait signer
   par le salarié, d'où l'avenant envoyé à la signature.
 - **L1222-6** (`LEGIARTI000028724382`) : la modification d'un élément essentiel pour motif économique se propose par lettre
@@ -434,13 +434,36 @@ tournées », dans une amplitude de 15 heures (`KALIARTI000028157839`, titre III
 (`KALIARTI000028157882`, 2.2.3) ; 12 heures pour la filière salle et restauration (`KALIARTI000028157805`, 7.1.2) ; 8 heures
 pour un travailleur de nuit (`KALIARTI000028157401`, titre VIII, 8.14). Aucune ne dépasse les 12 heures de L3121-19.
 
-**Où le moteur s'en sert** : `atelier/sources/engagement/src/duree.rs`. Une journée saisie au-delà de 10 heures se dit sur la
-carte de l'engagement (`au_dela_du_maximum`, un avertissement : la phrase cite L3121-18 et L3121-19, sans refuser — c'est
-l'employeur qui en répond, et une annexe de sa convention peut la porter à 12 heures) ; au-delà de 24 heures, la saisie se
-refuse (`plus_d_une_journee` : une journée n'en a que 24, aucun texte n'est nécessaire). **Inférence** : une ligne qui paie
-des heures sur plusieurs jours les répartit également ; la journée la plus chargée en compte au moins cette moyenne.
-Test : `moteur/tests/routes/duree_du_travail.rs`. L3121-20 (la semaine) et L3131-1 (le repos) ne sont pas encore contrôlés :
-la saisie ne dit pas les heures de début et de fin d'une journée.
+La semaine civile : **L3121-35** (`articles-20261102.md`, l. 769-771) : « la semaine débute le lundi à 0 heure et se
+termine le dimanche à 24 heures », sauf convention ou accord (L3121-32 ; aucune relevée ne le fait pour nos conventions).
+La moyenne : **L3121-22** (`LEGIARTI000033020402`, depuis le 10/08/2016), relevé dans le domaine `duree_maximale`
+(`articles-20261202.md`, `xml/L3121-22.xml`) : « La durée hebdomadaire de travail calculée sur une période quelconque de
+douze semaines consécutives ne peut dépasser quarante-quatre heures, sauf dans les cas prévus aux articles L. 3121-23 à
+L. 3121-25. »
+
+Les exceptions, imprimées par Léandre sur Légifrance le 02/12/2026 (`legifrance-code-du-travail-l3121-20-a-26-20261202.pdf`
+et sa transcription `.txt`, la sous-section « Durées hebdomadaires maximales », version en vigueur au 02/12/2026), en
+attendant que `releve-codes` les relève : **L3121-21**, « En cas de circonstances exceptionnelles […] le dépassement de la
+durée maximale définie à l'article L. 3121-20 peut être autorisé par l'autorité administrative […] sans toutefois que ce
+dépassement puisse avoir pour effet de porter la durée du travail à plus de soixante heures par semaine » ;
+**L3121-23**, une convention ou un accord d'entreprise, d'établissement ou à défaut de branche peut prévoir le
+dépassement des 44 heures sur douze semaines, sans porter cette durée « à plus de quarante-six heures » ; **L3121-24**, à
+défaut d'accord, le dépassement « est autorisé par l'autorité administrative […] dans la limite d'une durée totale
+maximale de quarante-six heures » ; **L3121-25**, au-delà de 46 heures, « à titre exceptionnel » seulement.
+
+**Où le moteur s'en sert** : `atelier/sources/engagement/src/duree.rs`, `au_dela_des_maximums`, appelé pour chaque carte
+du mois (`engagement/src/lib.rs`, `charger_donnees`). Les heures comptées sont les heures réelles de chaque jour (les
+lignes à l'heure, à la journée, au service, chaque jour avec sa quantité ; jamais le forfait d'un cachet), de toutes les
+cartes du salarié : celles du mois saisi, et ses engagements validés des mois voisins. Trois avertissements, jamais un
+refus (c'est l'employeur qui en répond) : un jour au-delà de 10 heures (la phrase cite L3121-18 et L3121-19 : une annexe
+de sa convention peut la porter à 12 heures), et au-delà de 12 heures une autre phrase, qui ne cite que la dérogation de
+l'inspection du travail et l'urgence (L3121-18) ; une semaine civile au-delà de 48 heures, sauf circonstances
+exceptionnelles jusqu'à 60 heures (L3121-20, L3121-21) ; douze semaines de suite au-delà de 44 heures en moyenne, qu'un
+accord ou l'administration peut porter à 46 heures (L3121-22 à L3121-24). Les phrases sont celles que Léandre a validées
+le 02/12/2026. La semaine et les douze semaines se disent une fois, sur la carte qui travaille le
+jour où leur cumul passe le seuil. Au-delà de 24 heures sur une seule carte, la saisie se refuse (`plus_d_une_journee` :
+une journée n'en a que 24, aucun texte n'est nécessaire). Test : `moteur/tests/routes/duree_du_travail.rs`. L3131-1 (le
+repos de 11 heures) n'est pas contrôlé : la saisie ne dit pas les heures de début et de fin d'une journée.
 
 ## Les jours fériés chômés d'un permanent : L3133-3, L3133-5 (relevé LEGI du 29/10/2026, séance 8, lot Q2)
 
@@ -587,10 +610,19 @@ sa garantie de rémunération ; L1225-12, `LEGIARTI000006900891`, que L1225-14 s
 **Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
 des sources ; aucun calcul ne le lit.
 
+## Les conseils qui citent le relevé (lu le 02/12/2026)
+
+Les conseils de `logiciel/donnees/conseils.json` dont l'article est relevé le citent dans `articles-20261202.md`, avec son
+identifiant : D7121-41, L6331-55, L1221-10, L1221-13, R1221-1, R1221-4, L1242-2, L1242-12, L1242-13, L1243-1, L1243-8,
+L3243-2, L3243-4, R3243-1, R3243-5, L7122-3. La route `conseils` les nomme par leur article (`droit::dila::CodeDeLoi`).
+Ceux dont l'article n'est pas relevé citent encore `../legi-entrepot/`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
+- `legifrance-code-du-travail-l3121-20-a-26-20261202.pdf` : `0c44e9a4518a4f7066abdf3c9f833c2586bb9a5ff875f1d0f875ff7fad050da9`
+- `legifrance-code-du-travail-l3121-20-a-26-20261202.txt` : `864a3082dcf8e92febe04c4a3dce7c7da98370b0d710ab457de2e192b0204dda`
 - `articles-20260919.md` : `27e08f8e4dc71e9627e2223a0b89bbad3d95386d700516398b6c1f1168b3ba70`
 - `articles-20260921.md` : `b012dbe94513122c5b001780193ff7868026cc714b29abd034ca6d6e7b37a5d7`
 - `articles-20260923.md` : `3e2323c0a813690cb8b42d9e6e00c2b6de69cc965151717704b4e65351a6ca88`
@@ -606,12 +638,12 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261102.md` : `f6c01912b3f4ddb46598cf72eeba29b46779e7901fd8714e95a93caa1369d656`
 - `articles-20261103.md` : `c8b8f90709205c049ad1e8185506d087d770172d9ac9639719e86b63c62be066`
 - `articles-20261110.md` : `da26ce0e65042c9cccfac66b206ea04a07db366907647054f6aac1f43bc819c9`
-- `articles-20261202.md` : `c4573344831ca75a63e7f41adb4c9aeb4170684fd6e482973118d503bdb5b572`
+- `articles-20261202.md` : `1cccb564ba81f88c081b576c808b978bd47b7c834ab9ca3b227c78c7e479887a`
 - `legifrance-code-du-travail-L1111-3-20261118.pdf` : `6f877dd1a86df1c3c5aefe77b97ad0509e577321d701c52e32874258db68ad88`
 - `legifrance-code-du-travail-L1111-3-20261118.txt` : `781049694678fefbeb8db30c7d356d3bf5fac544344df05bec8934b23128f8b8`
 - `oeth-articles-20260925.md` : `b7c3fbab2052b29d6bd6f100635d754528af097d9dc3a323b38f89eb29e1b829`
 - `permanents-articles-20260918.md` : `9fc9b957ab2332934faa6ce422d93f3d563b874a156378d4a4ef73f72cee60a6`
-- `releve.json` : `fecbc725335d13bcc0f141d2ea91e70bfcd226fd8fb6b6667967c9379a16aa90`
+- `releve.json` : `90f725b5060de8e7ed56eba180ad360a554afbd87bbefea2a4cfc385c6b70fbc`
 - `xml/D1221-23.xml` : `5ed56c43915ba969ebe234b15ca834a0b71b106b70f16c36fba3e9a5d53658dc`
 - `xml/D1221-24.xml` : `405da960d426fe170e51f4d7dc72e025181f749d465fe96c9a0954e387d8d833`
 - `xml/D1226-1.xml` : `e38480b66c2550800da291e63d28194d7e601846a1993f8d1623cba068d08633`
@@ -719,6 +751,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/L3121-18.xml` : `b6d510efc24c1b6173799e93099848f0aaa03675b34d16888d7b74ab930fb42f`
 - `xml/L3121-19.xml` : `f09be13001185f9318b022e64cc4582e7a3425cd666dd772405008003771ac45`
 - `xml/L3121-20.xml` : `d9ab6c0f17e227280915b6ff2c3b01fb451e553a9169438f3379544fadae177b`
+- `xml/L3121-22.xml` : `2f7a8a6858f13f7f967cd06f35592ba8e110c55fcfca615514e6cfa629735a6a`
 - `xml/L3121-27.xml` : `593ba3a18127eec9b27e0b7216b5f957a3b5376625a57cffc6180e4ff82d53ab`
 - `xml/L3121-28.xml` : `7e97ad9b8ec05fabeea5e1cff10cd14c8cbcfe81b1f8e473b75ac0d6720b9876`
 - `xml/L3121-29.xml` : `4ba7be4f2d6ebdccc77f5625e1e178229c8e6179cbccc8adb3b071bde007d2d1`

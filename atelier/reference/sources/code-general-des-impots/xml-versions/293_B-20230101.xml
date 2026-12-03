@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000045035275</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/45/03/52/LEGIARTI000045035275.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>293 B</NUM>
+
+<ETAT>MODIFIE</ETAT>
+
+<DATE_DEBUT>2023-01-01</DATE_DEBUT>
+<DATE_FIN>2023-06-03</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006069577" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code général des impôts, CGI." debut="1952-02-14" fin="2999-01-01" id_txt="LEGITEXT000006069577">Code général des impôts</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1952-02-14" fin="2999-01-01" id="LEGISCTA000006084232">Livre premier : Assiette et liquidation de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1952-02-14" fin="2999-01-01" id="LEGISCTA000006114494">Première Partie : Impôts d'État</TITRE_TM>
+<TM>
+<TITRE_TM debut="1978-12-30" fin="2222-02-22" id="LEGISCTA000006133846">Titre II : Taxes sur le chiffre d'affaires et taxes assimilées</TITRE_TM>
+<TITRE_TM debut="2027-01-01" fin="2999-01-01" id="LEGISCTA000053187724">Titre II : Taxes sur les biens et services</TITRE_TM>
+<TM>
+<TITRE_TM debut="1978-12-30" fin="2222-02-22" id="LEGISCTA000006147022">Chapitre premier : Taxe sur la valeur ajoutée</TITRE_TM>
+<TM>
+<TITRE_TM debut="1991-06-24" fin="2222-02-22" id="LEGISCTA000006162567">Section VIII bis : Franchise en base</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1991-06-24" etat="MODIFIE" fin="1992-07-04" id="LEGIARTI000006304473" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1992-07-04" etat="MODIFIE" fin="1994-09-02" id="LEGIARTI000006304474" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1994-09-02" etat="MODIFIE" fin="1997-04-11" id="LEGIARTI000006304475" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1997-04-11" etat="MODIFIE" fin="1999-03-31" id="LEGIARTI000006304476" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1999-03-31" etat="MODIFIE" fin="2002-01-01" id="LEGIARTI000006304477" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2002-03-31" etat="MODIFIE" fin="2003-12-31" id="LEGIARTI000006304478" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2003-12-31" etat="MODIFIE" fin="2008-01-01" id="LEGIARTI000006304479" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-01-01" etat="MODIFIE" fin="2008-08-06" id="LEGIARTI000018026406" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-08-06" etat="MODIFIE" fin="2010-01-01" id="LEGIARTI000019288110" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2010-01-01" etat="MODIFIE" fin="2010-05-01" id="LEGIARTI000021645089" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2010-05-01" etat="MODIFIE" fin="2011-06-12" id="LEGIARTI000022201472" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2011-06-12" etat="MODIFIE" fin="2012-01-01" id="LEGIARTI000024189122" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2012-01-01" etat="MODIFIE" fin="2014-05-30" id="LEGIARTI000023480428" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2014-05-30" etat="MODIFIE" fin="2015-01-01" id="LEGIARTI000029042604" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-01-01" etat="MODIFIE" fin="2015-01-01" id="LEGIARTI000028447688" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-01-01" etat="MODIFIE" fin="2016-12-11" id="LEGIARTI000030023960" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-12-11" etat="MODIFIE" fin="2017-03-02" id="LEGIARTI000033613396" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2017-03-02" etat="MODIFIE" fin="2017-05-05" id="LEGIARTI000034111370" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2017-05-05" etat="MODIFIE" fin="2020-07-25" id="LEGIARTI000034596900" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-07-25" etat="MODIFIE" fin="2022-01-01" id="LEGIARTI000042159618" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-01-01" etat="MODIFIE" fin="2023-01-01" id="LEGIARTI000044983927" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2023-01-01" etat="MODIFIE" fin="2023-06-03" id="LEGIARTI000045035275" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2023-06-03" etat="MODIFIE" fin="2025-01-01" id="LEGIARTI000047622718" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2025-01-01" etat="MODIFIE" fin="2025-03-01" id="LEGIARTI000048826700" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2025-03-01" etat="MODIFIE" fin="2025-03-01" id="LEGIARTI000051215135" num="293 B" origine="LEGI"/>
+</VERSION>
+<VERSION etat="ABROGE_DIFF">
+<LIEN_ART debut="2025-03-01" etat="ABROGE_DIFF" fin="2027-01-01" id="LEGIARTI000052488142" num="293 B" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au III de l'article 33 de la loi n° 2021-1900 du 30 décembre 2021, ces dispositions entrent en vigueur le 1er janvier 2023 et s'appliquent aux opérations pour lesquelles le fait générateur de la taxe sur la valeur ajoutée intervient à compter de cette date.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>I. – Pour leurs livraisons de biens et leurs prestations de services, les assujettis établis en France, à l'exclusion des redevables qui exercent une activité occulte au sens du deuxième alinéa de l'article L. 169 du livre des procédures fiscales, bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée, lorsqu'ils n'ont pas réalisé :</p>
+<p>1° Un chiffre d'affaires supérieur à :</p>
+<p>a) 85 800 € l'année civile précédente ;</p>
+<p>b) Ou 94 300 € l'année civile précédente, lorsque le chiffre d'affaires de la pénultième année n'a pas excédé le montant mentionné au a ;</p>
+<p>2° Et un chiffre d'affaires afférent à des prestations de services, hors ventes à consommer sur place et prestations d'hébergement, supérieur à :</p>
+<p>a) 34 400 € l'année civile précédente ;</p>
+<p>b) Ou 36 500 € l'année civile précédente, lorsque la pénultième année il n'a pas excédé le montant mentionné au a.</p>
+<p>II. – 1. Le I cesse de s'appliquer :</p>
+<p>a) Aux assujettis dont le chiffre d'affaires de l'année en cours dépasse le montant mentionné au b du 1° du I ;</p>
+<p>b) Ou à ceux dont le chiffre d'affaires de l'année en cours afférent à des prestations de services, hors ventes à consommer sur place et prestations d'hébergement, dépasse le montant mentionné au b du 2° du I.</p>
+<p>2. Les assujettis visés au 1 deviennent redevables de la taxe sur la valeur ajoutée pour les prestations de services et les livraisons de biens effectuées à compter du premier jour du mois au cours duquel ces chiffres d'affaires sont dépassés.</p>
+<p>III. – Le chiffre d'affaires limite de la franchise prévue au I est fixé à 44 500 € :</p>
+<p>1. Pour les opérations réalisées par les avocats et les avocats au Conseil d'Etat et à la Cour de cassation, dans le cadre de l'activité définie par la réglementation applicable à leur profession ;</p>
+<p>2. Pour la livraison de leurs oeuvres désignées aux 1° à 12° de l'article L. 112-2 du code de la propriété intellectuelle et la cession des droits patrimoniaux qui leur sont reconnus par la loi par les auteurs d'oeuvres de l'esprit, à l'exception des architectes ;</p>
+<p>3. Pour l'exploitation des droits patrimoniaux qui sont reconnus par la loi aux artistes-interprètes visés à l'article L. 212-1 du code de la propriété intellectuelle.</p>
+<p>IV. – Pour leurs livraisons de biens et leurs prestations de services qui n'ont pas bénéficié de l'application de la franchise prévue au III, ces assujettis bénéficient également d'une franchise lorsque le chiffre d'affaires correspondant réalisé au cours de l'année civile précédente n'excède pas 18 300 €.</p>
+<p>Cette disposition ne peut pas avoir pour effet d'augmenter le chiffre d'affaires limite de la franchise afférente aux opérations mentionnées au 1, au 2 ou au 3 du III.</p>
+<p>V. – Les dispositions du III et du IV cessent de s'appliquer aux assujettis dont le chiffre d'affaires de l'année en cours dépasse respectivement 54 700 € et 22 100 €. Ils deviennent redevables de la taxe sur la valeur ajoutée pour les prestations de services et pour les livraisons de biens effectuées à compter du premier jour du mois au cours duquel ces chiffres d'affaires sont dépassés.</p>
+<p>VI. – Les seuils mentionnés aux I à V sont actualisés tous les trois ans dans la même proportion que l'évolution triennale de la limite supérieure de la première tranche du barème de l'impôt sur le revenu et arrondis à la centaine d'euros la plus proche.</p>
+<p>VII – (Abrogé).</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+
+
+<LIEN cidtexte="JORFTEXT000022673720" datesignatexte="2010-07-23" id="LEGIARTI000022676639" naturetexte="ARRETE" nortexte="BCRD1020311A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 23 juillet 2010 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000028400921" datesignatexte="2013-12-29" id="LEGIARTI000028428499" naturetexte="LOI" nortexte="EFIX1327237L" num="20" numtexte="2013-1279" sens="cible" typelien="CITATION">LOI n° 2013-1279 du 29 décembre 2013 - art. 20 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000031665094" datesignatexte="2015-12-21" id="LEGIARTI000031673709" naturetexte="DECRET" nortexte="AFSA1521306D" num="2" numtexte="2015-1710" sens="cible" typelien="CITATION">Décret n°2015-1710 du 21 décembre 2015 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000032110718" datesignatexte="2016-02-25" id="LEGIARTI000032115844" naturetexte="DECRET" nortexte="FCPS1530181D" num="3" numtexte="2016-193" sens="cible" typelien="CITATION">Décret n°2016-193 du 25 février 2016 - art. 3</LIEN>
+<LIEN cidtexte="JORFTEXT000033558528" datesignatexte="2016-12-09" id="LEGIARTI000033562045" naturetexte="LOI" nortexte="ECFM1605542L" num="124" numtexte="2016-1691" sens="cible" typelien="CITATION">LOI n° 2016-1691 du 9 décembre 2016 - art. 124 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000036619470" datesignatexte="2018-01-31" id="LEGIARTI000036621089" naturetexte="ARRETE" nortexte="CPAE1802846A" num="Annexe A" numtexte="" sens="cible" typelien="CITATION">Arrêté du 31 janvier 2018 - art. Annexe A (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000042963379" datesignatexte="2021-01-13" id="LEGIARTI000043050815" naturetexte="ARRETE" nortexte="CCPE2035569A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 13 janvier 2021 - art. (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000043502610" datesignatexte="2021-05-05" id="LEGIARTI000052847696" naturetexte="ARRETE" nortexte="CCPE2114262A" num="Annexe" numtexte="" sens="cible" typelien="CITATION">Arrêté du 5 mai 2021 - art. Annexe (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000043519221" datesignatexte="2021-05-05" id="LEGIARTI000043520793" naturetexte="ARRETE" nortexte="CCPE2114286A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 5 mai 2021 - art. (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000044595989" datesignatexte="2999-01-01" id="LEGIARTI000049803762" naturetexte="CODE" nortexte="" num="D162-9" numtexte="" sens="cible" typelien="CITATION">Code des impositions sur les biens et services - art. D162-9 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000044595989" datesignatexte="2999-01-01" id="LEGIARTI000049803826" naturetexte="CODE" nortexte="" num="D173-7" numtexte="" sens="cible" typelien="CITATION">Code des impositions sur les biens et services - art. D173-7</LIEN>
+<LIEN cidtexte="LEGITEXT000044595989" datesignatexte="2999-01-01" id="LEGIARTI000044604081" naturetexte="CODE" nortexte="" num="L162-8" numtexte="" sens="cible" typelien="CITATION">Code des impositions sur les biens et services - art. L162-8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000044637640" datesignatexte="2021-12-30" id="LEGIARTI000044794482" naturetexte="LOI" nortexte="ECOX2126830L" num="33" numtexte="2021-1900" sens="cible" typelien="MODIFIE">LOI n°2021-1900 du 30 décembre 2021 - art. 33 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000050806529" datesignatexte="2024-12-21" id="LEGITEXT000050808925" naturetexte="DECRET" nortexte="ECOE2423899D" num="" numtexte="2024-1195" sens="cible" typelien="CITATION">Décret n°2024-1195 du 21 décembre 2024 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000050806529" datesignatexte="2024-12-21" id="LEGIARTI000050808935" naturetexte="DECRET" nortexte="ECOE2423899D" num="1" numtexte="2024-1195" sens="cible" typelien="CITATION">Décret n°2024-1195 du 21 décembre 2024 - art. 1</LIEN>
+
+
+<LIEN cidtexte="LEGITEXT000006069414" datesignatexte="2999-01-01" id="LEGIARTI000006278874" naturetexte="CODE" nortexte="" num="L112-2" numtexte="" sens="source" typelien="CITATION">Code de la propriété intellectuelle - art. L112-2</LIEN>
+<LIEN cidtexte="LEGITEXT000006069414" datesignatexte="2999-01-01" id="LEGIARTI000006279034" naturetexte="CODE" nortexte="" num="L212-1" numtexte="" sens="source" typelien="CITATION">Code de la propriété intellectuelle - art. L212-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000037125002" naturetexte="CODE" nortexte="" num="D133-17" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-17 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031673928" naturetexte="CODE" nortexte="" num="D845-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D845-2 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000019953338" naturetexte="CODE" nortexte="" num="L133-6-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L133-6-8 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053151645" naturetexte="CODE" nortexte="" num="L311-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L311-3 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000036703788" naturetexte="CODE" nortexte="" num="R133-30-2-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-30-2-2 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000038786719" naturetexte="CODE" nortexte="" num="R613-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R613-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373747" naturetexte="CODE" nortexte="" num="102 ter" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 102 ter (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048844081" naturetexte="CODE" nortexte="" num="151-0" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 151-0 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000044983728" naturetexte="CODE" nortexte="" num="1609 sexvicies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1609 sexvicies (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000051200695" naturetexte="CODE" nortexte="" num="1649 quater B quater" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1649 quater B quater (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054370158" naturetexte="CODE" nortexte="" num="231" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 231 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000051764907" naturetexte="CODE" nortexte="" num="262 ter" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 262 ter (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000051215143" naturetexte="CODE" nortexte="" num="285 bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 285 bis (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048826983" naturetexte="CODE" nortexte="" num="286" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 286 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000051215133" naturetexte="CODE" nortexte="" num="293 B bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 B bis (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048826696" naturetexte="CODE" nortexte="" num="293 BA" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 BA (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048826686" naturetexte="CODE" nortexte="" num="293 C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 C (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000052488147" naturetexte="CODE" nortexte="" num="293 D" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 D (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048826675" naturetexte="CODE" nortexte="" num="293 E" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 E (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006304492" naturetexte="CODE" nortexte="" num="293 F" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 F (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000020549062" naturetexte="CODE" nortexte="" num="293 G" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293 G (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048799371" naturetexte="CODE" nortexte="" num="293-0 B" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 293-0 B (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048844097" naturetexte="CODE" nortexte="" num="50-0" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 50-0 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000045131937" naturetexte="CODE" nortexte="" num="96 J" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 96 J (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000022497167" naturetexte="CODE" nortexte="" num="96 O" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 96 O (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000050811276" naturetexte="CODE" nortexte="" num="242 nonies A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe II, CGIANII. - art. 242 nonies A (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000049826447" naturetexte="CODE" nortexte="" num="242 septies F" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe II, CGIANII. - art. 242 septies F (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069576" datesignatexte="2999-01-01" id="LEGIARTI000054606222" naturetexte="CODE" nortexte="" num="41 septies M" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe IV, CGIANIV. - art. 41 septies M (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069576" datesignatexte="2999-01-01" id="LEGIARTI000054606241" naturetexte="CODE" nortexte="" num="41 septies P" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe IV, CGIANIV. - art. 41 septies P (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069583" datesignatexte="2999-01-01" id="LEGIARTI000006315890" naturetexte="CODE" nortexte="" num="L169" numtexte="" sens="source" typelien="CITATION">Livre des procédures fiscales - art. L169</LIEN>
+</LIENS>
+</ARTICLE>

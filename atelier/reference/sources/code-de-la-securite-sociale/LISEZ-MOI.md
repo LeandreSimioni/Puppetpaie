@@ -7,6 +7,12 @@ relevé est le plus récent des `articles-*.md`. Ce fichier dit, par sujet ajout
 moteur s'en sert (les sujets plus anciens sont décrits dans les commentaires de `textes.rs` et dans les LISEZ-MOI des dossiers
 qui les citent : `dfs/`, `plafond-intermittents/`, `majoration-caisses-conges/`…).
 
+`xml-versions/` est écrit par le même relevé (`moteur-atelier releve-codes moissonner`, après `--reconstruire` pour un
+entrepôt construit avant qu'il les garde) : chaque version datée d'un article suivi, en vigueur ou non, sous le jour où elle
+commence (`D241-7-20260615.xml`), et `releve.json` les liste sous `versions`. `xml/` porte toujours la dernière version ; un
+barème d'une année cite celle de son année dans `xml-versions/` (le barème 2026 : `xml-versions/D241-7-20260615.xml`, la
+version du 15/06/2026 au 11/11/2026), et le test des sources vérifie qu'elle est en vigueur cette année-là.
+
 ## Les signalements d'événement de la DSN et leur délai (relevé du 15/10/2026)
 
 `articles-20261015.md`, section « Les signalements d'evenement de la DSN et leur delai » (`xml/R133-13.xml`, `xml/R133-14.xml`,
@@ -254,6 +260,12 @@ trajet : `absence_accident_trajet`), L461-1 (la maladie professionnelle : `absen
 **Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
 `etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
 
+## Les conseils qui citent le relevé (lu le 02/12/2026)
+
+Les conseils de `logiciel/donnees/conseils.json` dont l'article est relevé le citent dans `articles-20261110.md`, avec son
+identifiant : L136-2, R133-14, R441-3. Ceux dont l'article n'est pas relevé (L241-2, L241-6, R243-6, L133-5-3,
+L133-5-3-1, L133-5-4), comme les barèmes, citent encore `../legi-entrepot/`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -271,11 +283,12 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261102.md` : `dcf9b7b7164a77dc8d4203799ed77f425d80279216edd3f17fefdaf1df438027`
 - `articles-20261103.md` : `7618ce7c13dd17df9585ded4a8147405f2670d69858d4dcaec304d737fc4b57b`
 - `articles-20261110.md` : `ec305c16ca578a0ce714273d5558a151dde47467a66461c8d164182d308cf206`
+- `articles-20261202.md` : `7c773ed13e2b3e8cf2290ab0bc4b4dd6355a16266b117df34e867f259fbbd098`
 - `legifrance-css-L136-8-20250701.pdf` : `c00cfb281af77488f3f6976b41cc032a891e69ba0d317535f7714e77a4e01b71`
 - `legifrance-css-L136-8-20250701.txt` : `97c02bc78eb90335bfbfd7d03889ec873b24c227f8b040cb45286255e384ad1e`
 - `legifrance-css-L136-8-20260627.pdf` : `1f8d636b432bab0a9f96659d3c986d21e33bcb9abe9a64d469d5902b7722c627`
 - `legifrance-css-L136-8-20260627.txt` : `75dd8f1c2405b0f6c156dcd185a73a0ebbc1f3f20da16e4792e7e4b54da5fb83`
-- `releve.json` : `be4763d43304390955de715342cdc4a03a7a082cc70c71ae220cad0f6f0deea6`
+- `releve.json` : `cef1ff5cce5ebf24bd431a03467f20d9242e9c95367fc1d75f1a2d2ebc5f1c73`
 - `xml/D241-10.xml` : `a0e6a9d170c220cbfcc97773a22caacd6ae9cb1b8b056080586df338fdee3cc1`
 - `xml/D241-21.xml` : `e909234c7195bb9192381322628a32901e95864ffed79a3037473c9dab4a3c41`
 - `xml/D241-22.xml` : `120bf2e0cf7385962c153094cffeff08cffe1976207efc44e54808c0281a358d`

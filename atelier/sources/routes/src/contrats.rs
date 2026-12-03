@@ -383,8 +383,67 @@ charge! {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct GesteRecu {
     route: Route,
-    libelle: &'static str,
+    libelle: String,
     charge: ChargeRecu,
+}
+
+/// LE PAPIER QUI ATTEND SA SIGNATURE : le contrat parti, ou un avenant parti (son numero). Quand les deux attendent, le
+/// contrat se note d'abord, puis l'avenant : le geste « reçu signé » nomme son papier, et la note dit ce qui attend
+/// encore. La boite des contrats en attente, le carre Contrat d'un engagement et `contrat-recu` le lisent ici.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PapierAttendu {
+    Contrat,
+    Avenant(Option<NumeroDAvenant>),
+}
+
+impl PapierAttendu {
+    /// Ceux qui attendent, dans l'ordre ou ils se notent : le contrat (`etapes::Signature::contrat_attendu`), puis le
+    /// dernier avenant parti, s'il n'est pas revenu signe.
+    pub(crate) fn attendus(s: &crate::etapes::Signature) -> Vec<PapierAttendu> {
+        let mut v = Vec::new();
+        if s.contrat_attendu() {
+            v.push(PapierAttendu::Contrat);
+        }
+        if let Some(a) = s.avenant.as_ref().filter(|a| a.signe.is_none()) {
+            v.push(PapierAttendu::Avenant(a.numero));
+        }
+        v
+    }
+
+    /// Ce que dit la charge de `contrat-recu` : le numero de l'avenant, aucun pour le contrat.
+    pub(crate) fn avenant(self) -> Option<NumeroDAvenant> {
+        match self {
+            PapierAttendu::Contrat => None,
+            PapierAttendu::Avenant(n) => n,
+        }
+    }
+
+    /// Le libelle de son geste : « Contrat reçu signé », « Avenant n° 1 reçu signé ».
+    pub(crate) fn libelle(self) -> String {
+        match self {
+            PapierAttendu::Contrat => "Contrat reçu signé".to_string(),
+            PapierAttendu::Avenant(n) => format!("{} reçu signé", majuscule(&avenant_dit(n))),
+        }
+    }
+
+    /// Ce qui attend encore, dans une phrase : « le contrat attend sa signature », « l'avenant n° 1 attend sa signature ».
+    fn attend(self) -> String {
+        match self {
+            PapierAttendu::Contrat => "le contrat attend sa signature".to_string(),
+            PapierAttendu::Avenant(n) => format!("l'{} attend sa signature", avenant_dit(n)),
+        }
+    }
+}
+
+/// LES PAPIERS DU CONTRAT `k` QUI ATTENDENT ENCORE leur signature, lus au journal (`etapes::etat_signature`) : le
+/// contrat s'il est parti d'ici (`etats::contrat_parti` : le contrat lui-meme, jamais un avenant ; un contrat signe hors
+/// du logiciel n'y est jamais parti), puis son dernier avenant parti, pas revenu signe.
+fn papiers_attendus(lignes: &[journal::Ligne], k: &etats::Paire) -> Vec<PapierAttendu> {
+    let parti = etats::contrat_parti(lignes, &k.0, k.1.as_ref()).map(|p| p.quand);
+    let recus = etats::contrats_recus(lignes);
+    let avenants = etats::avenants_par_contrat(lignes);
+    let s = crate::etapes::etat_signature(parti, None, recus.get(k), etats::renvoyes_depuis_la_signature(lignes).contains(k), avenants.get(k), false, false);
+    PapierAttendu::attendus(&s)
 }
 
 /// Un depart des contrats coches que la boite ouvre : imprimer, ou envoyer a la signature. Ses cases `contrats` et
@@ -796,14 +855,43 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
                 })
         })
     };
-    let quand_note = retour.quand;
-    if journal::rattacher(&ctx.racine, porte, journal::Revenu::Contrat(retour))?.is_none() {
-        return Err(refus(format!("Le {} de {} n'est jamais parti : rien ne peut en revenir. Rien n'est écrit.", ce, nom)));
-    }
-    let phrase = socle::phrase!("{} de {} {}.", socle::texte::capitaliser(&ce), nom, if recu { "noté reçu signé" } else { "de nouveau en attente" });
+    // UNE NOTE A LA MAIN QUI REDIT LE DERNIER MOT DE LA PIECE, sur la ligne de son dernier envoi, n'ecrit rien : noter
+    // deux fois « reçu signé » ne fait pas deux retours. Une reponse par courriel s'ecrit toujours : elle porte sa preuve.
+    let deja = match courriel {
+        Some(_) => None,
+        None => journal::lu(&ctx.racine)?.lignes.iter().rev().find(|l| porte(l)).and_then(|l| {
+            etats::revenus(l).iter().rev().find(|d| d.salarie == *salarie && d.numero == numero_note && d.avenant == av).filter(|d| d.recu == recu).map(|d| d.quand)
+        }),
+    };
+    let (quand_note, fait) = match deja {
+        Some(le) => (le, if recu { "déjà noté reçu signé" } else { "déjà en attente" }),
+        None => {
+            let quand_note = retour.quand;
+            if journal::rattacher(&ctx.racine, porte, journal::Revenu::Contrat(retour))?.is_none() {
+                return Err(refus(format!("Le {} de {} n'est jamais parti : rien ne peut en revenir. Rien n'est écrit.", ce, nom)));
+            }
+            (quand_note, if recu { "noté reçu signé" } else { "de nouveau en attente" })
+        }
+    };
+    // LE PAPIER NOTE, et ce qui attend encore : « Contrat CO5.26.01 de … noté reçu signé ; l'avenant n° 1 attend sa
+    // signature. »
+    let papier = match (av, numero_note.as_ref()) {
+        (Some(a), Some(n)) => format!("Avenant n° {} au contrat {}", a, n),
+        (Some(a), None) => format!("Avenant n° {}", a),
+        (None, Some(n)) => format!("Contrat {}", n),
+        (None, None) => "Contrat".to_string(),
+    };
+    let reste: String = if recu {
+        let k: etats::Paire = (c.salarie.clone(), numero_note.clone());
+        let restent = papiers_attendus(&journal::lu(&ctx.racine)?.lignes, &k);
+        restent.iter().map(|p| format!(" ; {}", p.attend())).collect()
+    } else {
+        String::new()
+    };
+    let phrase = socle::phrase!("{} de {} {}{}.", papier, nom, fait, reste);
     // De quoi revenir sur la note : la meme route, le mot contraire.
     let annuler = ChargeRecu { mois: c.mois, salarie: c.salarie.clone(), debut: c.debut, numero: numero_note, avenant, recu: !recu };
-    Ok(NoteRecue { phrase, salarie: c.salarie.clone(), debut: c.debut, recu: recu.then_some(quand_note), annuler: recu.then_some(GesteRecu { route: Route::ContratRecu, libelle: "Annuler", charge: annuler }) })
+    Ok(NoteRecue { phrase, salarie: c.salarie.clone(), debut: c.debut, recu: recu.then_some(quand_note), annuler: recu.then_some(GesteRecu { route: Route::ContratRecu, libelle: "Annuler".to_string(), charge: annuler }) })
 }
 
 // ------------------------------------------------------------------ contrats-imprimer et demander-signature
@@ -1141,8 +1229,10 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         let attente = format!("{}{}{}", ce, remis, le);
         let numero = p.engagement.numero.clone();
         let demande_par_courriel = demandes_par_courriel.contains(&k);
-        let (recu_g, relancer) = if en_attente {
-            let charge = ChargeRecu { mois, salarie: p.salarie.id.clone(), debut, numero: numero.clone(), avenant: numero_avenant, recu: true };
+        // LE PAPIER QUE « reçu signé » NOTE : le contrat d'abord, s'il attend aussi, puis l'avenant.
+        let premier = PapierAttendu::attendus(&etat).first().copied();
+        let (recu_g, relancer) = if let Some(papier) = premier.filter(|_| en_attente) {
+            let charge = ChargeRecu { mois, salarie: p.salarie.id.clone(), debut, numero: numero.clone(), avenant: papier.avenant(), recu: true };
             // LA PIECE QUI ATTEND (l'avenant, sinon le contrat) : un courriel l'a deja demandee, la redemander est un
             // rappel ; partie imprimee seulement, elle part par courriel pour la premiere fois. `demander-signature` le
             // lit de meme au journal : la charge ne le dit pas.
@@ -1159,7 +1249,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
                     Ok(GesteRelancer { route: Route::DemanderSignature, bouton, demande: charge.demande(ctx)?, charge })
                 })
                 .transpose()?;
-            (Some(GesteRecu { route: Route::ContratRecu, libelle: "Reçu signé", charge }), relancer)
+            (Some(GesteRecu { route: Route::ContratRecu, libelle: papier.libelle(), charge }), relancer)
         } else {
             (None, None)
         };
@@ -1494,6 +1584,17 @@ impl AvenantLu {
     }
 }
 
+
+/// L'AVENANT DU CONTRAT PARTI DE `v` MODIFIE-T-IL UN ARTICLE (`engagement::etats::AvenantModifie`) ? Celui que rendrait
+/// `avenant-apercu` (`avenant_d_un_contrat_parti`) : la decision et ce que l'avenant imprime lisent la meme chose.
+pub(crate) fn avenant_modifie(ctx: &Contexte, v: &engagement::etats::Valide, _departs: &engagement::departs::Departs) -> R<bool> {
+    let o = v.objet();
+    let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let numero = o.carte().numero.clone().ok_or_else(|| socle::fichiers::absent("numero"))?;
+    let debut = engagement::debut_brut(&o.brut).ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let c = ChargeAvenant { salarie, debut, numero: Some(numero), mois: None };
+    Ok(avenant_d_un_contrat_parti(ctx, &c)?.is_some_and(|a| !a.modifications.is_empty()))
+}
 
 /// L'AVENANT D'UN CONTRAT PARTI D'ICI : ce qu'il modifierait, article par article. `None` : aucun contrat de ce numero
 /// n'est parti.

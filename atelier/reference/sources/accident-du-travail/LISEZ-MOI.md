@@ -107,6 +107,14 @@ courrier), `a_avoir` (ce qu'il faut avoir sous la main, tiré des rubriques du c
 `routes_ouverture::rappels_obligations`, depuis le 20/10/2026) le rappelle tant qu'il n'est pas dit fait. **Le logiciel ne fait pas la déclaration** : il la
 rappelle, avec sa date butoir, et retient qu'elle est faite quand la compagnie le dit.
 
+**Le récapitulatif à recopier** (Léandre, 02/12/2026, ticket #205 : la déclaration se saisit à l'écran de
+net-entreprises, ni EDI ni cerfa) : la route `accident-recapitulatif` écrit, pour un arrêt de motif 04 ou 06, un PDF
+(`documents/src/recapitulatif_accident.rs`) dont les rubriques suivent l'ordre du cerfa 14463*03 (`cnam-cerfa-…txt` :
+l'employeur, la victime, l'accident, le signataire), avec ce que les fiches, l'engagement validé et l'arrêt en disent ;
+puis la liste des rubriques du formulaire que le logiciel ne sait pas (le service de santé au travail, l'ancienneté dans
+le poste, l'heure et le lieu, l'activité, la nature de l'accident, l'objet, les réserves, les lésions, le transport, les
+autres victimes, l'horaire, le registre des accidents bénins, le rapport de police, le témoin, le tiers).
+
 **Le deuil d'enfant (motif d'arrêt 19, depuis le 15/10/2026)** : la même page (le paragraphe « Votre entreprise est soumise à
 l'obligation DSN ? » et ce qui suit sur la DSIJ) fonde, dans `obligations-base.json`, les `sauf_motifs` de `signalement_arret`
 et de `signalement_reprise` (pas de signalement pour un motif que la DSN ne couvre pas ; le texte de l'avertissement que

@@ -20,10 +20,15 @@
 //!
 //! `comparer` REPOND A LA QUESTION QUE `moissonner` POSE. « Huit articles ont change de version » ne dit pas
 //! si le DROIT a change : un article dont un alinea etranger a la paie est reecrit recoit un identifiant neuf sans que rien
-//! de ce qui nous concerne bouge. Il faut donc relire chaque article contre sa version d'AVANT -- et cette version-la ne se
-//! trouve nulle part ailleurs que dans l'archive globale. Le releve ne garde que la version en vigueur ; l'historique Git
-//! ne l'a pas non plus, parce qu'un releve precedent portait deja, lui aussi, la version d'apres. Comptez un quart
-//! d'heure : `comparer` s'arrete des qu'il les a toutes.
+//! de ce qui nous concerne bouge. Il faut donc relire chaque article contre sa version d'AVANT, que `comparer` va chercher
+//! dans l'archive globale. Comptez un quart d'heure : `comparer` s'arrete des qu'il les a toutes.
+//!
+//! LES VERSIONS DATEES D'UN ARTICLE RELEVE. Un bareme d'une annee se fonde sur la version de son annee, et `xml/<numero>.xml`
+//! porte toujours la derniere (au 02/12/2026, D. 241-7 y porte deja celle de 2027). L'entrepot garde donc, pour chaque
+//! article releve (`textes::TEXTES`), toutes les versions que LEGI porte (`ArticleLegi::versions`), et `moissonner` les
+//! ecrit chacune dans `<texte>/xml-versions/<numero>-<AAAAMMJJ>.xml` (`VERSIONS`), sous le jour ou elle commence : un
+//! nom qui ne bouge plus. L'archive globale les porte toutes (piege 1) : un entrepot construit avant qu'il les garde, ou
+//! un article ajoute a `TEXTES` apres la construction, ne les a qu'apres `moissonner --reconstruire`.
 //!
 //! LE PIEGE PROPRE A `comparer` : on cherche par IDENTIFIANT, jamais par numero. L'archive globale porte plusieurs
 //! versions du meme article ; demander « L242-1 » y rapporte un paquet de redactions dont on ne saurait laquelle etait en
@@ -70,12 +75,21 @@ use socle::echec::{Echec, R};
 use socle::temps::ecrit::secondes_dites;
 
 pub const BASE: &str = "https://echanges.dila.gouv.fr/OPENDATA/LEGI/";
-pub const GLOBAL: &str = "Freemium_legi_global_20250713-140000.tar.gz";
-pub const DEPUIS: &str = "20250713";
+/// L'archive globale que le serveur sert (il n'en garde qu'une : la precedente, du 13/07/2025, rend 404 depuis), et son
+/// estampille : les livraisons qui la suivent sont celles qu'on applique par-dessus.
+pub const GLOBAL: &str = "Freemium_legi_global_20261108-140000.tar.gz";
+pub const DEPUIS: &str = "20261108-140000";
 /// Le sous-dossier des pieces justificatives.
 pub const XML: &str = "xml";
 /// Les versions d'avant, a cote des pieces (`comparer`).
 pub const ANTERIEUR: &str = "xml-anterieur";
+/// Chaque version datee d'un article releve, en vigueur ou non, a cote des pieces : `<numero>-<AAAAMMJJ>.xml`, du jour
+/// ou elle commence (`fichier_de_la_version`). Le nom ne change pas quand une version neuve paraît : un bareme d'une
+/// annee cite celle de son annee.
+pub const VERSIONS: &str = "xml-versions";
+/// LE PREMIER JOUR QU'UN BAREME LIVRE COUVRE (`logiciel/donnees/baremes/2025.json`, le plus ancien) : une version finie
+/// avant ne se cite pas, et ne s'ecrit pas dans `VERSIONS`. Un bareme plus ancien qui entrerait le recule.
+const VERSIONS_DEPUIS: &str = "2025-01-01";
 /// L'entrepot des textes suivis, a cote des releves.
 pub const ENTREPOT: &str = "legi-entrepot";
 
@@ -90,7 +104,8 @@ ecrit `releve.json` et `xml/` ; `rapport` ecrit `articles-<date>.md` ; `comparer
 version d'avant, dans l'archive globale.";
 
 /// UN ARTICLE DE LOI, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (texte, numero), son
-/// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML.
+/// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML ;
+/// pour un article releve (`voulu`), ses autres versions datees (`versions`, absent : aucune autre n'est connue).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleLegi {
@@ -99,7 +114,39 @@ pub struct ArticleLegi {
     #[serde(skip_serializing_if = "Option::is_none")]
     debut: Option<Jour>,
     en_vigueur: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    versions: Option<Vec<VersionLegi>>,
     xml: String,
+}
+
+/// UNE AUTRE VERSION DATEE D'UN ARTICLE RELEVE, que LEGI porte a cote de celle que l'entrepot tient pour la sienne : son
+/// identifiant, le jour depuis lequel elle vaut et celui ou elle cesse (`<DATE_DEBUT>`, `<DATE_FIN>`, quand le XML les
+/// dit), et son XML. Un bareme d'une annee passee se fonde sur la version de cette annee-la (`ecrire`, `VERSIONS`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersionLegi {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    debut: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fin: Option<Jour>,
+    id: IdDila,
+    xml: String,
+}
+
+/// Pose la version `v` parmi les autres versions de l'article `k`. `remplacer` : un fichier de la version elle-meme la
+/// remplace (une livraison redit une version qui cesse, avec sa fin) ; la version que l'entrepot tenait pour la sienne,
+/// deplacee par une neuve, ne s'y pose que si elle n'y est pas deja.
+fn garder_la_version(articles: &mut EnOrdre<ArticleLegi>, k: &str, v: VersionLegi, remplacer: bool) {
+    let Some((_, a)) = articles.0.iter_mut().find(|(c, _)| c == k) else { return };
+    if a.id == v.id {
+        return;
+    }
+    let versions = a.versions.get_or_insert_with(Vec::new);
+    match versions.iter_mut().find(|x| x.id == v.id) {
+        Some(deja) if remplacer => *deja = v,
+        Some(_) => {}
+        None => versions.push(v),
+    }
 }
 
 impl dila::Article for ArticleLegi {
@@ -109,7 +156,8 @@ impl dila::Article for ArticleLegi {
 }
 
 /// L'ETAT DE L'ENTREPOT LEGI (`etat.json`, cles triees) : les changements de version notes par les livraisons, le jour
-/// de sa construction, l'archive globale lue, les livraisons appliquees, le jour de la derniere sauvegarde.
+/// de sa construction, l'archive globale lue, les livraisons appliquees, le jour de la derniere sauvegarde, et celles que
+/// le serveur servait a la derniere moisson (absent : aucune moisson ne l'a encore note).
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EtatLegi {
@@ -119,6 +167,8 @@ pub struct EtatLegi {
     lues: Vec<LivraisonDila>,
     #[serde(skip_serializing_if = "Option::is_none")]
     mis_a_jour_le: Option<Jour>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    servies: Option<Vec<LivraisonDila>>,
 }
 
 impl dila::Etat for EtatLegi {
@@ -162,8 +212,8 @@ struct ReleveDUnTexte {
     livraisons_totales: usize,
     /// Ce qui reste a lire quand un passage s'interrompt : le document le dira, plutot que de se donner pour complet.
     complet: bool,
-    /// Le trou entre ce que l'entrepot avait lu et la premiere livraison que le serveur sert encore : ce qui y est paru ne
-    /// se lit plus nulle part, et le releve n'est pas complet. Absent : pas de trou.
+    /// Les livraisons qu'on sait parues et que l'entrepot n'a pas lues, alors que le serveur ne les sert plus : elles ne
+    /// se lisent plus nulle part, et le releve n'est pas complet. Absent : pas de trou.
     #[serde(skip_serializing_if = "Option::is_none")]
     trou: Option<TrouAvantLesServies>,
     derniere_livraison: Option<LivraisonDila>,
@@ -172,38 +222,62 @@ struct ReleveDUnTexte {
     articles: EnOrdre<ArticleReleve>,
 }
 
-/// LE TROU AVANT LES LIVRAISONS SERVIES : le serveur ne garde que ses dernieres livraisons, et l'entrepot n'avait lu que
-/// jusqu'a `lu_jusqu_au` (la derniere livraison lue avant `premiere_servie`, ou l'archive globale), plus tot que la veille
-/// de `premiere_servie`. Ce qui est paru entre les deux ne se lit plus.
+/// LE TROU AVANT LES LIVRAISONS SERVIES : le serveur ne garde que ses dernieres livraisons, et la DILA ne publie pas tous
+/// les jours. Un ecart de dates entre deux livraisons lues ne dit donc rien ; un trou, c'est une livraison qu'on SAIT
+/// parue -- le serveur la servait a la moisson precedente -- que l'entrepot n'a pas lue, et que le serveur ne sert plus.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TrouAvantLesServies {
-    lu_jusqu_au: LivraisonDila,
-    premiere_servie: LivraisonDila,
+    manquees: Vec<LivraisonDila>,
 }
 
 impl TrouAvantLesServies {
-    /// Le trou entre `lues` (les livraisons que l'entrepot a appliquees) et `servies` (celles que le serveur sert
-    /// encore) : aucun si l'entrepot avait lu, avant la premiere servie, une livraison de sa veille ou de son jour (ou
-    /// si l'archive globale est de ce jour-la), ou si le serveur n'en sert aucune.
-    fn entre(lues: &[LivraisonDila], servies: &[LivraisonDila]) -> R<Option<TrouAvantLesServies>> {
-        let Some(premiere) = servies.iter().min() else { return Ok(None) };
-        let lu_jusqu_au = match lues.iter().filter(|l| *l < premiere).max() {
-            Some(l) => l.clone(),
-            None => LivraisonDila::lire(GLOBAL.trim_start_matches("Freemium_legi_global_").trim_end_matches(".tar.gz"))?,
-        };
-        let veille = premiere.jour().avant(socle::date::Duree::jours(1))?;
-        Ok(if lu_jusqu_au.jour() >= veille { None } else { Some(TrouAvantLesServies { lu_jusqu_au, premiere_servie: premiere.clone() }) })
+    /// Le trou entre `servies_avant` (ce que le serveur servait a la moisson precedente, que l'entrepot a garde),
+    /// `lues` (les livraisons que l'entrepot a appliquees) et `servies` (celles que le serveur sert aujourd'hui) : les
+    /// livraisons d'avant, plus recentes que l'archive globale, absentes des lues et qui ne se servent plus. Aucun si
+    /// l'entrepot n'a rien garde d'une moisson precedente : on ne sait alors d'aucune livraison qu'elle est parue. Une
+    /// livraison encore servie et pas lue n'est pas un trou : elle reste a lire.
+    fn entre(servies_avant: Option<&[LivraisonDila]>, lues: &HashSet<LivraisonDila>, servies: &[LivraisonDila]) -> Option<TrouAvantLesServies> {
+        let mut manquees: Vec<LivraisonDila> = servies_avant?
+            .iter()
+            .filter(|l| l.texte() > DEPUIS && !lues.contains(*l) && !servies.contains(*l))
+            .cloned()
+            .collect();
+        manquees.sort();
+        manquees.dedup();
+        (!manquees.is_empty()).then_some(TrouAvantLesServies { manquees })
+    }
+
+    /// Les livraisons manquees, telles que le document les nomme.
+    fn dites(&self) -> String {
+        self.manquees.iter().map(|l| format!("`{}`", l)).collect::<Vec<_>>().join(", ")
     }
 }
 
-/// Un article d'un releve : sa version, le jour depuis lequel elle vaut, si elle est en vigueur (son XML est a cote).
+/// Un article d'un releve : sa version, le jour depuis lequel elle vaut, si elle est en vigueur (son XML est a cote) ;
+/// et chacune de ses versions datees, celle-ci comprise, avec son fichier dans `VERSIONS` (absent : un releve d'avant
+/// qu'il les garde).
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ArticleReleve {
     #[serde(skip_serializing_if = "Option::is_none")]
     debut: Option<Jour>,
     en_vigueur: bool,
+    id: IdDila,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    versions: Option<Vec<VersionReleve>>,
+}
+
+/// Une version datee d'un article d'un releve : son identifiant, ses jours de debut et de fin quand le XML les dit, et
+/// le nom de son fichier dans `<texte>/VERSIONS/`.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VersionReleve {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    debut: Option<Jour>,
+    fichier: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fin: Option<Jour>,
     id: IdDila,
 }
 
@@ -257,6 +331,15 @@ fn re_texte() -> &'static Regex {
 
 fn groupe<'a>(m: &Regex, t: &'a str) -> Option<&'a str> {
     m.captures(t).and_then(|c| c.get(1)).map(|g| g.as_str())
+}
+
+/// Le jour qu'une balise de date (`re` : `<DATE_DEBUT>`, `<DATE_FIN>`) de l'article `xml` dit, s'il la porte ; une date
+/// qui n'est pas un jour AAAA-MM-JJ refuse, en nommant l'article (`ou`).
+fn jour_du_xml(xml: &str, re: &Regex, balise: &str, ou: &str) -> R<Option<Jour>> {
+    match groupe(re, xml) {
+        Some(d) => Ok(Some(socle::piece::Zone::lue(d, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("{} : {} « {} » n'est pas un jour AAAA-MM-JJ", ou, balise, d))?)),
+        None => Ok(None),
+    }
 }
 
 // ------------------------------------------------------------------ la ligne de commande
@@ -344,6 +427,12 @@ fn passer<L: Read>(
                 journal.push(format!("retire par {} : {}", par, a.cle.join(" ")));
             }
             articles.0.retain(|(_, a)| !retires.contains(a.id.texte()));
+            for (_, a) in articles.0.iter_mut() {
+                if let Some(v) = a.versions.as_mut() {
+                    v.retain(|x| !retires.contains(x.id.texte()));
+                }
+                a.versions = a.versions.take().filter(|v| !v.is_empty());
+            }
             continue;
         }
         if !m.nom.contains("/article/") {
@@ -366,17 +455,29 @@ fn passer<L: Read>(
         // PIEGE 1 : `code_en_vigueur` porte aussi les versions anterieures. La version qui vaut a `<ETAT>` VIGUEUR et
         // `<DATE_FIN>` 2999-01-01 -- la BALISE, pas l'attribut `etat` d'autres balises.
         let en_vigueur = groupe(re_etat(), &txt) == Some("VIGUEUR") && groupe(re_fin(), &txt) == Some("2999-01-01");
-        let debut = match groupe(re_debut(), &txt) {
-            Some(d) => Some(socle::piece::Zone::lue(d, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("{} : DATE_DEBUT « {} » n'est pas un jour AAAA-MM-JJ", m.nom, d))?),
-            None => None,
+        let debut = jour_du_xml(&txt, re_debut(), "DATE_DEBUT", &m.nom)?;
+        let id = IdDila::lire(groupe(re_id(), &m.nom).ok_or_else(|| refus!("{} : un article dont le nom ne porte pas son identifiant LEGIARTI", m.nom))?)?;
+        // UN ARTICLE RELEVE GARDE SES VERSIONS DATEES : un bareme d'une annee passee se fonde sur celle de son annee.
+        let releve = voulu(texte, &num);
+        let fin = match releve {
+            true => jour_du_xml(&txt, re_fin(), "DATE_FIN", &m.nom)?,
+            false => None,
         };
         // PIEGE 2 : l'entrepot range par (texte, NUMERO) ; une version neuve remplace l'ancienne sous la meme cle.
         let k = dila::cle(&[texte, &num]);
         let ancien = articles.valeur(&k);
         if ancien.is_some_and(|a| a.en_vigueur) && !en_vigueur {
+            if releve {
+                garder_la_version(articles, &k, VersionLegi { debut, fin, id, xml: txt }, true);
+            }
             continue;
         }
-        let id = IdDila::lire(groupe(re_id(), &m.nom).ok_or_else(|| refus!("{} : un article dont le nom ne porte pas son identifiant LEGIARTI", m.nom))?)?;
+        // La version que l'entrepot tenait pour la sienne, si une autre la remplace, et les autres qu'il gardait.
+        let mut versions = ancien.and_then(|a| a.versions.clone());
+        let deplacee = match ancien.filter(|a| releve && a.id != id) {
+            Some(a) => Some(VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() }),
+            None => None,
+        };
         if let (Some(ch), Some(a)) = (changes.as_deref_mut(), ancien) {
             if a.id != id {
                 let Some(livraison) = livraison else {
@@ -385,7 +486,17 @@ fn passer<L: Read>(
                 ch.push(ChangeLegi { texte: texte.to_string(), article: num.clone(), avant: a.id.clone(), apres: id.clone(), depuis: debut, livraison: livraison.clone() });
             }
         }
-        articles.poser(k, ArticleLegi { cle: vec![texte.to_string(), num], id, debut, en_vigueur, xml: txt });
+        if let Some(d) = deplacee {
+            let v = versions.get_or_insert_with(Vec::new);
+            if !v.iter().any(|x| x.id == d.id) {
+                v.push(d);
+            }
+        }
+        if let Some(v) = versions.as_mut() {
+            v.retain(|x| x.id != id);
+        }
+        let versions = versions.filter(|v| releve && !v.is_empty());
+        articles.poser(k, ArticleLegi { cle: vec![texte.to_string(), num], id, debut, en_vigueur, versions, xml: txt });
     }
     Ok((vus, t0.elapsed()))
 }
@@ -398,7 +509,7 @@ fn livraisons(source: &dyn Source) -> R<Vec<LivraisonDila>> {
     if toutes.is_empty() {
         return Err(refus!("l'index LEGI ({}) ne liste aucune livraison : la page a change ?", BASE));
     }
-    Ok(toutes.into_iter().filter(|n| n.jour().aaaammjj().as_str() > DEPUIS).collect())
+    Ok(toutes.into_iter().filter(|n| n.texte() > DEPUIS).collect())
 }
 
 /// L'archive globale en flux, rejouee trois fois : elle fait 1,1 Go, et une coupure de transport n'est pas une reponse.
@@ -457,7 +568,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     } else {
         dire("== archive globale (construction de l'entrepot) ==");
         // L'ARCHIVE GLOBALE EST LE SOCLE : sans elle il n'y a rien a comparer.
-        let etat = EtatLegi { changes: Vec::new(), construit_le: jour, global: GLOBAL.to_string(), lues: Vec::new(), mis_a_jour_le: None };
+        let etat = EtatLegi { changes: Vec::new(), construit_le: jour, global: GLOBAL.to_string(), lues: Vec::new(), mis_a_jour_le: None, servies: None };
         let mut ent: EntrepotLegi = Entrepot::neuf(&dossier, etat);
         let (vus, sec) = passer_le_global(&mut ent, &mut journal, source, None)?;
         dire(&format!("  {} fichiers d'article lus en {}s ; {} articles gardes", vus, secondes_dites(sec), ent.articles.len()));
@@ -503,6 +614,10 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         return Err(e);
     }
     ent.etat.changes.append(&mut changes);
+    // CE QUE LE SERVEUR SERVAIT A LA MOISSON PRECEDENTE dit les livraisons qu'on sait parues ; celles d'aujourd'hui le
+    // diront a la suivante.
+    let trou = TrouAvantLesServies::entre(ent.etat.servies.as_deref(), &ent.lues(), &toutes);
+    ent.etat.servies = Some(toutes.clone());
     ent.sauver(jour)?;
     let articles: Vec<&ArticleLegi> = ent.articles.0.iter().map(|(_, a)| a).filter(|a| voulu(&a.cle[0], &a.cle[1])).collect();
     let changes_voulus: Vec<&ChangeLegi> = ent.etat.changes.iter().filter(|c| voulu(&c.texte, &c.article)).collect();
@@ -512,7 +627,6 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     // en a applique bien d'autres avant elles.
     let servies: HashSet<&LivraisonDila> = toutes.iter().collect();
     let lues_servies = lues.iter().filter(|l| servies.contains(l)).count();
-    let trou = TrouAvantLesServies::entre(&lues, &toutes)?;
     ecrire(racine, &articles, &lues, lues_servies, toutes.len(), trou.as_ref(), &changes_voulus, jour)?;
     let gardes: HashSet<(&str, &str)> = articles.iter().map(|a| (a.cle[0].as_str(), a.cle[1].as_str())).collect();
     let mut manque: Vec<String> = TEXTES
@@ -531,7 +645,7 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
     dire("== fini ==");
     dire(&format!("  livraisons : {} appliquees sur {}", lues_servies, toutes.len()));
     if let Some(t) = &trou {
-        dire(&format!("  trou      : l'entrepot n'avait lu que jusqu'a {}, et la premiere servie est {} -- releve incomplet", t.lu_jusqu_au, t.premiere_servie));
+        dire(&format!("  trou      : {} -- parues, pas lues, plus servies : releve incomplet", t.dites()));
     }
     dire(&format!("  manquants : {}", if manque.is_empty() { "aucun".to_string() } else { manque.join(" ") }));
     // LE GARDE-FOU : un article garde dans une version perimee ferait appliquer un droit abroge sans que rien ne le signale.
@@ -550,7 +664,8 @@ fn completer(ent: &mut EntrepotLegi, absents: &[&str], journal: &mut Vec<String>
     dire(&format!("== textes ajoutes depuis la construction : {} ==", absents.join(", ")));
     let (vus, sec) = passer_le_global(ent, journal, source, Some(absents))?;
     dire(&format!("  {} fichiers d'article de ces textes lus en {}s", vus, secondes_dites(sec)));
-    let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().collect();
+    // Seules les livraisons qui suivent l'archive globale : celles d'avant y sont deja.
+    let mut lues: Vec<LivraisonDila> = ent.lues().into_iter().filter(|l| l.texte() > DEPUIS).collect();
     lues.sort();
     let urls: Vec<String> = lues.iter().map(|n| format!("{}LEGI_{}.tar.gz", BASE, n)).collect();
     let mut panne: Option<Echec> = None;
@@ -596,12 +711,32 @@ fn ecrire(
         // rendu.
         let px = dossier.join(XML);
         std::fs::create_dir_all(&px).map_err(|e| refus!("{} : {}", px.display(), e))?;
+        let pv = dossier.join(VERSIONS);
         let mut siens = EnOrdre::new();
         for a in articles.iter().filter(|a| a.cle[0] == texte.cle) {
             let num = &a.cle[1];
             let f = px.join(format!("{}.xml", fichier(num)));
             std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
-            siens.poser(num.clone(), ArticleReleve { debut: a.debut, en_vigueur: a.en_vigueur, id: a.id.clone() });
+            // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
+            let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
+            // Seules les versions qu'un bareme livre peut citer : en vigueur un jour depuis `VERSIONS_DEPUIS`.
+            let depuis = socle::piece::Zone::lue(VERSIONS_DEPUIS, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("VERSIONS_DEPUIS « {} » n'est pas un jour", VERSIONS_DEPUIS))?;
+            let mut toutes: Vec<&VersionLegi> =
+                std::iter::once(&celle_ci).chain(a.versions.iter().flatten().filter(|v| match v.fin {
+                    // Une version sans fin dite vaut encore.
+                    Some(f) => f > depuis,
+                    None => true,
+                })).collect();
+            toutes.sort_by(|x, y| (x.debut, &x.id).cmp(&(y.debut, &y.id)));
+            std::fs::create_dir_all(&pv).map_err(|e| refus!("{} : {}", pv.display(), e))?;
+            let mut versions = Vec::new();
+            for v in &toutes {
+                let nom = fichier_de_la_version(num, v, &toutes);
+                let f = pv.join(&nom);
+                std::fs::write(&f, &v.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
+                versions.push(VersionReleve { debut: v.debut, fichier: nom, fin: v.fin, id: v.id.clone() });
+            }
+            siens.poser(num.clone(), ArticleReleve { debut: a.debut, en_vigueur: a.en_vigueur, id: a.id.clone(), versions: Some(versions) });
         }
         let releve = ReleveDUnTexte {
             source: BASE.to_string(),
@@ -626,6 +761,17 @@ fn ecrire(
 /// Le nom de fichier d'un article. « 80 duodecies » en est un aussi.
 pub fn fichier(num: &str) -> String {
     num.replace(' ', "_").replace('/', "-")
+}
+
+/// Le nom de fichier de la version `v` de l'article `num`, parmi `toutes` ses versions (`VERSIONS`) :
+/// `<numero>-<AAAAMMJJ>.xml`, du jour ou elle commence. Une version qui ne dit pas ce jour, ou qui le partage avec une
+/// autre version du meme article, se nomme par son identifiant : `<numero>-LEGIARTI....xml`.
+fn fichier_de_la_version(num: &str, v: &VersionLegi, toutes: &[&VersionLegi]) -> String {
+    let seule_ce_jour = |d: Jour| toutes.iter().filter(|x| x.debut == Some(d)).count() == 1;
+    match v.debut.filter(|d| seule_ce_jour(*d)) {
+        Some(d) => format!("{}-{}.xml", fichier(num), d.aaaammjj()),
+        None => format!("{}-{}.xml", fichier(num), v.id),
+    }
 }
 
 // ------------------------------------------------------------------ rapport
@@ -724,14 +870,14 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
     // complet, et c'est precisement ce qu'on ne veut pas d'une source.
     if let Some(trou) = &meta.trou {
         lignes.push(format!(
-            "**PASSAGE INCOMPLET.** L'entrepot n'avait lu les livraisons que jusqu'a `{}`, et la premiere que le serveur \
-             sert encore est `{}` : ce qui est paru entre les deux ne se lit plus. Ce qui suit peut donc manquer un \
-             changement de cette periode.",
-            trou.lu_jusqu_au, trou.premiere_servie
+            "**PASSAGE INCOMPLET.** Ces livraisons sont parues, l'entrepot ne les a pas lues, et le serveur ne les sert \
+             plus : {}. Ce qui suit peut donc manquer un changement qu'elles portaient.",
+            trou.dites()
         ));
         lignes.push(String::new());
-    } else if !meta.complet {
-        let reste = totales.checked_sub(lues).ok_or_else(|| refus!("{} : {} livraisons lues sur {}.", dossier.join("releve.json").display(), lues, totales))?;
+    }
+    if lues < totales {
+        let reste = totales - lues;
         let au = match &meta.derniere_livraison {
             Some(l) => format!("au {}", l.jour().jj_mm_aaaa()),
             None => "avant toute livraison".to_string(),

@@ -1198,7 +1198,7 @@
           },
           "valide": {
             "le": "2026-11-20T05:00:00",
-            "version": 1,
+            "version": 2,
             "saisie": {
               "carte": {
                 "salarie": "FULLER",
@@ -1271,7 +1271,83 @@
             }
           },
           "precedente": null,
-          "versions": [],
+          "versions": [
+            {
+              "version": 1,
+              "valide_le": "2026-11-20T05:00:00",
+              "remplacee_le": "2026-11-20T07:00:00",
+              "saisie": {
+                "carte": {
+                  "salarie": "FULLER",
+                  "spectacle": "le-banc-des-menteurs",
+                  "nature": "cddu_spectacle",
+                  "debut": null,
+                  "fin": null,
+                  "numero": "FU1.26.01",
+                  "etablissement": null,
+                  "metier": null,
+                  "cadre": null,
+                  "lieu": null,
+                  "motif_recours": null,
+                  "quotite_contrat": null,
+                  "quotite_reference": null,
+                  "modalite_temps_travail": null,
+                  "salaire_mensuel": null,
+                  "emploi": null,
+                  "periode_essai_jours": null,
+                  "personne_remplacee": null,
+                  "repartition_horaire": null,
+                  "clauses_particulieres": null,
+                  "modele_contrat": null,
+                  "lignes": [
+                    {
+                      "forme": "unites",
+                      "rubrique": "cachet",
+                      "quantite": {
+                        "cachets": "2"
+                      },
+                      "taux": "150",
+                      "lieu": "Salle fictive de Rezé",
+                      "dates": [
+                        "2026-11-20",
+                        "2026-11-21"
+                      ],
+                      "planning": []
+                    }
+                  ],
+                  "conges_pris": null,
+                  "primes": null,
+                  "date_paiement": null,
+                  "jours": null,
+                  "taux_cachet": null,
+                  "heures_supplementaires": null,
+                  "heures_supplementaires_a_50": null,
+                  "heures_complementaires": null,
+                  "indemnite_licenciement": null,
+                  "faute_grave": null,
+                  "motif_rupture": null,
+                  "notification_rupture": null,
+                  "engagement_licenciement": null,
+                  "signature_convention": null,
+                  "preavis": null,
+                  "transaction": null,
+                  "dernier_jour_paye": null,
+                  "en_droit_a_la_retraite": null,
+                  "preavis_non_effectue": null,
+                  "preavis_mois": null,
+                  "precarite_due": null,
+                  "precarite_pourquoi": null,
+                  "jours_contrat": null,
+                  "date_modification": null,
+                  "avant": null,
+                  "valide": null,
+                  "importe": null
+                },
+                "avenants": [],
+                "faits": {}
+              }
+            }
+          ],
           "numero_pour": {
             "salarie": "FULLER",
             "debut": "2026-11-20",
@@ -1709,7 +1785,7 @@
           {
             "salarie": "FULLER",
             "numero": "FU1.26.01",
-            "version": 1
+            "version": 2
           }
         ]
       },
@@ -1787,7 +1863,7 @@
           {
             "salarie": "FULLER",
             "numero": "FU1.26.01",
-            "version": 1
+            "version": 2
           }
         ]
       },
@@ -1835,7 +1911,7 @@
           {
             "salarie": "FULLER",
             "numero": "FU1.26.01",
-            "version": 1
+            "version": 2
           }
         ]
       }
@@ -2267,13 +2343,13 @@
                 "existe racine:config/effectifs.json": "non",
                 "existe racine:config/rubriques-compagnie.json": "non",
                 "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
-                "fichier code:baremes/2026.json": "bf50bb86fe1fc9fe823b97cbf82aa63d4f002bcc07c0ded2f050b898246b9b3e",
+                "fichier code:baremes/2026.json": "9a013124420336f6b825edab78249018d6df43fd63b3abafb699f66837f8cd1f",
                 "fichier code:contrats-base.json": "48dab9343d5cb6bf745e841e11f0e127a80f9b87076128a58a09541f61a8f7c4",
                 "fichier code:emplois-base.json": "b2e411674fea9a6c53fb5de1739cb1ff61b9c1bf2af35019b99c263d4142ec3a",
                 "fichier code:feries-base.json": "455910306955a56cba75ec96bde2ac7a21daae9489386fe0bcbcbb5446d9d6f7",
-                "fichier code:minima-conventionnels.json": "a10d11a56f2adca790f4fd426406f1cfe02a17de193fff9b366be0eaa333fac5",
+                "fichier code:minima-conventionnels.json": "bc93aa2fc2b4d24469e83d1fec71c94d2cab196cb9fa9cb8196ca66b0c85ca6f",
                 "fichier code:nomenclature-emplois-ft.json": "967387102a06a48ee44c8d44bea16c8822748d5f9fec8f0f37667e8f178e001a",
-                "fichier code:rubriques-base.json": "999d3585da5a626b5c59ddfd5260b94d03c449ea91c7263f95180184f83a89d8",
+                "fichier code:rubriques-base.json": "62f0776d2079a35fb9fffdcb82ba28424ffff0c1a514cbc704dfc953f61d86d9",
                 "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
                 "moteur": "<moteur>",
                 "pas FULLER 2026-11-30 2026-11": "[\"8.30\",\"01\",\"442936195\"]",
@@ -2306,7 +2382,433 @@
               "raison": "taux de PAS reçu"
             }
           },
-          "versions": {}
+          "versions": {
+            "1": {
+              "paie": {
+                "assiette_chomage": "300",
+                "avertissements": [],
+                "base_csg": "298.08",
+                "bases": {
+                  "brut": "300",
+                  "brut_chomage": "300",
+                  "brut_cs": "300",
+                  "brut_plafonne": "300",
+                  "brut_x110": "330",
+                  "brut_x115": "334.5",
+                  "brut_x115_plafonne": "334.5",
+                  "cet_annuelle": "0",
+                  "csg": "298.08",
+                  "t1_annuelle": "300",
+                  "t1_journaliere": "300",
+                  "t2_annuelle": "0"
+                },
+                "brut": "300",
+                "cout_employeur": "471.85",
+                "deduction_forfaitaire": null,
+                "engagement": {
+                  "salarie": "FULLER",
+                  "spectacle": "le-banc-des-menteurs",
+                  "dates_travail": [
+                    "2026-11-20",
+                    "2026-11-21"
+                  ],
+                  "lignes": [
+                    {
+                      "forme": "unites",
+                      "rubrique": "cachet",
+                      "quantite": {
+                        "cachets": "2"
+                      },
+                      "taux": "150",
+                      "lieu": "Salle fictive de Rezé",
+                      "dates": [
+                        "2026-11-20",
+                        "2026-11-21"
+                      ],
+                      "planning": []
+                    }
+                  ],
+                  "contrat": {
+                    "du": "2026-11-20",
+                    "au": "2026-11-21"
+                  },
+                  "numero": "FU1.26.01",
+                  "mois": "2026-11",
+                  "planning": [],
+                  "planning_lieux": {},
+                  "jours": "2",
+                  "jours_contrat": "2",
+                  "date_paiement": "2026-11-30",
+                  "taux_cachet": "150",
+                  "cachets": "2",
+                  "heures": null,
+                  "lieu": "",
+                  "lieux": {
+                    "2026-11-20": "Salle fictive de Rezé",
+                    "2026-11-21": "Salle fictive de Rezé"
+                  },
+                  "emploi": {
+                    "emploi": null,
+                    "emploi_affichage": null,
+                    "pcs_ese": null,
+                    "code_emploi_ft": null,
+                    "statut": null,
+                    "statut_conventionnel": null,
+                    "statut_categoriel_rc": null
+                  },
+                  "etablissement": null,
+                  "nature": "cddu_spectacle",
+                  "quotite_contrat": null,
+                  "quotite_reference_saisie": null,
+                  "modalite_temps_travail_saisie": null,
+                  "motif_recours": null,
+                  "motif_rupture": null,
+                  "notification_rupture": null,
+                  "preavis": null,
+                  "transaction": null,
+                  "suspensions": [],
+                  "contrat_ecrit": null,
+                  "periode": {
+                    "du": "2026-11-20",
+                    "au": "2026-11-21"
+                  },
+                  "quotite": {
+                    "jours": "2"
+                  },
+                  "sans_paie": false,
+                  "place": "seul",
+                  "mois_du_contrat": [
+                    "2026-11"
+                  ]
+                },
+                "heures": "14",
+                "heures_absence": "0",
+                "heures_travaillees": "24",
+                "lignes": [
+                  {
+                    "id": "maladie",
+                    "famille": "SANTÉ",
+                    "libelle": "Sécurité sociale — Maladie Maternité Invalidité Décès",
+                    "base": "300",
+                    "taux_pat": "9.1",
+                    "montant_pat": "27.3",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "prevoyance",
+                    "famille": "SANTÉ",
+                    "libelle": "Complémentaire Incapacité Invalidité Décès (Audiens)",
+                    "base": "300",
+                    "taux_pat": "1.11",
+                    "montant_pat": "3.33",
+                    "taux_sal": "0.12",
+                    "montant_sal": "0.36",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "atmp",
+                    "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
+                    "libelle": "Accidents du travail",
+                    "base": "300",
+                    "taux_pat": "0.77",
+                    "montant_pat": "2.31",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "vieil_plaf",
+                    "famille": "RETRAITE",
+                    "libelle": "Sécurité sociale plafonnée",
+                    "base": "300",
+                    "taux_pat": "5.99",
+                    "montant_pat": "17.97",
+                    "taux_sal": "4.83",
+                    "montant_sal": "14.49",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "vieil_deplaf",
+                    "famille": "RETRAITE",
+                    "libelle": "Sécurité sociale déplafonnée",
+                    "base": "300",
+                    "taux_pat": "1.48",
+                    "montant_pat": "4.44",
+                    "taux_sal": "0.28",
+                    "montant_sal": "0.84",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "retraite_t1",
+                    "famille": "RETRAITE",
+                    "libelle": "Complémentaire Tranche 1",
+                    "base": "300",
+                    "taux_pat": "5.74",
+                    "montant_pat": "17.22",
+                    "taux_sal": "5.3",
+                    "montant_sal": "15.9",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "famille",
+                    "famille": "FAMILLE",
+                    "libelle": "Allocations familiales",
+                    "base": "300",
+                    "taux_pat": "3.68",
+                    "montant_pat": "11.04",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "chomage",
+                    "famille": "ASSURANCE CHÔMAGE",
+                    "libelle": "Chômage",
+                    "base": "300",
+                    "taux_pat": "9.75",
+                    "montant_pat": "29.25",
+                    "taux_sal": "2.4",
+                    "montant_sal": "7.2",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "autres_1",
+                    "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+                    "libelle": "Autres contributions dues par l'employeur",
+                    "base": "300",
+                    "taux_pat": "2.836",
+                    "montant_pat": "8.51",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "autres_2",
+                    "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+                    "libelle": "Autres contributions dues par l'employeur",
+                    "base": "334.5",
+                    "taux_pat": "0.07",
+                    "montant_pat": "0.23",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "autres_3",
+                    "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
+                    "libelle": "Autres contributions dues par l'employeur",
+                    "base": "330",
+                    "taux_pat": "0.68",
+                    "montant_pat": "2.25",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "conges_spec",
+                    "famille": "CONGÉS SPECTACLES",
+                    "libelle": "Caisse des Congés Spectacles",
+                    "base": "300",
+                    "taux_pat": "15.5",
+                    "montant_pat": "46.5",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "ccn",
+                    "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
+                    "libelle": "Cotisations conventionnelles IDCC 3090",
+                    "base": "300",
+                    "taux_pat": "0.5",
+                    "montant_pat": "1.5",
+                    "taux_sal": null,
+                    "montant_sal": "0",
+                    "masquer_base_et_taux": true
+                  },
+                  {
+                    "id": "csg_ded",
+                    "famille": "CSG / CRDS",
+                    "libelle": "CSG déductible de l'impôt sur le revenu",
+                    "base": "298.08",
+                    "taux_pat": null,
+                    "montant_pat": "0",
+                    "taux_sal": "6.8",
+                    "montant_sal": "20.27",
+                    "masquer_base_et_taux": false
+                  },
+                  {
+                    "id": "csg_crds_nd",
+                    "famille": "CSG / CRDS",
+                    "libelle": "CSG/CRDS non déductible de l'impôt sur le revenu",
+                    "base": "298.08",
+                    "taux_pat": null,
+                    "montant_pat": "0",
+                    "taux_sal": "2.9",
+                    "montant_sal": "8.64",
+                    "masquer_base_et_taux": false
+                  }
+                ],
+                "net_a_payer": "232.3",
+                "net_imposable": "240.94",
+                "net_social": "232.3",
+                "numero_bulletin": null,
+                "reduction_generale": null,
+                "remuneration": [
+                  {
+                    "code": "cachet",
+                    "libelle": "Cachet de représentation",
+                    "unite": "cachet",
+                    "paiement": {
+                      "cachets": [
+                        "2",
+                        "150"
+                      ]
+                    },
+                    "montant": "300",
+                    "heures_annexes": "24",
+                    "soumis": true,
+                    "imposable": true,
+                    "conges_spectacles": true,
+                    "salaire_de_base": false,
+                    "retabli": false,
+                    "conges_pris": false,
+                    "dsn_bloc52": null,
+                    "arret_de_travail": false,
+                    "dsn_autres_bruts": null,
+                    "precision": null
+                  }
+                ],
+                "salaire_de_base": "300",
+                "salaire_retabli": "300",
+                "salarie": {
+                  "cle": "FULLER"
+                },
+                "smic": "12.31",
+                "spectacle": {
+                  "cle": "le-banc-des-menteurs"
+                },
+                "total_pat": "171.85",
+                "total_sal": "67.7",
+                "plafond": "172.34",
+                "plafond_urssaf": "720",
+                "part_abattue_csg": "300",
+                "periodes": [],
+                "plafond_temps_partiel": "non_concerne"
+              },
+              "fiches": {
+                "paie": {
+                  "cle": "FULLER",
+                  "champs": {
+                    "code_salarie": "1",
+                    "initiales_contrat": "FU",
+                    "nom_affichage": "Fuller",
+                    "nom": "FULLER",
+                    "prenom_affichage": "Loïe",
+                    "prenom": "LOIE",
+                    "nir": "2820144999002",
+                    "nir_cle": "46",
+                    "date_naissance": "1982-01-15",
+                    "lieu_naissance": "VILLENEUVE-SUR-LOIRE",
+                    "lieu_naissance_affichage": "Villeneuve-sur-Loire",
+                    "departement_naissance": "44",
+                    "pays_naissance": "FR",
+                    "code_nationalite_dsn": "01",
+                    "adresse": "7 RUE DE LA PAIX",
+                    "adresse_affichage": "7 rue de la Paix",
+                    "code_postal": "44000",
+                    "commune": "NANTES",
+                    "commune_affichage": "Nantes",
+                    "email": "loie.fuller@exemple.invalid",
+                    "emploi_affichage": "Comédien",
+                    "emploi": "COMEDIEN",
+                    "pcs_ese": "354c",
+                    "code_emploi_ft": "COM010",
+                    "statut": "artiste",
+                    "statut_conventionnel": "05",
+                    "statut_categoriel_rc": "04",
+                    "date_anciennete": "2026-11-02",
+                    "actif": true,
+                    "forfait_jours": true,
+                    "experimente_3241": true
+                  },
+                  "idcc_de_l_employeur": "3090",
+                  "metier": {
+                    "du_code_declare": {
+                      "code": "COM010",
+                      "code_declare": "COM010",
+                      "fiche": {
+                        "catalogue": {
+                          "libelle": "Comédien",
+                          "feminin": "Comédienne",
+                          "pcs_ese": "354c",
+                          "statut": "artiste",
+                          "famille": "Artistes",
+                          "cadre_par_defaut": false,
+                          "statut_conventionnel": "05",
+                          "minima": {
+                            "2642": "dramatique",
+                            "3097": "acteur"
+                          },
+                          "emploi": "COMEDIEN",
+                          "annexe": 10
+                        }
+                      }
+                    }
+                  }
+                },
+                "periodes": []
+              },
+              "saisie_du_mois": {
+                "taux_cachet": null
+              },
+              "empreinte": {
+                "entrees": {
+                  "dossier? racine:": "oui",
+                  "existe code:baremes/2026.json": "oui",
+                  "existe code:rubriques-base.json": "oui",
+                  "existe racine:config/baremes/2026.json": "non",
+                  "existe racine:config/effectifs.json": "non",
+                  "existe racine:config/rubriques-compagnie.json": "non",
+                  "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
+                  "fichier code:baremes/2026.json": "9a013124420336f6b825edab78249018d6df43fd63b3abafb699f66837f8cd1f",
+                  "fichier code:contrats-base.json": "48dab9343d5cb6bf745e841e11f0e127a80f9b87076128a58a09541f61a8f7c4",
+                  "fichier code:emplois-base.json": "b2e411674fea9a6c53fb5de1739cb1ff61b9c1bf2af35019b99c263d4142ec3a",
+                  "fichier code:feries-base.json": "455910306955a56cba75ec96bde2ac7a21daae9489386fe0bcbcbb5446d9d6f7",
+                  "fichier code:minima-conventionnels.json": "bc93aa2fc2b4d24469e83d1fec71c94d2cab196cb9fa9cb8196ca66b0c85ca6f",
+                  "fichier code:nomenclature-emplois-ft.json": "967387102a06a48ee44c8d44bea16c8822748d5f9fec8f0f37667e8f178e001a",
+                  "fichier code:rubriques-base.json": "62f0776d2079a35fb9fffdcb82ba28424ffff0c1a514cbc704dfc953f61d86d9",
+                  "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "moteur": "<moteur>",
+                  "pas FULLER 2026-11-30 2026-11": "aucun",
+                  "saisie 2026-11 FULLER": "e0ad37804bbfa6e0f816dbaa7e0da47844374179868ad0b6bcde25d23ebfa70c:468404df0586843106dc4f71521ee4686db067fe863d34763ed7e4ba78b48702"
+                },
+                "regles": [
+                  "2026-06-01",
+                  "2026-09-19"
+                ],
+                "configuration": [
+                  "2026-01-01"
+                ]
+              },
+              "pas": {
+                "taux": "0.00",
+                "type": "13",
+                "identifiant": null,
+                "abattement": "240.94",
+                "montant_soumis": "0",
+                "prelevement": "0"
+              },
+              "conges": null,
+              "conges_avant": null,
+              "bulletin": null,
+              "ce": null,
+              "rectifie": null,
+              "recalcul": null
+            }
+          }
         }
       ]
     },

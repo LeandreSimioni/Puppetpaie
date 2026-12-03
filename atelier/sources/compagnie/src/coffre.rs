@@ -592,8 +592,8 @@ fn mot_de_passe_tape() -> Option<Secret> {
 /// n'importe quel ordinateur, quel que soit le systeme. La cle du poste vit alors dans ce dossier, pas sur la machine.
 pub const MARQUEUR_PORTABLE: &str = "PORTABLE.json";
 /// Ce que porte le marqueur : sa presence seule compte, la phrase le dit a qui ouvre le fichier. L'archive d'installation
-/// de tous les systemes le porte (`moteur::publication`, l'archive d'installation), `marquer_portable` le pose (les routes
-/// `portable-completer` et `logiciel-rendre-portable`) ;
+/// de tous les systemes le porte (`moteur::publication`, l'archive d'installation), `marquer_portable` le pose (la route
+/// `logiciel-rendre-portable`) ;
 /// l'installeur Windows ecrit la meme phrase (`atelier/installeur/puppetpaie.nsi`).
 pub const CONTENU_PORTABLE: &str = "{\"_quoi\": \"Ce dossier est une installation PORTABLE de PuppetPaie : le logiciel, ses donnees et la cle qui les scelle (cle-poste.bin) vivent ici, ensemble, et s'ouvrent sur n'importe quel ordinateur. Effacer ce fichier rattache le coffre a la machine.\"}\n";
 

@@ -380,7 +380,7 @@ pub fn deposer_dsn_dans(
     // (p. 14). Deux signalements ecrits avant que le premier parte portent le meme : le second se refait. Refuse
     // avant la preuve : aucun mot de passe n'y change rien.
     if mode == Mode::Reel && trace.est_signalement() {
-        let dernier = envois::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
+        let dernier = envois::journal::dernier_ordre_des_signalements(&ctx.racine)?;
         let ordre = trace.ordre;
         if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
             return Err(erreur(
@@ -437,7 +437,7 @@ pub fn deposer_dsn_dans(
             return Err(erreur(
                 Classe::Refuse,
                 format!(
-                    "{} : {}. Rien n'est parti. Reecrire le mois, deposer la nouvelle DSN en test, puis l'envoyer.",
+                    "{} : {}. Rien n'est parti. Réécrire le mois, déposer la nouvelle DSN en test, puis l'envoyer.",
                     NomDeFichier::du(&chemin)?,
                     c
                 ),
@@ -826,18 +826,18 @@ struct DemandeDeTauxRestee<'a> {
 }
 
 /// Les engagements valides de `mois` que nomment les embauches d'une DPAE (`salarie`, `numero`), vus comme des embauches.
+/// Ce qui ne se lit pas remonte tel qu'il est : un manque de la compagnie se dit manque, une panne du disque, panne.
 fn paies_des_embauches(ctx: &Contexte, mois: Mois, embauches: &[EmbaucheDeclaree]) -> R<Vec<engagement::calcul::Paie>> {
-    let o = |m: Echec| m.reclasser(Classe::Refuse);
-    let departs = envois::journal::lu(&ctx.racine).map_err(o)?.departs;
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Un mois sans engagement valide n'a aucune embauche declaree.
-    let saisie = engagement::etats::validees_du_mois(ctx, mois, &departs).map_err(o)?;
+    let saisie = engagement::etats::validees_du_mois(ctx, mois, &departs)?;
     let declaree = |p: &engagement::calcul::Paie| {
         embauches.iter().any(|e| e.salarie == p.salarie.id && e.numero.as_ref() == p.engagement.numero.as_ref())
     };
     let mut paies = Vec::new();
-    let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, &data)).transpose().map_err(o)?;
+    let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, &data)).transpose()?;
     for e in engagements.into_iter().flatten() {
-        let p = engagement::embauche(ctx, &e).map_err(o)?;
+        let p = engagement::embauche(ctx, &e)?;
         if declaree(&p) {
             paies.push(p);
         }
@@ -849,16 +849,15 @@ fn paies_des_embauches(ctx: &Contexte, mois: Mois, embauches: &[EmbaucheDeclaree
 /// engagements valides du mois du present et des mois d'apres que la saisie a touches, quelle que soit la DPAE qui les a
 /// declares (faite ici, ailleurs, ou importee). Les engagements des autres salaries ne se lisent pas.
 pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, salarie: &IdSalarie) -> R<Vec<engagement::calcul::Paie>> {
-    let o = |m: Echec| m.reclasser(Classe::Refuse);
-    let departs = envois::journal::lu(&ctx.racine).map_err(o)?.departs;
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
     let present = engagement::etats::mois_present(ctx);
     let sien = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.salarie.as_ref() == Some(salarie);
     let mut paies = Vec::new();
-    for mois in engagement::stock::mois_saisis(&ctx.racine).map_err(o)?.into_iter().filter(|m| *m >= present) {
-        let saisie = engagement::etats::validees_du_mois_parmi(ctx, mois, &departs, &sien).map_err(o)?;
-        let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, &data)).transpose().map_err(o)?;
+    for mois in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m >= present) {
+        let saisie = engagement::etats::validees_du_mois_parmi(ctx, mois, &departs, &sien)?;
+        let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, &data)).transpose()?;
         for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {
-            paies.push(engagement::embauche(ctx, &e).map_err(o)?);
+            paies.push(engagement::embauche(ctx, &e)?);
         }
     }
     Ok(paies)

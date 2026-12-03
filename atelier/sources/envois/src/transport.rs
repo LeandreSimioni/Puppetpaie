@@ -559,9 +559,10 @@ fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
 }
 
 /// L'agent d'une demande. En essai, le garde-fou reseau (`garde_reseau`) le regle : rien ne sort de la machine.
-fn agent(delai: Duration, url: &Url) -> Result<ureq::Agent, Panne> {
+fn agent(delai: Duration, echeance: Option<std::time::Instant>, url: &Url) -> Result<ureq::Agent, Panne> {
     let tls = url.texte().starts_with("https:");
     let d = Some(delai);
+    let restant = echeance.map(|e| e.saturating_duration_since(std::time::Instant::now()));
     let mut c = ureq::Agent::config_builder()
         .proxy(mandataire(url)?)
         .http_status_as_error(false)
@@ -573,7 +574,8 @@ fn agent(delai: Duration, url: &Url) -> Result<ureq::Agent, Panne> {
         .timeout_connect(d)
         .timeout_send_request(d)
         .timeout_send_body(d)
-        .timeout_recv_response(d);
+        .timeout_recv_response(d)
+        .timeout_global(restant);
     if tls {
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
     }
@@ -581,9 +583,9 @@ fn agent(delai: Duration, url: &Url) -> Result<ureq::Agent, Panne> {
     Ok(c.build().into())
 }
 
-/// Lit le corps par morceaux : un silence de `delai`
-/// secondes entre deux morceaux, pas une duree totale.
-fn lire_corps(corps: ureq::Body, delai: Duration, attendu: Option<Octets>, https: bool) -> Result<Vec<u8>, Panne> {
+/// Lit le corps par morceaux : un silence de `delai` secondes entre deux morceaux, et, avec une `echeance`, rien
+/// au-dela d'elle.
+fn lire_corps(corps: ureq::Body, delai: Duration, echeance: Option<std::time::Instant>, attendu: Option<Octets>, https: bool) -> Result<Vec<u8>, Panne> {
     let (tx, rx) = mpsc::channel::<Result<Vec<u8>, std::io::Error>>();
     // Un fil qui ne demarre pas (dans le navigateur, aucun ne demarre) rend sa panne, jamais une panique.
     let lecteur = std::thread::Builder::new().spawn(move || {
@@ -612,7 +614,11 @@ fn lire_corps(corps: ureq::Body, delai: Duration, attendu: Option<Octets>, https
     }
     let mut tout = Vec::new();
     loop {
-        match rx.recv_timeout(delai) {
+        let attente = match echeance {
+            Some(e) => delai.min(e.saturating_duration_since(std::time::Instant::now())),
+            None => delai,
+        };
+        match rx.recv_timeout(attente) {
             Ok(Ok(m)) if m.is_empty() => return Ok(tout),
             Ok(Ok(m)) => tout.extend_from_slice(&m),
             Ok(Err(e)) => {
@@ -699,6 +705,8 @@ pub struct Requete<'a> {
     pub post: bool,
     /// L'attente de la reponse : la connexion, et chaque silence de la lecture du corps.
     pub delai: Duration,
+    /// La duree de tout l'appel, redirections et lecture du corps comprises ; vide, l'appel n'a que `delai`.
+    pub total: Option<Duration>,
     /// Des en-tetes en plus (le canal de l'editeur : `User-Agent`, `X-Filet-Cle`).
     pub entetes: &'a [(&'a str, &'a str)],
     /// Ne pas demander `gzip` (le canal de l'editeur ne le demande pas).
@@ -710,7 +718,19 @@ pub struct Requete<'a> {
 impl<'a> Requete<'a> {
     /// Un GET de `url`, sans jeton, sans corps ni en-tete de plus, qui demande `gzip`.
     pub fn get(url: &'a Url, delai: Duration) -> Requete<'a> {
-        Requete { url, jeton: None, donnees: None, content_type: None, corps_gzip: false, post: false, delai, entetes: &[], sans_gzip: false, methode: None }
+        Requete {
+            url,
+            jeton: None,
+            donnees: None,
+            content_type: None,
+            corps_gzip: false,
+            post: false,
+            delai,
+            total: None,
+            entetes: &[],
+            sans_gzip: false,
+            methode: None,
+        }
     }
 }
 
@@ -724,6 +744,7 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
     let mut post = r.post || methode.is_some() || donnees.is_some_and(|d| !d.is_empty());
     let mut avec_entetes_du_corps = true;
     let mut sauts = 0;
+    let echeance = r.total.map(|t| std::time::Instant::now() + t);
     let (parts, corps) = loop {
         let verbe = match methode {
             Some(m) => m,
@@ -759,7 +780,7 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
                 b = b.header("Authorization", format!("DSNLogin jeton={}", j.devoiler()));
             }
         }
-        let ag = agent(r.delai, &url)?;
+        let ag = agent(r.delai, echeance, &url)?;
         let rep = if post {
             // Un POST sans donnees part avec un corps vide.
             let corps: Vec<u8> = donnees.into_iter().flatten().copied().collect();
@@ -797,7 +818,7 @@ pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
     let entetes = en_tetes_de(&parts);
     // Une longueur annoncee qui ne se lit pas n'annonce rien.
     let attendu = entete(&entetes, "Content-Length").and_then(|v| Octets::ecrite(v.trim()));
-    let brut = lire_corps(corps, r.delai, attendu, https);
+    let brut = lire_corps(corps, r.delai, echeance, attendu, https);
     if !code.is_success() {
         return Err(Panne::Statut { code, corps: brut.map_err(Box::new) });
     }

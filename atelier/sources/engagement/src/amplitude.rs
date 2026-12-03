@@ -27,7 +27,7 @@ use socle::grandeurs::{Heures, MontantUnitaire};
 use socle::mois::Mois;
 
 use crate::ligne::{CaseCochee, LignePaie, PaiementDeLigne, QuantiteDeLigne};
-use crate::saisie::Carte;
+use crate::saisie::{Carte, RangDansLeMois};
 
 /// La rubrique que le moteur compose (`rubriques-base.json`).
 pub const MAJORATION_AMPLITUDE: CodeDeRubrique = CodeDeRubrique::du_moteur("majoration_amplitude");
@@ -48,9 +48,10 @@ pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
 /// LES JOURS DES LIGNES `lignes` (chacune avec sa rubrique), par jour : ses heures sommees sur toutes les lignes d'heures
 /// de travail, s'il est coche sur l'une d'elles, et le taux le plus haut des lignes qui y ont des heures, avec le rang
 /// (dans `lignes`) de la premiere qui le porte. Une ligne qui ne dit pas encore son taux ne le donne pas (elle le demande
-/// elle-meme, `LignePaie::paiement`).
-fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> {
-    let mut jours: BTreeMap<Jour, (Heures, bool, Option<(MontantUnitaire, usize)>)> = BTreeMap::new();
+/// elle-meme, `LignePaie::paiement`). Les heures supplementaires de la semaine les lisent aussi
+/// (`heures_en_plus::de_la_semaine`).
+pub(crate) fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, JourDeTravail> {
+    let mut jours: BTreeMap<Jour, JourDeTravail> = BTreeMap::new();
     for (k, (l, r)) in lignes.iter().enumerate() {
         if !crate::ligne::paie_des_heures_de_travail(r) {
             continue;
@@ -62,12 +63,12 @@ fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool,
                 Some(QuantiteDeLigne::Heures(h)) => h,
                 _ => Heures::ZERO,
             };
-            let jour = jours.entry(d.jour()).or_insert((Heures::ZERO, false, None));
-            jour.0 += h;
-            jour.1 |= d.coche(CaseCochee::Amplitude);
+            let jour = jours.entry(d.jour()).or_insert(JourDeTravail { heures: Heures::ZERO, coche: false, taux: None });
+            jour.heures += h;
+            jour.coche |= d.coche(CaseCochee::Amplitude);
             if let Some(t) = taux.filter(|_| h > Heures::ZERO) {
-                if jour.2.is_none_or(|(haut, _)| t > haut) {
-                    jour.2 = Some((t, k));
+                if jour.taux.is_none_or(|(haut, _)| t > haut) {
+                    jour.taux = Some((t, k));
                 }
             }
         }
@@ -75,11 +76,29 @@ fn par_jour(lignes: &[(&LignePaie, &Rubrique)]) -> BTreeMap<Jour, (Heures, bool,
     jours
 }
 
+/// UN JOUR DES LIGNES D'UNE CARTE (`par_jour`) : ses heures sur toutes ses lignes d'heures de travail, s'il est coche
+/// « Amplitude de plus de 10 heures » sur l'une d'elles, et le taux le plus haut des lignes qui y ont des heures, avec
+/// le rang (dans les lignes) de la premiere qui le porte (`None` : aucune ne dit encore son taux).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct JourDeTravail {
+    pub heures: Heures,
+    pub coche: bool,
+    pub taux: Option<(MontantUnitaire, usize)>,
+}
+
+impl JourDeTravail {
+    /// Ses heures majorees sous la regle `a` : celles au-dela de `a.au_dela` d'un jour coche ou qui passe forcement
+    /// l'amplitude (`AmplitudeJournaliere::passe_forcement`) ; `None` quand il n'en a pas.
+    pub(crate) fn majorees(&self, a: &AmplitudeJournaliere) -> Option<Heures> {
+        ((self.coche || a.passe_forcement(self.heures)) && self.heures > a.au_dela).then(|| self.heures - a.au_dela)
+    }
+}
+
 /// LES JOURS QUE LA MAJORATION `a` COMPTE COCHES SANS QU'ON L'ECRIVE : ceux dont les heures, sur toutes les lignes
 /// d'heures de travail `lignes`, passent forcement l'amplitude (`AmplitudeJournaliere::passe_forcement`). La case de ces
 /// jours est cochee de base et obligatoire.
 pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> BTreeSet<Jour> {
-    par_jour(lignes).into_iter().filter(|(_, (h, _, _))| a.passe_forcement(*h)).map(|(j, _)| j).collect()
+    par_jour(lignes).into_iter().filter(|(_, j)| a.passe_forcement(j.heures)).map(|(j, _)| j).collect()
 }
 
 /// LES LIGNES DE LA MAJORATION DES LIGNES `lignes` (chacune avec sa rubrique) sous la regle `a`, une par taux, chacune
@@ -89,13 +108,10 @@ pub fn jours_au_dela(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournalier
 /// n'a d'heure majoree.
 pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournaliere) -> Vec<(usize, LignePaie)> {
     let mut par_taux: BTreeMap<MontantUnitaire, (Heures, usize)> = BTreeMap::new();
-    for (h, coche, taux) in par_jour(lignes).into_values() {
-        let Some((t, k)) = taux else { continue };
-        if !(coche || a.passe_forcement(h)) || h <= a.au_dela {
-            continue;
-        }
+    for j in par_jour(lignes).into_values() {
+        let (Some((t, k)), Some(h)) = (j.taux, j.majorees(a)) else { continue };
         let m = par_taux.entry(t).or_insert((Heures::ZERO, k));
-        m.0 += h - a.au_dela;
+        m.0 += h;
         m.1 = m.1.min(k);
     }
     let mut out: Vec<(usize, LignePaie)> = par_taux
@@ -106,10 +122,12 @@ pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournali
     out
 }
 
-/// LES LIGNES `lignes` DE LA CARTE `carte` DE `mois`, et apres elles les lignes de la majoration (`lignes_majorees`),
-/// sous la regle qui vise la carte (`regle`). Sans ligne d'heures de travail ou sans regle, les lignes telles quelles :
-/// une case cochee qu'aucune regle ne lit ne paie rien.
-pub(crate) fn avec_les_majorations(ctx: &Contexte, carte: &Carte, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
+/// LES LIGNES `lignes` DE LA CARTE DE RANG `rang` PARMI LES CARTES `cartes` DE `mois`, et apres elles les lignes de la
+/// majoration (`lignes_majorees`), sous la regle qui vise la carte (`regle`), puis celles des heures supplementaires de
+/// la semaine (`heures_en_plus::de_la_semaine`). Sans ligne d'heures de travail ou sans regle, rien de plus : une case
+/// cochee qu'aucune regle ne lit ne paie rien.
+pub(crate) fn avec_les_majorations(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
+    let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in &lignes {
         rubriques.push(droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?);
@@ -117,9 +135,14 @@ pub(crate) fn avec_les_majorations(ctx: &Contexte, carte: &Carte, mut lignes: Ve
     if !rubriques.iter().any(crate::ligne::paie_des_heures_de_travail) {
         return Ok(lignes);
     }
-    let Some(a) = regle(ctx, carte)? else { return Ok(lignes) };
     let avec: Vec<(&LignePaie, &Rubrique)> = lignes.iter().zip(&rubriques).collect();
-    let majorees: Vec<LignePaie> = lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect();
-    lignes.extend(majorees);
+    let mut plus: Vec<LignePaie> = match regle(ctx, carte)? {
+        Some(a) => lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect(),
+        None => Vec::new(),
+    };
+    if let Some(s) = crate::heures_en_plus::de_la_semaine(ctx, cartes, rang, &avec, mois)? {
+        plus.extend(s.lignes.into_iter().map(|(_, m)| m));
+    }
+    lignes.extend(plus);
     Ok(lignes)
 }

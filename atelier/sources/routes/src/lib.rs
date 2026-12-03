@@ -70,6 +70,8 @@ mod modeles_contrat;
 pub mod fiches;
 pub mod identite;
 mod metiers;
+mod plan_comptable;
+mod rubriques;
 mod convention_du_metier;
 pub mod convention;
 pub mod bulletin;
@@ -95,6 +97,7 @@ pub mod gestes;
 mod historique_mois;
 pub mod horloge;
 mod importation;
+mod messages;
 mod metier;
 mod non_lus;
 mod obligations;
@@ -146,6 +149,14 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     } else {
         fil_de_routes(f);
     }
+}
+
+/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : le temoin
+/// des recalculs refuses (`compagnie::incidents::brancher_l_engagement`) et ce qui dit si l'avenant d'un contrat parti
+/// modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
+pub fn brancher() {
+    compagnie::incidents::brancher_l_engagement();
+    ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
 }
 
 /// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`, `etat_garde::FileDesEtats`) : plus
@@ -209,10 +220,6 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
                     return (Some(d.route), Reponse::de(d.route, Err(e)));
                 }
             }
-            // UNE MISE A JOUR SE PREND EN COMPTE dans un autre processus : une route qui ecrit attend qu'elle ait fini.
-            if let Err(e) = gestes::ouverture::porte_pendant_la_version(o, d.route) {
-                return (Some(d.route), Reponse::de(d.route, Err(e)));
-            }
             (Some(d.route), servir_la_route(o, d.route, &d.charge))
         }
         Err(e) => (None, Reponse::refusee(Refus::de(None, e))),
@@ -225,7 +232,7 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     let _code = socle::fichiers::code_fige();
     // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste (`socle::forme::geste`).
     let _geste = socle::forme::geste();
-    compagnie::incidents::brancher_l_engagement();
+    brancher();
     let journal_avant = envois::journal::ecritures_du_fil();
     let rendu = servir(o, route, charge).map_err(|e| case_nommee(route, e));
     let au_journal = envois::journal::ecritures_du_fil() != journal_avant;
@@ -292,8 +299,8 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
     if accueil::est_de_l_installation(route) {
         return accueil::route(o, route, charge);
     }
-    // ECRIRE AU DEVELOPPEUR, ET CE QUI S'Y RATTACHE, SE SERT AUSSI SANS COMPAGNIE : depuis l'accueil, ou en ligne de
-    // commande sans `--racine` (`filet::sans_compagnie`).
+    // ECRIRE AU DEVELOPPEUR, ET CE QUI S'Y RATTACHE, SE SERT AUSSI SANS COMPAGNIE : en ligne de commande sans
+    // `--racine` (`filet::sans_compagnie`).
     if catalogue::dans(filet::ROUTES, route).is_some() && !crate::service::compagnie_nommee(o) {
         return filet::route_sans_compagnie(o, route, charge);
     }
@@ -315,6 +322,8 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
         // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
         _ if dans(bulletin::ROUTES) => bulletin::route(&porte, charge),
         _ if dans(metiers::ROUTES) => metiers::route(&porte, charge),
+        _ if dans(rubriques::ROUTES) => rubriques::route(&porte, charge),
+        _ if dans(plan_comptable::ROUTES) => plan_comptable::route(&porte, charge),
         _ if dans(libelles_courts::ROUTES) => libelles_courts::route(&porte, charge),
         // L'etat d'un mois : l'etat garde, ecrit apres chaque ecriture, lu tel quel (`etat_garde`).
         _ if dans(crate::etat_garde::ROUTES) => crate::etat_garde::route(o, &porte, charge),

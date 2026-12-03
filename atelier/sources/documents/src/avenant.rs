@@ -184,7 +184,7 @@ fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<Str
     for l in &e.lignes {
         // Les jours du contrat disent le travail convenu : une ligne qui ne change pas le contrat (une majoration, une
         // mention, que la paie de la periode porte sans avenant) n'y ajoute pas de jour ; sa remuneration, oui.
-        if !l.change_le_contrat()? {
+        if !l.change_le_contrat(racine)? {
             continue;
         }
         let jour = match l.premier_jour() {
@@ -280,8 +280,8 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     poser(Marqueur::RemunerationCachets, socle::grandeurs::ecrit::sans_zero::dit(e.cachets));
     // Sans taux de cachet, pas de marqueur : un modele qui le cite se refuse (`contrat::refuser_ce_que_le_modele_tairait`).
     if let Some(t) = e.taux_cachet {
-        // Le montant d'un cachet.
-        poser(Marqueur::RemunerationTauxCachet, chiffres_en_euros(t));
+        // Le montant d'un cachet, le taux de sa ligne (`socle::texte::chiffres_du_taux`).
+        poser(Marqueur::RemunerationTauxCachet, socle::texte::chiffres_du_taux(t));
     }
     poser(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
     poser(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
@@ -504,7 +504,8 @@ fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, terme: Champ, v
     };
     Ok(match terme {
         Champ::SalaireMensuel => match v {
-            Valeur::MontantUnitaire(m) => socle::texte::euros(*m),
+            // Le taux de la ligne du salaire de base, tel que le contrat le dit (`TauxDeLigne::dit`).
+            Valeur::MontantUnitaire(m) => socle::texte::euros_du_taux(*m),
             _ => return Err(socle::refus!("{} : un montant est attendu, lu {}", terme.nom(), texte)),
         },
         Champ::QuotiteContrat | Champ::QuotiteReference => match v {

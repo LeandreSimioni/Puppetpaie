@@ -492,7 +492,10 @@ des tests, ~3 Go). **Avant chaque PR aussi, la cible Windows se vérifie**, cell
 navigateur**, celle de la démo : `cargo check --locked --target wasm32-wasip1 --manifest-path moteur/Cargo.toml`, puis
 celui d'`onglet/Cargo.toml` (dans
 un conteneur neuf : `rustup target add wasm32-wasip1` ; le C de `ring` passe par le `clang` du système) ; le flux
-« Tests » le fait aussi (son passage `navigateur`). **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
+« Tests » le fait aussi (son passage `navigateur`). **Et les articles cités**, en trois secondes, sans rien compiler :
+`PUPPETPAIE_CODE=logiciel/donnees atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer
+atelier/reference/sources conventions conventions` (un lien cassé la fait échouer ; le flux « Articles cités » la
+refait après chaque fusion sur `main`). **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
 (Léandre : « en tant qu'orchestrateur, il faut que tu sois disponible ») : il attend leur fin en parlant avec Léandre.
 
 - **On compile peu** (Léandre : « on code et après on compile », pas « tout le temps parce qu'on peut ») : l'exécutant,

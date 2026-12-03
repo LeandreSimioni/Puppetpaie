@@ -408,7 +408,8 @@ function dessinerTableau(r, apercu) {
   const corps = r.sections.map((s) =>
     (plusieurs && s.libelle ? `<tr class="sous-total"><td colspan="${r.colonnes.length}"><b>${
       echapper(s.libelle)}</b></td></tr>` : "")
-    + s.lignes.map((l) => rang(l, "")).join("")
+    // Une ligne, puis celles qui la détaillent (`detail`), quand elle en porte.
+    + s.lignes.map((l) => rang(l, "") + (l.detail || []).map((d) => rang(d, "")).join("")).join("")
     + (plusieurs && s.total ? rang(s.total, "sous-total") : "")).join("");
   const n = r.sections.reduce((a, s) => a + s.lignes.length, 0);
   cible.innerHTML = `

@@ -50,7 +50,7 @@ pub const FORMATS_ECRITURES: [FormatDExport; 13] = [
     FormatDExport::Pennylane,
 ];
 
-const SOURCES: &str = "plan comptable : plan-comptable-base.json (plan comptable général, classes 64, 42, 43, 44), remplacé clé par clé par config/plan-comptable.json";
+const SOURCES: &str = "plan comptable : plan-comptable-base.json (plan comptable général, classes 64, 42, 43, 44, et 7081 pour les avantages en nature), remplacé clé par clé par config/plan-comptable.json";
 // LES NOTICES, deposees dans `atelier/reference/sources/formats-comptables/` (son LISEZ-MOI) : chaque format s'ecrit
 // d'apres la sienne, et chaque source dit le fichier et les lignes (ou l'article) ou se lisent ses zones.
 const SOURCE_FEC: &str = "FEC : art. A47 A-1 du Livre des procédures fiscales (formats-comptables/lpf-article-A47-A-1-20261030.txt) : VI, 1°, c, les zones séparées par une tabulation ; VII, 1° et 4°, les dix-huit champs dans l'ordre et leurs noms en première ligne ; XII, l'UTF-8, la virgule décimale, les dates AAAAMMJJ ; BOI-CF-IOR-60-40-20, § 70 (formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html) : un champ « à blanc si non utilisé » reste vide";

@@ -43,7 +43,7 @@
    },
    {
     "metiers": ["MUS010", "ART170"],
-    "note": "Les six annexes nomment le musicien : l'annexe 1 (« Musicien(ne) », titre II « artistes musiciens »), l'annexe 2 et l'annexe 4 (« Artistes musiciens(nes) »), l'annexe 3 (« Musicien(ne) », cabaret), l'annexe 5 (« Artistes interprètes du cirque et musiciens(nes) ») et l'annexe 6 (« musicien(ne)s », bals : le cachet de base et le cachet de répétition communs à ses artistes, repris de `annexes.6`). Les montants sont ceux de l'avenant de salaires du 21/07/2025, qui a un article par annexe (KALIARTI000053721752 à …757), sauf la répétition musicale de création de l'annexe 3, que l'avenant ne nomme pas : son montant est celui de l'annexe (art. 4.3.2). Les répétitions d'un musicien de l'annexe 1 se paient sur la base de l'annexe 2 (annexe 1, art. 2.13) : le « Service de répétition » de sa grille vaut « Sauf dispositions particulières prévues pour les artistes musiciens ». Un montant que l'annexe fixe à la répétition de tous ses artistes se reprend de `annexes.<a>.repetition` (`{\"annexe\", \"repetition\"}`), sa seule place. L'« Artiste soliste » de l'annexe 2 (création-production), que l'annexe ne définit pas, a ses minimums dans l'aide, repris des grilles `chanteur.petites_salles` et `chanteur.autres_salles`. Le supplément de prolongation d'un service (annexe 1, art. 2.14) n'a pas de rubrique, aucun texte déposé ne disant comment il se déclare : l'aide le dit, avec un exemple. Le repas et la nuitée n'ont pas de montant ici : ce sont les tarifs de la convention que le barème porte (`tarifs_conventionnels`), lus par `engagement::tarif_conventionnel`.",
+    "note": "Les six annexes nomment le musicien : l'annexe 1 (« Musicien(ne) », titre II « artistes musiciens »), l'annexe 2 et l'annexe 4 (« Artistes musiciens(nes) »), l'annexe 3 (« Musicien(ne) », cabaret), l'annexe 5 (« Artistes interprètes du cirque et musiciens(nes) ») et l'annexe 6 (« musicien(ne)s », bals : le cachet de base et le cachet de répétition communs à ses artistes, repris de `annexes.6`). Les montants sont ceux de l'avenant de salaires du 21/07/2025, qui a un article par annexe (KALIARTI000053721752 à …757), sauf la répétition musicale de création de l'annexe 3, que l'avenant ne nomme pas : son montant est celui de l'annexe (art. 4.3.2). Les répétitions d'un musicien de l'annexe 1 se paient sur la base de l'annexe 2 (annexe 1, art. 2.13) : le « Service de répétition » de sa grille vaut « Sauf dispositions particulières prévues pour les artistes musiciens ». Un montant que l'annexe fixe à la répétition de tous ses artistes se reprend de `annexes.<a>.repetition` (`{\"annexe\", \"repetition\"}`), sa seule place. L'« Artiste soliste » de l'annexe 2 (création-production), que l'annexe ne définit pas, a ses minimums dans l'aide, repris des grilles `chanteur.petites_salles` et `chanteur.autres_salles`. Le supplément de prolongation d'un service (annexe 1, art. 2.14) est le dépassement du temps d'un service (`depassement_service`), une part du cachet minimal par quart d'heure : l'aide le dit, avec un exemple. L'indemnité de transport des instruments volumineux (annexe 2, art. 6 ; annexe 4, art. 4.12) a sa rubrique (`indemnite_instruments_volumineux`), son montant dans la partie de l'annexe (`annexes.<a>.montants`). Le repas et la nuitée n'ont pas de montant ici : ce sont les tarifs de la convention que le barème porte (`tarifs_conventionnels`), lus par `engagement::tarif_conventionnel`.",
     "annexes": [
      {"annexe": "1", "nom": "Musicien(ne)", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet",
@@ -60,7 +60,6 @@
         {"dit": "Plusieurs instruments : au moins 110 % du minimum de sa catégorie.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157549", "citation": "lorsque le musicien joue d'instruments multiples, sa rémunération ne peut être inférieure à 110 % du salaire minimal de sa catégorie"}},
         {"dit": "Jeu de scène : au moins 120 % du minimum de sa catégorie.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157549", "citation": "lorsque le musicien est appelé à participer au jeu de scène, sa rémunération ne peut être inférieure à 120 % du salaire minimal de sa catégorie"}},
         {"dit": "Ou au mois : 3 004,10 € pour 30 représentations (plus d'un mois), 3 099,76 € pour 151,67 h (plus de 3 mois).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Musicien(ne) 176,45 155,09 136,52 3 004,10 3 099,76"}},
-        {"dit": "Un service prolongé se paie en plus : 10 % du cachet minimal de base par quart d'heure indivisible, 20 % hors des horaires (9 h à 18 h, 20 h à 24 h) ; le premier quart d'heure ne compte pas les jours de générale et de première. Exemple : 20 minutes de plus comptent 2 quarts d'heure, soit 20 % du cachet minimal de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157556", "citation": "Cette prolongation donne lieu au paiement d'un supplément fixé à 10 % du cachet minimal de base par quart d'heure indivisible. Il est porté à 20 % en dehors de l'horaire précisé ci-dessus. Les jours de répétition générale et de première, le premier quart d'heure ne sera pas compté."}},
         {"dit": "Un service fixé hors de 9 h à 18 h et de 20 h à 24 h : le cachet majoré de 20 % par quart d'heure décalé, sauf plan de travail communiqué 8 jours à l'avance.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157556", "citation": "Tout service se situant exceptionnellement hors de cet horaire donnera lieu à une majoration de cachet de 20 % par quart d'heure décalé, à moins que le plan de travail n'ait été communiqué 8 jours à l'avance."}}
        ]},
       {"rubrique": "cachet_repetition", "nom": "Cachet de base des journées de répétition, de l'annexe 2",
@@ -86,6 +85,12 @@
         {"dit": "L'abattement se compte sur les journées de répétition du spectacle, la mise au point d'un spectacle.", "note": "Le texte ne borne pas ces journées au mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "La répétition est une séance de travail pendant laquelle les artistes musiciens participent à la mise au point d'un spectacle en vue de sa représentation."}},
         {"dit": "Une journée de répétition d'artistes musiciens seuls : 2 fois 3 h au plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "Une journée de répétition pour les artistes musiciens seuls ne peut dépasser 2 fois 3 heures par jour."}},
         {"dit": "Un service convoqué et annulé moins de 48 h avant reste dû.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157555", "citation": "Lorsqu'un service de répétition est annulé par la direction moins de 48 heures avant sa programmation, il reste dû à l'artiste musicien."}}
+       ]},
+      {"rubrique": "depassement_service", "nom": "Supplément de prolongation des services",
+       "texte": "annexe 1, art. 2.14",
+       "minima": [],
+       "regles": [
+        {"dit": "Un service prolongé se paie en plus : 10 % du cachet minimal de base par quart d'heure indivisible, 20 % hors des horaires (9 h à 18 h, 20 h à 24 h) ; le premier quart d'heure ne compte pas les jours de générale et de première. Exemple : 20 minutes de plus comptent 2 quarts d'heure, soit 20 % du cachet minimal de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157556", "citation": "Cette prolongation donne lieu au paiement d'un supplément fixé à 10 % du cachet minimal de base par quart d'heure indivisible. Il est porté à 20 % en dehors de l'horaire précisé ci-dessus. Les jours de répétition générale et de première, le premier quart d'heure ne sera pas compté."}}
        ]}
      ]},
      {"annexe": "2", "nom": "Artistes musiciens(nes)", "rubriques": [
@@ -139,10 +144,10 @@
       {"rubrique": "nuitee", "nom": "Chambre et petit-déjeuner",
        "texte": "avenant du 21/07/2025",
        "minima": []},
-      {"rubrique": "defraiement_forfait", "nom": "Instruments volumineux, indemnité de transport aller-retour",
+      {"rubrique": "indemnite_instruments_volumineux", "nom": "Instruments volumineux, indemnité de transport aller-retour",
        "texte": "avenant du 21/07/2025",
        "minima": [
-        {"quoi": "par trajet aller-retour", "montant": 12.59, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Instruments volumineux Indemnité de transport aller-retour par trajet 12,59 €"}}
+        {"quoi": "par trajet aller-retour", "montant": {"annexe": "2", "montants": "instruments_volumineux"}, "source":{"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Instruments volumineux Indemnité de transport aller-retour par trajet 12,59 €"}}
        ]}
      ]},
      {"annexe": "3", "nom": "Musicien(ne)", "rubriques": [
@@ -221,7 +226,12 @@
        "minima": []},
       {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
        "texte": "avenant du 21/07/2025",
-       "minima": []}
+       "minima": []},
+      {"rubrique": "indemnite_instruments_volumineux", "nom": "Instruments volumineux, indemnité de transport aller/retour",
+       "texte": "annexe 4, art. 5.6",
+       "minima": [
+        {"quoi": "par trajet, deux pour l'aller-retour", "montant": {"annexe": "4", "montants": "instruments_volumineux"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157867", "citation": "Indemnité de transport aller/retour par trajet : 10,24 € × 2."}, "note": "L'avenant du 21/07/2025 ne chiffre ce transport que pour l'annexe 2 (12,59 €) : celui de l'annexe 4 reste à son art. 5.6, le plus récent texte qui le fixe."}
+       ]}
      ]},
      {"annexe": "5", "nom": "Musiciens(nes)", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet",
@@ -259,6 +269,11 @@
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ]},
+      {"rubrique": "salaire_creation", "nom": "Création du spectacle",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "à la première représentation qui suit la création", "montant": {"annexe": "6", "montants": "creation"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
        ]}
      ]}
     ]
@@ -514,6 +529,31 @@
        "regles": [
         {"dit": "Troupe : une soirée de deux représentations consécutives a son propre montant (136,07 € jusqu'à 7 cachets, danseur de revue, 300 places au plus) ; ou au mois, pour 26 à 30 représentations non consécutives (2 169,79 €).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Danseurs(euses) de revue 87,80 136,07 85,16 119,72 2 169,79 3 037,72 2 603,75"}},
         {"dit": "Deux shows sont consécutifs quand la pause entre eux dure de 35 à 60 minutes.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Shows consécutifs : sont considérés comme shows consécutifs deux shows dont le temps de pause entre les deux shows sera au minimum de 35 minutes et au maximum de 60 minutes."}}
+       ]},
+      {"rubrique": "prime_capitaine_remplacant", "nom": "Prime de capitaine remplaçant(e)",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "niveau 2, une représentation, salle de 300 places au plus", "montant": 9.09, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 2 : une représentation 9,09 € ; deux représentations 12,70 €."}},
+        {"quoi": "niveau 2, deux représentations, salle de 300 places au plus", "montant": 12.70, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 2 : une représentation 9,09 € ; deux représentations 12,70 €."}},
+        {"quoi": "niveau 1, une représentation, salle de 300 places au plus", "montant": 18.16, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 1 : une représentation 18,16 € ; deux représentations 25,40 €."}},
+        {"quoi": "niveau 1, deux représentations, salle de 300 places au plus", "montant": 25.40, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 1 : une représentation 18,16 € ; deux représentations 25,40 €."}},
+        {"quoi": "niveau 2, une représentation, salle de plus de 300 places", "montant": 9.51, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 2 : une représentation 9,51 € ; deux représentations 13,35 €."}},
+        {"quoi": "niveau 2, deux représentations, salle de plus de 300 places", "montant": 13.35, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 2 : une représentation 9,51 € ; deux représentations 13,35 €."}},
+        {"quoi": "niveau 1, une représentation, salle de plus de 300 places", "montant": 19.05, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 1 : une représentation 19,05 € ; deux représentations 26,69 €."}},
+        {"quoi": "niveau 1, deux représentations, salle de plus de 300 places", "montant": 26.69, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Niveau 1 : une représentation 19,05 € ; deux représentations 26,69 €."}}
+       ],
+       "regles": [
+        {"dit": "Due au danseur ou à la danseuse qui fait fonction de capitaine remplaçant, pour chaque remplacement, selon son niveau ; le capitaine en titre n'en a pas : sa rémunération est dans son cachet de base.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Pour les danseurs ou danseuses faisant fonction de capitaines remplaçants, une prime sera due pour chaque remplacement, dont le montant sera différent selon le niveau 1 ou 2 (cf. Grille de salaires)."},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Pour les capitaines en titre, la rémunération sera intégrée au cachet de base (cf. Grille de salaires)."}]}}
+       ]},
+      {"rubrique": "prime_swing", "nom": "Prime de swing",
+       "texte": "annexe 3, art. 4.3.1.4",
+       "minima": [],
+       "regles": [
+        {"dit": "Due au danseur ou à la danseuse swing, qui occupe un autre poste de la ligne de la troupe que le sien ; son montant se négocie dans chaque entreprise.", "source": {"sources": [
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157786", "citation": "Danseur ou danseuse faisant partie d'une ligne d'une troupe constituée où un poste fixe lui est attribué et qui sera amené à occuper un poste différent de celui qui lui est normalement affecté"},
+         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Une prime de swing sera due et devra être négociée au sein de chaque entreprise."}]}}
        ]}
      ]},
      {"annexe": "4", "nom": "Artiste chorégraphique ; Danseur(euse)", "rubriques": [
@@ -574,7 +614,18 @@
        "minima": []},
       {"rubrique": "nuitee", "nom": "Chambre et petit déjeuner",
        "texte": "avenant du 21/07/2025",
-       "minima": []}
+       "minima": []},
+      {"rubrique": "prime_capitaine_remplacant", "nom": "Prime de capitaine remplaçant(e)",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "cabaret, niveau 2, une représentation", "montant": 9.35, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Niveau 2 : une représentation 9,35 € ; deux représentations 13,08 €."}},
+        {"quoi": "cabaret, niveau 2, deux représentations", "montant": 13.08, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Niveau 2 : une représentation 9,35 € ; deux représentations 13,08 €."}},
+        {"quoi": "cabaret, niveau 1, une représentation", "montant": 18.71, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Niveau 1 : une représentation 18,71 € ; deux représentations 26,20 €"}},
+        {"quoi": "cabaret, niveau 1, deux représentations", "montant": 26.20, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Niveau 1 : une représentation 18,71 € ; deux représentations 26,20 €"}}
+       ],
+       "regles": [
+        {"dit": "Due au danseur ou à la danseuse de la troupe d'un spectacle de cabaret en tournée qui fait fonction de capitaine remplaçant, selon son niveau, par soirée d'une ou de deux représentations.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Prime de capitaine remplaçant(e) : Niveau 1 : une représentation 18,71 € ; deux représentations 26,20 €"}}
+       ]}
      ]},
      {"annexe": "6", "nom": "Danseur(se)", "rubriques": [
       {"rubrique": "cachet", "nom": "Cachet de base",
@@ -593,6 +644,11 @@
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ]},
+      {"rubrique": "salaire_creation", "nom": "Création du spectacle",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "à la première représentation qui suit la création", "montant": {"annexe": "6", "montants": "creation"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
        ]}
      ]}
     ]
@@ -952,6 +1008,11 @@
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ]},
+      {"rubrique": "salaire_creation", "nom": "Création du spectacle",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "à la première représentation qui suit la création", "montant": {"annexe": "6", "montants": "creation"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
        ]}
      ]}
     ]
@@ -1120,6 +1181,11 @@
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ]},
+      {"rubrique": "salaire_creation", "nom": "Création du spectacle",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "à la première représentation qui suit la création", "montant": {"annexe": "6", "montants": "creation"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
        ]}
      ]}
     ]
@@ -1484,6 +1550,11 @@
        "texte": "avenant du 21/07/2025",
        "minima": [
         {"quoi": "pour un service de 3 h", "montant": {"annexe": "6", "repetition": "cachet"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Le cachet minimum de répétitions pour tout artiste interprète de la musique et de la danse est de 107,30 € (service de 3 h 00)."}}
+       ]},
+      {"rubrique": "salaire_creation", "nom": "Création du spectacle",
+       "texte": "avenant du 21/07/2025",
+       "minima": [
+        {"quoi": "à la première représentation qui suit la création", "montant": {"annexe": "6", "montants": "creation"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
        ]}
      ]}
     ]
@@ -1768,6 +1839,13 @@
       ]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}},
+       {"quoi": "régisseur, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_regisseurs"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des régisseurs est, par représentation, fixé à : 27,89 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1789,6 +1867,13 @@
       ]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}},
+       {"quoi": "régisseur, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_regisseurs"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des régisseurs est, par représentation, fixé à : 27,89 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1810,6 +1895,13 @@
       ]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}},
+       {"quoi": "régisseur, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_regisseurs"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des régisseurs est, par représentation, fixé à : 27,89 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1831,6 +1923,12 @@
       ]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1844,6 +1942,12 @@
       {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "cadres", "montant": 2552.61, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "concepteur(trice) maquillage/masques Par heure 16,83 Par mois 2 552,61"}}]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1857,6 +1961,12 @@
       {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "agents de maîtrise", "montant": 2369.09, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "chef couturier(ière), chef habilleur(euse) Par heure 15,62 Par mois 2 369,09"}}]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1870,6 +1980,12 @@
       {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés qualifiés", "montant": 2185.56, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "habilleur(euse)-couturier(ière) Par heure 14,41 Par mois 2 185,56"}}]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -1883,6 +1999,12 @@
       {"rubrique": "mois", "nom": "Par mois", "texte": "avenant du 21/07/2025", "minima": [{"quoi": "employés", "montant": 1988.39, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "repasseur(euse)-lingère-retoucheur(euse) Par heure 13,11 Par mois 1 988,39"}}]},
       {"rubrique": "restauration", "nom": "Indemnité de restauration", "texte": "avenant du 21/07/2025", "minima": [
        {"quoi": "par repas", "montant": {"annexe": "1", "montants": "indemnite_restauration"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de restauration est fixé à\n16,17 €"}}
+      ]},
+      {"rubrique": "feu_participation_jeu", "nom": "Indemnité de « feu de participation au jeu »", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "technicien, par représentation", "montant": {"annexe": "1", "montants": "indemnite_feux_techniciens"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité de feux des techniciens est, par représentation, fixé à : 20,63 €."}}
+      ]},
+      {"rubrique": "indemnite_bleu", "nom": "Indemnité journalière de bleu", "texte": "avenant du 21/07/2025", "minima": [
+       {"quoi": "par jour", "montant": {"annexe": "1", "montants": "indemnite_bleu"}, "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le taux de l'indemnité journalière de bleu est porté à\n1,11 €"}}
       ]}
      ]}
     ]
@@ -2243,6 +2365,24 @@
       {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157408", "citation": "Cette disposition n'est pas applicable aux festivals."}
      ]}}
     ]
+   },
+   {
+    "pour": "tout_le_personnel",
+    "rubrique": "indemnite_equipement",
+    "nom": "Indemnité d'équipement",
+    "regles": [
+     {"dit": "Au salarié en contrat à durée déterminée qui doit porter des équipements individuels de protection et de sécurité, l'employeur peut, au lieu de les fournir, verser une indemnité par jour travaillé.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157470", "citation": "Pour les salariés engagés en CDD ayant l'obligation de porter ces équipements individuels de protection et de sécurité, l'employeur, aux fins de respect de ses obligations en la matière, peut, en remplacement de la fourniture des équipements, verser une indemnité fixée à 1 € par jour travaillé"}}
+    ]
+   },
+   {
+    "pour": ["administratifs"],
+    "rubrique": "majoration_jour_ferie",
+    "nom": "Rémunération majorée d'un jour férié",
+    "regles": [
+     {"dit": "Le personnel administratif non cadre chôme les jours fériés ; un jour férié travaillé se paie majoré de 15 %. Les annexes disent la récupération ou la rémunération complémentaire des autres personnels.", "source": {"sources": [
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157415", "citation": "S'agissant des personnels non cadres de la filière administrative gestion de la structure, les jours fériés seront chômés. Pour cette catégorie de personnel, en cas de travail un jour férié, celui-ci donnera lieu à une rémunération majorée de 15 %."},
+      {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157415", "citation": "Le travail un jour férié pourra donner lieu à récupération ou à rémunération complémentaire, selon les dispositions des annexes par secteur d'activité et la spécificité des emplois."}]}}
+    ]
    }
   ],
   "annexes": {
@@ -2264,17 +2404,42 @@
       "nom": "Indemnité de restauration",
       "regles": [
        {"dit": "Due quand la pause du plan de travail ne peut être prise en entier : la pause est payée, avec une prime du même montant, plus l'indemnité de restauration.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930755", "citation": "si cette pause ne peut pas être prise dans son intégralité, elle est rémunérée et donne droit à une prime de même montant, plus une indemnité de restauration prévue au titre VII"}},
-       {"dit": "En montage et en démontage, quand la pause d'une heure ne peut être prise en entier, ou entre 12 h et 14 h et entre 18 h et 20 h : la pause est payée, avec une prime du même montant, plus l'indemnité de restauration.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930751", "citation": "si cette pause de 1 heure ne peut pas être prise dans son intégralité ou aux horaires mentionnés précédemment, elle est rémunérée et donne droit à une prime de même montant, plus une indemnité de restauration prévue au titre VII « Salaires minimaux des personnels techniques »."}}
+       {"dit": "En montage et en démontage, quand la pause d'une heure ne peut être prise en entier, ou entre 12 h et 14 h et entre 18 h et 20 h : la pause est payée, avec une prime du même montant, plus l'indemnité de restauration.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930751", "citation": "si cette pause de 1 heure ne peut pas être prise dans son intégralité ou aux horaires mentionnés précédemment, elle est rémunérée et donne droit à une prime de même montant, plus une indemnité de restauration prévue au titre VII « Salaires minimaux des personnels techniques »."}},
+       {"dit": "Deux représentations d'un même spectacle le même jour, moins d'une heure de pause entre elles : une « prime de restauration » est versée.", "note": "Le texte ne la chiffre pas. Elle a le sens de l'indemnité de restauration (un repas que l'horaire contraint à prendre sur le lieu de travail, arrêté du 4 septembre 2025, art. 3, 2°), que le titre VII chiffre : l'aide dit ce montant.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157574", "citation": "Si le temps de pause est inférieur à 1 heure, il est versé une prime de restauration"}},
+       {"dit": "Des spectacles différents le même jour, la tranche de 18 h à 20 h comprise, sans une heure de pause entre les services : une « prime de restauration » est due.", "note": "Le texte ne la chiffre pas.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157575", "citation": "si la tranche horaire 18 heures-20 heures est incluse dans les heures définies ci-dessus et si 1 heure de pause n'est pas observée entre les services effectués, une prime de restauration est due."}}
       ]
      },
      {
       "pour": ["personnel_technique"],
       "rubrique": "prime",
-      "nom": "Prime égale à deux fois le salaire horaire, prime de restauration",
+      "nom": "Prime",
       "regles": [
-       {"dit": "Deux représentations d'un même spectacle le même jour, moins d'une heure de pause entre elles : une prime égale à deux fois le salaire horaire, ou, au choix du salarié, un service d'entretien de 2 heures en moins.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157574", "citation": "Si le temps de pause est inférieur à 1 heure, il est versé une prime de restauration ainsi qu'une prime égale à deux fois le salaire horaire ou bien, au choix du salarié, il est compensé par la suppression d'un service d'entretien de 2 heures."}},
-       {"dit": "Dans le même cas, une « prime de restauration » est aussi versée.", "note": "Le texte ne la chiffre pas et ne dit pas son régime. L'article dit « prime », le titre VII chiffre une « indemnité » de restauration : deux mots différents, d'où l'on infère, sans que le texte le dise, que ce n'est pas la même somme.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157574", "citation": "Si le temps de pause est inférieur à 1 heure, il est versé une prime de restauration ainsi qu'une prime égale à deux fois le salaire horaire ou bien, au choix du salarié, il est compensé par la suppression d'un service d'entretien de 2 heures."}},
-       {"dit": "Des spectacles différents le même jour, la tranche de 18 h à 20 h comprise, sans une heure de pause entre les services : une « prime de restauration » est due.", "note": "Le texte ne la chiffre pas et ne dit pas son régime.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157575", "citation": "si la tranche horaire 18 heures-20 heures est incluse dans les heures définies ci-dessus et si 1 heure de pause n'est pas observée entre les services effectués, une prime de restauration est due."}}
+       {"dit": "Deux représentations d'un même spectacle le même jour, moins d'une heure de pause entre elles : une prime égale à deux fois le salaire horaire, ou, au choix du salarié, un service d'entretien de 2 heures en moins.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157574", "citation": "ainsi qu'une prime égale à deux fois le salaire horaire ou bien, au choix du salarié, il est compensé par la suppression d'un service d'entretien de 2 heures."}},
+       {"dit": "Une pause du plan de travail qui ne peut être prise en entier est payée, avec une prime du même montant.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930755", "citation": "elle est rémunérée et donne droit à une prime de même montant"},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930751", "citation": "elle est rémunérée et donne droit à une prime de même montant"}]}},
+       {"dit": "En montage et en démontage, dans la limite de 6 montages par an, sans 44 heures consécutives de repos dans la semaine : les heures travaillées reçoivent une prime de 7 heures au taux horaire normal, diminuée de la majoration d'heures supplémentaires déjà versée pour la semaine, ou 2 jours de repos par accord entre les parties.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028930751", "citation": "rémunérées avec l'adjonction d'une prime correspondant à 7 heures au taux horaire normal, néanmoins si l'inobservation des 44 heures de repos consécutives a pour effet de conduire le salarié à dépasser la durée légale hebdomadaire du travail, cette prime sera diminuée du montant de la majoration déjà versée au titre des heures supplémentaires pour la semaine concernée"}},
+       {"dit": "Le jour de relâche qui tombe un jour férié et qui est travaillé : le temps de travail est payé, avec une prime égale à ce temps au taux horaire normal, et la journée se récupère.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157567", "citation": "lorsque le jour habituel de relâche coïncide avec un jour de fête légale et qu'il est travaillé, le temps de travail est rémunéré et donne droit à une prime correspondant au temps de travail effectué ce jour-là au taux horaire normal."}},
+       {"dit": "Les services du jeu des réveillons de Noël et du jour de l'An : payés au taux normal, avec une prime du même montant.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157568", "citation": "Les services du jeu des réveillons de Noël et du jour de l'An sont rémunérés au taux normal et complétés par une prime d'égal montant."}},
+       {"dit": "Un repos quotidien ramené à 9 heures en montage, en démontage ou pour un incident technique : les 2 heures travaillées sont payées, et récupérées ou complétées d'une prime de 2 heures de travail.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157576", "citation": "Les 2 heures travaillées seront payées au tarif applicable et récupérées ou donneront lieu à une prime correspondante, soit 2 heures de travail."}}
+      ]
+     },
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "feu_participation_jeu",
+      "nom": "Indemnité de « feu de participation au jeu »",
+      "regles": [
+       {"dit": "Due au technicien ou au régisseur à qui l'on demande de participer au spectacle au-delà du simple exercice de sa fonction, par représentation.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721752", "citation": "Le technicien ou le régisseur recevra une indemnité de « feu de participation au jeu » lorsqu'il lui est demandé de participer au spectacle au-delà du simple exercice de sa fonction."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157582", "citation": "Les montants des salaires, indemnités de restauration et indemnités pour travail en public et en lumière sont définis au titre VII – Salaires minimaux."}]}}
+      ]
+     },
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "indemnite_compensatrice_repos",
+      "nom": "Indemnité compensatrice",
+      "regles": [
+       {"dit": "Un jour férié travaillé (sauf le 1er Mai) se compense par un jour de repos ; en contrat à durée déterminée, le repos qui ne peut être pris pendant le contrat se paie en fin de contrat, une indemnité égale au temps travaillé ce jour-là.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157567", "citation": "Pour les salariés employés en contrat à durée déterminée, si le repos ne peut être pris durant la période du contrat, une indemnité compensatrice correspondant au temps de travail effectué le jour férié sera versée en fin de contrat."}}
       ]
      }
     ],
@@ -2367,6 +2532,18 @@
      "indemnite_restauration": {
       "libelle": "Indemnité de restauration des personnels techniques, par repas (avenant du 21/07/2025, KALIARTI000053721752)",
       "montant": 16.17
+     },
+     "indemnite_feux_techniciens": {
+      "libelle": "Indemnité de feux des techniciens, par représentation (avenant du 21/07/2025, KALIARTI000053721752)",
+      "montant": 20.63
+     },
+     "indemnite_feux_regisseurs": {
+      "libelle": "Indemnité de feux des régisseurs, par représentation (avenant du 21/07/2025, KALIARTI000053721752)",
+      "montant": 27.89
+     },
+     "indemnite_bleu": {
+      "libelle": "Indemnité journalière de bleu, par jour (avenant du 21/07/2025, KALIARTI000053721752)",
+      "montant": 1.11
      }
     },
     "cachets": {
@@ -2429,7 +2606,6 @@
        {"dit": "Les répétitions se paient sur la base de la grille de salaires, qui fixe deux minimums : la journée de répétition, au cachet de base, que l'abattement réduit selon les journées de répétition du spectacle, et le service isolé de 3 heures.", "note": "Le texte ne borne pas ces journées au mois.", "source": {"sources": [
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157630", "citation": "Les répétitions seront rémunérées sur la base définie dans la grille de salaires. Entre 3 et 5 journées de répétition, le cachet de base subira un abattement de 5 %."},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cachets de répétition Cachet de base des journées de répétition 106,20 € Service isolé de 3 heures 73,83 €"}]}},
-       {"dit": "Un troisième service de répétition dans la journée : 1/7 du cachet des journées de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157630", "citation": "Il sera versé à l'artiste pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet des journées de répétition visé au titre V de la présente annexe."}},
        {"dit": "Dès la première convocation de la journée, un service de répétition est dû, quelle que soit la durée.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157630", "citation": "Dès la première convocation à une répétition dans une journée, quelle que soit la durée de travail de cette journée, le versement d'une rémunération correspondant à un service de répétition est garanti au salarié"}}
       ]
      },
@@ -2440,7 +2616,12 @@
       "regles": [
        {"dit": "En déplacement en France, une indemnité est due pour chaque repas principal.", "source": {"sources": [
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chaque repas principal : 17,85 euros."},
-        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}]}}
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}]}},
+       {"dit": "L'indemnité de déplacement (de nourriture) se fragmente selon les heures de départ et de retour : deux repas pour un départ avant 13 h 30 et un retour après 20 h ; un repas pour un départ après 13 h 30 et un retour après 20 h, ou un départ avant 13 h 30 et un retour avant 20 h ; un repas et une chambre pour un départ après 13 h 30 et un retour après 1 h du matin.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157650", "citation": "Dans certains cas, l'indemnité de déplacement peut être fragmentée en fonction de l'heure du départ et de l'heure du retour effectués en cours de journée."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157704", "citation": "Dans certains cas, l'indemnité de nourriture peut être fragmentée en fonction de l'heure du départ et de l'heure du retour effectués en cours de journée."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157704", "citation": "pour les deux repas lorsque le départ a lieu avant 13 h 30 et le retour après 20 heures ; – pour un repas lorsque : – le départ a lieu après 13 h 30 et le retour après 20 heures ; – le départ a lieu avant 13 h 30 et le retour avant 20 heures ; – pour un repas et une chambre lorsque le départ a lieu après 13 h 30 et le retour après 1 heure du matin."}]}},
+       {"dit": "L'indemnité journalière de déplacement, 105,99 € par jour, couvre la chambre et le petit-déjeuner et chaque repas principal, que la grille chiffre à part.", "note": "70,28 € et deux repas de 17,85 € font 105,98 € : le texte écrit 105,99 €. La journée se paie en lignes de chambre et de repas, comme le texte la fragmente.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnité journalière : 105,99 euros. Chambre et petit-déjeuner : 70,28 euros. Chaque repas principal : 17,85 euros."}}
       ]
      },
      {
@@ -2452,8 +2633,43 @@
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Chambre et petit-déjeuner : 70,28 euros."},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Indemnités journalières de déplacement en France applicables à l'ensemble du personnel"}]}}
       ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "majoration_service_supplementaire",
+      "nom": "Majoration du troisième service de répétition",
+      "regles": [
+       {"dit": "Dans les quinze jours avant la première, une journée de répétition peut compter trois services de 4 h, sans plus de 8 h de répétition pour un même artiste : le troisième service lui vaut 1/7 du cachet des journées de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157630", "citation": "Il sera versé à l'artiste pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet des journées de répétition visé au titre V de la présente annexe."}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "indemnite_instruments_volumineux",
+      "nom": "Instruments volumineux, indemnité de transport aller-retour",
+      "regles": [
+       {"dit": "L'artiste qui transporte lui-même, de son domicile au lieu du spectacle et retour, un instrument de musique ou un matériel professionnel volumineux reçoit l'indemnité forfaitaire de la grille, par trajet ; à plus de 50 km, l'employeur peut fournir l'instrument, après accord entre les parties.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157665", "citation": "En cas de transport, aller/retour, d'instruments de musique volumineux ou de matériels professionnels volumineux par l'artiste de son domicile au lieu de spectacle et vice versa, il sera versé à l'artiste l'indemnité forfaitaire indiquée en annexe."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157665", "citation": "Dans l'hypothèse où le domicile de l'artiste est situé à plus de 50 kilomètres du lieu de représentation, les instruments de musique volumineux et matériels professionnels pourront être fournis par l'employeur, après accord entre les parties."}]}}
+      ]
+     },
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "indemnite_astreinte",
+      "nom": "Indemnité d'astreinte",
+      "regles": [
+       {"dit": "Une période d'astreinte, que l'employeur peut fixer à un technicien d'un exploitant de lieu ou d'un festival qui a une fonction liée à la sécurité des spectacles, n'est pas du temps de travail ; elle s'indemnise à 10 % du tarif minimal horaire de sa catégorie, à 25 % quand l'astreinte est à proximité du lieu de travail. Le temps d'une intervention est du travail, payé comme tel.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157694", "citation": "Des astreintes pourront être mises en place pour les salariés engagés par un exploitant de lieux ou dans le cadre d'un festival et qui assument une fonction en lien avec la sécurité des spectacles."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157694", "citation": "Seules les durées d'intervention sont décomptées comme du temps de travail effectif et rémunérées comme telles."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157694", "citation": "– 10 % du tarif minimal horaire conventionnel de la catégorie à laquelle appartient le salarié concerné en cas d'astreinte à domicile ou à proximité ; – 25 % du tarif minimal horaire conventionnel de la catégorie à laquelle appartient le salarié concerné en cas d'astreinte à proximité du lieu de travail."}]}}
+      ]
      }
     ],
+    "montants": {
+     "instruments_volumineux": {
+      "libelle": "Instruments volumineux, indemnité de transport aller-retour par trajet (avenant du 21/07/2025, KALIARTI000053721753)",
+      "montant": 12.59
+     }
+    },
     "cachets": {
      "chanteur.petites_salles": {
       "libelle": "Artiste soliste, choriste ou danseur(euse), salle de 300 places au plus",
@@ -2589,6 +2805,28 @@
       "regles": [
        {"dit": "Les salaires des grilles intègrent le travail au-delà de minuit.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "les salaires arrêtés dans les grilles ci-après intègrent le fait de travailler au-delà de minuit."}}
       ]
+     },
+     {
+      "pour": ["artistes"],
+      "sauf": {"nom": "les musiciens", "metiers": ["MUS010", "ART170"], "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Artistes de revue (hors musiciens)"}},
+      "rubrique": "cachet_repetition",
+      "nom": "Rémunération des répétitions",
+      "regles": [
+       {"dit": "Répétitions de création du spectacle : les jours de répétition se paient sur la base du cachet de base du contrat (une répétition de 3 h en moyenne, ou de 8 h en moyenne avec une ou plusieurs césures d'au moins 1 h 30 en tout).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Les jours de répétition seront rémunérés sur la base du cachet de base retenu dans le contrat :"}},
+       {"dit": "Répétitions d'arrivée : 70 % du cachet de base du contrat, 55 € au moins, 6 h au plus hors césure d'une heure.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Les jours de répétition d'arrivée seront rémunérés sur la base de 70 % du cachet de base retenu dans le contrat, avec un minimum de 55 €. La durée d'une répétition d'arrivée ne pourra pas dépasser 6 heures hors césure de 1 heure."}},
+       {"dit": "Répétitions d'entretien : 3 h 30 au plus, échauffement compris ; dans un contrat d'un mois au moins et à partir de 9 cachets par mois, le montant conventionnel paie deux répétitions d'entretien par semaine, toute autre se paie selon la grille ; troupe constituée : 47,21 € le service de 3 h 30.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Pour les contrats d'une durée garantie de 1 mois au minimum et à partir de 9 cachets par mois, le montant conventionnel inclut le paiement de deux répétitions d'entretien par semaine. Toute autre répétition sera normalement rémunérée selon la grille."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721754", "citation": "Répétition d'entretien : Pour un service de 3 h 30 échauffement compris : 47,21 €."}]}},
+       {"dit": "Répétition de mise à niveau, après des insuffisances constatées : comprise dans la rémunération de base pour un contrat d'un mois au moins et à partir de 9 cachets par mois.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157791", "citation": "Dans ce cas, pour les contrats d'une garantie de 1 mois au minimum et à partir de 9 cachets par mois, la rémunération des répétitions de mise à niveau sera comprise dans la rémunération de base."}}
+      ]
+     },
+     {
+      "pour": ["personnel_technique"],
+      "rubrique": "prime",
+      "nom": "Prime",
+      "regles": [
+       {"dit": "Hors période de montage, toute heure de 8 h à 12 h donne une prime, en plus des heures supplémentaires, sauf à qui travaille habituellement à ces heures : 10 % du taux horaire par heure pour chacune des 6 premières prises de service du mois, 20 % de la 7e à la 12e ; 12 prises de service au plus par mois sur cette plage.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157801", "citation": "toute heure effectuée de 8 heures à 12 heures donnera lieu au paiement d'une prime, sauf pour les personnes dont les horaires habituels comprennent cette plage, de la manière suivante : – chacune des 6 premières prises de service du mois donnera lieu à une prime égale à 10 % du taux horaire pour chaque heure comprise dans la plage ; – de la septième à la douzième : donnera lieu à une prime égale à 20 % du taux horaire pour chaque heure comprise dans la plage ;"}}
+      ]
      }
     ],
     "note": "La grille de ses techniciens (avenant du 21/07/2025, KALIARTI000053721754) va par fonction, « donnée à titre pratique » : elle se relève métier par métier (`metiers`) ; « pour toute fonction non comprise dans celle-ci, se reporter à la grille de fonction des clauses générales »."
@@ -2660,9 +2898,39 @@
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €."},
         {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721755", "citation": "Ces défraiements s'appliquent aux artistes, techniciens et personnels administratifs en tournée."}]}}
       ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "indemnite_instruments_volumineux",
+      "nom": "Instruments volumineux, indemnité de transport aller-retour",
+      "regles": [
+       {"dit": "L'artiste qui transporte lui-même, de son domicile au lieu du spectacle et retour, un instrument de musique ou un matériel professionnel volumineux reçoit l'indemnité forfaitaire de la grille, par trajet ; à plus de 50 km, l'employeur peut fournir l'instrument, après accord entre les parties.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157859", "citation": "En cas de transport, aller/retour, d'instruments de musique volumineux ou de matériels professionnels volumineux par l'artiste de son domicile au lieu de spectacle et vice versa, il sera versé à l'artiste l'indemnité forfaitaire indiquée en annexe."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157859", "citation": "Dans l'hypothèse où le domicile de l'artiste est situé à plus de 50 kilomètres du lieu de représentation, les instruments de musique volumineux et matériels professionnels pourront être fournis par l'employeur, après accord entre les parties."}]}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "indemnite_compensatrice_repos",
+      "nom": "Indemnité compensatrice",
+      "regles": [
+       {"dit": "Le repos compensateur qui ne peut être pris (art. D. 3131-6 du code du travail) : une indemnité d'un demi-cachet, sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonne de 1 à 7 représentations de la grille).", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet, calculé sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonnes 1 à 7 représentations de l'annexe « Salaires »)."}}
+      ]
+     },
+     {
+      "pour": ["personnel_technique", "administratifs"],
+      "rubrique": "indemnite_compensatrice_repos",
+      "nom": "Indemnité compensatrice",
+      "regles": [
+       {"dit": "Le repos compensateur qui ne peut être pris, en montage notamment (art. D. 3131-6 du code du travail) : une indemnité de 2 heures de salaire majorées de 25 %, 4 fois par semaine au plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "le salarié recevra une indemnité compensatrice équivalente à 2 heures de salaire majoré de 25 %. Cette dérogation ne pourra s'appliquer plus de 4 fois par semaine."}}
+      ]
      }
     ],
     "montants": {
+     "instruments_volumineux": {
+      "libelle": "Instruments volumineux, indemnité de transport aller/retour par trajet (annexe 4, art. 5.6, KALIARTI000028157867)",
+      "montant": 10.24
+     },
      "indemnite_vestimentaire.costume_de_ville": {
       "libelle": "Indemnité vestimentaire, costume de ville, par représentation et par costume fourni (avenant du 21/07/2025, KALIARTI000053721755)",
       "montant": 9.11
@@ -2997,8 +3265,42 @@
       "nom": "Cachet",
       "regles": [
        {"dit": "Chaque jour de représentation est payé au moins le minimum, quel que soit l'emploi.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "L'artiste – quel que soit son emploi – devra recevoir pour chaque jour de représentation une rémunération qui ne saurait être inférieure au minimum porté à l'annexe ci-jointe."}},
-       {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}},
-       {"dit": "Un intéressement à la recette peut s'ajouter au cachet minimum ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+       {"dit": "Au cachet, le nombre de cachets dit au contrat est garanti.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Quelle que soit la nature de son engagement, lorsque l'artiste est rémunéré au cachet, il bénéficie de la garantie du nombre de cachets dont il est obligatoirement fait mention dans le contrat."}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "interessement_recette",
+      "nom": "Intéressement aux recettes",
+      "regles": [
+       {"dit": "Un intéressement aux recettes peut s'ajouter au cachet minimum, si le contrat le prévoit ; il a le caractère de salaire.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "majoration_service_supplementaire",
+      "nom": "Majoration du troisième service de répétition",
+      "regles": [
+       {"dit": "Un troisième service de répétition dans la journée : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}}
+      ]
+     },
+     {
+      "pour": "tout_le_personnel",
+      "rubrique": "indemnite_compensatrice_repos",
+      "nom": "Indemnité compensatrice",
+      "regles": [
+       {"dit": "Le repos compensateur qui ne peut être pris (art. D. 3131-6 du code du travail) : une indemnité pour les heures de repos non prises, majorées de 25 %.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157882", "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 du code du travail, le salarié recevra une indemnité compensatrice pour les heures de repos non effectuées ; ces heures seront majorées de 25 %."}}
+      ]
+     },
+     {
+      "pour": ["personnel_technique", "administratifs"],
+      "rubrique": "indemnite_astreinte",
+      "nom": "Indemnité d'astreinte",
+      "regles": [
+       {"dit": "Une période d'astreinte, que l'employeur peut fixer (la garde d'animaux, les structures mobiles, la sécurité des spectacles), n'est pas du temps de travail ; elle s'indemnise à 10 % du tarif minimal horaire de sa catégorie. Une intervention est du travail, payé 2 heures au moins.", "source": {"sources": [
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157890", "citation": "Des astreintes pourront être mises en place notamment pour les salariés ayant la responsabilité d'animaux, pour les salariés ayant des responsabilités liées aux structures mobiles de diffusion ou pour les salariés ayant des responsabilités concernant la sécurité des spectacles."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157890", "citation": "En cas d'intervention, il sera pris en compte une rémunération effective minimale équivalente à 2 heures."},
+        {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157890", "citation": "Les périodes d'astreinte ne sont pas décomptées comme du temps de travail effectif et sont indemnisées à hauteur de 10 % du tarif minimal horaire conventionnel de la catégorie à laquelle appartient le salarié concerné en cas d'astreinte."}]}}
       ]
      },
      {
@@ -3006,8 +3308,7 @@
       "rubrique": "cachet_repetition",
       "nom": "Cachet de répétition",
       "regles": [
-       {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}},
-       {"dit": "Un troisième service de répétition : 1/7 du cachet de base par jour de répétition en plus.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Il sera versé à l'artiste-interprète pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet de base par jour de répétition."}}
+       {"dit": "Les répétitions se déclarent et se paient : un cachet par jour de répétition.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157888", "citation": "Les répétitions sont systématiquement déclarées et rémunérées. Lorsqu'une journée est consacrée à des répétitions (selon les modalités prévues à l'article 3.3.3), la rémunération est établie sous forme d'un cachet journalier dont le montant est précisé à l'annexe sur les salaires."}}
       ]
      }
     ],
@@ -3089,8 +3390,15 @@
        {"dit": "Au-delà de 4 h (passé un quart d'heure) : l'heure au quart du cachet de base, majoré de 50 %.", "note": "Annexe 6, art. 3.3 ; l'avenant de salaires n'en dit rien.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157910", "citation": "le tarif horaire est égal au quart du cachet de base majoré de 50 %"}},
        {"dit": "Une matinée et la soirée dansante sur la même scène se paient pour 5 heures, au prorata du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Le couple matinée-soirée est rémunéré pour 5 heures sur la base du cachet de base"}},
        {"dit": "Une autre prestation le même jour (messe en musique, apéritif-concert, aubade) : la journée se paie 2 cachets, chacun de 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "Cette rémunération pour la journée est constituée de 2 cachets égaux chacun à 75 % du cachet de base"}},
-       {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}},
-       {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus, versé à la première représentation qui suit la création.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
+       {"dit": "Deux jours consécutifs ou plus au même lieu, pour le même employeur : le bal du deuxième jour et des suivants, 75 % du cachet de base.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157911", "citation": "la rémunération du bal du deuxième jour et éventuellement des suivants est prévue à hauteur de 75 % du cachet de base."}}
+      ]
+     },
+     {
+      "pour": ["artistes"],
+      "rubrique": "salaire_creation",
+      "nom": "Création du spectacle",
+      "regles": [
+       {"dit": "Associé à la création du spectacle (chorégraphie, scénographie, mise en scène) : un salaire minimum en plus de la rémunération du travail de création et des droits d'auteur, versé à la première représentation qui suit la création, que l'artiste dirige ou supervise.", "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721757", "citation": "Au-delà de la rémunération du travail de création et des rémunérations liées aux droits d'auteurs qui leurs sont dus, lorsque des artistes-interprètes sont associés à la création du spectacle : chorégraphie ou scénographie ou mise en scène, ils perçoivent un salaire de 238,45 € minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou superviser."}}
       ]
      },
      {
@@ -3103,6 +3411,12 @@
       ]
      }
     ],
+    "montants": {
+     "creation": {
+      "libelle": "Création du spectacle, salaire minimum versé à la première représentation qui suit la création (avenant du 21/07/2025, KALIARTI000053721757)",
+      "montant": 238.45
+     }
+    },
     "cachets": {
      "musique_et_danse": {
       "libelle": "Artistes interprètes de la musique et de la danse, cachet de base pour un service de 4 h indivisible",

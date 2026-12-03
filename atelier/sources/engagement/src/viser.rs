@@ -300,9 +300,12 @@ pub fn depart(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, ligne: Option
     cibles.iter().map(|&c| part(&paies, sans.as_deref(), i, c)).collect()
 }
 
-/// Le salaire mensuel de la carte multiplie par `facteur`, au centime, dans sa forme la plus courte.
+/// Un taux de la carte (le salaire mensuel, le taux d'une ligne) multiplie par `facteur`, au dix-millieme
+/// (`MontantUnitaire::a_quatre_decimales`), dans sa forme la plus courte : un taux se paie tel qu'il est saisi et s'imprime
+/// entier (`socle::texte::euros_du_taux`), et le brut ne se regle au centime que si le taux se cherche plus fin que lui
+/// (30 h et 6 h majorees de 25 %, soit 31,5 h au taux : 13,79 € donne 434,39 €, 13,7903 € donne 434,40 €).
 fn mis_a_l_echelle(x: MontantUnitaire, facteur: Coefficient) -> MontantUnitaire {
-    socle::grandeurs::courte((x * facteur).au_centime())
+    socle::grandeurs::courte((x * facteur).a_quatre_decimales())
 }
 
 /// Le taux de la ligne `l` multiplie par `facteur`, si elle se hausse (`ligne_ajustable`). Rend si elle a change.
@@ -310,7 +313,7 @@ fn ligne_a_l_echelle(ctx: &Contexte, l: &mut LignePaie, mois: Mois, facteur: Coe
     if !ligne_ajustable(ctx, l, mois).map_err(RefusVisee::Refus)? {
         return Ok(false);
     }
-    // Une ligne ajustable dit son taux dans sa case (`taux_saisi`) : au centime, dans sa forme la plus courte
+    // Une ligne ajustable dit son taux dans sa case (`taux_saisi`) : au dix-millieme, dans sa forme la plus courte
     // (`mis_a_l_echelle`).
     if let Some(Some(t)) = l.taux_saisi_mut() {
         *t = mis_a_l_echelle(*t, facteur);

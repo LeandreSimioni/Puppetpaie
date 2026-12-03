@@ -11,6 +11,7 @@ use super::enveloppe::{en_json, Charge, Dite, Rendu};
 
 pub use crate::affiche::Affiche;
 use crate::declaration::{ChampDuType, ChargeDuType};
+use crate::ouverture::Choix;
 
 /// LES ROUTES, chacune une fois, par son nom : celui de `/api/<route>` et de `moteur route`. Une variante par fiche du
 /// catalogue (`au_catalogue`), et celles de l'atelier, qui n'en ont pas : l'horloge du banc, la route d'essai qui tombe.
@@ -67,6 +68,7 @@ routes! {
         CopierEngagement = "copier-engagement",
         Ajuster = "ajuster",
         MoisAOuvrir = "mois-a-ouvrir",
+        RecalculerLesPaies = "recalculer-les-paies",
         Imprevus = "imprevus",
         Arrets = "arrets",
         FinsDeContrat = "fins-de-contrat",
@@ -177,6 +179,14 @@ routes! {
         MetierRetenu = "metier-retenu",
         MetierCree = "metier-cree",
         MetierModifie = "metier-modifie",
+        Rubriques = "rubriques",
+        RubriqueCopiee = "rubrique-copiee",
+        RubriqueRenommee = "rubrique-renommee",
+        RubriqueProposee = "rubrique-proposee",
+        RubriquesDeLaConvention = "rubriques-de-la-convention",
+        PlanComptable = "plan-comptable",
+        PlanComptableEnregistrer = "plan-comptable-enregistrer",
+        PlanComptableLivre = "plan-comptable-livre",
         BulletinModeleApercu = "bulletin-modele-apercu",
         OrganismesContrats = "organismes-contrats",
         OrganismesEnregistrer = "organismes-enregistrer",
@@ -203,6 +213,7 @@ routes! {
         Echeancier = "echeancier",
         PourDemarrer = "pour-demarrer",
         EcheanceFaite = "echeance-faite",
+        MessageLu = "message-lu",
         ConseilDuJour = "conseil-du-jour",
         ConseilsSalarie = "conseils-salarie",
         ConseilsResume = "conseils-resume",
@@ -210,6 +221,7 @@ routes! {
         ArretObligations = "arret-obligations",
         ArretConnaissance = "arret-connaissance",
         AccidentDeclare = "accident-declare",
+        AccidentRecapitulatif = "accident-recapitulatif",
         AttestationDeclare = "attestation-declare",
         Compagnies = "compagnies",
         CompagnieAjouter = "compagnie-ajouter",
@@ -301,6 +313,8 @@ pub enum Place {
     Paie,
     Fiches,
     Metiers,
+    Rubriques,
+    PlanComptable,
     Organismes,
     ModelesContrat,
     Identite,
@@ -323,6 +337,8 @@ impl Place {
             Place::Paie => "Engagements",
             Place::Fiches => "Configuration › Entreprise, Salariés, Spectacles",
             Place::Metiers => "Configuration › Métiers",
+            Place::Rubriques => "Configuration › Rubriques",
+            Place::PlanComptable => "Configuration › Plan comptable",
             Place::Organismes => "Configuration › Organismes et contrats",
             Place::ModelesContrat => "Configuration › Modèles de contrat",
             Place::Identite => "Configuration › Signature & tampon",
@@ -349,6 +365,9 @@ pub enum Ecran {
     /// (`ecran::EcranRendu` : ce qu'il dit en tete, ses rangs, ses cases et le geste qui les enregistre) ; la page le
     /// pose depuis sa reponse (`js/avance.js`, `poserLEcranRendu`), sans la nommer.
     Rendu(Place),
+    /// Avancee : la lecture qui rend l'ecran de cette place, comme `Rendu`, hors du chemin simple (la porte de sa place
+    /// va dans le groupe « Avancé » de sa barre).
+    RenduAvance(Place),
     /// Le chemin simple : la page de cette place l'appelle (son ecran est dessine), par ce bouton (viser un montant
     /// sur la carte).
     DessineAvecBouton(Place, Affiche),
@@ -371,7 +390,7 @@ pub enum Ecran {
 impl Ecran {
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) => Some(p),
+            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee => None,
         }
     }
@@ -380,14 +399,14 @@ impl Ecran {
     pub fn avance(self) -> bool {
         match self {
             Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Lecture => false,
-            Ecran::DessineAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::LectureAvancee => true,
+            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::LectureAvancee => true,
         }
     }
 
     fn mot(self) -> &'static str {
         match self {
             Ecran::Dessine(_) | Ecran::DessineAvecBouton(..) | Ecran::DessineAvance(_) => "dessine",
-            Ecran::Rendu(_) => "rendu",
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
             Ecran::Auto(..) => "auto",
             Ecran::Lecture | Ecran::LectureAvancee => "lecture",
@@ -397,7 +416,7 @@ impl Ecran {
     /// Ce que `moteur routes` en dit.
     pub fn texte(self) -> String {
         match self {
-            Ecran::Rendu(p) => format!("{} (l'écran que la route rend)", p.nom()),
+            Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
             Ecran::Dessine(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) => p.nom().to_string(),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
@@ -522,7 +541,7 @@ impl serde::Serialize for Forme {
 /// LES VALEURS D'UNE LISTE FERMEE (`Forme::Choix`, `Forme::PlusieursChoix`), tirees du type qui lit le champ (`socle::liste::ListeFermee`) : elle
 /// ne se fabrique que par lui (`de`), jamais d'une liste ecrite a cote.
 #[derive(Clone, Copy)]
-pub struct ListeDeChoix(fn() -> R<Vec<ChoixEcrit>>);
+pub struct ListeDeChoix(fn() -> R<Vec<Choix>>);
 
 impl ListeDeChoix {
     /// Les valeurs du type `T`, chacune son code et son libelle.
@@ -531,7 +550,7 @@ impl ListeDeChoix {
     }
 
     /// Les valeurs, ecrites.
-    pub fn ecrites(self) -> R<Vec<ChoixEcrit>> {
+    pub(crate) fn ecrites(self) -> R<Vec<Choix>> {
         (self.0)()
     }
 }
@@ -552,16 +571,8 @@ impl std::fmt::Debug for ListeDeChoix {
 }
 
 /// Les valeurs du type `T`, ecrites.
-fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<ChoixEcrit>> {
-    T::TOUTES.iter().map(|v| Ok(ChoixEcrit { code: v.code()?, libelle: v.libelle()? })).collect()
-}
-
-/// Une valeur d'une liste fermee, telle que le catalogue l'ecrit : ce que la charge ecrit (`code`) et ce que l'ecran en
-/// montre.
-#[derive(serde::Serialize)]
-pub struct ChoixEcrit {
-    code: String,
-    libelle: &'static str,
+fn ecrits<T: socle::liste::ListeFermee>() -> R<Vec<Choix>> {
+    T::TOUTES.iter().map(|v| Ok(Choix::de(v.code()?, v.libelle()?))).collect()
 }
 
 impl Forme {
@@ -594,7 +605,7 @@ impl Forme {
     }
 
     /// Les valeurs d'une liste fermee, ecrites ; aucune pour une autre forme.
-    fn choix(self) -> R<Option<Vec<ChoixEcrit>>> {
+    fn choix(self) -> R<Option<Vec<Choix>>> {
         match self {
             Forme::Choix(c) | Forme::PlusieursChoix(c) => Ok(Some(c.ecrites()?)),
             Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::OuiNon | Forme::Nombre | Forme::Montant | Forme::Mois | Forme::Periode | Forme::Date | Forme::Jours | Forme::Liste | Forme::Quantite | Forme::Lignes | Forme::Objet | Forme::ChoixRendu | Forme::PlusieursChoixRendus | Forme::Parties(_) | Forme::Rangees | Forme::Html | Forme::Fichier(_) | Forme::MotDePasse => Ok(None),
@@ -693,7 +704,7 @@ pub struct ChampEcrit {
     libelle: &'static str,
     forme: Forme,
     #[serde(skip_serializing_if = "Option::is_none")]
-    choix: Option<Vec<ChoixEcrit>>,
+    choix: Option<Vec<Choix>>,
     /// Les types de media qu'un fichier admet (`Forme::Fichier`).
     #[serde(skip_serializing_if = "Option::is_none")]
     admis: Option<&'static [&'static str]>,
@@ -820,7 +831,7 @@ impl Fiche {
             affichage: self.ecran.mot(),
             bouton: match self.ecran {
                 Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
+                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
             },
             servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })
@@ -835,7 +846,7 @@ impl Fiche {
             };
             // Une liste fermee se lit telle que l'ecran la propose : chaque code et son libelle.
             let choix = match c.forme.choix()? {
-                Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code, x.libelle)).collect::<Vec<_>>().join(", ")),
+                Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code(), x.libelle())).collect::<Vec<_>>().join(", ")),
                 None => String::new(),
             };
             // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire, s'il est avance.
@@ -938,7 +949,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 37] = [
+pub const FICHES: [&[Fiche]; 39] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -961,6 +972,8 @@ pub const FICHES: [&[Fiche]; 37] = [
     crate::fiches::ROUTES,
     crate::identite::ROUTES,
     crate::metiers::ROUTES,
+    crate::rubriques::ROUTES,
+    crate::plan_comptable::ROUTES,
     crate::bulletin::ROUTES,
     crate::gestes::organismes::ROUTES,
     crate::filet::ROUTES,

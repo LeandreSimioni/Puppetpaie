@@ -105,7 +105,7 @@
   },
   {
    "etat": "etat-des-virements",
-   "quoi": "le net à verser, salarié par salarié et mois par mois — à rapprocher du relevé bancaire",
+   "quoi": "un virement par salarié et par date de paiement, son net et son motif — à rapprocher du relevé bancaire",
    "famille": "États de paie",
    "questions": [
     "periode",

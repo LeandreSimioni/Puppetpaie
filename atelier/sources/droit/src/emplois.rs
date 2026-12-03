@@ -1255,8 +1255,21 @@ impl MetierCree {
     /// UN METIER NON CADRE SE DECLARE AVEC UN CLASSEMENT NON CADRE (S21.G00.40.002) : celui que la DSN lit de lui
     /// (`Metier::statut_non_cadre`, comme pour un metier du catalogue) est 05, 06 ou 07. Sinon -- la copie non cadre d'un
     /// metier cadre, un classement 03 -- la DSN le refuserait ou le declarerait cadre dirigeant non cadre : il se refuse
-    /// ici, en disant quoi choisir.
+    /// ici, en disant quoi choisir : sa categorie, que la DSN declare pour un salarie non cadre et que le logiciel ne
+    /// devine pas pour un metier que la convention range cadre.
     pub fn classement_qui_se_declare(&self) -> R<()> {
+        if self.se_declare()? {
+            return Ok(());
+        }
+        Err(socle::refus!(
+            "Le métier {} ({}) n'est pas cadre, alors que la convention range cadre le métier copié : choisissez sa catégorie, que la DSN déclare, ou dites-le cadre. Rien n'est écrit.",
+            self.fiche.libelle,
+            self.code
+        ))
+    }
+
+    /// Cadre, ou non cadre avec un classement non cadre dans chaque convention (`classement_qui_se_declare`).
+    fn se_declare(&self) -> R<bool> {
         let m = self.metier();
         // Le classement de chaque convention qui le dit autrement, et celui de toutes les autres.
         let conventions = std::iter::once(None).chain(self.fiche.statut_selon_la_convention.iter().flatten().map(|(i, _)| Some(i)));
@@ -1264,16 +1277,17 @@ impl MetierCree {
         for idcc in conventions {
             non_cadres &= m.statut_non_cadre(idcc, None)?.is_some_and(|s| !s.cadre());
         }
-        if self.fiche.cadre_par_defaut || non_cadres {
-            return Ok(());
+        Ok(self.fiche.cadre_par_defaut || non_cadres)
+    }
+
+    /// SA COPIE NON CADRE DEMANDE-T-ELLE SA CATEGORIE ? Celle du metier `de` (du catalogue, ou deja cree), quand le
+    /// classement qu'elle tiendrait de lui ne se declare pas (`classement_qui_se_declare`) : un metier que la convention
+    /// range cadre. Un metier de la seule nomenclature ne se copie pas : non.
+    pub fn copie_non_cadre_a_classer(de: &Metier) -> R<bool> {
+        if de.au_catalogue().is_none() {
+            return Ok(false);
         }
-        let choix: Vec<&str> = StatutConventionnel::NON_CADRES.iter().map(|s| s.as_str()).collect();
-        Err(socle::refus!(
-            "Le métier {} ({}) n'est pas cadre : son classement conventionnel (DSN) se choisit parmi {}, sous « Avancé » ; ou il est cadre. Rien n'est écrit.",
-            self.fiche.libelle,
-            self.code,
-            choix.join(", ")
-        ))
+        Ok(!MetierCree::copie(de.code.clone(), de, de.libelle(), false)?.se_declare()?)
     }
 
     /// LA COPIE du metier `de` (du catalogue, ou deja cree) sous le code `code` : nommee `libelle` (au feminin aussi, qui

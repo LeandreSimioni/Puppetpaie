@@ -35,7 +35,8 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // La porte de l'écran, sous « Avancé » de la barre.
+        ecran: Ecran::DessineAvance(Place::Metiers),
     },
     Fiche {
         route: Route::MetierRetenu,
@@ -51,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MetierCree,
-        geste: "Créer un métier en copiant un métier : son nom, et s'il est cadre.",
+        geste: "Créer un métier en copiant un métier : son nom, cadre ou non, sa catégorie.",
         charge: &MetierACreer::CHARGE,
         exemple: r#"{"copie_de":"MAR010","libelle":"Marionnettiste cadre","cadre":"cadre"}"#,
         rend: "code (celui du métier créé), emplois et emplois_autres",
@@ -324,14 +325,43 @@ struct ValeursDuMetier {
     statut_conventionnel: Option<droit::fiche::StatutConventionnel>,
 }
 
-/// Ce qu'offrent les cases d'un geste qui se choisissent dans les donnees : le metier a copier, sous sa famille ; le
-/// classement d'un metier cree (`classements_offerts`).
+/// Ce qu'offrent les cases d'un geste qui se choisissent dans les donnees : le metier a copier, sous sa famille ; cadre
+/// ou non ; le classement d'un metier cree (`classements_offerts`). A la creation, la categorie (`statut_conventionnel`)
+/// ne s'ouvre que pour la copie non cadre d'un metier que la convention range cadre : le metier copie l'ouvre, et « Non
+/// cadre » l'ouvre (`Choix::ouvrant`, une case ouverte par les choix de deux cases l'est quand chacune a choisi l'un des
+/// siens).
 #[derive(Debug, Clone, Default, Serialize)]
 struct ChoixDuMetier {
     #[serde(skip_serializing_if = "Option::is_none")]
     copie_de: Option<Vec<crate::ouverture::Choix>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    cadre: Option<Vec<crate::ouverture::Choix>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     statut_conventionnel: Option<Vec<crate::ouverture::Choix>>,
+}
+
+/// Ce que le metier copie dit de lui, quand sa copie non cadre demande sa categorie (`MetierCree::copie_non_cadre_a_classer`).
+const CATEGORIE_A_CHOISIR: &str = "La convention range ce métier cadre : sa copie non cadre demande sa catégorie, que la DSN déclare.";
+
+/// LE GESTE QUI CREE UN METIER : le metier a copier parmi `copiables` (code, libelle, famille, et si sa copie non cadre
+/// demande sa categorie), son nom, cadre ou non, et sa categorie parmi `classements` (`classements_offerts`), ouverte
+/// pour la seule copie non cadre d'un metier que la convention range cadre (`ChoixDuMetier`).
+fn geste_qui_cree(copiables: Vec<(crate::ouverture::Choix, bool)>, classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier<AucunMetier>> {
+    use socle::liste::ListeFermee as _;
+    let categorie = || vec![cle!(MetierACreer, statut_conventionnel)];
+    let copie_de = copiables.into_iter().map(|(c, a_classer)| if a_classer { c.disant(Some(CATEGORIE_A_CHOISIR.into())).ouvrant(categorie()) } else { c }).collect();
+    let cadre = emplois::Encadrement::TOUTES
+        .iter()
+        .map(|e| {
+            let c = crate::ouverture::Choix::de(e.nom(), e.libelle()?);
+            Ok(match e {
+                emplois::Encadrement::Cadre => c,
+                emplois::Encadrement::NonCadre => c.ouvrant(categorie()),
+            })
+        })
+        .collect::<R<Vec<_>>>()?;
+    let choix = ChoixDuMetier { copie_de: Some(copie_de), cadre: Some(cadre), statut_conventionnel: Some(classements.to_vec()) };
+    Ok(GesteDeRoute::avec_cases(Route::MetierCree, AucunMetier {}, CREER, MetierACreer::CHARGE.champs.iter().map(|c| c.champ.nom).collect(), ValeursDuMetier::default(), choix))
 }
 
 const CREER: Affiche = Affiche::new("Créer un métier");
@@ -347,7 +377,8 @@ struct MetiersDuCatalogue {
 }
 
 /// L'onglet Metiers : tout le catalogue et les metiers crees, chaque metier coche ou non. Creer un metier demande d'emblee
-/// le metier copie, son nom et s'il est cadre ; le reste se modifie ensuite, sous « Avancé » (Leandre, 20/11/2026 :
+/// le metier copie, son nom et s'il est cadre, et la categorie de la copie non cadre d'un metier que la convention range
+/// cadre (`geste_qui_cree`) ; le reste se modifie ensuite, sous « Avancé » (Leandre, 20/11/2026 :
 /// « Simple pour les simples, compliqué pour ceux qui veulent »).
 fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
     let familles = emplois::familles()?;
@@ -366,8 +397,19 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
         })
         .collect::<R<_>>()?;
     metiers.sort_by_cached_key(|m| (ordre.get(&m.metier.famille).copied(), m.metier.libelle.to_lowercase()));
-    let copiables = metiers.iter().map(|m| crate::ouverture::Choix::de(&m.metier.code, &m.metier.libelle).sous(Some(m.metier.famille.to_string()))).collect();
-    let creer = GesteDeRoute::avec_cases(Route::MetierCree, AucunMetier {}, CREER, MetierACreer::CHARGE.champs.iter().map(|c| c.champ.nom).collect(), ValeursDuMetier::default(), ChoixDuMetier { copie_de: Some(copiables), statut_conventionnel: None });
+    let copiables = metiers
+        .iter()
+        .map(|m| {
+            let code = &m.metier.code;
+            let de = match crees.iter().find(|c| c.code == *code) {
+                Some(c) => c.metier(),
+                None => code.metier(&ctx.racine)?,
+            };
+            let choix = crate::ouverture::Choix::de(code, &m.metier.libelle).sous(Some(m.metier.famille.to_string()));
+            Ok((choix, emplois::MetierCree::copie_non_cadre_a_classer(&de)?))
+        })
+        .collect::<R<_>>()?;
+    let creer = geste_qui_cree(copiables, &classements)?;
     let fautes: String = fautes.iter().map(|f| format!(" {}", f)).collect();
     let phrase = socle::phrase!(
         "Métiers : {}, dont {} créés par la compagnie. Ceux qui sont cochés se proposent dans la fiche d'un salarié et dans un engagement ; ceux de votre convention et ceux que vous créez le sont d'office. Un métier qui manque se crée en en copiant un.{}",
@@ -395,7 +437,7 @@ fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::C
     };
     // Ses cases : tous les champs de sa charge, sauf le metier qu'elle designe.
     let cases = MetierAModifier::CHARGE.champs.iter().map(|c| c.champ.nom).filter(|n| *n != cle!(MetierAModifier, code)).collect();
-    let choix = ChoixDuMetier { copie_de: None, statut_conventionnel: Some(classements.to_vec()) };
+    let choix = ChoixDuMetier { copie_de: None, cadre: None, statut_conventionnel: Some(classements.to_vec()) };
     GesteDeRoute::avec_cases(Route::MetierModifie, MetierDesigne { code: m.code.clone() }, MODIFIER, cases, valeurs, choix)
 }
 
@@ -451,12 +493,13 @@ fn metier_retenu(ctx: &Contexte, c: MetierARetenir) -> R<EmploisRendus> {
 
 charge! {
     /// La charge de `metier-cree` : le metier copie, le nom de la copie, et s'il est cadre (la charge le dit : rien ne se
-    /// suppose).
+    /// suppose) ; la categorie d'une copie non cadre, que la DSN declare (S21.G00.40.002).
     #[derive(Debug)]
     struct MetierACreer {
         copie_de: emplois::CodeEmploi = dit("Copie de", "le code du métier copié, du catalogue ou déjà créé (MAR010)").rendue(),
         libelle: socle::forme::TexteDit = LIBELLE,
         cadre: emplois::Encadrement = dit("Cadre", "le métier créé est-il un métier de cadre"),
+        statut_conventionnel: Option<droit::fiche::StatutConventionnel> = dit("Catégorie", "la catégorie d'un salarié non cadre, que la DSN déclare (S21.G00.40.002) ; elle se demande pour la copie non cadre d'un métier que la convention range cadre, que le logiciel ne devine pas ; absente : celle du métier copié"),
     }
 }
 
@@ -481,7 +524,13 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
         None => 1,
     };
     let cadre = c.cadre == emplois::Encadrement::Cadre;
-    let neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), cadre)?;
+    let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), cadre)?;
+    match c.statut_conventionnel {
+        // Un metier cadre se declare cadre (04) : une categorie ne se dit que d'un metier non cadre.
+        Some(_) if cadre => return Err(refus(format!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?))),
+        Some(v) => neuf.classer(v),
+        None => {}
+    }
     neuf.classement_qui_se_declare()?;
     let code = neuf.code.clone();
     crees.push(neuf);

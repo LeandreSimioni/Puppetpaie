@@ -33,9 +33,28 @@ async function montrerRappels(lu = api) {
   // ce sont les rappels qui le disent (`ouvrir_a_l_ouverture`).
   if (!r.ouvrir_a_l_ouverture) return;
   // Ce qu'une DSN pourrait donner compte dans ce que la boîte a montré : qu'il change, et elle se rouvre.
-  RAPPELS_MONTRES = { liste, ech, manques, dsn: DEMARRAGE.dsn };
+  RAPPELS_MONTRES = { liste, ech, manques, dsn: DEMARRAGE.dsn, messages: r.messages, messages_illisibles: r.messages_illisibles };
   if (dejaMontres(RAPPELS_MONTRES)) return;
-  boiteRappels(liste, ech, manques, r.fermer_dit);
+  boiteRappels(liste, ech, manques, r.fermer_dit, r);
+}
+
+/* LES MESSAGES DE L'ÉDITEUR (`messages`, de la route) : chacun son titre, sa date, son texte et son geste « Lu », qui le
+ * note et le retire de la boîte ; ceux qui ne se lisent pas, leur phrase (`messages_illisibles`). */
+function htmlMessages(r) {
+  const illisibles = r.messages_illisibles ? `<div class="encart attention">${echapper(r.messages_illisibles)}</div>` : "";
+  return illisibles + r.messages.map((m, i) => `<div class="rappel" data-message="${i}">
+      <h3>${echapper(m.titre)}</h3>
+      <p class="note">${echapper(m.date)}</p>
+      <p>${echapper(m.texte)}</p>
+      <div class="actions">${boutonsDesGestes(m.gestes)}</div>
+    </div>`).join("");
+}
+
+function brancherLesMessages(boite, r) {
+  r.messages.forEach((m, i) => {
+    const bloc = boite.querySelector(`[data-message="${i}"]`);
+    if (bloc) brancherLesGestes(bloc, m.gestes, {}, async () => bloc.remove());
+  });
 }
 
 /* UNE FOIS, PUIS PLUS : la boîte s'ouvre à l'ouverture du logiciel ; la page
@@ -396,8 +415,9 @@ function poserLesRappels(liste, ech, fermerDit) {
   });
 }
 
-function boiteRappels(liste, ech, manques, fermerDit) {
+function boiteRappels(liste, ech, manques, fermerDit, r) {
   ouvrirBoite(`
+    <div data-messages>${htmlMessages(r)}</div>
     <div class="boite-rappels"></div>${htmlDemarrage(manques)}
     <div data-rappels-du-jour></div>
     <div class="actions">
@@ -415,6 +435,7 @@ function boiteRappels(liste, ech, manques, fermerDit) {
   CLIC_DEHORS = fermer;
   poserLesRappels(liste, ech, fermerDit);
   brancherDemarrage(document.getElementById("boite"));
+  brancherLesMessages(document.getElementById("boite").querySelector("[data-messages]"), r);
 }
 
 /* CE QUI EST DÛ, ET SES GESTES : le moteur rend l'`action` de chaque rappel, une route du catalogue (sa `charge`, la

@@ -63,7 +63,39 @@ forme! {
         pub remise_du_contrat: Option<RemiseDuContrat>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
         pub amplitude_journaliere: Option<Vec<AmplitudeJournaliere>>,
+        pub heures_supplementaires_de_la_semaine: Option<Vec<HeuresSupplementairesDeLaSemaine>>,
     }
+}
+
+forme! {
+    /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ses techniciens, quelle que soit la nature de leur
+    /// contrat, une par annexe avec son texte (`source`) : celles de la semaine civile au-dela de la duree legale, aux
+    /// taux de la loi (3090, annexe IV, art. 3.2.9 : « Les heures supplémentaires sont payées au taux majoré de 25 % de
+    /// la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure » ; annexe II, III.3, art. 3 : les memes que
+    /// L3121-27 et L3121-36, `permanents::HeuresSupplementaires`, que la donnee ne recopie pas). Ce que l'annexe y
+    /// ajoute : `amplitude_deduite`, la majoration des journees de grande amplitude de la semaine
+    /// (`AmplitudeJournaliere`) se deduit de la leur (annexe IV, art. 3.3.1 ; note [1] de l'avenant de salaires du
+    /// 21/07/2025). Elle vaut pour qui la majoration d'amplitude de la meme annexe vaut
+    /// (`heures_supplementaires_de_la_semaine`).
+    pub struct HeuresSupplementairesDeLaSemaine {
+        pub article: String,
+        pub annexe: AnnexeConvention,
+        pub amplitude_deduite: bool,
+    }
+}
+
+/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`HeuresSupplementairesDeLaSemaine`) qui visent un engagement de la compagnie
+/// (convention `idcc`, annexe `annexe` de sa fiche Entreprise) dont la carte dit ce `statut` : celles que la convention
+/// fixe a cette annexe, pour un salarie qui n'est pas artiste (les titres III des annexes II et IV visent le personnel
+/// technique ; un artiste au cachet est paye au forfait, sans heure). `None` : la convention n'en fixe pas a cette
+/// annexe, l'annexe n'est pas dite, le salarie est artiste, ou son statut n'est pas encore dit.
+pub fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, statut: Option<Statut>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
+    if statut != Some(Statut::Technicien) {
+        return Ok(None);
+    }
+    let Some(annexe) = annexe else { return Ok(None) };
+    let t = table()?;
+    Ok(t.convention(idcc).and_then(|c| c.heures_supplementaires_de_la_semaine.as_ref()).and_then(|l| l.iter().find(|h| h.annexe == annexe)).cloned())
 }
 
 forme! {
@@ -1257,7 +1289,7 @@ pub struct Prime {
 
 /// La rubrique de la prime d'anciennete (`rubriques-base.json`) : la ligne que le calcul compose pour un contrat paye au
 /// mois, et que la carte ne propose qu'a ceux que la prime peut viser (`prime_anciennete_possible`).
-pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::CodeDeRubrique = crate::catalogue::CodeDeRubrique::du_moteur("prime_anciennete");
+pub const RUBRIQUE_PRIME_ANCIENNETE: crate::catalogue::RegleDeRubrique = crate::catalogue::RegleDeRubrique::du_moteur("prime_anciennete");
 
 /// L'IDCC DE LA CCNEAC (convention collective des entreprises artistiques et culturelles, KALITEXT000005662413 :
 /// `atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`, « IDCC : 1285 (CCNEAC) »). Ses regles

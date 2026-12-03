@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire l'Historique d'un mois : ses documents, ses envois et ce qui en est revenu.",
     charge: &ChargeMois::CHARGE,
     exemple: r#"{"mois":"2026-11"}"#,
-    rend: "mois, ecran (les titres et les mots de l'écran), documents (chacun son chemin ; refaire : le geste piece-partie qui le refait avant de l'ouvrir, s'il manque) et documents_dit (aucun), gestes (déposer dans le Drive, archiver), envois (chacun ses retours, du plus récent au plus ancien ; retours_dit : aucun retour attendu n'est venu) et envois_dit (rien n'est parti)",
+    rend: "mois, ecran (les titres et les mots de l'écran), documents (chacun son chemin ; refaire : le geste piece-partie qui le refait avant de l'ouvrir, s'il manque) et documents_dit (aucun), gestes (déposer dans le Drive, archiver), envois (chacun ses retours, du plus récent au plus ancien, et pour un mandat SEPA à acquitter, acquitter : l'adresse où il s'acquitte ; retours_dit : aucun retour attendu n'est venu) et envois_dit (rien n'est parti)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois ou une liste des bulletins repris, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
@@ -158,12 +158,13 @@ struct Historique {
 }
 
 /// Les mots de l'ecran d'un mois de l'Historique : le titre de ses documents, celui de ses envois, le bouton qui ouvre la
-/// piece d'un retour, les colonnes du tableau des anomalies.
+/// piece d'un retour, le lien qui ouvre l'adresse ou s'acquitte un mandat SEPA, les colonnes du tableau des anomalies.
 #[derive(Debug, Serialize)]
 struct EcranDuMois {
     documents: &'static str,
     envois: &'static str,
     ouvrir_piece: &'static str,
+    acquitter_mandat: &'static str,
     anomalies: [&'static str; 4],
 }
 
@@ -171,6 +172,7 @@ const ECRAN_DU_MOIS: EcranDuMois = EcranDuMois {
     documents: "Les documents",
     envois: "Envois et retours",
     ouvrir_piece: "Ouvrir la pièce",
+    acquitter_mandat: "Acquitter le mandat",
     anomalies: ["code", "message", "rubrique", "salarié"],
 };
 
@@ -230,6 +232,10 @@ struct RetourLu {
     pastille: Option<Pastille>,
     /// Relative a la compagnie : la fenetre l'ouvre.
     piece: Option<CheminRelatif>,
+    /// L'adresse ou s'acquitte le mandat SEPA qu'un retour de nature 90 au statut KO dit a acquitter, telle que le retour
+    /// la porte (`mandat_dit`) ; aucune pour tout autre retour.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    acquitter: Option<socle::garde_reseau::Url>,
     #[serde(flatten)]
     organisme: Option<RetourDOrganisme>,
 }
@@ -312,6 +318,7 @@ fn revenu_lu(ctx: &Contexte, ligne: &Ligne, r: &envois::journal::RetourContrat) 
         phrases: vec![phrase],
         pastille: Some(Pastille::de(if !r.recu { socle::ecran::EtatDEcran::Information } else { socle::ecran::EtatDEcran::Fait }, "signé")),
         piece: signe,
+        acquitter: None,
         organisme: None,
     })
 }
@@ -437,6 +444,7 @@ fn rubrique_de_la_piece(sorte: SorteDePieceProduite) -> RubriqueDeLHistorique {
         | SorteDePieceProduite::SignalementArret
         | SorteDePieceProduite::SignalementReprise
         | SorteDePieceProduite::SignalementFinContrat
+        | SorteDePieceProduite::RecapitulatifAccident
         | SorteDePieceProduite::Compta
         | SorteDePieceProduite::Exercice
         | SorteDePieceProduite::FicheDeSalarie => R::Autres,
@@ -749,7 +757,9 @@ fn rapport_lu(rapport: &Rapport, o: &[u8], nature: NatureDuRetour) -> Lecture {
             Some(TypeDInformationLu::NonPrevu(autre)) => format!("Information ({})", autre),
             None => "Information".to_string(),
         };
-        let donnees: Vec<String> = i.donnees.iter().map(|d| format!("{} : {}", d.nom, d.valeur)).collect();
+        // Chaque donnee par le nom de sa balise, dit en mots : le schema des bilans les nomme en minuscules liees d'un
+        // blanc souligne (`date_calcul`, `donnees_paie`, et les balises generiques de `rubriques` : VT2.2, l. 296-322).
+        let donnees: Vec<String> = i.donnees.iter().map(|d| format!("{} : {}", d.nom.replace('_', " "), d.valeur)).collect();
         l.phrases.push(if donnees.is_empty() { format!("{}.", quoi) } else { format!("{} — {}.", quoi, donnees.join(" ; ")) });
     }
     if nature == NatureDuRetour::TauxPas {
@@ -920,7 +930,8 @@ fn neores_lu(crm: &Neores) -> Lecture {
     }
     // Chaque type de parametre de la table est un effectif du compte rendu 118 (`TypeDeParametreNeores`).
     if crm.parametres.iter().any(|x| x.type_parametre.is_some()) {
-        l.phrases.push("Ces effectifs sont repris d'eux-mêmes dans config/effectifs.json à chaque relevé des retours : ce sont eux qui décident des seuils de cotisation.".into());
+        // Repris dans `config/effectifs.json` (`envois::releve_retours::ecrire_effectifs`) : le fichier ne se dit pas a l'ecran.
+        l.phrases.push("Ces effectifs sont repris d'eux-mêmes à chaque relevé des retours : ce sont eux qui décident des seuils de cotisation.".into());
     }
     for i in &crm.identites {
         let (d, rf) = (&i.declaree, &i.reference);
@@ -1059,6 +1070,42 @@ enum PieceDuRetour {
     Lue(PathBuf, Lecture),
 }
 
+/// UN MANDAT SEPA A ACQUITTER, dit : l'organisme qui l'attend, quand l'annonce gardee le nomme ; ce qu'il en dit ; et
+/// l'adresse ou il s'acquitte, quand le retour la porte.
+struct MandatDit {
+    organisme: Option<String>,
+    phrases: Vec<String>,
+    adresse: Option<socle::garde_reseau::Url>,
+}
+
+/// Le mandat a acquitter du retour de nature 90 au statut KO du flux `flux`, publie a `publication`, tel que le journal
+/// des vus le garde (`envois::releve_retours::mandat_a_acquitter`) : le guide de l'API DSN v6.9, § 5.17.1
+/// (`atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt`, l. 4389-4392) :
+/// « le déclarant doit se connecter à Net-entreprises et accéder au module mandat », « En mode API, l'URL renseignée dans
+/// le retour est celle d'acquittement du mandat ». L'organisme se nomme par son OPS dans la table livree des organismes,
+/// par son OPS hors d'elle, et, sans annonce gardee, comme la nature le dit (`de_la_nature`). Un journal des vus qui ne
+/// se lit pas se dit, sans fermer l'Historique.
+fn mandat_dit(racine: &Path, flux: Option<&IdDeFlux>, publication: Option<Moment>, de_la_nature: Option<&str>) -> R<MandatDit> {
+    let (annonce, illisible) = match envois::releve_retours::mandat_a_acquitter(racine, flux, publication) {
+        Ok(a) => (a, None),
+        Err(m) => (None, Some(format!("Le journal des retours vus ne se lit pas sur ce poste : {}", m.phrase))),
+    };
+    let organisme = match annonce.as_ref().and_then(|a| a.ops.as_ref()) {
+        Some(ops) => Some(match droit::organismes::base()?.versement(ops) {
+            Some(v) => v.nom.clone(),
+            None => format!("l'organisme {}", ops),
+        }),
+        None => None,
+    };
+    let qui = organisme.as_deref().or(de_la_nature);
+    let mut phrases = vec![match qui {
+        Some(q) => format!("Mandat de prélèvement à acquitter — {} attend que vous acquittiez son mandat SEPA sur net-entreprises.", q),
+        None => "Mandat de prélèvement à acquitter — acquittez-le sur net-entreprises.".to_string(),
+    }];
+    phrases.extend(illisible);
+    Ok(MandatDit { organisme, phrases, adresse: annonce.and_then(|a| a.url) })
+}
+
 /// Un retour d'une ligne du journal, lu.
 fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme) -> R<RetourLu> {
     let canal = CanalDesRetours::de_l_acte(ligne.acte());
@@ -1097,11 +1144,17 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         },
     };
     let mut phrases: Vec<String> = Vec::new();
+    // Un mandat a acquitter : son KO veut dire « a acquitter » (guide de l'API DSN v6.9, § 5.17.1), il se dit a sa place.
+    let mandat = match (canal, nature, statut) {
+        (CanalDesRetours::Dsn, NatureDuRetour::MandatAAcquitter, Some(StatutDuRetour::Ko)) => Some(mandat_dit(racine, flux, publication, organisme)?),
+        _ => None,
+    };
     let lu_verdict = match &piece {
         PieceDuRetour::Lue(_, l) => l.verdict,
         _ => None,
     };
     match (lu_verdict, statut) {
+        _ if mandat.is_some() => phrases.extend(mandat.iter().flat_map(|m| m.phrases.iter().cloned())),
         (Some(v), Some(s)) if s.verdict() != Some(v) => {
             let sans_anomalie = matches!(&piece, PieceDuRetour::Lue(_, l) if l.anomalies.is_empty());
             let dit_la_piece = match (v, StatutDuRetour::du_verdict(v).phrase()) {
@@ -1149,8 +1202,10 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
             (None, anomalies, false, None, None)
         }
     };
-    // L'organisme que la piece nomme passe devant celui de la nature (« l'organisme complementaire » : lequel).
-    let organisme = lu_organisme.or(organisme.map(String::from));
+    // L'organisme que la piece nomme, ou celui qui attend un mandat, passe devant celui de la nature (« l'organisme
+    // complementaire » : lequel).
+    let organisme = lu_organisme.or(mandat.as_ref().and_then(|m| m.organisme.clone())).or(organisme.map(String::from));
+    let acquitter = mandat.and_then(|m| m.adresse);
     let verdict = lu_verdict.or(r.verdict());
     // Sa pastille : celle du verdict (`Verdict::a_l_ecran`) ; un statut qui n'est pas un verdict (« EN COURS ») est une
     // information.
@@ -1177,6 +1232,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         phrases,
         pastille,
         piece: chemin.map(|p| CheminRelatif::sous(racine, &p)).transpose()?,
+        acquitter,
         organisme: Some(RetourDOrganisme {
             titre_dit,
             nature_dit,
@@ -1220,6 +1276,7 @@ fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
                     phrases: Vec::new(),
                     pastille: None,
                     piece: None,
+                    acquitter: None,
                     organisme: None,
                 })
                 .collect(),

@@ -144,6 +144,7 @@ pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::
         Ok((lu.ap, m, lu.a_dire))
     })?;
     matricules.poser(&mut ap.a_creer, &mut ap.a_completer)?;
+    ap.reponse.contrats_gagnes = crate::importation::ecrite::contrats_a_l_apercu(ctx, &ap)?;
     let mut r = ap.reponse;
     matricules.montrer(&mut r, &ap.a_creer);
     r.dire_l_apercu();
@@ -1294,6 +1295,16 @@ fn trier_et_lire(
                     ));
                     infos.contrat_bulletin = Some(ligne_contrat);
                     EtatContrat::Ecart
+                } else if pareils.len() > 1 {
+                    // Plusieurs AEM aux memes dates : le bulletin ne dit pas de laquelle il est la paie ; elles sont
+                    // gardees, et le sien n'est pas ajoute a cote (`import::attestes::Registre::ajouter`).
+                    phrases.push(format!(
+                        "plusieurs contrats attestés aux mêmes dates ({}) portent d'autres compteurs : ils sont gardés, celui du bulletin n'est pas ajouté (le bulletin dit {})",
+                        pareils.iter().map(|a| a.d_ou()).collect::<Vec<_>>().join(", "),
+                        en_mots
+                    ));
+                    infos.contrat_bulletin = Some(ligne_contrat);
+                    EtatContrat::Ecart
                 } else {
                     phrases.push("contrat attesté ajouté".into());
                     contrats_liste.push(ligne_contrat.clone());
@@ -1378,7 +1389,7 @@ fn trier_et_lire(
                 }
             }
         }
-        let pareils = registre.pareils(nir, &periode, cl.objet(), Some(cl.nature()), cl.piece());
+        let pareils = registre.pareils(nir, &periode, cl.objet(), Some(NATURE_ATTESTEE), cl.piece());
         // UN CERTIFICAT DONT D'AUTRES PIECES N'ATTESTENT QUE DES MOIS (un bulletin, une AEM, chacun le sien) atteste seul
         // ses autres mois (`attestes::reste_du_certificat`) ; un certificat deja repris ne se reprend pas deux fois.
         let mut reste: Option<(ContratLu, Periode)> = None;
@@ -2524,6 +2535,14 @@ fn spectacle_du_numero(spectacles: &[FicheImportee], numero: &NumeroObjetSpectac
 
 // --------------------------------------------------------------------------------------------- les certificats et les AEM en PDF
 
+/// LA NATURE QU'ATTESTE UNE AEM OU UN CERTIFICAT CONGES SPECTACLES : un contrat d'usage du spectacle. L'AEM est
+/// l'attestation des annexes 8 et 10 (Unédic, circulaire 2016-25,
+/// `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`) ; le certificat Congés Spectacles atteste un
+/// engagement du spectacle (D. 7121-41 du code du travail, `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`).
+/// Le contrat qu'elles font entrer (`contrat_de_l_aem`, `contrat_du_certificat`) et le rapprochement (`Registre::pareils`)
+/// la prennent ici.
+const NATURE_ATTESTEE: NatureDeContrat = NatureDeContrat::CdduSpectacle;
+
 /// Un certificat d'emploi Congés Spectacles ou une AEM en PDF, lus, et le rang de son fichier dans le tri. `c` : ce que
 /// la piece dit de l'employeur, du salarie et du contrat, sous la forme d'un certificat (`aem_lu::Aem::commun`) ;
 /// `aem` : ce que l'AEM dit de plus (les heures, les cachets, les jours, le numero d'objet, le statut, la naissance).
@@ -2551,11 +2570,6 @@ impl Attestee {
     /// Le numero d'objet qu'elle imprime : celui de l'AEM ; un certificat Congés Spectacles n'en imprime pas.
     fn objet(&self) -> Option<&NumeroObjetSpectacle> {
         self.aem.as_ref().and_then(|a| a.numero_objet.as_ref())
-    }
-
-    /// La nature qu'elle atteste : un contrat d'usage, comme le disent `contrat_de_l_aem` et `contrat_du_certificat`.
-    fn nature(&self) -> NatureDeContrat {
-        NatureDeContrat::CdduSpectacle
     }
 
     /// Le mois dont elle parle : celui de l'AEM, celui de la fin du certificat.
@@ -2659,9 +2673,7 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
     .flatten()
     .collect();
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
-    // L'AEM est l'attestation des annexes 8 et 10, celle d'un contrat d'usage du spectacle (Unédic, circulaire 2016-25,
-    // `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`).
-    let mut c = ContratAtteste::vide(Attestation::Aem, Some(NatureDeContrat::CdduSpectacle));
+    let mut c = ContratAtteste::vide(Attestation::Aem, Some(NATURE_ATTESTEE));
     c.numero_objet.clone_from(&a.numero_objet);
     (c.heures, c.cachets, c.jours, c.brut) = (heures, cachets, jours, Some(brut));
     c.numero_attestation = plein(&a.numero);
@@ -2704,9 +2716,7 @@ pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statu
         None => (None, None, format!("{} jours ou cachets, sans dire lesquels", nombre.dit())),
     };
     let brut = brut.au_centime();
-    // Le certificat Congés Spectacles atteste un engagement du spectacle (D. 7121-41 du code du travail,
-    // `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`) : un contrat d'usage.
-    let mut a = ContratAtteste::vide(Attestation::Certificat, Some(NatureDeContrat::CdduSpectacle));
+    let mut a = ContratAtteste::vide(Attestation::Certificat, Some(NATURE_ATTESTEE));
     (a.heures, a.cachets, a.jours, a.brut) = (heures, cachets, jours, Some(brut));
     a.numero_certificat = c.numero.clone();
     a.base_conge = c.base_conge;

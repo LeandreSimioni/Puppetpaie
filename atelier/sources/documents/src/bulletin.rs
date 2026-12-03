@@ -48,17 +48,19 @@ pub const IDENTITE_EXTENSIONS: [&str; 3] = [".svg", ".png", ".jpg"];
 
 // ------------------------------------------------------------ les formats (util)
 
-/// Le taux d'une ligne de remuneration au bulletin : un montant par unite (« 1 234,50 »), ou le pourcentage de sa base
-/// qu'une ligne en pourcentage paie (« 10 % »).
+/// Le taux d'une ligne de remuneration au bulletin : un montant par unite tel qu'il est applique (« 1 234,50 »,
+/// « 13,7903 » : `socle::texte::chiffres_du_taux`), ou le pourcentage de sa base qu'une ligne en pourcentage paie
+/// (« 10 % »).
 fn fmt_taux_de_ligne(t: engagement::ligne::TauxDeLigne) -> String {
+    use socle::texte::chiffres_du_taux;
     match t {
         // Le montant d'une unite.
-        engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_en_euros(u),
+        engagement::ligne::TauxDeLigne::ParUnite(u) => chiffres_du_taux(u),
         engagement::ligne::TauxDeLigne::PartDeLaBase(c) => format!("{} %", socle::texte::virgule(c.en_taux())),
         // Des heures majorees : le taux horaire de la ligne qu'elles majorent, et leur pourcentage (C. trav. R. 3243-1,
         // 5° : « en mentionnant le ou les taux appliqués aux heures correspondantes »,
         // `atelier/reference/sources/code-du-travail/articles-20260921.md`).
-        engagement::ligne::TauxDeLigne::Majore(u, c) => format!("{} × {} %", chiffres_en_euros(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
+        engagement::ligne::TauxDeLigne::Majore(u, c) => format!("{} × {} %", chiffres_du_taux(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
     }
 }
 
@@ -278,7 +280,7 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
 /// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
 /// dit (`Engagement::niveau`), cadre ou non tel que la DSN le declare de la fiche de la paie (`emplois::cadre_du_contrat`).
-fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement) -> R<Option<String>> {
+pub(crate) fn classification(idcc: Option<&droit::fiche::Idcc>, sal: &droit::fiche::SalarieDuContrat, e: &engagement::Engagement) -> R<Option<String>> {
     let dit = droit::clauses::DitParLEngagement {
         statut: e.emploi.ecrit.statut,
         niveau: e.niveau.clone(),
@@ -317,7 +319,7 @@ fn nom_imprime(sal: &ChampsSalarie) -> R<String> {
 
 /// L'emploi tel que le bulletin l'imprime : celui que l'engagement choisit, lisible et accorde a la fiche
 /// (`emploi_affichage`), sinon celui de la fiche, sinon le libelle que la DSN declare (`emploi`, S21.G00.40.006).
-fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> {
+pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) -> R<String> {
     let lisible = e.emploi.emploi_affichage.clone().filter(|t| !t.trim().is_empty())
         .or_else(|| sal.emploi_affichage.portee().filter(|t| !t.trim().is_empty()).map(str::to_string));
     match lisible {

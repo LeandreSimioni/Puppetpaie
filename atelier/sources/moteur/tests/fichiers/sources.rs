@@ -2,7 +2,8 @@
 //! s'y lit (atelier/AGENTS.md, « Les sources »). Pour chaque `source` des baremes (`logiciel/donnees/baremes/`), des
 //! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
 //! casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments ; l'article d'un entrepot de la
-//! DILA, toutes ses versions deposees) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
+//! DILA, toutes ses versions deposees ; une version datee d'un article de code, `xml-versions/`, en vigueur l'annee du
+//! bareme qui la cite) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
 //! moins deux. Un conseil nomme le titre lisible de chacun de ses documents.
 
 use crate::outils::code_livre;
@@ -203,6 +204,19 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     .clone()
             }
         };
+        // UNE VERSION DATEE D'UN ARTICLE (`<code>/xml-versions/`, `moteur-atelier releve-codes`) que cite le bareme d'une
+        // annee est en vigueur cette annee-la : elle commence au plus tard le 31 decembre et cesse apres le 1er janvier.
+        if s.fichier.fichier().contains("/xml-versions/") {
+            if let Some(an) = ou.strip_prefix("baremes/").and_then(|r| r.get(..4)).filter(|a| a.chars().all(|c| c.is_ascii_digit())) {
+                let xml = std::fs::read_to_string(&chemin).unwrap();
+                let balise = |b: &str| xml.split_once(&format!("<{}>", b)).and_then(|(_, r)| r.split_once('<')).map(|(d, _)| d.to_string());
+                let (debut, fin) = (balise("DATE_DEBUT"), balise("DATE_FIN"));
+                let en_vigueur = debut.as_deref().is_some_and(|d| d <= format!("{}-12-31", an).as_str()) && fin.as_deref().is_some_and(|f| f > format!("{}-01-01", an).as_str());
+                if !en_vigueur {
+                    fautes.push(format!("{} : {} n'est pas la version en vigueur en {} (du {:?} au {:?})", ou, s.fichier.fichier(), an, debut, fin));
+                }
+            }
+        }
         // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre, dans le dossier ou
         // le releve de son code se depose.
         if let Some(l) = &s.legifrance {
@@ -231,7 +245,19 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["baremes/2025.json", "baremes/2026.json", "permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
+    // Chaque bareme livre, quelle que soit son annee.
+    let mut baremes: Vec<String> = std::fs::read_dir(code_livre().join("baremes"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|n| n.ends_with(".json"))
+        .map(|n| format!("baremes/{}", n))
+        .collect();
+    baremes.sort();
+    assert!(!baremes.is_empty(), "aucun barème livré");
+    for nom in &baremes {
+        fondements(&lu(nom), nom, &mut tous);
+    }
+    for nom in ["permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");
@@ -409,7 +435,8 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
             // Le tarif d'une rubrique qui en a un est au bareme. Une autre n'a pas de minimum de la convention
             // (l'aide le dit ; son travail se compare a un plancher, `Rubrique::declaree_en`) : une
             // regle porte le passage qui dit comment la convention la paie.
-            let code = droit::catalogue::CodeDeRubrique::lire(rubrique).unwrap();
+            // La rubrique que le releve cite est une regle, lue comme la convention la lit.
+            let code: droit::catalogue::RegleDeRubrique = serde_json::from_value(serde_json::Value::String(rubrique.to_string())).unwrap();
             if engagement::a_un_tarif_conventionnel(&code) && tarifs_vus == 0 {
                 fautes.push(format!("{} : son tarif de la convention n'est dans aucun barème livré", ou));
             }

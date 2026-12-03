@@ -184,7 +184,7 @@ FunctionEnd
 Function AjouterLesAutresSystemes
   InitPluginsDir
   FileOpen $1 "$PLUGINSDIR\portable-completer.json" w
-  FileWrite $1 '{"route": "portable-completer", "charge": {"portable": true}}'
+  FileWrite $1 '{"route": "portable-completer", "charge": {}}'
   FileClose $1
   DetailPrint "Linux et macOS : téléchargement"
   ; `start /wait` : cmd attend la fenetre (un programme de Windows sans console) et rend son code de sortie.
@@ -192,7 +192,7 @@ Function AjouterLesAutresSystemes
   Pop $0
   ${If} $0 != 0
     SetDetailsView show
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Linux et macOS n'ont pas été ajoutés ; la raison est dans le détail de l'installation.$\r$\n$\r$\n${NOM} est installé pour Windows. L'accueil, sous « Avancé », les ajoute quand vous voulez."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Linux et macOS n'ont pas été ajoutés ; la raison est dans le détail de l'installation.$\r$\n$\r$\n${NOM} est installé pour Windows. L'accueil, sous « Le logiciel et ses compagnies », les ajoute quand vous voulez."
   ${EndIf}
 FunctionEnd
 

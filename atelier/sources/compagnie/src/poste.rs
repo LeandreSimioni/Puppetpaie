@@ -126,8 +126,9 @@ pub fn entre_apostrophes_powershell(t: &str) -> String {
 }
 
 /// Ce que la fenetre ouvre pour la page d'une compagnie : `chemin`, tel qu'une route l'a rendu, relatif a la compagnie
-/// ou absolu ; jamais par `..`. Un chemin absolu hors de la compagnie n'est ouvert que s'il est un dossier.
-/// `creer` : un dossier de la compagnie qui manque se cree (la boite `import/`).
+/// ou absolu dans la compagnie (chaque route rend un chemin sous sa racine) ; jamais par `..`, jamais hors d'elle, sauf la
+/// copie qu'ouvre la piece d'une annee close (`SortiesDuMois::a_ouvrir`). `creer` : un dossier de la compagnie qui manque
+/// se cree (la boite `import/`).
 pub fn ouvrir_pour_la_page(racine: &Path, chemin: &str, creer: bool) -> R<String> {
     let p = Path::new(chemin.trim());
     if chemin.trim().is_empty() || p.components().any(|c| c == Component::ParentDir) {
@@ -141,12 +142,11 @@ pub fn ouvrir_pour_la_page(racine: &Path, chemin: &str, creer: bool) -> R<String
         }
     }
     let f = if p.is_absolute() { p.to_path_buf() } else { racine.join(p) };
-    let dans = f.starts_with(racine);
-    if creer && dans && !f.exists() {
-        std::fs::create_dir_all(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
+    if !f.starts_with(racine) {
+        return Err(socle::echec::refus_avec("Ce chemin est hors de la compagnie : rien à ouvrir.", socle::echec::Lieu { chemin: Some(f.to_string_lossy().into_owned()), ..Default::default() }));
     }
-    if !dans && !f.is_dir() {
-        return Err(socle::echec::refus_avec("Ce n'est pas un dossier : rien à ouvrir.", socle::echec::Lieu { chemin: Some(f.to_string_lossy().into_owned()), ..Default::default() }));
+    if creer && !f.exists() {
+        std::fs::create_dir_all(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
     }
     ouvrir(&f)
 }

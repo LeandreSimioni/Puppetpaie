@@ -49,7 +49,9 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        // La porte de « Reprendre l'historique », sous « Avancé » de la barre ; une compagnie qui commence par l'import
+        // y arrive d'elle-même (`commencer_par_l_import`).
+        ecran: Ecran::DessineAvance(Place::Import),
     },
     Fiche {
         route: Route::ImportationApercu,
@@ -726,6 +728,7 @@ pub(crate) fn apercu_lu(
         parametrage: Vec::new(),
         declarations_dit: String::new(),
         titre_dit: "",
+        contrats_gagnes: 0,
         reprendre: String::new(),
         pastilles: import::reponse::pastilles_des_sorts(),
         encart: None,

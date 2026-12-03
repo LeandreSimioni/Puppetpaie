@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convention collective — PuppetPaie</title>
+<meta name="description" content="Le texte d'une convention collective du spectacle, article par article, tel que la base KALI le publie.">
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
+<link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
+<style>
+/* La page d'une convention collective : elle ne décide rien, elle montre ce que la route `convention` du moteur rend
+   (le plan, l'article ouvert, le passage surligné), le moteur tournant dans l'onglet comme la démo. Les couleurs et
+   les polices sont celles de puppetpaie.fr. Le style est ici : la politique du site n'admet pas de feuille à part. */
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable.woff2") format("woff2")}
+:root{
+  --papier:#FFFFFF; --encre:#141413; --gris:#6E6B66; --filet:#E6E5E2;
+  --bleu:#2350C4; --voile:#F3F6FD; --surligne:#FFF4BF;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--encre);
+     font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:2rem 16px 4rem}
+h1{font:400 clamp(1.6rem,5vw,2.1rem)/1.2 "EB Garamond",Georgia,serif;margin:0 0 .4rem}
+.chapeau{margin:0 0 1rem;color:var(--gris)}
+.cache{display:none}
+.avis{border:1px solid #B22222;border-radius:6px;padding:.8rem 1rem;margin:1rem 0}
+.avis p{margin:.2rem 0}
+#attente{color:var(--gris)}
+/* Le texte, tel que la route le rend : le plan à gauche, l'article au centre ; sous 760 px, le plan au-dessus. */
+.convention a{color:var(--bleu)}
+.convention{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:24px;align-items:start;margin-top:10px}
+.convention .c-plan{position:sticky;top:8px;max-height:85vh;overflow-y:auto;padding:8px 10px;border:1px solid var(--filet);
+  border-radius:6px;background:var(--voile);font-size:.82rem}
+.convention .c-titre{margin:0 0 8px;font-weight:600}
+.convention .c-rubrique{margin:8px 0}
+.convention .c-rubrique>b{display:block;margin-bottom:4px;color:var(--gris);font-size:.75rem;text-transform:uppercase}
+.convention .c-texte,.convention .c-section{margin:2px 0 2px 6px}
+.convention .c-texte>summary small{display:block;color:var(--gris)}
+.convention .c-section{margin-left:12px}
+.convention .c-article{display:block;margin:1px 0 1px 18px;padding:1px 4px;text-decoration:none}
+.convention .c-article:hover{text-decoration:underline}
+.convention .c-article.ici{background:var(--surligne);font-weight:600;border-radius:3px}
+.convention .c-lecture{max-width:72ch;min-width:0;font:400 1.08rem/1.6 "EB Garamond",Georgia,serif}
+.convention .c-entete{margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--filet)}
+.convention .c-entete h3{margin:4px 0;font-size:1.35rem;font-weight:500}
+.convention .c-d-ou,.convention .c-chemin,.convention .c-etat{margin:2px 0;font:.8rem/1.4 "Libre Franklin",system-ui,sans-serif;color:var(--gris)}
+.convention .c-alinea{margin:0 0 10px}
+.convention .c-tableau .c-alinea{margin:0}
+.convention .al-gauche{text-align:left}
+.convention .al-centre{text-align:center}
+.convention .al-droite{text-align:right}
+.convention .c-tableau .va-haut{vertical-align:top}
+.convention .c-tableau .va-bas{vertical-align:bottom}
+.convention .gris{color:var(--gris)}
+.convention .c-cadre{max-width:100%;overflow-x:auto;margin:10px 0}
+.convention .c-tableau{border-collapse:collapse;font-size:.92rem;line-height:1.35}
+.convention .c-tableau th,.convention .c-tableau td{border:1px solid var(--filet);padding:4px 8px;vertical-align:top}
+.convention .c-tableau th{background:var(--voile);font-weight:600}
+.convention .c-tableau .nombre{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.convention .surligne,.convention .surligne>th,.convention .surligne>td{background:var(--surligne)}
+.convention .c-nota{margin:14px 0;padding:8px 12px;border-left:3px solid var(--filet);font-size:.92rem;color:var(--gris)}
+.convention .c-liens{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 6px;padding-top:8px;
+  border-top:1px solid var(--filet);font:.88rem/1.4 "Libre Franklin",system-ui,sans-serif}
+.convention .c-source{margin:6px 0;font:.75rem/1.4 "Libre Franklin",system-ui,sans-serif;color:var(--gris)}
+@media (max-width:760px){
+  .convention{grid-template-columns:minmax(0,1fr)}
+  .convention .c-plan{position:static;max-height:40vh}
+}
+footer.site{max-width:1240px;margin:0 auto;padding:0 16px 2rem;font-size:.85rem;color:var(--gris)}
+footer.site a{color:inherit}
+</style>
+<body>
+<main>
+  <h1>Convention collective</h1>
+  <p class="chapeau">Le texte publié par la DILA (base KALI), article par article.</p>
+  <p id="attente">Le texte se charge…</p>
+  <div id="avis" class="avis cache"></div>
+  <div id="convention"></div>
+</main>
+<footer class="site"><a href="/">PuppetPaie</a></footer>
+<script src="/convention/convention.js"></script>
+</body>
+</html>

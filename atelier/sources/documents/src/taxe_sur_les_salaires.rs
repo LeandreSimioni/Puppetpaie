@@ -107,8 +107,11 @@ pub fn fractions_majorees(base: Montant, seuil_1: Montant, seuil_2: Montant) -> 
 /// La fiche (`taxe_sur_les_salaires` de config/entreprise.json) :
 /// - `tva` : « assujettie » ou « exoneree » (exoneree de TVA, ou hors de son champ) ;
 /// - `part_tva` : pour une compagnie assujettie, la part (en %) de ses recettes et produits de l'annee precedente,
-///   subventions comprises, soumise a la TVA. INFERENCE : une recette soumise a la TVA est une recette qui a ouvert droit
-///   a deduction ; le rapport de l'article 231 vaut donc 100 - `part_tva`. A 90 au moins, la taxe n'est pas due ;
+///   subventions comprises, soumise a la TVA ; dans sa premiere annee, celle de l'annee courante (BOFiP BOI-TPS-TS-30,
+///   § 290, `atelier/reference/sources/bofip/BOI-TPS-TS-30-20200624.html` : « Les entreprises nouvelles sont, pour la
+///   première année, autorisées à utiliser le rapport d'assujettissement de l'année courante »). INFERENCE : une recette
+///   soumise a la TVA est une recette qui a ouvert droit a deduction ; le rapport de l'article 231 vaut donc 100 -
+///   `part_tva`. A 90 au moins, la taxe n'est pas due ;
 /// - `sous_franchise` : quand la taxe serait due, le chiffre d'affaires de l'annee precedente n'excede-t-il pas les
 ///   plafonds de l'article 293 B ? (2e alinea) ;
 /// - `association_1679a` : quand la taxe est due, l'abattement de l'article 1679 A s'applique-t-il ?
@@ -188,10 +191,13 @@ d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit
             let Some(part) = part else {
                 return manque(
                     champs,
-                    "dire quelle part de ses recettes de l'annee precedente etait soumise a la TVA".to_string(),
+                    "dire quelle part de ses recettes de l'annee precedente (de l'annee en cours, la premiere annee de la \
+compagnie) etait soumise a la TVA"
+                        .to_string(),
                     Phrase::fixe(
-                        "Dites quelle part de vos recettes de l'an dernier était soumise à la TVA : à 90 % ou plus, la \
-compagnie ne doit pas la taxe sur les salaires ; en dessous, elle la doit sur le reste.",
+                        "Dites quelle part de vos recettes de l'an dernier (de l'année en cours, la première année de la \
+compagnie) était soumise à la TVA : à 90 % ou plus, la compagnie ne doit pas la taxe sur les salaires ; en dessous, elle la \
+doit sur le reste.",
                     ),
                 );
             };
@@ -199,8 +205,8 @@ compagnie ne doit pas la taxe sur les salaires ; en dessous, elle la doit sur le
                 return non_due(
                     champs,
                     &format!(
-                        "elle est assujettie à la TVA sur {} % de ses recettes de l'an dernier, 90 % ou plus (code général \
-des impôts, art. 231)",
+                        "elle est assujettie à la TVA sur {} % de ses recettes, 90 % ou plus (code général des impôts, \
+art. 231)",
                         virgule(part)
                     ),
                 );

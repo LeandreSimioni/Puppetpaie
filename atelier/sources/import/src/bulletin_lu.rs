@@ -2893,7 +2893,7 @@ fn accorder<G: Grandeur + Ord + std::iter::Sum + std::ops::Sub<Output = G>>(impr
 /// cachet groupe a 8 h, la regle d'avant ce decret) ; les compteurs restent ceux des lignes. Une erreur : une rubrique
 /// que le catalogue ne connait pas.
 pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Compteurs> {
-    let forfait = droit::catalogue::rubrique(racine, &droit::catalogue::CACHET, &b.periode.fin())?.heures_forfait;
+    let forfait = droit::catalogue::rubrique(racine, droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
     // Le total d'heures que des lignes comptent, cachets convertis ; `None` : inconnu.
     let total = |l: &Lignes| -> Option<Heures> {
         if l.sans_duree {
@@ -3179,7 +3179,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, racine: &Path) -> R<ValeursDUneImage>
         (Ok(_), None) => Absente("une ligne de cachets n'a pas de quantité".into()),
     };
     // LES HEURES, hors cachets ; le total du cumul compte les cachets convertis au forfait du catalogue.
-    let forfait = droit::catalogue::rubrique(racine, &droit::catalogue::CACHET, &b.periode.fin())?.heures_forfait;
+    let forfait = droit::catalogue::rubrique(racine, droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
     let total = |h: Heures, c: Cachets| -> Option<Heures> {
         match forfait {
             _ if c.est_nul() => Some(h),

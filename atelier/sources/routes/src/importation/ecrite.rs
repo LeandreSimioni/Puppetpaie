@@ -656,6 +656,11 @@ struct Ecrit {
     contrats_bulletins: usize,
     contrats_certificats: usize,
     contrats_aem_pdf: usize,
+    /// LES CONTRATS QUE L'HISTORIQUE GAGNE, comptes comme `importation-etat` les compte (les engagements importes qui
+    /// portent un contrat atteste, `engagement::importe::contrats_lus`, apres l'ecriture moins avant) : une piece et la
+    /// DSN qui disent le meme contrat font un seul engagement (`engagements_importes`), et les blocs ci-dessus comptent
+    /// chacune.
+    contrats: usize,
     paies: usize,
     restent_a_creer: usize,
     /// Les fiches existantes completees.
@@ -733,67 +738,12 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
 
     // Les engagements importes, avec les fiches telles qu'elles sont MAINTENANT.
     let frais = Contexte::nouveau(&ctx.racine, None)?;
-    let mut par_nir: HashMap<droit::fiche::Nir, IdSalarie> = HashMap::new();
-    for (cle, s) in &frais.salaries {
-        if let Some(n) = s.nir.dite() {
-            par_nir.insert(n.clone(), cle.clone());
-        }
-    }
-    // CE QUE L'IMPORT A DEJA ECRIT, relu de ses engagements importes : les contrats attestes, les paies versees.
-    let importes_avant = engagement::importe::tous(&ctx.racine)?;
-    let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.racine)?.into_iter().map(ContratRelu::a_l_apercu).collect();
+    let par_nir = fiches_par_nir(&frais);
     let le = aujourdhui;
-    // LES CONTRATS QUE L'IMPORT RETIENT (`import::attestes` en a decide), rattaches par NIR a la fiche qui existe
-    // maintenant, comptes par bloc du compte rendu.
-    // Ce que le registre change aux contrats de l'historique : reduit, ou retire.
-    for (avant, apres) in &imp.contrats_changes {
-        if let Some(i) = engagements.iter().position(|e| e == avant) {
-            match apres {
-                Some(l) => engagements[i] = l.clone(),
-                None => {
-                    engagements.remove(i);
-                }
-            }
-        }
-    }
-    let mut comptes: HashMap<BlocDImport, usize> = HashMap::new();
-    for (nir, ligne, bloc) in &imp.contrats_attestes {
-        let Some(cle) = par_nir.get(nir) else { continue };
-        let mut e = ligne.clone();
-        e.salarie = Some(cle.clone());
-        e.contrat.importe_le = Some(le);
-        engagements.push(e);
-        *comptes.entry(*bloc).or_default() += 1;
-    }
+    let AEcrire { importes_avant_vide, engagements, contrats_avant, comptes, mut par_cle, avant } = a_ecrire(ctx, imp, &|n| Ok(par_nir.get(n).cloned()), le)?;
     let compte = |bloc: BlocDImport| -> usize { comptes.iter().filter(|(b, _)| **b == bloc).map(|(_, n)| *n).sum() };
     let (contrats_aem, contrats_bulletins, contrats_certificats, contrats_aem_pdf) =
         (compte(BlocDImport::Declarations), compte(BlocDImport::Bulletins), compte(BlocDImport::Certificats), compte(BlocDImport::AemPdf));
-
-    // LES PAIES : on remplace ligne a ligne par la cle (mois, salarie, contrat). Une ligne de DSN qui arrive sur une ligne
-    // completee par un bulletin garde ce que le bulletin a ecrit ; une paie de bulletin seul s'efface devant la paie
-    // declaree qu'elle complete (`rapprocher`).
-    let mut par_cle: BTreeMap<(socle::mois::Mois, Option<IdSalarie>, CleDePaieVersee), PaieLue> = BTreeMap::new();
-    for x in crate::import::paies_historique(ctx)? {
-        let x = x.a_l_apercu();
-        par_cle.insert(x.cle(), x);
-    }
-    let avant = par_cle.clone();
-    for x in &imp.paies {
-        let Some(cle) = x.paie.nir.as_ref().and_then(|n| par_nir.get(n)) else { continue };
-        let mut x = x.clone();
-        x.salarie = Some(cle.clone());
-        x.paie.importe_le = Some(le);
-        let k = x.cle();
-        if let Some(a) = par_cle.get(&k).filter(|a| porte_un_bulletin(a) && !porte_un_bulletin(&x)) {
-            completer_par(&mut x.paie, &a.paie.clone());
-        }
-        // Ce que la compagnie a dit d'une paie (son brut, que ses pieces taisaient) n'est pas une piece : la paie relue le
-        // garde tant que ses pieces le taisent encore.
-        if let Some(a) = par_cle.get(&k).filter(|_| x.paie.brut.is_none() && x.paie.brut_dit.is_none()) {
-            x.paie.brut_dit = a.paie.brut_dit;
-        }
-        par_cle.insert(k, x);
-    }
     // LES PAIES QU'UNE DSN DECLARE ET QUE CET IMPORT APPORTE : celles d'une DSN qui arrive (`nature::la_dsn_fait_foi`) ;
     // l'import rejoue sur le meme dossier n'en apporte aucune.
     let arrivees: HashSet<(Mois, IdSalarie, NumeroContrat)> =
@@ -812,14 +762,126 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         }
     }
     // Un contrat de l'historique que le registre change (un certificat relu) s'ecrit aussi.
-    if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || !imp.contrats_changes.is_empty() || importes_avant.is_empty() {
+    let mut contrats = 0;
+    if contrats_aem + contrats_bulletins + contrats_certificats + contrats_aem_pdf + neuves > 0 || !imp.contrats_changes.is_empty() || importes_avant_vide {
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
+        contrats = contrats_gagnes(&importes, contrats_avant);
         for p in engagement::importe::ecrire_tous(&ctx.racine, importes)? {
             fichiers.push(p);
         }
     }
-    Ok(Ecrit { fichiers, contrats_aem, contrats_bulletins, contrats_certificats, contrats_aem_pdf, paies: neuves, restent_a_creer, completees, avertissements, arrivees })
+    Ok(Ecrit { fichiers, contrats_aem, contrats_bulletins, contrats_certificats, contrats_aem_pdf, contrats, paies: neuves, restent_a_creer, completees, avertissements, arrivees })
+}
+
+/// Le salarie de chaque fiche de `ctx`, par son NIR.
+fn fiches_par_nir(ctx: &Contexte) -> HashMap<droit::fiche::Nir, IdSalarie> {
+    let mut par_nir: HashMap<droit::fiche::Nir, IdSalarie> = HashMap::new();
+    for (cle, s) in &ctx.salaries {
+        if let Some(n) = s.nir.dite() {
+            par_nir.insert(n.clone(), cle.clone());
+        }
+    }
+    par_nir
+}
+
+/// LES CONTRATS QUE L'HISTORIQUE GAGNE, comptes comme `importation-etat` les compte : les engagements importes qui
+/// portent un contrat atteste (ceux que `engagement::importe::contrats_lus` relira), moins ceux d'avant.
+fn contrats_gagnes(importes: &[engagement::importe::Neuf], contrats_avant: usize) -> usize {
+    importes.iter().filter(|e| e.pieces.contrat.is_some()).count().saturating_sub(contrats_avant)
+}
+
+/// CE QUE L'APERCU `imp` FERAIT DE L'HISTORIQUE IMPORTE, sans rien ecrire : les contrats attestes et les paies versees,
+/// face a ce que l'import a deja ecrit, chaque piece rattachee a sa fiche par son NIR (`fiche_de`). L'ecriture
+/// (`ecrire`) et l'apercu (`contrats_a_l_apercu`) le lisent tous deux : l'apercu dit ce que l'ecriture fera.
+struct AEcrire {
+    /// Rien n'est encore importe.
+    importes_avant_vide: bool,
+    engagements: Vec<ContratLu>,
+    contrats_avant: usize,
+    /// Les contrats retenus, comptes par bloc du compte rendu.
+    comptes: HashMap<BlocDImport, usize>,
+    /// Les paies, par leur cle, apres l'apercu ; et avant.
+    par_cle: BTreeMap<(socle::mois::Mois, Option<IdSalarie>, CleDePaieVersee), PaieLue>,
+    avant: BTreeMap<(socle::mois::Mois, Option<IdSalarie>, CleDePaieVersee), PaieLue>,
+}
+
+fn a_ecrire(ctx: &Contexte, imp: &crate::import::Apercu, fiche_de: &dyn Fn(&droit::fiche::Nir) -> R<Option<IdSalarie>>, le: socle::date::Jour) -> R<AEcrire> {
+    // CE QUE L'IMPORT A DEJA ECRIT, relu de ses engagements importes : les contrats attestes, les paies versees.
+    let importes_avant_vide = engagement::importe::tous(&ctx.racine)?.is_empty();
+    let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.racine)?.into_iter().map(ContratRelu::a_l_apercu).collect();
+    let contrats_avant = engagements.len();
+    // LES CONTRATS QUE L'IMPORT RETIENT (`import::attestes` en a decide), rattaches par NIR a la fiche, comptes par bloc
+    // du compte rendu.
+    // Ce que le registre change aux contrats de l'historique : reduit, ou retire.
+    for (avant, apres) in &imp.contrats_changes {
+        if let Some(i) = engagements.iter().position(|e| e == avant) {
+            match apres {
+                Some(l) => engagements[i] = l.clone(),
+                None => {
+                    engagements.remove(i);
+                }
+            }
+        }
+    }
+    let mut comptes: HashMap<BlocDImport, usize> = HashMap::new();
+    for (nir, ligne, bloc) in &imp.contrats_attestes {
+        let Some(cle) = fiche_de(nir)? else { continue };
+        let mut e = ligne.clone();
+        e.salarie = Some(cle);
+        e.contrat.importe_le = Some(le);
+        engagements.push(e);
+        *comptes.entry(*bloc).or_default() += 1;
+    }
+
+    // LES PAIES : on remplace ligne a ligne par la cle (mois, salarie, contrat). Une ligne de DSN qui arrive sur une ligne
+    // completee par un bulletin garde ce que le bulletin a ecrit ; une paie de bulletin seul s'efface devant la paie
+    // declaree qu'elle complete (`rapprocher`).
+    let mut par_cle: BTreeMap<(socle::mois::Mois, Option<IdSalarie>, CleDePaieVersee), PaieLue> = BTreeMap::new();
+    for x in crate::import::paies_historique(ctx)? {
+        let x = x.a_l_apercu();
+        par_cle.insert(x.cle(), x);
+    }
+    let avant = par_cle.clone();
+    for x in &imp.paies {
+        let Some(cle) = x.paie.nir.as_ref().map(fiche_de).transpose()?.flatten() else { continue };
+        let mut x = x.clone();
+        x.salarie = Some(cle);
+        x.paie.importe_le = Some(le);
+        let k = x.cle();
+        if let Some(a) = par_cle.get(&k).filter(|a| porte_un_bulletin(a) && !porte_un_bulletin(&x)) {
+            completer_par(&mut x.paie, &a.paie.clone());
+        }
+        // Ce que la compagnie a dit d'une paie (son brut, que ses pieces taisaient) n'est pas une piece : la paie relue le
+        // garde tant que ses pieces le taisent encore.
+        if let Some(a) = par_cle.get(&k).filter(|_| x.paie.brut.is_none() && x.paie.brut_dit.is_none()) {
+            x.paie.brut_dit = a.paie.brut_dit;
+        }
+        par_cle.insert(k, x);
+    }
+    Ok(AEcrire { importes_avant_vide, engagements, contrats_avant, comptes, par_cle, avant })
+}
+
+/// LES CONTRATS QUE L'HISTORIQUE GAGNERAIT, a l'apercu : ce que l'ecriture compterait (`ecrire`, `contrats_gagnes`), les
+/// fiches a creer rattachees par leur NIR comme elles le seront. Rien ne s'ecrit.
+pub(crate) fn contrats_a_l_apercu(ctx: &Contexte, imp: &crate::import::Apercu) -> R<usize> {
+    let par_nir = fiches_par_nir(ctx);
+    // LES FICHES QUE L'ECRITURE CREERA : celles de `a_creer`, toutes ecrites (`ecrire`). Un NIR qui n'a ni fiche ni fiche
+    // a creer ne rattache rien, a l'apercu comme a l'ecriture (une fiche se complete par son NIR, `a_completer` : elle
+    // n'en gagne jamais un).
+    let a_creer: HashSet<&droit::fiche::Nir> = imp.a_creer.iter().filter_map(crate::import::ACreer::nir).collect();
+    // Une fiche que l'import creerait n'a pas encore de cle : son NIR la tient, le temps de compter.
+    let fiche_de = |n: &droit::fiche::Nir| -> R<Option<IdSalarie>> {
+        match par_nir.get(n) {
+            Some(cle) => Ok(Some(cle.clone())),
+            None if a_creer.contains(n) => IdSalarie::lire(&n.to_string()).map(Some),
+            None => Ok(None),
+        }
+    };
+    let AEcrire { engagements, contrats_avant, mut par_cle, .. } = a_ecrire(ctx, imp, &fiche_de, ctx.date)?;
+    rapprocher(&mut par_cle);
+    let (importes, _) = engagements_importes(engagements, par_cle.into_values().collect(), ctx.date)?;
+    Ok(contrats_gagnes(&importes, contrats_avant))
 }
 
 // ------------------------------------------------------------------ la route
@@ -942,6 +1004,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let mut reponse = imp.reponse;
     reponse.avertissements.extend(e.avertissements.iter().cloned());
     reponse.contrats_nouveaux = e.contrats_aem;
+    reponse.contrats_gagnes = e.contrats;
     reponse.bulletins.contrats_nouveaux = e.contrats_bulletins;
     if let Some(c) = reponse.certificats.as_mut() {
         c.contrats_nouveaux = e.contrats_certificats;
@@ -1030,7 +1093,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let b = &reponse.bulletins;
     reponse.phrase = socle::phrase!(
         "Repris : {}, {} ; fiches écrites : {}.{}{}{}{}",
-        socle::ecran::compte(reponse.contrats_nouveaux + b.contrats_nouveaux, "contrat", "contrats"),
+        socle::ecran::compte(e.contrats, "contrat", "contrats"),
         socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
         if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") },
         archives,

@@ -2,10 +2,10 @@
 <ARTICLE>
 <META>
 <META_COMMUN>
-<ID>LEGIARTI000051764961</ID>
+<ID>LEGIARTI000052487640</ID>
 <ANCIEN_ID/>
 <ORIGINE>LEGI</ORIGINE>
-<URL>article/LEGI/ARTI/00/00/51/76/49/LEGIARTI000051764961.xml</URL>
+<URL>article/LEGI/ARTI/00/00/52/48/76/LEGIARTI000052487640.xml</URL>
 <NATURE>Article</NATURE>
 </META_COMMUN>
 <META_SPEC>
@@ -13,10 +13,10 @@
 
 <NUM>231</NUM>
 
-<ETAT>VIGUEUR</ETAT>
+<ETAT>MODIFIE</ETAT>
 
-<DATE_DEBUT>2025-06-19</DATE_DEBUT>
-<DATE_FIN>2999-01-01</DATE_FIN>
+<DATE_DEBUT>2025-03-01</DATE_DEBUT>
+<DATE_FIN>2025-06-19</DATE_FIN>
 
 
 
@@ -175,16 +175,25 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2025-03-01" etat="MODIFIE" fin="2025-06-19" id="LEGIARTI000052487640" num="231" origine="LEGI"/>
 </VERSION>
-<VERSION etat="VIGUEUR">
-<LIEN_ART debut="2025-06-19" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000051764961" num="231" origine="LEGI"/>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2025-06-19" etat="MODIFIE" fin="2026-07-01" id="LEGIARTI000051764961" num="231" origine="LEGI"/>
+</VERSION>
+<VERSION etat="ABROGE_DIFF">
+<LIEN_ART debut="2026-07-01" etat="ABROGE_DIFF" fin="2027-01-01" id="LEGIARTI000054370158" num="231" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE_MORT_NE">
-<LIEN_ART debut="2026-01-01" etat="MODIFIE_MORT_NE" fin="2026-11-05" id="LEGIARTI000051215178" num="231" origine="LEGI"/>
+<LIEN_ART debut="2026-01-01" etat="MODIFIE_MORT_NE" fin="2025-11-05" id="LEGIARTI000051215178" num="231" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2027-01-01" etat="MODIFIE_MORT_NE" fin="2026-07-29" id="LEGIARTI000053154595" num="231" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR_DIFF">
+<LIEN_ART debut="2027-01-01" etat="VIGUEUR_DIFF" fin="2999-01-01" id="LEGIARTI000054567303" num="231" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
 <CONTENU>
-<p>Modifications effectuées en conséquence de l’article 2-I B 1° a de la loi n° 2025-127 du 14 février 2025.</p>
+<p>Conformément au A du III de l'article 1 de la loi n° 2025-1044 du 3 novembre 2025, ces dispositions s'appliquent à compter du 1<sup>er</sup> mars 2025.</p>
 </CONTENU>
 </NOTA>
 <BLOC_TEXTUEL>
@@ -196,7 +205,7 @@
 <p>1 bis. (Abrogé).</p>
 <p>1 ter. (Abrogé pour les rémunérations perçues à compter du 1er janvier 2002).</p>
 <p>2. (Abrogé).</p>
-<p>2 bis. Le taux de la taxe sur les salaires prévue au 1 est porté de 4,25 % à 8,50 % pour la fraction comprise entre 9 147 € et 18 259 € et à 13,60 % pour la fraction excédant 18 259 € de rémunérations individuelles annuelles. Ces limites sont relevées chaque année dans la même proportion que la limite supérieure de la première tranche du barème de l'impôt sur le revenu de l'année précédente. Les montants obtenus sont arrondis, s'il y a lieu, à l'euro supérieur.</p>
+<p>2 bis. Le taux de la taxe sur les salaires prévue au 1 est porté de 4,25 % à 8,50 % pour la fraction comprise entre 8 985 € et 17 936 € et à 13,60 % pour la fraction excédant 17 936 € de rémunérations individuelles annuelles. Ces limites sont relevées chaque année dans la même proportion que la limite supérieure de la première tranche du barème de l'impôt sur le revenu de l'année précédente. Les montants obtenus sont arrondis, s'il y a lieu, à l'euro supérieur.</p>
 <p>Les taux majorés ne sont pas applicables aux rémunérations versées par les personnes physiques ou morales, associations et organismes domiciliés ou établis dans les départements d'outre-mer.</p>
 <p>3 a. Les conditions et modalités d'application du 1 sont fixées par décret. Il peut être prévu par ce décret des règles spéciales pour le calcul de la taxe sur les salaires en ce qui concerne certaines professions, notamment celles qui relèvent du régime agricole au regard des lois sur la sécurité sociale.</p>
 <p>Un décret en Conseil d'Etat fixera, en tant que de besoin, les modalités selon lesquelles sera déterminé le rapport défini au 1.</p>
@@ -233,18 +242,18 @@
 <LIEN cidtexte="JORFTEXT000033234434" datesignatexte="2016-10-12" id="LEGIARTI000033235387" naturetexte="DECRET" nortexte="ECFE1621563D" num="1" numtexte="2016-1361" sens="cible" typelien="CITATION">Décret n°2016-1361 du 12 octobre 2016 - art. 1</LIEN>
 
 
-<LIEN cidtexte="JORFTEXT000051168007" datesignatexte="2025-02-14" id="LEGIARTI000052488149" naturetexte="LOI" nortexte="ECOX2423405L" num="32" numtexte="2025-127" sens="cible" typelien="MODIFIE">LOI n°2025-127 du 14 février 2025 - art. 32 (V)</LIEN>
-<LIEN cidtexte="JORFTEXT000051754141" datesignatexte="2025-06-17" id="LEGIARTI000051755344" naturetexte="DECRET" nortexte="ECOE2507817D" num="2" numtexte="2025-547" sens="cible" typelien="MODIFIE">Décret n°2025-547 du 17 juin 2025 - art. 2</LIEN>
+<LIEN cidtexte="LEGITEXT000044416551" datesignatexte="2999-01-01" id="LEGIARTI000044426150" naturetexte="CODE" nortexte="" num="L423-11" numtexte="" sens="cible" typelien="CITATION">Code général de la fonction publique - art. L423-11</LIEN>
+<LIEN cidtexte="JORFTEXT000052485808" datesignatexte="2025-11-03" id="LEGIARTI000052487425" naturetexte="LOI" nortexte="ECOX2515950L" num="1" numtexte="2025-1044" sens="cible" typelien="MODIFIE">LOI n°2025-1044 du 3 novembre 2025 - art. 1 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006074096" datesignatexte="2999-01-01" id="LEGIARTI000038610274" naturetexte="CODE" nortexte="" num="L313-1" numtexte="" sens="cible" typelien="CITATION">Code de la construction et de l'habitation. - art. L313-1 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000042684547" naturetexte="CODE" nortexte="" num="L131-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L131-8 (M)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031685285" naturetexte="CODE" nortexte="" num="L135-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L135-3 (M)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018534219" naturetexte="CODE" nortexte="" num="R3142-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3142-1 (Ab)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000045987495" naturetexte="CODE" nortexte="" num="R6331-47" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6331-47 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072052" datesignatexte="2999-01-01" id="LEGIARTI000027698538" naturetexte="CODE" nortexte="" num="R225-1" numtexte="" sens="cible" typelien="CITATION">Code du travail applicable à Mayotte. - art. R225-1 (Ab)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000037992104" naturetexte="CODE" nortexte="" num="1655 septies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1655 septies (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000046868436" naturetexte="CODE" nortexte="" num="1655 septies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1655 septies (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000026950015" naturetexte="CODE" nortexte="" num="1679" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1679 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000025092406" naturetexte="CODE" nortexte="" num="1681 quinquies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1681 quinquies (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000051764486" naturetexte="CODE" nortexte="" num="1681 septies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1681 septies (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000049473827" naturetexte="CODE" nortexte="" num="1681 septies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1681 septies (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006308885" naturetexte="CODE" nortexte="" num="231 bis C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 231 bis C (MMN)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000027565898" naturetexte="CODE" nortexte="" num="231 bis D" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 231 bis D (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006308893" naturetexte="CODE" nortexte="" num="231 bis DA" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 231 bis DA (M)</LIEN>
@@ -254,7 +263,8 @@
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000030975305" naturetexte="CODE" nortexte="" num="39" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 39 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000006296889" naturetexte="CODE" nortexte="" num="51" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 51 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000022343100" naturetexte="CODE" nortexte="" num="53 bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 53 bis (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000051759735" naturetexte="CODE" nortexte="" num="143" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe II, CGIANII. - art. 143 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000054363256" naturetexte="CODE" nortexte="" num="143" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe II, CGIANII. - art. 143 (V)</LIEN>
+
 
 
 

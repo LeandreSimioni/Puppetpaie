@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
-use droit::catalogue::{CodeDeRubrique, Unite};
+use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles, Unite};
 use serde::{Deserialize, Serialize};
 use socle::forme::Nombre;
 
@@ -233,7 +233,7 @@ impl CaseCochee {
 /// limite se compte par repas ou par jour (les articles ci-dessus), et ce qui la depasse s'exonere sur justificatif
 /// (BOSS, Frais professionnels, § 270) : le justificatif est celui de la depense de ce repas ou de ce jour-la, qui se
 /// compare a sa limite.
-pub fn frais_coches_par_jour(code: &CodeDeRubrique) -> &'static [CaseCochee] {
+pub fn frais_coches_par_jour(code: &RegleDeRubrique) -> &'static [CaseCochee] {
     if *code == crate::REPAS {
         &[CaseCochee::Restaurant, CaseCochee::Justificatif]
     } else if crate::a_un_lieu(code) {
@@ -251,7 +251,7 @@ pub fn frais_coches_par_jour(code: &CodeDeRubrique) -> &'static [CaseCochee] {
 /// coche jour par jour (`frais_coches_par_jour`), l'amplitude d'une ligne d'heures de travail ; aucune ailleurs. Une
 /// rubrique qui se coche jour par jour ajoute ici sa case.
 pub fn cases_du_jour(r: &droit::catalogue::Rubrique) -> &'static [CaseCochee] {
-    match frais_coches_par_jour(&r.code) {
+    match frais_coches_par_jour(&r.regle()) {
         [] if paie_des_heures_de_travail(r) => &[CaseCochee::Amplitude],
         frais => frais,
     }
@@ -506,11 +506,14 @@ struct FraisEcrit {
 
 impl From<FraisEcrit> for Frais {
     fn from(f: FraisEcrit) -> Frais {
-        let du_jour = frais_coches_par_jour(&f.rubrique);
+        // Une ligne ecrite dans l'ancienne forme est d'avant les copies de rubriques : son code est sa regle. Une ligne
+        // d'une copie s'ecrit dans la forme d'aujourd'hui, ou ce qui suit ne change rien.
+        let regle = Regles::d_avant_les_copies().de(&f.rubrique);
+        let du_jour = frais_coches_par_jour(&regle);
         let (mut dates, mut planning, mut cases) = (f.dates, f.planning, f.cases);
         // L'indemnite kilometrique n'a pas de jours (`FormeSaisie::FraisAuBareme`) : ceux qu'une ligne ecrite avant porte ne
         // servent plus ; le moteur date son bareme et son vehicule au dernier jour du mois (`crate::kilometres_au_bareme`).
-        if f.rubrique == crate::INDEMNITE_KILOMETRIQUE {
+        if regle == crate::INDEMNITE_KILOMETRIQUE {
             dates.clear();
             planning.clear();
         }
@@ -839,7 +842,7 @@ pub fn ligne_majoree(heures: &[LigneDHeures], majore: Option<MontantUnitaire>) -
             .iter()
             .find(|h| h.taux == Some(t))
             .map(|h| (h, t))
-            .ok_or_else(|| format!("la ligne d'heures à {} n'est plus sur la carte : choisissez le taux majoré.", socle::texte::euros(t)));
+            .ok_or_else(|| format!("la ligne d'heures à {} n'est plus sur la carte : choisissez le taux majoré.", socle::texte::euros_du_taux(t)));
     }
     let Some(premiere) = heures.first() else {
         return Err("sans ligne d'heures sur la carte, la majoration ne se calcule pas : ajoutez la ligne d'heures qu'elle majore.".to_string());
@@ -1431,14 +1434,15 @@ impl TauxDeLigne {
         }
     }
 
-    /// TEL QU'UNE PHRASE LE DIT (un contrat, un avenant) : un montant unitaire en euros (« 120,00 € »), la part d'une
-    /// ligne en pourcentage en pourcent (« 10,00 % »), des heures majorees par leur taux horaire et leur pourcentage
-    /// (« 15,00 € × 15 % » : C. trav. R. 3243-1, 5°, « le ou les taux appliqués aux heures correspondantes »).
+    /// TEL QU'UNE PHRASE LE DIT (un contrat, un avenant) : un montant unitaire en euros, tel qu'il est applique
+    /// (« 120,00 € », « 13,7903 € » : `socle::texte::euros_du_taux`), la part d'une ligne en pourcentage en pourcent
+    /// (« 10,00 % »), des heures majorees par leur taux horaire et leur pourcentage (« 15,00 € × 15 % » : C. trav.
+    /// R. 3243-1, 5°, « le ou les taux appliqués aux heures correspondantes »).
     pub fn dit(self) -> String {
         match self {
-            TauxDeLigne::ParUnite(u) => socle::texte::euros(u),
+            TauxDeLigne::ParUnite(u) => socle::texte::euros_du_taux(u),
             TauxDeLigne::PartDeLaBase(c) => socle::texte::pourcent(c.en_taux()),
-            TauxDeLigne::Majore(u, c) => format!("{} × {} %", socle::texte::euros(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
+            TauxDeLigne::Majore(u, c) => format!("{} × {} %", socle::texte::euros_du_taux(u), socle::texte::virgule(socle::grandeurs::sans_zero(c.en_taux()))),
         }
     }
 }
@@ -2115,8 +2119,8 @@ impl LignePaie {
     /// (`droit::catalogue::ne_change_pas_le_contrat`) : l'ajouter, la changer ou la retirer ne demande pas d'avenant
     /// (`etats::a_refaire`), et le contrat ecrit ne l'imprime pas (`documents::avenant`) ; la paie et les declarations la
     /// lisent comme les autres.
-    pub fn change_le_contrat(&self) -> R<bool> {
-        Ok(!droit::catalogue::ne_change_pas_le_contrat(self.rubrique())?)
+    pub fn change_le_contrat(&self, racine: &std::path::Path) -> R<bool> {
+        Ok(!droit::catalogue::ne_change_pas_le_contrat(&droit::catalogue::regle_de(racine, self.rubrique())?)?)
     }
 
     /// FAIT-ELLE DES JOURS DE TRAVAIL de l'engagement (`crate::jours_des_lignes`) ? Non pour une ligne de frais (`frais`)
@@ -2456,14 +2460,14 @@ impl FormeSaisie {
                 ))
             }
             ([C::Quantite, C::Taux], false) if !pourcentage => FormeSaisie::Unites,
-            ([C::Quantite, C::Taux], true) if !pourcentage && r.code == crate::JOURNEE_A_L_ETRANGER => FormeSaisie::JourneeALEtranger,
-            ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_un_lieu(&r.code) => FormeSaisie::Frais,
-            ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.code) => FormeSaisie::FraisALimiteSeule,
+            ([C::Quantite, C::Taux], true) if !pourcentage && r.regle() == crate::JOURNEE_A_L_ETRANGER => FormeSaisie::JourneeALEtranger,
+            ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_un_lieu(&r.regle()) => FormeSaisie::Frais,
+            ([C::Quantite, C::Taux], true) if !pourcentage && crate::a_une_limite(&r.regle()) => FormeSaisie::FraisALimiteSeule,
             ([C::Quantite, C::Taux], true) if !pourcentage => FormeSaisie::FraisSansLieu,
-            ([C::Quantite], true) if !pourcentage && r.code == crate::INDEMNITE_KILOMETRIQUE => FormeSaisie::FraisAuBareme,
+            ([C::Quantite], true) if !pourcentage && r.regle() == crate::INDEMNITE_KILOMETRIQUE => FormeSaisie::FraisAuBareme,
             ([C::Quantite, C::Taux, C::Heures], false) if !pourcentage => FormeSaisie::UnitesEtHeures,
             ([C::Quantite, C::TauxMajoration], false) if r.unite == Unite::Heure => FormeSaisie::MajorationDHeures,
-            ([C::Base, C::TauxMajoration], true) if pourcentage && r.code == crate::ABONNEMENT_TRANSPORT => FormeSaisie::Abonnement,
+            ([C::Base, C::TauxMajoration], true) if pourcentage && r.regle() == crate::ABONNEMENT_TRANSPORT => FormeSaisie::Abonnement,
             ([C::Base, C::TauxMajoration], _) if pourcentage => FormeSaisie::Pourcentage,
             ([C::Montant], _) => FormeSaisie::Montant,
             ([C::Montant, C::Genre], _) => FormeSaisie::AvantageEnNature,
@@ -2688,8 +2692,9 @@ impl Serialize for LigneDonnee {
 impl LignePaie {
     /// LA LIGNE TELLE QU'UN APPELANT LA DONNE (`LigneDonnee`), celle que sa porte range en elle (`LigneDonnee::ranger`) :
     /// chaque cle de sa forme, et une cle facultative (`Cle::facultative`) seulement quand elle dit quelque chose. Une
-    /// ligne que le moteur pose (composee, retenue ou indemnite d'un arret, maintien) ne se donne pas : `None`.
-    pub fn donnee(&self) -> Option<LigneDonnee> {
+    /// ligne que le moteur pose (composee, retenue ou indemnite d'un arret, maintien) ne se donne pas : `None`. `regle` :
+    /// celle que suit sa rubrique (`droit::catalogue::Regles::de`).
+    pub fn donnee(&self, regle: &RegleDeRubrique) -> Option<LigneDonnee> {
         let texte = |x: &Option<String>| x.clone().map(Some);
         let jours = |x: &Vec<DateDeLigne>| (!x.is_empty()).then(|| x.clone());
         Some(match self {
@@ -2734,10 +2739,10 @@ impl LignePaie {
                 quantite: Some(l.quantite),
                 // L'indemnite kilometrique n'a pas de taux (`FormeSaisie::FraisAuBareme`) : celui qu'une ligne ecrite
                 // avant porte ne dit plus rien.
-                taux: (l.rubrique != crate::INDEMNITE_KILOMETRIQUE).then_some(l.taux),
+                taux: (*regle != crate::INDEMNITE_KILOMETRIQUE).then_some(l.taux),
                 territoire: l.territoire.map(Some),
                 // Le pays est une case d'une journee a l'etranger, et d'elle seule (`FormeSaisie::JourneeALEtranger`).
-                pays: (l.rubrique == crate::JOURNEE_A_L_ETRANGER).then(|| l.pays.clone()),
+                pays: (*regle == crate::JOURNEE_A_L_ETRANGER).then(|| l.pays.clone()),
                 affectation: l.affectation.map(Some),
                 cases: (!l.cases.is_empty()).then(|| l.cases.clone()),
                 lieu: texte(&l.lieu),
@@ -2895,7 +2900,7 @@ impl LigneDonnee {
             // dit sur la ligne (`cases` : une ligne sans jour, ou un appelant qui la donne telle qu'elle s'ecrivait avant)
             // valent pour chacun de ses jours, et s'y ecrivent ; une ligne sans jour les garde.
             FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::JourneeALEtranger => {
-                let du_jour = frais_coches_par_jour(&rubrique);
+                let du_jour = frais_coches_par_jour(&r.regle());
                 let (mut dates, mut planning) = (jours(self.dates), jours(self.planning));
                 let mut cases = self.cases.into_iter().flatten().collect::<Vec<_>>();
                 let a_porter: Vec<CaseCochee> = cases.iter().filter(|k| du_jour.contains(k)).copied().collect();

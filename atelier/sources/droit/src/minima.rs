@@ -215,7 +215,7 @@ impl APersonnel {
 pub struct RubriqueDUnPersonnel {
     pub pour: APersonnel,
     pub sauf: Option<MetiersDuTexte>,
-    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub rubrique: crate::catalogue::RegleDeRubrique,
     pub nom: String,
     pub regles: Vec<RegleDeLAnnexe>,
     pub pourcentage: Option<PourcentageReleve>,
@@ -254,7 +254,7 @@ pub struct CleDeGenre(String);
 pub struct RubriqueDeGenres {
     pub pour: APersonnel,
     pub sauf: Option<MetiersDuTexte>,
-    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub rubrique: crate::catalogue::RegleDeRubrique,
     pub nom: String,
     pub regles: Vec<RegleDeGenres>,
 }
@@ -466,7 +466,7 @@ pub struct MetierDansLAnnexe {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RubriqueDeLAnnexe {
-    pub rubrique: crate::catalogue::CodeDeRubrique,
+    pub rubrique: crate::catalogue::RegleDeRubrique,
     /// Le nom que l'annexe donne a ce qu'elle paie (« Cachet par représentation »).
     pub nom: String,
     /// Le texte de salaires qui fixe ses minimums, le plus recent qui en dit quelque chose (« avenant du 21/07/2025 ») :
@@ -638,12 +638,12 @@ pub struct TarifRepris {
 /// eux seuls (`paie`, `MetierDansLAnnexe::journee_pour`) ; il ne vaut pour aucun d'eux seul
 /// (`RubriqueDeLAnnexe::minimum_pour`). Deux cachets au moins : une journee d'un cachet est le minimum de ce cachet.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(try_from = "Vec<crate::catalogue::CodeDeRubrique>")]
-pub struct JourneeEnCachets(Vec<crate::catalogue::CodeDeRubrique>);
+#[serde(try_from = "Vec<crate::catalogue::RegleDeRubrique>")]
+pub struct JourneeEnCachets(Vec<crate::catalogue::RegleDeRubrique>);
 
-impl TryFrom<Vec<crate::catalogue::CodeDeRubrique>> for JourneeEnCachets {
+impl TryFrom<Vec<crate::catalogue::RegleDeRubrique>> for JourneeEnCachets {
     type Error = &'static str;
-    fn try_from(rubriques: Vec<crate::catalogue::CodeDeRubrique>) -> Result<Self, &'static str> {
+    fn try_from(rubriques: Vec<crate::catalogue::RegleDeRubrique>) -> Result<Self, &'static str> {
         if rubriques.len() < 2 {
             return Err("une journée payée en plusieurs cachets (`journee`) en nomme deux au moins : une journée d'un cachet est le minimum de ce cachet");
         }
@@ -653,14 +653,14 @@ impl TryFrom<Vec<crate::catalogue::CodeDeRubrique>> for JourneeEnCachets {
 
 impl JourneeEnCachets {
     /// Les rubriques de ses cachets, une par cachet.
-    pub fn rubriques(&self) -> &[crate::catalogue::CodeDeRubrique] {
+    pub fn rubriques(&self) -> &[crate::catalogue::RegleDeRubrique] {
         &self.0
     }
 
     /// LA JOURNEE PAIE-T-ELLE EXACTEMENT CES CACHETS (`cachets` : par rubrique, ceux d'un jour) ? Autant de cachets de
     /// chaque rubrique qu'elle en nomme, et aucun autre.
-    pub fn paie(&self, cachets: &BTreeMap<crate::catalogue::CodeDeRubrique, Cachets>) -> bool {
-        let mut voulus: BTreeMap<crate::catalogue::CodeDeRubrique, Cachets> = BTreeMap::new();
+    pub fn paie(&self, cachets: &BTreeMap<crate::catalogue::RegleDeRubrique, Cachets>) -> bool {
+        let mut voulus: BTreeMap<crate::catalogue::RegleDeRubrique, Cachets> = BTreeMap::new();
         for code in &self.0 {
             *voulus.entry(code.clone()).or_insert(Cachets::ZERO) += Cachets::UN;
         }
@@ -999,8 +999,8 @@ impl MetierDansLaConvention {
 
     /// Les rubriques que la convention prevoit pour le metier dans ces annexes (`annexes_de`), puis celles que ses clauses
     /// generales fixent a chaque personnel dont il est (`generales`), une fois chacune, dans l'ordre du releve.
-    pub fn rubriques_de(&self, annexe: Option<&PartieDeLaConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
-        let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
+    pub fn rubriques_de(&self, annexe: Option<&PartieDeLaConvention>) -> Vec<crate::catalogue::RegleDeRubrique> {
+        let mut codes: Vec<crate::catalogue::RegleDeRubrique> = Vec::new();
         for code in self.annexes_de(annexe).flat_map(|a| &a.rubriques).map(|r| &r.rubrique).chain(self.generales.iter().map(|r| &r.rubrique)) {
             if !codes.contains(code) {
                 codes.push(code.clone());
@@ -1016,14 +1016,14 @@ impl MetierDansLaConvention {
     /// personnels qu'elles nomment, dont il est (`APersonnel::Nommes`) ; puis celles qu'elles fixent a tout le personnel
     /// (`APersonnel::ToutLePersonnel`). Chaque etage dans l'ordre du releve, l'annexe avant les clauses generales ; une
     /// rubrique une fois, a son premier etage.
-    pub fn rubriques_par_etage(&self, annexe: Option<&PartieDeLaConvention>) -> Vec<crate::catalogue::CodeDeRubrique> {
+    pub fn rubriques_par_etage(&self, annexe: Option<&PartieDeLaConvention>) -> Vec<crate::catalogue::RegleDeRubrique> {
         let nommes = |r: &RubriqueDUnPersonnel| matches!(r.pour, APersonnel::Nommes(_));
         let rubriques = || self.annexes_de(annexe).flat_map(|a| &a.rubriques);
         let du_metier = rubriques().filter(|r| !r.par_le_personnel_seul).map(|r| &r.rubrique);
         let de_l_annexe = |pour_des_nommes: bool| rubriques().filter(move |r| r.par_le_personnel_seul && r.du_personnel.iter().any(|p| nommes(p) == pour_des_nommes)).map(|r| &r.rubrique);
         let generales = |pour_des_nommes: bool| self.generales.iter().filter(move |r| nommes(r) == pour_des_nommes).map(|r| &r.rubrique);
         let etages = du_metier.chain(de_l_annexe(true)).chain(generales(true)).chain(de_l_annexe(false)).chain(generales(false));
-        let mut codes: Vec<crate::catalogue::CodeDeRubrique> = Vec::new();
+        let mut codes: Vec<crate::catalogue::RegleDeRubrique> = Vec::new();
         for code in etages {
             if !codes.contains(code) {
                 codes.push(code.clone());
@@ -1034,7 +1034,7 @@ impl MetierDansLaConvention {
 
     /// Ce que ses clauses generales fixent a tout un personnel dont est le metier pour la rubrique `code` (`generales`),
     /// chacun avec les personnels qu'il vise.
-    pub fn generales_de<'a>(&'a self, code: &'a crate::catalogue::CodeDeRubrique) -> impl Iterator<Item = &'a RubriqueDUnPersonnel> {
+    pub fn generales_de<'a>(&'a self, code: &'a crate::catalogue::RegleDeRubrique) -> impl Iterator<Item = &'a RubriqueDUnPersonnel> {
         self.generales.iter().filter(move |r| r.rubrique == *code)
     }
 
@@ -1042,7 +1042,7 @@ impl MetierDansLaConvention {
     /// (`RubriqueDeLAnnexe::du_personnel`), avec ce que les clauses generales fixent a chaque personnel dont il est
     /// (`generales_de`) : celui que tous ces textes disent quand ils disent le meme (`un_seul_pourcentage`). Rien : aucun
     /// ne regle la rubrique, ou aucun n'en fixe un seul.
-    pub fn pourcentage_dans(&self, a: &MetierDansLAnnexe, code: &crate::catalogue::CodeDeRubrique) -> Option<socle::grandeurs::Taux> {
+    pub fn pourcentage_dans(&self, a: &MetierDansLAnnexe, code: &crate::catalogue::RegleDeRubrique) -> Option<socle::grandeurs::Taux> {
         let de_l_annexe = a.rubrique(code).into_iter().flat_map(|r| r.pourcentage.iter().chain(r.du_personnel.iter().filter_map(|p| p.pourcentage.as_ref())));
         un_seul_pourcentage(de_l_annexe.chain(self.generales_de(code).filter_map(|r| r.pourcentage.as_ref())))
     }
@@ -1050,14 +1050,14 @@ impl MetierDansLaConvention {
 
 impl MetierDansLAnnexe {
     /// Ce que l'annexe prevoit pour la rubrique `code`, ou rien.
-    pub fn rubrique(&self, code: &crate::catalogue::CodeDeRubrique) -> Option<&RubriqueDeLAnnexe> {
+    pub fn rubrique(&self, code: &crate::catalogue::RegleDeRubrique) -> Option<&RubriqueDeLAnnexe> {
         self.rubriques.iter().find(|r| r.rubrique == *code)
     }
 
     /// Les minimums de journee de l'annexe qui paient exactement ces cachets d'un jour (`JourneeEnCachets::paie`) et
     /// qui peuvent valoir pour ce que le salarie compte dans le mois et ce que sa fiche dit
     /// (`MinimumDeLAnnexe::peut_valoir`), chacun avec la rubrique sous laquelle il s'ecrit.
-    pub fn journees_qui_peuvent_valoir<'a>(&'a self, cachets: &'a BTreeMap<crate::catalogue::CodeDeRubrique, Cachets>, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>) -> impl Iterator<Item = (&'a RubriqueDeLAnnexe, &'a MinimumDeLAnnexe)> {
+    pub fn journees_qui_peuvent_valoir<'a>(&'a self, cachets: &'a BTreeMap<crate::catalogue::RegleDeRubrique, Cachets>, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>) -> impl Iterator<Item = (&'a RubriqueDeLAnnexe, &'a MinimumDeLAnnexe)> {
         let compte = compte.copied();
         self.rubriques
             .iter()
@@ -1072,7 +1072,7 @@ impl MetierDansLAnnexe {
     /// bas ne se sait pas, comme `RubriqueDeLAnnexe::minimum_pour`.
     pub fn journee_pour<'a, 'c>(
         &'a self,
-        cachets: &'a BTreeMap<crate::catalogue::CodeDeRubrique, Cachets>,
+        cachets: &'a BTreeMap<crate::catalogue::RegleDeRubrique, Cachets>,
         compte: Option<&CompteDuMois>,
         fiche: Option<FicheLue<'a>>,
         c: &'c Convention,
@@ -1094,7 +1094,7 @@ impl MetierDansLAnnexe {
     /// jour) ; ou rien.
     pub fn journee_sans_montant_qui_peut_valoir<'a>(
         &'a self,
-        cachets: &'a BTreeMap<crate::catalogue::CodeDeRubrique, Cachets>,
+        cachets: &'a BTreeMap<crate::catalogue::RegleDeRubrique, Cachets>,
         compte: Option<&CompteDuMois>,
         fiche: Option<FicheLue<'a>>,
         c: &Convention,
@@ -2076,11 +2076,13 @@ pub enum Par {
 }
 
 /// Le minimum conventionnel d'une ligne de paie, tel que les avertissements le lisent : le montant, la grille d'ou il
-/// vient, ce qu'il compare.
+/// vient, ce qu'il compare, et les passages qui le fixent (`sources` : ceux du minimum releve, ou du tarif de l'avenant
+/// de salaires ; vide quand rien ne les situe), ou « Voir la convention » l'ouvre (`source::TexteALire::la_convention`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minimum {
     /// Le prix d'une unite de ce qu'il compare (`par`).
     pub montant: MontantUnitaire,
     pub quoi: String,
     pub par: Par,
+    pub sources: Vec<crate::source::Source>,
 }

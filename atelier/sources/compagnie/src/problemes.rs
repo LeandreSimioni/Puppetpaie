@@ -704,6 +704,58 @@ fn passage(racine: &Path) -> R<BilanMessages> {
     }
 }
 
+/// LES MESSAGES QUI ATTENDENT DANS LA BOITE ECRITE SANS COMPAGNIE (le dossier `de`, celui de l'installation,
+/// `routes::filet::sans_compagnie`) PASSENT, UNE FOIS, DANS LA BOITE DE LA COMPAGNIE `racine` : leur ligne et leur corps
+/// fige. Ils partent alors par le passage de la compagnie (`partir`), et leurs reponses se relevent avec les siennes
+/// (`relever_reponses`, sous l'identite de son poste, celle qui les a fait partir) ; ils quittent la boite d'ou ils
+/// viennent, et rien ne les y relit. Un message deja parti d'elle y reste : sa reponse ne se demande que sous l'identite
+/// qui l'a envoye. Une boite videe s'efface. Un message deja recueilli (un passage coupe avant l'effacement) ne s'ajoute
+/// pas deux fois. La boite occupee (un envoi en cours) : rien ne passe cette fois. Rend le nombre de messages recueillis.
+pub fn recueillir(racine: &Path, de: &Path) -> R<usize> {
+    let source = chemin_signalements(de);
+    if !source.is_file() || source == chemin_signalements(racine) {
+        return Ok(0);
+    }
+    let p = source.with_file_name(".signalements-envoi.verrou");
+    let marque = socle::verrou::marque("signalements-envoi", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+    let Ok(_envoi) = Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))? else { return Ok(0) };
+    let Some(_boite) = verrouiller(de)? else { return Ok(0) };
+    let (attendent, restent): (Vec<Signalement>, Vec<Signalement>) = en_ordre(de)?.into_iter().partition(en_attente);
+    if attendent.is_empty() {
+        return Ok(0);
+    }
+    let recueillis = modifier(racine, |lignes| {
+        let mut n = 0;
+        for l in &attendent {
+            if lignes.iter().any(|x| x.id == l.id) {
+                continue;
+            }
+            let corps = chemin_corps(de, &l.id);
+            if corps.is_file() {
+                let vers = chemin_corps(racine, &l.id);
+                if let Some(d) = vers.parent() {
+                    std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
+                }
+                std::fs::copy(&corps, &vers).map_err(|e| socle::echec::du_disque(&vers, &e).reclasser(Classe::Disque))?;
+            }
+            lignes.push(l.clone());
+            n += 1;
+        }
+        // Du plus ancien au plus recent, comme la boite les garde : le plus ancien qui attend part le premier.
+        lignes.sort_by_key(|l| l.enregistre);
+        Ok((n, n > 0))
+    })?;
+    let Some(n) = recueillis else { return Ok(0) };
+    match restent.is_empty() {
+        true => socle::ecriture::effacer(&source).map_err(|e| e.reclasser(Classe::Disque))?,
+        false => ecrire_entier(&source, &restent)?,
+    }
+    for l in &attendent {
+        socle::ecriture::effacer(&chemin_corps(de, &l.id)).map_err(|e| e.reclasser(Classe::Disque))?;
+    }
+    Ok(n)
+}
+
 /// La ligne `id` est arrivee chez l'editeur : `depose`, avec ce que le serveur a rendu.
 fn marquer_arrive(racine: &Path, id: &IdDeMessage, r: &Retour) -> R<()> {
     let quand = socle::temps::secondes().a_la_seconde();

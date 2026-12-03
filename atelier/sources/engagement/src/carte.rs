@@ -611,6 +611,12 @@ impl CarteValide {
         }
     }
 
+    /// LA NATURE `n` A-T-ELLE LA CASE `x` ? Sa nature, ses cases, et ce que porte un de ses motifs de recours (son motif
+    /// dit ensuite s'il la porte).
+    fn a_la_case(n: NatureDeContrat, x: Champ) -> bool {
+        x == Champ::Nature || CarteValide::du_motif_de(n).contains(&x) || CarteValide::cases_de(n).iter().any(|(k, _)| *k == x)
+    }
+
     /// Chaque nature et ses cases, tirees du type, chacune sa forme (`forme`) ; ses motifs de recours, et ce que chacun
     /// porte, de `contrats-base.json`.
     pub fn natures<F>(forme: fn(Champ) -> F) -> R<Vec<NatureDecrite<F>>> {
@@ -687,13 +693,10 @@ impl CarteValide {
         if let Some(phrase) = c.motif_recours.and_then(|m| nat.motif_recours_refuse(m, qui)) {
             return Err(refus(phrase));
         }
-        // Ce que porte un motif de recours est une case de sa nature (son motif dit ensuite s'il la porte).
-        let du_motif = CarteValide::du_motif_de(nature);
-        let a_elle = |x: Champ| x == Champ::Nature || du_motif.contains(&x) || cases.iter().any(|(k, _)| *k == x);
         let de_trop: Vec<&str> = Champ::TOUS
             .iter()
             .copied()
-            .filter(|x| !matches!(x.groupe(), Groupe::Deduit | Groupe::Vue) && c.dit(*x) && !a_elle(*x))
+            .filter(|x| !matches!(x.groupe(), Groupe::Deduit | Groupe::Vue) && c.dit(*x) && !CarteValide::a_la_case(nature, *x))
             .map(libelle)
             .collect();
         if !de_trop.is_empty() {
@@ -719,6 +722,22 @@ impl CarteValide {
             CarteValide::CdduSpectacle(_) => NatureDeContrat::CdduSpectacle,
             CarteValide::Cdi(_) => NatureDeContrat::Cdi,
             CarteValide::Cdd(_) => NatureDeContrat::Cdd,
+        }
+    }
+}
+
+/// UNE CARTE ECRITE PAR UNE INSTALLATION, LUE : chaque case qu'aucune des natures `natures` de son engagement n'a se lit
+/// et ne dit rien (une case qu'une nature a perdue, que sa carte portait quand elle s'ecrivait : le lieu, les primes ou
+/// la faute grave d'un CDDU). Seule la lecture d'une saisie ecrite la fait (`stock::SaisieEcrite`) : une lecture ne
+/// refuse jamais une carte d'avant, et ce qu'une carte d'aujourd'hui ecrit se refuse toujours (`CarteValide::verifiee`,
+/// `Brouillon::de_la_carte`). Sans nature dite, rien ne s'ote. Ce que la vue deduit ou dit n'est pas une case.
+pub(crate) fn sans_les_cases_retirees(c: &mut Carte, natures: &[NatureDeContrat]) {
+    if natures.is_empty() {
+        return;
+    }
+    for x in Champ::TOUS.iter().copied().filter(|x| !matches!(x.groupe(), Groupe::Deduit | Groupe::Vue)) {
+        if !natures.iter().any(|n| CarteValide::a_la_case(*n, x)) {
+            c.ote(x);
         }
     }
 }
@@ -875,14 +894,14 @@ impl Brouillon {
     /// salarie le premier. Ce sont ceux qu'`enregistrer-saisie` ecrit, par le chemin d'une carte neuve. Les lignes se
     /// copient entieres, frais compris (Leandre, 24/11/2026 : « copie c'est copie, c'est plus facile de supprimer ») :
     /// la carte neuve les montre, et la personne retire ce qui n'est pas vrai du nouveau salarie.
-    pub fn proposee_a_un_autre_salarie(&self) -> Changements {
+    pub fn proposee_a_un_autre_salarie(&self, regles: &droit::catalogue::Regles) -> Changements {
         let n = self.nature();
         let de = self.en_carte();
         let mut c = Carte { nature: Some(n), ..Carte::default() };
         for x in Brouillon::cases(n).iter().copied().filter(|x| se_copie(n, *x)) {
             c.prendre(&de, x);
         }
-        Changements(Changement::qui_font(&c))
+        Changements(Changement::qui_font(&c, regles))
     }
 }
 
@@ -1016,7 +1035,7 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
     if l.rubrique() != ancienne {
         return Ok(None);
     }
-    let Some(donnee) = l.donnee() else { return Ok(None) };
+    let Some(donnee) = l.donnee(&droit::catalogue::regle_de(racine, l.rubrique())?) else { return Ok(None) };
     let jour = donnee.jour(mois);
     let sans_quantite = |x: &Option<Vec<crate::ligne::DateDeLigne>>| x.iter().flatten().map(|d| d.portant(None)).collect::<Vec<_>>();
     let (dates, planning) = (sans_quantite(&donnee.dates), sans_quantite(&donnee.planning));
@@ -1180,7 +1199,7 @@ macro_rules! changements {
             /// par case remplie, sa nature exceptee (la carte neuve la porte) ; le salarie, le spectacle et le modele par
             /// leur cle, chaque ligne telle qu'elle se donne (`LignePaie::donnee` : une ligne que le moteur pose ne se
             /// donne pas, il la pose de nouveau).
-            fn qui_font(c: &Carte) -> Vec<Self> {
+            fn qui_font(c: &Carte, regles: &droit::catalogue::Regles) -> Vec<Self> {
                 let mut out = Vec::new();
                 if let Some(x) = &c.salarie {
                     out.push(Changement::Salarie(Some(x.clone().into())));
@@ -1189,7 +1208,7 @@ macro_rules! changements {
                     out.push(Changement::Spectacle(Some(x.clone().into())));
                 }
                 if let Some(x) = &c.lignes {
-                    out.push(Changement::Lignes(Some(x.iter().filter_map(LignePaie::donnee).collect())));
+                    out.push(Changement::Lignes(Some(x.iter().filter_map(|l| l.donnee(&regles.de(l.rubrique()))).collect())));
                 }
                 if let Some(x) = &c.modele_contrat {
                     out.push(Changement::ModeleContrat(Some(x.clone().into())));
@@ -1353,7 +1372,8 @@ impl Changements {
         let mut changements = self.0;
         if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
             if let Some(l) = &avant.lignes {
-                changements.push(Changement::Lignes(Some(l.iter().filter_map(LignePaie::donnee).collect())));
+                let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+                changements.push(Changement::Lignes(Some(l.iter().filter_map(|x| x.donnee(&regles.de(x.rubrique()))).collect())));
             }
         }
         let racine = &ctx.racine;

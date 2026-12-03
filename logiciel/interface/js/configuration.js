@@ -9,10 +9,10 @@ let CLE_ACTIVE = null;
 /* Une fiche neuve est ouverte : `dessinerConfig` ne l'efface pas. */
 let FICHE_NEUVE = false;
 
-document.querySelectorAll(".sous-onglets button").forEach((b) => {
+document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((b) => {
   b.onclick = async () => {
     if (!(await quitterLEcran())) return;
-    document.querySelectorAll(".sous-onglets button").forEach((x) => x.classList.remove("actif"));
+    document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.remove("actif"));
     b.classList.add("actif");
     if (FICHE_ACTIVE !== b.dataset.fiche) FICHE_NEUVE = false;
     FICHE_ACTIVE = b.dataset.fiche;
@@ -62,6 +62,11 @@ function dessinerConfig() {
   if (FICHE_ACTIVE === "metiers") {
     document.getElementById("config-formulaire").innerHTML = "";
     dessinerMetiers(liste);
+    return;
+  }
+  if (FICHE_ACTIVE === "rubriques") {
+    document.getElementById("config-formulaire").innerHTML = "";
+    dessinerRubriques(liste);
     return;
   }
   // Les modèles de contrat et les clauses particulières : `modeles-contrat.js`.
@@ -515,7 +520,7 @@ document.addEventListener("click", (ev) => {
 /* Ouvrir, dans Configuration, la fiche que l'import vient de créer. */
 async function ouvrirFicheImportee(nom, cle) {
   if (!(await quitterLEcran())) return;
-  document.querySelectorAll(".sous-onglets button").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === nom));
+  document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === nom));
   FICHE_ACTIVE = nom;
   CLE_ACTIVE = nom === "entreprise" ? null : cle;
   FICHE_NEUVE = false;
@@ -798,6 +803,75 @@ async function dessinerMetiers(cible) {
   peindre();
 }
 
+
+/* L'ONGLET RUBRIQUES (sous « Avancé »). La route du sous-onglet (`data-route`) rend tout : le tableau des rubriques, le
+ * geste qui en copie une et celui qui renomme une rubrique de la compagnie, et « Proposées en tête de liste » : un choix
+ * par « Pour » (tous les salariés, puis chaque métier), chacun ses rubriques citées, cochées ou non, et le geste de
+ * chaque case (`cocher`) ; la page montre le « Pour » choisi, et rien d'autre ne s'y décide. */
+let RUBRIQUES_POUR = 0;
+
+async function dessinerRubriques(cible) {
+  const route = document.querySelector('.sous-onglets button[data-fiche="rubriques"]').dataset.route;
+  let r;
+  try { r = await api(route); }
+  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  poserLesRubriques(cible, r);
+}
+
+function poserLesRubriques(cible, r) {
+  const t = r.en_tete;
+  if (RUBRIQUES_POUR >= t.choix.length) RUBRIQUES_POUR = 0;
+  const apres = (x) => poserLesRubriques(cible, x);
+  cible.innerHTML = `
+    <div class="carte">
+      <h2>${echapper(r.titre)}</h2>
+      <p class="note">${echapper(r.phrase)}</p>
+      <p id="rubriques-gestes">${boutonsDesGestes(r.gestes)}</p>
+      <table class="rubriques">
+        <thead><tr><th>${echapper(r.colonnes[0])}</th><th>${echapper(r.colonnes[1])}</th><th></th></tr></thead>
+        <tbody>${r.rubriques.map((x, i) => `<tr>
+          <td>${echapper(x.libelle)}</td><td>${echapper(x.unite)}</td>
+          <td class="discret">${echapper(x.de)}${x.renommer ? ` <span data-renommer="${i}">${boutonsDesGestes([x.renommer])}</span>` : ""}</td>
+        </tr>`).join("")}</tbody>
+      </table>
+    </div>
+    <div class="carte">
+      <h2>${echapper(t.titre)}</h2>
+      <p class="note">${echapper(t.phrase)}</p>
+      <label class="case">${echapper(t.pour)}
+        <select id="rubriques-pour">${t.choix.map((p, i) => `<option value="${i}"${i === RUBRIQUES_POUR ? " selected" : ""}>${echapper(p.libelle)}</option>`).join("")}</select>
+      </label>
+      <div id="rubriques-citees"></div>
+    </div>`;
+  brancherLesGestes(document.getElementById("rubriques-gestes"), r.gestes, {}, apres);
+  r.rubriques.forEach((x, i) => {
+    const place = cible.querySelector(`[data-renommer="${i}"]`);
+    if (place) brancherLesGestes(place, [x.renommer], { titre: x.libelle }, apres);
+  });
+  const peindre = () => {
+    const p = t.choix[RUBRIQUES_POUR];
+    const zone = document.getElementById("rubriques-citees");
+    zone.innerHTML = `<div class="metiers-colonnes">${p.rubriques.map((x, i) => `
+        <span><label class="coche">
+          <input type="checkbox" data-citee="${i}"${x.proposee ? " checked" : ""}${x.cocher ? "" : " disabled"}>
+          ${echapper(x.libelle)}</label>${x.dit ? ` <span class="discret">${echapper(x.dit)}</span>` : ""}</span>`).join("")}</div>
+      ${p.remettre ? `<p id="rubriques-remettre">${boutonsDesGestes([p.remettre])}</p>` : ""}`;
+    zone.querySelectorAll("input[data-citee]").forEach((c) => {
+      const x = p.rubriques[+c.dataset.citee];
+      c.onchange = async () => {
+        let y;
+        try { y = await api(x.cocher.route, x.cocher.charge); }
+        catch (e) { c.checked = !c.checked; dire(e.message, "erreur"); return; }
+        dire(y.phrase);
+        poserLesRubriques(cible, y);
+      };
+    });
+    const remettre = document.getElementById("rubriques-remettre");
+    if (remettre) brancherLesGestes(remettre, [p.remettre], {}, apres);
+  };
+  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = +e.target.value; peindre(); };
+  peindre();
+}
 
 /* SUPPRIMER LA COMPAGNIE , sous la fiche Entreprise. Le moteur dit si elle se supprime
    (`supprimable` de la route `etat` : jamais une fictive livrée, qui se remet à zéro) et ce que la boîte demande

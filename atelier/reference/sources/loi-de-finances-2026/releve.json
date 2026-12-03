@@ -1,6 +1,6 @@
 {
  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
- "global": "Freemium_legi_global_20250713-140000.tar.gz",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Loi n° 2026-103 du 19 fevrier 2026 de finances pour 2026",
  "legitext": "JORFTEXT000053508155",
  "livraisons_lues": 27,
@@ -13,7 +13,15 @@
   "135": {
    "debut": "2026-02-21",
    "en_vigueur": true,
-   "id": "LEGIARTI000053511577"
+   "id": "LEGIARTI000053511577",
+   "versions": [
+    {
+     "debut": "2026-02-21",
+     "fichier": "135-20260221.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000053511577"
+    }
+   ]
   }
  }
 }

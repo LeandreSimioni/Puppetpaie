@@ -92,6 +92,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
     let mut net_par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
     let mut compte_de: BTreeMap<String, Option<NumeroDeCompte>> = BTreeMap::new();
     let mut frais_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
+    let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
     let mut tiers: BTreeMap<NumeroDeCompte, Montant> = BTreeMap::new();
     // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
@@ -128,6 +129,24 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
         };
         let brut = dit(p.brut(), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
+        // LES AVANTAGES EN NATURE : du salaire, dans le brut (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
+        // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
+        // pas avec les frais. Une ligne qu'un bulletin importe imprime sans rattachement ne dit pas sa rubrique : elle reste
+        // ou les pieces la mettent.
+        let mut en_nature = zero;
+        for r in p.remuneration() {
+            let (code, montant) = match r {
+                RemunerationDuMois::Calculee(l) if l.soumis => (&l.code, l.montant),
+                RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
+                _ => continue,
+            };
+            if catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
+                en_nature += montant.au_centime();
+            }
+        }
+        if !en_nature.est_nul() {
+            ajouter(&mut avantages_par_spectacle, titre.clone(), en_nature);
+        }
         let mut retenu = zero;
         for r in p.remuneration() {
             let (code, l_libelle, l_montant) = match r {
@@ -144,16 +163,18 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            if catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).and_then(|r| r.hors_assiette()).map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
+            let rubrique = catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?;
+            if rubrique.hors_assiette().map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
                 continue;
             }
-            let Some(regle) = plan.retenues.get(code.as_str()) else {
+            // Une copie va au compte de son originale.
+            let Some(regle) = plan.retenues.get(&rubrique.regle()) else {
                 return Err(manque_au_plan(
                     format!(
                         "La retenue « {} » ({}) n'a pas de compte dans le plan comptable. L'y ajouter parmi les retenues : un compte 425 pour un acompte ou une avance, 427 pour une saisie ou une opposition.",
                         code, l_libelle
                     ),
-                    format!("retenues.{}", code),
+                    format!("retenues.{}", rubrique.regle()),
                 ));
             };
             // Le libelle du plan, sinon celui de la rubrique.
@@ -167,9 +188,9 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
         }
         // CE QUE LE NET PORTE EN PLUS DU BRUT : les indemnites non soumises (repas, defraiements) sont payees
         // sans etre du brut ; sans leur ligne au debit, l'ecriture ne s'equilibrerait pas. Les retenues en sont
-        // otees : elles ont leur compte.
+        // otees : elles ont leur compte ; les avantages en nature, que le net ne paie pas, y sont rendus : ils ont le leur.
         let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
-        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu;
+        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature;
         if !hors_brut.est_nul() {
             ajouter(&mut frais_par_spectacle, titre.clone(), hors_brut);
         }
@@ -270,6 +291,10 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
     for (titre, m) in &frais_par_spectacle {
         ligne(&plan.frais.compte, &plan.frais.libelle, *m, zero, Some(titre), None);
     }
+    // Au credit : la valeur fournie en nature, que le brut porte et que le net ne paie pas.
+    for (titre, m) in &avantages_par_spectacle {
+        ligne(&plan.avantages_en_nature.compte, &plan.avantages_en_nature.libelle, zero, *m, Some(titre), None);
+    }
     // Les charges dans l'ordre du plan (un compte, un libelle), puis les tiers.
     for ((c, lib), m) in &charge {
         ligne(c, lib, *m, zero, None, None);
@@ -297,7 +322,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
     let d = out.iter().fold(zero, |a, e| a + e.debit);
     let c = out.iter().fold(zero, |a, e| a + e.credit);
     if d != c {
-        // Par construction brut + charges = tiers + prelevement + retenues + net ; si ca ne tombe pas, une ligne du bulletin
+        // Par construction brut + frais + charges = tiers + prelevement + retenues + avantages en nature + net ; si ca ne tombe pas, une ligne du bulletin
         // manque au plan ou a change de nature. On ne livre pas une ecriture desequilibree.
         return Err(refus(format!(
             "L'écriture de {} n'est pas équilibrée (débit {}, crédit {}) : une ligne de bulletin n'est pas portée comme il faut par le plan comptable.",

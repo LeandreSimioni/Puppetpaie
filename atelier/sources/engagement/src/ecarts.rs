@@ -795,8 +795,8 @@ fn refaire<'a>(
         let lue = droit::catalogue::rubrique(&ctx.racine, r, &fin).map_err(|m| refusee(c, m))?;
         // UN CONTRAT PAYE AU MOIS ne porte en ligne que ses frais (`crate::se_saisit_au_mois`) : son salaire se dit dans
         // les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
-        if mensuelle && !crate::se_saisit_au_mois(&lue.code) {
-            if lue.code != droit::catalogue::HEURE && lue.code != crate::conges::MOIS_PAYE {
+        if mensuelle && !crate::se_saisit_au_mois(&lue.regle()) {
+            if lue.regle() != droit::catalogue::HEURE && lue.regle() != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(
                     "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais (repas, nuitées, restauration, double résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables)",
                     libelle

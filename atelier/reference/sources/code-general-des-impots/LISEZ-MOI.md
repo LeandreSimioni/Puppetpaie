@@ -44,8 +44,8 @@ depuis le 01/03/2025, modifiée par la loi n° 2025-127 du 14/02/2025, art. 32, 
 
 **Où le moteur s'en sert** : `logiciel/donnees/baremes/2025.json` et `2026.json`, `taxe_sur_les_salaires.plafonds_franchise`
 (`prestations_de_services`, `total`, `en_vigueur_depuis`) ; `assujettissement::question_franchise`
-(`atelier/sources/paie/src/assujettissement.rs`) en écrit l'aide et les deux réponses de la question « Vos recettes de l'an
-dernier » (Configuration › Entreprise, « Taxe sur les salaires »), par la route `taxe-sur-les-salaires-regime` (`franchise`) ;
+(`atelier/sources/paie/src/assujettissement.rs`) en écrit l'aide et les deux réponses de la question « Vos recettes »
+(Configuration › Entreprise, « Taxe sur les salaires »), par la route `taxe-sur-les-salaires-regime` (`franchise`) ;
 depuis le ticket #245, chaque réponse dit ce que mesure chaque plafond, en mots de compagnie (37 500 € de « spectacles
 vendus », 85 000 € de « recettes en tout, subventions comprises » : les deux inférences ci-dessus), et la conclusion sous les
 cases (`assujettissement::regime_taxe_sur_les_salaires`) nomme les deux plafonds.
@@ -99,8 +99,8 @@ peut dépasser le montant maximal entre 900 € par an et le montant de l'avanta
 
 **Où le moteur s'en sert** : le `fondement` de la rubrique `forfait_mobilites_durables`
 (`logiciel/donnees/rubriques-base.json`), la section `forfait_mobilites_durables` des barèmes, et
-`engagement::forfait_mobilites_au_dela`. Le `fondement` des rubriques `abonnement_transport` et
-`forfait_mobilites_durables` cite l'article dans le relevé `articles-20261110.md` (« 81 », `LEGIARTI000053560507`),
+`engagement::forfait_mobilites_au_dela`. Le `fondement` des rubriques `abonnement_transport`,
+`abonnement_transport_au_dela` et `forfait_mobilites_durables` cite l'article dans le relevé `articles-20261110.md` (« 81 », `LEGIARTI000053560507`),
 avec son nom et son lien sur Légifrance (`droit::dila::CodeDeLoi::Impots`).
 
 ## Empreintes
@@ -118,13 +118,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261102.md` : `a1f9bacd2d2142559abf9335ed200bf2af0c58d56b2a11cd034d0f2d8e2d2d20`
 - `articles-20261103.md` : `5545a70bbafa728d49757f8dc2ee60a31cd4f5dc9e931fe50d8942085f2518af`
 - `articles-20261110.md` : `542b7e1e5168813d484ae0bd3351760dffbee4b8541675eeeb81af9764e75d49`
+- `articles-20261202.md` : `9b6c1f47ec3c543e5593731df041004184121c59ae9d98b2bcfacbe0337feaa9`
 - `formulaires/impots-2501-sd-2025-notice.pdf` : `eb24a1341c4b5b2a6237cbc5a54cfed803d00fef3cf0c6f7e1c2b1faaa9c3ee5`
 - `formulaires/impots-2501-sd-2025-notice.txt` : `13c0878828b08a0c9e530badcad3a8f95ca286daf77eff6f40b17c4ba29a3ae1`
 - `formulaires/impots-2501-sd-2026-notice.pdf` : `6bac48cbafca098014c98fe3e0337edb5a351c70433af5261de3264d35d39a2e`
 - `formulaires/impots-2501-sd-2026-notice.txt` : `7426c910632fa8391d96b0babda6ce43247e30db4da5f037f23b5131d9143cde`
 - `formulaires/impots-2502-sd-2025-notice.pdf` : `5594dd62ec563ef38062d4c733d2560fe4df440b686c3c160a7234b776d4cdbd`
 - `formulaires/impots-2502-sd-2025-notice.txt` : `a94dfe761e611c731a998cb6b29fb3990b6bd5195db763ae9e88bb18b4444551`
-- `releve.json` : `66bfa3120615e68836dc4ede3e535af7307af2dd1298f62f98c7b625b3d36875`
+- `releve.json` : `b5e5cea941e6ed9aebacfa096b705ec4fb8f500db4056cd60d468b12ab05767f`
 - `xml/154_quinquies.xml` : `4740d7a7e0e5b2f8712267eb5cc50c0066b13ebf198fda854cd743573e193305`
 - `xml/1671.xml` : `1b4d346a0dddd9d35947e87598de395f4a17b0e791eedcd4c53da625d97579db`
 - `xml/1679.xml` : `5343b9318796e66bbbfad79aec67724287c5a2a1321d96e9d2de9da2660db90d`

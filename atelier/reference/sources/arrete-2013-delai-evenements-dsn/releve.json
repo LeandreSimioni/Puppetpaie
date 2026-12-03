@@ -1,6 +1,6 @@
 {
  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
- "global": "Freemium_legi_global_20250713-140000.tar.gz",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Arrete du 2 juillet 2013 fixant le delai de transmission des evenements dans le cadre de la declaration sociale nominative",
  "legitext": "JORFTEXT000027683422",
  "livraisons_lues": 27,
@@ -13,7 +13,15 @@
   "1": {
    "debut": "2013-07-11",
    "en_vigueur": true,
-   "id": "LEGIARTI000027684779"
+   "id": "LEGIARTI000027684779",
+   "versions": [
+    {
+     "debut": "2013-07-11",
+     "fichier": "1-20130711.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000027684779"
+    }
+   ]
   }
  }
 }

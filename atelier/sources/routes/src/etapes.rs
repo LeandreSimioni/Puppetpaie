@@ -54,19 +54,140 @@ use crate::gestes::signature::ContratSigneDit;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// La route de ce module, et sa fiche ; les deux etats d'un mois se servent de l'etat garde (`etat_garde::ROUTES`).
-pub const ROUTES: &[Fiche] = &[Fiche {
-    route: Route::MoisAOuvrir,
-    geste: "Dire quel mois ouvrir : le plus ancien dont une étape reste à faire.",
-    charge: &SansCharge::CHARGE,
-    exemple: "{}",
-    rend: "mois (celui à ouvrir), courant, reste (les étapes qui restent)",
-    refus: &[crate::catalogue::ILLISIBLE],
-    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-    acte: Acte::Lit,
-    phrase: 0,
-    ecran: ECRAN,
-}];
+/// Les routes de ce module, et leurs fiches ; les deux etats d'un mois se servent de l'etat garde (`etat_garde::ROUTES`).
+pub const ROUTES: &[Fiche] = &[
+    Fiche {
+        route: Route::MoisAOuvrir,
+        geste: "Dire quel mois ouvrir : le plus ancien dont une étape reste à faire.",
+        charge: &SansCharge::CHARGE,
+        exemple: "{}",
+        rend: "mois (celui à ouvrir), courant, reste (les étapes qui restent)",
+        refus: &[crate::catalogue::ILLISIBLE],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: ECRAN,
+    },
+    Fiche {
+        route: Route::RecalculerLesPaies,
+        geste: "Recalculer les paies du mois qu'une mise à jour change.",
+        charge: &ChargeMois::CHARGE,
+        exemple: r#"{"mois":"2026-11"}"#,
+        rend: "mois, recalculees (le nombre de paies refaites ; aucune quand rien n'attendait, et rien ne change), phrase",
+        refus: &[crate::catalogue::ILLISIBLE, crate::catalogue::OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: Ecran::Geste(crate::catalogue::Place::Paie),
+    },
+];
+
+/// Le libelle du geste qui refait les paies qui attendent leur recalcul (`recalculer-les-paies`), que le refus de la DSN
+/// nomme.
+pub(crate) const RECALCULER_LES_PAIES: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Recalculer les paies");
+
+/// LES PAIES DU MOIS QUI ATTENDENT LEUR RECALCUL (`engagement::etats::Attente`), en une phrase : « 2 paies de novembre
+/// 2026 à recalculer : règle du 01/01/2027. », puis chaque recalcul qui refuse, avec son refus ; `None` quand aucune
+/// n'attend.
+pub(crate) fn phrase_des_attendus(mois: Mois, attendus: &[&engagement::etats::Attente]) -> Option<String> {
+    if attendus.is_empty() {
+        return None;
+    }
+    let raisons: BTreeSet<engagement::etats::RecalculAttendu> = attendus.iter().map(|a| a.pourquoi).collect();
+    let raisons: Vec<String> = raisons.into_iter().map(engagement::etats::RecalculAttendu::phrase).collect();
+    let mut phrase = format!(
+        "{} de {} à recalculer : {}.",
+        socle::ecran::compte(attendus.len(), "paie", "paies"),
+        mois.libelle(Graphie::Accentuee),
+        raisons.join(" ; ")
+    );
+    for a in attendus {
+        if let Some(e) = a.refus() {
+            phrase.push_str(&format!(" Celle de {} ne se recalcule pas : {}", a.qui, e.phrase));
+        }
+    }
+    Some(phrase)
+}
+
+/// LA DECLARATION DE `mois` ATTEND LES PAIES QU'UNE MISE A JOUR CHANGE (Leandre, 02/12/2026 : « Il faut recalculer les
+/// payes avant d'envoyer la DSN ») : celles du mois dont le recalcul change ce que la DSN declare, ou refuse
+/// (`Attente::retient_la_dsn`), et celles d'un mois d'avant deja declare (`declarees_avant_qui_attendent`), dont la
+/// correction part avec elle. `etats` : ceux du mois (`du_mois`) ; `pour` : les salaries qu'elle declare (le seul
+/// salarie d'un signalement de fin de contrat, tous ceux du mois pour la DSN). `quoi` : « La DSN », « Le signalement
+/// de fin de contrat ». Le refus nomme le mois et le geste, et rien n'est ecrit.
+pub(crate) fn refuser_si_des_paies_attendent(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs, etats: &[engagement::etats::Etat], pour: &dyn Fn(&IdSalarie) -> bool, quoi: &str) -> R<()> {
+    let geste = RECALCULER_LES_PAIES.texte();
+    let du_mois: Vec<&engagement::etats::Attente> = engagement::etats::attendus(etats).into_iter().filter(|a| a.retient_la_dsn() && a.salarie().is_some_and(pour)).collect();
+    if let Some(phrase) = phrase_des_attendus(mois, &du_mois) {
+        return Err(erreur(Classe::Refuse, format!("{} {} se prépare une fois ces paies recalculées : « {} », sur le mois. Rien n'est écrit.", phrase, quoi, geste)));
+    }
+    let salaries: Vec<IdSalarie> = etats.iter().filter_map(|e| e.valide()?.objet().carte().salarie.clone()).filter(|s| pour(s)).collect();
+    let clos = |m: Mois| Ok(crate::rappels::exercice_clos(ctx, m.annee())?.is_some());
+    if let Some((m, a)) = engagement::etats::declarees_avant_qui_attendent(ctx, mois, departs, &salaries, &clos)?.into_iter().next() {
+        let le_mois = m.libelle(Graphie::Accentuee);
+        let refus = match a.refus() {
+            Some(e) => format!(" ; elle ne se recalcule pas : {}", e.phrase),
+            None => String::new(),
+        };
+        return Err(erreur(
+            Classe::Refuse,
+            format!(
+                "La paie de {} de {} attend son recalcul ({}){} : sa correction part avec cette déclaration. {} se prépare une fois cette paie recalculée : « {} », sur {}. Rien n'est écrit.",
+                le_mois, a.qui, a.pourquoi.phrase(), refus, quoi, geste, le_mois
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// CE QUE LE MOIS DIT DE SES PAIES QUI ATTENDENT LEUR RECALCUL, sous lui (`OuEnEstLeMois`) : la phrase
+/// (`phrase_des_attendus`) et le geste qui les refait.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct PaiesARecalculer {
+    phrase: String,
+    gestes: Vec<crate::imprevus::GesteDeRoute<ChargeMois, SansCharge, SansCharge>>,
+}
+
+impl PaiesARecalculer {
+    /// Ce que `mois` dit de `attendus` ; `None` quand aucune paie n'attend.
+    fn de(mois: Mois, attendus: &[&engagement::etats::Attente]) -> Option<PaiesARecalculer> {
+        let phrase = phrase_des_attendus(mois, attendus)?;
+        let geste = crate::imprevus::GesteDeRoute::avec_cases(Route::RecalculerLesPaies, ChargeMois { mois }, RECALCULER_LES_PAIES, Vec::new(), SansCharge {}, SansCharge {}).principal();
+        Some(PaiesARecalculer { phrase, gestes: vec![geste] })
+    }
+}
+
+/// Ce que rend `recalculer-les-paies` : le mois, le nombre de paies refaites, et la phrase.
+#[derive(Debug, Serialize)]
+struct PaiesRecalculees {
+    phrase: Phrase,
+    mois: Mois,
+    recalculees: usize,
+}
+
+impl Dite for PaiesRecalculees {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// « RECALCULER LES PAIES » de `mois` (`engagement::etats::recalculer`) : celles qui attendaient se refont ; rien
+/// n'attendait, rien ne change. Un mois d'un exercice clos ne se recalcule pas (`mois::refuser_si_clos`). Une paie dont
+/// le recalcul refuse ne s'est pas refaite : la phrase le dit, avec son refus ; aucune ne s'est refaite, le geste refuse.
+fn recalculer_les_paies(ctx: &Contexte, mois: Mois) -> R<PaiesRecalculees> {
+    crate::mois::refuser_si_clos(ctx, mois)?;
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let attendaient = engagement::etats::recalculer(ctx, mois, &departs)?;
+    let refusees: Vec<String> = attendaient.iter().filter_map(|a| Some(format!(" Celle de {} ne se recalcule pas : {}", a.qui, a.refus()?.phrase))).collect();
+    let refaites = attendaient.len() - refusees.len();
+    let le_mois = mois.libelle(Graphie::Accentuee);
+    let phrase = match (refaites, refusees.is_empty()) {
+        (0, true) => socle::phrase!("Aucune paie de {} n'attendait son recalcul : rien ne change.", le_mois),
+        (0, false) => return Err(erreur(Classe::Refuse, format!("Aucune paie de {} ne s'est recalculée.{} Rien n'est écrit.", le_mois, refusees.concat()))),
+        (n, _) => socle::phrase!("{} en {}.{}", socle::ecran::compte(n, "paie recalculée", "paies recalculées"), le_mois, refusees.concat()),
+    };
+    Ok(PaiesRecalculees { phrase, mois, recalculees: refaites })
+}
 
 pub(crate) type Paire = (IdSalarie, NumeroContrat);
 
@@ -432,11 +553,15 @@ pub(crate) struct OuEnEstLeMois {
     /// etape a sa place (`Bilan::pendant_les_envois`).
     #[serde(skip)]
     prochaine_de: Option<(QuelleEtape, usize)>,
+    /// Les paies du mois qui attendent leur recalcul, et le geste qui les refait ; aucune : rien ne se dit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_recalculer: Option<PaiesARecalculer>,
 }
 
 impl OuEnEstLeMois {
-    /// Le cadre de `mois` : `lignes`, le journal (`envois::journal::lu`), ses etapes deja faites.
-    fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape]) -> OuEnEstLeMois {
+    /// Le cadre de `mois` : `lignes`, le journal (`envois::journal::lu`), ses etapes deja faites, et les paies qui
+    /// attendent leur recalcul (`attendus`).
+    fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape], attendus: &[&engagement::etats::Attente]) -> OuEnEstLeMois {
         let du_mois: Vec<&envois::journal::Ligne> = envois::journal::filtrer(lignes, None, Some(mois), None).collect();
         // Le plus recent ; a la meme heure, le reel devant son test (l'ordre de l'Historique).
         let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l, lignes));
@@ -448,7 +573,7 @@ impl OuEnEstLeMois {
             (None, Some((e, p))) => (Some(format!("En attente — {}.", p)), Some(e)),
             (None, None) => (None, None),
         };
-        OuEnEstLeMois { titre: format!("Où en est {}", mois.libelle(Graphie::Accentuee)), dernier, prochaine, prochaine_de }
+        OuEnEstLeMois { titre: format!("Où en est {}", mois.libelle(Graphie::Accentuee)), dernier, prochaine, prochaine_de, a_recalculer: PaiesARecalculer::de(mois, attendus) }
     }
 }
 
@@ -1350,6 +1475,8 @@ pub(crate) struct Signature {
     pub(crate) pourquoi: &'static str,
     pub(crate) avenant: Option<envois::journal::AvenantParti>,
     pub(crate) avenant_attendu: bool,
+    /// Le contrat a ete signe hors du logiciel (`engagement::signe_ailleurs`) : il n'est jamais parti d'ici.
+    ailleurs: bool,
     cdi_en_cours: Option<CdiEnCours>,
 }
 
@@ -1357,6 +1484,14 @@ impl Signature {
     /// Le contrat est parti.
     pub(crate) fn parti(&self) -> bool {
         self.fait.is_some()
+    }
+
+    /// LE CONTRAT ATTEND SA SIGNATURE : parti d'ici (un contrat signe hors du logiciel ne l'est jamais : ce qui est parti
+    /// pour lui est un avenant), et pas revenu signe depuis son dernier envoi (un contrat renvoye attend une nouvelle
+    /// signature, `etat_signature`). La boite des contrats en attente, le carre Contrat d'un engagement et `contrat-recu`
+    /// le lisent ici (`contrats::PapierAttendu::attendus`).
+    pub(crate) fn contrat_attendu(&self) -> bool {
+        !self.ailleurs && self.parti() && self.recu.is_none()
     }
 }
 
@@ -1387,7 +1522,7 @@ impl Etats {
     fn sans_envoi() -> Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
-            signature: Signature { fait: None, par: None, recu: None, caduc: false, pourquoi: "", avenant: None, avenant_attendu: false, cdi_en_cours: None },
+            signature: Signature { fait: None, par: None, recu: None, caduc: false, pourquoi: "", avenant: None, avenant_attendu: false, ailleurs: false, cdi_en_cours: None },
             documents: EtatDocuments { fait: None, caduc: false, pourquoi: "" },
         }
     }
@@ -2438,7 +2573,7 @@ impl<'a> Moteur<'a> {
                 .collect();
             let etapes = suivante(etapes);
             let lignes = envois::journal::lu(&self.ctx.racine)?.lignes;
-            let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
+            let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes, &[]);
             return Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(None, &etapes), colonnes, etapes, ou_en_est });
         }
         let paies = self.etat_par_engagement(le_mois)?;
@@ -2595,7 +2730,11 @@ impl<'a> Moteur<'a> {
         let noms: Vec<String> = cols.iter().map(|c| c.nom.clone()).collect();
         let etapes = suivante(etapes);
         let lignes = envois::journal::lu(&self.ctx.racine)?.lignes;
-        let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes);
+        // Lu tel qu'il est ecrit, le mois n'a rien recalcule : aucune paie n'y attend. Un mois d'un exercice clos ne se
+        // recalcule pas (`recalculer_les_paies`) : il ne le propose pas.
+        let clos = crate::rappels::exercice_clos(self.ctx, le_mois.annee())?.is_some();
+        let etats = if self.ecrit || clos { Vec::new() } else { self.etats_du_mois(le_mois)? };
+        let ou_en_est = OuEnEstLeMois::de(self.ctx, le_mois, &lignes, &etapes, &engagement::etats::attendus(&etats));
         Ok(Bilan { mois: le_mois, phrase: phrase_du_mois(debut, &etapes), colonnes: noms, etapes, ou_en_est })
     }
 
@@ -2924,6 +3063,14 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // LE CARRE NE VISE QUE SON ENGAGEMENT : sa boite ne coche d'abord que son contrat, comme son detail
     // (`pieces_du_contrat`) ; pendant l'envoi d'autres contrats du mois, il ne les renvoie pas.
     let sien = p.salarie.clone().map(|s| vec![s]);
+    // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : le contrat de l'embauche du mois d'abord, s'il attend aussi, puis l'avenant
+    // (`contrats::PapierAttendu`, comme la boite des contrats en attente).
+    // Le contrat ne se note qu'au carre du mois de son embauche.
+    let noter = crate::contrats::PapierAttendu::attendus(s)
+        .into_iter()
+        .find(|papier| *papier != crate::contrats::PapierAttendu::Contrat || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
+        .and_then(|papier| noter_recu(p, mois, &papier.libelle(), papier.avenant(), true))
+        .and_then(&route);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
         (PointContrat::AEnvoyer, _) => (EtatCase::AFaire, "Contrat à envoyer".to_string(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::ARefaire, _) if !s.parti() => (EtatCase::AFaire, majuscule_initiale(s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
@@ -2936,9 +3083,9 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
                 Some(n) => format!("Avenant n° {} {} {}", n, par_dit, le_jour_de(s.avenant.as_ref().map(|a| a.quand.jour()))?),
                 None => format!("Avenant {} {}", par_dit, le_jour_de(s.avenant.as_ref().map(|a| a.quand.jour()))?),
             },
-            noter_recu(p, mois, "Noter l'avenant signé", s.avenant.as_ref().and_then(|a| a.numero), true).and_then(&route),
+            noter.clone(),
         ),
-        (PointContrat::EnAttente, _) => (EtatCase::EnAttente, format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), noter_recu(p, mois, "Noter le contrat signé", None, true).and_then(&route)),
+        (PointContrat::EnAttente, _) => (EtatCase::EnAttente, format!("Contrat {} {}", par_dit, le_jour_de(s.fait.map(InstantOuJour::jour))?), noter.clone()),
         (PointContrat::RienASigner, _) if ailleurs && !p.contrat.anterieur() => (EtatCase::Fait, "Contrat signé hors de PuppetPaie : rien à signer ici".to_string(), geste_du_dossier(dossier)),
         (PointContrat::RienASigner, _) => (EtatCase::Fait, format!("Contrat commencé le {}, avant PuppetPaie : rien à signer ici", debut_dit), geste_du_dossier(dossier)),
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, _) if cdi.is_some() => (EtatCase::Fait, format!("CDI en cours depuis {}, sans terme : rien à envoyer", depuis), None),
@@ -3224,6 +3371,7 @@ pub(crate) fn etat_signature(
         pourquoi,
         avenant: dernier,
         avenant_attendu: attendu,
+        ailleurs,
         cdi_en_cours: None,
     }
 }
@@ -3270,6 +3418,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::MoisAOuvrir => {
             let SansCharge {} = charge.lire()?;
             en_json(Moteur::nouveau(porte.ctx).mois_a_ouvrir()?)
+        }
+        Route::RecalculerLesPaies => {
+            let ChargeMois { mois } = charge.lire()?;
+            en_json(recalculer_les_paies(porte.ctx, mois)?)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }

@@ -29,7 +29,7 @@ pub(crate) enum ApresLeGeste {
     Rouvrir,
 }
 
-/// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses rangs dans l'ordre ou il les montre, ses cases
+/// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses gestes de l'ecran entier, ses rangs dans l'ordre ou il les montre, ses cases
 /// (`CaseDeLaFiche`, dessinees comme celles d'une fiche), l'historique de ses cases datees en mots, et le geste qui
 /// enregistre ses cases (aucun sans cases). Ce qui est vide ne s'ecrit pas. `C` : la charge que l'ecran donne a ses
 /// routes (ce qui designe la chose d'un rang a ses gestes et a ce qui s'y regarde, ou la charge du geste qui
@@ -39,6 +39,10 @@ pub(crate) enum ApresLeGeste {
 pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge> {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) encarts: Vec<Encart>,
+    /// Les gestes de l'ecran entier, sous ce qu'il dit en tete (« Remettre les comptes livrés ») : ceux seulement que le
+    /// moteur ouvre.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

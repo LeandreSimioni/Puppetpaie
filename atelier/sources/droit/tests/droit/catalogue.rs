@@ -10,7 +10,7 @@ use socle::date::Jour;
 fn les_catalogues_et_les_refus() {
     // Une rubrique de la compagnie changee a une date : la nouvelle valeur a partir d'elle, l'ancienne avant.
     let a = chemin_donnee("racines").join("a");
-    let libelle = |j: Jour| rubrique(&a, &droit::catalogue::CACHET, &j).unwrap().libelle;
+    let libelle = |j: Jour| rubrique(&a, droit::catalogue::CACHET.code(), &j).unwrap().libelle;
     assert_eq!((libelle(jour("2026-12-31")), libelle(jour("2027-01-01"))), ("Cachet maison".to_string(), "Cachet maison 2027".to_string()));
     // Un catalogue de compagnie mal decrit se refuse, sans rien remplir a la place.
     let mut refus = 0;

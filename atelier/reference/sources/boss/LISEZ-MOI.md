@@ -201,12 +201,12 @@ sens du droit du travail) : `heure_complementaire`.
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
-- `boss-communique-plafond-2027-20261016.pdf` : `df60ed30598136b6b90688e85838ef85e28bd11cb61f0c9534821f0827a8a48f`
-- `boss-communique-plafond-2027-20261016.txt` : `f9efa14305bc605064e76da4119ff0564328753f9e92464e0fd041d594791844`
 - `boss-allegements-generaux-20261123.pdf` : `96939404eefe87b53bf974d4245018a61a9a9e26ef204bb999286ff8008b099e`
 - `boss-allegements-generaux-20261123.txt` : `a811e5596fd06fc72689dbd3562913e62961686576aa64862eebc875ee7f0e85`
 - `boss-assiette-generale-20260801.pdf` : `24e0891513382a6e6fe3304604b182e851dd14945d733d176713c53c641a759e`
 - `boss-assiette-generale-20260801.txt` : `601c928726d512d018a43b6a272ea578245bad6898165920b57436e30708033d`
+- `boss-communique-plafond-2027-20261016.pdf` : `df60ed30598136b6b90688e85838ef85e28bd11cb61f0c9534821f0827a8a48f`
+- `boss-communique-plafond-2027-20261016.txt` : `f9efa14305bc605064e76da4119ff0564328753f9e92464e0fd041d594791844`
 - `boss-frais-professionnels-20261013.pdf` : `6b37fa2f738615c30e2af2dc1f4b694e04695732fcd49fffc59a397a5c249b48`
 - `boss-frais-professionnels-20261013.txt` : `1c96b200a616bd52802adde62bc5b54f461846219814f0fde33b5eead21cd88a`
 - `boss-heures-supplementaires-20260601.pdf` : `77d69b0ecb007584a3b408da76fbad57fc762cf3ec6cc0672fe5d99310fdb8ba`

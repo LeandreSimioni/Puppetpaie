@@ -1506,10 +1506,10 @@ fn compte_du_retour(texte: &str) -> R<usize> {
 }
 
 /// Ce qu'un retour de la norme porte en `zone` (l'element, l'attribut ou la rubrique) dans une forme de la norme (`lire` :
-/// une fraction, un numero d'ordre), `None` s'il ne le porte pas : hors de sa forme, le retour ne se lit pas, et la
-/// phrase dit la zone (celle de `lire` dit la valeur).
+/// une fraction, un numero d'ordre), `None` s'il ne le porte pas : hors de sa forme, le retour ne se lit pas ; la phrase
+/// dit la valeur (celle de `lire`), et la zone, un nom de la norme (`envoi_etat`, `RO_B001_R001`), va a part.
 fn forme_du_retour<T>(zone: &str, texte: Option<&str>, lire: fn(&str) -> R<T>) -> R<Option<T>> {
-    texte.map(|t| lire(t).map_err(|e| socle::echec::erreur(Classe::Illisible, format!("Le retour ne se lit pas en {} : {}", zone, e.phrase)))).transpose()
+    texte.map(|t| lire(t).map_err(|e| socle::echec::cle(format!("Le retour ne se lit pas : {}", e.phrase), zone).reclasser(Classe::Illisible))).transpose()
 }
 
 fn code_du_retour<T: ListeDeLaNorme>(code: Option<&str>, quoi: &str) -> R<Option<T>> {

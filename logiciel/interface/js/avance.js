@@ -952,7 +952,7 @@ function lignesDePaie(lignes, choixDe, o) {
       ${aidesSurLaLigne}
       ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
-      ${rendue && rendue.posee ? `<div class="ligne-posee"><span>${echapper(rendue.posee.dit)}</span><span class="montant-rendu">${echapper(euros(rendue.posee.montant))}</span></div>` : ""}
+      ${rendue && rendue.posees ? rendue.posees.map((p) => `<div class="ligne-posee"><span>${echapper(p.dit)}</span><span class="montant-rendu">${echapper(euros(p.montant))}</span></div>`).join("") : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
@@ -1287,16 +1287,16 @@ const choixDuGeste = (g) => Object.entries(g.choix || {}).filter(([, l]) => Arra
 const clesQuiOuvrent = (g) => choixDuGeste(g).filter(([, l]) => l.some((c) => c.ouvre)).map(([cle]) => cle);
 
 /** LES CHAMPS DU GESTE QUI SONT OUVERTS quand ses cases disent `valeurs`, avec la règle des parties (`partiesDe`) : une
- *  case qu'aucun choix n'ouvre est toujours là ; une case qu'un choix ouvre (`ouvre`) n'est là que quand l'un des choix
- *  qui l'ouvrent est choisi. */
+ *  case qu'aucun choix n'ouvre est toujours là ; une case que des choix ouvrent (`ouvre`) n'est là que quand chaque case
+ *  dont des choix l'ouvrent a choisi l'un d'eux. */
 function champsOuverts(g, valeurs) {
   const tous = choixDuGeste(g);
   const choisis = tous.map(([cle, l]) => l.find((c) => c.code !== "" && valeurs[cle] != null && c.code === String(valeurs[cle])))
     .filter(Boolean);
-  return champsDuGeste(g).filter((c) => {
-    const ouvrent = tous.flatMap(([, l]) => l).filter((x) => (x.ouvre || []).includes(c.nom));
+  return champsDuGeste(g).filter((c) => tous.every(([, l]) => {
+    const ouvrent = l.filter((x) => (x.ouvre || []).includes(c.nom));
     return !ouvrent.length || choisis.some((x) => ouvrent.includes(x));
-  });
+  }));
 }
 
 /** Les gestes dont un choix ouvre des cases, sous le numéro de leur bloc (`data-ouvre-geste`), pour le redessiner. */
@@ -1654,8 +1654,13 @@ function poserLEcranRendu(cible, r, relire) {
   const g = r.enregistrer;
   const cases = !r.cases ? "" : `<div data-ecran-cases>${casesDeLaFiche({ cases: r.cases, historique: r.historique || [] })}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
-  const dedans = `${encarts(r.encarts || [])}${dessinRangs}${cases}`;
+  // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
+  const gestes = r.gestes || [];
+  const dessinGestes = gestes.length ? `<p data-gestes-ecran>${boutonsRanges(gestes)}</p>` : "";
+  const dedans = `${encarts(r.encarts || [])}${dessinGestes}${dessinRangs}${cases}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
+  const zoneGestes = cible.querySelector("[data-gestes-ecran]");
+  if (zoneGestes) brancherLesGestes(zoneGestes, gestes, {}, (x) => poserLEcranRendu(cible, x, relire));
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre }, relire);

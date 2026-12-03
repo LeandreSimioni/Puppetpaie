@@ -361,6 +361,13 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 }
                 route(&reelle, f.nom(), exemple, "2026-11-02")
             }
+            // Le message de l'exemple, livre avec un code a part (le fichier livre part vide).
+            Route::MessageLu => {
+                let code = dossier_de_test("structure", "code-des-messages");
+                crate::outils::copier(&crate::outils::code_livre(), &code);
+                std::fs::write(code.join("messages.json"), json!({"quoi": "essai", "messages": [{"id": "exemple", "date": "2026-11-02", "titre": "Essai", "texte": "Un message d'essai."}]}).to_string()).unwrap();
+                route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple"), ("PUPPETPAIE_CODE", code.to_str().unwrap())])
+            }
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };
         assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);
@@ -579,7 +586,7 @@ fn le_catalogue_est_range() {
     for f in catalogue() {
         match f.ecran {
             Ecran::Auto(..) => assert!(f.charge.champs.iter().all(|c| c.champ.forme != Forme::Objet), "{} s'affiche sous « Avancé » : aucun champ de sa charge n'est un objet", f.nom()),
-            Ecran::Rendu(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
             _ => {}
         }
     }

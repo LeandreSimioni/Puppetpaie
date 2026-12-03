@@ -1,6 +1,6 @@
 {
  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
- "global": "Freemium_legi_global_20250713-140000.tar.gz",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code de la construction et de l'habitation",
  "legitext": "LEGITEXT000006074096",
  "livraisons_lues": 27,
@@ -13,7 +13,15 @@
   "L313-1": {
    "debut": "2020-01-01",
    "en_vigueur": true,
-   "id": "LEGIARTI000038610274"
+   "id": "LEGIARTI000038610274",
+   "versions": [
+    {
+     "debut": "2020-01-01",
+     "fichier": "L313-1-20200101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000038610274"
+    }
+   ]
   }
  }
 }

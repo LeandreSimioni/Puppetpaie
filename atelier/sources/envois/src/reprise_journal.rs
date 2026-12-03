@@ -353,6 +353,8 @@ pub struct RepriseDpae {
     pub deja: Vec<DpaeVue>,
     /// Les DPAE qu'aucun bilan ne dit reelles ou de test : mises de cote, nommees (regle 1).
     pub sans_mode: Vec<DpaeAttestee>,
+    /// Les DPAE dont ni le certificat ni le bilan ne disent quand elles sont parties : mises de cote, nommees.
+    pub sans_date: Vec<DpaeAttestee>,
     pub inconnus: Vec<String>,
     pub ecrit: bool,
 }
@@ -378,7 +380,8 @@ pub fn reprise_dpae(ctx: &Contexte, ecrire: bool, qui: &str) -> R<RepriseDpae> {
         }
     }
 
-    let mut rapport = RepriseDpae { trouves: vec![], ajoutes: vec![], deja: vec![], sans_mode: vec![], inconnus, ecrit: ecrire };
+    let mut rapport = RepriseDpae { trouves: vec![], ajoutes: vec![], deja: vec![], sans_mode: vec![], sans_date: vec![], inconnus, ecrit: ecrire };
+    let mut dates: Vec<InstantOuJour> = Vec::new();
     for e in attestees {
         // Le nom de fichier tronque le flux ; le bilan XML porte l'entier. On rattache par prefixe, et on garde l'entier quand on le trouve.
         let entier = match bilans.iter().find(|(f, _)| f.texte().starts_with(e.flux.texte())) {
@@ -392,6 +395,12 @@ pub fn reprise_dpae(ctx: &Contexte, ecrire: bool, qui: &str) -> R<RepriseDpae> {
             rapport.sans_mode.push(DpaeAttestee { flux: entier, ..e });
             continue;
         };
+        // Quand elle est partie : l'heure que le certificat dit, sinon la reception que son bilan dit. Sans l'une ni
+        // l'autre, la ligne ne saurait pas dire QUAND : elle se met de cote, comme une DSN reprise sans date.
+        let Some(quand) = e.quand.map(InstantOuJour::from).or_else(|| b.as_ref().and_then(heure_du_bilan)) else {
+            rapport.sans_date.push(DpaeAttestee { flux: entier, ..e });
+            continue;
+        };
         let deja = connus.contains(&entier);
         let vue = DpaeVue { attestee: DpaeAttestee { flux: entier, ..e }, mode, accepte: accepte_, deja };
         rapport.trouves.push(vue.clone());
@@ -399,11 +408,12 @@ pub fn reprise_dpae(ctx: &Contexte, ecrire: bool, qui: &str) -> R<RepriseDpae> {
             rapport.deja.push(vue);
         } else {
             rapport.ajoutes.push(vue);
+            dates.push(quand);
         }
     }
 
     if ecrire {
-        for vue in &rapport.ajoutes {
+        for (vue, quand) in rapport.ajoutes.iter().zip(dates) {
             let a = &vue.attestee;
             let embauches = a
                 .embauches
@@ -414,12 +424,6 @@ pub fn reprise_dpae(ctx: &Contexte, ecrire: bool, qui: &str) -> R<RepriseDpae> {
             let mut e = Envoi::nouveau(vue.mode, qui, vue.accepte, "urssaf-dpae", SANS_CERTIFICAT, detail);
             e.mois = a.mois;
             e.flux = Some(a.flux.clone());
-            // Un certificat qui ne dit pas l'heure du depot laisse la ligne a celle de sa reprise.
-            let quand = match a.quand {
-                Some(q) => q,
-                None => socle::temps::secondes().a_la_seconde(),
-            }
-            .into();
             journal::noter(&ctx.racine, Ligne::Dpae(e), None, journal::Datation::Lue { quand, origine: format!("retours/dpae/{}", a.piece) })?;
         }
     }

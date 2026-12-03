@@ -1,6 +1,6 @@
 {
  "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
- "global": "Freemium_legi_global_20250713-140000.tar.gz",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Decret n° 2006-781 du 3 juillet 2006 fixant les conditions et les modalites de reglement des frais occasionnes par les deplacements temporaires des personnels civils de l'Etat",
  "legitext": "JORFTEXT000000242359",
  "livraisons_lues": 27,
@@ -13,12 +13,28 @@
   "3": {
    "debut": "2024-07-08",
    "en_vigueur": true,
-   "id": "LEGIARTI000049906984"
+   "id": "LEGIARTI000049906984",
+   "versions": [
+    {
+     "debut": "2024-07-08",
+     "fichier": "3-20240708.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000049906984"
+    }
+   ]
   },
   "7": {
    "debut": "2019-03-01",
    "en_vigueur": true,
-   "id": "LEGIARTI000038190118"
+   "id": "LEGIARTI000038190118",
+   "versions": [
+    {
+     "debut": "2019-03-01",
+     "fichier": "7-20190301.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000038190118"
+    }
+   ]
   }
  }
 }

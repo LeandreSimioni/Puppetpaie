@@ -84,11 +84,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv","apercu":true}"#,
-        rend: "le tableau, ou le fichier écrit ; ecran (le livre de paie tel qu'il se lit : colonnes, rangées et leurs cellules dites ; la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année)",
+        rend: "le tableau, ou le fichier écrit (chemin : celui du livre ou du tableau, relatif à la compagnie) ; ecran (le livre de paie tel qu'il se lit : colonnes, rangées et leurs cellules dites ; la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année)",
         refus: &[OPERATION, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
+        // `apercu` la rend aussi en geste, sous le mois : « Préparer les virements » (`geste_des_virements`).
         ecran: ECRAN,
     },
     Fiche {
@@ -661,6 +662,25 @@ charge! {
     }
 }
 
+/// LA CHARGE DE « PRÉPARER LES VIREMENTS » (`exporter`) : l'etat des virements de salaires du mois, en PDF.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ChargeDesVirements {
+    etat: EtatDExport,
+    periode: Mois,
+    format: FormatDExport,
+}
+
+const PREPARER_LES_VIREMENTS: Affiche = Affiche::new("Préparer les virements");
+
+/// « PRÉPARER LES VIREMENTS » DE `mois` (Leandre, 02/12/2026 : « un petit bouton préparer les virements ») : l'etat des
+/// virements de salaires du mois (`documents::etats_paie::etat_des_virements` : un virement par salarie et par date de
+/// paiement, son net, son motif, ses paies sous lui, le total), ecrit en PDF par `exporter`, qui rend son chemin. Il part
+/// sans case.
+pub(crate) fn geste_des_virements(mois: Mois) -> GesteDeRoute<ChargeDesVirements, SansCharge, SansCharge> {
+    let charge = ChargeDesVirements { etat: EtatDExport::EtatDesVirements, periode: mois, format: FormatDExport::Pdf };
+    GesteDeRoute::avec_cases(Route::Exporter, charge, PREPARER_LES_VIREMENTS, Vec::new(), SansCharge {}, SansCharge {}).secondaire()
+}
+
 /// Ce que l'etat `forme` demande et que la charge ne dit pas, ou dit hors de ce qu'il permet : le refus qui le nomme.
 fn choisi<T: Copy + PartialEq + std::fmt::Display>(quoi: &str, dit: Option<T>, permis: &[T]) -> R<T> {
     let permis_dits = || permis.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ");
@@ -679,6 +699,10 @@ pub(crate) struct EtatExporte {
     phrase: Phrase,
     #[serde(flatten)]
     etat: EtatRendu,
+    /// Le fichier ecrit du livre ou d'un tableau, relatif a la compagnie ; aucun en apercu, ni pour la CASC-SVP (ses
+    /// fichiers sont plusieurs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chemin: Option<socle::fichiers::CheminRelatif>,
     phrases: Vec<String>,
     ecran: EcranDUnEtat,
 }
@@ -836,6 +860,9 @@ const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son 
 /// Le verbe unique, `exporter <etat>` : l'etat demande, tel que l'ecran le montre.
 fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
     let nom = |f: &Option<std::path::PathBuf>| -> R<Option<String>> { f.as_deref().map(|p| NomDeFichier::du(p).map(String::from)).transpose() };
+    // Le fichier ecrit du livre ou d'un tableau, relatif a la compagnie : il s'ouvre tel quel.
+    let ecrit_sous = |f: &Option<std::path::PathBuf>| -> R<Option<socle::fichiers::CheminRelatif>> { f.as_deref().map(|p| socle::fichiers::CheminRelatif::sous(&ctx.racine, p)).transpose() };
+    let mut chemin = None;
     // (le titre, les fichiers ecrits, ses avertissements, ses donnees personnelles, ses totaux partiels, la boite posee)
     let (etat, titre, ecrits, avertissements, personnelles, partiels, casc) = match exporter_objet(ctx, c)? {
         Exporte::Casc(r) => {
@@ -854,10 +881,12 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
                 })
                 .collect();
             let (periode, ecrit, avertissements) = (l.periode.clone(), nom(&l.fichier)?.into_iter().collect(), l.avertissements.clone());
+            chemin = ecrit_sous(&l.fichier)?;
             (EtatRendu::Livre(l), periode, ecrit, avertissements, false, partiels, None)
         }
         Exporte::Tableau(t) => {
             let (titre, ecrit, avertissements, personnelles) = (t.titre.clone(), nom(&t.fichier)?.into_iter().collect(), t.avertissements.clone(), t.donnees_personnelles);
+            chemin = ecrit_sous(&t.fichier)?;
             (EtatRendu::Tableau(t), titre, ecrit, avertissements, personnelles, Vec::new(), None)
         }
     };
@@ -878,7 +907,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
         },
         casc,
     };
-    Ok(EtatExporte { phrase, etat, phrases: avertissements, ecran })
+    Ok(EtatExporte { phrase, etat, chemin, phrases: avertissements, ecran })
 }
 
 /// Ce qu'un export rend, avant d'etre mis en JSON (le chemin ecrit en entier, chaque montant dans sa grandeur).

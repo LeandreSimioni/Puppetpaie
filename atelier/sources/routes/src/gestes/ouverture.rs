@@ -2,8 +2,8 @@
 //!
 //! Ce que le logiciel fait tout seul quand on l'ouvre -- interface ou ligne de commande, c'est la meme fonction -- et
 //! toutes les vingt minutes ensuite : l'horloge de la compagnie fictive, les retours DSN et DPAE,
-//! les taux de PAS, les signatures et les fiches, les incidents et les reponses de l'editeur, la
-//! sauvegarde en dernier, puis la trace `config/.ouverture.json`.
+//! les taux de PAS, les signatures et les fiches, le texte de la convention (a l'ouverture seulement), les incidents et
+//! les reponses de l'editeur, la sauvegarde en dernier, puis la trace `config/.ouverture.json`.
 //!
 //! REGLE : L'OUVERTURE N'ECHOUE JAMAIS. `ouverture` ne rend pas de `Result` : pas de reseau, pas de compte Google, pas de
 //! secret pose, un coffre qui refuse de s'ouvrir -- elle le NOTE (un incident, un manque, `a_poser`) et rend la main.
@@ -705,133 +705,6 @@ fn souci_de_la_sauvegarde(ctx: &Contexte, r: &mut Ouverture) -> Option<String> {
     }
 }
 
-// ------------------------------------------------------------------ la version qui calcule
-
-/// Ou la compagnie garde la version qui a passe sur ses mois finis : `config/.version-du-calcul.json`.
-const VERSION_DU_CALCUL: &str = ".version-du-calcul.json";
-
-/// LES MOIS FINIS ET LA VERSION QUI CALCULE : un mois fini (ses documents et sa DSN partis) ne se relit plus de lui-meme
-/// (`engagement::etats::fini`). Une version qui change ce qui calcule (son numero, `VERSION`, et la marque du code,
-/// `engagement::empreinte::MOTEUR`) passe une fois sur eux, a la premiere ouverture de la compagnie qui la porte
-/// (`engagement::etats::corriger_les_mois_finis`) : une decision de l'editeur y refait la paie d'un mois, en
-/// rectificatif ; puis plus rien jusqu'a la version suivante. La marque ne s'ecrit qu'apres un passage entier : un
-/// passage interrompu se refait.
-///
-/// DEUX CHEMINS L'APPELLENT, et elle seule prend en compte une version : la route `ouverture` (`dire` y entre dans son
-/// etape), et la file des etats de chaque compagnie, en tete, avant tout etat (`etat_garde::Cle::VersionDuCalcul`, qui
-/// le dit par sa phrase) : du calcul local, ni coffre ni reseau. DANS LA FENETRE, L'ORDRE FAIT LA SURETE : la file la
-/// passe d'abord, et la veille de la compagnie (qui sert la route `ouverture`) ne part qu'apres
-/// (`etat_garde::FileDesEtats::attendre_la_version`) ; les deux ne se croisent pas. LE VERROU DE LA VERSION
-/// (`VERROU_DE_LA_VERSION`) ne garde que d'un autre processus (une route en ligne de commande, `moteur route`) : il n'en
-/// laisse passer qu'un, et l'autre l'apprend (`PriseEnCompte::EnCoursAilleurs`), y compris en route, quand son verrou,
-/// rafraichi avant chaque mois, n'est plus le sien (passe le delai sans rafraichissement, un autre l'a leve et repris).
-/// Pendant ce temps, une route qui ecrit, en ligne de commande, refuse (`porte_pendant_la_version`).
-pub(crate) fn passer_la_version(ctx: &Contexte, dire: impl FnOnce() -> R<()>) -> R<PriseEnCompte> {
-    let marque = VersionDuCalcul { version: format!("{}+{}", compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?, engagement::empreinte::MOTEUR) };
-    let p = ctx.racine.join(socle::fichiers::CONFIG).join(VERSION_DU_CALCUL);
-    if deja_passee(&p, &marque)? {
-        return Ok(PriseEnCompte::DejaAJour);
-    }
-    let passage = PASSAGES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let qui = socle::verrou::marque(&format!("mise a jour, passage {}", passage), socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
-    let verrou = match socle::verrou::Verrou::prendre(&VERROU_DE_LA_VERSION.dans(&ctx.racine), &qui, socle::verrou::DELAI_VERROU).map_err(|m| m.reclasser(socle::echec::Classe::Disque))? {
-        Ok(v) => v,
-        Err(socle::verrou::Verrouille { .. }) => return Ok(PriseEnCompte::EnCoursAilleurs),
-    };
-    // Celui qui tenait le verrou vient peut-etre de finir.
-    if deja_passee(&p, &marque)? {
-        return Ok(PriseEnCompte::DejaAJour);
-    }
-    dire()?;
-    let j = envois::journal::lu(&ctx.racine)?;
-    if let Err(socle::verrou::Verrouille { .. }) = engagement::etats::corriger_les_mois_finis(ctx, &j.departs, &mut || verrou.rafraichir())? {
-        return Ok(PriseEnCompte::EnCoursAilleurs);
-    }
-    socle::ecriture::ecrire_json(&p, &marque, 1).map_err(|m| m.reclasser(socle::echec::Classe::Disque))?;
-    Ok(PriseEnCompte::Faite)
-}
-
-/// CE QU'A FAIT UNE PRISE EN COMPTE DE LA MISE A JOUR (`passer_la_version`) : elle s'est faite ici, la version avait
-/// deja passe, ou un autre passage la fait en ce moment (il tient son verrou, `socle::verrou::Verrouille`) : celui-ci
-/// s'est arrete, sans ecrire la marque, et l'autre la fait entiere.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PriseEnCompte {
-    Faite,
-    DejaAJour,
-    EnCoursAilleurs,
-}
-
-/// Le numero du prochain passage de la version dans ce processus : il entre dans la marque de son verrou.
-static PASSAGES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// LA ROUTE `ouverture` PASSE LA VERSION, en tete : son etape dite, puis effacee (un effacement rate se note a part, la
-/// prise en compte, elle, est faite) ; un refus est un incident, et le passage continue. En cours dans un autre
-/// processus : la route refuse (`EN_COURS_AILLEURS`), sans rien relever, envoyer ni sauvegarder, et le tour suivant de
-/// la veille la reprend.
-fn prendre_en_compte_la_version(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
-    let prise = passer_la_version(ctx, || dire_l_etape(ctx, r, PRISE_EN_COMPTE).map(|_| ()));
-    r.finir_l_etape();
-    match prise {
-        Ok(PriseEnCompte::EnCoursAilleurs) => Err(socle::echec::refus(EN_COURS_AILLEURS)),
-        Ok(PriseEnCompte::Faite) => {
-            if let Err(e) = socle::fichiers::effacer(&chemin_etape(&ctx.racine)) {
-                r.incidents.push(format!("L'étape du passage ne s'efface pas : {}", nomme(&ctx.racine, &e)));
-            }
-            Ok(())
-        }
-        Ok(PriseEnCompte::DejaAJour) => Ok(()),
-        Err(e) => {
-            r.incidents.push(format!("Mois finis : {}", nomme(&ctx.racine, &e)));
-            Ok(())
-        }
-    }
-}
-
-/// Ce qu'une route qui ecrit dit pendant qu'un autre processus prend en compte la mise a jour (`porte_pendant_la_version`,
-/// la route `ouverture`), et ce que la file des etats dit sans fil quand elle l'attend (`etat_garde::Fil::pomper`).
-pub(crate) const EN_COURS_AILLEURS: &str = "Prise en compte de la mise à jour en cours : réessayer dans un instant.";
-
-/// LA PORTE DE `moteur route` PENDANT UNE PRISE EN COMPTE DE LA MISE A JOUR : une route qui ecrit dans une compagnie
-/// (`est_une_ecriture`) refuse tant qu'un passage tient le verrou de sa version (`VERROU_DE_LA_VERSION`), sans rien
-/// ecrire : la reecriture des paies ne se croise avec aucune ecriture. Pas la fenetre, que l'ordre tient
-/// (`passer_la_version`). Un verrou abandonne ne retient rien.
-pub(crate) fn porte_pendant_la_version(o: &crate::enveloppe::Options, route: Route) -> R<()> {
-    if !crate::est_une_ecriture(route) || !crate::service::compagnie_nommee(o) {
-        return Ok(());
-    }
-    match socle::verrou::tenu(&VERROU_DE_LA_VERSION.dans(&crate::service::racine_de(o)), socle::verrou::DELAI_VERROU)? {
-        Some(_) => Err(socle::echec::refus(EN_COURS_AILLEURS)),
-        None => Ok(()),
-    }
-}
-
-/// La marque `p` dit-elle deja la version `marque` ?
-fn deja_passee(p: &Path, marque: &VersionDuCalcul) -> R<bool> {
-    if !p.exists() {
-        return Ok(false);
-    }
-    let lue: VersionDuCalcul = socle::forme::lire_fichier(p, "La version qui a passé sur les mois finis ne se lit pas.")?;
-    Ok(lue.version == marque.version)
-}
-
-/// L'etape d'une prise en compte de la mise a jour, a la route `ouverture` comme a la file des etats
-/// (`etat_garde::FileDesEtats::phrase`).
-pub(crate) const PRISE_EN_COMPTE: &str = "Prise en compte de la mise à jour…";
-
-/// LE VERROU DE LA VERSION (`passer_la_version`) : un seul passage a la fois sur les mois finis d'une compagnie, d'un
-/// processus a l'autre (dans la fenetre, l'ordre de la file et de la veille suffit). Tenu au plus le temps d'un passage,
-/// rafraichi avant chaque mois ; un verrou abandonne (le logiciel arrete en route) se leve passe `DELAI_VERROU` sans
-/// rafraichissement, par un seul preneur (`socle::verrou::prendre`), et le passage se refait (la marque n'a pas ete
-/// ecrite).
-pub(crate) const VERROU_DE_LA_VERSION: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/.version-du-calcul.verrou");
-
-/// La version qui a passe sur les mois finis (`config/.version-du-calcul.json`) : le numero et la marque du code.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct VersionDuCalcul {
-    version: String,
-}
-
 // ------------------------------------------------------------------ outils
 
 /// UN REFUS DIT DANS LES INCIDENTS DE L'OUVERTURE : sa phrase, puis ce qu'il porte a part (`socle::echec::Lieu`) -- le
@@ -951,7 +824,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// retours, eux, se relevent : ce sont ceux des depots de test qu'on y fait.
 ///
 /// LA COMPAGNIE FICTIVE : l'horloge d'abord, les retours des depots joues, les signatures et les fiches qui repondent, le filet,
-/// et rien d'autre (ni coffre, ni reseau, ni sauvegarde).
+/// et rien d'autre (ni coffre, ni reseau, ni sauvegarde, ni texte de la convention ; une fictive ajoutee non plus).
 pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut apres_releve: Option<&mut dyn FnMut()>) -> R<Ouverture> {
     let debut = std::time::Instant::now();
     let mut r = Ouverture::commence();
@@ -1007,9 +880,6 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         retours = false;
         signatures = false;
     }
-
-    // UNE VERSION QUI CALCULE AUTREMENT passe une fois sur les mois finis, avant le present.
-    prendre_en_compte_la_version(ctx, &mut r)?;
 
     // LES SPECTACLES QUE LE TEMPS RANGE : plus de 24 mois sans engagement ni reactivation, ils s'archivent. Des engagements
     // qui ne se lisent pas ne rangent rien, et le passage le dit.
@@ -1098,6 +968,22 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         }
     }
 
+    // LE TEXTE DE LA CONVENTION DE LA COMPAGNIE, a l'ouverture du logiciel et non a chaque tour de la veille (Leandre,
+    // 02/12/2026 : « à l'ouverture du logiciel, il faut qu'il regarde s'il y a une nouvelle version de la convention ») :
+    // absent du dossier ou change a l'adresse ou il est servi, il s'y pose (`convention::tenir_a_jour`). Sans convention
+    // dans la fiche, rien ; sans reseau, la phrase rejoint ce qui n'a pas repondu ; rien ne se refuse. Seule une compagnie
+    // du monde reel va au reseau : ni une fictive, livree ou ajoutee, ni la demo.
+    if !opt.veille && branchement == envois::branchement::Branchement::Monde {
+        use droit::fiche::Lue as _;
+        if let Some(idcc) = ctx.entreprise.idcc.dite() {
+            dire_l_etape(ctx, &mut r, "Convention collective : son texte…")?;
+            if let Some(injoignable) = crate::convention::tenir_a_jour(&ctx.racine, idcc) {
+                r.incidents.push(injoignable);
+            }
+            r.finir_l_etape();
+        }
+    }
+
     // LE DIAGNOSTIC A DISTANCE : ce que le journal des incidents a note part chez l'editeur -- pas depuis la
     // copie de developpement (ses refus sont ceux qu'on provoque pour essayer), mais depuis une compagnie fictive. Et les
     // reponses de l'editeur aux signalements de ce poste. Pas pendant les tests (`PUPPETPAIE_INCIDENTS` pose : le journal est
@@ -1120,6 +1006,13 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         // moteur, et le passage suivant le refait.
         if let Some(e) = compagnie::signal_de_vie::envoyer_si_du(ctx).erreur {
             compagnie::diagnostic::noter_moteur(&format!("Signal de vie chez l'éditeur : {}", e));
+        }
+        // Les messages ecrits sans compagnie qui attendent encore de partir (`filet::sans_compagnie`) passent une fois dans
+        // la boite de la compagnie, et partent avec les siens. Une fictive ne les prend pas : ils partiraient sous son nom.
+        if !fictive {
+            if let Err(e) = compagnie::problemes::recueillir(&ctx.racine, &crate::filet::sans_compagnie_de(&ctx.racine)) {
+                r.incidents.push(format!("Messages écrits sans compagnie : {}", nomme(&ctx.racine, &e)));
+            }
         }
         // Les messages « Un probleme, une idee ? » que l'envoi en fond n'a pas fait partir (serveur injoignable...).
         if let Some(e) = compagnie::problemes::partir(&ctx.racine).erreur {

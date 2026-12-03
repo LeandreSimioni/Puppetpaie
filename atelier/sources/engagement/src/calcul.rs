@@ -761,7 +761,7 @@ pub struct DfsDuSalarie {
     /// Les rubriques de frais (`defraiement_forfait`, `repas`, `nuitee`, `defraiement_reel`) que l'annexe 2 de l'arrete (I, 2° et 5°) laisse
     /// hors de l'assiette pour cette profession ; tout autre remboursement de frais se reintegre (art. 9, I, al. 4 ;
     /// `dfs_applicable`).
-    pub frais_hors_assiette: Vec<droit::catalogue::CodeDeRubrique>,
+    pub frais_hors_assiette: Vec<droit::catalogue::RegleDeRubrique>,
     /// Les avantages que l'annexe 2, II, laisse hors de l'assiette pour toute profession, par le type d'autre element de
     /// revenu brut de leur rubrique (`DfsDuBareme::avantages_hors_assiette`).
     pub avantages_hors_assiette: Vec<droit::autre_revenu_brut::AutreElementDeRevenuBrut>,
@@ -930,7 +930,7 @@ calcule.",
                 qui, l.libelle, o.profession
             )));
         }
-        if genre == HorsAssiette::Frais && !o.frais_hors_assiette.contains(&l.code) {
+        if genre == HorsAssiette::Frais && !o.frais_hors_assiette.contains(&r.regle()) {
             reintegres += l.montant;
         }
     }
@@ -1530,7 +1530,7 @@ pub(crate) struct SmicDUneAbsence {
     pub heures: Option<Heures>,
 }
 
-/// CSS D. 241-7, IV, dernier alinea (`atelier/reference/sources/code-de-la-securite-sociale/xml/D241-7.xml`) : quand le
+/// CSS D. 241-7, IV, dernier alinea (`atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml`) : quand le
 /// contrat est suspendu sans paiement de la remuneration ou avec un paiement partiel, « la fraction du montant du salaire
 /// minimum a retenir pour le mois ou a lieu l'absence est corrigee selon le rapport entre les revenus d'activite [...] dus
 /// et ceux qui auraient ete dus si le salarie avait ete present tout le mois, hors elements de remuneration qui ne sont pas
@@ -2692,7 +2692,8 @@ pub(crate) fn plafond_temps_partiel(ent: &ChampsEntreprise, e: &Engagement, sal:
 /// une ligne d'heures tapee a la main ne dit pas si elle en est, et refuse plutot que de le deviner.
 pub(crate) fn duree_du_temps_partiel(ctx: &Contexte, e: &Engagement) -> R<(socle::grandeurs::Heures, socle::grandeurs::Heures)> {
     let nat = e.nat()?;
-    if let Some(l) = e.lignes.iter().find(|l| *l.rubrique() == droit::catalogue::HEURE) {
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    if let Some(l) = e.lignes.iter().find(|l| regles.de(l.rubrique()) == droit::catalogue::HEURE) {
         return Err(socle::refus!(
             "{} : le plafond de Securite sociale de ce salarie a temps partiel se corrige a la duree de son \
 contrat << majoree du nombre d'heures complementaires >> du mois (CSS R. 242-2, I, dernier alinea), et la paie porte des \
@@ -2709,8 +2710,8 @@ devine pas.",
     };
     // « majoree du nombre d'heures complementaires » : celles que le moteur compose du fait du mois (`heures_en_plus`).
     let hc = crate::heures_en_plus::HEURE_COMPLEMENTAIRE;
-    let unite = droit::catalogue::rubrique(&ctx.racine, &hc, &ctx.lue_au)?.unite;
-    let complementaires = crate::heures_en_plus::payees(&hc, e.lignes.iter().map(|l| (l.rubrique(), l.quantite(unite))))?;
+    let unite = droit::catalogue::rubrique(&ctx.racine, hc.code(), &ctx.lue_au)?.unite;
+    let complementaires = crate::heures_en_plus::payees(&hc, &regles, e.lignes.iter().map(|l| (l.rubrique(), l.quantite(unite))))?;
     Ok((e.quotite()?.heures("La durée d'un temps partiel")? + complementaires, reference))
 }
 

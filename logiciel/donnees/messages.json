@@ -1,0 +1,4 @@
+{
+  "quoi": "LES MESSAGES DE L'ÉDITEUR, livrés avec la mise à jour : la boîte de l'ouverture montre chacun tant que la compagnie ne l'a pas noté lu (`routes/src/messages.rs`). Par message : son identifiant (`id`, jamais réemployé), sa date, son titre et son texte.",
+  "messages": []
+}

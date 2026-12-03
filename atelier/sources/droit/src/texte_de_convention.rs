@@ -1,12 +1,15 @@
 //! LE TEXTE D'UNE CONVENTION COLLECTIVE, TEL QUE LA DILA LE LIVRE (la base KALI), que la compagnie garde dans son dossier
 //! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
-//! releve-conventions fichier`) ; la route `convention` le montre ; plus tard, puppetpaie.fr servira le meme fichier,
-//! tel quel. Il porte le plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
+//! releve-conventions fichier`) ; le depot public le sert, tel quel, au tag de chaque version publiee
+//! (`routes::convention::adresse_servie`), au logiciel qui le prend dans le dossier de la compagnie et a la page de
+//! puppetpaie.fr qui le montre ; la route `convention` le montre. Il porte le
+//! plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
 //! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
 //! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
 //! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. Un mois ferme n'a plus besoin de
-//! la convention : le fichier ne porte que les articles en vigueur et ceux qui l'ont ete depuis `depuis` (douze mois
-//! avant sa fabrication).
+//! la convention : le fichier ne porte que les articles en vigueur, ceux qui l'ont ete depuis `depuis` (douze mois
+//! avant sa fabrication), et ceux que citent les donnees livrees, quelle que soit leur fin : un lien de nos donnees vers
+//! le texte ne casse jamais.
 //!
 //! LES NOMS DE SES PIECES portent « de convention » (`TableauDeConvention`, `CaseDeConvention`…) : la fabrique de PDF
 //! et les tableaux d'export ont les leurs. Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu` : celui-ci
@@ -22,6 +25,25 @@ use crate::fiche::Idcc;
 
 /// Le dossier des textes des conventions, dans celui de la compagnie : un fichier par convention, nomme par son IDCC.
 pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
+
+/// LE DOSSIER DES TEXTES SERVIS DANS LE DEPOT PUBLIC, relatif a sa racine : celui que GitHub sert au tag de chaque
+/// version publiee (`routes::convention::adresse_servie`). L'atelier y ecrit (`moteur-atelier releve-conventions
+/// fichier`) ; une fictive livree y prend le texte de sa convention (`routes::scenario::livrer`), sans reseau.
+pub const DOSSIER_DU_DEPOT: &str = "conventions";
+
+/// LA FORME DU FICHIER SERVI (`TexteDeLaConvention`), ecrite dans son adresse : `conventions/<FORME_SERVIE>/<IDCC>.json`.
+/// Une installation lit le fichier dans la forme de sa version, en strict : une forme qui change (une cle de plus, une
+/// cle retiree, un type autre) prend le numero suivant, et ses fichiers un dossier neuf ; le dossier de l'ancienne forme
+/// reste tel quel, servi aux installations qui ne sont pas a jour. Le fichier que la compagnie garde d'une ancienne
+/// forme ne se lit plus : l'ouverture le remplace (`routes::convention::tenir_a_jour`).
+pub const FORME_SERVIE: u32 = 1;
+
+/// LE CHEMIN DU TEXTE DE LA CONVENTION `idcc` SOUS `DOSSIER_DU_DEPOT` (`<FORME_SERVIE>/<IDCC>.json`) : celui que l'adresse
+/// porte (`routes::convention::adresse_servie`) et celui ou l'atelier l'ecrit dans le dossier `conventions/`
+/// (`moteur-atelier releve-conventions fichier`).
+pub fn servi_sous(idcc: &Idcc) -> String {
+    format!("{}/{}.json", FORME_SERVIE, idcc)
+}
 
 /// LE CHEMIN DE LA PAGE DE LA CONVENTION : celui que la fenetre sert (`moteur::interface`, la page `convention.html`),
 /// et que la fenetre du poste ouvre a cote du logiciel (`fenetre/src/main.rs`). Ses parametres sont les cles de la charge
@@ -50,7 +72,12 @@ pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::
 
 /// Le fichier du texte de la convention `idcc` dans la compagnie de racine `racine`.
 pub fn fichier_de(racine: &std::path::Path, idcc: &Idcc) -> socle::echec::R<std::path::PathBuf> {
-    Ok(CONVENTIONS.joint(&NomDeFichier::lire(&format!("{}.json", idcc))?).dans(racine))
+    Ok(CONVENTIONS.joint(&nom_du_fichier(idcc)?).dans(racine))
+}
+
+/// Le nom du fichier du texte de la convention `idcc` dans `CONVENTIONS` : `<IDCC>.json`.
+pub fn nom_du_fichier(idcc: &Idcc) -> socle::echec::R<NomDeFichier> {
+    NomDeFichier::lire(&format!("{}.json", idcc))
 }
 
 /// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la
@@ -65,6 +92,37 @@ pub struct TexteDeLaConvention {
     pub fabrique_le: Jour,
     pub depuis: Jour,
     pub plan: Vec<RubriqueDuPlan>,
+}
+
+impl TexteDeLaConvention {
+    /// Ses articles, dans l'ordre du plan lu de haut en bas.
+    pub fn articles(&self) -> Vec<&ArticleDeLaConvention> {
+        self.plan.iter().flat_map(|r| r.textes.iter()).flat_map(TexteDuPlan::articles).collect()
+    }
+
+    /// PORTE-T-IL UN ARTICLE ? Le seul chemin de la question : un texte servi qui n'en porte aucun ne remplace rien
+    /// (`routes::convention::tenir_a_jour`), une fictive ne se livre pas avec lui (`routes::scenario::livrer`), et le
+    /// depot ne le sert pas (le test `conventions_servies` de l'atelier).
+    pub fn porte_un_article(&self) -> bool {
+        !self.articles().is_empty()
+    }
+}
+
+impl TexteDuPlan {
+    /// Les articles qu'il porte, ses sections comprises, dans l'ordre de sa structure.
+    pub fn articles(&self) -> Vec<&ArticleDeLaConvention> {
+        fn dans<'t>(contenu: &'t [ElementDuPlan], out: &mut Vec<&'t ArticleDeLaConvention>) {
+            for e in contenu {
+                match e {
+                    ElementDuPlan::Article(a) => out.push(a),
+                    ElementDuPlan::Section(s) => dans(&s.contenu, out),
+                }
+            }
+        }
+        let mut out = Vec::new();
+        dans(&self.contenu, &mut out);
+        out
+    }
 }
 
 /// UNE RUBRIQUE DU PLAN, telle que le conteneur KALI les range (« Texte de base », « Textes Attachés », « Textes
@@ -110,12 +168,15 @@ pub enum ElementDuPlan {
     Article(ArticleDeLaConvention),
 }
 
-/// Une section d'un texte (un KALISCTA) : son titre et ce qu'elle porte.
+/// Une section d'un texte (un KALISCTA) : son titre, si la base lui en donne un, et ce qu'elle porte. La base livre des
+/// sections sans titre (`<TITRE_TA/>`, et un lien `LIEN_SECTION_TA` sans texte : la 1922, KALISCTA000018121818, qui
+/// porte les annexes de salaires de l'avenant n° 10) : elle garde sa place et ses articles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SectionDuPlan {
     pub id: IdDila,
-    pub titre: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub titre: Option<String>,
     pub contenu: Vec<ElementDuPlan>,
 }
 

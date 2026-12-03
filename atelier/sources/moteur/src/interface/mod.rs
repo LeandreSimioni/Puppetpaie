@@ -476,15 +476,16 @@ fn page_accueil() -> R<String> {
             .collect();
         format!("{}{}", grille, GARDER.replace("{{LISTE}}", &liste))
     };
-    // La version, sous le nom, comme dans la page d'une compagnie ; les tuiles en dernier : un nom de
-    // compagnie n'est jamais lu comme une marque a remplacer.
+    // La version, sous le nom, comme dans la page d'une compagnie ; sous elle, rien qu'un logiciel bride ne dise (la
+    // demo) : les tuiles se cliquent sans qu'on le dise. Les tuiles en dernier : un nom de compagnie n'est jamais lu
+    // comme une marque a remplacer.
     Ok(ACCUEIL
         .replace("{{VERSION_DITE}}", &format!("version {}", version()))
         .replace("{{AUTEUR}}", &json_dans_la_page(&r.auteur))
         .replace("{{EMPREINTE}}", &empreinte())
         .replace(
             "{{SOUS_TITRE}}",
-            if bride { "des compagnies fictives, et rien ne part" } else { "quelle compagnie ouvrir ?" },
+            if bride { "des compagnies fictives, et rien ne part" } else { "" },
         )
         .replace("{{TUILES}}", &grille))
 }
@@ -604,9 +605,7 @@ impl Fenetre {
     /// LES COMPAGNIES DE L'INSTALLATION, TENUES A JOUR DES LE LANCEMENT : n'importe quelle compagnie s'ouvre
     /// instantanement, meme a la premiere ouverture du jour. Chaque vraie compagnie de l'installation -- celles de
     /// l'administrateur, et celles qui ont garde leur mot de passe : toutes sont sur ce disque, en clair -- recoit sa file
-    /// sur le fil de la fenetre, qui y prend d'abord en compte la mise a jour sur ses mois finis
-    /// (`Cle::VersionDuCalcul`, en tete de toute file des sa creation, `Fil::file` : le jour d'une mise a jour, ses paies
-    /// reecrites avant ses etats, et non apres, au clic), puis verifie et refait en fond son etat d'ouverture, son tableau (une compagnie de
+    /// sur le fil de la fenetre, qui y verifie et refait en fond son etat d'ouverture, son tableau (une compagnie de
     /// l'administrateur), puis ses mois. La derniere ouverte d'abord (la date de son journal de la fenetre, que chaque
     /// ouverture recommence), puis chacune son tour.
     ///
@@ -1023,11 +1022,9 @@ impl Fenetre {
                 // LA SEULE PORTE DE LA PAGE VERS LE MOTEUR : une route du catalogue. Celle de l'installation se sert a tout
                 // moment ; celle d'une compagnie, quand la compagnie est ouverte -- ou quand elle n'a pas encore de mot de
                 // passe (rien a deverrouiller : la page du premier mot de passe le pose par sa route).
-                // Ecrire au developpeur se sert aussi a l'accueil, aucune compagnie ouverte (`routes::filet::sans_compagnie`).
-                // Le catalogue (`routes`) ne porte sur aucune compagnie : l'accueil le lit pour son « Avancé » (`js/avance.js`).
-                let au_developpeur = routes::catalogue::dans(routes::filet::ROUTES, nom).is_some() && !matches!(self.phase(), Phase::Ouverte { .. });
+                // Le catalogue (`routes`) ne porte sur aucune compagnie : l'accueil le lit pour ses écrans rendus et leurs gestes (`js/avance.js`).
                 let catalogue = routes::catalogue::dans(routes::catalogue::ROUTES, nom).is_some();
-                if routes::accueil::est_de_l_installation(nom) || au_developpeur || catalogue {
+                if routes::accueil::est_de_l_installation(nom) || catalogue {
                     let debut = Instant::now();
                     let rendu = self.route_de_l_installation(nom, &charge);
                     self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));
@@ -1503,7 +1500,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         eprintln!("{}", e.en_lignes());
         return ExitCode::FAILURE;
     }
-    compagnie::incidents::brancher_l_engagement();
+    routes::brancher();
     // Le logiciel qui se deplace (`compagnie::deplacement`) : rien ne s'y ouvre avant la fin.
     if let Err(e) = compagnie::deplacement::refuser_s_il_se_deplace(&installation::base(), None) {
         eprintln!("{}", e.en_lignes());

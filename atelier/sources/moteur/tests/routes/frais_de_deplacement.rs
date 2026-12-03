@@ -229,7 +229,7 @@ fn sous_dfs_le_remboursement_de_frais_entre_dans_l_assiette_avant_l_abattement()
 
 /// LE FORFAIT MOBILITES DURABLES AU-DELA DE LA LIMITE DE L'ANNEE : hors assiette « dans la limite de 600 euros par an et
 /// par salarié » (BOSS, Frais professionnels, § 1130, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
-/// l. 1289-1290 ; CGI art. 81, 19° ter, b, `atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots`). FULLER
+/// l. 1289-1290 ; CGI art. 81, 19° ter, b, `atelier/reference/sources/code-general-des-impots/articles-20261110.md`). FULLER
 /// recoit 600 € en novembre 2026, paie validee ; en decembre, 100 € de plus : la limite de l'annee est prise, les 100 €
 /// entrent dans le brut (1 cachet de 150 + 100 = 250).
 #[test]
@@ -383,7 +383,7 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
 }
 
 /// L'ABONNEMENT DE TRANSPORT PRIS EN CHARGE AU-DELA DE LA MOITIE : la prise en charge obligatoire, 50 % du cout du titre
-/// (C. trav. R. 3261-1, `atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail`), hors assiette et non
+/// (C. trav. R. 3261-1, `atelier/reference/sources/code-du-travail/articles-20261202.md`), hors assiette et non
 /// imposable (CGI art. 81, 19° ter, a) ; au-dela, la prise en charge facultative, exoneree « dans la limite des frais
 /// réellement engagés » (BOSS, Frais professionnels, § 620, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
 /// l. 702-704) et imposable : le CGI n'exonere que l'obligatoire. FULLER, un abonnement de 86 € pris en charge a 100 % :

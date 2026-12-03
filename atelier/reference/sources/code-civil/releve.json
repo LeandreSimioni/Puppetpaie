@@ -1,0 +1,66 @@
+{
+ "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
+ "texte": "Code civil",
+ "legitext": "LEGITEXT000006070721",
+ "livraisons_lues": 27,
+ "livraisons_totales": 27,
+ "complet": true,
+ "derniere_livraison": "20261201-220211",
+ "changes_depuis_le_global": [],
+ "releve_le": "2026-12-02",
+ "articles": {
+  "1193": {
+   "debut": "2016-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000032041314",
+   "versions": [
+    {
+     "debut": "2016-10-01",
+     "fichier": "1193-20161001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000032041314"
+    }
+   ]
+  },
+  "1218": {
+   "debut": "2016-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000032041431",
+   "versions": [
+    {
+     "debut": "2016-10-01",
+     "fichier": "1218-20161001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000032041431"
+    }
+   ]
+  },
+  "1351": {
+   "debut": "2016-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000032042212",
+   "versions": [
+    {
+     "debut": "2016-10-01",
+     "fichier": "1351-20161001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000032042212"
+    }
+   ]
+  },
+  "1351-1": {
+   "debut": "2016-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000032035679",
+   "versions": [
+    {
+     "debut": "2016-10-01",
+     "fichier": "1351-1-20161001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000032035679"
+    }
+   ]
+  }
+ }
+}

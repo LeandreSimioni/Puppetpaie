@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000039785085</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/39/78/50/LEGIARTI000039785085.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3261-3</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145404">Livre II : Salaire et avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160765">Titre VI : Avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178036">Chapitre Ier : Frais de transport</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2008-12-19" id="LEGISCTA000006189676">Section 3 : Chèques-transport</TITRE_TM>
+<TITRE_TM debut="2008-12-19" fin="2999-01-01" id="LEGISCTA000019950564">Section 3 : Prise en charge des frais de transports personnels.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2008-12-19" id="LEGIARTI000006902932" num="L3261-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-12-19" etat="MODIFIE" fin="2010-07-14" id="LEGIARTI000019950489" num="L3261-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2010-07-14" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000022495450" num="L3261-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000039785085" num="L3261-3" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au VI de l’article 82 de la loi n° 2019-1428 du 24 décembre 2019, ces dispositions entrent en vigueur le 1er janvier 2020.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>L'employeur peut prendre en charge, dans les conditions prévues à l'article L. 3261-4, tout ou partie des frais de carburant et des frais exposés pour l'alimentation de véhicules électriques, hybrides rechargeables ou hydrogène engagés pour leurs déplacements entre leur résidence habituelle et leur lieu de travail par ceux de ses salariés : </p>
+<p>1° Dont la résidence habituelle ou le lieu de travail soit est situé dans une commune non desservie par un service public de transport collectif régulier ou un service privé mis en place par l'employeur, soit n'est pas inclus dans le périmètre d'un plan de mobilité obligatoire en application des articles L. 1214-3 et L. 1214-24 du code des transports ; </p>
+<p>2° Ou pour lesquels l'utilisation d'un véhicule personnel est rendue indispensable par des conditions d'horaires de travail particuliers ne permettant pas d'emprunter un mode collectif de transport. </p>
+<p>Le bénéfice de cette prise en charge ne peut être cumulé avec celle prévue à l'article L. 3261-2.
+</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="JORFTEXT000000880224" naturetexte="LOI" nortexte="" num="" numtexte="82-684" sens="source" typelien="CONCORDANCE">Loi 82-684 1982-08-04 art. 2 alinéa 2</LIEN>
+<LIEN cidtexte="JORFTEXT000000880224" datesignatexte="1982-08-04" id="LEGIARTI000006338621" naturetexte="LOI" nortexte="" num="1" numtexte="82-684" sens="cible" typelien="CONCORDE">Loi n°82-684 du 4 août 1982 - art. 1 (AbD)</LIEN>
+<LIEN cidtexte="JORFTEXT000019942966" datesignatexte="2008-12-17" id="LEGIARTI000019945372" naturetexte="LOI" nortexte="BCFX0823210L" num="20" numtexte="2008-1330" sens="cible" typelien="CITATION">LOI n°2008-1330 du 17 décembre 2008 - art. 20 (V)</LIEN>
+
+
+
+
+
+
+
+
+<LIEN cidtexte="JORFTEXT000039666574" datesignatexte="2019-12-24" id="LEGIARTI000039668729" naturetexte="LOI" nortexte="TRET1821032L" num="82" numtexte="2019-1428" sens="cible" typelien="MODIFIE">LOI n°2019-1428 du 24 décembre 2019 - art. 82 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000046186661" datesignatexte="2022-08-16" id="LEGIARTI000053545291" naturetexte="LOI" nortexte="ECOX2218099L" num="2" numtexte="2022-1157" sens="cible" typelien="CITATION">LOI n°2022-1157 du 16 août 2022 - art. 2 (V)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000055002911" datesignatexte="2026-10-20" id="LEGITEXT000055003912" naturetexte="DECRET" nortexte="CPPS2621386D" num="" numtexte="2026-973" sens="cible" typelien="CITATION">Décret n°2026-973 du 20 octobre 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055002925" datesignatexte="2026-10-20" id="LEGITEXT000055004138" naturetexte="DECRET" nortexte="CPPS2624143D" num="" numtexte="2026-974" sens="cible" typelien="CITATION">Décret n°2026-974 du 20 octobre 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055002925" datesignatexte="2026-10-20" id="LEGIARTI000055004147" naturetexte="DECRET" nortexte="CPPS2624143D" num="1" numtexte="2026-974" sens="cible" typelien="CITATION">Décret n°2026-974 du 20 octobre 2026 - art. 1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031814868" naturetexte="CODE" nortexte="" num="L131-4-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L131-4-1 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000051218225" naturetexte="CODE" nortexte="" num="L136-1-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L136-1-1 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000039785105" naturetexte="CODE" nortexte="" num="L1214-8-2" numtexte="" sens="cible" typelien="CITATION">Code des transports - art. L1214-8-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000054323930" naturetexte="CODE" nortexte="" num="D1132-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D1132-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000043893940" naturetexte="CODE" nortexte="" num="L2242-17" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L2242-17 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000039785109" naturetexte="CODE" nortexte="" num="L3261-11" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3261-11 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902931" naturetexte="CODE" nortexte="" num="L3261-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3261-2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000039785077" naturetexte="CODE" nortexte="" num="L3261-4" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3261-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000039785043" naturetexte="CODE" nortexte="" num="L3261-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3261-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000041865032" naturetexte="CODE" nortexte="" num="R3261-11" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-11 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044507381" naturetexte="CODE" nortexte="" num="R3261-13-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044507388" naturetexte="CODE" nortexte="" num="R3261-13-6" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-13-6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044510762" naturetexte="CODE" nortexte="" num="R3261-14" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-14 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044510758" naturetexte="CODE" nortexte="" num="R3261-15" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3261-15 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000055032575" naturetexte="CODE" nortexte="" num="81" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 81 (VT)</LIEN>
+
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000023069138" naturetexte="CODE" nortexte="" num="L1214-24" numtexte="" sens="source" typelien="CITATION">Code des transports - art. L1214-24 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000023069071" naturetexte="CODE" nortexte="" num="L1214-3" numtexte="" sens="source" typelien="CITATION">Code des transports - art. L1214-3 (V)</LIEN>
+</LIENS>
+</ARTICLE>

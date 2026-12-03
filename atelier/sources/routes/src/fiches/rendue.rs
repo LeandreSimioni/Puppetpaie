@@ -328,6 +328,11 @@ impl<K> CaseDeLaFiche<K> {
             fermee: None,
         }
     }
+
+    /// La meme case, sous le titre de bloc `bloc` (la section d'une ligne du plan comptable).
+    pub(crate) fn dans_le_bloc(self, bloc: &str) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { bloc: bloc.to_string(), ..self }
+    }
 }
 
 impl<K> CaseDeLaFiche<K> {

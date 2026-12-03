@@ -1213,7 +1213,8 @@ pub(crate) struct Choix {
     /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
     /// geste dont il est une case qui ne valent que pour lui (la nature d'un contrat repris,
     /// `importation::nature::geste_de_la_nature`). Une partie ou une case qu'aucun choix n'ouvre est toujours la ; une
-    /// qu'un choix ouvre n'est la que quand l'un de ceux qui l'ouvrent est choisi.
+    /// qu'un choix ouvre n'est la que quand l'un de ceux qui l'ouvrent est choisi ; une case que les choix de plusieurs
+    /// cases ouvrent, quand chacune a choisi l'un des siens (la categorie d'un metier cree, `metiers::geste_qui_cree`).
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvre: Option<Vec<&'static str>>,
     /// Le document qui montre ce choix, qu'on ouvre a cote de lui (le bulletin d'exemple d'un modele du bulletin).
@@ -1268,6 +1269,11 @@ impl Choix {
     /// Le code que le choix porte.
     pub(crate) fn code(&self) -> &str {
         &self.code
+    }
+
+    /// Ce que la liste en montre.
+    pub(crate) fn libelle(&self) -> &str {
+        &self.libelle
     }
 
     /// Ce que le choix dit de lui-meme une fois choisi.
