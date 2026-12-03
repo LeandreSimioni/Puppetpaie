@@ -227,9 +227,11 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
 /// LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (3090, art. 11.4, KALIARTI000028157427,
 /// `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`) : « 100 % de sa rémunération nette pendant 30 jours
 /// [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
-/// FORTUNY, en CDI depuis le 02/11/2026 (anciennete dite depuis 2015), a son accident le lundi 02/11 apres sa journee,
-/// arret du 03 au 30/11 : 28 jours, tous dans les 30 premiers. Ce qu'il recoit (le net a payer, plus les indemnites
-/// nettes que la caisse lui verse : 28 x 46,65 €, sans subrogation) egale le net du meme mois sans arret, au centime pres.
+/// FORTUNY, en CDI depuis le 02/11/2026 (anciennete dite depuis 2015 : l'an de L1226-1, que l'extension garde, est
+/// atteint), a son accident le lundi 02/11 apres sa journee, arret du 03 au 30/11 : 28 jours, tous dans les 30 premiers.
+/// Ce qu'il recoit (le net a payer, plus les indemnites nettes que la caisse lui verse : 28 x 27,99 €, sans subrogation)
+/// egale le net du meme mois sans arret, au centime pres. Avec ces indemnites, la convention fait mieux que la loi
+/// (D1226-1 : 90 % du brut retire, moins les indemnites brutes, 0,9 x 2 285,71 - 28 x 30 = 1 217,14 €), qui ne joue pas.
 #[test]
 fn l_accident_du_travail_d_un_technicien_au_mois_garde_tout_son_net() {
     let net_du_mois = |test: &str, arret: bool| -> Montant {
@@ -241,17 +243,20 @@ fn l_accident_du_travail_d_un_technicien_au_mois_garde_tout_son_net() {
         reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
         let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67")});
         reussi(&saisir(&c, "2026-11", None, &cdi, JOUR));
+        // Un arret ne se dit que d'un engagement valide.
+        reussi(&crate::outils::valider_la_carte(&c, crate::outils::le_mois("2026-11"), "FORTUNY", JOUR));
         if arret {
             reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-30",
                 "motif": "06", "date_accident": "2026-11-02"}), JOUR));
-            reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "ij_brute": "50.00", "ij_nette": "46.65"}), JOUR));
+            reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "ij_brute": "30.00", "ij_nette": "27.99"}), JOUR));
+            // Ouvrir le mois refait la paie que l'arret change.
+            reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
         }
-        reussi(&crate::outils::valider_la_carte(&c, crate::outils::le_mois("2026-11"), "FORTUNY", JOUR));
         montant(&paie_ecrite(&c, "2026-11", "FORTUNY", None)["paie"]["net_a_payer"])
     };
     let sans = net_du_mois("maintien_sans_arret", false);
     let avec = net_du_mois("maintien_accident_du_travail", true);
-    let recu = avec + grandeur::<Montant>("46.65").fois(28);
+    let recu = avec + grandeur::<Montant>("27.99").fois(28);
     assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net {:?} + indemnités), net sans arrêt {:?}", recu, avec, sans);
 }
 
