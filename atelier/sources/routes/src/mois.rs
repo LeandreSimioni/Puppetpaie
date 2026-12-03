@@ -697,7 +697,14 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     let n_importes = importes.len();
     let vide_dit = crate::ouverture::aide(if n_importes > 0 { "importes" } else { nouvelle_carte.aide_vide })?;
     let demo = crate::accueil::suppression::mention(&ctx.racine)?.and_then(|m| m.du_mois(mois).map(str::to_string));
-    let (saisie, a_completer) = avec_les_lignes_calculees_des_permanents(ctx, saisie)?;
+    let (mut saisie, mut a_completer) = avec_les_lignes_calculees_des_permanents(ctx, saisie)?;
+    // LES VERSEMENTS DE RAPPELS D'UN CONTRAT FINI sont des cartes du mois comme les autres, apres les engagements
+    // (`engagement::etats::cartes_de_l_ecran`) : ce qui leur manque se dit dans l'apercu, a leur calcul.
+    let (_, versements, identites) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
+    for v in versements {
+        saisie.engagements.push(v.carte);
+        a_completer.push(None);
+    }
     Ok(SaisieDuMois {
         mois,
         phrase,
@@ -709,7 +716,7 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
         demo,
         nouvelle_carte,
         saisie,
-        identites: engagement::stock::identites(&engagement::stock::objets_du_mois(&ctx.racine, mois)?),
+        identites,
         a_completer,
     })
 }
@@ -1155,6 +1162,13 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
     // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
+    // LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`engagement::etats::CarteDeVersement`) s'ecrit par son chemin
+    // (`enregistrer_le_versement`) : son identite suit celles des engagements.
+    if let CarteVisee::Ecrite(id) = &c.carte {
+        if let Some(v) = engagement::etats::versement_designe(ctx, mois, id)? {
+            return enregistrer_le_versement(ctx, mois, verrou, fichiers, id.clone(), v, c.changements);
+        }
+    }
     let (mut brouillon, id, ecrit) = match c.carte {
         CarteVisee::Neuve(n) => (Brouillon::neuf(n), None, None),
         CarteVisee::Ecrite(id) => {
@@ -1220,8 +1234,31 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         brouillon = b;
     }
     let a_venir = heures_a_venir(&brouillon)?;
-    // La carte se relit sur l'ecran qui la montre : celui du mois, ou celui ou ses dates l'ont fait passer.
-    let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id.as_ref(), &brouillon.en_carte())?;
+    // UNE CARTE EN SAISIE QUI NE VERSE PLUS QUE DES RAPPELS D'UN CONTRAT FINI devient son versement de rappels
+    // (`engagement::etats::versement_de_la_carte`, Leandre, 03/12/2026, decision B : le contrat ne se rouvre pas) : son
+    // brouillon d'engagement s'efface et le versement s'ecrit.
+    if !ecrit.as_ref().is_some_and(|o| o.est_valide()) {
+        let carte = brouillon.en_carte();
+        if let Some(n) = engagement::etats::versement_de_la_carte(ctx, mois, &carte)? {
+            if let Some(o) = &ecrit {
+                let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+                engagement::etats::supprimer(ctx, o, &departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+            }
+            return versement_ecrit(ctx, mois, fichiers, &carte, &n);
+        }
+    }
+    carte_ecrite(ctx, mois, fichiers, id.as_ref(), &brouillon, a_venir)
+}
+
+/// LA CARTE `brouillon` D'UN ENGAGEMENT EN SAISIE, d'identite `id` (absente : neuve), S'ECRIT (`ecrire_une_carte`) et se
+/// relit sur l'ecran qui la montre : celui du mois, ou celui ou ses dates l'ont fait passer. `a_venir` : les heures que
+/// la charge dit sur un jour d'un mois suivant, qui ne s'ecrivent pas.
+fn carte_ecrite(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brouillon, id: Option<&Identite>, brouillon: &Brouillon, a_venir: Option<String>) -> R<CarteEcrite> {
+    let avec_les_heures_a_venir = |p: Phrase, n: Option<String>| match n {
+        Some(n) => socle::phrase!("{} {}", p, n),
+        None => p,
+    };
+    let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id, &brouillon.en_carte())?;
     let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
     let (k, _) = engagement::stock::designe(&ctx.racine, ecran, &id)?;
     let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
@@ -1248,6 +1285,88 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
         enregistre_a: Some(a),
     })
+}
+
+/// LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`v`, d'identite `id`) PREND SES CHANGEMENTS comme toute carte
+/// (`Changements::appliquer`), puis s'ecrit ou sa regle la met (`engagement::etats::versement_de_la_carte`) : le
+/// versement de son contrat, celui d'un autre contrat fini qu'elle nomme maintenant, ou un engagement en saisie
+/// (`carte_ecrite`) quand elle ne verse plus seulement des rappels d'un contrat fini ; le versement d'avant s'efface
+/// alors (`engagement::etats::retirer_le_versement`). Rien n'a change : rien ne s'ecrit, la reponse le dit.
+fn enregistrer_le_versement(
+    ctx: &Contexte, mois: Mois, verrou: R<std::sync::MutexGuard<'static, ()>>, fichiers: engagement::stock::Brouillon, id: Identite,
+    v: engagement::etats::CarteDeVersement, changements: engagement::carte::Changements,
+) -> R<CarteEcrite> {
+    let qui = qui_de_la_carte(ctx, &v.carte);
+    let mut brouillon = Brouillon::de_la_carte(&v.carte, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let avant = brouillon.en_carte();
+    let metiers = metiers_de_la_compagnie(ctx)?;
+    let applique = changements.appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()));
+    if applique.is_ok() && brouillon.en_carte() == avant {
+        return Ok(CarteEcrite {
+            phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
+            mois,
+            engagement: id,
+            brouillon,
+            a_completer: manque_du_versement(ctx, mois, &v, &v.carte)?,
+            enregistre_dit: crate::enveloppe::enregistre_dit(None),
+            enregistre_a: None,
+        });
+    }
+    let _verrou = verrou?;
+    applique.map_err(|m| m.reclasser(Classe::Refuse))?;
+    let carte = brouillon.en_carte();
+    match engagement::etats::versement_de_la_carte(ctx, mois, &carte)? {
+        Some(n) => {
+            if n != v.numero {
+                engagement::etats::retirer_le_versement(ctx, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
+            }
+            versement_ecrit(ctx, mois, fichiers, &carte, &n)
+        }
+        None => {
+            engagement::etats::retirer_le_versement(ctx, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;
+            carte_ecrite(ctx, mois, fichiers, None, &brouillon, None)
+        }
+    }
+}
+
+/// LA CARTE `carte` S'ECRIT EN VERSEMENT DE RAPPELS DU CONTRAT FINI `n` de son salarie
+/// (`engagement::etats::ecrire_le_versement`, ses lignes et son jour de paiement), et se relit a l'ecran de `mois` : son
+/// identite, son brouillon, ce qui manque a son calcul.
+fn versement_ecrit(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brouillon, carte: &SaisieCarte, n: &engagement::numeros::NumeroContrat) -> R<CarteEcrite> {
+    let salarie = carte.salarie.clone().ok_or_else(|| refus("la carte ne nomme pas son salarié"))?;
+    engagement::etats::ecrire_le_versement(ctx, &salarie, n, mois, carte.lignes().to_vec(), carte.date_paiement).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let id = engagement::etats::identite_du_versement(ctx, mois, &salarie, n)?;
+    let v = engagement::etats::versement_designe(ctx, mois, &id)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le versement écrit ne se relit pas."))?;
+    let brouillon = Brouillon::de_la_carte(&v.carte, &qui_de_la_carte(ctx, &v.carte)).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let a_completer = manque_du_versement(ctx, mois, &v, &v.carte)?;
+    fichiers.ecrire()?;
+    crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, mois).map_err(|m| m.reclasser(Classe::Disque))?;
+    let a = socle::temps::secondes().a_la_seconde();
+    Ok(CarteEcrite {
+        phrase: match &a_completer {
+            Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
+            None => Phrase::fixe("Carte enregistrée."),
+        },
+        mois,
+        engagement: id,
+        brouillon,
+        a_completer,
+        enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
+        enregistre_a: Some(a),
+    })
+}
+
+/// CE QUI MANQUE AU VERSEMENT `v` TEL QUE `carte` LE DIT POUR SE CALCULER (`engagement::etats::CarteDeVersement::paie_calculee`)
+/// ; un versement valide ne manque de rien. Une panne remonte.
+fn manque_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte) -> R<Option<String>> {
+    if v.versement.valide.is_some() {
+        return Ok(None);
+    }
+    match v.paie_calculee(ctx, mois, carte) {
+        Ok(_) => Ok(None),
+        Err(m) if m.classe == Some(Classe::Disque) => Err(m),
+        Err(m) => Ok(Some(m.phrase)),
+    }
 }
 
 /// LE BROUILLON QU'ECRIT L'ENGAGEMENT `id` de l'ecran de `mois` : sa vue de ce mois (`engagement::stock::Objet::vue`),
@@ -3304,7 +3423,8 @@ pub(crate) struct Chevrons {
 /// Le contrat par rapport au mois : un contrat qui deborde n'a pas de DPAE ni de contrat imprime hors de son premier mois.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ContratVu {
-    place: PlaceDuMois,
+    /// `None` : le versement de rappels d'un contrat fini, que le mois ne touche pas (`vue_du_versement`).
+    place: Option<PlaceDuMois>,
     chevrons: Chevrons,
     sans_paie: bool,
     depuis: Mois,
@@ -3517,22 +3637,8 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     let nat = e.nat()?;
     let s = &p.salarie;
     let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
-    let exige = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(c.clone()) };
-    let salarie = SalarieVu {
-        cle: s.id.clone(),
-        nom: exige(&s.nom.en_texte(), "nom")?,
-        prenom: match s.prenom_affichage {
-            Some(_) => s.prenom_affichage.clone(),
-            None => exige(&s.prenom.en_texte(), "prenom")?,
-        },
-    };
-    let spectacle = match &p.spectacle {
-        Some(s) => match s.titre.dite() {
-            Some(titre) => Some(SpectacleVu { titre: titre.clone(), numero_objet: s.numero_objet.dite().cloned() }),
-            None => return Err(socle::fichiers::manque("titre")),
-        },
-        None => None,
-    };
+    let salarie = salarie_vu(s)?;
+    let spectacle = spectacle_vu(p)?;
     let mois_du_contrat = e.mois_du_contrat()?;
     // Le taux du cachet, tel que le contrat l'imprime : celui de la premiere ligne a l'unite « cachet » ; sans cachet, le
     // cachet par defaut du mois, et rien quand rien n'est ecrit (regle 1 : plus de 130 EUR).
@@ -3645,7 +3751,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
         nature: NatureVue { cle: nat.cle, libelle: nat.libelle.clone(), mensuelle: nat.mensuelle() },
         bornes: e.contrat(),
         contrat: ContratVu {
-            place: e.place_du_mois()?,
+            place: Some(e.place_du_mois()?),
             chevrons: chevrons_dits(e)?,
             sans_paie: e.sans_paie(),
             depuis: mois_du_contrat.first().copied().ok_or_else(trop_courte)?,
@@ -3703,6 +3809,159 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
         conseil: None,
         a_dire: None,
     })
+}
+
+/// Le salarie d'une paie a l'ecran (`SalarieVu`) : son nom et son prenom (celui d'usage s'il en a un) sont exiges.
+fn salarie_vu(s: &droit::fiche::FicheSalarie) -> R<SalarieVu> {
+    let exige = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(c.clone()) };
+    Ok(SalarieVu {
+        cle: s.id.clone(),
+        nom: exige(&s.nom.en_texte(), "nom")?,
+        prenom: match s.prenom_affichage {
+            Some(_) => s.prenom_affichage.clone(),
+            None => exige(&s.prenom.en_texte(), "prenom")?,
+        },
+    })
+}
+
+/// Le spectacle de la paie `p` a l'ecran (`SpectacleVu`) ; son titre est exige.
+fn spectacle_vu(p: &Paie) -> R<Option<SpectacleVu>> {
+    Ok(match &p.spectacle {
+        Some(s) => match s.titre.dite() {
+            Some(titre) => Some(SpectacleVu { titre: titre.clone(), numero_objet: s.numero_objet.dite().cloned() }),
+            None => return Err(socle::fichiers::manque("titre")),
+        },
+        None => None,
+    })
+}
+
+/// LES CASES DE LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI : son salarie et ses lignes, et le jour du versement
+/// sous « Avancé », comme sur la carte d'un CDDU. Le reste est le contrat fini, qui ne se rouvre pas (Leandre,
+/// 03/12/2026) : ses bornes se lisent sous les lignes (`contrat_dit`).
+const CASES_DU_VERSEMENT: [(engagement::saisie::Champ, engagement::carte::PlaceDeLaCase); 3] = [
+    (engagement::saisie::Champ::Salarie, engagement::carte::PlaceDeLaCase::Base),
+    (engagement::saisie::Champ::Lignes, engagement::carte::PlaceDeLaCase::Base),
+    (engagement::saisie::Champ::DatePaiement, engagement::carte::PlaceDeLaCase::Avance),
+];
+
+/// LA CARTE RENDUE D'UN VERSEMENT DE RAPPELS (`CASES_DU_VERSEMENT`), telle que `carte` le dit dans l'ecran de `mois`, ses
+/// lignes rendues comme celles de toute carte (`lignes_rendues`), et le jour du versement que le moteur prend (`paie` :
+/// le versement calcule ; `None` : il ne se calcule pas).
+fn carte_du_versement(ctx: &Contexte, carte: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<CarteRendue> {
+    let cartes = std::slice::from_ref(carte);
+    let (rang, _) = RangDansLeMois::de_chacun(cartes).next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la carte du versement n'est pas dans son mois."))?;
+    let mut fautes = Vec::new();
+    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie)? {
+        Ok(l) => l,
+        Err(faute) => {
+            let (lignes, f) = lignes_qui_demandent(ctx, carte, mois, faute)?;
+            fautes.extend(f);
+            lignes
+        }
+    };
+    let cases: Vec<engagement::carte::CaseOuverte> = CASES_DU_VERSEMENT.iter().map(|&(cle, place)| engagement::carte::CaseOuverte { cle, place }).collect();
+    Ok(CarteRendue {
+        avance: engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place))),
+        cases,
+        choix: BTreeMap::new(),
+        prerempli: Prerempli { date_paiement: if carte.date_paiement.is_none() { paie.and_then(|p| p.engagement.date_paiement) } else { None }, ..Prerempli::default() },
+        fin_ouverte: false,
+        lignes,
+        d_une_fiche: Vec::new(),
+        faute: (!fautes.is_empty()).then(|| fautes.join(" ")),
+    })
+}
+
+/// LA PAIE A L'ECRAN D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`engagement::etats::CarteDeVersement`) tel que `carte` le
+/// dit : valide et inchange, ce que sa validation a ecrit ; sinon calcule, sans rien ecrire ; ce qui manque a son calcul
+/// le laisse a completer, avec ce qu'il dit. Ses nombres sont ceux de ses rappels (`engagement::rappel::RappelCotise`),
+/// comme au bulletin ; ses bornes, celles du contrat.
+fn vue_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<PaieVue> {
+    let jour = mois.premier_jour();
+    let propose = Propose::de(ctx, engagement::proposees::de_la_carte(ctx, carte, &jour, dans_les_paies)?, &jour)?;
+    let ecrite = match (&v.versement.valide, carte == &v.carte) {
+        (Some(_), true) => v.paie(ctx, mois),
+        _ => v.paie_calculee(ctx, mois, carte).map(Some),
+    };
+    let p = match ecrite {
+        Ok(Some(p)) => p,
+        Ok(None) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le versement validé ne se relit pas.")),
+        Err(m) if m.classe == Some(Classe::Disque) => return Err(m),
+        Err(m) => {
+            return Ok(PaieVue::ACompleter(PaieACompleter {
+                carte: carte_du_versement(ctx, carte, mois, None)?,
+                a_completer: m.phrase,
+                salarie: CleEcrite { cle: Some(v.salarie.clone()) },
+                avertissements: [],
+                informations: [],
+                contrat: EcritsSeuls { rupture: FinDuContrat::de(Ok(None)) },
+                contrat_dit: carte.debut_lu().map(|d| bornes_dites(d, carte.fin_lue(), false, None)),
+                propose,
+                aides_de_ligne: Vec::new(),
+                cases: Vec::new(),
+            }))
+        }
+    };
+    let e = &p.engagement;
+    let nat = e.nat()?;
+    let s = &p.salarie;
+    let debut = e.contrat().debut();
+    let fin = e.contrat().fin().ok_or_else(|| socle::fichiers::manque("fin"))?;
+    let mut contrat_dit = bornes_dites(debut, Some(fin), nat.mensuelle(), None);
+    if let Some(n) = &e.numero {
+        contrat_dit.push_str(&format!(" · contrat {}", n));
+    }
+    if let Some(n) = &p.numero_bulletin {
+        contrat_dit.push_str(&format!(" · bulletin {}", n));
+    }
+    let r = &p.rappels;
+    let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(r);
+    let net_imposable = p.net_imposable + engagement::rappel::RappelCotise::net_imposable_de(r);
+    let brut = p.brut + r.iter().map(|x| x.brut).sum::<Montant>();
+    let cout_employeur = p.cout_employeur + r.iter().map(|x| x.cout_employeur).sum::<Montant>();
+    Ok(PaieVue::Calculee(Box::new(VuePaie {
+        carte: carte_du_versement(ctx, carte, mois, Some(&p))?,
+        contrat_dit,
+        paye_dit: p.paye_en_bref(),
+        bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
+        numero_bulletin: p.numero_bulletin.clone(),
+        numero_contrat: e.numero.clone(),
+        salarie: salarie_vu(s)?,
+        spectacle: spectacle_vu(&p)?,
+        nature: NatureVue { cle: nat.cle, libelle: nat.libelle.clone(), mensuelle: nat.mensuelle() },
+        bornes: e.contrat(),
+        contrat: ContratVu {
+            place: None,
+            chevrons: Chevrons { avant: None, apres: None },
+            sans_paie: p.sans_paie(),
+            depuis: debut.mois_civil(),
+            jusqu_a: fin.mois_civil(),
+            periode: socle::date::Periode::du_mois(mois),
+            rupture: FinDuContrat::de(Ok(None)),
+        },
+        dates_travail: Vec::new(),
+        quand: socle::ecran::QuandDeLaCarte::des_jours(&[], mois)?,
+        cachets: Cachets::ZERO,
+        taux_cachet: None,
+        heures: None,
+        propose,
+        cases: Vec::new(),
+        aides_de_ligne: Vec::new(),
+        remuneration: Vec::new(),
+        jours: Jours::ZERO,
+        lieu: None,
+        brut: brut.au_centime(),
+        net_a_payer: net_a_payer.au_centime(),
+        net_paye: p.pas.as_ref().map(|x| (net_a_payer - x.prelevement).au_centime()),
+        net_imposable: net_imposable.au_centime(),
+        cout_employeur: cout_employeur.au_centime(),
+        se_visent: MontantsQuiSeVisent::de(false),
+        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
+        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
+        emploi: EmploiVu { libelle: s.emploi.clone(), code_emploi_ft: s.code_emploi_ft.clone(), statut: s.statut.clone(), cadre: droit::bareme::est_cadre(s) },
+        conseil: None,
+        a_dire: None,
+    })))
 }
 
 /// LES CHEVRONS D'UN CONTRAT SUR PLUSIEURS MOIS : ses bornes, ce qu'il fait du cote ou il deborde du mois (commence
@@ -3932,13 +4191,41 @@ struct Apercu {
 /// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
 /// d'une annee dont le logiciel n'a pas les taux (`droit::contexte::BaremeAbsent`) se montre : chaque carte le dit.
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
-    let (data, identites, appliquees) = mois_designe(ctx, c.mois, c.modifications.into_iter().flatten())?;
+    // Les versements de rappels de contrats finis suivent les engagements a l'ecran (`engagement::etats::cartes_de_l_ecran`)
+    // : les modifications en cours de chacun s'appliquent a sa carte.
+    let (_, versements, ids_ecran) = engagement::etats::cartes_de_l_ecran(ctx, c.mois)?;
+    let ids_versements = ids_ecran.get(ids_ecran.len() - versements.len()..).unwrap_or_default().to_vec();
+    let (des_versements, des_engagements): (Vec<ModificationEnCours>, Vec<ModificationEnCours>) =
+        c.modifications.into_iter().flatten().partition(|m| ids_versements.contains(&m.engagement));
+    let (data, identites, appliquees) = mois_designe(ctx, c.mois, des_engagements)?;
     // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
-    let gestes = if data.engagements.iter().any(|e| e.est_validee()) { vec![crate::archives::geste_des_virements(c.mois)] } else { Vec::new() };
-    let r = apercu_des_paies(ctx, &data, &identites)?;
+    let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
+    let gestes = if un_valide { vec![crate::archives::geste_des_virements(c.mois)] } else { Vec::new() };
+    let mut r = apercu_des_paies(ctx, &data, &identites)?;
     let mut paies = Vec::new();
-    for ((paie, engagement), brouillon) in r.paies.into_iter().zip(identites).zip(appliquees) {
+    for ((paie, engagement), brouillon) in std::mem::take(&mut r.paies).into_iter().zip(identites).zip(appliquees) {
         paies.push(PaieDeLApercu { paie, engagement, brouillon });
+    }
+    let dans_les_paies = engagement::proposees::lignes_par_rubrique(&ctx.racine)?;
+    for (v, id) in versements.iter().zip(ids_versements) {
+        let (carte, brouillon) = match des_versements.iter().find(|m| m.engagement == id) {
+            Some(m) => {
+                let qui = qui_de_la_carte(ctx, &v.carte);
+                let mut b = Brouillon::de_la_carte(&v.carte, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
+                m.changements.clone().appliquer(ctx, c.mois, None, &mut b, &metiers_de_la_compagnie(ctx)?, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|e| e.reclasser(Classe::Refuse))?;
+                (SaisieCarte { valide: v.carte.valide.clone(), ..b.en_carte() }, Some(b))
+            }
+            None => (v.carte.clone(), None),
+        };
+        let paie = vue_du_versement(ctx, c.mois, v, &carte, &dans_les_paies)?;
+        compter_le_versement(ctx, &mut r, &paie);
+        paies.push(PaieDeLApercu { paie, engagement: id, brouillon });
+    }
+    if !versements.is_empty() {
+        if !matches!(ctx.bareme_absent(c.mois.annee()), Ok(Some(_))) {
+            let a_completer = paies.iter().filter(|p| matches!(p.paie, PaieVue::ACompleter(_))).count();
+            r.phrase_du_mois = phrase_des_cartes(a_completer, r.par_salarie.is_empty());
+        }
     }
     let phrase = match &r.phrase_du_mois {
         Some(p) => socle::phrase!("{}", p),
@@ -3967,6 +4254,45 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
         informations: r.informations,
         phrases,
     })
+}
+
+/// LE VERSEMENT DE RAPPELS `paie` COMPTE DANS LES NOMBRES DU MOIS `r`, comme une carte (`apercu_de`) : son cout et son
+/// net dans les totaux, ses trois nombres en bloc et dans la colonne de son salarie, ses avis ; a completer, il n'a pas
+/// de total.
+fn compter_le_versement(ctx: &Contexte, r: &mut Calcul, paie: &PaieVue) {
+    let PaieVue::Calculee(v) = paie else {
+        r.blocs.push(None);
+        return;
+    };
+    r.total_cout = (r.total_cout + v.cout_employeur).au_centime();
+    r.total_net = r.total_net.zip(v.net_paye).map(|(a, b)| (a + b).au_centime());
+    r.blocs.push(Some(Trois::de(&[v])));
+    r.avertissements.extend(v.avertissements.iter().cloned());
+    r.informations.extend(v.informations.iter().cloned());
+    let ajoute = |t: &Trois| Trois {
+        net_paye: t.net_paye.zip(v.net_paye).map(|(a, b)| (a + b).au_centime()),
+        brut: (t.brut + v.brut).au_centime(),
+        cout_employeur: (t.cout_employeur + v.cout_employeur).au_centime(),
+        engagements: t.engagements + 1,
+    };
+    let trois = match r.par_salarie.iter().position(|s| s.salarie.cle == v.salarie.cle) {
+        Some(i) => {
+            let s = &mut r.par_salarie[i];
+            s.trois = ajoute(&s.trois);
+            s
+        }
+        None => {
+            let nom = match ctx.salaries.get(&v.salarie.cle) {
+                Some(f) => super::nom_a_l_ecran(f, &v.salarie.cle),
+                None => v.salarie.cle.to_string(),
+            };
+            r.par_salarie.push(ParSalarie { trois: Trois::de(&[v]), salarie: v.salarie.clone(), nom, engagements_dit: String::new(), survol_dit: String::new() });
+            let Some(s) = r.par_salarie.last_mut() else { return };
+            s
+        }
+    };
+    trois.engagements_dit = socle::ecran::compte(trois.trois.engagements, "engagement", "engagements");
+    trois.survol_dit = format!("coût employeur {} · brut {}", socle::texte::euros(trois.trois.cout_employeur), socle::texte::euros(trois.trois.brut));
 }
 
 /// « Nom Prenom », de ce que la fiche dit ; rien quand elle ne dit ni l'un ni l'autre.
@@ -4109,7 +4435,11 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
 /// CE QUE LES CHIFFRES DU MOIS NE COMPTENT PAS, en une phrase sous eux (`None` : rien) : un engagement a completer ne
 /// se calcule pas, mais il est la ; un mois sans aucun engagement se dit aussi.
 fn phrase_du_mois(paies: &[PaieVue], aucun_chiffre: bool) -> Option<String> {
-    let attendent = paies.iter().filter(|v| matches!(v, PaieVue::ACompleter(_))).count();
+    phrase_des_cartes(paies.iter().filter(|v| matches!(v, PaieVue::ACompleter(_))).count(), aucun_chiffre)
+}
+
+/// `phrase_du_mois`, de `attendent` cartes a completer.
+fn phrase_des_cartes(attendent: usize, aucun_chiffre: bool) -> Option<String> {
     match (attendent, aucun_chiffre) {
         (0, true) => Some("Aucun engagement ce mois-ci.".to_string()),
         (0, false) => None,
