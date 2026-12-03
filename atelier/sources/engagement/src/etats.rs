@@ -2131,12 +2131,14 @@ pub enum Revalidation {
 /// brouillon. Une paie partie dont les imprevus ont change se refait (`imprevus_tiennent`) : si un chiffre change,
 /// l'engagement prend une version nouvelle, la version d'avant garde ce qui est parti, et l'ecart suit le chemin de
 /// toute correction d'un mois parti (un bulletin rectificatif verse avec une paie suivante ; la DSN du mois tant que
-/// l'annule-et-remplace est admis, sinon la DSN qui porte la correction). Le mois parti ne se redepose pas. Rend les
-/// engagements dont une paie a change, et ceux qui attendent.
+/// l'annule-et-remplace est admis, sinon la DSN qui porte la correction). Le mois parti ne se redepose pas. Un contrat
+/// repris d'un ancien logiciel qui continue ici se revalide comme les autres : ses mois repris ne sont pas les siens
+/// (`Objet::importe_seul`), seuls ses mois payes ici se refont. Rend les engagements dont une paie a change, et ceux qui
+/// attendent.
 pub fn apres_un_imprevu(ctx: &Contexte, salarie: &IdSalarie, departs: &Departs) -> R<Vec<Revalidation>> {
     let mut out = Vec::new();
     for o in stock::objets(&ctx.racine)? {
-        if !o.est_valide() || o.est_non_actif() || o.est_importe() || o.carte().salarie.as_ref() != Some(salarie) {
+        if !o.est_valide() || o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
             continue;
         }
         if !ses_departs(&o, departs).iter().any(|d| d.envoi == Envoi::Documents) {
