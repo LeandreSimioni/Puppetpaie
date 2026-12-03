@@ -228,6 +228,10 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         })
     });
     std::fs::write(c.join("config/diagnostic.json"), json!({"serveur": filet}).to_string()).unwrap();
+    // La boîte « Un problème, une idée ? » est celle du poste (`problemes::boite_de`) : elle part vers le même faux serveur.
+    let boite = compagnie::problemes::boite_de(&c);
+    std::fs::create_dir_all(boite.join("config")).unwrap();
+    std::fs::write(boite.join("config/diagnostic.json"), json!({"serveur": filet}).to_string()).unwrap();
     // Les bulletins d'un ancien logiciel, dans la boîte de l'import : un artiste (janvier 2026) et un
     // permanent (mai 2025) dont aucune pièce ne dit la nature du contrat.
     let (mut artiste, mut permanent) = (a_repetitions(), a_heures());
