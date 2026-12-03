@@ -3271,7 +3271,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
-    let mut s = charger_donnees(ctx, data, LectureDesCartes::Saisie)?;
+    let data = etats::avec_les_paies_ecrites(&ctx.racine, data)?;
+    let mut s = charger_donnees(ctx, &data, LectureDesCartes::Saisie)?;
     for p in s.paies.iter_mut() {
         let pas = etats::prelevement(ctx, p)?;
         p.ecrire().pas = pas;

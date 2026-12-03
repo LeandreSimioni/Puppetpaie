@@ -1846,6 +1846,37 @@ pub(crate) fn calculer(ctx: &Contexte, o: &Objet, mois: Mois) -> R<PaieEcrite> {
     calculer_les_rangs(ctx, mois, &[i])?.pop().ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))
 }
 
+/// UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul qui la
+/// refait lit les lignes de sa paie ecrite du mois. Pose, sur chaque carte validee de `cartes` que `garder` retient, les
+/// lignes de la paie ecrite de `mois` de son engagement (`saisie::Validee::paie_ecrite`) : l'objet de `objets` (ceux du
+/// mois, `stock::objets_du_mois`) qui a son salarie et son numero de contrat, la cle de ce qui est parti. La validation
+/// (`calculer_les_rangs`) et l'ecran (`avec_les_paies_ecrites`) la lisent par ce seul chemin. Une carte validee sans
+/// numero, ou dont l'engagement n'a pas de paie ecrite du mois (un mois d'apres le present), n'en a pas : son taux se lit
+/// du bareme.
+pub(crate) fn poser_les_paies_ecrites(mois: Mois, objets: &[Objet], cartes: &mut [Carte], garder: impl Fn(&Carte) -> bool) -> R<()> {
+    for e in cartes.iter_mut() {
+        if e.numero.is_none() || !garder(e) {
+            continue;
+        }
+        let o = objets.iter().find(|o| o.carte().salarie == e.salarie && o.carte().numero == e.numero);
+        if let (Some(v), Some(o)) = (e.valide.as_mut(), o) {
+            v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
+        }
+    }
+    Ok(())
+}
+
+/// La saisie `data` telle que l'ecran la calcule : chaque carte validee avec les lignes de sa paie ecrite du mois, comme
+/// sa validation la refait (`poser_les_paies_ecrites`). La vue du mois (`stock::vue_du_mois`) ne les porte pas.
+pub(crate) fn avec_les_paies_ecrites(racine: &Path, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
+    let mut data = data.clone();
+    if data.engagements.iter().any(|e| e.valide.is_some()) {
+        let objets = stock::objets_du_mois(racine, data.mois)?;
+        poser_les_paies_ecrites(data.mois, &objets, &mut data.engagements, |_| true)?;
+    }
+    Ok(data)
+}
+
 /// Ce que la saisie `data` d'un mois pose pour tous ses engagements (comme `stock::empreinte_de_saisie` la separe).
 fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
     crate::saisie::CeQueLeMoisDit { taux_cachet: data.taux_cachet.clone() }
@@ -1862,24 +1893,16 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R<Vec<PaieEcrite>> {
     let ctx = &ctx.du_mois(mois)?;
     let mut data = stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| socle::refus!("{} : aucune saisie", mois))?;
-    let tous = std::mem::take(&mut data.engagements);
+    let mut tous = std::mem::take(&mut data.engagements);
     let salaries: Vec<IdSalarie> =
         rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| socle::fichiers::absent("salarie"))).collect::<R<_>>()?;
     let mut gardes = Vec::new();
     // La place, dans le calcul, de chaque engagement du mois qu'il prend.
     let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();
     let objets = stock::objets_du_mois(&ctx.racine, mois)?;
+    poser_les_paies_ecrites(mois, &objets, &mut tous, |e| e.salarie.as_ref().is_some_and(|s| salaries.contains(s)))?;
     for (i, mut e) in RangDansLeMois::de_chacun(tous) {
         let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
-        // UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul
-        // qui la refait lit les lignes de sa paie ecrite du mois.
-        if des_siens {
-            if let Some(v) = e.valide.as_mut() {
-                if let Some(o) = i.dans(&objets) {
-                    v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
-                }
-            }
-        }
         if rangs.contains(&i) && e.valide.is_none() {
             e.valide = Some(crate::saisie::Validee::default());
         }

@@ -1399,10 +1399,11 @@ pub(crate) fn refuser_au_mois_qui_le_recoit(ctx: &Contexte, lu: Mois, ecrit_dans
 }
 
 /// CE QUI MANQUE A CHAQUE ENGAGEMENT DE LA SAISIE `data` pour se calculer, dans son ordre (`None` : rien). Une saisie
-/// qui se calcule entiere n'a rien qui manque. Sinon, chaque engagement se calcule a la suite de ceux d'avant qui se
-/// calculent (le calcul d'un engagement lit ceux qui le precedent) : celui qui refuse porte le refus, et les suivants se
-/// calculent sans lui. Un engagement valide ne manque de rien, sa validation l'a calcule, sauf les indemnites journalieres
-/// d'un arret venu apres elle (`engagement::maintien::indemnites_a_dire`).
+/// qui se calcule entiere n'a rien qui manque. Sinon, chaque engagement en saisie se calcule seul avec les engagements
+/// valides du mois qui ne manquent de rien, ce que son calcul lit (une carte en saisie ne lit que les cartes validees de
+/// son salarie, `engagement::charger_donnees`) : le refus d'un engagement ne se pose que sur lui. Un engagement valide ne
+/// manque de rien, sa validation l'a calcule, sauf les indemnites journalieres d'un arret venu apres elle
+/// (`engagement::maintien::indemnites_a_dire`).
 pub(crate) fn manques_de_la_saisie(ctx: &Contexte, data: &VueDuMois) -> Vec<Option<Echec>> {
     let tous = &data.engagements;
     let mois = data.mois;
@@ -1438,13 +1439,7 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, data: &VueDuMois) -> Vec<Opti
             continue;
         }
         let essai = VueDuMois { engagements: gardes.iter().cloned().chain(std::iter::once(e.clone())).collect(), ..data.clone() };
-        match engagement::pour_l_ecran(ctx, &essai) {
-            Ok(_) => {
-                gardes.push(e.clone());
-                manques.push(None);
-            }
-            Err(m) => manques.push(Some(m)),
-        }
+        manques.push(engagement::pour_l_ecran(ctx, &essai).err());
     }
     manques
 }
