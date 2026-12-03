@@ -2853,7 +2853,9 @@ pub fn net_social(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) ->
     }
     dater_le_58(f, dates);
     f.add(droit::rubrique!("S21.G00.58.003"), "03");
-    f.add(droit::rubrique!("S21.G00.58.004"), ms(p.net_social, signe));
+    // Les rappels de salaire verses avec la paie y comptent : leur net social se declare au mois du versement
+    // (`engagement::rappel::RappelCotise`).
+    f.add(droit::rubrique!("S21.G00.58.004"), ms(p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels), signe));
     // Les indemnites journalieres que la compagnie subrogee reverse, comptees dans le montant net social : « 10 - IJSS
     // subrogees prises en compte dans le calcul du MNS » (S21.G00.58.003, `norme-dsn/texte/bloc-S21.G00.60.txt`, p. 265).
     if let Some(ij) = base_de_la_paie(p, Assiette::IjSubrogeesNettes)?.filter(|m| !m.est_nul()) {
@@ -3098,9 +3100,11 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
     // « Date à laquelle le débiteur effectue le versement » (`bloc-S21.G00.50.txt`, l. 50-55 ; CCH-13, l. 61-62 : au plus
     // tard le dernier jour du mois suivant) : le jour ou se fait la retenue, celui du taux de PAS de la paie.
     f.add(droit::rubrique!("S21.G00.50.001"), e.date_du_versement()?.jjmmaaaa());
-    f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(p.net_imposable));
+    // Les rappels de salaire verses avec la paie sont de ce versement (BOI-IR-PAS-30-10-50, § 1 : `engagement::rappel`).
+    let rappels = &p.rappels;
+    f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(p.net_imposable + engagement::rappel::RappelCotise::net_imposable_de(rappels)));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse()));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse() + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {

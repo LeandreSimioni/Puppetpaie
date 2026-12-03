@@ -1188,28 +1188,30 @@ impl PaieDuMois {
         }
     }
 
+    // LE BRUT, LES COTISATIONS, LES NETS ET LE COUT d'une paie validee comptent les rappels de salaire verses avec elle
+    // (`calcul::Contenu::rappels`) : le livre et le virement du mois les versent avec elle.
     pub fn brut(&self) -> Option<Montant> {
-        self.montant(|p| p.brut, |p| p.brut)
+        self.montant(|p| p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>(), |p| p.brut)
     }
 
     pub fn total_sal(&self) -> Option<Montant> {
-        self.montant(|p| p.total_sal, |p| p.total_sal)
+        self.montant(|p| p.total_sal + p.rappels.iter().map(|r| r.total_sal).sum::<Montant>(), |p| p.total_sal)
     }
 
     pub fn total_pat(&self) -> Option<Montant> {
-        self.montant(|p| p.total_pat, |p| p.total_pat)
+        self.montant(|p| p.total_pat + p.rappels.iter().map(|r| r.total_pat).sum::<Montant>(), |p| p.total_pat)
     }
 
     pub fn net_a_payer(&self) -> Option<Montant> {
-        self.montant(|p| p.net_a_payer, |p| p.net_a_payer)
+        self.montant(|p| p.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&p.rappels), |p| p.net_a_payer)
     }
 
     pub fn net_imposable(&self) -> Option<Montant> {
-        self.montant(|p| p.net_imposable, |p| p.net_imposable)
+        self.montant(|p| p.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&p.rappels), |p| p.net_imposable)
     }
 
     pub fn cout_employeur(&self) -> Option<Montant> {
-        self.montant(|p| p.cout_employeur, |p| p.cout_employeur)
+        self.montant(|p| p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>(), |p| p.cout_employeur)
     }
 
     pub fn plafond(&self) -> Option<Montant> {

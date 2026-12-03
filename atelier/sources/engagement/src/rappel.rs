@@ -98,6 +98,12 @@ impl RappelCotise {
         })
     }
 
+    /// Son montant net verse (S21.G00.50.004), comme celui d'une paie (`calcul::Paie::net_verse`) : son net imposable,
+    /// moins ce que ses lignes reintegrent dans la base fiscale.
+    pub fn net_verse(&self) -> Montant {
+        self.net_imposable - crate::calcul::reintegrations(&self.lignes)
+    }
+
     /// Le net imposable des rappels `rappels`, qui s'ajoute a celui du mois ou ils sont verses (son prelevement a la
     /// source, son bloc 50).
     pub fn net_imposable_de(rappels: &[RappelCotise]) -> Montant {

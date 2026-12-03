@@ -3536,7 +3536,10 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     let lieu = brut.lieu.clone();
     // Le net paye : le net a payer moins le prelevement a la source que la validation a calcule ; une paie que rien n'a
     // encore validee n'en a pas (`Paie::pas`) : son net paye n'est pas encore connu.
-    let net_paye = p.pas.as_ref().map(|v| (p.net_a_payer - v.prelevement).au_centime());
+    // Les rappels de salaire verses avec la paie y comptent (`engagement::rappel::RappelCotise`), comme au bulletin.
+    let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
+    let net_imposable = p.net_imposable + engagement::rappel::RappelCotise::net_imposable_de(&p.rappels);
+    let net_paye = p.pas.as_ref().map(|v| (net_a_payer - v.prelevement).au_centime());
     // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE, la seule ou la carte dit ce qu'elle a compris : ses bornes et ses
     // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
     // (« 3 cachets + 6 h », `Paie::paye_en_bref`), son numero de contrat et son bulletin ; puis ce qu'il fait par rapport
@@ -3672,12 +3675,12 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
         jours: e.jours,
         lieu,
         brut: p.brut.au_centime(),
-        net_a_payer: p.net_a_payer.au_centime(),
+        net_a_payer: net_a_payer.au_centime(),
         // CE QUE LA COMPAGNIE VIRE : la somme effectivement recue par le salarie (C. trav. R. 3243-1, 10°,
         // `atelier/reference/sources/code-du-travail/articles-20261029.md`), le « MONTANT NET À PAYER » du bulletin :
         // le net a payer moins l'impot preleve a la source.
         net_paye,
-        net_imposable: p.net_imposable.au_centime(),
+        net_imposable: net_imposable.au_centime(),
         cout_employeur: p.cout_employeur.au_centime(),
         se_visent: MontantsQuiSeVisent::de(engagement::viser::la_carte_se_vise(ctx, brut, data.mois)?),
         avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
