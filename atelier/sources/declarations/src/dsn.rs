@@ -3723,8 +3723,11 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
     // Un permanent declare a la caisse des Conges Spectacles a declare sa taxe d'apprentissage et son FNAL
     // sur des assiettes majorees ; les autres, sur le brut et la tranche 1.
     let caisse = mensuelle && p.declaree_a_la_caisse_des_conges()?;
+    // L'artiste, permanent ou non, sous les CTP des artistes ; le permanent qui ne l'est pas, sous ceux du cas general
+    // au taux plein (`assiettes_ctp`).
     let tech = !mensuelle && technicien(p);
-    let art = !mensuelle && !tech;
+    let art = !technicien(p);
+    let plein = mensuelle && !art;
     let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)?;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
     let l = lecture(p, bar)?;
@@ -3734,6 +3737,12 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
     let somme_81 = |code: CodeCotisation81, de: &dyn Fn(&Ligne81) -> Option<Montant>| -> Montant { l81.iter().filter(|x| x.code == code).filter_map(de).fold(Montant::ZERO, |a, m| a + m) };
     let base = |a: Assiette| l.base(a, &b78, &l81);
     let t1_ou_majoree = if caisse { Assiette::T1MensuelleX115 } else { Assiette::T1Mensuelle };
+    // L'assiette plafonnee d'un permanent est sa tranche 1, majoree pour son FNAL (`assiettes_ctp`).
+    let plafonnee = |a: Assiette| match (mensuelle, a) {
+        (true, Assiette::BrutX115Plafonne) => base(t1_ou_majoree),
+        (true, _) => base(Assiette::T1Mensuelle),
+        (false, _) => base(a),
+    };
     use AssietteDuBordereau as A;
     use MontantDuBordereau as M;
     Ok(match cle {
@@ -3741,9 +3750,9 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
         CleCtp::Assiette(A::Csg) => base(Assiette::Csg),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),
-        CleCtp::Assiette(A::BrutPermanent) => si(mensuelle, &|| Ok(brut)),
-        CleCtp::Assiette(A::CsgPermanent) => si(mensuelle, &|| base(Assiette::Csg)),
-        CleCtp::Assiette(A::T1Permanent) => si(mensuelle, &|| base(Assiette::T1Mensuelle)),
+        CleCtp::Assiette(A::BrutPermanent) => si(plein, &|| Ok(brut)),
+        CleCtp::Assiette(A::CsgPermanent) => si(plein, &|| base(Assiette::Csg)),
+        CleCtp::Assiette(A::T1Permanent) => si(plein, &|| base(Assiette::T1Mensuelle)),
         // La base 07 deposee (78.004 sous le bloc 07), comme `base_07` pour le corrige.
         CleCtp::Assiette(A::ChomagePermanent) => si(a_l_urssaf, &|| {
             let v: Vec<Montant> = b78.iter().filter(|(b, _)| *b == BaseAssujettie::AssuranceChomage).map(|(_, v)| *v).collect();
@@ -3753,7 +3762,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
                 Some(_) => Err(refus("la DSN deposee porte deux bases 07 differentes")),
             }
         }),
-        CleCtp::Assiette(A::T1X115Permanent) => si(mensuelle, &|| base(t1_ou_majoree)),
+        CleCtp::Assiette(A::T1X115Permanent) => si(plein, &|| base(t1_ou_majoree)),
         CleCtp::Montant(M::ReductionGeneralePermanent) => si(a_l_urssaf, &|| l.reduction_a_l_urssaf(&l81)),
         // Les 81.003 de la cotisation 129 deposee (aucune, pour un mois depose sans elles : la correction declare
         // alors toute la contribution, qui etait due).
@@ -3776,12 +3785,12 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
         CleCtp::Montant(M::ReductionHeuresEnPlus) => Ok(Montant::ZERO - somme_81(CODE81_REDUCTION_HEURES, &|x| x.montant)),
         CleCtp::Montant(M::DeductionHeuresSupplementaires) => Ok(Montant::ZERO - somme_81(CODE81_DEDUCTION_HEURES, &|x| x.montant)),
         // Sous 921, l'assiette plafonnee (`assiettes_ctp`) : ce que la DSN deposee a declare en base 02 et sous le FNAL.
-        CleCtp::Plafonnee(A::T1Permanent) => si(mensuelle, &|| base(Assiette::T1Mensuelle)),
-        CleCtp::Plafonnee(A::T1X115Permanent) => si(mensuelle, &|| base(t1_ou_majoree)),
-        CleCtp::Plafonnee(A::BrutArtiste) => si(art, &|| base(Assiette::BrutPlafonne)),
-        CleCtp::Plafonnee(A::BrutX115Artiste) => si(art, &|| base(Assiette::BrutX115Plafonne)),
-        CleCtp::Plafonnee(A::BrutArtisteHorsAlsaceMoselle) => si(art && !zone, &|| base(Assiette::BrutPlafonne)),
-        CleCtp::Plafonnee(A::BrutArtisteAlsaceMoselle) => si(art && zone, &|| base(Assiette::BrutPlafonne)),
+        CleCtp::Plafonnee(A::T1Permanent) => si(plein, &|| base(Assiette::T1Mensuelle)),
+        CleCtp::Plafonnee(A::T1X115Permanent) => si(plein, &|| base(t1_ou_majoree)),
+        CleCtp::Plafonnee(A::BrutArtiste) => si(art, &|| plafonnee(Assiette::BrutPlafonne)),
+        CleCtp::Plafonnee(A::BrutX115Artiste) => si(art, &|| plafonnee(Assiette::BrutX115Plafonne)),
+        CleCtp::Plafonnee(A::BrutArtisteHorsAlsaceMoselle) => si(art && !zone, &|| plafonnee(Assiette::BrutPlafonne)),
+        CleCtp::Plafonnee(A::BrutArtisteAlsaceMoselle) => si(art && zone, &|| plafonnee(Assiette::BrutPlafonne)),
         CleCtp::Plafonnee(A::BrutTechnicien) => si(tech, &|| base(Assiette::BrutPlafonne)),
         CleCtp::Plafonnee(A::BrutX115Technicien) => si(tech, &|| base(Assiette::BrutX115Plafonne)),
         autre @ CleCtp::Plafonnee(_) => return Err(refus!("assiette inconnue : {}", socle::fichiers::repr(&autre.to_string()))),
@@ -3982,19 +3991,29 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     let mensuelle: Vec<bool> = paies.iter().map(|p| p.engagement.nat().map(|n| n.mensuelle())).collect::<socle::echec::R<_>>()?;
     let perm = |i: usize| mensuelle[i];
     let inter = |i: usize| !mensuelle[i];
-    out.insert(CleCtp::Assiette(A::BrutPermanent), somme(&perm, &|i| assiette(&b[i], Assiette::Brut)));
-    out.insert(CleCtp::Assiette(A::CsgPermanent), somme(&perm, &|i| assiette(&b[i], Assiette::Csg)));
+    // L'ARTISTE, QUEL QUE SOIT SON CONTRAT : « Seuls les artistes du spectacle sont concernés par l'application des taux
+    // réduits » et « Les taux réduits s'appliquent sur l'ensemble des rémunérations » (Urssaf, taux reduits cas
+    // particuliers, `atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt`,
+    // l. 24 et 29 ; arrete du 24/01/1975, art. 1, les artistes du 15° de L. 311-3, sans condition de contrat). Le permanent
+    // artiste cotise donc sous les CTP des artistes (312 ou 313, 636, 432, 334 ou 316), comme son bulletin ; les CTP du
+    // cas general au taux plein (100, 635, 430, 332, 381) ne gardent que les autres permanents.
+    let art = |i: usize| !technicien(paies[i]);
+    let perm_plein = |i: usize| perm(i) && !art(i);
+    out.insert(CleCtp::Assiette(A::BrutPermanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Brut)));
+    out.insert(CleCtp::Assiette(A::CsgPermanent), somme(&perm_plein, &|i| assiette(&b[i], Assiette::Csg)));
     // La tranche 1 de chaque permanent, et la meme majoree pour un contrat declare a la caisse (`t1_mensuelle_x115`,
-    // sinon la tranche 1 elle-meme).
-    let (mut t1, mut t1_x115) = (Montant::ZERO, Montant::ZERO);
+    // sinon la tranche 1 elle-meme) : l'assiette plafonnee d'un permanent, artiste ou non.
+    let mut t1_de = vec![(Montant::ZERO, Montant::ZERO); paies.len()];
     for i in (0..paies.len()).filter(|i| perm(*i)) {
         let t = base_de_la_paie(paies[i], Assiette::T1Mensuelle)?.ok_or_else(|| socle::echec::paie_illisible(Assiette::T1Mensuelle.nom()))?;
-        t1 += t;
-        t1_x115 += match base_de_la_paie(paies[i], Assiette::T1MensuelleX115)? {
+        let majoree = match base_de_la_paie(paies[i], Assiette::T1MensuelleX115)? {
             Some(majoree) => majoree,
             None => t,
         };
+        t1_de[i] = (t, majoree);
     }
+    let t1 = somme(&perm_plein, &|i| t1_de[i].0);
+    let t1_x115 = somme(&perm_plein, &|i| t1_de[i].1);
     out.insert(CleCtp::Assiette(A::T1Permanent), t1);
     // Le chomage et l'AGS que l'Urssaf recouvre (CTP 772 et 937, qualifiant 920 ; `caisse_conges::chomage_a_l_urssaf` :
     // les permanents et le CDD d'usage hors des annexes) : la somme des bases 07 que leur nominatif declare (`base_07`).
@@ -4046,7 +4065,6 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // (`calcul::calculer`, `t1_mensuelle_x115`). Le 100 sous 921 garde `t1_permanent`.
     out.insert(CleCtp::Assiette(A::T1X115Permanent), t1_x115);
     let tech = |i: usize| inter(i) && technicien(paies[i]);
-    let art = |i: usize| inter(i) && !tech(i);
     out.insert(CleCtp::Assiette(A::BrutTechnicien), somme(&tech, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutX115Technicien), somme(&tech, &|i| assiette(&b[i], Assiette::BrutX115)));
     out.insert(CleCtp::Assiette(A::BrutArtiste), somme(&art, &|i| assiette(&b[i], Assiette::Brut)));
@@ -4077,8 +4095,16 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     // PLAFONNEE : celle du bulletin et de la base 02 de chaque contrat (point 22). La cle de la table des CTP reste
     // celle de la population (`brut_artiste_hors_alsace_moselle` sous 312/921) ; c'est le qualifiant qui dit plafonnee.
     let base = |i: usize, a: Assiette| b[i].get(&a).copied().ok_or_else(|| socle::fichiers::absent(a.nom()));
+    // Celle d'un permanent est sa tranche 1 (le plafond du mois, celui de sa vieillesse plafonnee au bulletin,
+    // `par_nature.permanent`) ; majoree, sa tranche 1 majoree (son FNAL).
     let plaf = |f: &dyn Fn(usize) -> bool, a: Assiette| -> R<Montant> {
-        (0..paies.len()).filter(|i| f(*i)).try_fold(Montant::ZERO, |s, i| Ok(s + base(i, a)?))
+        (0..paies.len()).filter(|i| f(*i)).try_fold(Montant::ZERO, |s, i| {
+            Ok(s + match (perm(i), a) {
+                (true, Assiette::BrutX115Plafonne) => t1_de[i].1,
+                (true, _) => t1_de[i].0,
+                (false, _) => base(i, a)?,
+            })
+        })
     };
     out.insert(CleCtp::Plafonnee(A::T1Permanent), t1);
     out.insert(CleCtp::Plafonnee(A::T1X115Permanent), t1_x115);
