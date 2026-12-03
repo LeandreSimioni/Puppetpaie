@@ -2001,6 +2001,13 @@ fn jour_du_versement_de_rappels(ctx: &Contexte, contrat: &Paie, mois: Mois, dit:
 fn calculer_le_versement(ctx: &Contexte, o: &Objet, mois: Mois, v: &crate::rappel::Versement) -> R<crate::rappel::VersementDeRappels> {
     let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let contrat = derniere_paie(ctx, o, mois)?;
+    // Une ligne de rappel dont le mois n'est pas dit ne se calcule pas : la carte se complete.
+    if v.lignes.iter().any(|l| l.rappel().is_some_and(|r| r.mois_rappele.is_none())) {
+        return Err(socle::echec::cle(
+            format!("{} : dire le mois que rappelle chaque rappel de salaire, case « Mois rappelé ».", ctx.nomme(&salarie)),
+            "lignes",
+        ));
+    }
     let rappels = rappels_des_lignes(ctx, None, &salarie, mois, &v.lignes)?;
     let date = jour_du_versement_de_rappels(ctx, &contrat, mois, v.date_paiement)?;
     let e = &contrat.engagement;
@@ -2009,22 +2016,44 @@ fn calculer_le_versement(ctx: &Contexte, o: &Objet, mois: Mois, v: &crate::rappe
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), e.periode_payee()?.fin())?;
     let net_imposable = crate::rappel::RappelCotise::net_imposable_de(&rappels);
     let pas = droit::pas::du_versement(taux.as_ref(), &bareme, net_imposable, Some(mois.dernier_jour()), court, droit::pas::ZONE_DEFAUT)?;
-    Ok(crate::rappel::VersementDeRappels { rappels, date_du_versement: date, pas, bulletin: None })
+    Ok(crate::rappel::VersementDeRappels { rappels, date_du_versement: date, pas, bulletin: None, le: maintenant() })
+}
+
+/// LA CARTE DE `mois` EST-ELLE UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI, et duquel ? Oui quand toutes ses lignes sont des
+/// rappels de salaire, qu'au moins un nomme un contrat fini avant `mois` de son salarie
+/// (`ligne::MoisRappele::contrat`), et qu'aucun n'en nomme un autre ; un rappel dont le mois n'est pas encore dit y reste.
+/// Sinon, la carte est celle d'un engagement (`None`). Le choix ne demande rien a la personne : la carte qu'elle remplit
+/// est une carte comme une autre (Leandre, 03/12/2026 : « il y a rien de visible, c'est juste un rappel »).
+pub fn versement_de_la_carte(ctx: &Contexte, mois: Mois, carte: &crate::saisie::Carte) -> R<Option<crate::numeros::NumeroContrat>> {
+    let Some(salarie) = &carte.salarie else { return Ok(None) };
+    let lignes = carte.lignes();
+    if lignes.is_empty() || lignes.iter().any(|l| l.rappel().is_none()) {
+        return Ok(None);
+    }
+    let mut nommes: Vec<&crate::numeros::NumeroContrat> = Vec::new();
+    for n in lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()?.contrat.as_ref()) {
+        if !nommes.contains(&n) {
+            nommes.push(n);
+        }
+    }
+    let [n] = nommes[..] else { return Ok(None) };
+    let fini = stock::du_contrat(&ctx.racine, salarie, n)?.filter(Objet::est_valide).map(|o| o.dernier_mois()).transpose()?.flatten().is_some_and(|d| d < mois);
+    Ok(fini.then(|| n.clone()))
 }
 
 /// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT FINI `numero` DE `salarie` S'ECRIT EN SAISIE : `lignes`, toutes des
-/// rappels de salaire d'un mois de ce contrat qui le nomment (`ligne::MoisRappele::contrat`), et le jour que la carte dit
-/// (`date_paiement`). Le contrat ne se rouvre pas : sa paie rappelee reste validee et intouchee (Leandre, 03/12/2026) ;
-/// seule l'entree du contrat au fichier des paies de `mois` change (`paies::Entree::versement`). Aucune ligne efface le
-/// versement. Refus, sans rien ecrire : un contrat qui n'est pas fini avant `mois`, une ligne qui n'est pas un rappel de
-/// ce contrat, un versement deja valide (il se modifie d'abord, `modifier_le_versement`).
+/// rappels de salaire, chacun d'un mois de ce contrat qui le nomme (`ligne::MoisRappele::contrat`) ou dont le mois n'est
+/// pas encore dit, et le jour que la carte dit (`date_paiement`). Le contrat ne se rouvre pas : sa paie rappelee reste
+/// validee et intouchee (Leandre, 03/12/2026) ; seule l'entree du contrat au fichier des paies de `mois` change
+/// (`paies::Entree::versement`). Aucune ligne efface un versement que rien n'a declare. Refus, sans rien ecrire : un
+/// contrat qui n'est pas fini avant `mois`, une ligne qui n'est pas un rappel de ce contrat, un versement deja valide (il
+/// se modifie d'abord, `modifier_le_versement`), un versement declare qu'on viderait (son montant se met a zero).
 pub fn ecrire_le_versement(
     ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, lignes: Vec<crate::LignePaie>, date_paiement: Option<Jour>,
 ) -> R<()> {
     let o = contrat_fini(ctx, salarie, numero, mois)?;
     let avant = crate::paies::versement(&o, mois)?;
-    let neuf = (!lignes.is_empty()).then(|| crate::rappel::Versement { lignes: lignes.clone(), date_paiement, valide: None });
-    if avant.as_ref().map(|v| (&v.lignes, v.date_paiement)) == neuf.as_ref().map(|v| (&v.lignes, v.date_paiement)) {
+    if avant.as_ref().map(|v| (&v.lignes, v.date_paiement)) == Some((&lignes, date_paiement)) {
         return Ok(());
     }
     if avant.as_ref().is_some_and(|v| v.valide.is_some()) {
@@ -2035,7 +2064,7 @@ pub fn ecrire_le_versement(
         ));
     }
     for l in &lignes {
-        let du_contrat = l.rappel().and_then(|r| r.mois_rappele.as_ref()).is_some_and(|m| m.mois < mois && m.contrat.as_ref() == Some(numero));
+        let du_contrat = l.rappel().is_some_and(|r| r.mois_rappele.as_ref().is_none_or(|m| m.mois < mois && m.contrat.as_ref() == Some(numero)));
         if !du_contrat {
             return Err(socle::refus!(
                 "{} : le contrat est fini ; sa carte de {} ne porte que des rappels de salaire d'un mois de ce contrat. Rien n'est écrit.",
@@ -2044,6 +2073,19 @@ pub fn ecrire_le_versement(
             ));
         }
     }
+    let declares = avant.map(|v| v.declares).unwrap_or_default();
+    let neuf = if lignes.is_empty() {
+        if !declares.is_empty() {
+            return Err(socle::refus!(
+                "{} : le versement des rappels de salaire de {} est déclaré ; il ne se vide pas, son montant se met à 0. Rien n'est écrit.",
+                qui_de(ctx, &o),
+                mois.libelle(Graphie::Accentuee)
+            ));
+        }
+        None
+    } else {
+        Some(crate::rappel::Versement { lignes, date_paiement, valide: None, declares })
+    };
     crate::paies::poser_le_versement(&o, mois, neuf)
 }
 
@@ -2065,14 +2107,167 @@ pub fn valider_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate:
 }
 
 /// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT FINI `numero` DE `salarie` REPASSE EN SAISIE : son entree perd ce que sa
-/// validation avait ecrit, et le numero de son bulletin reste a la paie qui le reprendra. Le contrat, lui, ne bouge pas.
-pub fn modifier_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<()> {
+/// validation avait ecrit ; ce qu'une DSN en a emporte (`rappel::Versement::declare_par`, `departs`) reste dans ce qui
+/// est declare (`rappel::Versement::declares`), comme une paie garde la version sur laquelle sa DSN est partie : la
+/// correction l'annulera. Le contrat, lui, ne bouge pas.
+pub fn modifier_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, departs: &Departs) -> R<()> {
     let o = contrat_fini(ctx, salarie, numero, mois)?;
     let Some(mut v) = crate::paies::versement(&o, mois)? else { return Ok(()) };
-    if v.valide.take().is_none() {
-        return Ok(());
+    let Some(fait) = v.valide.take() else { return Ok(()) };
+    let deja = v.declares.last().is_some_and(|d| d.memes_chiffres(&fait));
+    if !deja && crate::rappel::Versement::declare_par(&fait, departs, salarie, numero, mois, None) {
+        v.declares.push(fait);
     }
     crate::paies::poser_le_versement(&o, mois, Some(v))
+}
+
+/// LE VERSEMENT DE `mois` DU CONTRAT FINI `numero` DE `salarie` EST-IL DECLARE dans son etat valide present ? Ce que la
+/// modification d'un versement avertit (`routes::engagement`), comme celle d'une paie partie.
+pub fn versement_declare(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, departs: &Departs) -> R<bool> {
+    let o = contrat_fini(ctx, salarie, numero, mois)?;
+    Ok(crate::paies::versement(&o, mois)?.and_then(|v| v.valide).is_some_and(|f| crate::rappel::Versement::declare_par(&f, departs, salarie, numero, mois, None)))
+}
+
+/// UNE CARTE DE L'ECRAN DE `mois` QUI VERSE DES RAPPELS D'UN CONTRAT FINI (`rappel::Versement`) : son salarie, son contrat,
+/// la carte que l'ecran montre (son salarie, les dates et le numero du contrat, ses lignes, son jour de paiement, valide ou
+/// non) et le versement ecrit. Son identite a l'ecran suit celles des engagements (`cartes_de_l_ecran`).
+#[derive(Debug, Clone)]
+pub struct CarteDeVersement {
+    pub salarie: IdSalarie,
+    pub numero: crate::numeros::NumeroContrat,
+    pub carte: crate::saisie::Carte,
+    pub versement: crate::rappel::Versement,
+}
+
+impl CarteDeVersement {
+    /// Le versement valide, en paie de son mois (`rappel::VersementDeRappels::en_paie`) ; `None` : en saisie.
+    pub fn paie(&self, ctx: &Contexte, mois: Mois) -> R<Option<Paie>> {
+        let Some(fait) = &self.versement.valide else { return Ok(None) };
+        let o = contrat_fini(ctx, &self.salarie, &self.numero, mois)?;
+        Ok(Some(fait.en_paie(&derniere_paie(ctx, &o, mois)?, mois)))
+    }
+
+    /// Le versement tel que la carte `carte` le dit, calcule sans rien ecrire, en paie de son mois : ce que l'ecran montre
+    /// d'un versement en saisie. Refus : ce qui manque a son calcul, en le nommant.
+    pub fn paie_calculee(&self, ctx: &Contexte, mois: Mois, carte: &crate::saisie::Carte) -> R<Paie> {
+        let o = contrat_fini(ctx, &self.salarie, &self.numero, mois)?;
+        let v = crate::rappel::Versement { lignes: carte.lignes().to_vec(), date_paiement: carte.date_paiement, valide: None, declares: Vec::new() };
+        let fait = calculer_le_versement(ctx, &o, mois, &v)?;
+        Ok(fait.en_paie(&derniere_paie(ctx, &o, mois)?, mois))
+    }
+}
+
+/// LES CARTES DE L'ECRAN DE `mois` : ses engagements (`stock::objets_du_mois`), puis ses versements de rappels de contrats
+/// finis (`CarteDeVersement`), et l'identite de chacune, dans cet ordre (`stock::identites_des` : celle d'un versement
+/// est son salarie et le debut de son contrat).
+pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<CarteDeVersement>, Vec<stock::Identite>)> {
+    let objets = stock::objets_du_mois(&ctx.racine, mois)?;
+    let mut versements = Vec::new();
+    for (salarie, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
+        let o = contrat_fini(ctx, &salarie, &numero, mois)?;
+        let c = o.carte();
+        let carte = crate::saisie::Carte {
+            salarie: Some(salarie.clone()),
+            nature: c.nature.clone(),
+            debut: c.debut_lu(),
+            fin: c.fin,
+            numero: Some(numero.clone()),
+            lignes: Some(v.lignes.clone()),
+            date_paiement: v.date_paiement,
+            valide: v.valide.as_ref().map(|f| crate::saisie::Validee { le: Some(f.le), paie_ecrite: None }),
+            ..Default::default()
+        };
+        versements.push(CarteDeVersement { salarie, numero, carte, versement: v });
+    }
+    let paires = objets
+        .iter()
+        .map(|o| (o.carte().salarie.clone(), o.carte().debut_lu()))
+        .chain(versements.iter().map(|v| (Some(v.salarie.clone()), v.carte.debut)))
+        .collect();
+    Ok((objets, versements, stock::identites_des(paires)))
+}
+
+/// LE VERSEMENT QUE DESIGNE L'IDENTITE `id` dans l'ecran de `mois` (`cartes_de_l_ecran`) ; `None` : elle designe un
+/// engagement, ou rien.
+pub fn versement_designe(ctx: &Contexte, mois: Mois, id: &stock::Identite) -> R<Option<CarteDeVersement>> {
+    let (objets, versements, ids) = cartes_de_l_ecran(ctx, mois)?;
+    Ok(ids.iter().position(|x| x == id).and_then(|k| k.checked_sub(objets.len())).and_then(|k| versements.into_iter().nth(k)))
+}
+
+/// L'IDENTITE A L'ECRAN DE `mois` DU VERSEMENT DU CONTRAT `numero` DE `salarie` (`cartes_de_l_ecran`).
+pub fn identite_du_versement(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<stock::Identite> {
+    let (objets, versements, ids) = cartes_de_l_ecran(ctx, mois)?;
+    versements
+        .iter()
+        .position(|v| &v.salarie == salarie && &v.numero == numero)
+        .and_then(|k| ids.into_iter().nth(objets.len() + k))
+        .ok_or_else(|| socle::refus!("{} : le versement des rappels de salaire ne se relit pas.", ctx.nomme(salarie)))
+}
+
+/// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT FINI `numero` DE `salarie` S'EFFACE, tant qu'il n'est pas valide.
+/// Refus : un versement valide (il se modifie d'abord) ; un versement qui garde ce que des DSN ont declare (son montant se
+/// met a zero).
+pub fn retirer_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<()> {
+    let o = contrat_fini(ctx, salarie, numero, mois)?;
+    let Some(v) = crate::paies::versement(&o, mois)? else { return Ok(()) };
+    if v.valide.is_some() || !v.declares.is_empty() {
+        return Err(socle::refus!(
+            "{} : le versement des rappels de salaire de {} est validé ou déclaré ; il se modifie, et son montant se met à 0. Rien n'est écrit.",
+            qui_de(ctx, &o),
+            mois.libelle(Graphie::Accentuee)
+        ));
+    }
+    crate::paies::poser_le_versement(&o, mois, None)
+}
+
+/// La version presente du contrat fini `numero` de `salarie` (son engagement valide) : celle qu'emporte un envoi qui
+/// porte son versement de rappels (`envois::journal::versions_du_mois`).
+pub fn valide_du_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Valide> {
+    let o = contrat_fini(ctx, salarie, numero, mois)?;
+    Valide::de(o).ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas validé.", ctx.nomme(salarie), numero))
+}
+
+/// UNE CORRECTION DUE D'UN VERSEMENT DE RAPPELS (`versements_a_corriger`) : le contrat valide, ce que les DSN en ont
+/// declare en dernier, en paie du mois (`None` : rien, la correction le declare en entier), et l'etat present, en paie
+/// du mois.
+pub struct VersementACorriger {
+    pub valide: Valide,
+    pub le: Moment,
+    pub declare: Option<Paie>,
+    pub present: Paie,
+}
+
+/// LES VERSEMENTS DE RAPPELS DE `mois` A CORRIGER DANS LA DSN DE `porteur` : chaque versement valide dont l'etat present
+/// n'est pas celui qu'une DSN d'avant `porteur` a emporte (`rappel::Versement::declare_par`) et dont les chiffres ne sont
+/// pas ceux du dernier etat declare (`rappel::Versement::declares`) ; la correction annule ce dernier, comme celle d'une
+/// paie (cahier technique DSN 2026.1, §2.1.2.1 : « une correction est un evenement connu apres la date de cloture de la
+/// paie. Il donne lieu a la declaration d'une correction dans la DSN suivante »). Le mois lui-meme se corrige ailleurs :
+/// c'est a l'appelant de le dire (`declarations::produire_regularisations::se_corrige_ailleurs`). Un versement en saisie
+/// n'est pas une correction.
+pub fn versements_a_corriger(ctx: &Contexte, mois: Mois, porteur: Mois, departs: &Departs) -> R<Vec<VersementACorriger>> {
+    let mut out = Vec::new();
+    for (salarie, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
+        let Some(fait) = &v.valide else { continue };
+        if crate::rappel::Versement::declare_par(fait, departs, &salarie, &numero, mois, Some(porteur)) {
+            continue;
+        }
+        let dernier = v.declares.last();
+        if dernier.is_some_and(|d| d.memes_chiffres(fait)) {
+            continue;
+        }
+        if dernier.is_none() && crate::rappel::Versement::une_dsn_l_a_declare(departs, &salarie, &numero, mois, Some(porteur)) {
+            return Err(socle::refus!(
+                "{} : le versement des rappels de salaire de {} a été déclaré, et ce qui l'a été ne se relit pas dans son entrée. Le signaler au développeur.",
+                ctx.nomme(&salarie),
+                mois.libelle(Graphie::Accentuee)
+            ));
+        }
+        let o = contrat_fini(ctx, &salarie, &numero, mois)?;
+        let base = derniere_paie(ctx, &o, mois)?;
+        let valide = Valide::de(o).ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas validé.", ctx.nomme(&salarie), numero))?;
+        out.push(VersementACorriger { valide, le: fait.le, declare: dernier.map(|d| d.en_paie(&base, mois)), present: fait.en_paie(&base, mois) });
+    }
+    Ok(out)
 }
 
 /// LE CONTRAT FINI `numero` DE `salarie` DANS `mois` (`rappel::contrat_fini_au_mois`) : ce que lit le bloc 40 de la DSN

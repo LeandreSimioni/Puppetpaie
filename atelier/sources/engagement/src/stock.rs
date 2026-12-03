@@ -1172,7 +1172,13 @@ pub struct Identite {
 /// page designe un engagement ; le calcul d'une saisie, lui, lit l'engagement de chaque carte a sa place portee
 /// (`Carte::place`).
 pub fn identites(objets: &[Objet]) -> Vec<Identite> {
-    let paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)> = objets.iter().map(Objet::carte).map(|c| (c.salarie.clone(), c.debut_lu())).collect();
+    identites_des(objets.iter().map(Objet::carte).map(|c| (c.salarie.clone(), c.debut_lu())).collect())
+}
+
+/// L'IDENTITE DE CHAQUE CARTE D'UN ECRAN, de son salarie et de son debut, dans son ordre : son rang compte les cartes
+/// d'avant qui ont les memes (`identites` ; les versements de rappels d'un contrat fini y suivent les engagements,
+/// `etats::cartes_de_l_ecran`).
+pub fn identites_des(paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)>) -> Vec<Identite> {
     paires
         .iter()
         .enumerate()

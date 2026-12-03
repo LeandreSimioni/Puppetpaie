@@ -191,6 +191,35 @@ pub struct Versement {
     /// Ce que la validation du mois en a ecrit ; `None` : en saisie.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub valide: Option<VersementDeRappels>,
+    /// CE QUE LES DSN EN ONT DECLARE, dans l'ordre : chaque etat valide qu'une DSN a emporte avant qu'il se modifie
+    /// (`etats::modifier_le_versement`), comme une paie garde la version de son engagement sur laquelle la DSN est partie.
+    /// Une correction du versement annule le dernier (`etats::versements_a_corriger`). Vide : rien de declare avant l'etat
+    /// present.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub declares: Vec<VersementDeRappels>,
+}
+
+impl Versement {
+    /// L'ETAT VALIDE `fait` EST-IL PARTI dans une DSN qui declare `mois` (la sienne ou une correction, `departs` du contrat
+    /// `numero` de `salarie`) ? Le contrat garde sa version quand son versement change : c'est le moment qui le dit, un
+    /// depart DSN de `mois` au plus tot a la validation de cet etat. `porteur` : seules les DSN des mois d'avant comptent.
+    pub fn declare_par(
+        fait: &VersementDeRappels, departs: &crate::departs::Departs, salarie: &droit::contexte::IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois,
+        porteur: Option<Mois>,
+    ) -> bool {
+        let valide = socle::paris::InstantOuJour::from(fait.le);
+        departs.de(salarie, numero).iter().any(|d| {
+            d.envoi == crate::departs::Envoi::Dsn && d.mois == Some(mois) && porteur.is_none_or(|p| d.par.unwrap_or(mois) < p) && d.le >= valide
+        })
+    }
+
+    /// UNE DSN A-T-ELLE DECLARE CE VERSEMENT DE `mois`, quel qu'en soit l'etat (`declare_par`, sans le moment) ?
+    pub fn une_dsn_l_a_declare(departs: &crate::departs::Departs, salarie: &droit::contexte::IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, porteur: Option<Mois>) -> bool {
+        departs
+            .de(salarie, numero)
+            .iter()
+            .any(|d| d.envoi == crate::departs::Envoi::Dsn && d.mois == Some(mois) && porteur.is_none_or(|p| d.par.unwrap_or(mois) < p))
+    }
 }
 
 /// CE QU'UN VERSEMENT DE RAPPELS VALIDE A ECRIT (`Versement::valide`) : ses rappels cotises, le jour et le prelevement a
@@ -204,9 +233,18 @@ pub struct VersementDeRappels {
     pub pas: droit::pas::Versement,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bulletin: Option<crate::numeros::NumeroDeBulletin>,
+    /// Le moment de sa validation : ce qu'une DSN partie apres lui a emporte (`Versement::declare_par`).
+    #[serde(with = "socle::paris::ecrit::seconde")]
+    pub le: socle::paris::Moment,
 }
 
 impl VersementDeRappels {
+    /// Deux etats valides disent-ils les memes chiffres (ses rappels, son jour, son prelevement) ? Ce qui ne change
+    /// qu'eux (le moment, le numero du bulletin) n'est pas une correction.
+    pub fn memes_chiffres(&self, autre: &VersementDeRappels) -> bool {
+        self.rappels == autre.rappels && self.date_du_versement == autre.date_du_versement && self.pas == autre.pas
+    }
+
     pub fn brut(&self) -> Montant {
         self.rappels.iter().map(|r| r.brut).sum()
     }
