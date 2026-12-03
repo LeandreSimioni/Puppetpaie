@@ -984,10 +984,20 @@ impl Fenetre {
                 let phrase = poste::ouvrir_pour_la_page(&racine, texte(args, 0)?, oui_non(args, 1)?)?;
                 Ok(Geste::Dit { ok: true, phrase })
             }
-            // A l'accueil : un dossier de l'installation qu'une route a rendu (« Où est le logiciel »), jamais hors d'elle.
+            // A l'accueil : le seul dossier que la route rend (« Où est le logiciel ») est celui de l'installation, et
+            // seul lui s'ouvre ; tout autre chemin se refuse (l'explorateur lancerait un programme qu'on lui donne).
             ("ouvrir", Phase::Accueil) => {
-                let phrase = poste::ouvrir_pour_la_page(&installation::base(), texte(args, 0)?, false)?;
-                Ok(Geste::Dit { ok: true, phrase })
+                let base = installation::base();
+                let [Argument::Texte(chemin), Argument::OuiNon(false)] = args else {
+                    return Err(socle::echec::refus("À l'accueil, ce geste de la fenêtre n'ouvre que le dossier du logiciel."));
+                };
+                if Path::new(chemin.trim()) != base {
+                    return Err(socle::echec::refus_avec(
+                        "À l'accueil, seul le dossier du logiciel s'ouvre.",
+                        socle::echec::Lieu { chemin: Some(chemin.clone()), ..Default::default() },
+                    ));
+                }
+                Ok(Geste::Dit { ok: true, phrase: poste::ouvrir(&base)? })
             }
             // LE SELECTEUR DE DOSSIER DU SYSTEME, depuis le dossier que la case porte deja s'il en est un : le dossier
             // choisi, ou rien si l'on a annule. Une fenetre sans selecteur ne l'offre pas (`noms`).
