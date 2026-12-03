@@ -1529,7 +1529,8 @@ pub(crate) fn lignes_du_mois(
     let jours_travailles = (reel.jours - absents).max(socle::grandeurs::Jours::ZERO);
 
     // --- les primes
-    // Une prime de la carte versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920).
+    // Une prime de la carte versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920) ; un rappel de
+    // salaire n'en est pas (`ligne::RappelDeSalaire`).
     let mut prime_versee = false;
     // Sa rubrique, seule la compagnie la dit : une prime qui ne la dit pas est une saisie a finir, qui nomme la case.
     for pr in e.primes.iter().flatten() {
@@ -1654,10 +1655,10 @@ pub(crate) fn lignes_du_mois(
 /// eventuellement proratise si le salarie est habituellement a temps partiel », et son exemple (l. 1224-1228) : la prime
 /// « versee en application d'une convention ou d'un accord collectif ou encore du contrat de travail » se rattache a la
 /// periode de versement.
-/// INFERENCE, ecrite comme telle : toute prime de la carte de montant positif est un tel element, verse ce mois-la sans
-/// etre rattache a une periode d'emploi anterieure. En est exclu le rappel de salaire, que le § 920 rattache a la periode
-/// qu'il corrige (l. 1229-1231, « aucun plafond n'est applicable ») : la carte ne sait pas le dire, et une prime ne se
-/// saisit pas comme tel. La prime d'anciennete de la convention n'en est pas (`lignes_du_mois`).
+/// Une prime de la carte de montant positif (`saisie::Prime`) est un tel element : le rappel de salaire, que le § 920
+/// rattache a la periode qu'il corrige (l. 1229-1231, « aucun plafond n'est applicable »), se saisit sur sa propre
+/// rubrique, en ligne de la carte (`ligne::RappelDeSalaire`), et n'ouvre ici aucun plafond. La prime d'anciennete de la
+/// convention n'en est pas (`lignes_du_mois`).
 ///
 /// Le prorata du contrat (R. 242-2, I, al. 3) et la correction du temps partiel (§ 910) s'appliquent ensuite
 /// (`droit::plafond::plafond_de_la_periode`).

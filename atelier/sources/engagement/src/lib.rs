@@ -1757,8 +1757,9 @@ pub(crate) fn est_un_deplacement(code: &RegleDeRubrique) -> bool {
 /// UNE LIGNE DE CETTE RUBRIQUE SE SAISIT-ELLE SUR LA CARTE D'UN CONTRAT PAYE AU MOIS ? Ses frais a limite (`a_une_limite`),
 /// la prise en charge de son abonnement de transport (C. trav. L. 3261-2 : « ses salariés ») et son forfait mobilites
 /// durables (R. 3261-13-2 : « l'ensemble des salariés de l'entreprise ») ; le reste de sa paie se compose de ses faits
-/// (`conges::lignes_du_mois`). Lu par le refus d'une autre ligne (`frais_d_un_mois_paye`), la comparaison d'une paie
-/// importee (`ecarts`) et la liste des rubriques de sa carte (`proposees`).
+/// (`conges::lignes_du_mois`), sauf un rappel de salaire (`ligne::RappelDeSalaire`), qu'aucun fait du mois ne dit et que
+/// sa forme admet sur la carte (`frais_d_un_mois_paye`). Lu par le refus d'une autre ligne (`frais_d_un_mois_paye`), la
+/// comparaison d'une paie importee (`ecarts`) et la liste des rubriques de sa carte (`proposees`).
 pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
     a_une_limite(code) || *code == ABONNEMENT_TRANSPORT || *code == FORFAIT_MOBILITES
 }
@@ -2836,22 +2837,24 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
     Ok(parts)
 }
 
-/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite (`a_une_limite`), son abonnement de transport et
-/// son forfait mobilites durables (`se_saisit_au_mois`). Le reste de sa paie se compose de ses faits
+/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite (`a_une_limite`), son abonnement de transport,
+/// son forfait mobilites durables (`se_saisit_au_mois`), et ses rappels de salaire (`ligne::RappelDeSalaire`). Le reste de sa paie se compose de ses faits
 /// (`conges::lignes_du_mois`) : une autre ligne se refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la
 /// relecture d'une paie ecrite ne la refuse pas (`LectureDesCartes::Relecture`).
 fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
     let regles = Regles::lire(&ctx.racine)?;
     for (i, l) in lignes.iter().enumerate() {
         let code = l.rubrique();
-        if se_saisit_au_mois(&regles.de(code)) {
+        // Un rappel de salaire corrige la paie d'un mois d'avant (BOSS, assiette generale, § 920) : aucun fait du mois ne
+        // le dit, la carte le porte en ligne.
+        if se_saisit_au_mois(&regles.de(code)) || l.rappel().is_some() {
             continue;
         }
         let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
         return Err(a_finir(format!(
             "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
-             résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables) ; son \
-             salaire, ses congés et ses primes se disent dans ses cases.",
+             résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables) et ses \
+             rappels de salaire ; son salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
             libelle
