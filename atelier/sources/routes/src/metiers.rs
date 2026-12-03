@@ -431,7 +431,7 @@ fn geste_qui_modifie(m: &emplois::MetierCree, classements: &[crate::ouverture::C
         feminin: Some(f.feminin.clone()),
         emploi: Some(f.emploi.clone()),
         pcs_ese: Some(f.pcs_ese.clone()),
-        code_declare: Some(m.code_declare.clone()),
+        code_declare: m.code_declare.clone(),
         // Un classement de cadre (la copie d'un metier cadre) n'est pas de ceux qui s'offrent : la case se montre vide.
         statut_conventionnel: Some(f.classement_dans(idcc)).filter(|s| !s.cadre()),
     };

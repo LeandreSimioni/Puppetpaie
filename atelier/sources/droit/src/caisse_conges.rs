@@ -78,6 +78,7 @@ pub fn douze_mois_ou_plus(contrat: &Periode) -> R<bool> {
 /// « 999SPT » n'est que pour les emplois permanents), l'attestation employeur Cinema Spectacle (`documents::aer::due`).
 /// La caisse des Conges Spectacles ne suit pas la liste : `personnel_du_spectacle`.
 pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
+    usage_refuse(nat, sal)?;
     if nat.duree_indeterminee {
         return Ok(false);
     }
@@ -87,26 +88,55 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     let metier = metier_du_spectacle(sal)?;
     let range = |m: emplois::Metier| -> R<bool> {
         match m.annexe() {
-            emplois::AnnexeChomage::X => Ok(true),
-            emplois::AnnexeChomage::Viii => {
+            Some(emplois::AnnexeChomage::X) => Ok(true),
+            Some(emplois::AnnexeChomage::Viii) => {
                 let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
                     socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Entreprise).")
                 })?;
                 Ok(m.nomme_par_l_annexe8(idcc))
             }
+            None => Ok(false),
         }
     };
     Ok(metier.map(range).transpose()?.is_some_and(|oui| oui))
 }
 
+/// L'EMPLOI PERMANENT NE SE TIENT PAS EN CDD D'USAGE : un contrat d'usage (la nature payee a l'activite) dont le metier
+/// de la paie est un emploi permanent (`emplois::Metier::emploi_permanent` : aucune annexe ne le range) se refuse, en
+/// disant quoi choisir. Le CDD d'usage n'est autorise qu'aux « fonctions artistiques et techniques liées à la création,
+/// la production, l'exploitation et la diffusion d'un spectacle vivant » et a la liste de l'annexe C (accord du
+/// 24/06/2008 sur la politique contractuelle dans le spectacle vivant public et prive, art. 3.3.1, KALIARTI000019747547,
+/// et annexe C, KALIARTI000019747569, `atelier/reference/sources/cddu-hors-annexe8/`), que la 3090 reprend (art. 7.2.1,
+/// KALIARTI000028157365) ; elle n'y nomme ni l'accueil, ni la billetterie, ni la salle et la restauration, et engage le
+/// personnel d'accueil en CDD « dits de droit commun », en CDI, en CDI intermittent ou en « surnuméraire » (contrats a
+/// duree determinee « régi[s] par les dispositions légales en vigueur », annexe 1, art. 4.3, KALIARTI000028157585). Un
+/// tel contrat partirait sinon a France Travail Spectacle et a la caisse des Conges Spectacles comme celui d'un
+/// intermittent : chaque decision qui le range ici passe donc par ce refus (`intermittent`, `personnel_du_spectacle`,
+/// `cddu_hors_des_annexes`, que la pile du bareme lit). `hors_de_l_annexe8`, que l'avis de la saisie lit, ne refuse
+/// pas : un emploi permanent n'est sur aucune liste, et c'est le calcul qui refuse, pas le chargement du mois.
+pub fn usage_refuse(nat: &Nature, sal: &SalarieDuContrat) -> R<()> {
+    if nat.mensuelle() || nat.duree_indeterminee {
+        return Ok(());
+    }
+    match sal.metier_de_la_paie()?.filter(|m| m.emploi_permanent()) {
+        Some(m) => Err(socle::refus!(
+            "{} est un emploi permanent : il ne s'engage pas en {}. Choisir un CDI ou un CDD sur la carte de l'engagement ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois » (Configuration › Entreprise).",
+            m.libelle(),
+            nat.libelle
+        )),
+        None => Ok(()),
+    }
+}
+
 /// LE METIER DU SPECTACLE D'UN CONTRAT : le metier de sa paie (`SalarieDuContrat::metier_de_la_paie`), sauf quand il se
 /// declare comme un emploi permanent (S21.G00.40.005 = « 999SPT », CCH-18 : « 999SPT » n'est que pour les emplois
-/// permanents), qui n'est pas de la nomenclature des emplois du spectacle.
+/// permanents), qui n'est pas de la nomenclature des emplois du spectacle, ou que son metier en est un (aucune annexe ne
+/// le range, `emplois::Metier::emploi_permanent`).
 fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
     if sal.code_emploi_ft.dite().is_some_and(|c| c.est_permanent()) {
         return Ok(None);
     }
-    sal.metier_de_la_paie()
+    Ok(sal.metier_de_la_paie()?.filter(|m| !m.emploi_permanent()))
 }
 
 /// LE PERSONNEL ARTISTIQUE ET TECHNIQUE DU SPECTACLE, celui que l'employeur declare a la caisse des Conges Spectacles
@@ -121,6 +151,7 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 /// (annexe 8), que la liste de la convention le nomme ou non. INFERENCE (ecrite) : un emploi de cette nomenclature est
 /// du personnel artistique ou technique du spectacle ; un emploi permanent (999SPT) ou sans code n'en dit rien : non.
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
+    usage_refuse(nat, sal)?;
     if nat.duree_indeterminee {
         return Ok(false);
     }
@@ -138,7 +169,7 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<(Stri
     if nat.duree_indeterminee {
         return Ok(None);
     }
-    let Some(m) = metier_du_spectacle(sal)?.filter(|m| m.annexe() == emplois::AnnexeChomage::Viii && m.au_catalogue().is_some()) else {
+    let Some(m) = metier_du_spectacle(sal)?.filter(|m| m.annexe() == Some(emplois::AnnexeChomage::Viii) && m.au_catalogue().is_some()) else {
         return Ok(None);
     };
     let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
@@ -161,6 +192,7 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<(Stri
 /// prevoyance de l'accord interbranche (art. 2.2 : la fonction reprise « dans la liste des emplois d'une des conventions
 /// collectives du spectacle pour lesquels le recours au contrat à durée déterminée d'usage est autorisé »).
 pub fn cddu_hors_des_annexes(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
+    usage_refuse(nat, sal)?;
     Ok(!nat.mensuelle() && hors_de_l_annexe8(nat, sal)?.is_some())
 }
 
