@@ -464,6 +464,21 @@ impl CodePcsEse {
             _ => None,
         }
     }
+
+    /// LES COMPLEMENTS PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A CE CODE, et a lui seul : CCH-14, « Si et seulement
+    /// si le "Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004" est égal à "643a", le "Code
+    /// complément PCS-ESE - S21.G00.40.005" doit être égal à "C643 - coursier" ou "L643 - chauffeurs livreurs". Dans le
+    /// cas contraire, ces valeurs sont interdites » (cahier technique DSN 2026.1, `atelier/reference/norme-dsn/texte/
+    /// bloc-S21.G00.40.txt` l. 316-318 ; 2027.1, `texte-2027/bloc-S21.G00.40.txt` l. 268-271). Le « 999SPT » d'un emploi
+    /// permanent du spectacle y est donc interdit : c'est le metier qui dit lequel des deux
+    /// (`emplois::FicheDuCatalogue::complement_pcs_ese`). Aucun pour tout autre code du catalogue des metiers : les autres
+    /// controles « si et seulement si » de la norme (389b, 352a, 463a a 463e, 546d) visent des codes qu'il n'a pas.
+    pub fn complements_de_la_norme(&self) -> Option<&'static [&'static str]> {
+        match self.0.as_str() {
+            "643a" => Some(&["C643", "L643"]),
+            _ => None,
+        }
+    }
 }
 
 /// LE CODE EMPLOI DECLARE d'un emploi (S21.G00.40.005, « Code complément PCS-ESE ») : « X [2,6] », d'une des tables

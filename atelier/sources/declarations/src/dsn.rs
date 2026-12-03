@@ -2154,10 +2154,33 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     // CDDU, le CDD d'un artiste ou d'un technicien de la liste de l'annexe 8) declare le code de son metier dans la
     // nomenclature des emplois du spectacle, que France Travail Spectacle lit.
     let intermittent = droit::caisse_conges::intermittent(&nat, &p.salarie)?;
-    match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
-        Some(c) => f.add(droit::rubrique!("S21.G00.40.005"), c),
-        None => f.add_case(droit::rubrique!("S21.G00.40.005"), &s.code_emploi_ft, "code_emploi_ft")?,
-    }
+    let complement = match nat.code(droit::rubrique!("S21.G00.40.005")).filter(|c| !c.is_empty() && !intermittent) {
+        Some(c) => c.to_string(),
+        None => match &s.code_emploi_ft {
+            Some(c) => c.as_str().to_string(),
+            None => return Err(socle::fichiers::absent("code_emploi_ft")),
+        },
+    };
+    // Une PCS a qui la norme impose son complement (CCH-14, la 643a : `CodePcsEse::complements_de_la_norme`) ne prend
+    // que lui, et le « 999SPT » d'un emploi permanent y est interdit : le metier de la paie dit lequel
+    // (`FicheDuCatalogue::complement_pcs_ese`).
+    let complement = match s.pcs_ese.as_ref().and_then(|pcs| pcs.complements_de_la_norme().map(|permis| (pcs, permis))) {
+        None => complement,
+        Some((_, permis)) if permis.contains(&complement.as_str()) => complement,
+        Some((pcs, permis)) => match metier_de_la_paie.as_ref().and_then(|m| m.au_catalogue()).and_then(|m| m.complement_pcs_ese.as_ref()).filter(|c| permis.contains(&c.as_str())) {
+            Some(c) => c.as_str().to_string(),
+            None => {
+                return Err(refus!(
+                    "Contrat {} : la PCS-ESE {} se déclare avec le complément {} (S21.G00.40.005, CCH-14), pas {}, et le métier de l'engagement ne dit pas lequel. Choisir ce métier dans le catalogue (Chauffeur-coursier, Distributeur tracteur, afficheur), ou corriger la PCS-ESE de la fiche du salarié.",
+                    e.numero_declare()?,
+                    pcs,
+                    permis.join(" ou "),
+                    complement
+                ))
+            }
+        },
+    };
+    f.add(droit::rubrique!("S21.G00.40.005"), &complement);
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, "emploi")?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?;
