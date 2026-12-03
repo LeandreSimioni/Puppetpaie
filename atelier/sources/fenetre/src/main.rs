@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{Listener, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_dialog::DialogExt;
 
 static APPLICATION: OnceLock<tauri::AppHandle> = OnceLock::new();
 
@@ -111,6 +112,24 @@ fn a_cote(app: &tauri::AppHandle, poste: &Arc<moteur::interface::Fenetre>, origi
     NewWindowResponse::Deny
 }
 
+/// LE SELECTEUR DE DOSSIER DU SYSTEME (`moteur::interface::ChoisirUnDossier`), devant la fenetre principale : sous
+/// Windows, la fenetre de l'explorateur en mode dossier. Il s'ouvre depuis `depuis` s'il est dit ; il rend le dossier
+/// choisi, rien si l'on a annule. Il attend la personne : il ne s'appelle jamais sur le fil de la fenetre (les gestes
+/// de la page arrivent sur ceux du serveur).
+fn choisir_un_dossier(app: &tauri::AppHandle, depuis: Option<&Path>) -> socle::echec::R<Option<std::path::PathBuf>> {
+    let mut choix = app.dialog().file();
+    if let Some(fenetre) = app.get_webview_window("principale") {
+        choix = choix.set_parent(&fenetre);
+    }
+    if let Some(d) = depuis {
+        choix = choix.set_directory(d);
+    }
+    match choix.blocking_pick_folder() {
+        None => Ok(None),
+        Some(choisi) => choisi.into_path().map(Some).map_err(|e| socle::refus!("Le dossier choisi ne se lit pas comme un dossier du disque : {}.", e)),
+    }
+}
+
 fn main() -> std::process::ExitCode {
     let args = socle::ligne::arguments();
     // Les sous-commandes du moteur : `route` et `routes` (la ligne de commande, sous Windows la seule), et la fabrique.
@@ -201,12 +220,17 @@ fn main() -> std::process::ExitCode {
     let pour_la_croix = fenetre.clone();
     // Le serveur, ou les fenetres de la convention notent ce qui ne s'ouvre pas ou ne se ferme pas (`a_cote`).
     let poste = fenetre.clone();
+    let pour_choisir = fenetre.clone();
     let resultat = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             if APPLICATION.set(app.handle().clone()).is_err() {
                 eprintln!("La poignee de la fenetre etait deja posee : un second lancement ramene la premiere.");
             }
             *pour_fermer.lock().unwrap() =Some(app.handle().clone());
+            // La page voit le selecteur de dossier (`choisir_dossier`) des que la fenetre Tauri est la.
+            let poignee = app.handle().clone();
+            *pour_choisir.choisir_un_dossier.lock().unwrap() = Some(Arc::new(move |depuis| choisir_un_dossier(&poignee, depuis)));
             let url: Url = adresse.parse().map_err(|e| format!("adresse illisible : {}", e))?;
             let (pour_a_cote, poste_a_cote, origine, profil_a_cote) = (app.handle().clone(), poste.clone(), url.clone(), profil.clone());
             // UNE FENETRE SANS BARRE NOIRE, OUVERTE UNE FOIS. Pas de bordure systeme : le haut de la

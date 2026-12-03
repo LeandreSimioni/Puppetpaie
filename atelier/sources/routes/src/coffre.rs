@@ -1355,7 +1355,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         }
     }
     let titre = if rattachee { "Le mot de passe de l'administrateur" } else { "Le mot de passe du logiciel" };
-    rangs.push(RangDeLEcran { titre: titre.to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, gestes });
+    rangs.push(RangDeLEcran { titre: titre.to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, dossier: None, gestes });
 
     // L'ADMINISTRATEUR, quand la compagnie lui est rattachee ou peut l'etre : s'en detacher, ou s'y rattacher.
     if let Some(a) = adm.as_ref().filter(|_| rattachee || peut_rattacher) {
@@ -1374,7 +1374,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 geste(Route::AdministrateurRattacher, None, RATTACHER, cases),
             )
         };
-        rangs.push(RangDeLEcran { titre: "L'administrateur".to_string(), dit: vec![dit], pastille: a.pastille.clone(), etat: None, montre: None, gestes: vec![g.disant(vec![note.to_string()])] });
+        rangs.push(RangDeLEcran { titre: "L'administrateur".to_string(), dit: vec![dit], pastille: a.pastille.clone(), etat: None, montre: None, dossier: None, gestes: vec![g.disant(vec![note.to_string()])] });
     }
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
@@ -1416,7 +1416,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { titre: s.libelle.to_string(), dit, pastille: s.pastille.clone(), etat, montre: None, gestes });
+        rangs.push(RangDeLEcran { titre: s.libelle.to_string(), dit, pastille: s.pastille.clone(), etat, montre: None, dossier: None, gestes });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
@@ -1446,7 +1446,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { titre: "Compte Google".to_string(), dit, pastille, etat: lie, montre: None, gestes });
+    rangs.push(RangDeLEcran { titre: "Compte Google".to_string(), dit, pastille, etat: lie, montre: None, dossier: None, gestes });
 
     Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None })
 }

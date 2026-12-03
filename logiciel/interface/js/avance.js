@@ -552,6 +552,9 @@ const CASES = {
   // dit que qu'il a été tapé (`js/tuyau.js`). Il part tel qu'il est tapé, blancs compris.
   mot_de_passe: { html: () => `<input type="password" autocomplete="off" data-case>`, lire: (x) => (x.value === "" ? null : x.value) },
 };
+// UN DOSSIER DU POSTE, dit en entier, se tape comme un texte ; la fenêtre qui a le sélecteur du système le fait choisir
+// avant d'ouvrir la boîte de son geste (`faireLeGeste`).
+CASES.dossier = CASES.texte;
 
 /** L'ADRESSE OÙ LA FENÊTRE SERT UN DOCUMENT QUE LA ROUTE NOMME (`adresse`, `routes::ouverture::DocumentMontre`), refaite à
  *  chaque fois : le document a pu changer depuis. */
@@ -1417,6 +1420,21 @@ function partiEnFond(r) {
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
 async function faireLeGeste(g, entete, apres, bouton) {
+  // UN DOSSIER À CHOISIR (une case de forme `dossier`, et la question que la route rend, `g.dossier`) : quand la fenêtre a
+  // le sélecteur de dossier du système (`choisir_dossier`), il s'ouvre d'abord ; annulé, rien ne s'ouvre ; choisi, la
+  // boîte le confirme par la question de la route, et la case part remplie. Sans sélecteur, la case se tape.
+  const caseDossier = g.dossier && champsDuGeste(g).find((c) => c.forme === "dossier");
+  const selecteur = window.pywebview && window.pywebview.api && window.pywebview.api.choisir_dossier;
+  let question = "";
+  if (caseDossier && selecteur) {
+    const choisi = await selecteur((g.valeurs && g.valeurs[caseDossier.nom]) || "");
+    if (!choisi.ok) { dire(choisi.refus.phrase, "erreur"); return; }
+    if (!choisi.chemin) return;
+    question = g.dossier.replace("{}", choisi.chemin);
+    g = { ...g, cases: g.cases.filter((k) => k !== caseDossier.nom), charge: { ...g.charge, [caseDossier.nom]: choisi.chemin } };
+  }
+  // Le bouton de la boîte qui fait partir le geste : celui que la route dit (`bouton`), sinon son libellé.
+  const libelleOk = (g.bouton || g.libelle).replace(/…$/, "");
   const envoi = CATALOGUE[g.route].acte === "engage";
   const partir = async (charge, boite) => {
     const motdepasse = g.demande ? await demanderMotDePasse(g.demande, { envoi }) : null;
@@ -1424,7 +1442,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Le bouton qui fait partir le geste s'éteint le temps de la réponse (lier le Drive attend qu'on accepte chez
     // Google) : on ne clique pas deux fois.
     // Un acte en cours se voit : le bouton dit son geste suivi de « … » le temps de la réponse.
-    const rallumer = occupe(boite ? document.getElementById("geste-ok") : bouton, `${g.libelle.replace(/…$/, "")}…`);
+    const rallumer = occupe(boite ? document.getElementById("geste-ok") : bouton, `${boite ? libelleOk : g.libelle.replace(/…$/, "")}…`);
     let r;
     try { r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge); } catch (e) {
       rallumer();
@@ -1449,16 +1467,17 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Écrit, et la boîte déjà fermée par lui : quitter ne la referme pas (elle peut être la suite).
     return ENREGISTRE_PUIS_SUITE;
   };
-  if (!g.cases.length && !g.phrases.length) { await partir(g.charge, false); return; }
+  if (!g.cases.length && !g.phrases.length && !question) { await partir(g.charge, false); return; }
   const rendre = entete.pardessus ? mettreDeCote() : null;
   ouvrirBoite(`
     <h3>${echapper(g.libelle)}${entete.titre ? ` — ${echapper(entete.titre)}` : ""}</h3>
     ${entete.dit ? `<p class="discret">${echapper(entete.dit)}</p>` : ""}
+    ${question ? `<p>${echapper(question)}</p>` : ""}
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">Annuler</button>
-      <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(g.libelle.replace(/…$/, ""))}</button>
+      <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(libelleOk)}</button>
     </div>`, rendre);
   const bloc = document.getElementById("geste-cases");
   brancherLesCases(bloc);
@@ -1649,6 +1668,7 @@ function poserLEcranRendu(cible, r, relire) {
         ${apercu(g)}
         <div class="rang-infos">
           <b class="rang-nom">${echapper(g.titre)}</b>
+          ${g.dossier ? `<span class="discret">${echapper(g.dossier.dit)} <button class="lien" data-ouvrir-dossier>${echapper(g.dossier.ouvrir)}</button></span>` : ""}
           ${g.dit.map((l) => `<span class="discret">${echapper(l)}</span>`).join("")}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
         </div>
@@ -1667,6 +1687,12 @@ function poserLEcranRendu(cible, r, relire) {
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre }, relire);
+    // Le dossier du rang s'ouvre dans l'explorateur du poste, par le geste de la fenêtre `ouvrir`.
+    const ouvrirDossier = b.querySelector("[data-ouvrir-dossier]");
+    if (ouvrirDossier) ouvrirDossier.onclick = async () => {
+      const o = await window.pywebview.api.ouvrir(x.dossier.chemin, false);
+      if (o.ok) dire(o.phrase); else dire(o.refus.phrase, "erreur");
+    };
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
     const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));
