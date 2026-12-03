@@ -259,10 +259,11 @@ par son nom dans le JS : on lit sa fiche.
   le nuage partent au filet quand il se joint, et c'est voulu** : on voit le problème avant une compagnie (Léandre,
   18/11/2026). Un incident
   fermé qui revient ouvre un ticket neuf.
-- **Les intermittents d'abord** (Léandre, 19/11/2026 : « que le fonctionnement de base fonctionne avant qu'on
-  s'occupe des règles des permanents ») : tant que le chemin d'une compagnie d'intermittents n'est pas droit de bout
-  en bout (engager, payer, déclarer, relever), aucun ticket qui ne concerne que les permanents ne se traite ; ce
-  qu'on découvre sur eux va dans un ticket, et y reste. Léandre dit quand cela change.
+- **Les permanents de la 3090 et de la 1285, puis les autres conventions** (Léandre, 03/12/2026 : « on fini proprement
+  les deux 3090 et 1285 », « la suite sera basé sur une structure solide »). Le chemin d'une compagnie d'intermittents
+  est droit de bout en bout ; les tickets des permanents se traitent maintenant, pour que la forme des deux conventions
+  relevées dise aussi un permanent (métier, catégorie, ancienneté, prévoyance) avant que les neuf autres conventions
+  soient relevées sur elle. Avant, les intermittents passaient d'abord (Léandre, 19/11/2026).
 - **L'administrateur central attend aussi** (Léandre, 21/11/2026 : « on a mis en attente les permanents, on peut
   mettre en attente aussi l'administrateur central ») : ce qui ne concerne que l'administrateur de plusieurs
   compagnies (le rattachement, son tableau, le dépôt groupé) ne se traite pas tant que le chemin d'une compagnie
