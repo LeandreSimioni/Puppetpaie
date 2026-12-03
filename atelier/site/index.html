@@ -91,6 +91,17 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
          text-underline-offset:.2em}
 .bulle a:hover{color:var(--carmin)}
 @media (prefers-reduced-motion:reduce){.bulle{transition:none}}
+/* Les conventions prises en charge : cochées quand le logiciel en fait les paies entières. */
+/* Deux colonnes, une seule sur un écran étroit. */
+.conventions{list-style:none;margin:0;padding:0;max-width:800px;display:grid;
+             grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem 2.4rem;text-align:left}
+@media (max-width:640px){.conventions{grid-template-columns:1fr}}
+.conventions li{display:grid;grid-template-columns:1.5rem 3.3rem 1fr;align-items:baseline}
+.conventions .case{color:var(--filet)}
+.conventions .idcc{font:500 .78rem/1 "Libre Franklin",sans-serif;letter-spacing:.12em;color:var(--gris)}
+.conventions .nom{font:400 1.15rem/1.3 "EB Garamond",Georgia,serif;color:var(--gris)}
+.conventions .prise .case{color:var(--carmin)}
+.conventions .prise .nom{color:var(--encre)}
 .dates{list-style:none;padding:0;margin:4.5rem 0 0;
        display:grid;grid-template-columns:auto auto;gap:.7rem 1.6rem;
        text-align:left;align-items:baseline}
@@ -175,6 +186,25 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
     <p class="autres"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-portable.zip">ou le dossier portable, pour une clé USB (Windows, Linux et macOS)</a></p>
   </section>
   <script src="/telecharger.js?v=20261102"></script>
+
+  <section class="telecharger" aria-labelledby="t-conventions">
+    <h2 id="t-conventions">Conventions prises en charge</h2>
+    <ul class="conventions">
+      <li class="prise"><span class="case" aria-label="prise en charge">☑</span><span class="idcc">3090</span><span class="nom">Entreprises du secteur privé du spectacle vivant</span></li>
+      <li class="prise"><span class="case" aria-label="prise en charge">☑</span><span class="idcc">1285</span><span class="nom">Entreprises artistiques et culturelles</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">3097</span><span class="nom">Production cinématographique</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2642</span><span class="nom">Production audiovisuelle</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2412</span><span class="nom">Production de films d’animation</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">1734</span><span class="nom">Artistes-interprètes engagés pour des émissions de télévision</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">3241</span><span class="nom">Télédiffusion</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">1922</span><span class="nom">Radiodiffusion</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">1790</span><span class="nom">Espaces de loisirs, d’attractions et culturels</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">3252</span><span class="nom">Entreprises au service de la création et de l’événement</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2121</span><span class="nom">Édition</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2770</span><span class="nom">Édition phonographique</span></li>
+      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2411</span><span class="nom">Chaînes thématiques</span></li>
+    </ul>
+  </section>
 
   <ol class="dates">
     <li><time datetime="2027-01">Janvier 2027</time><span>Les premières compagnies.</span></li>
