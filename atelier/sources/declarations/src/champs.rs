@@ -1800,12 +1800,18 @@ pub fn des_fautes(nom: NomDeFiche, fautes: &[droit::fiche::FauteDeCase]) -> R<Ve
     Ok(fautes
         .iter()
         .map(|f| {
-            let case = match champs.iter().find(|c| c.cle == f.case) {
+            let champ = champs.iter().find(|c| c.cle == f.case);
+            let case = match champ {
                 Some(c) => c.a_l_ecran(),
                 None => f.case,
             };
+            // Une case d'une structure se nomme par son libelle, quand la table le porte (`champs`).
+            let sous_case = |chemin: &str| champ.and_then(|c| c.champs.as_ref()).and_then(|l| l.iter().find(|s| s.cle.to_string() == chemin)).map(|s| s.libelle.clone());
             let message = match &f.chemin {
-                Some(chemin) => format!("« {} » : {}", chemin, f.phrase),
+                Some(chemin) => match sous_case(chemin) {
+                    Some(libelle) => socle::forme::case_refusee(&libelle, &f.phrase),
+                    None => socle::forme::case_refusee(&format!("« {} »", chemin), &f.phrase),
+                },
                 None => f.phrase.clone(),
             };
             constat(case, Gravite::Erreur, message).dit(false, "La fiche ne se relirait pas : la valeur se corrige.")

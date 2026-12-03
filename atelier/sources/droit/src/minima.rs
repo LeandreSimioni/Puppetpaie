@@ -142,34 +142,36 @@ impl<'de> serde::de::Visitor<'de> for LecteurDAPersonnel {
     type Value = APersonnel;
 
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "\"{}\", ou la liste des personnels que le texte nomme ({})", TOUT_LE_PERSONNEL, Personnel::TOUTES.iter().map(|p| p.nom()).collect::<Vec<_>>().join(", "))
+        f.write_str(&attendu_pour())
     }
 
     fn visit_str<E: serde::de::Error>(self, texte: &str) -> Result<APersonnel, E> {
         if texte == TOUT_LE_PERSONNEL {
             return Ok(APersonnel::ToutLePersonnel);
         }
-        Err(E::custom(format!(
-            "`pour` : la valeur {:?} n'est pas connue ici (attendues : \"{}\", ou la liste des personnels que le texte nomme : {})",
-            texte,
-            TOUT_LE_PERSONNEL,
-            Personnel::TOUTES.iter().map(|p| p.nom()).collect::<Vec<_>>().join(", ")
-        )))
+        Err(E::custom(format!("on attend {}, pas {}", attendu_pour(), socle::forme::citee(texte))))
     }
 
     fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut liste: A) -> Result<APersonnel, A::Error> {
         let mut nommes: Vec<Personnel> = Vec::new();
         while let Some(p) = liste.next_element::<Personnel>()? {
             if nommes.contains(&p) {
-                return Err(serde::de::Error::custom("`pour` nomme chaque personnel une fois"));
+                return Err(serde::de::Error::custom("la liste nomme chaque personnel une fois"));
             }
             nommes.push(p);
         }
         if nommes.is_empty() {
-            return Err(serde::de::Error::custom(format!("`pour` nomme un personnel au moins, ou s'écrit \"{}\"", TOUT_LE_PERSONNEL)));
+            return Err(serde::de::Error::custom(format!("la liste nomme un personnel au moins, ou l'on écrit « {} »", TOUT_LE_PERSONNEL)));
         }
         Ok(APersonnel::Nommes(PersonnelsNommes(nommes)))
     }
+}
+
+/// Ce qu'attend la lecture d'`APersonnel` : « le texte « tout_le_personnel », ou la liste des personnels que le texte
+/// nomme (« a », « b » ou « c ») ».
+fn attendu_pour() -> String {
+    let noms: Vec<&str> = Personnel::TOUTES.iter().map(|p| p.nom()).collect();
+    format!("le texte « {} », ou la liste des personnels que le texte nomme ({})", TOUT_LE_PERSONNEL, socle::forme::liste_en_clair(&noms))
 }
 
 impl APersonnel {
