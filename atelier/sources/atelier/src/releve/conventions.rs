@@ -114,6 +114,13 @@ fn etat_dit(e: Option<EtatDuTexteDila>) -> &'static str {
     }
 }
 
+fn debut_dit(j: Option<Jour>) -> String {
+    match j {
+        Some(j) => j.iso(),
+        None => "(non dit)".to_string(),
+    }
+}
+
 fn jour_dit(j: Option<Jour>) -> String {
     match j {
         Some(j) => j.iso(),
@@ -138,9 +145,9 @@ pub fn en_colonnes(blocs: &[BlocDuTexte]) -> String {
             BlocDuTexte::Division(d) => out.push_str(&en_colonnes(&d.blocs)),
             BlocDuTexte::Tableau(t) => {
                 let rangees: Vec<Vec<String>> = t.toutes().map(|r| r.cases.iter().map(|c| a_plat(&c.contenu().blocs)).collect()).collect();
-                let colonnes = rangees.iter().map(Vec::len).max().unwrap_or(0);
+                let colonnes = rangees.iter().map(Vec::len).fold(0, usize::max);
                 let largeurs: Vec<usize> =
-                    (0..colonnes).map(|k| rangees.iter().filter_map(|r| r.get(k)).map(|c| c.chars().count()).max().unwrap_or(0)).collect();
+                    (0..colonnes).map(|k| rangees.iter().filter_map(|r| r.get(k)).map(|c| c.chars().count()).fold(0, usize::max)).collect();
                 for r in &rangees {
                     let cases: Vec<String> = r.iter().enumerate().map(|(k, c)| format!("{:<1$}", c, largeurs[k])).collect();
                     out.push_str(cases.join(" | ").trim_end());
@@ -163,7 +170,7 @@ fn transcrire(texte: &TexteDuPlan, sections: &[&str], a: &ArticleDeLaConvention)
         dit(a.num.as_deref()),
         a.id,
         etat_dit(a.etat),
-        a.debut.map(|j| j.iso()).unwrap_or_else(|| "(non dit)".to_string()),
+        debut_dit(a.debut),
         jour_dit(a.fin),
         texte.titre,
         texte.id,
@@ -202,7 +209,7 @@ pub fn rendre_recherche(t: &TexteDeLaConvention, mot: &str) -> String {
                 a.id,
                 dit(a.num.as_deref()),
                 etat_dit(a.etat),
-                a.debut.map(|j| j.iso()).unwrap_or_else(|| "(non dit)".to_string()),
+                debut_dit(a.debut),
                 jour_dit(a.fin),
                 crate::releve::entrepot_dila::premiers_caracteres(&sections.join(" > "), 90)
             ));
