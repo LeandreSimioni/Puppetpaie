@@ -1010,6 +1010,13 @@ pub struct IndemniteDuDepart {
 /// mois « précédant l'arrêt » (il en porte une part) ; et l'arret d'un accident ou d'une maladie professionnelle suit
 /// la meme regle, son fondement etant le meme (L1132-1, l'etat de sante).
 ///
+/// Ces arrets jugent l'indemnite de licenciement. La rupture conventionnelle (L1237-13 : « ne peut pas être inférieur à
+/// celui de l'indemnité prévue à l'article L. 1234-9 ») et la mise a la retraite (L1237-7 : « au moins égale à
+/// l'indemnité de licenciement prévue à l'article L. 1234-9 », `atelier/reference/sources/code-du-travail/xml/`)
+/// renvoient a cette indemnite-la : leur plancher se calcule comme elle, arret compris (lecture du renvoi). Le depart a
+/// la retraite a son propre texte, sans renvoi (D1237-2 : « des douze derniers mois précédant le départ à la
+/// retraite ») : aucun texte depose ne lui etend la regle, il prend ses mois a la lettre (`arret_de_sante` vide).
+///
 /// LES AUTRES SUSPENSIONS SANS SALAIRE (conge sans solde, sabbatique, mise a pied, greve, conge parental a temps
 /// plein) ne deplacent rien : aucun texte depose n'etend ces arrets a une suspension sans lien avec la sante (recherche
 /// du 03/12/2026, `salaire-de-reference-suspension/LISEZ-MOI.md`, « Ce qu'aucun texte trouvé ne dit »). Le texte est
@@ -1029,6 +1036,15 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
             break;
         }
         mois.push(m);
+    }
+    // Un arret qui commence le mois du debut du service, ou avant, ne laisse aucun mois avant lui : aucun texte depose ne
+    // dit alors quel salaire prendre, et le calcul refuse en le disant.
+    if let (Some(arret), true) = (arret_de_sante, mois.is_empty()) {
+        return Err(socle::refus!(
+            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se prend sur les mois qui précèdent l'arrêt de travail pour sa santé en cours à la fin du contrat, et cet arrêt commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre, et le logiciel ne le choisit pas.",
+            arret.jj_mm_aaaa(),
+            debut_du_service.jj_mm_aaaa()
+        ));
     }
     Ok(mois)
 }

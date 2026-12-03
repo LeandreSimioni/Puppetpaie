@@ -1570,7 +1570,7 @@ pub(crate) fn lignes_du_mois(
     // --- la prime d'anciennete de l'annexe I de la 3090
     let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
     let cle = salarie.clone();
-    // Les annees de presence que les suspensions laissent (L1225-54, Cass. soc. 17/03/1982 : `imprevus::presence_depuis`).
+    // Les annees de presence que les suspensions laissent (L1225-54 : `imprevus::anciennete_depuis`).
     let mut sur_l_anciennete = Vec::new();
     // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
     // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
@@ -1579,7 +1579,7 @@ pub(crate) fn lignes_du_mois(
         crate::calcul::DebutDeLAnciennete::NonDite => None,
     };
     if let Some(depuis) = depuis {
-        let (retenu, dit) = crate::imprevus::presence_depuis(&ctx.racine, &cle, &depuis, &fin_mois)?;
+        let (retenu, dit) = crate::imprevus::anciennete_depuis(&ctx.racine, &cle, &depuis, &fin_mois)?;
         fiche.date_anciennete = Some(retenu);
         if retenu != depuis {
             sur_l_anciennete = dit;

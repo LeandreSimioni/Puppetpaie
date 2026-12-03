@@ -4519,13 +4519,15 @@ décident. Les articles sont relevés et datés dans
   - les **congés payés** ne s'acquièrent pas sur les jours d'une suspension qui n'acquiert pas
     (`acquiert_conges`, L3141-5 ; `imprevus::jours_de_conges_non_acquis`) ; l'**ancienneté** compte pour moitié
     le congé parental (L1225-54) et ne compte pas, en l'avertissant, une autre suspension non rémunérée
-    (`imprevus::anciennete_depuis`) ; les années de présence de la prime d'ancienneté de la 3090 ne retranchent que
-    la moitié du congé parental (Cass. soc. 17/03/1982, `imprevus::presence_depuis`), et la prime du mois perd la part
-    que perd le salaire (Cass. soc. 12/05/1980, 02/04/2025, `prime-anciennete-absence/`) ;
+    (`imprevus::anciennete_depuis`), pour le maintien de salaire comme pour les années de présence de la prime
+    d'ancienneté de la 3090 (texte manquant : ce que l'art. 3.11 compte d'une suspension) ; la prime du mois perd la
+    part que perd le salaire (Cass. soc. 12/05/1980, 02/04/2025, `prime-anciennete-absence/`) ;
   - le **salaire de référence** (R1234-4) d'un salarié en arrêt pour sa santé à la rupture se prend sur les mois qui
-    précèdent l'arrêt (Cass. soc. 23/05/2017, 12/06/2024, 05/03/2025 ; `permanents::mois_du_salaire_de_reference`,
-    `imprevus::debut_de_l_arret_de_sante_a_la_fin`) ; une autre suspension ne déplace rien, et ses mois comptent pour
-    ce qu'ils ont versé (`salaire-de-reference-suspension/`).
+    précèdent l'arrêt, et des arrêts de santé qu'aucun jour travaillé ne sépare (Cass. soc. 23/05/2017, 12/06/2024,
+    05/03/2025 ; `permanents::mois_du_salaire_de_reference`, `imprevus::debut_de_l_arret_de_sante_a_la_fin`) ; la
+    rupture conventionnelle et la mise à la retraite suivent par leur renvoi à L1234-9, le départ à la retraite prend
+    D1237-2 à la lettre ; un arrêt qui ne laisse aucun mois avant lui refuse ; une autre suspension ne déplace rien, et
+    ses mois comptent pour ce qu'ils ont versé (`salaire-de-reference-suspension/`).
 
 - **jours fériés** : les onze fêtes légales de L3133-1, dont trois qui
   dépendent de Pâques — le seul calcul du logiciel qui remplace un relevé,

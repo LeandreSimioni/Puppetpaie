@@ -49,10 +49,11 @@ décisions de la chambre sociale, les sommaires qui parlent de prime d'anciennet
   ne la doit pas, et un mois en partie suspendu la réduit au prorata, comme le salaire. L'arrêt de 2025 dit la même chose
   pour la maladie non rémunérée. **Lecture, écrite comme telle** : la 3090 n'a pas d'alinéa propre ; c'est la
   jurisprudence sur des clauses de même forme qui tranche.
-- Ce que l'absence ne change pas : le **nombre d'années** de présence qui fixe le taux. L'art. 3.11 dit « années de
-  présence » sans exclure les suspensions ; l'arrêt de 1982 (et, pour la maladie, celui de la coiffure du 28/06/2018,
-  n° 16-28.511, non déposé) ne les retranche pas ; le congé parental à temps plein compte pour moitié par la loi
-  (L1225-54, `../code-du-travail/`).
+- Le **nombre d'années** de présence qui fixe le taux : aucun texte déposé ne le tranche pour la 3090. L'art. 3.11 dit
+  « années de présence », sans définition ; l'arrêt de 1982 jugeait un accord qui définissait lui-même l'ancienneté
+  « sans que soient exclues les périodes pendant lesquelles le contrat a été suspendu », ce que la 3090 ne fait pas
+  (celui de la coiffure du 28/06/2018, n° 16-28.511, n'est pas déposé). Seul le congé parental à temps plein a sa règle,
+  pour moitié par la loi (L1225-54, `../code-du-travail/`).
 - La règle d'égalité de 2009 : si la prime suit le salaire, toutes les absences non assimilées à du travail effectif la
   font suivre de la même façon ; une absence qu'un texte assimile à du travail effectif, ou que la compagnie paie
   (maintien de salaire), garde la prime.
@@ -65,8 +66,12 @@ décisions de la chambre sociale, les sommaires qui parlent de prime d'anciennet
 - Le montant du mois (1980, 2025, 2009) : `engagement::conges::lignes_du_mois`, la prime d'ancienneté perd la part
   que perd le salaire pour les jours sans rémunération (`imprevus::MoisDuContrat::part_remuneree`) : rien un mois
   entier sans salaire, entière quand l'absence est payée.
-- Le nombre d'années (1982) : `engagement::imprevus::presence_depuis`, qui ne retranche des années de présence que la
-  moitié du congé parental à temps plein (L1225-54).
+- Le nombre d'années : aucun de ces arrêts ne sert. Celui de 1982 jugeait un accord qui définissait lui-même
+  l'ancienneté « sans que soient exclues les périodes pendant lesquelles le contrat a été suspendu » ; l'art. 3.11 ne
+  dit que « années de présence », sans définition. Les années se comptent comme l'ancienneté du maintien de salaire
+  (`engagement::imprevus::anciennete_depuis` : le congé parental à temps plein pour moitié, L1225-54 ; une autre
+  suspension non rémunérée retranchée, en l'avertissant). TEXTE MANQUANT : ce que comptent les « années de présence »
+  de l'art. 3.11 quand le contrat a été suspendu.
 
 ## Empreintes
 

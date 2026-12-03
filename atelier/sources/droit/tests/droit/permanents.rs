@@ -150,8 +150,8 @@ fn preavis_mois(a: &(A, Motif)) -> Rendu<Option<String>> {
     p::preavis_mois(a.0 .0, motif(&a.1), false).map(|m| m.map(socle::grandeurs::ecrit::texte::dit)).into()
 }
 /// Le mois de la rupture, le debut du service, le premier jour d'un arret pour sa sante a la rupture.
-fn mois_du_salaire_de_reference(a: &(socle::mois::Mois, Jour, Option<Jour>)) -> Vec<socle::mois::Mois> {
-    p::mois_du_salaire_de_reference(a.0, &a.1, a.2.as_ref()).unwrap()
+fn mois_du_salaire_de_reference(a: &(socle::mois::Mois, Jour, Option<Jour>)) -> Rendu<Vec<socle::mois::Mois>> {
+    p::mois_du_salaire_de_reference(a.0, &a.1, a.2.as_ref()).into()
 }
 fn salaire_de_reference(a: &(Vec<M>, Vec<M>)) -> SalaireDeReference {
     let montants = |l: &[M]| l.iter().map(|m| m.0).collect::<Vec<Montant>>();

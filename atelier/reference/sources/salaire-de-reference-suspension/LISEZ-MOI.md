@@ -74,8 +74,10 @@ déposé ne l'applique au salaire de référence d'un congé à temps plein.
 
 `droit::permanents::mois_du_salaire_de_reference` (les mois de la fenêtre) et `engagement::solde::bruts_precedents` :
 un salarié en arrêt pour sa santé à la fin du contrat (maladie, accident, temps partiel thérapeutique, et les arrêts
-qui le précèdent sans reprise : `engagement::imprevus::debut_de_l_arret_de_sante_a_la_fin`) prend les douze et les
-trois mois qui précèdent le mois où l'arrêt commence (2017, 2024, 2025) ; une autre suspension ne déplace rien, et ses
+qui le précèdent sans un jour travaillé entre eux : `engagement::imprevus::debut_de_l_arret_de_sante_a_la_fin`) prend
+les douze et les trois mois qui précèdent le mois où l'arrêt commence (2017, 2024, 2025), pour le licenciement et, par
+leur renvoi à L1234-9, la rupture conventionnelle (L1237-13) et la mise à la retraite (L1237-7) ; le départ à la
+retraite (D1237-2, son propre texte) prend ses mois à la lettre ; un arrêt qui commence avant tout mois payé refuse ; une autre suspension ne déplace rien, et ses
 mois comptent pour ce qu'ils ont versé, zéro s'ils n'ont rien versé (R1234-4 à la lettre). Le congé parental à temps
 partiel (CJUE 2019, Cass. 2020) et L1226-16 ne sont pas appliqués : le moteur ne sait pas dire qu'un mois est en congé
 parental à temps partiel, et n'a pas l'indemnité spéciale de L1226-14.
