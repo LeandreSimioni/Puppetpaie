@@ -348,7 +348,8 @@ pub struct FicheDuCatalogue {
     pub statut_selon_la_convention: Option<BTreeMap<Idcc, StatutConventionnel>>,
     /// `false` : un texte range ce metier hors du personnel technique (un emploi artistique de l'annexe 8 ; la `note` du
     /// metier dit lequel) ; ce que seul le personnel technique recoit ne le vise pas (`clauses::prime_anciennete`).
-    /// Absent : le catalogue ne le dit pas.
+    /// `true` : un texte le range dans le personnel technique sans que la grille de la 3090 le classe (la filiere
+    /// technique de la 1285 : le chauffeur-coursier, l'employe polyvalent). Absent : le catalogue ne le dit pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub personnel_technique: Option<bool>,
     pub minima: Minima,
@@ -1629,6 +1630,29 @@ fn emploi_permanent_nomme(emploi: &str) -> R<Option<Metier>> {
     }
 }
 
+/// CE QUE LES CONVENTIONS DISENT D'UN EMPLOI PERMANENT, qui le range hors de leurs artistes (le statut technicien du
+/// catalogue, `statut` dans la `note` de `emplois-base.json`) : la grille de fonctions de la 3090 qui le classe
+/// (`classification_3090`, art. 6.3, KALIARTI000028157356), son groupe parmi les emplois autres qu'artistiques de la
+/// 1285 (`classement`, art. XI.3, KALIARTI000046655294) ; sans l'une ni l'autre, la filiere salle et restauration des
+/// cabarets de la 3090, qui seule range ses autres emplois permanents (art. 6.3, « emplois spécifiques « cabarets » »).
+fn rangement_hors_des_artistes(m: &Metier) -> String {
+    let mut dits = Vec::new();
+    if let Some(c) = m.classification_3090() {
+        dits.push(if c.grille == crate::minima::ADMINISTRATIF {
+            "la CCN 3090 le range dans sa grille des emplois administratifs et commerciaux".to_string()
+        } else {
+            "la CCN 3090 le range dans sa grille des emplois techniques".to_string()
+        });
+    }
+    if let Some(groupe) = m.au_catalogue().and_then(|f| f.classement.as_ref()).and_then(|c| c.get(&crate::clauses::IDCC_CCNEAC)) {
+        dits.push(format!("la CCNEAC le range dans ses emplois autres qu'artistiques ({})", groupe.replace('_', " ")));
+    }
+    if dits.is_empty() {
+        dits.push("la CCN 3090 le range dans sa filière salle et restauration des cabarets".to_string());
+    }
+    dits.join(", et ")
+}
+
 /// Ce qu'une fiche salarie declare (son code emploi, son emploi, son statut, sa PCS-ESE ; vide : elle ne le dit pas),
 /// confronte au catalogue. Des phrases d'avertissement, jamais d'erreur : la fiche peut avoir raison contre le catalogue.
 pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese: &str) -> R<Vec<String>> {
@@ -1654,7 +1678,7 @@ pub fn controler_fiche(code: &CodeEmploiFt, emploi: &str, statut: &str, pcs_ese:
     if !statut.is_empty() && statut != m.statut().as_str() {
         avis.push(match m.annexe() {
             Some(a) => format!("Le code emploi {} ({}) est de l'annexe {}, donc {} ; la fiche dit {}.", code, libelle, a.numero(), m.statut(), repr(statut)),
-            None => format!("{} est un emploi permanent, donc {} ; la fiche dit {}.", libelle, m.statut(), repr(statut)),
+            None => format!("{} : {}, donc {} ; la fiche dit {}.", libelle, rangement_hors_des_artistes(&m), m.statut(), repr(statut)),
         });
     }
     if let Some(attendu) = m.pcs_ese().filter(|_| !pcs_ese.is_empty()) {

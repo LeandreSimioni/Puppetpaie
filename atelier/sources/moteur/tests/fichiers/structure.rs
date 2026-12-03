@@ -1594,6 +1594,23 @@ fn le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait() {
     assert!(fautes.is_empty(), "le catalogue livré porte des clés que la forme tait :\n{}", fautes.join("\n"));
 }
 
+/// DEUX EMPLOIS PERMANENTS NE PORTENT PAS LE MEME EMPLOI : la fiche d'un salarie en « 999SPT » se confronte a l'emploi
+/// permanent que son emploi nomme (`droit::emplois::controler_fiche`), qui n'en trouve aucun quand deux le portent.
+#[test]
+fn deux_emplois_permanents_ne_portent_pas_le_meme_emploi() {
+    let emplois: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/emplois-base.json")).unwrap()).unwrap();
+    let mut vus: std::collections::BTreeMap<&str, &str> = std::collections::BTreeMap::new();
+    let mut fautes = Vec::new();
+    for (code, m) in emplois["emplois"].as_object().unwrap().iter().filter(|(_, m)| m.get("annexe").is_none()) {
+        let emploi = m["emploi"].as_str().unwrap();
+        if let Some(autre) = vus.insert(emploi, code) {
+            fautes.push(format!("{} et {} portent l'emploi « {} »", autre, code, emploi));
+        }
+    }
+    assert!(!vus.is_empty(), "le catalogue livré a des emplois permanents");
+    assert!(fautes.is_empty(), "deux emplois permanents portent le même emploi :\n{}", fautes.join("\n"));
+}
+
 /// LE FORMULAIRE PUBLIE DE « REMPLIR MA FICHE » EST CELUI QUE LE MOTEUR DECLARE : le fichier commite sous
 /// `atelier/site/fiche/formulaires/`, nomme par son empreinte, a le contenu que la declaration ecrit
 /// (`moteur-atelier formulaire-fiche` l'ecrit), l'exemple de la deduction forfaitaire compris, que le moteur calcule
