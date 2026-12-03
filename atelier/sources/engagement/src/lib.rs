@@ -3283,6 +3283,22 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
     let mut s = charger_donnees(ctx, data, LectureDesCartes::Saisie)?;
+    // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
+    // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
+    let objets = match data.engagements.iter().any(|c| c.lignes().iter().any(|l| l.rappel().is_some())) {
+        true => stock::objets_du_mois(&ctx.racine, data.mois)?,
+        false => Vec::new(),
+    };
+    if s.paies.len() == data.engagements.len() {
+        for (p, carte) in s.paies.iter_mut().zip(&data.engagements) {
+            if !carte.lignes().iter().any(|l| l.rappel().is_some()) {
+                continue;
+            }
+            if let Some(o) = objets.iter().find(|o| Some(o.place) == carte.place) {
+                p.ecrire().rappels = etats::rappels_verses(ctx, o, data.mois, carte)?;
+            }
+        }
+    }
     for p in s.paies.iter_mut() {
         let pas = etats::prelevement(ctx, p)?;
         p.ecrire().pas = pas;

@@ -1844,7 +1844,7 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
 /// `r` verses avant `mois` et ceux de cette carte, moins la meme sans ceux de cette carte (`paie_rappelee`). Les deux se
 /// calculent ici, au meme moment : un bareme, une fiche ou un taux AT/MP changes depuis la paie de `r` n'entrent pas
 /// dans le rappel. Un rappel qui ne se calcule pas refuse en se nommant.
-fn rappels_verses(ctx: &Contexte, o: &Objet, mois: Mois, carte: &crate::saisie::Carte) -> R<Vec<crate::rappel::RappelCotise>> {
+pub(crate) fn rappels_verses(ctx: &Contexte, o: &Objet, mois: Mois, carte: &crate::saisie::Carte) -> R<Vec<crate::rappel::RappelCotise>> {
     let mut par_mois: BTreeMap<Mois, Vec<crate::LignePaie>> = BTreeMap::new();
     for l in carte.lignes() {
         if let Some(crate::ligne::RappelDeSalaire { mois_rappele: Some(r), .. }) = l.rappel() {
