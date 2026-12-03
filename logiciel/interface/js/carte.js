@@ -843,6 +843,8 @@ async function validerLaCarte(geste) {
     await enregistrerSaisie(true);
     const r = await aSonTour(() => api(geste.route, geste.charge));
     dire(r.phrase);
+    // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
+    oublierLesBulles();
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }
@@ -908,6 +910,8 @@ async function modifierLaCarte(div, geste) {
     if (r && r.change) dire(r.phrase);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
     if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
+    // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
+    oublierLesBulles();
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }
