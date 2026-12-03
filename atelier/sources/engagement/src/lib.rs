@@ -3256,7 +3256,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation, et
     // les heures par semaine du contrat de cette carte (`minima::compte_du_salarie`).
     for (p, carte) in paies.iter_mut().zip(&data.engagements) {
-        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, Some(carte))?;
+        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, crate::minima::CarteDuCompte::Ecrite(carte))?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);

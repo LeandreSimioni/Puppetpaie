@@ -837,12 +837,12 @@ pub struct RepetitionReprise {
 /// rubrique `cachet` (`engagement::minima::compte_du_salarie`) ; et les heures par semaine du contrat de cette carte
 /// (`HeuresDuContrat`) ; et la population de cette carte, la face de paie de sa nature (`population` : un CDD d'usage
 /// est paye a l'activite, un CDI ou un CDD au mois), que vise la grille dont un minimum reprend une ligne
-/// (`MinimumDeLAnnexe::peut_valoir`) ; absente (une carte neuve, qui ne dit pas encore sa nature), chacun peut valoir.
+/// (`MinimumDeLAnnexe::peut_valoir`) ; une carte neuve dit la sienne par sa nature.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
     pub heures_du_contrat: HeuresDuContrat,
-    pub population: Option<crate::natures::Paie>,
+    pub population: crate::natures::Paie,
 }
 
 /// LES HEURES PAR SEMAINE DU CONTRAT D'UN ENGAGEMENT, que compte un palier (`PalierDuMinimum::HeuresParSemaineDuContrat`) :
@@ -1347,11 +1347,15 @@ impl MinimumDeLAnnexe {
     /// de fiche, le laissent valoir. Un minimum qui reprend la ligne d'une grille de la convention `c` (`LigneReprise`)
     /// ne vaut que pour la population que vise cette grille (`Grille::population` : la grille des CDD d'usage pour un
     /// engagement paye a l'activite, celle des permanents pour un engagement au mois), comme la grille elle-meme ; une
-    /// population que le compte ne dit pas le laisse valoir.
+    /// carte que rien ne compte (l'aide sans salarie) le laisse valoir ; une grille que la convention n'a pas aussi, et
+    /// c'est la lecture du montant qui la refuse (`Convention::ligne_reprise`).
     pub fn peut_valoir(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>, c: &Convention) -> bool {
         let par_la_fiche = self.si_salarie.as_ref().is_none_or(|si| fiche.is_none_or(|f| f(si) != Some(false)));
-        let par_la_population = match (&self.montant, compte.and_then(|x| x.population)) {
-            (Some(MontantDuMinimum::DUneLigne(l)), Some(p)) => c.grilles.iter().flatten().find(|g| g.nom == l.grille).and_then(|g| g.population).is_none_or(|x| x == p),
+        let par_la_population = match (&self.montant, compte) {
+            (Some(MontantDuMinimum::DUneLigne(l)), Some(x)) => match c.grilles.iter().flatten().find(|g| g.nom == l.grille) {
+                Some(g) => g.population.is_none_or(|p| p == x.population),
+                None => true,
+            },
             _ => true,
         };
         par_la_fiche && par_la_population && self.selon_le_palier(compte) != SelonLePalier::NeVautPas

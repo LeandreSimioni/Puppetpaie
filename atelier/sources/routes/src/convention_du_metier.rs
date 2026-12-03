@@ -429,11 +429,11 @@ fn compte_de_la_carte(
 ) -> R<CompteDuMois> {
     let (vue, ids, _) = crate::mois::mois_designe(ctx, mois, modifications)?;
     let en_cours = match carte {
-        crate::mois::CarteVisee::Neuve(_) => None,
+        crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
             let ecran = || socle::echec::refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", mois.libelle(socle::mois::Graphie::Accentuee)));
             let i = engagement::saisie::RangDansLeMois::du_premier(&ids, |x| x == id).ok_or_else(ecran)?;
-            Some(i.dans(&vue.engagements).ok_or_else(ecran)?)
+            engagement::minima::CarteDuCompte::Ecrite(i.dans(&vue.engagements).ok_or_else(ecran)?)
         }
     };
     engagement::minima::compte_du_salarie(&ctx.racine, &vue, salarie, en_cours)

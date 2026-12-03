@@ -59,6 +59,12 @@ fn representations<'a>(racine: &std::path::Path, lignes: impl IntoIterator<Item 
     Ok(n)
 }
 
+/// LA CARTE DONT UNE LIGNE SE COMPARE A UN MINIMUM (`compte_du_salarie`) : neuve, sa seule nature ; ecrite, la carte.
+pub enum CarteDuCompte<'a> {
+    Neuve(droit::natures::NatureDeContrat),
+    Ecrite(&'a crate::saisie::Carte),
+}
+
 /// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` POUR LA CARTE `en_cours` (`droit::minima::CompteDuMois`) : ses
 /// representations (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025), sur ses cartes validees du
 /// mois et sur la carte elle-meme, comme sa validation les comptera (une carte en saisie ne lit que les cartes validees de
@@ -66,23 +72,22 @@ fn representations<'a>(racine: &std::path::Path, lignes: impl IntoIterator<Item 
 /// cette carte (`droit::minima::HeuresDuContrat::du_contrat`, la lecture de la DSN et des conges), et la face de paie de
 /// sa nature (`droit::natures::Nature::paie`), la population que vise une grille. `en_cours` : la carte
 /// dont la ligne se compare, ses lignes ecrites comptant si elle est en saisie (validee, elle est deja parmi les
-/// validees) ; `None` : une carte neuve, qui n'a rien d'ecrit et ne dit pas ses heures. Un palier dont les bornes comptent
+/// validees) ; une carte neuve n'a rien d'ecrit et ne dit pas ses heures, mais dit sa nature. Un palier dont les bornes comptent
 /// autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne et l'avertissement de
 /// minimum comptent l'un comme l'autre, par la meme carte visee.
 pub fn compte_du_salarie(
     racine: &std::path::Path,
     vue: &crate::saisie::VueDuMois,
     salarie: &droit::contexte::IdSalarie,
-    en_cours: Option<&crate::saisie::Carte>,
+    en_cours: CarteDuCompte<'_>,
 ) -> R<droit::minima::CompteDuMois> {
     let validees = vue.engagements.iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie));
-    let elle = en_cours.filter(|c| c.valide.is_none());
-    let (heures_du_contrat, population) = match en_cours {
-        Some(c) => {
+    let (elle, heures_du_contrat, population) = match en_cours {
+        CarteDuCompte::Ecrite(c) => {
             let nature = c.nature_lue()?;
-            (droit::minima::HeuresDuContrat::du_contrat(&nature, c.quotite_contrat)?, Some(nature.paie))
+            (c.valide.is_none().then_some(c), droit::minima::HeuresDuContrat::du_contrat(&nature, c.quotite_contrat)?, nature.paie)
         }
-        None => (droit::minima::HeuresDuContrat::NonDites, None),
+        CarteDuCompte::Neuve(n) => (None, droit::minima::HeuresDuContrat::NonDites, n.proprietes()?.paie),
     };
     Ok(droit::minima::CompteDuMois { representations: representations(racine, validees.chain(elle).flat_map(|c| c.lignes()))?, heures_du_contrat, population })
 }
