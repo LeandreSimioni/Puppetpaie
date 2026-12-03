@@ -419,9 +419,11 @@ une règle sans texte déposé est un souvenir.
   `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; le code **cite le
   fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }`, qu'un test vérifie dans le
   texte. Les codes se relèvent par `moteur-atelier releve-codes`, jamais à la main.
-- **Le texte entier de nos conventions collectives** (annexes, avenants, accords de salaires, toutes versions) est dans
-  `atelier/reference/sources/kali-entrepot/`, un seul fichier compressé : son `LISEZ-MOI.md` dit comment le lire
-  (`moteur-atelier releve-conventions article|chercher`, ou `zcat`).
+- **Le texte d'une convention collective se lit dans la version envoyée avec le logiciel**, `conventions/<forme>/<IDCC>.json`
+  (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
+  compris, c'est elle qu'on lit pour ranger un métier ou citer un article. `atelier/reference/sources/kali-entrepot/`
+  (toutes les versions, un seul fichier compressé, `moteur-atelier releve-conventions article|chercher`) garde le texte
+  à plat, un tableau y devenant une case par ligne : il ne sert qu'à chercher dans l'historique (#517).
 - **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
   raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
   fondent rien. Un texte que le nuage n'atteint pas se demande à Léandre, qui le relève.
