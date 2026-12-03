@@ -1676,7 +1676,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | l'artiste stagiaire de la CCNEAC, de 1re ou de 2e année (la case `stagiaire_ccneac` de la fiche du salarié, une case du métier : seule une grille qui la nomme l'ouvre, `minima::ParLaGrille`) : ce que lit la condition d'un abattement (`SiSalarie`, `AbattementDUneCategorie`) | `droit::fiche::StagiaireCcneac` | `droit/src/fiche.rs` |
 | l'échelon d'un emploi autre qu'artistique de la CCNEAC, de 1 à 12, que l'employeur attribue (X.4.1 ; la case `echelon_ccneac` de la fiche du salarié, une case du métier, que montre la fiche d'un salarié dont un minimum relevé l'attend, `engagement::minima::cases_du_metier`) : ce qu'attend un minimum d'un échelon (`MinimumDeLAnnexe::si_salarie`, `SiSalarie`) | `droit::fiche::EchelonCcneac` | `droit/src/fiche.rs` |
 | ce que la fiche d'un salarié dit de ce qu'un minimum relevé attend d'elle (`MinimumDeLAnnexe::si_salarie` : `SiSalarie::dite`, oui, non, ou elle ne le dit pas) : ce par quoi un minimum peut valoir pour lui (`MinimumDeLAnnexe::peut_valoir`) ; une case vide, ou pas de fiche (une carte sans salarié, le plancher des cachets), laisse valoir chacun, et le plus bas se compare | `FicheLue` | `droit/src/minima.rs` |
-| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, toutes ses cartes comprises | `CompteDuMois` | `droit/src/minima.rs` |
+| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, sur ses cartes validées et la carte qu'on remplit | `CompteDuMois` | `droit/src/minima.rs` |
 | ce que la convention de la compagnie relève pour un métier pour une carte d'un mois, la partie que dit sa fiche Entreprise, et la grille qui la lie ce mois-là, lue au même jour et par le même chemin que l'avertissement de minimum (`grille_du_mois`) (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | un jour de la carte dont les cachets sont ceux d'une journée que la convention paie en plusieurs cachets ensemble (`droit::minima::JourneeEnCachets::paie`) : ses cachets et ce qu'ils paient ensemble, les lignes qui les paient, et le plus bas de ce que la convention permet pour eux ce jour-là, sur chaque partie qui vaut (`minimum_du_jour`, `plancher_du_jour`), ou qu'il ne se sait pas, ou ce qui empêche de lire un tarif (`journees_de_la_carte`, que l'avertissement de minimum lit) | `JourneeDeLaCarte` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
@@ -2601,7 +2601,9 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   encore, vu ce mois-là. L'écran lit et écrit cette vue (`stock::ecrire_la_carte`, `stock::poser_la_saisie`) ; chaque engagement y retrouve
   son objet (numéro, puis salarié). Un engagement validé ne change pas par ce chemin.
 - **Ses états** (`engagement/src/etats.rs`), chacun son type : **en saisie** (`EnSaisie` : calculé à mesure pour
-  l'écran, rien ne part de lui) ; **validé** (`Valide` : « Valider l'engagement » écrit sous `valide` la date, le numéro
+  l'écran, rien ne part de lui ; dans son mois, sa carte ne lit des autres que les cartes validées de son salarié, comme
+  sa validation, et n'ajoute rien à ce qu'elles lisent : les paies précédentes du mois, les trajets, l'abonnement et les
+  kilomètres déjà pris, `engagement::charger_donnees`, `engagement::engagements`) ; **validé** (`Valide` : « Valider l'engagement » écrit sous `valide` la date, le numéro
   de sa version et sa saisie telle qu'elle était, et dans `paies/` une paie par mois couvert, avec son prélèvement à la source et
   l'empreinte de ce dont le calcul dépend : fichiers lus, fiches, saisie des mois lus, code du moteur, règles datées) ;
   **documents partis** pour un mois (`Partis` : le bulletin, le certificat Congés Spectacles et l'AER du mois sont
@@ -3024,7 +3026,7 @@ datée, vérifiable**.
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. **Chaque minimum à palier dit ce que ses bornes comptent** (`compte`,
   `droit::minima::CeQueComptentLesPaliers`), tel que son texte le dit, et le code ne nomme aucune rubrique : **les
-  représentations du salarié dans le mois, toutes ses cartes comprises** (`representations_du_mois`, une grille « par
+  représentations du salarié dans le mois, sur ses cartes validées et la carte qu'on remplit** (`representations_du_mois`, une grille « par
   mois » ; `engagement::minima::compte_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET`, le cachet de
   répétition n'en est pas une : `droit::minima::CompteDuMois`), ou ce que le logiciel ne compte pas (`non_compte` : les
   journées de répétition du spectacle entier des abattements des annexes 1, art. 2.13, et 2, que le mois ne voit pas
