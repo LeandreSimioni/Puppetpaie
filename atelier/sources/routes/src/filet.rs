@@ -214,18 +214,24 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 
 /// UNE ROUTE DE CE MODULE, SANS COMPAGNIE (l'accueil, la ligne de commande sans `--racine`) : la boite du poste de
 /// l'installation (`problemes::boite_du_poste`) ; aucune compagnie n'est lue, le message part sans ses renseignements.
+/// Les reponses de l'editeur ne se relevent pas ici (une route qui lit ne fait que lire) : a l'ouverture d'une compagnie,
+/// et au lancement de la fenetre (`relever_en_fond`).
 pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, charge: &Charge) -> R<Rendu> {
     let boite = problemes::boite_du_poste(&super::accueil::installation(o));
-    std::fs::create_dir_all(&boite).map_err(|e| socle::echec::du_disque(&boite, &e))?;
-    // LES REPONSES DE L'EDITEUR : elles se relevent quand `signalements` se lit sans compagnie (l'ouverture d'une
-    // compagnie les releve aussi), et seulement s'il en attend (sinon rien ne part). Un releve qui echoue ne ferme pas la
-    // lecture : il se note au journal du moteur.
-    if nom == Route::Signalements {
-        if let Err(e) = problemes::relever_reponses(&boite) {
-            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, sans compagnie : {}", e));
-        }
-    }
+    std::fs::create_dir_all(boite.dossier()).map_err(|e| socle::echec::du_disque(boite.dossier(), &e))?;
     route_de(&boite, None, nom, charge)
+}
+
+/// LES REPONSES DE L'EDITEUR A LA BOITE DU POSTE de l'installation, relevees en fond au lancement de la fenetre, comme la
+/// mise a jour se cherche (`compagnie::maj::chercher_en_fond`) : l'accueil n'ouvre aucune compagnie qui les releverait.
+/// Rien ne part s'il n'en attend aucune ; un releve qui echoue se note au journal du moteur.
+pub fn relever_en_fond() {
+    let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
+    crate::en_fond(move || {
+        if let Err(e) = problemes::relever_reponses(&boite) {
+            compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e));
+        }
+    });
 }
 
 // ------------------------------------------------------------------ les charges
@@ -438,10 +444,10 @@ impl Dite for IncidentNote {
 
 /// `boite` : la boite du poste, ou vont les messages. `compagnie` : la racine de la compagnie de la route, dont le journal
 /// des incidents se lit et d'ou part ce qui accompagne un message ; aucune sans compagnie, et tout se lit dans la boite.
-fn route_de(boite: &Path, compagnie: Option<&Path>, nom: Route, charge: &Charge) -> R<Rendu> {
+fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Route, charge: &Charge) -> R<Rendu> {
     let racine = match compagnie {
         Some(r) => r,
-        None => boite,
+        None => boite.dossier(),
     };
     match nom {
         Route::Signalements => {
@@ -508,7 +514,7 @@ fn route_de(boite: &Path, compagnie: Option<&Path>, nom: Route, charge: &Charge)
         }
         Route::SignalementApercu => {
             let c: ChargeMessage = charge.lire()?;
-            let apercu = problemes::apercu(racine, &c.texte, c.ecran.as_deref(), c.captures())?;
+            let apercu = problemes::apercu(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
             let phrase = socle::phrase!("Ce message partirait chez {}, avec {} incidents et {} captures.", apercu.serveur, apercu.incidents, apercu.captures);
             en_json(Message { phrase, apercu })
         }
@@ -677,31 +683,39 @@ fn diagnostic_etat(racine: &Path) -> R<Diagnostic> {
 
 /// La route `signalements` : les messages faits depuis ce poste (la boite `boite`), et les reponses non lues.
 /// `sans_compagnie` : lue sans compagnie, rien d'une compagnie ne partirait avec un message.
-pub(crate) fn signalements_route(boite: &Path, sans_compagnie: bool) -> R<Signalements> {
+pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool) -> R<Signalements> {
     let liste = problemes::signalements(boite)?;
     // Les reponses que la boite n'a pas encore montrees.
     let non_lues = liste.iter().filter(|s| s.garde.reponse.is_some() && s.garde.lu != Some(true)).count();
-    let dits: Vec<SignalementDit> = liste
-        .into_iter()
-        .map(|vu| {
-            // Son depart, que la boite du message dit juste apres l'envoi (une information ; pourquoi il n'est pas
-            // parti, `problemes::passage` le note).
-            let (pastille, depart) = match vu.etat {
-                EtatDuMessage::EnCours => (Some(Pastille::de(socle::ecran::EtatDEcran::Information, "en cours d'envoi")), Pastille::de(socle::ecran::EtatDEcran::Information, "Envoi en cours…")),
-                EtatDuMessage::PasParti => (Some(Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti")), Pastille::de(socle::ecran::EtatDEcran::Information, "Pas encore parti")),
-                EtatDuMessage::Arrive => (None, Pastille::de(socle::ecran::EtatDEcran::Fait, "Message envoyé.")),
-            };
-            let ticket_dit = vu.garde.ticket.as_ref().map(|_| match vu.garde.ticket_numero {
-                Some(n) => format!("ticket n° {}", n),
-                None => "ticket".to_string(),
-            });
-            let de = match &vu.garde.compagnie {
-                Some(nom) => nom.clone(),
-                None => "accueil".to_string(),
-            };
-            SignalementDit { quand_dit: vu.garde.quand.dit(), de, ticket_dit, pastille, depart, vu }
-        })
-        .collect();
+    // D'ou chacun est parti : le nom de sa compagnie, lu maintenant (`installation::nom_de` de son dossier ; un dossier
+    // qui n'est plus la se dit par son nom de dossier, comme sa tuile), une fois par dossier ; « accueil » sans compagnie.
+    let mut noms: Vec<(compagnie::installation::DossierRattache, String)> = Vec::new();
+    let mut dits: Vec<SignalementDit> = Vec::with_capacity(liste.len());
+    for vu in liste {
+        // Son depart, que la boite du message dit juste apres l'envoi (une information ; pourquoi il n'est pas
+        // parti, `problemes::passage` le note).
+        let (pastille, depart) = match vu.etat {
+            EtatDuMessage::EnCours => (Some(Pastille::de(socle::ecran::EtatDEcran::Information, "en cours d'envoi")), Pastille::de(socle::ecran::EtatDEcran::Information, "Envoi en cours…")),
+            EtatDuMessage::PasParti => (Some(Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti")), Pastille::de(socle::ecran::EtatDEcran::Information, "Pas encore parti")),
+            EtatDuMessage::Arrive => (None, Pastille::de(socle::ecran::EtatDEcran::Fait, "Message envoyé.")),
+        };
+        let ticket_dit = vu.garde.ticket.as_ref().map(|_| match vu.garde.ticket_numero {
+            Some(n) => format!("ticket n° {}", n),
+            None => "ticket".to_string(),
+        });
+        let de = match &vu.garde.compagnie {
+            None => "accueil".to_string(),
+            Some(d) => match noms.iter().find(|(x, _)| x == d) {
+                Some((_, nom)) => nom.clone(),
+                None => {
+                    let nom = compagnie::installation::nom_de(&d.racine(boite.installation()))?;
+                    noms.push((d.clone(), nom.clone()));
+                    nom
+                }
+            },
+        };
+        dits.push(SignalementDit { quand_dit: vu.garde.quand.dit(), de, ticket_dit, pastille, depart, vu });
+    }
     let reponses_dit = (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"));
     // Chaque message par son jour, d'ou il est parti et son depart, en mots du moteur : son texte est celui que la
     // personne a ecrit (il peut porter un nom de fichier, un bout de code) ; il se lit dans `signalements`, tel qu'elle

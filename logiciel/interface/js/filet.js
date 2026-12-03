@@ -25,11 +25,13 @@ function retenirSignalements(r) {
   return r;
 }
 
+/* L'écran où l'on était ; sans onglet (l'accueil), aucun : la case reste vide, et rien ne part pour elle. */
 function ecranCourant() {
   const b = document.querySelector(".onglets button.actif");
-  const nom = b ? b.textContent.trim() : "";
+  if (!b) return undefined;
+  const nom = b.textContent.trim();
   const mois = document.getElementById("mois");
-  return nom === "Engagements" && mois && mois.value ? `${nom} > ${mois.value}` : nom;
+  return nom === "Engagements" && mois && mois.value ? `${nom} > ${mois.value}` : nom || undefined;
 }
 
 function boiteSignalement() {

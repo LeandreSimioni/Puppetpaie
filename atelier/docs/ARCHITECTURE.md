@@ -544,6 +544,7 @@ un libellé, chacun sa forme.
 | spectacle | `IdSpectacle` | `droit/src/contexte.rs` |
 | compagnie | `IdDeCompagnie` | `compagnie/src/installation.rs` |
 | dossier rattaché | `DossierRattache` | `compagnie/src/installation.rs` |
+| boîte du poste (les messages « Un problème, une idée ? » de l'installation, le dossier `.accueil`) | `BoiteDuPoste` | `compagnie/src/problemes.rs` |
 | couleur d'une compagnie | `CouleurDeCompagnie` | `compagnie/src/installation.rs` |
 | PCS-ESE | `CodePcsEse` | `droit/src/fiche.rs` |
 | code emploi déclaré | `CodeEmploiFt` | `droit/src/fiche.rs` |
@@ -838,7 +839,14 @@ un libellé, chacun sa forme.
   (`administrateur.json`) : relatif à l'installation, quel qu'il soit (`prive`, `logiciel`, `compagnies/<dossier>`,
   `prive-dev`, `ma-cie` d'une compagnie ouverte par son dossier). Ce n'est pas une tuile : toute compagnie sous
   l'installation se rattache. Fait par `DossierRattache::de`, lu tel qu'il s'écrit ; le même dans la charge du suivi du
-  dépôt groupé (`administrateur::ASuivre`).
+  dépôt groupé (`administrateur::ASuivre`), et dans la boîte du poste, la compagnie d'où un message est parti et celle
+  dont l'identité l'a fait partir (`problemes::Signalement`, `compagnie`, `parti_sous`).
+- **boîte du poste** : les messages « Un problème, une idée ? » d'une installation, d'où qu'ils s'écrivent (une compagnie,
+  l'accueil, la ligne de commande) : le dossier `.accueil` de l'installation, son journal `journal/signalements.json`,
+  les corps qui attendent, l'identité sous laquelle ils partent et relèvent leurs réponses. Faite par
+  `problemes::boite_du_poste` (une installation) et `problemes::boite_de` (celle d'une compagnie) seulement : la racine
+  d'une compagnie n'en est pas une. L'ancienne boîte d'une compagnie (son `journal/signalements.json`) ne se lit que par
+  `problemes::reprendre_l_ancienne_boite`.
 - **couleur d'une compagnie** : la couleur qu'une compagnie choisit pour sa tuile et sa page. `#RRGGBB`, gardée telle que
   lue ; `poser_couleur` l'écrit en majuscules ; celle de la charte quand rien n'est posé. Que portent
   `config/affichage.json`, une tuile, la charge et la réponse de `compagnie-couleur`, le tableau de l'administrateur. La

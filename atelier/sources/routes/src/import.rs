@@ -1373,9 +1373,10 @@ fn attend_l_editeur(racine: &Path) -> R<Vec<MessageEditeur>> {
         out.push(message(SorteDeMessage::Incident, l.quand,Some(dit), parti, false));
     }
     // Ceux de la boite du poste qui sont partis de cette compagnie.
-    let nom = compagnie::installation::nom_de(racine)?;
-    for s in compagnie::problemes::signalements(&compagnie::problemes::boite_de(racine))? {
-        if s.garde.compagnie.as_deref() != Some(nom.as_str()) || !parle_d_import(&s.garde.texte) {
+    let boite = compagnie::problemes::boite_de(racine);
+    let ici = compagnie::installation::DossierRattache::de(boite.installation(), racine)?;
+    for s in compagnie::problemes::signalements(&boite)? {
+        if ici.is_none() || s.garde.compagnie != ici || !parle_d_import(&s.garde.texte) {
             continue;
         }
         let (parti, repondu) = (s.etat == compagnie::problemes::EtatDuMessage::Arrive, s.garde.reponse.is_some());

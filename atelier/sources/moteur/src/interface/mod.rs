@@ -1552,6 +1552,8 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     // prochain lancement de la fenetre.
     preparer_l_installation();
     compagnie::maj::chercher_en_fond();
+    // Les reponses de l'editeur aux messages de la boite du poste, de meme, en fond (`routes::filet::relever_en_fond`).
+    routes::filet::relever_en_fond();
     let demarre = match options.port {
         Some(p) => demarrer_sur(veille, p),
         None => demarrer(veille, &prise),

@@ -10,7 +10,7 @@
 //! UNE SEULE BOITE, CELLE DU POSTE (Leandre, 03/12/2026 : « que les messages un problème une idée soit lié au poste pas
 //! a la cie ») : le dossier `.accueil` de l'installation (`boite_du_poste`), ou que le message s'ecrive -- une compagnie,
 //! l'accueil, la ligne de commande. Son `journal/signalements.json` garde ce que ce poste a signale (`Signalement`), du
-//! plus ancien au plus recent, chacun avec le nom de la compagnie d'ou il est parti ; la page le lit du plus recent au
+//! plus ancien au plus recent, chacun avec le dossier de la compagnie d'ou il est parti ; la page le lit du plus recent au
 //! plus ancien. Elle part et releve sous l'identite de son dossier. Ce qu'une compagnie gardait dans sa propre boite
 //! (`SIGNALEMENTS` sous sa racine) y entre une fois, a son ouverture (`reprendre_l_ancienne_boite`).
 //!
@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use crate::diagnostic::{Ecriture, Machine};
 use crate::editeur::{NumeroDeRetour, Retour};
 use crate::incidents::{self, Canal, EtatEnvoi, PourLEditeur, DEPOSE, EN_ATTENTE};
+use crate::installation::DossierRattache;
 use socle::ecriture::ecrire_json;
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::Octets;
@@ -44,15 +45,43 @@ pub const SIGNALEMENTS: socle::fichiers::CheminRelatif = socle::fichiers::Chemin
 /// Le dossier de la boite du poste dans l'installation : le nom `.accueil` qu'il a deja dans les installations posees.
 const BOITE_DU_POSTE: &str = ".accueil";
 
-/// LA BOITE DU POSTE de l'installation `installation` : ses messages, leurs corps qui attendent, et l'identite du poste
-/// sous laquelle ils partent.
-pub fn boite_du_poste(installation: &Path) -> PathBuf {
-    installation.join(BOITE_DU_POSTE)
+/// LA BOITE DU POSTE d'une installation : le dossier `.accueil` de l'installation, ou vivent ses messages, leurs corps qui
+/// attendent, et l'identite du poste sous laquelle ils partent. Faite par `boite_du_poste` et `boite_de` seulement : la
+/// racine d'une compagnie n'en est pas une, et ce qui fait partir, releve ou lit les messages ne prend qu'elle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BoiteDuPoste {
+    installation: PathBuf,
+    dossier: PathBuf,
+}
+
+impl BoiteDuPoste {
+    /// Son dossier (`<installation>/.accueil`) : son journal des incidents, sa configuration, son identite.
+    pub fn dossier(&self) -> &Path {
+        &self.dossier
+    }
+
+    /// L'installation dont elle est la boite : les dossiers des compagnies (`DossierRattache`) s'y lisent.
+    pub fn installation(&self) -> &Path {
+        &self.installation
+    }
+}
+
+/// La boite du poste de l'installation `installation`.
+pub fn boite_du_poste(installation: &Path) -> BoiteDuPoste {
+    BoiteDuPoste { installation: installation.to_path_buf(), dossier: installation.join(BOITE_DU_POSTE) }
 }
 
 /// La boite du poste de l'installation de la compagnie `racine` (`IdDeCompagnie::installation_de`).
-pub fn boite_de(racine: &Path) -> PathBuf {
+pub fn boite_de(racine: &Path) -> BoiteDuPoste {
     boite_du_poste(&crate::installation::IdDeCompagnie::installation_de(racine))
+}
+
+/// Le dossier de la compagnie `racine` dans l'installation de `boite` (`DossierRattache::de`). Une racine qui n'est pas
+/// sous l'installation n'a pas de dossier : la boite ne saurait pas la relire, et rien ne s'ecrit.
+fn dossier_dans(boite: &BoiteDuPoste, racine: &Path) -> R<DossierRattache> {
+    DossierRattache::de(boite.installation(), racine)?.ok_or_else(|| {
+        erreur(Classe::Illisible, format!("La compagnie {} n'est pas dans l'installation {} : la boîte des messages ne peut pas la nommer.", racine.display(), boite.installation().display()))
+    })
 }
 
 fn tete(s: &str, n: usize) -> String {
@@ -282,10 +311,15 @@ pub struct Apercu {
 }
 
 /// `signalement_apercu` : ce qui partira, au mot pres (les octets des captures
-/// mis a part). On peut envoyer sans l'avoir regarde.
-pub fn apercu(racine: &Path, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
-    let (corps, caviarde, tailles) = corps_signalement(racine, texte, ecran, captures)?;
-    let (serveur, _) = incidents::configuration(racine)?;
+/// mis a part). On peut envoyer sans l'avoir regarde. Ce qui part se prend dans `compagnie` (sans compagnie, dans la
+/// boite), comme a l'envoi (`envoyer`) ; le serveur est celui ou le message part : celui de la boite (`partir`).
+pub fn apercu(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Apercu> {
+    let source = match compagnie {
+        Some(r) => r,
+        None => boite.dossier(),
+    };
+    let (corps, caviarde, tailles) = corps_signalement(source, texte, ecran, captures)?;
+    let (serveur, _) = incidents::configuration(boite.dossier())?;
     let incidents = corps.incidents.len();
     let montrees = corps
         .captures
@@ -342,15 +376,18 @@ pub struct Signalement {
     #[serde(with = "socle::paris::ecrit::minute_utc::option")]
     pub repondu_le: Option<socle::paris::Moment>,
     pub lu: Option<bool>,
-    /// Le nom de la compagnie d'ou il s'est ecrit (`installation::nom_de`) ; vide : sans compagnie (l'accueil, la ligne
-    /// de commande). Il reste sur le poste : rien de lui n'entre dans ce qui part (`Corps`).
+    /// LE DOSSIER DE LA COMPAGNIE D'OU IL S'EST ECRIT, relatif a l'installation (`DossierRattache`) : un renommage ne le
+    /// perd pas, et une copie n'est pas la compagnie qu'elle copie. Son nom se lit au moment de montrer le message. Vide :
+    /// sans compagnie (l'accueil, la ligne de commande). Il reste sur le poste : rien de lui n'entre dans ce qui part
+    /// (`Corps`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub compagnie: Option<String>,
-    /// LE DOSSIER, RELATIF A L'INSTALLATION, DONT L'IDENTITE L'A FAIT PARTIR, quand ce n'est pas celle de la boite : un
-    /// message parti de la boite d'une compagnie, avant que la boite soit celle du poste (`reprendre_l_ancienne_boite`).
-    /// Sa reponse ne se demande que sous cette identite (`relever_reponses`).
+    pub compagnie: Option<DossierRattache>,
+    /// LE DOSSIER DONT L'IDENTITE L'A FAIT PARTIR, quand ce n'est pas celle de la boite : un message parti de la boite
+    /// d'une compagnie, avant que la boite soit celle du poste (`reprendre_l_ancienne_boite`). Sa reponse ne se demande
+    /// que sous cette identite (`relever_reponses`). Il ne se deduit pas de `compagnie` : un message repris qui attendait
+    /// encore part sous l'identite de la boite.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parti_sous: Option<socle::fichiers::CheminRelatif>,
+    pub parti_sous: Option<DossierRattache>,
 }
 
 /// Ou en est un message, pour la page.
@@ -378,6 +415,9 @@ pub struct SignalementVu {
 /// abandonne passe `verrou::DELAI_VERROU` (10 minutes).
 const PAR_PASSAGE: usize = 8;
 const DOSSIER_ATTENTE: &str = "signalements";
+/// Le verrou de la boite (`verrouiller`), et celui d'un passage d'envoi (`passage`), a cote de son journal.
+const VERROU_BOITE: &str = ".signalements.verrou";
+const VERROU_ENVOI: &str = ".signalements-envoi.verrou";
 
 fn chemin_signalements(racine: &Path) -> PathBuf {
     // A cote du journal des incidents, qu'un essai deplace (`incidents::chemin`).
@@ -402,8 +442,8 @@ fn ecrire_entier<T: Serialize + ?Sized>(p: &Path, v: &T) -> R<()> {
 
 /// `signalements` : ceux faits depuis ce poste (la boite `boite`), du plus recent au plus ancien, chacun avec ce que la
 /// page en dit.
-pub fn signalements(boite: &Path) -> R<Vec<SignalementVu>> {
-    let mut a: Vec<SignalementVu> = en_ordre(boite)?.into_iter().map(pour_la_page).collect();
+pub fn signalements(boite: &BoiteDuPoste) -> R<Vec<SignalementVu>> {
+    let mut a: Vec<SignalementVu> = en_ordre(boite.dossier())?.into_iter().map(pour_la_page).collect();
     a.reverse();
     Ok(a)
 }
@@ -435,7 +475,7 @@ fn en_attente(l: &Signalement) -> bool {
 /// Le verrou de la boite : chaque ecriture le tient le temps de relire et de reecrire le fichier, jamais le temps d'un
 /// appel au serveur. Tenu par un autre, on attend un peu (dix secondes) ; passe ce delai, `None`.
 fn verrouiller(racine: &Path) -> R<Option<Verrou>> {
-    let p = chemin_signalements(racine).with_file_name(".signalements.verrou");
+    let p = chemin_signalements(racine).with_file_name(VERROU_BOITE);
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
     }
@@ -544,16 +584,17 @@ pub struct Enregistre {
 ///   passage de `partir` lance par le premier envoi ne peut pas effacer le corps du second avant que sa ligne l'annonce.
 ///
 /// `compagnie` : la racine de la compagnie d'ou il s'ecrit ; ce qui part avec lui s'y prend (`corps_signalement`) et sa
-/// ligne garde son nom. Sans compagnie, rien d'une compagnie ne part : ce qui part se prend dans la boite.
-pub fn envoyer(boite: &Path, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Enregistre> {
-    let (source, nom) = match compagnie {
-        Some(r) => (r, Some(crate::installation::nom_de(r)?)),
-        None => (boite, None),
+/// ligne garde son dossier. Sans compagnie, rien d'une compagnie ne part : ce qui part se prend dans la boite.
+pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &str, ecran: Option<&str>, captures: &[CaptureDeLaPage]) -> R<Enregistre> {
+    let (source, dossier) = match compagnie {
+        Some(r) => (r, Some(dossier_dans(boite, r)?)),
+        None => (boite.dossier(), None),
     };
     let (corps, _trouve, _tailles) = corps_signalement(source, texte, ecran, captures)?;
     let empreinte = empreinte_du_message(&corps);
     let maintenant = socle::temps::secondes().a_la_seconde();
     let id = nouvel_id()?;
+    let boite = boite.dossier();
     let fichier = chemin_corps(boite, &id);
     let ligne = Signalement {
         id: id.clone(),
@@ -570,7 +611,7 @@ pub fn envoyer(boite: &Path, compagnie: Option<&Path>, texte: &str, ecran: Optio
         reponse: None,
         repondu_le: None,
         lu: None,
-        compagnie: nom,
+        compagnie: dossier,
         parti_sous: None,
     };
     let ecrit = modifier(boite, |lignes| {
@@ -629,7 +670,8 @@ pub struct BilanMessages {
 /// l'autre prend aussi ce qui s'est enregistre pendant qu'il tournait. Arrive, un message passe a `depose` avec le numero
 /// que le serveur lui a donne, et son fichier d'attente s'efface (les captures ne restent pas sur le poste). Une panne
 /// arrete le passage : tout ce qui attend garde sa ligne, et la raison ; la veille suivante reessaie.
-pub fn partir(racine: &Path) -> BilanMessages {
+pub fn partir(boite: &BoiteDuPoste) -> BilanMessages {
+    let racine = boite.dossier();
     match passage(racine) {
         Ok(b) => b,
         Err(e) => {
@@ -644,7 +686,7 @@ pub fn partir(racine: &Path) -> BilanMessages {
 
 fn passage(racine: &Path) -> R<BilanMessages> {
     let bilan = |partis: usize, reste: usize, erreur: Option<String>, occupe: bool| BilanMessages { partis, reste, erreur, occupe };
-    let p = chemin_signalements(racine).with_file_name(".signalements-envoi.verrou");
+    let p = chemin_signalements(racine).with_file_name(VERROU_ENVOI);
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
     }
@@ -744,24 +786,24 @@ fn passage(racine: &Path) -> R<BilanMessages> {
 }
 
 /// LA BOITE QU'UNE COMPAGNIE GARDAIT SOUS SA RACINE (`SIGNALEMENTS`, et les corps qui attendaient) ENTRE, UNE FOIS, DANS
-/// LA BOITE DU POSTE (`boite_de`), a l'ouverture de la compagnie : chaque ligne, avec le nom de la compagnie ; le corps fige
+/// LA BOITE DU POSTE (`boite_de`), a l'ouverture de la compagnie : chaque ligne, avec le dossier de la compagnie ; le corps fige
 /// de celle qui attend encore, qui part alors avec les autres (`partir`). UN MESSAGE DEJA PARTI L'A ETE SOUS L'IDENTITE
 /// DE LA COMPAGNIE : sa ligne garde son dossier (`parti_sous`), et sa reponse ne se demande que sous elle
-/// (`relever_reponses`). Puis la boite de la compagnie s'efface : rien ne l'y relit. Un message deja repris (une reprise
-/// coupee avant l'effacement) ne s'ajoute pas deux fois. La boite du poste occupee : rien ne passe cette fois, la
-/// prochaine ouverture reprend. Rend le nombre de messages repris.
+/// (`relever_reponses`). Puis la boite de la compagnie s'efface, son dossier des corps vide et ses verrous que personne ne
+/// tient avec elle : rien ne l'y relit. Un message deja repris (une reprise coupee avant l'effacement) ne s'ajoute pas
+/// deux fois. La boite du poste occupee : rien ne passe cette fois, la prochaine ouverture reprend. Rend le nombre de
+/// messages repris.
 pub fn reprendre_l_ancienne_boite(racine: &Path) -> R<usize> {
-    let boite = boite_de(racine);
+    let poste = boite_de(racine);
+    let boite = poste.dossier();
     let source = chemin_signalements(racine);
     // Un essai qui deplace le journal (`incidents::chemin`) y met les deux boites au meme endroit : rien a reprendre.
-    if !source.is_file() || source == chemin_signalements(&boite) {
+    if !source.is_file() || source == chemin_signalements(boite) {
         return Ok(0);
     }
-    let installation = crate::installation::IdDeCompagnie::installation_de(racine);
-    let dossier = socle::fichiers::CheminRelatif::sous(&installation, racine)?;
-    let nom = crate::installation::nom_de(racine)?;
+    let dossier = dossier_dans(&poste, racine)?;
     let anciennes = en_ordre(racine)?;
-    let repris = modifier(&boite, |lignes| {
+    let repris = modifier(boite, |lignes| {
         let mut n = 0;
         for l in &anciennes {
             if lignes.iter().any(|x| x.id == l.id) {
@@ -770,13 +812,13 @@ pub fn reprendre_l_ancienne_boite(racine: &Path) -> R<usize> {
             let attend = en_attente(l);
             let corps = chemin_corps(racine, &l.id);
             if attend && corps.is_file() {
-                let vers = chemin_corps(&boite, &l.id);
+                let vers = chemin_corps(boite, &l.id);
                 if let Some(d) = vers.parent() {
                     std::fs::create_dir_all(d).map_err(|e| socle::echec::du_disque(&d, &e).reclasser(Classe::Disque))?;
                 }
                 std::fs::copy(&corps, &vers).map_err(|e| socle::echec::du_disque(&vers, &e).reclasser(Classe::Disque))?;
             }
-            lignes.push(Signalement { compagnie: Some(nom.clone()), parti_sous: (!attend).then(|| dossier.clone()), ..l.clone() });
+            lignes.push(Signalement { compagnie: Some(dossier.clone()), parti_sous: (!attend).then(|| dossier.clone()), ..l.clone() });
             n += 1;
         }
         // Du plus ancien au plus recent, comme la boite les garde : le plus ancien qui attend part le premier.
@@ -787,6 +829,20 @@ pub fn reprendre_l_ancienne_boite(racine: &Path) -> R<usize> {
     socle::ecriture::effacer(&source).map_err(|e| e.reclasser(Classe::Disque))?;
     for l in &anciennes {
         socle::ecriture::effacer(&chemin_corps(racine, &l.id)).map_err(|e| e.reclasser(Classe::Disque))?;
+    }
+    // Le dossier des corps, vide : rien n'y attend plus (un fichier qui y reste, inconnu de la boite, le garde).
+    let attente = dossier_attente(racine);
+    if socle::fichiers::lister(&attente)?.is_some_and(|f| f.is_empty()) {
+        std::fs::remove_dir(&attente).map_err(|e| socle::echec::du_disque(&attente, &e).reclasser(Classe::Disque))?;
+    }
+    // Les verrous de l'ancienne boite : pris, ils se retirent en sortant de portee (`Verrou`) ; un verrou tenu par un
+    // passage en cours reste, et le delai le levera.
+    for nom in [VERROU_BOITE, VERROU_ENVOI] {
+        let p = chemin_signalements(racine).with_file_name(nom);
+        if p.is_file() {
+            let marque = socle::verrou::marque("signalements-reprise", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
+            let _pris = Verrou::prendre(&p, &marque, socle::verrou::DELAI_VERROU).map_err(|e| e.reclasser(Classe::Disque))?;
+        }
     }
     Ok(n)
 }
@@ -847,13 +903,13 @@ fn effacer_les_partis(racine: &Path) -> R<()> {
     Ok(())
 }
 
-/// `relever_reponses` : rend le nombre de reponses nouvelles de la boite `boite`. Rien a demander, rien ne part que les
+/// `relever_reponses` : rend le nombre de reponses nouvelles de la boite `poste`. Rien a demander, rien ne part que les
 /// numeros des signalements qui n'en ont pas encore, chacun sous l'identite qui l'a fait partir : celle de la boite, ou
 /// celle du dossier de la compagnie d'ou il est parti avant que la boite soit celle du poste (`parti_sous`). Un dossier
-/// qui n'est plus la : ses reponses ne se relevent pas, et rien d'autre ne s'arrete.
-pub fn relever_reponses(boite: &Path) -> R<usize> {
-    let installation = crate::installation::dessus(boite);
-    let mut groupes: Vec<(Option<socle::fichiers::CheminRelatif>, Vec<NumeroDeRetour>)> = Vec::new();
+/// qui n'est plus la : ses reponses ne se relevent pas, rien d'autre ne s'arrete, et le journal du moteur le note.
+pub fn relever_reponses(poste: &BoiteDuPoste) -> R<usize> {
+    let (installation, boite) = (poste.installation(), poste.dossier());
+    let mut groupes: Vec<(Option<DossierRattache>, Vec<NumeroDeRetour>)> = Vec::new();
     for l in en_ordre(boite)?.into_iter().filter(|l| l.reponse.is_none()) {
         let Some(numero) = l.numero else { continue };
         match groupes.iter_mut().find(|(sous, _)| *sous == l.parti_sous) {
@@ -862,12 +918,15 @@ pub fn relever_reponses(boite: &Path) -> R<usize> {
         }
     }
     // Ce qu'une identite n'a pas pu demander ne retient pas les reponses des autres : sa raison remonte apres elles.
-    let (mut recues, mut panne) = (Vec::new(), None::<socle::echec::Echec>);
+    let (mut recues, mut panne, mut absents) = (Vec::new(), None::<socle::echec::Echec>, Vec::<String>::new());
     for (sous, attendent) in groupes {
         let identite = match &sous {
             None => boite.to_path_buf(),
-            Some(dossier) if dossier.dans(&installation).is_dir() => dossier.dans(&installation),
-            Some(_) => continue,
+            Some(dossier) if dossier.racine(installation).is_dir() => dossier.racine(installation),
+            Some(dossier) => {
+                absents.push(dossier.to_string());
+                continue;
+            }
         };
         let demande = incidents::canal(&identite).and_then(|canal| match canal {
             Canal::Panne(e) if e.est_filet() => Ok(None), // la veille suivante reessaie
@@ -884,6 +943,12 @@ pub fn relever_reponses(boite: &Path) -> R<usize> {
             Ok(None) => {}
             Err(e) => panne = panne.or(Some(e)),
         }
+    }
+    if !absents.is_empty() {
+        crate::diagnostic::noter_moteur(&format!(
+            "Réponses de l'éditeur : des messages partis sous l'identité d'une compagnie dont le dossier n'est plus là ne se relèvent pas ({}).",
+            absents.join(", ")
+        ));
     }
     let n = noter_les_reponses(boite, &recues)?;
     match panne {
@@ -914,8 +979,8 @@ fn noter_les_reponses(boite: &Path, recues: &[crate::editeur::ReponseDuServeur])
 
 /// `signalements_lus` : la boite est ouverte, ce qu'elle montre est lu. Rend le
 /// nombre marque.
-pub fn signalements_lus(racine: &Path) -> R<usize> {
-    let n = modifier(racine, |lignes| {
+pub fn signalements_lus(boite: &BoiteDuPoste) -> R<usize> {
+    let n = modifier(boite.dossier(), |lignes| {
         let mut n = 0;
         for l in lignes.iter_mut().filter(|l| l.reponse.is_some()) {
             if l.lu != Some(true) {
