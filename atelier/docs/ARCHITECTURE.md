@@ -4404,9 +4404,11 @@ décident. Les articles sont relevés et datés dans
   n'est pas un zéro : le salaire de référence et la précarité refusent en le
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,
-  encore en saisie, s'y calculent comme sa validation les calculera ; un autre
-  engagement du même salarié encore en saisie se lit à l'écran et pas à la
-  validation. Un montant **supra-légal est refusé** : son régime
+  encore en saisie, s'y calculent comme sa validation les calculera, pour le
+  calcul de sa seule carte (`etats::CommeALaValidation`, `etats::pour_la_carte`) ;
+  un autre engagement du même salarié encore en saisie ne s'y lit pas, ni à
+  l'écran ni à la validation, et ne fait rien refuser : ce qui n'est pas validé
+  n'existe pas. Un montant **supra-légal est refusé** : son régime
   social est autre, et le moteur ne sait pas l'assujettir ;
 - **les trois autres fins d'un CDI** — et c'est le
   **motif de rupture** qui choisit, jamais la ressemblance :

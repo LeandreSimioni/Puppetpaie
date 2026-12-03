@@ -1400,8 +1400,8 @@ fn remuneration_du_contrat(ctx: &Contexte, e: &Carte, mois: Mois, ce_mois: Monta
 
 /// LE BRUT VERSE AU SALARIE `salarie` DE LA CARTE `e` EN `m`, UN MOIS QUE LE DEBUT `debut` DE SON CONTRAT FAIT COMPTER : la somme des bruts de
 /// ses paies telles qu'un calcul d'un autre mois les lit (`conges::paies_versees`, le seul chemin) -- validees ici, ou
-/// calculees comme leur validation les calculera pour un engagement en saisie (`etats::CommeALaValidation`, ouvert par
-/// `charger_donnees`) ou en cours de validation (ses mois deja calcules), et reprises de l'ancien logiciel. Le salaire de
+/// calculees comme leur validation les calculera pour la carte d'un engagement en saisie, et pour elle seule
+/// (`etats::CommeALaValidation`, ouvert par `charger_donnees`, `etats::pour_la_carte`) ou en cours de validation (ses mois deja calcules), et reprises de l'ancien logiciel. Le salaire de
 /// reference et la remuneration du contrat le lisent, et lui seul.
 ///
 /// `Err(pourquoi)`, que le calcul qui le lit refuse avec sa raison : aucune paie de ce mois n'est connue (une absence
