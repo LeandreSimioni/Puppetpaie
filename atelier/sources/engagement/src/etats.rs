@@ -755,8 +755,8 @@ pub struct PaieDeCote {
     /// (`droit::bareme::est_de_l_etablissement`). Ce qui lit les paies d'un etablissement ne la voit que si elle est des
     /// siennes. Une reprise que la paie d'ici paie aussi (`PourquoiDeCote::PayeeDeuxFois`) porte celui de la paie d'ici.
     pub etablissement: Option<droit::fiche::Nic>,
-    /// Le numero du contrat qu'elle paie ; `None` : rien ne le dit. Une reprise du meme salarie et du meme numero le meme
-    /// mois ne se compte pas, cette paie d'ici fait foi (`paies_du_mois_de`, `PourquoiDeCote::PayeeDeuxFois`).
+    /// Le numero du contrat qu'elle paie ; `None` : rien ne le dit. Une reprise que cette paie d'ici paie aussi ne se
+    /// compte pas, la paie d'ici fait foi (`payee_ici`, `paies_du_mois_de`, `PourquoiDeCote::PayeeDeuxFois`).
     pub numero: Option<crate::numeros::NumeroContrat>,
     /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
     pub qui: String,
@@ -774,8 +774,8 @@ pub enum PourquoiDeCote {
     /// Une paie d'un engagement valide qui ne se calcule pas faute d'une case : la phrase du refus du calcul, qui nomme la
     /// case et ou elle se dit.
     Calcul(String),
-    /// Une paie reprise d'un contrat qu'une paie validee ici paie le meme mois (meme salarie, meme numero) : compter les
-    /// deux compterait deux fois ce mois ; la paie d'ici se compte, la reprise se dit (comme `paies_du_salarie`).
+    /// Une paie reprise d'un mois et d'un contrat qu'une paie d'ici paie aussi (`payee_ici`) : la paie d'ici se compte,
+    /// la reprise se dit (comme `paies_du_salarie`, qui ne la lit pas).
     PayeeDeuxFois,
 }
 
@@ -913,15 +913,17 @@ impl PaieDeCote {
         match &self.pourquoi {
             PourquoiDeCote::NatureADire { .. } => format!("la nature de son contrat reste à dire ({})", crate::importe::OU_DIRE_LE_CONTRAT),
             PourquoiDeCote::Calcul(phrase) => format!("elle ne se calcule pas : {}", phrase.trim_end_matches('.')),
-            PourquoiDeCote::PayeeDeuxFois => "une paie validée ici paie aussi ce contrat ce mois-là ; un mois que l'ancien logiciel a payé ne se paie pas ici : modifier l'engagement d'ici pour qu'il commence après ce mois".to_string(),
+            PourquoiDeCote::PayeeDeuxFois => phrase_deja_payee_ici(self.mois, None),
         }
     }
 
-    /// Ce que la lecture en dit, sans nommer le contrat : « sa paie de juillet 2026 n'est pas comptée, … ».
+    /// Ce que la lecture en dit, sans nommer le contrat : « sa paie de juillet 2026 n'est pas comptée, … » ; une reprise
+    /// deja payee ici, ce que l'import en dit (`phrase_deja_payee_ici`).
     pub fn non_comptee(&self) -> String {
         let quelle = match self.pourquoi {
-            PourquoiDeCote::NatureADire { .. } | PourquoiDeCote::PayeeDeuxFois => "sa paie reprise",
+            PourquoiDeCote::NatureADire { .. } => "sa paie reprise",
             PourquoiDeCote::Calcul(_) => "sa paie",
+            PourquoiDeCote::PayeeDeuxFois => return self.manque(),
         };
         format!("{} de {} n'est pas comptée, {}", quelle, self.mois.libelle(Graphie::Accentuee), self.manque())
     }
@@ -966,11 +968,10 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
 /// supplementaire a l'apprentissage).
 ///
 /// - `ici` : TOUTES les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes.
-/// - UNE PAIE NE SE COMPTE PAS DEUX FOIS : une paie reprise du meme salarie et du meme numero de contrat qu'une paie
-///   d'ici le meme mois, comptee ou mise de cote faute d'une case, se met de cote (`PourquoiDeCote::PayeeDeuxFois`),
-///   comme `paies_du_salarie` la refuse : l'import ne reprend pas un bulletin d'un mois que la saisie paie, mais une DSN
-///   de l'ancien logiciel qui declare un mois que le contrat continue ici se reprend telle qu'elle a ete deposee. La paie
-///   d'ici fait foi : la reprise mise de cote est rattachee a son etablissement a elle. La garde se fait sur toutes les
+/// - CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS : une paie reprise qu'une paie d'ici du mois, comptee ou mise de cote
+///   faute d'une case, paie aussi (`payee_ici`, la regle de l'import) se met de cote (`PourquoiDeCote::PayeeDeuxFois`),
+///   comme `paies_du_salarie` ne la lit pas. La paie d'ici fait foi : la reprise mise de cote est rattachee a
+///   l'etablissement de la paie d'ici. La garde se fait sur toutes les
 ///   paies du mois, AVANT l'etablissement : une reprise est de l'etablissement que sa DSN declare
 ///   (`PaieVersee::etablissement`), la paie d'ici peut etre d'un autre.
 /// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche entreprise du mois), AVANT tout refus :
@@ -988,12 +989,12 @@ pub fn paies_du_mois_de<T>(
     let importes = crate::importe::du_mois(&ctx.racine, mois)?;
     // La garde du doublon : l'etablissement de la paie d'ici qui paie le contrat de la reprise, s'il y en a une.
     let paye_ici = |salarie: Option<&IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>| -> Option<Option<droit::fiche::Nic>> {
-        let (s, n) = (salarie?, numero?);
+        let s = salarie?;
         validees
             .iter()
-            .find(|p| p.salarie.id == *s && p.engagement.numero.as_ref() == Some(n))
+            .find(|p| payee_ici((s, numero), (&p.salarie.id, p.engagement.numero.as_ref())))
             .map(|p| p.salarie.etablissement.clone())
-            .or_else(|| de_cote.iter().find(|d| d.salarie.as_ref() == Some(s) && d.numero.as_ref() == Some(n)).map(|d| d.etablissement.clone()))
+            .or_else(|| de_cote.iter().find(|d| d.salarie.as_ref().is_some_and(|ds| payee_ici((s, numero), (ds, d.numero.as_ref())))).map(|d| d.etablissement.clone()))
     };
     let mut doublons = Vec::new();
     let mut a_lire = Vec::new();
@@ -1410,29 +1411,38 @@ impl PaieAnterieure {
 /// `importe::empreinte_des_reprises`) comme celle des validees (`paies <mois> <salarie>`) : une paie reprise qui change
 /// (un reimport, un bulletin qui complete une paie de DSN, une ligne rattachee) fait recalculer ses mois qui l'ont lue.
 ///
-/// UNE PAIE NE SE COMPTE PAS DEUX FOIS : une paie reprise et une paie validee du meme contrat le meme mois refusent, en
-/// nommant le mois et le contrat. L'import ne reprend pas un bulletin d'un mois que la saisie paie, mais une DSN de
-/// l'ancien logiciel qui declare un mois que le contrat continue ici se reprend telle qu'elle a ete deposee.
+/// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`payee_ici`) : une paie reprise d'un mois et d'un contrat qu'une paie
+/// validee ici paie aussi n'est pas lue ; la paie d'ici fait foi.
 pub fn paies_du_salarie(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieAnterieure>> {
-    let validees: Vec<PaieAnterieure> = paies_validees(ctx, mois, salarie)?.into_iter().map(PaieAnterieure::Validee).collect();
+    let mut paies: Vec<PaieAnterieure> = paies_validees(ctx, mois, salarie)?.into_iter().map(PaieAnterieure::Validee).collect();
     let reprises = crate::importe::reprises_du_salarie(&ctx.racine, mois, salarie)?;
     let lecture = CleLue::Datee(LectureDatee::Reprises { mois, salarie: salarie.clone() });
     socle::fichiers::noter_lecture(&lecture, ValeurLue::Empreinte(crate::importe::empreinte_de(&reprises)));
-    let mut paies = validees.clone();
+    let ici: Vec<Option<crate::numeros::NumeroContrat>> = paies.iter().map(|p| p.numero().cloned()).collect();
     for r in reprises {
-        if let Some(n) = r.numero.as_ref().filter(|n| validees.iter().any(|p| p.numero() == Some(*n))) {
-            return Err(socle::refus!(
-                "Le contrat {} de {} est payé en {} deux fois : par l'ancien logiciel, dont la paie de ce mois est reprise, et \
-                 par une paie validée ici. Un mois que l'ancien logiciel a payé ne se paie pas ici : modifier l'engagement \
-                 d'ici pour qu'il commence après ce mois. Rien n'est calculé.",
-                n,
-                salarie,
-                mois.libelle(socle::mois::Graphie::Accentuee)
-            ));
+        if !ici.iter().any(|n| payee_ici((salarie, r.numero.as_ref()), (salarie, n.as_ref()))) {
+            paies.push(PaieAnterieure::Reprise(r));
         }
-        paies.push(PaieAnterieure::Reprise(r));
     }
     Ok(paies)
+}
+
+/// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS, LA SEULE REGLE : la paie qu'une piece d'un autre logiciel dit
+/// (`piece` : son salarie, le numero de contrat qu'elle dit) est-elle celle qu'un engagement d'ici paie le meme mois
+/// (`ici`) ? Le meme salarie et le meme numero ; une piece qui ne dit pas de numero (un bulletin), le meme salarie.
+/// L'appelant compare des paies du meme mois. La lisent l'import, qui ne reprend pas une telle paie
+/// (`routes::importation::bulletins`), et ce qui lit les paies reprises, qui ne la compte pas (`paies_du_salarie`,
+/// `paies_du_mois_de`) ; les deux le disent par la meme phrase (`phrase_deja_payee_ici`).
+pub fn payee_ici(piece: (&IdSalarie, Option<&crate::numeros::NumeroContrat>), ici: (&IdSalarie, Option<&crate::numeros::NumeroContrat>)) -> bool {
+    piece.0 == ici.0 && piece.1.is_none_or(|n| ici.1 == Some(n))
+}
+
+/// Ce que dit une paie reprise qui est deja payee ici (`payee_ici`), du mois `mois`, et du salarie `de` quand la phrase
+/// le nomme : « Janvier 2026 de Champmeslé est déjà payé dans ce logiciel : cette paie n'est pas reprise une seconde
+/// fois ».
+pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>) -> String {
+    let de: String = de.map(|d| format!(" de {}", d)).into_iter().collect();
+    format!("{}{} est déjà payé dans ce logiciel : cette paie n'est pas reprise une seconde fois", mois.libelle(Graphie::TitreAccentue), de)
 }
 
 /// L'empreinte des paies validees de `mois` telles qu'un calcul les lit (`paies_validees`) : celles du salarie `salarie`

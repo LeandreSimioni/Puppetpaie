@@ -18,10 +18,12 @@
 //! nouvelle : `contrat` = le numero que le bulletin imprime (`CleDePaieVersee::Bulletin`, CoolPaie), sinon sa copie (et
 //! la page, s'il en a plusieurs : `CleDePaieVersee::Copie`), `mois` = le mois de la fin de periode du bulletin.
 //!
-//! CE QUI EST SAISI ICI N'EST PAS REPRIS : un bulletin d'un salarie qu'un engagement saisi (non importe) paie dans le
-//! mois du bulletin est « deja saisi », rien d'autre (ni fiche, ni contrat, ni paie) -- sauf s'il a une paie declaree a
-//! completer (une DSN de l'apercu ou une paie importee, meme salarie, meme mois) : il la complete, quel que soit
-//! l'ordre de la saisie et de l'import.
+//! CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`engagement::etats::payee_ici`) : une paie de DSN du salarie et du numero
+//! de contrat d'un engagement saisi ici (non importe) qui touche son mois, un bulletin du salarie d'un tel engagement, ne
+//! se reprennent pas ; la piece est « deja saisi », et le compte rendu le dit une fois par mois et par salarie
+//! (`engagement::etats::phrase_deja_payee_ici`). Un bulletin qui a une paie declaree a completer (une DSN de l'apercu ou
+//! une paie importee, meme salarie, meme mois, que ce logiciel ne paie pas) la complete, quel que soit l'ordre de la
+//! saisie et de l'import.
 //!
 //! RIEN NE SE DEVINE (regle 1). Une page n'est pas reprise quand : elle n'a pas de texte, le rang d'en-tetes de son
 //! tableau ne se trouve pas, elle se lit de deux facons, ce qui l'identifie ne se lit pas (le lecteur), son NIR ne se lit pas ou contredit sa cle, son
@@ -632,30 +634,66 @@ fn trier_et_lire(
     let historique_paies: Vec<PaieLue> = ri::paies_historique(ctx)?.into_iter().map(engagement::importe::PaieRelue::a_l_apercu).collect();
     let hist_par_cle: HashMap<(Mois, Option<IdSalarie>, CleDePaieVersee), PaieLue> = historique_paies.iter().map(|x| (x.cle(), x.clone())).collect();
 
-    // Ce qui est saisi ici : (salarie, mois) que paie un engagement saisi. Un bulletin qui en est, sans paie declaree
-    // du meme salarie et du meme mois a completer (DSN de cet apercu, paie importee), est « deja saisi ».
-    let mut saisis_ici: HashSet<(Option<IdSalarie>, Mois)> = HashSet::new();
-    if lus.iter().any(|l| l.mois_saisi) {
+    // CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`engagement::etats::payee_ici`) : ici, chaque engagement de la saisie
+    // (non importe seul, actif) qui touche le mois, son salarie et son numero de contrat. Une paie de DSN du meme salarie
+    // et du meme numero, un bulletin du meme salarie, ne se reprennent pas ; le compte rendu le dit une fois par mois et
+    // par salarie, ou une fois pour une DSN dont aucune paie n'est reprise (la DSN que ce logiciel a faite). Ce que la
+    // piece dit d'autre (la configuration, une fiche) se prend.
+    let mois_a_voir: std::collections::BTreeSet<Mois> =
+        ap.paies.iter().filter(|x| x.salarie.is_some()).map(|x| x.mois).chain(lus.iter().filter(|l| l.mois_saisi).map(|l| l.mois)).collect();
+    let mut ici: HashMap<Mois, Vec<(IdSalarie, Option<NumeroContrat>)>> = HashMap::new();
+    if !mois_a_voir.is_empty() {
         let objets = engagement::stock::objets(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
-        for o in objets.iter().filter(|o| !o.importe_seul()) {
-            let Some(cle) = &o.brut.saisie.carte.salarie else { continue };
-            for l in lus.iter().filter(|l| l.mois_saisi) {
-                if o.couvre(l.mois).map_err(|m| m.reclasser(Classe::Refuse))? {
-                    saisis_ici.insert((Some(cle.clone()), l.mois));
+        for o in &objets {
+            let Some(cle) = &o.carte().salarie else { continue };
+            for m in &mois_a_voir {
+                if o.couvre(*m).map_err(|e| e.reclasser(Classe::Refuse))? {
+                    ici.entry(*m).or_default().push((cle.clone(), o.carte().numero.clone()));
                 }
             }
         }
     }
+    let payee_ici = |mois: Mois, salarie: Option<&IdSalarie>, numero: Option<&NumeroContrat>| -> bool {
+        salarie.is_some_and(|s| ici.get(&mois).is_some_and(|v| v.iter().any(|(c, n)| engagement::etats::payee_ici((s, numero), (c, n.as_ref())))))
+    };
+    // Les DSN qui portent une paie deja payee ici, et chaque (mois, salarie) a dire, avec la DSN qui le porte.
+    let mut non_reprises: HashSet<String> = HashSet::new();
+    let mut payees_ici: Vec<(Mois, IdSalarie, Option<String>)> = Vec::new();
+    let mut ecartees: HashSet<(Mois, Option<Nir>, NumeroContrat)> = HashSet::new();
+    ap.paies.retain(|x| {
+        let numero = x.paie.contrat.numero_declare();
+        if !payee_ici(x.mois, x.salarie.as_ref(), numero) {
+            return true;
+        }
+        let fichier = x.paie.fichier.as_ref().map(|f| f.texte().to_string());
+        if let Some(f) = &fichier {
+            non_reprises.insert(f.clone());
+        }
+        if let (Some(s), Some(n)) = (&x.salarie, numero) {
+            payees_ici.push((x.mois, s.clone(), fichier));
+            ecartees.insert((x.mois, x.paie.nir.clone(), n.clone()));
+        }
+        false
+    });
+    ap.sans_nets.retain(|s| !ecartees.contains(&(s.mois, s.nir.clone(), s.contrat.clone())));
+    // Rien a faire, comme l'apercu des DSN le dit (`import::apercu_lu`), sans les paies qui ne se reprennent pas.
+    ap.reponse.rien_a_faire = ap.a_creer.is_empty() && ap.a_completer.is_empty() && ap.paies.iter().all(|x| hist_par_cle.contains_key(&x.cle()));
+    // Un bulletin a une paie declaree a completer (une DSN de cet apercu, une paie deja reprise que ce logiciel ne paie
+    // pas) : il la complete, meme d'un mois saisi ici.
     let declarees: HashSet<(Nir, Mois)> = ap
         .paies
         .iter()
-        .chain(historique_paies.iter())
+        .chain(historique_paies.iter().filter(|x| !payee_ici(x.mois, x.salarie.as_ref(), x.paie.contrat.numero_declare())))
         .filter_map(|x| Some((x.paie.nir.clone()?, x.mois)))
         .collect();
     let mut gardes: Vec<Lu> = Vec::new();
     for l in lus {
-        if saisis_ici.contains(&(cle_de(&l.nir), l.mois)) && !declarees.contains(&(l.nir.clone(), l.mois)) {
-            let raison = format!("le mois {} de ce salarié est saisi ici, sans paie déclarée à compléter : non repris", l.mois);
+        let cle = cle_de(&l.nir);
+        if l.mois_saisi && payee_ici(l.mois, cle.as_ref(), None) && !declarees.contains(&(l.nir.clone(), l.mois)) {
+            let raison = engagement::etats::phrase_deja_payee_ici(l.mois, None);
+            if let Some(c) = cle {
+                payees_ici.push((l.mois, c, None));
+            }
             pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::DejaSaisi, raison, infos: infos_de(&l, None) });
             continue;
         }
@@ -689,6 +727,8 @@ fn trier_et_lire(
     let mut sorts_export: BTreeMap<usize, (Sort, String)> = BTreeMap::new();
     // Les personnes mises de cote (`importation::identite`) : rien d'elles ne se reprend avant la reponse.
     let en_question: HashSet<Nir> = ap.reponse.identites.iter().map(|q| q.nir.clone()).collect();
+    // Les DSN dont aucune paie n'est reprise, toutes deja payees ici : leur sort le dit, une fois pour la piece.
+    let mut faites_ici: HashSet<String> = HashSet::new();
     for (i, nom) in &noms {
         let f = &tri.fichiers[*i];
         if f.sorte == Sorte::Dsn {
@@ -710,6 +750,11 @@ fn trier_et_lire(
                 Some(k) if k > 0 => format!(" ; {} versement(s) d'une personne qui ressemble à une fiche sans numéro de sécurité sociale, repris après votre réponse", k),
                 _ => String::new(),
             };
+            if n == 0 && non_reprises.contains(nom.as_str()) && attente.is_empty() {
+                faites_ici.insert(nom.to_string());
+                sorts_export.insert(*i, (Sort::DejaSaisi, format!("{} : ces paies sont déjà faites dans ce logiciel ; rien n'est repris", dsn)));
+                continue;
+            }
             sorts_export.insert(*i, match (n, nouveaux) {
                 (0, _) if !attente.is_empty() => (Sort::Repris, format!("{} : aucun versement à reprendre maintenant{}", dsn, attente)),
                 (0, _) => (Sort::Repris, format!("{} : aucun versement à reprendre (DSN sans versement, ou remplacée par une DSN du même mois déposée après)", dsn)),
@@ -765,6 +810,14 @@ fn trier_et_lire(
         avertissements_aem.push(format!("AEM reprise, mais {}{}", a, nom));
     }
     ap.reponse.avertissements.extend(avertissements_aem);
+    // Ce qui est deja paye ici, une fois par mois et par salarie, hors des DSN que leur sort dit entieres.
+    let mut dits: HashSet<(Mois, IdSalarie)> = HashSet::new();
+    for (mois, cle, fichier) in payees_ici {
+        if fichier.is_some_and(|f| faites_ici.contains(&f)) || !dits.insert((mois, cle.clone())) {
+            continue;
+        }
+        ap.reponse.avertissements.push(format!("{}.", engagement::etats::phrase_deja_payee_ici(mois, Some(&ctx.nomme(&cle)))));
+    }
 
     let mut reponse = ap.reponse;
     let mut nouvelles_fiches = 0usize;
@@ -1575,9 +1628,11 @@ fn trier_et_lire(
             },
         };
         // Ce que l'import copie dans `historique/bulletins/` : une DSN ou une AEM lue, un PDF dont une page au moins est
-        // reprise (ou l'a deja ete).
+        // reprise (ou l'a deja ete). Une DSN dont les paies sont deja faites ici se copie aussi : ce qu'elle dit d'autre (la
+        // configuration, une fiche) se prend a l'ecriture, qui la relit.
         let repris = match f.sorte {
-            Sorte::Dsn | Sorte::Aem => matches!(sort, Sort::Repris | Sort::DejaRepris),
+            Sorte::Dsn => matches!(sort, Sort::Repris | Sort::DejaRepris | Sort::DejaSaisi),
+            Sorte::Aem => matches!(sort, Sort::Repris | Sort::DejaRepris),
             Sorte::PdfTexte => ps.iter().any(|p| matches!(p.sort, Sort::Repris | Sort::LibelleInconnu | Sort::DejaRepris)),
             Sorte::PdfSansTexte | Sorte::Contrat | Sorte::Archive | Sorte::Doublon | Sorte::Illisible | Sorte::Autre => false,
         };
