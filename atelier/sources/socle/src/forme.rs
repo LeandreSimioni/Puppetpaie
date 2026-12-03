@@ -88,7 +88,7 @@ pub fn lire_saisie<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
         Ok(t) => return Ok(t),
         Err(e) => e,
     };
-    let detail = en_clair(&e.inner().to_string());
+    let detail = en_clair(e.inner(), true);
     match (case_au_chemin(v, e.path()), cle_qui_manque(&e.inner().to_string())) {
         (Some(case), _) => Err(case_refusee_a(phrase, case, e.path().to_string(), detail)),
         (None, Some(cle)) => Err(case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.clone()), cle, detail)),
@@ -305,7 +305,7 @@ impl Objet {
             let _remise = EnSaisie::ouverte();
             let texte = v.to_string();
             let mut d = serde_json::Deserializer::from_str(&texte);
-            crate::grandeurs::lu::entier(&mut d, "un jour du mois, de 1 à 31").map_err(|e| refusee(en_clair(&e.to_string())))?
+            crate::grandeurs::lu::entier(&mut d, "un jour du mois, de 1 à 31").map_err(|e| refusee(en_clair(&e, true)))?
         };
         match u32::try_from(n).ok().and_then(|n| mois.jour(n)) {
             Some(j) => Ok(Some(j)),
@@ -396,7 +396,7 @@ fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, 
                 None if chemin == "." => String::new(),
                 None => chemin,
             };
-            Err((chemin, en_clair(&e.inner().to_string())))
+            Err((chemin, en_clair(e.inner(), true)))
         }
     }
 }
@@ -632,34 +632,14 @@ pub fn lire_texte_sans_valeur<T: DeserializeOwned>(texte: &str, phrase: &str) ->
 
 #[track_caller]
 fn refus_sans_valeur(phrase: &str, chemin: &str, e: &serde_json::Error) -> Echec {
-    let detail = match e.classify() {
-        serde_json::error::Category::Data => {
-            let m = e.to_string();
-            let m = match m.split_once(" at line ") {
-                Some((avant, _)) => avant.to_string(),
-                None => m,
-            };
-            if let Some(r) = m.strip_prefix("unknown field ") {
-                let cle = match r.split_once(',') {
-                    Some((cle, _)) => cle,
-                    None => r,
-                };
-                Some(format!("clé inconnue : {}", cle))
-            } else if let Some(cle) = m.strip_prefix("missing field ") {
-                Some(format!("la clé {} manque", cle))
-            } else {
-                m.split_once(", expected ").map(|(_, attendu)| format!("la valeur n'a pas la forme attendue : {}", attendu))
-            }
-        }
-        _ => Some(format!("ce n'est pas un JSON lisible (ligne {}, colonne {})", e.line(), e.column())),
-    };
-    refus_avec(phrase, Lieu { cle: Some(if chemin == "." { String::new() } else { chemin.to_string() }), detail, ..Lieu::default() })
+    let detail = en_clair(e, false);
+    refus_avec(phrase, Lieu { cle: Some(if chemin == "." { String::new() } else { chemin.to_string() }), detail: Some(detail), ..Lieu::default() })
 }
 
 #[track_caller]
 fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<serde_json::Error>) -> Echec {
     let cle = e.path().to_string();
-    let detail = en_clair(&e.inner().to_string());
+    let detail = en_clair(e.inner(), true);
     refus_avec(
         phrase,
         Lieu {
@@ -671,38 +651,182 @@ fn refus(phrase: &str, fichier: Option<&Path>, e: &serde_path_to_error::Error<se
     )
 }
 
-/// Le message de serde, dit en francais pour ce qu'il a de courant ; le reste tel quel.
-fn en_clair(m: &str) -> String {
-    let m = match m.split_once(" at line ") {
+/// UNE ERREUR DE SERDE DITE EN FRANCAIS, LA SEULE TRADUCTION : toute lecture de la porte y passe. Ce qui est attendu,
+/// puis ce qui est venu, dans les mots de qui saisit (« on attend un texte, pas le nombre 1 ») ; un texte qui n'est pas
+/// du JSON, avec sa ligne et sa colonne. Chaque forme que serde et serde_json ecrivent y est dite (serde_core 1.0.229,
+/// `de/mod.rs` et `de/impls.rs` ; serde_derive 1.0.229 ; serde_json 1.0.151, `error.rs` et `value/de.rs`) ; un message
+/// que le moteur ecrit lui-meme (`Error::custom`, un `expecting` du depot) est deja en francais et passe tel quel. Sans
+/// `dire_la_valeur` (une donnee dont les valeurs ne s'affichent jamais, `lire_texte_sans_valeur`), ce qui est venu ne
+/// se dit pas.
+fn en_clair(e: &serde_json::Error, dire_la_valeur: bool) -> String {
+    use serde_json::error::Category;
+    let brut = e.to_string();
+    let m = match brut.rsplit_once(" at line ") {
         Some((avant, _)) => avant,
-        None => m,
+        None => brut.as_str(),
     };
-    if let Some(r) = m.strip_prefix("unknown field ") {
-        let cle = match r.split_once(',') {
-            Some((cle, _)) => cle,
-            None => r,
+    let ou = format!("(ligne {}, colonne {})", e.line(), e.column());
+    match e.classify() {
+        Category::Data => donnee_en_clair(m, dire_la_valeur),
+        Category::Eof => format!("le texte s'arrête avant sa fin {}", ou),
+        Category::Syntax | Category::Io => match m {
+            "trailing characters" => format!("il y a de trop après la fin {}", ou),
+            "trailing comma" => format!("une virgule est de trop {}", ou),
+            "number out of range" => format!("le nombre est trop grand {}", ou),
+            _ => format!("ce n'est pas un JSON lisible {}", ou),
+        },
+    }
+}
+
+/// Une faute de forme (`en_clair`, `Category::Data`), sans sa position.
+fn donnee_en_clair(m: &str, dire_la_valeur: bool) -> String {
+    let pas = |recu: String| if dire_la_valeur { format!(", pas {}", recu) } else { String::new() };
+    if let Some(r) = m.strip_prefix("invalid type: ").or_else(|| m.strip_prefix("invalid value: ")) {
+        return match r.rsplit_once(", expected ") {
+            Some((recu, attendu)) => format!("on attend {}{}", attendu_en_clair(attendu), pas(recu_en_clair(recu))),
+            None => "la valeur n'a pas la forme attendue".to_string(),
         };
-        return match r.split_once("expected ") {
-            Some((_, a)) => format!("la clé {} n'est pas connue ici (attendues : {})", cle, a.replace("one of ", "")),
-            None => format!("la clé {} n'est pas connue ici : aucune n'est attendue", cle),
+    }
+    if let Some(r) = m.strip_prefix("invalid length ") {
+        return match r.rsplit_once(", expected ") {
+            Some((n, attendu)) => format!("on attend {}{}", attendu_en_clair(attendu), pas(format!("une liste {}", d_elements(n)))),
+            None => "la liste n'a pas la longueur attendue".to_string(),
         };
     }
-    if let Some(r) = m.strip_prefix("missing field ") {
-        return format!("la clé {} manque", r);
-    }
-    if let Some(r) = m.strip_prefix("invalid type: ") {
-        return format!("la valeur n'a pas la forme attendue : {}", r.replace(", expected ", ", attendu "));
-    }
-    if let Some(r) = m.strip_prefix("invalid value: ") {
-        return match r.split_once(", expected ") {
-            Some((valeur, attendu)) => format!("la valeur {} n'est pas admise (attendu : {})", valeur, attendu),
-            None => format!("la valeur {} n'est pas admise", r),
+    if let Some((valeur, reste)) = m.strip_prefix("unknown variant `").and_then(|r| r.split_once("`, ")) {
+        return match reste.strip_prefix("expected ") {
+            Some(choix) => format!("on attend {}{}", liste_en_clair(&entre_accents(choix)), pas(format!("« {} »", valeur))),
+            None if dire_la_valeur => format!("« {} » n'est pas un choix possible ici", valeur),
+            None => "aucun choix n'est possible ici".to_string(),
         };
     }
-    if let Some(r) = m.strip_prefix("unknown variant ") {
-        return format!("la valeur {} n'est pas connue ici", r.replace(", expected one of ", " (attendues : ").replace(", expected ", " (attendue : ").replace("` or `", "` ou `") + ")");
+    if let Some((cle, reste)) = m.strip_prefix("unknown field `").and_then(|r| r.split_once("`, ")) {
+        return match reste.strip_prefix("expected ").map(entre_accents) {
+            Some(cles) if cles.len() == 1 => format!("la clé « {} » n'est pas connue ici (attendue : {})", cle, liste_en_clair(&cles)),
+            Some(cles) => format!("la clé « {} » n'est pas connue ici (attendues : {})", cle, liste_en_clair(&cles)),
+            None => format!("la clé « {} » n'est pas connue ici : aucune n'est attendue", cle),
+        };
+    }
+    if let Some(cle) = m.strip_prefix("missing field `").and_then(|r| r.strip_suffix('`')) {
+        return format!("la clé « {} » manque", cle);
+    }
+    if let Some(cle) = m.strip_prefix("duplicate field `").and_then(|r| r.strip_suffix('`')) {
+        return format!("la clé « {} » est écrite deux fois", cle);
+    }
+    if m.starts_with("data did not match any variant of untagged enum ") {
+        return "la valeur n'a aucune des formes admises ici".to_string();
     }
     m.to_string()
+}
+
+/// Les noms entre accents graves d'une liste de serde (« `a` », « `a` or `b` », « one of `a`, `b` »).
+fn entre_accents(l: &str) -> Vec<&str> {
+    l.split('`').skip(1).step_by(2).collect()
+}
+
+/// Des choix, des cles, dits en francais : « « a », « b » ou « c » » (`en_clair`, `liste::pas_de_la_liste`).
+pub(crate) fn liste_en_clair(noms: &[&str]) -> String {
+    let dits: Vec<String> = noms.iter().map(|n| format!("« {} »", n)).collect();
+    match dits.split_last() {
+        Some((dernier, [])) => dernier.clone(),
+        Some((dernier, avant)) => format!("{} ou {}", avant.join(", "), dernier),
+        None => String::new(),
+    }
+}
+
+/// « de N éléments », « d'un seul élément ».
+fn d_elements(n: &str) -> String {
+    match n {
+        "1" => "d'un seul élément".to_string(),
+        _ => format!("de {} éléments", n),
+    }
+}
+
+/// CE QUE SERDE ATTEND (`Visitor::expecting`), dit en francais ; un `expecting` du depot, deja en francais, tel quel.
+fn attendu_en_clair(a: &str) -> String {
+    // Un nombre primitif s'attend par le nom de son type : `i` signe, `u` sans signe, `f` a virgule, puis sa largeur.
+    const LARGEURS: [&str; 6] = ["8", "16", "32", "64", "128", "size"];
+    let largeur = |sorte: char| a.strip_prefix(sorte).is_some_and(|l| LARGEURS.contains(&l));
+    let dit = match a {
+        "a string" | "a borrowed string" | "string" | "os string" | "path string" | "a borrowed path" => "un texte",
+        "a boolean" => "oui ou non",
+        "a character" => "un seul caractère",
+        "integer with support for saturating semantics" => "un nombre entier",
+        "a sequence" => "une liste",
+        "an empty array" => "une liste vide",
+        "fewer elements in array" => "une liste plus courte",
+        "a map" => "un objet",
+        "fewer elements in map" => "un objet de moins de clés",
+        "unit" => "une valeur vide",
+        "option" => "une valeur, ou rien",
+        "any value" => "une valeur",
+        "byte array" | "a byte array" | "a borrowed byte array" => "des octets",
+        "variant identifier" => "un des choix prévus",
+        "field identifier" => "le nom d'une clé",
+        _ if largeur('i') => "un nombre entier",
+        _ if largeur('u') => "un nombre entier positif ou nul",
+        _ if largeur('f') => "un nombre",
+        _ => {
+            if let Some(t) = a.strip_prefix("a nonzero ") {
+                return if t.starts_with('u') { "un nombre entier positif" } else { "un nombre entier non nul" }.to_string();
+            }
+            if let Some(n) = a.strip_prefix("a tuple of size ").or_else(|| a.strip_prefix("an array of length ")) {
+                return format!("une liste {}", d_elements(n));
+            }
+            if let Some(n) = a.strip_suffix(" elements in sequence").or_else(|| a.strip_suffix(" element in sequence")) {
+                return format!("une liste {}", d_elements(n));
+            }
+            if let Some(n) = a.strip_suffix(" elements in map").or_else(|| a.strip_suffix(" element in map")) {
+                return match n {
+                    "1" => "un objet d'une seule clé".to_string(),
+                    _ => format!("un objet de {} clés", n),
+                };
+            }
+            if a.starts_with("tuple struct ") {
+                return "une liste".to_string();
+            }
+            if a.starts_with("struct ") {
+                return "un objet".to_string();
+            }
+            if a.starts_with("unit struct ") {
+                return "une valeur vide".to_string();
+            }
+            if a.starts_with("enum ") || a.starts_with("internally tagged enum ") || a.starts_with("adjacently tagged enum ") {
+                return "un des choix prévus".to_string();
+            }
+            a
+        }
+    };
+    dit.to_string()
+}
+
+/// CE QUE SERDE A RECU (`de::Unexpected`), dit en francais.
+fn recu_en_clair(r: &str) -> String {
+    let entre = |prefixe: &str, fin: char| r.strip_prefix(prefixe).and_then(|v| v.strip_suffix(fin));
+    if let Some(n) = entre("integer `", '`').or_else(|| entre("floating point `", '`')) {
+        return format!("le nombre {}", n);
+    }
+    if let Some(b) = entre("boolean `", '`') {
+        return if b == "true" { "la réponse oui" } else { "la réponse non" }.to_string();
+    }
+    if let Some(c) = entre("character `", '`') {
+        return format!("le caractère « {} »", c);
+    }
+    if let Some(t) = entre("string \"", '"') {
+        return format!("le texte « {} »", t);
+    }
+    match r {
+        "byte array" => "des octets",
+        "unit value" => "une valeur vide",
+        "Option value" => "une valeur facultative",
+        "newtype struct" => "une valeur",
+        "sequence" => "une liste",
+        "map" => "un objet",
+        "enum" | "unit variant" | "newtype variant" | "tuple variant" | "struct variant" => "un choix",
+        "number" => "un nombre",
+        _ => r,
+    }
+    .to_string()
 }
 
 /// LE DECIMAL D'UN NOMBRE A VIRGULE D'UN FICHIER, lu exactement dans son texte (le lecteur JSON le garde en texte :
@@ -1291,7 +1415,7 @@ pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl 
 fn refus_en_phrase(phrase: &impl Fn(&str, &str) -> String, e: &serde_path_to_error::Error<serde_json::Error>) -> Echec {
     let chemin = e.path().to_string();
     let chemin = if chemin == "." { String::new() } else { chemin };
-    let detail = en_clair(&e.inner().to_string());
+    let detail = en_clair(e.inner(), true);
     refus_avec(phrase(&chemin, &detail), Lieu { cle: Some(chemin), detail: Some(detail).filter(|d| !d.is_empty()), ..Lieu::default() })
 }
 
@@ -1512,5 +1636,132 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
 
     fn visit_str<E: serde::de::Error>(self, _: &str) -> Result<(), E> {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+    use std::collections::BTreeMap;
+    use std::num::NonZeroU32;
+
+    // Des formes qui ne se lisent jamais : leurs cases ne servent qu'a refuser (`_`, `()`).
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Fiche {
+        #[serde(rename = "a")]
+        _a: u32,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Vide {}
+
+    #[derive(Debug, Deserialize)]
+    enum Choix {
+        A,
+        B(()),
+        C {
+            #[serde(rename = "x")]
+            _x: (),
+        },
+    }
+
+    #[derive(Debug, Deserialize)]
+    enum Aucun {}
+
+    #[derive(Debug, Deserialize)]
+    #[serde(untagged)]
+    enum Ou {
+        N {
+            #[serde(rename = "n")]
+            _n: u32,
+        },
+        O {
+            #[serde(rename = "o")]
+            _o: bool,
+        },
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(tag = "t", deny_unknown_fields)]
+    enum Etiquete {
+        E,
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Rien;
+
+    #[derive(Debug, Deserialize)]
+    struct Paire((), ());
+
+    /// Le detail que la porte rend, avec la valeur (`lire_texte`) puis sans (`lire_texte_sans_valeur`).
+    fn details<T: DeserializeOwned + std::fmt::Debug>(texte: &str) -> [String; 2] {
+        let detail = |e: Echec| match e.a_part {
+            Some(crate::echec::APart::Lieu(Lieu { detail: Some(d), .. })) => d,
+            autre => panic!("{} : pas de lieu ({:?})", texte, autre.is_some()),
+        };
+        [detail(lire_texte::<T>(texte, "x").unwrap_err()), detail(lire_texte_sans_valeur::<T>(texte, "x").unwrap_err())]
+    }
+
+    /// UNE ERREUR DE SERDE NE SORT DE LA PORTE QU'EN FRANCAIS (`en_clair`) : un echantillon de chaque forme que serde et
+    /// serde_json ecrivent passe par la porte, avec et sans sa valeur, et aucun de leurs mots anglais n'en sort.
+    #[test]
+    fn une_erreur_de_serde_se_dit_en_francais() {
+        let mut dits: Vec<String> = Vec::new();
+        let mut d = |l: [String; 2]| dits.extend(l);
+        d(details::<String>("1"));
+        d(details::<String>("1.5"));
+        d(details::<String>("true"));
+        d(details::<String>("null"));
+        d(details::<String>("[]"));
+        d(details::<String>("{}"));
+        d(details::<bool>("\"x\""));
+        d(details::<u32>("-1"));
+        d(details::<u8>("\"x\""));
+        d(details::<char>("\"ab\""));
+        d(details::<NonZeroU32>("0"));
+        d(details::<Vec<u32>>("{}"));
+        d(details::<[u32; 2]>("[1]"));
+        d(details::<(u32, u32)>("[1]"));
+        d(details::<(u32, u32)>("[1, 2, 3]"));
+        d(details::<BTreeMap<String, u32>>("[]"));
+        d(details::<Fiche>("{\"b\": 1}"));
+        d(details::<Fiche>("{}"));
+        d(details::<Fiche>("{\"a\": 1, \"a\": 2}"));
+        d(details::<Fiche>("1"));
+        d(details::<Vide>("{\"b\": 1}"));
+        d(details::<Choix>("\"D\""));
+        d(details::<Choix>("1"));
+        d(details::<Choix>("\"B\""));
+        d(details::<Choix>("{\"C\": 1}"));
+        d(details::<Aucun>("\"D\""));
+        d(details::<Ou>("\"x\""));
+        d(details::<Etiquete>("1"));
+        d(details::<Rien>("1"));
+        d(details::<Paire>("1"));
+        d(details::<()>("1"));
+        d(details::<Fiche>("{"));
+        d(details::<Vec<u32>>("[1 2]"));
+        d(details::<Vec<u32>>("[1,]"));
+        d(details::<Fiche>("{\"a\" 1}"));
+        // Les mots de serde et de serde_json (`en_clair`), et le nom d'un type de nombre (une lettre, sa largeur).
+        const ANGLAIS: [&str; 57] = [
+            "invalid", "expected", "unknown", "missing", "duplicate", "field", "fields", "variant", "variants", "integer",
+            "floating", "boolean", "string", "sequence", "map", "struct", "enum", "unit", "option", "array", "tuple",
+            "length", "size", "character", "byte", "identifier", "element", "elements", "data", "match", "untagged",
+            "eof", "parsing", "trailing", "line", "column", "number", "value", "nonzero", "borrowed", "newtype", "one",
+            "there", "are", "comma", "characters", "range", "while", "fewer", "any", "path", "ident", "escape", "key",
+            "must", "tagged", "internally",
+        ];
+        let type_de_nombre = |m: &str| m.len() > 1 && m.starts_with(['i', 'u', 'f']) && m[1..].chars().all(|c| c.is_ascii_digit());
+        for dit in &dits {
+            assert!(!dit.is_empty() && !dit.contains('`'), "« {} »", dit);
+            let anglais: Vec<&str> =
+                dit.split(|c: char| !c.is_alphanumeric()).filter(|m| ANGLAIS.contains(&m.to_lowercase().as_str()) || type_de_nombre(m)).collect();
+            assert!(anglais.is_empty(), "« {} » dit {:?}", dit, anglais);
+        }
+        assert!(dits.contains(&"on attend un texte, pas le nombre 1".to_string()), "{:#?}", dits);
     }
 }

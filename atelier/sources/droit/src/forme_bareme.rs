@@ -166,7 +166,7 @@ pub(crate) mod datee {
     /// La valeur a la date de la lecture en cours.
     fn au_jour<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<T, D::Error> {
         let entrees = match Ecrite::<T>::deserialize(d).map_err(|_| {
-            D::Error::custom("la valeur n'a pas la forme attendue : la valeur seule, ou la liste de ses valeurs datées [{depuis, valeur}]")
+            D::Error::custom("on attend la valeur seule, ou la liste de ses valeurs datées (chacune son « depuis » et sa « valeur »)")
         })? {
             Ecrite::Seule(v) => return Ok(v),
             Ecrite::Datee(e) => e,
