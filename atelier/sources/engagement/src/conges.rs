@@ -1637,11 +1637,19 @@ pub(crate) fn lignes_du_mois(
         }
     }
 
-    // --- les repas et les nuitees de la carte
+    // --- les frais et les avantages en nature de la carte
+    // Un avantage en nature qui vaut pour le mois, que la carte verse ce mois (`plafond_du_mois` : BOSS, assiette generale,
+    // § 830). Son montant est ce que la ligne dit qu'elle paie (`LignePaie::montant_dit`) ; une ligne qui ne le dit pas
+    // encore ne maintient rien.
+    let mut avantage_maintenu = false;
+    for l in e.lignes() {
+        let r = rubrique(&ctx.racine, l.rubrique(), &fin_mois)?;
+        avantage_maintenu |= crate::avantage_du_mois(&r, l) && l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
+    }
     if let Some(l) = &e.lignes {
         lignes.extend(crate::frais_au_dela(ctx, e, l.clone(), mois, &qui(ctx, e))?);
     }
-    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee);
+    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
     Ok((lignes, avert, Some(jours_travailles), Some(sans_remuneration)))
 }
 
@@ -1663,11 +1671,24 @@ pub(crate) fn lignes_du_mois(
 /// plafond de ce mois (`rappel::RappelCotise`) : il n'ouvre rien dans le mois ou il est verse. La prime d'anciennete de la
 /// convention n'en est pas (`lignes_du_mois`).
 ///
+/// L'AVANTAGE EN NATURE MAINTENU (`avantage_maintenu` : une ligne de la carte du mois d'un avantage qui vaut pour le mois,
+/// `crate::avantage_du_mois`, de montant positif). Le texte, § 830 (l. 1146-1157) : « Sont assimilées à une absence
+/// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », et « L'absence avec maintien
+/// d'un avantage en nature par l'employeur est assimilée à une absence rémunérée par l'employeur. Le plafond ne peut donc
+/// pas être réduit. » INFERENCE de sa lecture : la ligne d'un logement, d'un vehicule, d'outils NTIC ou d'un autre
+/// avantage sur la carte du mois dit que la compagnie le maintient ce mois-la (le bulletin le porte et le cotise) ; elle
+/// n'a pas de jour, et vaut donc pendant chacune des absences du mois, dont aucun jour ne reduit le plafond. Un avantage
+/// retire en cours de mois, avant une absence, ne se distingue pas sur la carte. Un repas fourni est un fait du jour
+/// (`crate::avantage_du_mois`) : il ne dit rien d'une absence.
+///
 /// Le prorata du contrat (R. 242-2, I, al. 3) et la correction du temps partiel (§ 910) s'appliquent ensuite
 /// (`droit::plafond::plafond_de_la_periode`).
 fn plafond_du_mois(
-    sans_remuneration: std::collections::BTreeSet<socle::date::Jour>, presence: &Periode, prime_versee: bool,
+    sans_remuneration: std::collections::BTreeSet<socle::date::Jour>, presence: &Periode, prime_versee: bool, avantage_maintenu: bool,
 ) -> droit::plafond::JoursSansRemuneration {
+    if avantage_maintenu {
+        return droit::plafond::JoursSansRemuneration::aucun();
+    }
     let aucun_jour_remunere = presence.jours().all(|j| sans_remuneration.contains(&j));
     if prime_versee && aucun_jour_remunere {
         return droit::plafond::JoursSansRemuneration::aucun();

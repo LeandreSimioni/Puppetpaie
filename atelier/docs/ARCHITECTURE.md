@@ -3830,7 +3830,8 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   (des heures égales à la quotité déclarée, ou le mois). Un bulletin qui n'imprime ses heures nulle part sans DSN qui
   les déclare, une ligne en heures qui n'en paie pas la quotité déclarée (une absence, des congés), un mois partiel, le
   mois où le contrat finit ou une autre ligne que ses frais (repas, nuitées, restauration, double résidence, installation,
-  journée à l'étranger, abonnement de transport, forfait mobilités durables : `engagement::se_saisit_au_mois`) (ses
+  journée à l'étranger, abonnement de transport, forfait mobilités durables) et ses avantages en nature
+  (`engagement::se_porte_au_mois`) (ses
   congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
   (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que

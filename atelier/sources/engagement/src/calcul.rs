@@ -207,7 +207,8 @@ pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte) -> R<LigneBrut> {
     let heures_annexes = heures_annexes(&r, &paiement, l.heures())?;
     let heures_faites = heures_faites(&r, &paiement, l.heures())?;
     let montant = r.sens.de(paiement.montant().au_centime());
-    let mut ligne = ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())?;
+    let dsn_autres_bruts = code_54(&r, l.genre())?;
+    let mut ligne = ligne_de(r, paiement, heures_annexes, heures_faites, montant, dsn_autres_bruts, l.precision());
     // Le libelle que la compagnie a saisi nomme la ligne (une prime de la carte), a la place de celui de sa rubrique.
     if let Some(saisi) = l.libelle_saisi() {
         ligne.libelle = saisi.to_string();
@@ -227,14 +228,16 @@ pub(crate) fn ligne_rattachee(code: &droit::catalogue::CodeDeRubrique, paiement:
         (Some(p), None) => (heures_annexes(&r, p, heures)?, heures_faites(&r, p, heures)?),
         (None, _) => (r.sens.de(courte(Heures::ZERO)), None),
     };
-    ligne_de(r, paiement, heures_annexes, heures_faites, montant, None, None)
+    // Le bulletin importe n'imprime pas le genre d'un avantage en nature : son type de la DSN (S21.G00.54.001) n'est pas
+    // dit, et reste vide ; une paie importee ne se redeclare pas. Celui de toute autre rubrique est le sien.
+    let dsn_autres_bruts = r.dsn_autres_bruts.filter(|c| !c.avantage_en_nature());
+    Ok(ligne_de(r, paiement, heures_annexes, heures_faites, montant, dsn_autres_bruts, None))
 }
 
-/// La ligne de remuneration rattachee a sa rubrique `r`, ses heures, le genre d'un avantage en nature et sa precision
-/// quand elle les dit.
-fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heures, heures_faites: Option<Heures>, montant: Montant, genre: Option<droit::autre_revenu_brut::AutreElementDeRevenuBrut>, precision: Option<&str>) -> R<LigneBrut<P>> {
-    let dsn_autres_bruts = code_54(&r, genre)?;
-    Ok(LigneBrut {
+/// La ligne de remuneration rattachee a sa rubrique `r`, ses heures, son type d'autre element de revenu brut
+/// (`code_54`) et sa precision quand elle les dit.
+fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heures, heures_faites: Option<Heures>, montant: Montant, dsn_autres_bruts: Option<droit::autre_revenu_brut::AutreElementDeRevenuBrut>, precision: Option<&str>) -> LigneBrut<P> {
+    LigneBrut {
         code: r.code.into(),
         libelle: r.libelle,
         unite: r.unite,
@@ -252,7 +255,7 @@ fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heure
         arret_de_travail: r.arret_de_travail,
         dsn_autres_bruts,
         precision: precision.map(String::from),
-    })
+    }
 }
 
 /// LES HEURES DE TRAVAIL QU'UNE LIGNE A SAISIES (`LigneBrut::heures_faites`) : sa quantite fois les heures par unite
