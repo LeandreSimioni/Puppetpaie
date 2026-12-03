@@ -29,7 +29,7 @@ de l'arrêté, et ce qu'on en lit). Les grilles des articles 1.x sont transcrite
   `petit_dejeuner`, listes datées dont la valeur de l'accord porte `accord` (elle lie l'adhérente d'une organisation
   signataire au 01/09/2026, toute compagnie au 19/09/2026, date de l'extension : `droit::minima::lie_depuis`), et les
   primes de l'art. 3 (`restauration`, `indemnite_equipement`, `feu_habille`, `feu_participation_jeu`),
-  que l'accord garde ; chacune citée dans l'entrepôt (`../kali-entrepot/`, KALIARTI000054981901 et ...902). Lues par
+  que l'accord garde ; chacune citée dans le texte de la convention (`conventions/2/1285.json` à la racine du dépôt, KALIARTI000054981901 et ...902). Lues par
   `engagement::tarif_conventionnel` (le taux d'une ligne saisie sans taux, `engagement::lignes_au_tarif`), par
   `engagement::frais_au_dela` et par l'aide de la ligne (`engagement::tarif_et_passages`), qui dit d'où vient le montant.
 - Les minima de l'article 1 (au 01/08/2026) : `logiciel/donnees/minima-conventionnels.json`, `1285.accords`, la grille

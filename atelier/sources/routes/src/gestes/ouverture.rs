@@ -979,7 +979,7 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         use droit::fiche::Lue as _;
         if let Some(idcc) = ctx.entreprise.idcc.dite() {
             if let Err(e) = crate::convention::poser_le_texte_envoye(&ctx.racine, idcc) {
-                r.incidents.push(format!("Texte envoyé de la convention {} : {}", idcc, nomme(&ctx.racine, &e)));
+                crate::convention::noter_le_texte_qui_ne_se_pose_pas(&ctx.racine, idcc, "envoyé", &e);
             }
         }
     }

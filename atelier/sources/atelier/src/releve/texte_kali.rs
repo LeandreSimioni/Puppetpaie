@@ -848,7 +848,8 @@ fn envoyer(code: &Path, idcc: &Idcc, servi: &Path) -> R<Option<String>> {
     match std::fs::read(&envoye) {
         Ok(c) => {
             let mut deja = Vec::new();
-            if flate2::read::GzDecoder::new(c.as_slice()).read_to_end(&mut deja).is_ok() && deja == octets {
+            flate2::read::GzDecoder::new(c.as_slice()).read_to_end(&mut deja).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+            if deja == octets {
                 return Ok(None);
             }
         }
@@ -1083,9 +1084,12 @@ pub fn textes_servis(dossier: &Path) -> R<Vec<TexteDeLaConvention>> {
     let mut idccs = Vec::new();
     for e in lus {
         let p = e.map_err(|e| socle::echec::du_disque(&forme, &e))?.path();
-        if let Some(nom) = p.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".json")) {
-            idccs.push(Idcc::lire(nom)?);
-        }
+        // Le dossier d'une forme ne porte que les textes, un par IDCC : tout autre fichier y est une erreur de rangement.
+        let nom = p.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".json"));
+        let Some(nom) = nom else {
+            return Err(socle::echec::au_chemin("Ce n'est pas le texte d'une convention (<IDCC>.json).", &p));
+        };
+        idccs.push(Idcc::lire(nom)?);
     }
     idccs.sort();
     let mut out = Vec::new();

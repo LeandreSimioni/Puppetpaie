@@ -287,11 +287,13 @@ impl Source {
     }
 
     /// LE NOM DU PASSAGE CITE : celui d'un article de Legifrance (« Code du travail, art. L. 1243-2 ») ; sinon son article
-    /// tel qu'ecrit ; `None` quand la source n'en dit aucun.
+    /// tel qu'ecrit ; un article du texte d'une convention, par sa convention (son identifiant KALIARTI ne dit rien a
+    /// qui lit : le lien vers notre texte l'ouvre) ; `None` quand la source n'en dit aucun.
     pub fn nom_du_passage(&self) -> Option<String> {
-        match &self.legifrance {
-            Some(l) => Some(l.nom()),
-            None => self.texte.article().map(str::to_string),
+        match (&self.legifrance, &self.texte) {
+            (Some(l), _) => Some(l.nom()),
+            (None, TexteCite::Convention { .. }) => Some(self.texte.nom()),
+            (None, TexteCite::Depose { article, .. }) => article.as_deref().map(str::to_string),
         }
     }
 

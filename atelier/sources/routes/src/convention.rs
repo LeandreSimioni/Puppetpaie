@@ -351,6 +351,11 @@ fn porte(e: &ElementDuPlan, id: &Kaliarti) -> bool {
 /// Le fichier porte toutes les versions de chaque article ; le plan montre celles en vigueur, celles finies depuis
 /// `depuis` (douze mois avant aujourd'hui), et l'article ouvert, quelle que soit sa fin : un lien qui cite un article fini
 /// l'ouvre toujours, a sa place.
+/// L'article `a` est-il en vigueur, ou fini depuis `depuis` ? Sa fin seule en decide.
+fn en_vigueur_depuis(a: &ArticleDeLaConvention, depuis: Jour) -> bool {
+    a.fin.is_none_or(|f| f >= depuis)
+}
+
 struct Montrer<'t> {
     texte: &'t TexteDeLaConvention,
     ouvert: &'t Kaliarti,
@@ -361,7 +366,7 @@ impl Montrer<'_> {
     /// Le plan montre-t-il l'article `a` ? Sa fin seule en decide, pas son etat (la base ecrit « en vigueur » a des
     /// versions finies : KALIARTI000048162263 de la 1285, fini le 01/07/2025).
     fn montre(&self, a: &ArticleDeLaConvention) -> bool {
-        a.fin.is_none_or(|f| f >= self.depuis) || &a.id == self.ouvert
+        en_vigueur_depuis(a, self.depuis) || &a.id == self.ouvert
     }
 
     fn vers(&self, id: &Kaliarti) -> VersLArticle {
@@ -469,21 +474,29 @@ pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<Stri
         Ok(()) => None,
         Err(e) if e.classe == Some(socle::echec::Classe::Reseau) => Some(format!("Texte de la convention {} : {}", idcc, e.phrase)),
         Err(e) => {
-            let resume = format!("Le texte servi de la convention {} ne se pose pas dans le dossier de la compagnie : {}", idcc, e.phrase);
-            let note = compagnie::incidents::Note {
-                nature: compagnie::incidents::LOGICIEL,
-                resume: &resume,
-                ou: "convention/texte-servi",
-                quoi: "texte servi qui ne se pose pas",
-                detail: idcc,
-                trace: None,
-                sans_contexte: true,
-            };
-            if let Err(n) = compagnie::incidents::noter(racine, &note) {
-                compagnie::diagnostic::noter_moteur(&format!("{} ; il ne se note pas au journal des incidents : {}", resume, n.phrase));
-            }
+            noter_le_texte_qui_ne_se_pose_pas(racine, idcc, "servi", &e);
             None
         }
+    }
+}
+
+/// Le texte `quel` (« servi », « envoyé ») de la convention `idcc` ne se pose pas : un incident silencieux pour l'editeur,
+/// rien a l'ecran (la compagnie n'y peut rien) ; un journal qui refuse la note va au diagnostic.
+pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: &Idcc, quel: &str, e: &socle::echec::Echec) {
+    let resume = format!("Le texte {} de la convention {} ne se pose pas dans le dossier de la compagnie : {}", quel, idcc, e.phrase);
+    let ou = format!("convention/texte-{}", quel);
+    let quoi = format!("texte {} qui ne se pose pas", quel);
+    let note = compagnie::incidents::Note {
+        nature: compagnie::incidents::LOGICIEL,
+        resume: &resume,
+        ou: &ou,
+        quoi: &quoi,
+        detail: idcc,
+        trace: None,
+        sans_contexte: true,
+    };
+    if let Err(n) = compagnie::incidents::noter(racine, &note) {
+        compagnie::diagnostic::noter_moteur(&format!("{} ; il ne se note pas au journal des incidents : {}", resume, n.phrase));
     }
 }
 
@@ -615,7 +628,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     let depuis = ctx.aujourdhui.avant(socle::date::Duree::mois(12))?;
     // Le premier article que le plan montre (`Montrer::montre`) ; un texte dont aucun article n'est en vigueur ni fini
     // depuis douze mois ouvre son premier article.
-    let premier = match places.iter().position(|p| p.article.fin.is_none_or(|f| f >= depuis)) {
+    let premier = match places.iter().position(|p| en_vigueur_depuis(p.article, depuis)) {
         Some(i) => i,
         None => 0,
     };

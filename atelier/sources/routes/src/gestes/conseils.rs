@@ -205,7 +205,7 @@ impl Banque {
         let fichier = match &s.texte {
             droit::source::TexteCite::Depose { fichier, .. } => fichier,
             // Un article du texte d'une convention : la convention le nomme, et son article.
-            droit::source::TexteCite::Convention { article, .. } => return Ok(socle::phrase!("{}, art. {}", s.texte.nom(), article)),
+            droit::source::TexteCite::Convention { .. } => return Ok(socle::phrase!("{}", s.texte.nom())),
         };
         let titre = self.documents.get(fichier).ok_or_else(|| {
             socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", fichier.texte())), detail: Some("le texte cité n'a pas de titre".to_string()), ..Default::default() })
