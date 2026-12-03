@@ -1538,7 +1538,7 @@ impl CeQueLitUneCase {
             CeQueLitUneCase::DeLaCle(c) => match c {
                 C::Rubrique | C::Quantite => exigee(&[A::Paie, A::Contrat, A::Dsn]),
                 C::Taux => exigee(&[A::Paie, A::Contrat]),
-                C::Base | C::TauxMajoration | C::Montant | C::Majore | C::Pays => exigee(&[A::Paie]),
+                C::Base | C::TauxMajoration | C::Montant | C::Majore | C::Pays | C::MoisRappele => exigee(&[A::Paie]),
                 C::Dates => exigee(&[A::Contrat, A::Dsn]),
                 C::Planning | C::Lieu => utile(&[A::Contrat]),
                 C::Heures | C::Genre => utile(&[A::Dsn]),
@@ -1617,6 +1617,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Dates => "Jours",
         C::Planning => "Mois suivants",
         C::Majore => "Taux majoré",
+        C::MoisRappele => "Mois rappelé",
     }
 }
 

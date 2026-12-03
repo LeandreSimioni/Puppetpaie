@@ -2523,6 +2523,7 @@ fn cle_vide(c: engagement::ligne::Cle, l: &LignePaie, d: &engagement::ligne::Lig
         Cle::TauxMajoration => vide(&d.taux_majoration),
         Cle::Montant => vide(&d.montant),
         Cle::Genre => vide(&d.genre),
+        Cle::MoisRappele => vide(&d.mois_rappele),
         Cle::Territoire => vide(&d.territoire),
         Cle::Pays => vide(&d.pays),
         Cle::Affectation => vide(&d.affectation),

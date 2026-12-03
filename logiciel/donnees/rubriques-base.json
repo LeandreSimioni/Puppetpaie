@@ -1257,6 +1257,36 @@
         "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
+    "rappel_salaire": {
+      "libelle": "Rappel de salaire",
+      "unite": "forfait",
+      "nature": "salaire",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "mois_rappele",
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Le salaire verse pour corriger la paie d'un mois anterieur de l'engagement (une erreur de calcul, une revalorisation omise) : son montant, et le mois qu'il corrige, choisi parmi les mois deja payes de l'engagement (`engagement::paies::mois_rappelables`). Le BOSS le rattache a la periode d'emploi qu'il corrige, et non au mois ou il est verse (assiette generale, § 920, atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229-1231) : il n'ouvre aucun plafond au mois du versement, meme un mois sans aucun jour remunere (`engagement::conges::plafond_du_mois`). Le guide Urssaf des regularisations (atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt, § 3.1, l. 631-656) et la fiche net-entreprises 3360 (atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3360-fait-generateur-20260130.txt, 1.1.3.1) le declarent rattache a ce mois, aux taux et plafonds de ce mois ; le prelevement a la source le prend au mois du versement (BOFiP, `engagement::etats`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Assiette générale, § 920",
+        "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."
+      }
+    },
     "indemnite_chausson": {
       "libelle": "Indemnité de chausson",
       "unite": "forfait",
