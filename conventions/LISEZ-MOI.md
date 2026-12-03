@@ -68,9 +68,11 @@ conventions changées, puis les deux listes de la comparaison, puis ce qui a rat
 
 Rien de changé : pas de PR. Le flux ne sert rien par lui-même : sa PR va sur `main`, et le texte part à la publication
 suivante. Une PR ouverte par le jeton de GitHub ne lance pas « Tests » : son texte dit comment le lancer à la main.
-Une PR faite à la main qui citerait un article absent du fichier servi de sa convention se voit au test
-`conventions_servies` de l'atelier : il est dans la crate `atelier`, hors de la suite de `atelier/sources` ; il se
-joue par `cargo test --profile essais -p atelier`, dans la cible de l'atelier.
+Une fusion qui citerait un article absent du fichier servi de sa convention se voit aussitôt : le flux « Articles
+cités » (`.github/workflows/articles-cites.yml`) part à chaque fusion sur `main` qui touche `logiciel/donnees/` ou ce
+dossier, et finit en échec en nommant chaque lien cassé ; on le corrige par une PR avant de publier. Le test
+`conventions_servies` de l'atelier dit la même chose (`cargo test --profile essais -p atelier`, dans la cible de
+l'atelier).
 
 **Un fichier ne change que si son texte change** : la commande laisse tel quel le fichier qui dit déjà la même chose
 (la même convention, le même titre, le même plan, article par article) ; `source`, `fabrique_le` et `depuis` disent

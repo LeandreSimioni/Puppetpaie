@@ -1,0 +1,39 @@
+# LES ARTICLES DE CONVENTION QUE CITENT NOS DONNEES, VERIFIES APRES CHAQUE FUSION (conventions/LISEZ-MOI.md).
+#
+# Une fusion sur `main` qui touche les donnees livrees (`logiciel/donnees/`) ou le texte des conventions (`conventions/`)
+# peut citer un article absent du fichier servi de sa convention : le lien de la donnee vers son article casserait dans
+# les compagnies a la publication suivante. Ce flux le dit tout de suite, avant « Publier » (Leandre, 03/12/2026 : « On
+# peut le faire tourner après coup après la fusion, non ? Plutôt que à la publication ») : il finit en echec et GitHub
+# le signale ; on corrige par une PR avant de publier. Il n'arrete rien.
+#
+# `releve-conventions comparer` avec le meme dossier comme ancien et neuf : chaque article cite, cherche dans le texte
+# servi de sa convention ; un lien casse fait echouer la commande, qui les nomme. Le binaire de l'atelier commite s'en
+# charge : rien ne se compile, rien ne va au reseau.
+
+name: Articles cites
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'logiciel/donnees/**'
+      - 'conventions/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUPPETPAIE_CODE: ${{ github.workspace }}/logiciel/donnees
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chaque article cite est dans le texte servi de sa convention
+        run: |
+          atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer \
+            atelier/reference/sources conventions conventions | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
