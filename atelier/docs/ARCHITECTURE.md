@@ -1390,6 +1390,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | document qu'une route nomme pour qu'on le regarde (un aperçu, un exemple, une image posée : nommé par la route qui le rend et sa charge, par l'adresse où la fenêtre le sert à la page, et par son libellé ; le bulletin d'exemple de chaque modèle du bulletin, à côté de son choix ; la signature, le tampon et le logo de l'écran Signature & tampon) | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | rang d'un écran qu'une route rend (son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde, ses gestes) | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
 | ce qu'un arrêt pour accident du travail ou de trajet dit à son récapitulatif, à recopier dans la déclaration d'accident (`accident-recapitulatif` : le motif, le jour de l'accident, quand la compagnie l'a connu, le dernier jour travaillé, l'arrêt prescrit, le délai de la déclaration et sa date butoir, la déclaration notée faite) | `documents::recapitulatif_accident::AccidentDit` | `documents/src/recapitulatif_accident.rs` |
+| ce qui est parti d'un imprévu, lu une fois pour son résumé (`routes::obligations::ce_qui_est_parti`) : les mois des DSN qui l'ont reporté, combien de fois chaque signalement est parti, et d'un arrêt ses signalements et l'état du sien (`SignalementsDUnArret`) ; ou le refus qui empêche de le lire, entier, que l'imprévu dit une fois, sans fermer la lecture des autres : ce qui en dépend (ses signalements dus, les gestes qui le lisent) ne se dit pas | `CeQuiEnEstParti` | `routes/src/imprevus.rs` |
 | obligation due d'un arrêt, dans ce qui est dû du mois (`imprevus`, `dus` : pour qui, son rang parmi ce qui est dû, qui se range en texte avec celui des fins de contrat dues de `fins-de-contrat`, `Obligation::rang`, l'obligation, ses gestes) | `ObligationDue` | `routes/src/imprevus.rs` |
 | avertissement d'un retrait d'engagement dont un envoi est parti (`retirer-engagement` : ce qui est parti, et la boîte qui le montre : son titre, garder l'engagement, ou le rendre non actif) | `AvertissementDuRetrait` | `routes/src/engagement.rs` |
 | ce qu'un imprévu qu'on vient d'enregistrer appelle encore (`arret-enregistrer`, `suspension-enregistrer` : le titre de la page qui le dit, ce qu'elle dit au-dessus des jours payés, le mot qui la laisse pour plus tard et celui qui enregistre, quand il a le geste de ses indemnités ou des jours payés pendant lui ; rien sinon) | `EncoreAppele` | `routes/src/imprevus.rs` |
@@ -2010,9 +2011,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   due, une échéance de l'année. `Dsn`, `Dpae`, `Obligation`, `DeLAnnee(CleDAnnuelle)` ; écrit `dsn`, `dpae`,
   `obligation` ou la clé ; que porte une échéance, que les rappels rendent (`quoi`) et que lit le tableau de
   l'administrateur.
-- **ce que vise l'échéance d'un salarié** : la fin de son contrat à signaler, ou une obligation qu'un arrêt fait naître.
-  `FinContrat` (écrit `fin-contrat`), `Obligation(CleDObligation)` (écrit son nom) ; le `quoi` d'une clé d'échéance
-  `<quoi>:<salarié>:<jour>`.
+- **ce que vise l'échéance d'un salarié** : la fin de son contrat à signaler, une obligation qu'un arrêt fait naître, ou
+  un arrêt dont ce qui est parti ne se lit pas (son rappel dit pourquoi, à la place de ses signalements, qu'on ne sait
+  pas dus). `FinContrat` (écrit `fin-contrat`), `Obligation(CleDObligation)` (écrit son nom), `PartiIllisible` (écrit
+  `parti-illisible`) ; le `quoi` d'une clé d'échéance `<quoi>:<salarié>:<jour>`.
 - **étape d'une échéance** : où en est ce qu'elle rappelle : le mois d'une DSN (à saisir, à produire, à déposer, à
   corriger), ou l'état d'une obligation (`DUneObligation(EtatDObligation)`) ; écrite par son nom (`a_saisir`… ; celui
   de l'état), vide pour une échéance qui n'en a pas ; que lit le tableau de l'administrateur.
