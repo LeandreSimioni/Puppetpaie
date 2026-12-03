@@ -1806,7 +1806,7 @@
    },
    {
     "metiers": ["CAT-CONTROLEUR", "CAT-AGENT-DE-VESTIAIRE", "CAT-HOTE-D-ACCUEIL", "CAT-AGENT-DE-PLACEMENT", "CAT-AGENT-DE-BILLETTERIE", "CAT-CHEF-CONTROLEUR", "CAT-RESPONSABLE-PLACEMENT"],
-    "note": "Le personnel d'accueil, de placement et de contrôle (annexe 1, titre IV) : un emploi permanent, dont le salaire minimum est celui de son niveau dans la grille des emplois administratifs et commerciaux (`classification_3090`). L'annexe lui fixe la garantie de chaque service et la majoration des heures demandées hors du délai de prévenance ; le moteur ne les calcule pas : il les dit.",
+    "note": "Le personnel d'accueil, de placement et de contrôle (annexe 1, titre IV) : un emploi permanent, dont le salaire minimum est celui de son niveau dans la grille des emplois administratifs et commerciaux (`classification_3090`). L'annexe lui fixe la garantie de chaque service et la majoration des heures demandées hors du délai de prévenance ; le moteur ne les calcule pas : il les dit. L'agent de billetterie et d'accueil y est pour son travail d'accueil, que son intitulé de la grille nomme (le caissier, billetterie seule, a son bloc).",
     "annexes": [
      {"annexe": "1", "nom": "Personnel d'accueil, de placement et de contrôle", "rubriques": [
       {"rubrique": "heure", "nom": "Salaire horaire",

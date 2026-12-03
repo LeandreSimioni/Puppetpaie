@@ -580,7 +580,7 @@ pub enum FicheDuMetier {
 /// `FicheDuCatalogue` qu'il porte entiere : une cle qu'on y exigerait ou qu'on y retirerait se lit encore dans
 /// l'ancienne forme (`atelier/AGENTS.md`, « Une mise à jour ne ferme jamais une compagnie »).
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, try_from = "MetierFigeLu")]
 pub(crate) struct MetierFige {
     code: CodeEmploi,
     /// Absent : un emploi permanent, qui ne declare aucun code de la nomenclature (`Metier::code_declare`). Un metier
@@ -588,6 +588,31 @@ pub(crate) struct MetierFige {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     code_declare: Option<CodeEmploi>,
     fiche: FicheFigee,
+}
+
+/// Ce que la porte lit d'un `MetierFige`, avant de le tenir : il declare un code si et seulement si sa fiche dit une
+/// annexe (comme `metiers_crees`) ; sinon il ne se lit pas, plutot que de declarer « 999SPT » pour un metier d'une annexe.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MetierFigeLu {
+    code: CodeEmploi,
+    #[serde(default)]
+    code_declare: Option<CodeEmploi>,
+    fiche: FicheFigee,
+}
+
+impl TryFrom<MetierFigeLu> for MetierFige {
+    type Error = String;
+    fn try_from(m: MetierFigeLu) -> Result<MetierFige, String> {
+        let annexe = match &m.fiche {
+            FicheFigee::Catalogue(f) => f.annexe.is_some(),
+            FicheFigee::Nomenclature(_) => true,
+        };
+        if m.code_declare.is_some() != annexe {
+            return Err(format!("le métier {} ne dit pas le code qu'il déclare", m.code));
+        }
+        Ok(MetierFige { code: m.code, code_declare: m.code_declare, fiche: m.fiche })
+    }
 }
 
 /// La fiche d'un `MetierFige`, qui dit d'ou elle vient (`FicheDuMetier`).

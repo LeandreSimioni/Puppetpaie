@@ -161,7 +161,10 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
             continue;
         };
         // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas (`annexes_dites`).
+        // Un emploi permanent (`emplois::Metier::emploi_permanent`) ne releve d'aucune annexe : ses heures ne sont pas
+        // celles d'un artiste ou d'un technicien du spectacle, et ne se pretent pas l'annexe du salarie.
         let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m)).transpose()) {
+            Ok(Some(m)) if m.emploi_permanent() => continue,
             Ok(m) => m.and_then(|m| m.annexe()),
             Err(e) if metier_illisible(&e) => {
                 lues.non_comptees.push(non_comptee(e.phrase));
@@ -199,6 +202,8 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
     // la carte, sinon celui du code declare) : un metier cree retire depuis ne la change pas ; aucune s'il n'y en a pas
     // (`annexes_dites`).
     let annexe = match p.salarie.metier_de_la_paie() {
+        // Un emploi permanent ne releve d'aucune annexe : ses heures ne comptent pour aucune (voir `lire_importes`).
+        Ok(Some(m)) if m.emploi_permanent() => return Ok(None),
         Ok(m) => m.and_then(|m| m.annexe()),
         Err(x) if metier_illisible(&x) => {
             non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase });
