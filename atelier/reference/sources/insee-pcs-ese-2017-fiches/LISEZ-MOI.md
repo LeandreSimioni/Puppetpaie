@@ -6,7 +6,8 @@ Les fiches de rubriques de la PCS-ESE 2017 de l'Insee, le texte de leur page
 par `pandoc`, les fiches des emplois permanents du spectacle (administration, accueil, billetterie) : 372c, 373c,
 373d, 374d, 375b, 461b, 461d, 461f, 462e, 464a, 478a, 534a, 541b, 541c, 541d, 542a, 543b, 543h, 544a, 552a, 554g,
 561b, 561c, 564b ; et, de même, celles de la filière salle et restauration des cabarets (annexe 3 de la 3090,
-titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d. La table entière des codes, sans les définitions, est `../dsn-nomenclatures/table-PCSESE-20260924.txt`.
+titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des derniers emplois permanents de la
+3090 et de la 1285 : 372d, 425a, 435b, 543f, 643a, 684a. La table entière des codes, sans les définitions, est `../dsn-nomenclatures/table-PCSESE-20260924.txt`.
 
 ## Où le moteur s'en sert
 
@@ -33,8 +34,8 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d. La table entière des cod
   74 ; 465b, l. 60), il y prend la 465b. Hors catalogue, la PCS reste celle de la fiche.
 - `logiciel/donnees/emplois-base.json` : la `pcs_ese` des emplois permanents du catalogue (codes `CAT-`, sans
   annexe), chacune avec la profession de la fiche que sa `note` cite, ou dite **INFERENCE** quand aucune fiche ne
-  nomme le métier (la billetterie, le contrôle des billets, la réservation, l'écailler, le saucier). 478a ne sert
-  encore à aucun métier : déposée pour le webmaster, que le catalogue n'a pas encore.
+  nomme le métier (la billetterie, le contrôle des billets, la réservation, l'écailler, le saucier, le webmaster, la
+  médiation).
 - L'import le lit pour une fiche neuve dont la DSN ne nomme aucun métier (`routes::import`, `fiche_salarie`) : hors de
   ces six codes, le statut reste vide et le calcul le demande.
 
@@ -49,11 +50,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `354e.txt` : `4a57d0ddf29052a8bbd761ec4436670580abb43c4565fea94102a73a1d07af78`
 - `354f.txt` : `a63dc3469a7187094b85e9b5dc14eec6c725c9f809c7b1f605321a70525e8704`
 - `372c.txt` : `d074e1353ceb449114d987e7e0657a36c0b9ffaa157e8b70b0f33675d1515b3d`
+- `372d.txt` : `c65a810ebe5779fed0ece9bdd69307d4d0c5f98932261a93df4cf6dbf8322dfb`
 - `373c.txt` : `dbab7611d107b4ccd4333d1d6a7e7fde24ad471186c6c321d1580262cd5abc6c`
 - `373d.txt` : `117291173caeb4f84d7496785421ac267f57824b6bfe6bdbc16d83edaf352a68`
 - `374d.txt` : `64f3ed02b49ec2dd8fe09c3ca962af579a3901715767bd2c92f17eb0b99d8778`
 - `375b.txt` : `ebccb2d202d10a5c58ab7c94cca5b678f6665756a25ea45bfc4691eac755716e`
 - `377a.txt` : `81e0ab5e998b2b364d042c76e7d05b147a4807174de3a7d2be20fa35b133fdd4`
+- `425a.txt` : `1d084202f7a01c4a37fe620fa7ed42219d86285455419c3e30b21c8553b80c8d`
+- `435b.txt` : `33b6d9f073517c9ae9dd284af4480baab9867d96cb552a5aaee6090adc77d0ca`
 - `461b.txt` : `e3ede0876e76311e366c00f01fd3b06946bd5fe401de471ac00549cac67f5679`
 - `461d.txt` : `3db2d039dcca257565f7b2dd1472be37e3587d63170fa226c63ef6816a687cf2`
 - `461f.txt` : `6a127eef3624c47ed47064c8a9d8a464350e12af2faef90f6f45408743050558`
@@ -69,6 +73,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `541d.txt` : `455a86814c5ba46bc1346509c9e84658e564ba8234345a30b31da40aa31d47d3`
 - `542a.txt` : `61cf64294e177243ccbdde87c102d1c07b03d3b72f146f6617d0f3ded10578d5`
 - `543b.txt` : `ce2fcb5744fa34d0f96ae37a969f1f1a0944f92a9f93ed46600d6683aafa83f5`
+- `543f.txt` : `67e307ac95ecba33e5881b0ae05404cd17febc717f5232a6cfdffeb06bec56bf`
 - `543h.txt` : `d459f38ec96324e8fbd37f5ad33b74c6d170dcd8afacb41151b262f7c8324238`
 - `544a.txt` : `1edf7956d73e4d5cf4786ba6166fc9ccf883a45a3a0f74079422e923f66767b1`
 - `552a.txt` : `0ff5fcfbdce94bd6317208aec76bfba3e32c52d262b26c75887eb6146c3189b0`
@@ -81,3 +86,5 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `564b.txt` : `7b967611d9ab720b99aae5feb7865a56e97856224fb7813d2b2aa88e3e1bd383`
 - `636d.txt` : `656d609a78707947cf4a9e9448a0a11f63e463d66d0731b871b56c4195e4f24b`
 - `637c.txt` : `d2bb5ab088cbb11c273fe2c43ecbccd434bd6c9793c6c9f01d079650aad37864`
+- `643a.txt` : `7643acbcc08885886f1b7d03e30764c3545cfb10dd3df114689a5ebeb26823ba`
+- `684a.txt` : `3fb124b1d934e35886597a28c6d46b5a84c57a4b91c97d3f105e54aee156f8d7`
