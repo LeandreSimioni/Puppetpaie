@@ -3298,15 +3298,26 @@ pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
         true => stock::objets_du_mois(&ctx.racine, data.mois)?,
         false => Vec::new(),
     };
-    if s.paies.len() == data.engagements.len() {
-        for (p, carte) in s.paies.iter_mut().zip(&data.engagements) {
-            if !carte.lignes().iter().any(|l| l.rappel().is_some()) {
-                continue;
-            }
-            if let Some(o) = objets.iter().find(|o| Some(o.place) == carte.place) {
-                p.ecrire().rappels = etats::rappels_verses(ctx, o, data.mois, carte)?;
-            }
+    // Une paie par carte (`charger_donnees`) : autrement, le rappel d'une carte irait a la paie d'une autre.
+    if s.paies.len() != data.engagements.len() {
+        return Err(socle::echec::erreur(
+            socle::echec::Classe::DefautDuLogiciel,
+            "Défaut du logiciel : le calcul du mois ne rend pas une paie par carte ; les rappels de salaire ne se placent pas.",
+        ));
+    }
+    for (p, carte) in s.paies.iter_mut().zip(&data.engagements) {
+        if !carte.lignes().iter().any(|l| l.rappel().is_some()) {
+            continue;
         }
+        // Une carte que le mois n'a pas encore ecrite n'a pas d'engagement : ses rappels sont ceux d'un autre contrat,
+        // qu'ils nomment (`etats::rappels_des_lignes`, sans porteur), ou ils se refusent en le disant.
+        p.ecrire().rappels = match objets.iter().find(|o| Some(o.place) == carte.place) {
+            Some(o) => etats::rappels_verses(ctx, o, data.mois, carte)?,
+            None => {
+                let salarie = carte.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+                etats::rappels_des_lignes(ctx, None, &salarie, data.mois, carte.lignes())?
+            }
+        };
     }
     for p in s.paies.iter_mut() {
         let pas = etats::prelevement(ctx, p)?;

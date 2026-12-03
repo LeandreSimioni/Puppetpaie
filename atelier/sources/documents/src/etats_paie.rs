@@ -24,7 +24,7 @@ use engagement::calcul::Paie;
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Classe};
 use socle::date::Jour;
-use socle::mois::{Annee, Mois, PeriodeDemandee};
+use socle::mois::{Annee, Graphie, Mois, PeriodeDemandee};
 use socle::grandeurs::{nulle, Grandeur, Montant};
 use engagement::ligne::PaiementDeLigne;
 use crate::prelevement::Prelevement;
@@ -1060,7 +1060,21 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 l.m(C::Mois, m).t(C::Salarie, nom.clone()).ot(C::Contrat, numero.clone()).t(C::Genre, genre);
             };
             let mut lignes = Vec::new();
-            for r in paie.remuneration() {
+            // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE (`engagement::rappel::RappelCotise`), dont ses nets comptent
+            // deja : leurs lignes de remuneration et de cotisation suivent les siennes, chacune « au titre » du mois
+            // qu'elle corrige, comme le bulletin les imprime (`bulletin`, « Au titre de … »).
+            let au_titre = |r: &engagement::rappel::RappelCotise| format!(" — au titre {}", socle::texte::de(&r.mois_rappele.libelle(Graphie::Accentuee)));
+            let remunerations = paie
+                .remuneration()
+                .into_iter()
+                .map(|r| (r, String::new()))
+                .chain(paie.rappels().iter().flat_map(|x| x.remuneration.iter().map(move |r| (RemunerationDuMois::Calculee(r), au_titre(x)))));
+            let cotisations = paie
+                .cotisations()
+                .into_iter()
+                .map(|c| (c, String::new()))
+                .chain(paie.rappels().iter().flat_map(|x| x.lignes.iter().map(move |c| (engagement::etats::CotisationDuMois::Calculee(c), au_titre(x)))));
+            for (r, titre) in remunerations {
                 // Une ligne rattachee a sa rubrique : son code et son libelle au catalogue ; une ligne d'un bulletin
                 // importe qui ne l'est pas : ce qu'il imprime. Ce qu'elle paie, quand elle le dit (une ligne calculee le
                 // dit toujours ; une ligne importee, quand le bulletin l'imprime).
@@ -1071,7 +1085,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 };
                 let mut l = Ligne::nouvelle();
                 socle(&mut l, "Rémunération");
-                l.ot(C::Code, code).t(C::Libelle, libelle);
+                l.ot(C::Code, code).t(C::Libelle, format!("{}{}", libelle, titre));
                 // La colonne « Base ou quantité » : la base en euros d'une ligne en pourcentage, la quantité d'une autre.
                 match paiement {
                     Some(PaiementDeLigne::Base(b, _)) => l.om(C::Base, Some(b)),
@@ -1080,11 +1094,11 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 l.grandeur_ou_rien(C::TauxSal, paiement.map(PaiementDeLigne::taux)).om(C::Gain, montant.map(Montant::au_centime));
                 lignes.push(l);
             }
-            for c in paie.cotisations() {
+            for (c, titre) in cotisations {
                 let mut l = Ligne::nouvelle();
                 socle(&mut l, "Cotisation");
                 l.ot(C::Code, c.cotisation().map(|i| i.as_str().to_string()));
-                l.t(C::Libelle, c.libelle()).base(C::Base, c.base().map(|x| x.au_centime()));
+                l.t(C::Libelle, format!("{}{}", c.libelle(), titre)).base(C::Base, c.base().map(|x| x.au_centime()));
                 l.taux(C::TauxSal, c.taux_salarie()).om(C::PartSal, c.montant_salarie().map(Montant::au_centime));
                 l.taux(C::TauxPat, c.taux_employeur()).om(C::PartPat, c.montant_employeur().map(Montant::au_centime));
                 lignes.push(l);
@@ -1584,6 +1598,25 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 vues.insert(Assiette::Csg);
             }
             lignes.push(l);
+            // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE (`engagement::rappel::RappelCotise`) : la DSN du mois declare les
+            // assiettes de chacun, en difference, a la periode du mois qu'il corrige (`declarations::dsn::rappels_du_versement`) ;
+            // une ligne chacun, « au titre » de ce mois, comme le bulletin les imprime. Il n'ouvre aucun plafond (BOSS,
+            // assiette generale, § 920 : « aucun plafond n'est applicable »).
+            for r in paie.rappels() {
+                let mut l = Ligne::nouvelle();
+                let numero = r.contrat.clone().or_else(|| paie.engagement().numero.clone());
+                l.m(C::Mois, m).t(C::Salarie, format!("{} — au titre {}", qui(paie.salarie())?, socle::texte::de(&r.mois_rappele.libelle(Graphie::Accentuee)))).ot(C::Contrat, numero);
+                l.om(C::Plafond, Some(Montant::ZERO));
+                for (k, v) in &r.bases {
+                    l.assiette(*k, Some(v.au_centime()))?;
+                    vues.insert(*k);
+                }
+                if !r.bases.contains_key(&Assiette::Csg) {
+                    l.assiette(Assiette::Csg, Some(engagement::calcul::BaseDeCotisation::Montant(r.base_csg.au_centime())))?;
+                    vues.insert(Assiette::Csg);
+                }
+                lignes.push(l);
+            }
         }
     }
     let mut cols = vec![C::Mois.colonne(), C::Salarie.colonne(), C::Contrat.colonne()];
