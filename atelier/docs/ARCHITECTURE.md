@@ -4398,9 +4398,13 @@ décident. Les articles sont relevés et datés dans
 - **indemnité de licenciement** : huit mois d'ancienneté (L1234-9), un quart
   puis un tiers de mois (R1234-2), salaire de référence le plus favorable des
   deux formules (R1234-4), sur les mois du service du salarié, douze au
-  plus, depuis le début du contrat de la carte, comme l'ancienneté de
-  l'indemnité elle-même : inférence, le texte ne dit pas si un contrat
-  antérieur dans l'entreprise y entre. Un mois du contrat sans paie connue
+  plus, depuis le début de son service, comme l'ancienneté de l'indemnité
+  elle-même et du préavis (`solde::debut_du_service`) : le début du contrat
+  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris,
+  que le CDI poursuit à son issue (L1243-11 : « Le salarié conserve
+  l'ancienneté qu'il avait acquise au terme du contrat de travail à durée
+  déterminée » ; « à son issue » se lit comme pour l'indemnité de fin de
+  contrat, inférence). Un mois du contrat sans paie connue
   n'est pas un zéro : le salaire de référence et la précarité refusent en le
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,

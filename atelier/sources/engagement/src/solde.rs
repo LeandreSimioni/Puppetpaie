@@ -277,11 +277,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, anciennete: Anciennete
 fn cdi_a_l_issue(ctx: &Contexte, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let debut = debut_de(e)?;
-    // Le premier jour de semaine (du lundi au vendredi) apres le terme.
-    let mut reprise = fin.apres(socle::date::Duree::jours(1))?;
-    while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
-        reprise = reprise.apres(socle::date::Duree::jours(1))?;
-    }
+    let reprise = a_l_issue(fin)?;
     let mut mois = vec![fin.mois_civil()];
     if reprise.mois_civil() != fin.mois_civil() {
         mois.push(reprise.mois_civil());
@@ -302,6 +298,52 @@ fn cdi_a_l_issue(ctx: &Contexte, e: &Carte, fin: &socle::date::Jour) -> R<Option
         }
     }
     Ok(trouve)
+}
+
+/// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`cdi_a_l_issue`) : le premier
+/// jour de semaine (du lundi au vendredi) apres le terme.
+fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
+    let mut reprise = fin.apres(socle::date::Duree::jours(1))?;
+    while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
+        reprise = reprise.apres(socle::date::Duree::jours(1))?;
+    }
+    Ok(reprise)
+}
+
+/// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
+/// annee de service dans l'entreprise ») ET LE SALAIRE DE REFERENCE (R1234-4, la « duree de service ») : le debut du
+/// contrat de la carte `e` ; pour un CDI qui poursuit a son issue un contrat a duree determinee du meme salarie, valide
+/// ici ou repris d'un ancien logiciel, le debut de ce contrat : « Le salarie conserve l'anciennete qu'il avait acquise au
+/// terme du contrat de travail a duree determinee » (C. trav. L1243-11,
+/// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
+/// « A l'issue » se lit comme pour l'indemnite de fin de contrat (`cdi_a_l_issue`, `a_l_issue` : INFERENCE, sans jour de
+/// semaine entre les deux). Un engagement en saisie n'y est pas : ce qui n'est pas valide n'existe pas. La saisie du
+/// salarie dans le mois du debut et celui d'avant, ou finit un tel contrat, se note (`stock::cle_de_saisie`) : qu'il s'y
+/// valide ou s'en retire, la paie qui l'a lu se recalcule.
+fn debut_du_service(ctx: &Contexte, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
+    let debut = debut_de(e)?;
+    if !nat.duree_indeterminee {
+        return Ok(debut);
+    }
+    let salarie = salarie_de(e)?;
+    for m in [debut.mois_civil().precedent(), debut.mois_civil()] {
+        if let Some(s) = crate::stock::vue_et_empreinte(&ctx.racine, m)? {
+            socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
+        }
+    }
+    let mut service = debut;
+    for o in crate::stock::objets(&ctx.racine)? {
+        let c = o.carte();
+        if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.est_importe()) {
+            continue;
+        }
+        let (Some(d), Some(f)) = (c.debut_lu(), c.fin_lue()) else { continue };
+        if f >= debut || debut > a_l_issue(&f)? || c.nature_lue()?.duree_indeterminee {
+            continue;
+        }
+        service = service.min(d);
+    }
+    Ok(service)
 }
 
 /// Les lignes du dernier bulletin : conges non pris, precarite, preavis,
@@ -445,7 +487,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, au: &AuMois, e: &Carte, mois:
 
     // --- le preavis non effectue : L1234-5 pour un licenciement ; les autres fins de contrat ont leurs articles
     // (`preavis.indemnite_compensatrice`), et certaines n'ouvrent aucune indemnite (037, 059, 039, 091).
-    let contrat = Periode::du_au(debut_de(e)?, fin)?;
+    let contrat = Periode::du_au(debut_du_service(ctx, e, &nat)?, fin)?;
     let anciennete = contrat.anciennete();
     let mut anciennete_de_l_indemnite = anciennete;
     let indemnite = if e.preavis_non_effectue == Some(true) {
@@ -1341,14 +1383,14 @@ fn salaire_de_reference(lue: &mut Option<permanents::SalaireDeReference>, ctx: &
 /// articles-20261110.md` : « la moyenne mensuelle des douze derniers mois précédant le licenciement, ou lorsque la durée
 /// de service du salarié est inférieure à douze mois, la moyenne mensuelle de la rémunération de l'ensemble des mois
 /// précédant le licenciement » ; « le tiers des trois derniers mois »). Les mois qui comptent sont ceux du service du
-/// salarie, douze au plus avant `mois`. INFERENCE : sa « duree de service » part du debut du contrat de la carte, comme
+/// salarie, douze au plus avant `mois` : sa « duree de service » part du debut de son service (`debut_du_service`), comme
 /// l'anciennete de l'indemnite elle-meme (`contrat.anciennete()`, plus haut) : les deux lisent la meme notion par le meme
-/// jour. Le texte ne dit pas si un contrat anterieur dans l'entreprise (un CDD suivi d'un CDI) entre dans ce service :
-/// il n'y entre pas ici. Un mois d'avant ce jour ne compte pas, que d'autres salaries y soient payes ou non. Chaque
+/// jour, et un contrat a duree determinee que le CDI poursuit a son issue y entre (L1243-11). Un mois d'avant ce jour ne
+/// compte pas, que d'autres salaries y soient payes ou non. Chaque
 /// mois se lit par `brut_d_un_mois_de_service`.
 fn bruts_precedents(ctx: &Contexte, e: &Carte, mois: Mois) -> R<(Vec<Montant>, Vec<Montant>)> {
     let salarie = salarie_de(e)?;
-    let depuis = debut_de(e)?;
+    let depuis = debut_du_service(ctx, e, &*e.nature_lue()?)?;
     let refus = |pourquoi: String| {
         socle::refus!(
             "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des trois \
