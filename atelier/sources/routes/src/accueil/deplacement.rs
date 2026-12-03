@@ -40,9 +40,9 @@ use socle::secret::Secret;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
 use crate::declaration::{charge, dit as legende};
-use crate::ecran::{EcranRendu, RangDeLEcran};
+use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
-use crate::imprevus::GesteDeRoute;
+use crate::imprevus::{GesteDeRoute, QuestionDuDossier};
 use crate::{Encart, SansCharge};
 
 /// Les routes de ce module, et leurs fiches.
@@ -96,6 +96,16 @@ const RANGER: Affiche = Affiche::new("Ranger dans Documents");
 const ANNULER: Affiche = Affiche::new("Annuler le déplacement demandé");
 const PORTABLE: Affiche = Affiche::new("Rendre portable");
 const COMPLETER: Affiche = Affiche::new("Ajouter les systèmes qui manquent");
+/// Le bouton de la boite qui confirme « Ajouter les systemes qui manquent ».
+const AJOUTER: Affiche = Affiche::new("Ajouter");
+/// Ce que la boite de « Ajouter les systemes qui manquent » dit avant de partir.
+const COMPLETER_DIT: &str = "Le logiciel télécharge les programmes des systèmes qui manquent, pour la version installée : ce dossier s'ouvre alors aussi sous Windows, Linux et macOS. Rien d'autre ne change.";
+/// Le bouton de la boite qui confirme « Changer de dossier ».
+const DEPLACER: Affiche = Affiche::new("Déplacer");
+/// La question qui confirme le dossier choisi pour « Changer de dossier ».
+const DEPLACER_DANS: QuestionDuDossier = QuestionDuDossier { avant: "Déplacer PuppetPaie dans", apres: "?" };
+/// Le bouton qui ouvre le dossier du logiciel dans l'explorateur.
+const OUVRIR_LE_DOSSIER: &str = "Ouvrir le dossier";
 /// Le geste, tel que la demande du mot de passe le dit.
 const GESTE_PORTABLE: &str = "rendre le logiciel portable : la clé de ce poste qui ouvre les coffres partira avec son dossier";
 /// Ce qu'il reste a faire une fois le logiciel portable : la copie, a la main.
@@ -110,7 +120,7 @@ charge! {
     /// La charge de `logiciel-deplacer` : le dossier ou le logiciel va, et, sous OneDrive, qu'on le sait.
     #[derive(Debug, Clone, Serialize)]
     pub struct ChargeDeplacer {
-        pub dossier: PathBuf = legende("Nouveau dossier", "le dossier où le logiciel et ses compagnies vont, dit en entier depuis son disque : neuf, ou vide"),
+        pub dossier: PathBuf = legende("Nouveau dossier", "le dossier où le logiciel et ses compagnies vont, dit en entier depuis son disque : neuf, ou vide").dossier(),
         #[serde(skip_serializing_if = "Option::is_none")]
         pub onedrive: Option<bool> = legende("Je sais que OneDrive le synchronise", "vrai : le dossier est synchronisé par OneDrive, et on l'y met en le sachant ; sans cela, un tel dossier est refusé"),
     }
@@ -253,7 +263,7 @@ fn prouver(inst: &Path, geste: &str, mdp: Option<&Secret>) -> R<()> {
 /// ne se lit pas se dit en encart : regarder n'est jamais refuse.
 fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     let mut encarts = Vec::new();
-    let mut dit_du_rang = vec![format!("Ils sont dans : {}.", dit(inst))];
+    let mut dit_du_rang = Vec::new();
     match dernier_ici(inst) {
         Ok(Some(d)) => {
             let (etat, phrase) = match d.issue {
@@ -292,7 +302,11 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     }
     // AJOUTER LES SYSTEMES QUI MANQUENT (`portable-completer`), a cote de « Rendre portable » : sans mot de passe, il ne
     // fait que recevoir les programmes de la version installee. Aucun geste ne s'offre pendant un deplacement.
-    let completer = en_cours.is_none().then(|| GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), SansCharge {}, SansCharge {}));
+    let completer = en_cours.is_none().then(|| {
+        GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), SansCharge {}, SansCharge {})
+            .disant(vec![COMPLETER_DIT.to_string()])
+            .parti_par(AJOUTER)
+    });
     let portable = inst.join(compagnie::coffre::MARQUEUR_PORTABLE).is_file();
     if portable {
         dit_du_rang.push(format!("Il est portable. {}", COPIER_SOI_MEME));
@@ -317,7 +331,12 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                     phrases.push(format!("{} Un tel dossier ne se choisit qu'en le sachant.", AVERTIR_ONEDRIVE));
                     cases.push("onedrive");
                 }
-                gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::ASaisir(SansCharge {}), CHANGER, cases, SansCharge {}, SansCharge {}).disant(phrases).exigeant(Some(demande.clone())));
+                gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::ASaisir(SansCharge {}), CHANGER, cases, SansCharge {}, SansCharge {})
+                        .disant(phrases)
+                        .exigeant(Some(demande.clone()))
+                        .confirmant_le_dossier(DEPLACER_DANS)
+                        .parti_par(DEPLACER),
+                );
                 // RENDRE PORTABLE, a cote : pour emporter le logiciel sur une cle USB, que la personne copie elle-meme.
                 // Deja portable : le geste n'est pas offert.
                 if !portable {
@@ -371,7 +390,9 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
 
 /// La reponse de `logiciel-ou` : ses encarts, et un rang qui dit les dossiers et porte les gestes.
 fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: Vec<GesteDeRoute<VersLeDossier, SansCharge, SansCharge>>) -> OuEstLeLogiciel {
-    let rang = RangDeLEcran { titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, gestes };
+    // Ou il est, en tete du rang, avec le bouton qui ouvre son dossier.
+    let dossier = DossierDuRang { dit: format!("Ils sont dans : {}.", dit(inst)), chemin: inst.to_path_buf(), ouvrir: OUVRIR_LE_DOSSIER };
+    let rang = RangDeLEcran { titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, dossier: Some(dossier), gestes };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
         dossier: inst.to_path_buf(),
