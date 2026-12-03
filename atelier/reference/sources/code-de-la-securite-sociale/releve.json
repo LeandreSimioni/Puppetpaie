@@ -3,10 +3,10 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code de la sécurité sociale",
  "legitext": "LEGITEXT000006073189",
- "livraisons_lues": 27,
- "livraisons_totales": 27,
+ "livraisons_lues": 28,
+ "livraisons_totales": 28,
  "complet": true,
- "derniere_livraison": "20261201-220211",
+ "derniere_livraison": "20261202-212925",
  "changes_depuis_le_global": [
   {
    "apres": "LEGIARTI000006742362",
@@ -393,7 +393,7 @@
    "texte": "securite-sociale"
   }
  ],
- "releve_le": "2026-12-02",
+ "releve_le": "2026-12-03",
  "articles": {
   "L130-1": {
    "debut": "2025-01-01",

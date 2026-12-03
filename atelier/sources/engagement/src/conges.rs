@@ -1596,6 +1596,9 @@ pub(crate) fn lignes_du_mois(
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;
+        // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
+        // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
+        // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         let base = base_conv.prorata(quotite, reference).au_centime();
         let montant = base.fois_taux(pourcentage).au_centime();
         // Elle ne garde pas au mois son plafond (`plafond_du_mois`) : elle se calcule ici sans regarder l'absence, et le

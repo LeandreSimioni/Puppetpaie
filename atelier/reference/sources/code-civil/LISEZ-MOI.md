@@ -47,8 +47,12 @@ emploi) fait signer au salarié : `engagement::signe_ailleurs`, `documents::aven
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
 - `articles-20261202.md` : `c5ccf7a21abf79155c16db4a9e5dacfeaed11a330d3bf1b843965f9ccc7efe8f`
-- `releve.json` : `7daf380e382748c27d86571c649507c05455ce6048e957295389c2b34a9bde19`
+- `releve.json` : `93a73564648a2d89fd26545db9fbc12f60b024216beecce2ca467b6409f4617b`
 - `xml/1193.xml` : `7ff365498f9a5bd515998288cff3d76a50d490f94b044e798fd3c9d0a595a159`
 - `xml/1218.xml` : `458257748af183dd2fe44649ebc806d63143db987e3f75ff17725697347476af`
 - `xml/1351-1.xml` : `25990afef12ea1fb0650d345305eba586e5e46db87d2ab53eed624d620c7cd13`
 - `xml/1351.xml` : `b4b68448b9770c3f6432270e6a6b71804d6dafcb5b7e2ef61e64ee814d58a6ca`
+- `xml-versions/1193-20161001.xml` : `7ff365498f9a5bd515998288cff3d76a50d490f94b044e798fd3c9d0a595a159`
+- `xml-versions/1218-20161001.xml` : `458257748af183dd2fe44649ebc806d63143db987e3f75ff17725697347476af`
+- `xml-versions/1351-1-20161001.xml` : `25990afef12ea1fb0650d345305eba586e5e46db87d2ab53eed624d620c7cd13`
+- `xml-versions/1351-20161001.xml` : `b4b68448b9770c3f6432270e6a6b71804d6dafcb5b7e2ef61e64ee814d58a6ca`

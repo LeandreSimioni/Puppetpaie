@@ -3,12 +3,12 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code de la construction et de l'habitation",
  "legitext": "LEGITEXT000006074096",
- "livraisons_lues": 27,
- "livraisons_totales": 27,
+ "livraisons_lues": 28,
+ "livraisons_totales": 28,
  "complet": true,
- "derniere_livraison": "20261201-220211",
+ "derniere_livraison": "20261202-212925",
  "changes_depuis_le_global": [],
- "releve_le": "2026-12-02",
+ "releve_le": "2026-12-03",
  "articles": {
   "L313-1": {
    "debut": "2020-01-01",
