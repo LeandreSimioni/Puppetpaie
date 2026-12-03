@@ -1810,7 +1810,8 @@
    "statut_conventionnel": "07",
    "classification_3090": {
     "grille": "technique",
-    "niveau": "employe_qualifie_2"
+    "niveau": "employe_qualifie_2",
+    "administratif": "employe_qualifie_1"
    },
    "minima": {},
    "emploi": "SOUFFLEUR",
@@ -1820,7 +1821,7 @@
     "1790",
     "3090"
    ],
-   "note": "3090 : la grille des emplois techniques le range en employe qualifie du groupe 2 (« Prompteur(euse)/souffleur(euse) », filiere son) et la grille des emplois administratifs et commerciaux en employe qualifie (premiere ligne, « Souffleur(euse) », filiere creation-production ; avenant du 21/07/2025, KALIARTI000053721751) : le meme emploi, que le permanent prend aussi ; le catalogue ne dit qu'une grille par metier, celle du plus bas minimum (technique, 1 821,56 € contre 1 906,82 €)."
+   "note": "3090 : la grille des emplois techniques le range en employe qualifie du groupe 2 (« Prompteur(euse)/souffleur(euse) », filiere son) et la grille des emplois administratifs et commerciaux en employe qualifie (premiere ligne, « Souffleur(euse) », filiere creation-production ; avenant du 21/07/2025, KALIARTI000053721751) : le meme emploi, que le permanent prend aussi. Le texte ne dit pas laquelle des deux grilles s'applique (la grille de fonctions, art. 6.3, KALIARTI000028157356, ne nomme de doublon que les regisseurs) : comme pour tout metier que le texte range deux fois, l'avertissement sonne au plus bas des deux minimums, celui de la grille technique (1 821,56 € par mois, 12,01 € de l'heure, contre 1 906,82 € a l'echelon 1 de la grille administrative), et l'aide de la ligne dit les deux (`administratif`)."
   },
   "ACC040": {
    "libelle": "Accompagnateur répétiteur",

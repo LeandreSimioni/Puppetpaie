@@ -1664,9 +1664,38 @@ pub struct CeQueFixeAuMetier {
     pub annexe: Option<PartieDeLaConvention>,
     mois: socle::mois::Mois,
     organisation: Option<droit::forme_bareme::OrganisationPatronale>,
+    /// Le niveau de la grille administrative de la 3090 qui range aussi le metier
+    /// (`droit::emplois::Classification3090::administratif`), dans une compagnie de la 3090.
+    administratif: Option<CleDeGrille>,
 }
 
 impl CeQueFixeAuMetier {
+    /// LE MINIMUM DE L'AUTRE GRILLE QUI RANGE AUSSI LE METIER, pour la rubrique `code` (le salaire mensuel, ou l'heure :
+    /// le mensuel ramene a l'heure sur les heures du mois de la grille `grille`), que l'aide de la ligne dit avec ceux de
+    /// sa grille : la grille administrative de la 3090 (`administratif`), a son premier echelon, le plus bas
+    /// (« Échelon 1 = Salariés présents dans l'entreprise et dans la fonction depuis moins de 5 ans », avenant du
+    /// 21/07/2025, KALIARTI000053721751). Ce qu'il paie et son montant ; rien pour une autre rubrique, ou un metier
+    /// qu'une seule grille range.
+    pub fn minimum_de_l_autre_grille(&self, grille: &Convention, code: &RegleDeRubrique) -> R<Option<(String, MontantUnitaire)>> {
+        let Some(niveau) = &self.administratif else { return Ok(None) };
+        let par_heure = *code == HEURE;
+        if !par_heure && *code != crate::conges::MOIS_PAYE {
+            return Ok(None);
+        }
+        let communes = grille.clauses_communes.as_ref().ok_or_else(|| manque("3090.clauses_communes"))?;
+        let mensuel = *communes
+            .administratifs_mensuel_echelons
+            .du_niveau(niveau)
+            .and_then(|v| v.first())
+            .ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("les échelons du niveau {}", niveau))))?;
+        let quoi = format!("Grille des emplois administratifs et commerciaux, {}, échelon 1", niveau.as_str().replace('_', " "));
+        if !par_heure {
+            return Ok(Some((quoi, mensuel)));
+        }
+        let heures = heures_mensuelles(grille, "3090")?;
+        Ok(Some((format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures)), horaire_du_mensuel(mensuel, heures, "3090.heures_mensuelles")?)))
+    }
+
     /// La convention de la compagnie, dans la table livree : ses releves et ses parties.
     pub fn convention(&self) -> R<&Convention> {
         self.table.convention(&self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))
@@ -1755,7 +1784,8 @@ pub fn ce_que_fixe_la_convention(
     let Some(releve) = c.releve_du_metier(code, niveau, classement.as_ref(), metier.personnel()) else { return Ok(None) };
     let annexe = c.partie_de_l_entreprise(ent.annexe_convention.dite().copied());
     let organisation = ent.organisation_patronale.dite().cloned();
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation }))
+    let administratif = metier.classification_3090().and_then(|c| c.administratif.clone()).filter(|_| idcc == IDCC_3090);
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `metier`, lu tel que l'engagement l'a choisi

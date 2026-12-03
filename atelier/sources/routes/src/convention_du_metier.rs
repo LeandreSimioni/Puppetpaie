@@ -345,6 +345,10 @@ fn aide_de_l_annexe(
         };
         detail.push(ligne);
     }
+    // Le minimum de l'autre grille qui range aussi le metier (le souffleur, technique et administratif), sous les siens.
+    if let Some((quoi, montant)) = f.minimum_de_l_autre_grille(convention, &r.rubrique)? {
+        detail.push(LigneDuDetail { dit: format!("{} :", quoi), minimum: Some(montant_dit(montant, Some("(SMIC)"))?), lire: Vec::new() });
+    }
     // Les abattements que le texte fixe a une categorie de salaries sur la grille dont ces minimums reprennent les
     // montants (`droit::minima::AbattementDUneCategorie`) : chacun une fois, sous eux.
     let mut abattements: Vec<&droit::minima::AbattementDUneCategorie> = Vec::new();

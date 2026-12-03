@@ -463,6 +463,13 @@ pub struct Classification3090 {
     /// l'engagement dit le sien (`Metier::niveau_sur`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parmi: Option<Vec<CleDeGrille>>,
+    /// Le niveau du metier dans la grille administrative, quand le texte range aussi la meme fonction la (le souffleur :
+    /// « Prompteur/souffleur » de la grille technique et « Souffleur » de la grille administrative, avenant du
+    /// 21/07/2025, KALIARTI000053721751, sans dire laquelle s'applique). Le minimum de `grille` reste celui que
+    /// l'avertissement compare (la `note` dit pourquoi) ; l'aide de la ligne dit aussi celui-ci
+    /// (`engagement::minima::CeQueFixeAuMetier::minimum_de_l_autre_grille`). Absent : une seule grille le range.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub administratif: Option<CleDeGrille>,
 }
 
 /// La fonction du metier dans la grille de la 2642.
