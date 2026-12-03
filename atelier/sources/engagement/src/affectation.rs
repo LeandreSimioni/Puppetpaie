@@ -170,6 +170,22 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     if !carte.lignes().iter().any(deplacement) {
         return Ok(Vec::new());
     }
+    // UN PERMANENT : le lieu de son contrat est son lieu habituel de travail, d'ou se juge le deplacement (BOSS § 300,
+    // `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`, l. 361-363), et qui n'en est pas un.
+    // Seuls comptent les jours de ses lignes de deplacement, au lieu que chaque jour ecrit ; un jour sans lieu ne se
+    // compte sur aucun.
+    let mensuel = carte.nature.map(|n| n.proprietes().map(|x| x.mensuelle())).transpose()?.is_some_and(|m| m);
+    if mensuel {
+        let mut jours = BTreeMap::new();
+        for l in carte.lignes().iter().filter(|l| deplacement(l)) {
+            for d in l.dates() {
+                if let Some(lieu) = d.lieu().map(|x| x.trim().to_string()).filter(|x| cle_du_lieu(x).is_some()) {
+                    jours.insert(d.jour(), lieu);
+                }
+            }
+        }
+        return Ok(jours.into_iter().filter(|(j, _)| *j <= jusqu_au).collect());
+    }
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {

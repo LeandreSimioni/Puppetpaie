@@ -284,3 +284,24 @@ fn la_semaine_partagee_entre_deux_contrats_ne_paie_ses_heures_supplementaires_qu
     bruts.sort();
     assert_eq!(bruts, vec![grandeur("414.72"), grandeur("544.32")], "{}", f);
 }
+
+/// LE LIEU HABITUEL D'UN PERMANENT N'EST PAS UN DEPLACEMENT (BOSS § 300 : « l'appréciation de la situation de petit
+/// déplacement se fait donc au regard du lieu habituel de travail », `boss-frais-professionnels-20261013.txt`, l. 363 ;
+/// ticket #748). FORTUNY, en CDI a Dijon depuis le 01/01/2020, deux nuitees a 50 € en novembre 2026 dont la ligne n'ecrit
+/// pas de lieu : rien ne compte sur Dijon depuis l'embauche, la limite de 56,80 € (BOSS § 1290) reste entiere, rien
+/// n'entre dans l'assiette. Le bug comptait six ans et dix mois sur Dijon : au-dela du 60e mois, les 100 € entraient.
+#[test]
+fn le_lieu_habituel_d_un_permanent_ne_compte_pas_comme_un_deplacement() {
+    let c = les_treteaux_et_leur_regisseur("lieu_habituel");
+    let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
+    let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
+    let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
+    let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []});
+    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [nuitee]});
+    reussi(&valider(&c, "2026-11", None, &cdi, JOUR));
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let au_dela = paie["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "nuitee_au_dela" || x["rubrique"] == "nuitee_au_dela");
+    assert!(!au_dela, "{}", paie);
+}
