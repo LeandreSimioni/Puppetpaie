@@ -3176,6 +3176,41 @@ fn bloc_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organism
     for q in p.elementaires() {
         bases_et_cotisations(f, p, q, bar, orgs, &q.engagement.periode_payee()?, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
+    rappels_du_versement(f, p, bar, orgs)
+}
+
+/// LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE `p` (`engagement::rappel::RappelCotise`), sous son versement : pour chacun,
+/// ses remunerations (51) et ses bases et cotisations (78, 79, 81), en difference, aux dates du mois qu'il corrige.
+/// « Si un employeur verse en juillet un élément de rémunération due au titre du mois d'avril, alors cet élément de
+/// rémunération est rattaché au mois d'avril. Il est donc appliqué les taux et plafonds du mois d'avril », et « Si
+/// l'erreur porte sur une assiette, la régularisation s'opère en différentiel » (guide Urssaf des regularisations v5.2,
+/// § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654 et 714). Son
+/// net imposable, son prelevement et son net social sont ceux du versement (`bloc_versement`, `net_social`). Une
+/// remuneration nulle ne s'ecrit pas. INFERENCE : les codes de cotisation et les affiliations sont lus au bareme du mois
+/// du versement (`bar`), celui sous lequel le versement cite ses affiliations.
+fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes) -> R<()> {
+    let e = &p.engagement;
+    for r in &p.rappels {
+        let (debut, fin) = (r.periode.debut(), r.periode.fin());
+        for &t in e.nat()?.types_remuneration() {
+            let montant = match t {
+                RemunerationDeChaquePaie::Brute => r.brut,
+                RemunerationDeChaquePaie::AssietteChomage => r.assiette_chomage,
+                RemunerationDeChaquePaie::SalaireRetabli => r.salaire_retabli,
+                RemunerationDeChaquePaie::SalaireDeBase => Montant::ZERO,
+            };
+            if montant.est_nul() {
+                continue;
+            }
+            f.add(droit::rubrique!("S21.G00.51.001"), debut.jjmmaaaa());
+            f.add(droit::rubrique!("S21.G00.51.002"), fin.jjmmaaaa());
+            f.add_opt(droit::rubrique!("S21.G00.51.010"), e.numero.clone())?;
+            f.add(droit::rubrique!("S21.G00.51.011"), t.type_de_remuneration().code());
+            f.add(droit::rubrique!("S21.G00.51.013"), ms(montant, Signe::Plus));
+        }
+        let q = r.en_paie(p);
+        bases_et_cotisations(f, p, &q, bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+    }
     Ok(())
 }
 

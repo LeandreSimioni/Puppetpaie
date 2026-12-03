@@ -34,6 +34,8 @@ use socle::grandeurs::ecrit::nombre;
 pub struct RappelCotise {
     /// Le mois qu'il corrige.
     pub mois_rappele: Mois,
+    /// La periode payee de ce mois, aux dates de laquelle la DSN le declare (S21.G00.51.001-002, 78.002-003).
+    pub periode: socle::date::Periode,
     /// Ses lignes de remuneration, telles que le calcul de ce mois les compose.
     pub remuneration: Vec<LigneBrut>,
     #[serde(with = "nombre")]
@@ -82,6 +84,7 @@ impl RappelCotise {
         }
         Ok(RappelCotise {
             mois_rappele: r,
+            periode: avec.engagement.periode_payee()?,
             remuneration,
             brut: avec.brut - sans.brut,
             base_csg: avec.base_csg - sans.base_csg,
@@ -96,6 +99,37 @@ impl RappelCotise {
             net_imposable: avec.net_imposable - sans.net_imposable,
             cout_employeur: avec.cout_employeur - sans.cout_employeur,
         })
+    }
+
+    /// CE QUE LA DSN DU MOIS DE `de` DECLARE DE LUI, sous le versement de `de` : une paie de son contrat, a la periode du
+    /// mois qu'il corrige, dont chaque montant, chaque assiette et chaque ligne de cotisation est la sienne, en
+    /// difference (« la régularisation s'opère en différentiel », guide Urssaf des regularisations v5.2,
+    /// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 714). Une assiette de
+    /// `de` que le rappel ne change pas y est nulle.
+    pub fn en_paie(&self, de: &Paie) -> Paie {
+        let mut p = de.clone();
+        let c = p.ecrire();
+        c.engagement.periode = Some(self.periode);
+        c.brut = self.brut;
+        c.base_csg = self.base_csg;
+        c.assiette_chomage = self.assiette_chomage;
+        c.salaire_retabli = self.salaire_retabli;
+        c.salaire_de_base = Montant::ZERO;
+        c.bases = de.bases.keys().map(|a| (*a, self.bases.get(a).copied().unwrap_or_else(|| BaseDeCotisation::nulle(*a)))).chain(self.bases.iter().map(|(a, b)| (*a, *b))).collect();
+        c.lignes = self.lignes.clone();
+        c.remuneration = self.remuneration.clone();
+        c.total_pat = self.total_pat;
+        c.total_sal = self.total_sal;
+        c.net_a_payer = self.net_a_payer;
+        c.net_social = self.net_social;
+        c.net_imposable = self.net_imposable;
+        c.cout_employeur = self.cout_employeur;
+        c.reduction_generale = None;
+        c.avertissements = Vec::new();
+        c.periodes = Vec::new();
+        c.rappels = Vec::new();
+        c.pas = None;
+        p
     }
 
     /// Son montant net verse (S21.G00.50.004), comme celui d'une paie (`calcul::Paie::net_verse`) : son net imposable,
