@@ -4095,9 +4095,10 @@ tranche A mensuelle, 100 % patronale) ; les blocs 54 (92 santé, 93 prévoyance)
 et les bases 31 (059) se lisent sur les lignes du bulletin. La section
 `par_nature.permanent` du barème est complète en 2025 et en 2026.
 
-Ce qui reste est **propre à chaque compagnie** et la fait refuser, elle seule :
-la référence de son contrat de prévoyance (`adhesions_prevoyance` de `config/organismes.json`, composée en `affiliations_par_nature.permanent`,
-dans l'ordre prévoyance puis santé). **Deux faits se réclament salarié par
+Ce qui reste est **propre à chaque compagnie** et ne bloque qu'elle :
+les références de ses contrats de prévoyance et de santé (`adhesions_prevoyance` de `config/organismes.json`, composées
+en `par_nature.permanent` des organismes, dans l'ordre prévoyance puis santé), que seule la DSN demande
+(`declarations::dsn::affiliations`) : la paie se valide sans elles. **Deux faits se réclament salarié par
 salarié** : le niveau de garantie santé (`sante_svp`) et, pour un non cadre de
 moins d'un an dans l'entreprise, son ancienneté **dans la branche**
 (`prevoyance_branche_depuis`), qui ouvre sa prévoyance.
