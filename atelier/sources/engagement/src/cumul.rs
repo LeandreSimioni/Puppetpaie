@@ -162,7 +162,7 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
         };
         // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas (`annexes_dites`).
         let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m)).transpose()) {
-            Ok(m) => m.map(|m| m.annexe()),
+            Ok(m) => m.and_then(|m| m.annexe()),
             Err(e) if metier_illisible(&e) => {
                 lues.non_comptees.push(non_comptee(e.phrase));
                 continue;
@@ -199,7 +199,7 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
     // la carte, sinon celui du code declare) : un metier cree retire depuis ne la change pas ; aucune s'il n'y en a pas
     // (`annexes_dites`).
     let annexe = match p.salarie.metier_de_la_paie() {
-        Ok(m) => m.map(|m| m.annexe()),
+        Ok(m) => m.and_then(|m| m.annexe()),
         Err(x) if metier_illisible(&x) => {
             non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase });
             return Ok(None);

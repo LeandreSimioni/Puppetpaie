@@ -278,7 +278,7 @@ impl CodeEmploi {
             return Err(socle::refus!("Le métier {} n'est plus dans le catalogue des métiers livré avec le logiciel : en choisir un autre.", self));
         }
         let n = nomenclature()?.emplois.get(self).cloned().ok_or_else(|| socle::echec::livree(&NOMENCLATURE, &self.0))?;
-        Ok(Metier { code: self.clone(), code_declare: self.clone(), fiche: FicheDuMetier::Nomenclature(n) })
+        Ok(Metier { code: self.clone(), code_declare: Some(self.clone()), fiche: FicheDuMetier::Nomenclature(n) })
     }
 }
 
@@ -351,8 +351,13 @@ pub struct FicheDuCatalogue {
     pub personnel_technique: Option<bool>,
     pub minima: Minima,
     pub emploi: String,
-    #[serde(with = "annexe_en_nombre")]
-    pub annexe: AnnexeChomage,
+    /// L'annexe de l'assurance chomage dont releve le metier quand il est tenu en contrat d'usage (8 ou 10). Absente :
+    /// un EMPLOI PERMANENT DU SPECTACLE, qu'aucune des deux annexes ne nomme (l'ouvreur, le caissier, le serveur de
+    /// cabaret, le charge de diffusion) : il ne se tient pas en CDD d'usage (`caisse_conges::usage_refuse`), ne releve
+    /// ni de France Travail Spectacle ni de la caisse des Conges Spectacles, et declare « 999SPT »
+    /// (`Metier::code_emploi_ft`). Seul un metier propre au catalogue l'est, sans code voisin (`BaseEmplois::tenue`).
+    #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
+    pub annexe: Option<AnnexeChomage>,
     /// L'annexe que la nomenclature France Travail donne au code, quand le catalogue en retient une autre.
     #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
     pub annexe_nomenclature: Option<AnnexeChomage>,
@@ -515,13 +520,18 @@ pub fn base() -> R<Arc<BaseEmplois>> {
 }
 
 impl BaseEmplois {
-    /// Le catalogue, si chaque metier declare un code de la nomenclature : un code propre au catalogue a son code voisin
-    /// (`FicheDuCatalogue::code_declare`), qui est de la nomenclature ; un code de la nomenclature n'en a pas.
+    /// Le catalogue, si chaque metier d'une annexe declare un code de la nomenclature : un code propre au catalogue a son
+    /// code voisin (`FicheDuCatalogue::code_declare`), qui est de la nomenclature ; un code de la nomenclature n'en a pas.
+    /// Un emploi permanent (sans annexe) a un code propre au catalogue, et aucun code voisin : il n'en declare aucun.
     fn tenue(self) -> R<BaseEmplois> {
         for (code, f) in &self.emplois {
             let voisin_de_la_nomenclature = f.code_declare.as_ref().map(|v| !v.code.propre_au_catalogue() && v.code.numero_cree().is_none());
-            if voisin_de_la_nomenclature != code.propre_au_catalogue().then_some(true) {
+            let attendu = (code.propre_au_catalogue() && f.annexe.is_some()).then_some(true);
+            if voisin_de_la_nomenclature != attendu {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.code_declare", code)));
+            }
+            if f.annexe.is_none() && !code.propre_au_catalogue() {
+                return Err(socle::echec::livree(&BASE, &format!("emplois.{}.annexe", code)));
             }
         }
         Ok(self)
@@ -545,9 +555,11 @@ fn capitaliser(s: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Metier {
     pub code: CodeEmploi,
-    /// Le code de la nomenclature qu'il fait declarer (S21.G00.40.005) : le sien, sauf pour un metier cree.
+    /// Le code de la nomenclature qu'il fait declarer (S21.G00.40.005) : le sien, sauf pour un metier cree ou un metier
+    /// propre au catalogue (son voisin) ; aucun pour un emploi permanent (`FicheDuCatalogue::annexe`), qui declare
+    /// « 999SPT » (`code_emploi_ft`).
     #[serde(skip)]
-    code_declare: CodeEmploi,
+    code_declare: Option<CodeEmploi>,
     #[serde(flatten)]
     pub fiche: FicheDuMetier,
 }
@@ -570,7 +582,10 @@ pub enum FicheDuMetier {
 #[serde(deny_unknown_fields)]
 pub(crate) struct MetierFige {
     code: CodeEmploi,
-    code_declare: CodeEmploi,
+    /// Absent : un emploi permanent, qui ne declare aucun code de la nomenclature (`Metier::code_declare`). Un metier
+    /// fige ecrit avant qu'il le soit porte toujours le sien.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    code_declare: Option<CodeEmploi>,
     fiche: FicheFigee,
 }
 
@@ -623,20 +638,32 @@ impl Metier {
     }
 
     /// Le metier du catalogue de code `code` et de fiche `f` : il declare le code voisin de sa fiche, s'il en a un, sinon
-    /// le sien.
+    /// le sien ; un emploi permanent n'en declare aucun.
     fn du_catalogue(code: &CodeEmploi, f: &FicheDuCatalogue) -> Metier {
-        let code_declare = match &f.code_declare {
-            Some(v) => v.code.clone(),
-            None => code.clone(),
+        let code_declare = match (&f.code_declare, f.annexe) {
+            (Some(v), _) => Some(v.code.clone()),
+            (None, Some(_)) => Some(code.clone()),
+            (None, None) => None,
         };
         Metier { code: code.clone(), code_declare, fiche: FicheDuMetier::Catalogue(f.clone()) }
     }
 
     /// LE CODE EMPLOI QU'IL FAIT DECLARER (S21.G00.40.005) : un code de la nomenclature des emplois du spectacle, la
     /// table ART (CCH-18, `fiche::CodeEmploiFt`), le sien ou, pour un metier cree, celui que la compagnie lui a donne, ou,
-    /// pour un metier du catalogue que la nomenclature ne nomme pas, le code voisin que le catalogue choisit.
+    /// pour un metier du catalogue que la nomenclature ne nomme pas, le code voisin que le catalogue choisit ; pour un
+    /// emploi permanent, que la nomenclature ne nomme pas et qu'aucune annexe ne range, « 999SPT » (CCH-18 : « "999SPT"
+    /// pour les emplois permanents du spectacle »), que sa nature declare aussi (`contrats-base.json`, cdi et cdd).
     pub fn code_emploi_ft(&self) -> CodeEmploiFt {
-        CodeEmploiFt::du_metier(&self.code_declare)
+        match &self.code_declare {
+            Some(c) => CodeEmploiFt::du_metier(c),
+            None => CodeEmploiFt::d_un_emploi_permanent(),
+        }
+    }
+
+    /// EST-IL UN EMPLOI PERMANENT DU SPECTACLE, qu'aucune annexe de l'assurance chomage ne range
+    /// (`FicheDuCatalogue::annexe`) ?
+    pub fn emploi_permanent(&self) -> bool {
+        self.annexe().is_none()
     }
 
     /// Le code voisin que le catalogue choisit pour lui et la phrase qui le dit, quand la nomenclature ne le nomme pas
@@ -680,11 +707,11 @@ impl Metier {
         }
     }
 
-    /// L'annexe de l'assurance chomage : VIII (technicien) ou X (artiste).
-    pub fn annexe(&self) -> AnnexeChomage {
+    /// L'annexe de l'assurance chomage : VIII (technicien) ou X (artiste) ; aucune pour un emploi permanent.
+    pub fn annexe(&self) -> Option<AnnexeChomage> {
         match &self.fiche {
             FicheDuMetier::Catalogue(f) => f.annexe,
-            FicheDuMetier::Nomenclature(n) => n.annexe,
+            FicheDuMetier::Nomenclature(n) => Some(n.annexe),
         }
     }
 
@@ -1241,8 +1268,11 @@ socle::noms_fermes! {
 pub struct MetierCree {
     pub code: CodeEmploi,
     pub copie_de: CodeEmploi,
-    /// Le code de la nomenclature qu'il fait declarer (S21.G00.40.005), qui n'est jamais un code cree.
-    pub code_declare: CodeEmploi,
+    /// Le code de la nomenclature qu'il fait declarer (S21.G00.40.005), qui n'est jamais un code cree. Absent : la copie
+    /// d'un emploi permanent, sans annexe (`FicheDuCatalogue::annexe`), qui n'en declare aucun (`metiers_crees` tient les
+    /// deux ensemble).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_declare: Option<CodeEmploi>,
     pub fiche: FicheDuCatalogue,
 }
 
@@ -1349,7 +1379,7 @@ impl MetierCree {
                 f.conventions_hors_liste = None;
             }
         }
-        self.code_declare = code;
+        self.code_declare = Some(code);
         Ok(())
     }
 }
@@ -1359,15 +1389,17 @@ impl MetierCree {
 const CREES_ILLISIBLES: &str = "Les métiers créés par la compagnie ne se lisent pas : leur fichier a été changé à la main ; le remettre tel que le logiciel l'a écrit.";
 
 /// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` : aucun sans le fichier. Chaque code est celui d'un
-/// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature. Un fichier qui ne se lit pas, ou
-/// qui ne tient pas cela, est `Classe::Illisible` : une lecture le passe et le dit (`routes::metiers`).
+/// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature, et il en a un si et seulement si sa
+/// fiche dit une annexe (un emploi permanent n'en declare aucun). Un fichier qui ne se lit pas, ou qui ne tient pas cela,
+/// est `Classe::Illisible` : une lecture le passe et le dit (`routes::metiers`).
 pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
     let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
     let Some(lus) = socle::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? else { return Ok(Vec::new()) };
     let mut vus = std::collections::BTreeSet::new();
     for m in &lus.metiers {
-        let declare_hors_nomenclature = m.code_declare.numero_cree().is_some() || m.code_declare.propre_au_catalogue();
-        if m.code.numero_cree().is_none() || declare_hors_nomenclature || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
+        let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
+        let declare_selon_l_annexe = m.code_declare.is_some() == m.fiche.annexe.is_some();
+        if m.code.numero_cree().is_none() || declare_hors_nomenclature || !declare_selon_l_annexe || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
             return Err(illisible(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code)));
         }
     }
@@ -1386,8 +1418,9 @@ pub struct MetierDuDeroulant {
     pub feminin: String,
     pub famille: FamilleDeMetier,
     pub statut: &'static str,
-    #[serde(with = "annexe_en_nombre")]
-    pub annexe: AnnexeChomage,
+    /// Aucune pour un emploi permanent (`FicheDuCatalogue::annexe`).
+    #[serde(with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
+    pub annexe: Option<AnnexeChomage>,
     pub pcs_ese: CodePcsEse,
     pub cadre_par_defaut: bool,
     pub niveau_3090: Option<CleDeGrille>,
@@ -1424,7 +1457,7 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
             },
             copie_de: cree.map(|c| c.copie_de.clone()),
             code_declare: match cree {
-                Some(c) => Some(c.code_declare.clone()),
+                Some(c) => c.code_declare.clone(),
                 None => f.code_declare.as_ref().map(|v| v.code.clone()),
             },
         })
@@ -1486,10 +1519,11 @@ pub fn controler_fiche(code: &CodeEmploiFt, statut: &str, pcs_ese: &str) -> R<Ve
         return Ok(avis);
     };
     let libelle = m.libelle();
-    if !statut.is_empty() && statut != m.statut().as_str() {
+    // Un code de la nomenclature nomme toujours un metier d'une annexe (`BaseEmplois::tenue`).
+    if let Some(a) = m.annexe().filter(|_| !statut.is_empty() && statut != m.statut().as_str()) {
         avis.push(format!(
             "Le code emploi {} ({}) est de l'annexe {}, donc {} ; la fiche dit {}.",
-            code, libelle, m.annexe().numero(), m.statut(), repr(statut)
+            code, libelle, a.numero(), m.statut(), repr(statut)
         ));
     }
     if let Some(attendu) = m.pcs_ese().filter(|_| !pcs_ese.is_empty()) {

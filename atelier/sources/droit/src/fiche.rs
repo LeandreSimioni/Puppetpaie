@@ -479,6 +479,9 @@ impl CodePcsEse {
 #[serde(transparent)]
 pub struct CodeEmploiFt(String);
 
+/// « 999SPT » : le code d'un emploi permanent du spectacle (CCH-18, `CodeEmploiFt`).
+const EMPLOI_PERMANENT: &str = "999SPT";
+
 impl CodeEmploiFt {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodeEmploiFt> {
@@ -494,7 +497,13 @@ impl CodeEmploiFt {
 
     /// Le code d'un emploi permanent du spectacle, « 999SPT » (CCH-18, ci-dessus) : il ne nomme aucun metier.
     pub fn est_permanent(&self) -> bool {
-        self.0 == "999SPT"
+        self.0 == EMPLOI_PERMANENT
+    }
+
+    /// LE CODE D'UN EMPLOI PERMANENT DU SPECTACLE, « 999SPT » (CCH-18, ci-dessus) : celui que declare un metier qu'aucune
+    /// annexe de l'assurance chomage ne range (`emplois::Metier::code_emploi_ft`).
+    pub(crate) fn d_un_emploi_permanent() -> CodeEmploiFt {
+        CodeEmploiFt(EMPLOI_PERMANENT.to_string())
     }
 
     /// Le code tel qu'il s'ecrit.
