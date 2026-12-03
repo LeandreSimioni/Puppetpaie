@@ -1410,14 +1410,28 @@ impl Importe {
 }
 
 impl Importe {
-    /// LE NUMERO DU CONTRAT QUE PAIE `p`, l'une de ses paies : celui de l'engagement, sinon celui que son bulletin
-    /// imprime ; `None` : aucun des deux ne le dit.
+    /// LE NUMERO DU CONTRAT QUE PAIE `p`, l'une de ses paies : celui de l'engagement, sinon celui que sa piece dit
+    /// (`PaieVersee::numero_dit`) ; `None` : rien ne le dit.
     pub(crate) fn numero_de_la_paie(&self, p: &PaieVersee) -> Option<NumeroContrat> {
-        self.carte().numero.clone().or_else(|| p.bulletin.as_ref().and_then(|b| b.contrat.clone()))
+        self.carte().numero.clone().or_else(|| p.numero_dit())
+    }
+
+    /// L'IDENTITE DE SA PAIE `p` (`etats::IdentiteDePaie::d_une_piece`), telle que la compare « ce qui est deja paye ici
+    /// n'est pas repris » ; `None` : l'engagement ne dit pas son salarie.
+    pub fn identite_de_la_paie(&self, p: &PaieVersee) -> Option<crate::etats::IdentiteDePaie> {
+        let salarie = self.carte().salarie.clone()?;
+        Some(crate::etats::IdentiteDePaie::d_une_piece(salarie, self.numero_de_la_paie(p), p.periode))
     }
 }
 
 impl PaieVersee {
+    /// LE NUMERO DU CONTRAT QUE SA PIECE DIT, LE SEUL CALCUL DU NUMERO D'UNE PAIE REPRISE : celui que la DSN deposee
+    /// declare, sinon celui que son bulletin imprime ; `None` : aucune ne le dit. L'import le lit avant que l'engagement
+    /// existe (`routes::importation::bulletins`), ce qui lit les paies reprises apres (`Importe::numero_de_la_paie`).
+    pub fn numero_dit(&self) -> Option<NumeroContrat> {
+        self.contrat.numero_declare().cloned().or_else(|| self.bulletin.as_ref().and_then(|b| b.contrat.clone()))
+    }
+
     /// LA CLE DE LA REPRISE DES CUMULS DE L'ANNEE (`droit::fiche::RepriseDesCumuls`) : une paie reprise d'un ancien
     /// logiciel la donne, et elle seule ; ce que cet ancien logiciel avait cumule dans l'annee, ses pieces ne le disent
     /// pas, la fiche du salarie le dit (`cumuls_reprise`, lu par `conges::cumul_de_l_annee`).
@@ -1504,6 +1518,7 @@ impl Importe {
             // L'etablissement que sa DSN declare, comme sa paie rangee (`Importe::paie`).
             etablissement: p.etablissement_dans(&ctx.du_mois(mois)?.entreprise),
             numero: self.numero_de_la_paie(p),
+            dates: p.periode,
             qui: crate::etats::qui_de(ctx, &self.objet),
             pourquoi,
         })
