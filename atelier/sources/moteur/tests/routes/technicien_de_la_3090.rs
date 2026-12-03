@@ -295,9 +295,10 @@ fn le_lieu_habituel_d_un_permanent_ne_compte_pas_comme_un_deplacement() {
     let c = les_treteaux_et_leur_regisseur("lieu_habituel");
     let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
     let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
+    // La compagnie emploie des permanents, et FORTUNY a sa sante, depuis l'embauche de 2020.
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), "2020-01-01"));
     let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
     let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-20", "2026-11-21"], "planning": []});
     let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [nuitee]});
     reussi(&valider(&c, "2026-11", None, &cdi, JOUR));
