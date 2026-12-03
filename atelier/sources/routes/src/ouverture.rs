@@ -1936,7 +1936,7 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
     Ok(Ok(releve
         .into_iter()
         .flat_map(|r| r.niveaux.iter())
-        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} % du PMSS pour l'assuré seul", n, socle::grandeurs::ecrit::texte::dit(t.assure)) })
+        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure)) })
         .collect()))
 }
 
