@@ -297,6 +297,7 @@ impl<'de> Deserialize<'de> for CodeEmploi {
 socle::noms_fermes! {
     /// LA FAMILLE D'UN METIER DU CATALOGUE (`emplois-base.json`), qui groupe le deroulant.
     FamilleDeMetier, "Famille de métier" {
+        AccueilEtBilletterie = "Accueil et billetterie",
         Artistes = "Artistes",
         AudiovisuelDansLeSpectacle = "Audiovisuel dans le spectacle",
         CirqueEtRue = "Cirque et rue",
@@ -847,9 +848,10 @@ impl Metier {
     /// La liste de l'annexe 8 de la convention `idcc` nomme-t-elle ce metier ? Ce n'est pas le deroulant : un metier
     /// porte dans `conventions` les conventions dont le deroulant le montre, dont celles qui le portent sans que leur liste
     /// le nomme (`conventions_hors_liste`, et la regle de lecture des listes 6 et 7 dans la `note` de `emplois-base.json`).
-    /// Un metier hors catalogue ne dit pas sur quelle liste il est : non.
+    /// Un metier hors catalogue ne dit pas sur quelle liste il est : non. Un emploi permanent (sans annexe) n'est sur
+    /// aucune liste : non.
     pub fn nomme_par_l_annexe8(&self, idcc: &Idcc) -> bool {
-        self.au_catalogue().is_some_and(|f| f.conventions.iter().flatten().any(|c| c == idcc) && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc))
+        !self.emploi_permanent() && self.au_catalogue().is_some_and(|f| f.conventions.iter().flatten().any(|c| c == idcc) && !f.conventions_hors_liste.iter().flatten().any(|c| c == idcc))
     }
 
     /// Le metier est-il cadre, faute de cle gardee d'une carte qui le dise, dans la convention du contrat `idcc` ? Le
@@ -1500,9 +1502,10 @@ pub fn noms_des_conventions() -> R<BTreeMap<Idcc, String>> {
 /// les paies.
 pub fn familles() -> R<Vec<FamilleDeMetier>> {
     use FamilleDeMetier as F;
-    const ORDRE: [FamilleDeMetier; 11] = [
+    const ORDRE: [FamilleDeMetier; 12] = [
         F::Artistes, F::Musique, F::CirqueEtRue, F::MiseEnSceneEtCreation, F::RegieEtPlateau, F::Son, F::Lumiere,
-        F::DecorEtConstruction, F::CostumeCoiffureMaquillage, F::ProductionEtAdministration, F::AudiovisuelDansLeSpectacle,
+        F::DecorEtConstruction, F::CostumeCoiffureMaquillage, F::ProductionEtAdministration, F::AccueilEtBilletterie,
+        F::AudiovisuelDansLeSpectacle,
     ];
     let vues: std::collections::BTreeSet<FamilleDeMetier> = base()?.emplois.iter().map(|(_, f)| f.famille).collect();
     let mut out: Vec<FamilleDeMetier> = ORDRE.iter().copied().filter(|f| vues.contains(f)).collect();
