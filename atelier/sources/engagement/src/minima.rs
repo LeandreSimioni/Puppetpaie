@@ -63,7 +63,8 @@ fn representations<'a>(racine: &std::path::Path, lignes: impl IntoIterator<Item 
 /// representations (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025), sur ses cartes validees du
 /// mois et sur la carte elle-meme, comme sa validation les comptera (une carte en saisie ne lit que les cartes validees de
 /// son salarie, `charger_donnees`) ; ses autres cartes en saisie ne comptent pas. Et les heures par semaine du contrat de
-/// cette carte (`droit::minima::HeuresDuContrat::du_contrat`, la lecture de la DSN et des conges). `en_cours` : la carte
+/// cette carte (`droit::minima::HeuresDuContrat::du_contrat`, la lecture de la DSN et des conges), et la face de paie de
+/// sa nature (`droit::natures::Nature::paie`), la population que vise une grille. `en_cours` : la carte
 /// dont la ligne se compare, ses lignes ecrites comptant si elle est en saisie (validee, elle est deja parmi les
 /// validees) ; `None` : une carte neuve, qui n'a rien d'ecrit et ne dit pas ses heures. Un palier dont les bornes comptent
 /// autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne et l'avertissement de
@@ -76,11 +77,14 @@ pub fn compte_du_salarie(
 ) -> R<droit::minima::CompteDuMois> {
     let validees = vue.engagements.iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie));
     let elle = en_cours.filter(|c| c.valide.is_none());
-    let heures_du_contrat = match en_cours {
-        Some(c) => droit::minima::HeuresDuContrat::du_contrat(&*c.nature_lue()?, c.quotite_contrat)?,
-        None => droit::minima::HeuresDuContrat::NonDites,
+    let (heures_du_contrat, population) = match en_cours {
+        Some(c) => {
+            let nature = c.nature_lue()?;
+            (droit::minima::HeuresDuContrat::du_contrat(&nature, c.quotite_contrat)?, Some(nature.paie))
+        }
+        None => (droit::minima::HeuresDuContrat::NonDites, None),
     };
-    Ok(droit::minima::CompteDuMois { representations: representations(racine, validees.chain(elle).flat_map(|c| c.lignes()))?, heures_du_contrat })
+    Ok(droit::minima::CompteDuMois { representations: representations(racine, validees.chain(elle).flat_map(|c| c.lignes()))?, heures_du_contrat, population })
 }
 
 /// LE MINIMUM `m` DONT LE PALIER COMPTE LES HEURES D'UN CONTRAT QUI NE LES DIT PAS
@@ -262,7 +266,7 @@ impl<'a> Cx<'a> {
             let Some(r) = a.rubrique(code) else { continue };
             // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
             // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
-            if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite)) {
+            if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
                 return Ok(Err(palier_qui_ne_se_compte_pas(m)));
             }
             match minimum_de_la_rubrique(self.ctx, self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
@@ -1315,7 +1319,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
     let est = |si: &droit::minima::SiSalarie| cx.remplie(si, au.as_ref());
     let dite = |si: &droit::minima::SiSalarie| cx.dite(si, au.as_ref());
     let fiche: Option<droit::minima::FicheLue> = Some(&dite);
-    if !releve.annexes_de(cx.annexe.as_ref()).any(|a| a.journees_qui_peuvent_valoir(cachets, compte, fiche).next().is_some()) {
+    if !releve.annexes_de(cx.annexe.as_ref()).any(|a| a.journees_qui_peuvent_valoir(cachets, compte, fiche, cx.grille).next().is_some()) {
         return Ok(None);
     }
     let mut le_plus_bas: Option<Minimum> = None;
@@ -1377,7 +1381,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
 /// de montant qui se lise, ou le plancher des cachets ne se sait pas. `Err` : ce que la compagnie a pose empeche de lire
 /// un tarif.
 fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique, Cachets>) -> R<Option<Result<Option<Minimum>, Echec>>> {
-    let parties: Vec<&droit::minima::MetierDansLAnnexe> = c.metiers.iter().flatten().flat_map(|m| m.annexes_de(cx.annexe.as_ref())).filter(|a| a.journees_qui_peuvent_valoir(cachets, None, None).next().is_some()).collect();
+    let parties: Vec<&droit::minima::MetierDansLAnnexe> = c.metiers.iter().flatten().flat_map(|m| m.annexes_de(cx.annexe.as_ref())).filter(|a| a.journees_qui_peuvent_valoir(cachets, None, None, cx.grille).next().is_some()).collect();
     if parties.is_empty() {
         return Ok(None);
     }

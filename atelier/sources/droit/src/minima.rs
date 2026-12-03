@@ -835,11 +835,14 @@ pub struct RepetitionReprise {
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
 /// (`CeQueComptentLesPaliers`) : ses representations, sur ses cartes validees et la carte qu'on remplit, les cachets de sa
 /// rubrique `cachet` (`engagement::minima::compte_du_salarie`) ; et les heures par semaine du contrat de cette carte
-/// (`HeuresDuContrat`).
+/// (`HeuresDuContrat`) ; et la population de cette carte, la face de paie de sa nature (`population` : un CDD d'usage
+/// est paye a l'activite, un CDI ou un CDD au mois), que vise la grille dont un minimum reprend une ligne
+/// (`MinimumDeLAnnexe::peut_valoir`) ; absente (une carte neuve, qui ne dit pas encore sa nature), chacun peut valoir.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,
     pub heures_du_contrat: HeuresDuContrat,
+    pub population: Option<crate::natures::Paie>,
 }
 
 /// LES HEURES PAR SEMAINE DU CONTRAT D'UN ENGAGEMENT, que compte un palier (`PalierDuMinimum::HeuresParSemaineDuContrat`) :
@@ -1230,13 +1233,22 @@ impl MetierDansLAnnexe {
 
     /// Les minimums de journee de l'annexe qui paient exactement ces cachets d'un jour (`JourneeEnCachets::paie`) et
     /// qui peuvent valoir pour ce que le salarie compte dans le mois et ce que sa fiche dit
-    /// (`MinimumDeLAnnexe::peut_valoir`), chacun avec la rubrique sous laquelle il s'ecrit.
-    pub fn journees_qui_peuvent_valoir<'a>(&'a self, cachets: &'a BTreeMap<crate::catalogue::RegleDeRubrique, Cachets>, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>) -> impl Iterator<Item = (&'a RubriqueDeLAnnexe, &'a MinimumDeLAnnexe)> {
+    /// (`MinimumDeLAnnexe::peut_valoir`, dans la convention `c`), chacun avec la rubrique sous laquelle il s'ecrit.
+    pub fn journees_qui_peuvent_valoir<'a>(
+        &'a self,
+        cachets: &'a BTreeMap<crate::catalogue::RegleDeRubrique, Cachets>,
+        compte: Option<&CompteDuMois>,
+        fiche: Option<FicheLue<'a>>,
+        c: &Convention,
+    ) -> impl Iterator<Item = (&'a RubriqueDeLAnnexe, &'a MinimumDeLAnnexe)> {
         let compte = compte.copied();
-        self.rubriques
+        let siennes: Vec<(&'a RubriqueDeLAnnexe, &'a MinimumDeLAnnexe)> = self
+            .rubriques
             .iter()
             .flat_map(|r| r.minima.iter().map(move |m| (r, m)))
-            .filter(move |(_, m)| m.journee.as_ref().is_some_and(|j| j.paie(cachets)) && m.peut_valoir(compte.as_ref(), fiche))
+            .filter(|(_, m)| m.journee.as_ref().is_some_and(|j| j.paie(cachets)) && m.peut_valoir(compte.as_ref(), fiche, c))
+            .collect();
+        siennes.into_iter()
     }
 
     /// LE MINIMUM DE JOURNEE LE PLUS BAS que l'annexe fixe a ces cachets d'un jour (`journees_qui_peuvent_valoir` : le
@@ -1255,11 +1267,11 @@ impl MetierDansLAnnexe {
         salarie: Option<&dyn Fn(&SiSalarie) -> bool>,
         tarifs: Option<&crate::forme_bareme::Tarifs>,
     ) -> R<LePlusBas<'a, (&'a RubriqueDeLAnnexe, &'a MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)>> {
-        if let Some((_, m)) = self.journees_qui_peuvent_valoir(cachets, compte, fiche).find(|(_, m)| m.selon_le_palier(compte) == SelonLePalier::NeSeComptePas) {
+        if let Some((_, m)) = self.journees_qui_peuvent_valoir(cachets, compte, fiche, c).find(|(_, m)| m.selon_le_palier(compte) == SelonLePalier::NeSeComptePas) {
             return Ok(LePlusBas::NeSeComptePas(m));
         }
         let mut le_plus_bas: Option<(&RubriqueDeLAnnexe, &MinimumDeLAnnexe, MontantUnitaire, Option<&AbattementDUneCategorie>)> = None;
-        for (r, m) in self.journees_qui_peuvent_valoir(cachets, compte, fiche) {
+        for (r, m) in self.journees_qui_peuvent_valoir(cachets, compte, fiche, c) {
             let Some((montant, abattement)) = c.montant_pour(m, salarie, tarifs)? else { return Ok(LePlusBas::Aucun) };
             if le_plus_bas.is_none_or(|(_, _, x, _)| montant < x) {
                 le_plus_bas = Some((r, m, montant, abattement));
@@ -1283,7 +1295,7 @@ impl MetierDansLAnnexe {
         c: &Convention,
         tarifs: Option<&crate::forme_bareme::Tarifs>,
     ) -> R<Option<&'a MinimumDeLAnnexe>> {
-        for (_, m) in self.journees_qui_peuvent_valoir(cachets, compte, fiche) {
+        for (_, m) in self.journees_qui_peuvent_valoir(cachets, compte, fiche, c) {
             if c.montant_du(m, tarifs)?.is_none() {
                 return Ok(Some(m));
             }
@@ -1303,10 +1315,17 @@ impl MinimumDeLAnnexe {
     /// (`selon_le_palier`) ; un palier qui ne se compte pas (sans compte : une carte sans salarie, un mois qui ne se lit
     /// pas ; des bornes qui comptent ce que le logiciel ne compte pas ; les heures d'un contrat qui ne les dit pas) peut
     /// valoir. Et ce qu'il attend de la fiche (`si_salarie`), tant qu'elle ne dit pas autre chose : une case vide, ou pas
-    /// de fiche, le laissent valoir.
-    pub fn peut_valoir(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>) -> bool {
+    /// de fiche, le laissent valoir. Un minimum qui reprend la ligne d'une grille de la convention `c` (`LigneReprise`)
+    /// ne vaut que pour la population que vise cette grille (`Grille::population` : la grille des CDD d'usage pour un
+    /// engagement paye a l'activite, celle des permanents pour un engagement au mois), comme la grille elle-meme ; une
+    /// population que le compte ne dit pas le laisse valoir.
+    pub fn peut_valoir(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>, c: &Convention) -> bool {
         let par_la_fiche = self.si_salarie.as_ref().is_none_or(|si| fiche.is_none_or(|f| f(si) != Some(false)));
-        par_la_fiche && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
+        let par_la_population = match (&self.montant, compte.and_then(|x| x.population)) {
+            (Some(MontantDuMinimum::DUneLigne(l)), Some(p)) => c.grilles.iter().flatten().find(|g| g.nom == l.grille).and_then(|g| g.population).is_none_or(|x| x == p),
+            _ => true,
+        };
+        par_la_fiche && par_la_population && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
     }
 
     /// CE QUE SON PALIER DIT DE CE QUE LE SALARIE COMPTE (`compte`) : sans palier, ou sans compte, ou des bornes qui
@@ -1343,18 +1362,19 @@ impl RubriqueDeLAnnexe {
 
     /// LE PREMIER DE SES MINIMUMS D'UNE UNITE dont le palier ne se compte pas pour ce que le salarie compte (`compte` : les
     /// heures par semaine d'un contrat qui ne les dit pas, `HeuresDuContrat::NonDites`), parmi ceux que sa fiche laisse
-    /// valoir (`fiche`) ; ou rien. Tant qu'il y en a un, le plus bas ne se sait pas (`minimum_pour` n'en choisit aucun),
-    /// et qui compare le dit (`engagement::minima`, l'avertissement).
-    pub fn palier_qui_ne_se_compte_pas<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>) -> Option<&'a MinimumDeLAnnexe> {
-        self.minima_qui_peuvent_valoir(compte, fiche).find(|m| m.selon_le_palier(compte) == SelonLePalier::NeSeComptePas)
+    /// valoir (`fiche`), dans la convention `c` ; ou rien. Tant qu'il y en a un, le plus bas ne se sait pas
+    /// (`minimum_pour` n'en choisit aucun), et qui compare le dit (`engagement::minima`, l'avertissement).
+    pub fn palier_qui_ne_se_compte_pas<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>, c: &Convention) -> Option<&'a MinimumDeLAnnexe> {
+        self.minima_qui_peuvent_valoir(compte, fiche, c).find(|m| m.selon_le_palier(compte) == SelonLePalier::NeSeComptePas)
     }
 
     /// Les minimums d'une unite de la rubrique (non ceux d'une journee en plusieurs cachets, `MinimumDeLAnnexe::journee`,
     /// qui ne valent pour aucun cachet seul) qui peuvent valoir pour ce que le salarie compte dans le mois et pour ce que
-    /// sa fiche dit (`MinimumDeLAnnexe::peut_valoir`).
-    pub fn minima_qui_peuvent_valoir<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>) -> impl Iterator<Item = &'a MinimumDeLAnnexe> {
+    /// sa fiche dit, dans la convention `c` (`MinimumDeLAnnexe::peut_valoir`).
+    pub fn minima_qui_peuvent_valoir<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>, c: &Convention) -> impl Iterator<Item = &'a MinimumDeLAnnexe> {
         let compte = compte.copied();
-        self.minima.iter().filter(move |m| m.journee.is_none() && m.peut_valoir(compte.as_ref(), fiche))
+        let siens: Vec<&'a MinimumDeLAnnexe> = self.minima.iter().filter(|m| m.journee.is_none() && m.peut_valoir(compte.as_ref(), fiche, c)).collect();
+        siens.into_iter()
     }
 
     /// LE MINIMUM LE PLUS BAS que l'annexe fixe a une unite de la rubrique pour ce que le salarie compte dans le mois
@@ -1376,11 +1396,11 @@ impl RubriqueDeLAnnexe {
         salarie: Option<&dyn Fn(&SiSalarie) -> bool>,
         tarifs: Option<&crate::forme_bareme::Tarifs>,
     ) -> R<LePlusBas<'a, (&'a MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)>> {
-        if let Some(m) = self.palier_qui_ne_se_compte_pas(compte, fiche) {
+        if let Some(m) = self.palier_qui_ne_se_compte_pas(compte, fiche, c) {
             return Ok(LePlusBas::NeSeComptePas(m));
         }
         let mut le_plus_bas: Option<(&'a MinimumDeLAnnexe, MontantUnitaire, Option<&'c AbattementDUneCategorie>)> = None;
-        for m in self.minima_qui_peuvent_valoir(compte, fiche) {
+        for m in self.minima_qui_peuvent_valoir(compte, fiche, c) {
             let Some((montant, abattement)) = c.montant_pour(m, salarie, tarifs)? else { return Ok(LePlusBas::Aucun) };
             if le_plus_bas.is_none_or(|(_, x, _)| montant < x) {
                 le_plus_bas = Some((m, montant, abattement));
@@ -1398,7 +1418,7 @@ impl RubriqueDeLAnnexe {
     /// dans les `tarifs` du jour) : le texte le nomme sans montant, ou le logiciel n'a pas ce jour-la le tarif qu'il
     /// reprend ; ou rien.
     pub fn sans_montant_qui_peut_valoir<'a>(&'a self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue<'a>>, c: &Convention, tarifs: Option<&crate::forme_bareme::Tarifs>) -> R<Option<&'a MinimumDeLAnnexe>> {
-        for m in self.minima_qui_peuvent_valoir(compte, fiche) {
+        for m in self.minima_qui_peuvent_valoir(compte, fiche, c) {
             if c.montant_du(m, tarifs)?.is_none() {
                 return Ok(Some(m));
             }

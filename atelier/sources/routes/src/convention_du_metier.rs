@@ -348,7 +348,7 @@ fn aide_de_l_annexe(
     let mut detail = Vec::new();
     // Chaque minimum, ses paliers tous dits ; un minimum que la fiche du salarie ecarte (un autre echelon que le sien) ne
     // se dit pas.
-    for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche)) {
+    for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche, convention)) {
         let ligne = match convention.montant_du(m, tarifs)? {
             Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
             None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, &m.source)? },
