@@ -796,12 +796,14 @@ fn refaire<'a>(
         };
         use crate::ligne::{self, Cle, FormeSaisie, LigneDonnee, LignePaie, PaiementDeLigne, TauxDeLigne};
         let lue = droit::catalogue::rubrique(&ctx.racine, r, &fin).map_err(|m| refusee(c, m))?;
-        // UN CONTRAT PAYE AU MOIS ne porte en ligne que ses frais et ses avantages en nature (`crate::se_porte_au_mois`) :
+        // UN CONTRAT PAYE AU MOIS : la comparaison n'en lit que sa ligne de salaire et ses frais (`crate::se_saisit_au_mois`) ;
         // son salaire se dit dans les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
-        if mensuelle && !crate::se_porte_au_mois(&lue) {
+        // Un avantage en nature ne se refait pas : le bulletin n'imprime pas son genre, que sa ligne doit dire
+        // (`droit::catalogue::code_54`).
+        if mensuelle && !crate::se_saisit_au_mois(&lue.regle()) {
             if lue.regle() != droit::catalogue::HEURE && lue.regle() != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(
-                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel, ses frais (repas, nuitées, restauration, double résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables) et ses avantages en nature",
+                    "le bulletin d'un contrat payé au mois imprime « {} » : la comparaison n'en lit que la ligne de son salaire mensuel et ses frais (repas, nuitées, restauration, double résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables)",
                     libelle
                 ));
             }

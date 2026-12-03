@@ -1326,12 +1326,17 @@ pub(crate) fn engagements(
         if jours.is_empty() && !nat.mensuelle() && carte.lignes().iter().any(|l| l.rappel().is_none()) {
             return Err(a_finir(format!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
         }
+        // Une paie ecrite se relit telle qu'elle a ete validee : ce qu'une saisie doit dire de plus depuis (le genre d'un
+        // avantage en nature) ne la refuse pas.
+        let relecture = matches!(lecture, LectureDesCartes::Relecture);
         match (lecture, nat.mensuelle()) {
             (LectureDesCartes::Relecture, _) => {}
             (_, true) => frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?,
             (_, false) => lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?,
         }
-        lignes_dites(ctx, carte.lignes(), &qui)?;
+        if !relecture {
+            lignes_dites(ctx, carte.lignes(), &qui)?;
+        }
         rappels_d_un_mois_anterieur(ctx, carte.lignes(), mois_dit, &qui)?;
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
@@ -1791,10 +1796,19 @@ pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
 /// que la compagnie fournit a un permanent ne se dit dans aucune case de sa carte, et le BOSS en tient le maintien pendant
 /// une absence pour une absence remuneree (assiette generale, § 830 : `conges::plafond_du_mois`). Il reste sous la barre
 /// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Lu par le refus d'une autre ligne
-/// (`frais_d_un_mois_paye`), la comparaison d'une paie importee (`ecarts`) et ce qu'une carte au mois emploie
-/// (`proposees`).
+/// (`frais_d_un_mois_paye`) et ce qu'une carte au mois emploie (`proposees`).
 pub fn se_porte_au_mois(r: &droit::catalogue::Rubrique) -> bool {
     se_saisit_au_mois(&r.regle()) || r.nature == droit::catalogue::NatureDeRubrique::AvantageNature
+}
+
+/// LA LIGNE `l`, DE RUBRIQUE `r`, EST-ELLE UN AVANTAGE EN NATURE QUI VAUT POUR LE MOIS ? Un avantage en nature (la nature
+/// `avantage_nature` de sa rubrique, comme `se_porte_au_mois`), d'un autre genre que le repas (S21.G00.54.001, 02) : un
+/// logement, un vehicule, des outils NTIC, un autre avantage se fournissent au mois ; un repas fourni est un fait du
+/// jour, comme un repas de frais. Sur la carte d'un contrat paye au mois, il revient chaque mois
+/// (`stock::Objet::lignes_qui_reviennent`), et son montant du mois dit que la compagnie le maintient
+/// (`conges::plafond_du_mois`).
+pub(crate) fn avantage_du_mois(r: &droit::catalogue::Rubrique, l: &LignePaie) -> bool {
+    r.nature == droit::catalogue::NatureDeRubrique::AvantageNature && l.genre() != Some(droit::autre_revenu_brut::AutreElementDeRevenuBrut::AvantageRepas)
 }
 
 /// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
@@ -2944,8 +2958,9 @@ fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) 
     Ok(())
 }
 
-/// Chaque ligne de paie saisie dit sa quantite et son taux (ou sa base et son pourcentage) : la saisie s'enregistre
-/// sans eux, en saisie, et ce refus dit ce qui manque, ligne par ligne, avec le salarie (`qui`).
+/// Chaque ligne de paie saisie dit sa quantite et son taux (ou sa base et son pourcentage ; un avantage en nature, son
+/// montant et son genre) : la saisie s'enregistre sans eux, en saisie, et ce refus dit ce qui manque, ligne par ligne,
+/// avec le salarie (`qui`). Une paie ecrite ne le relit pas (`LectureDesCartes::Relecture`).
 ///
 /// Une quantite (ou une base) dit combien la ligne paie : nulle, elle ne paie rien ; negative, elle retirerait ce
 /// qu'elle dit payer, et ses jours partiraient en DSN sans un euro (une absence se saisit en ligne d'absence, de
@@ -2975,7 +2990,9 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
             }
             LignePaie::Pourcentage(x) => (Some(x.base.map(|b| (b < Montant::ZERO, b.est_nul(), socle::texte::euros(b)))), x.taux_majoration.is_some(), "la base", "le pourcentage"),
             LignePaie::Montant(x) => (None, x.montant.is_some(), "", "le montant"),
-            LignePaie::AvantageEnNature(x) => (None, x.montant.is_some(), "", "le montant"),
+            // Un avantage en nature dit son montant, puis son genre (S21.G00.54.001 : `droit::catalogue::code_54`).
+            LignePaie::AvantageEnNature(x) if x.montant.is_none() => (None, false, "", "le montant"),
+            LignePaie::AvantageEnNature(x) => (None, x.genre.is_some(), "", "le genre"),
             // Un rappel de salaire dit le mois qu'il corrige, puis son montant.
             LignePaie::Rappel(x) if x.mois_rappele.is_none() => (None, false, "", "le mois rappelé"),
             LignePaie::Rappel(x) => (None, x.montant.is_some(), "", "le montant"),

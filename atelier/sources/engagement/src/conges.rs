@@ -1638,8 +1638,14 @@ pub(crate) fn lignes_du_mois(
     }
 
     // --- les frais et les avantages en nature de la carte
-    // Un avantage en nature de la carte, verse ce mois (`plafond_du_mois` : BOSS, assiette generale, § 830).
-    let avantage_maintenu = e.lignes().iter().any(|l| matches!(l, LignePaie::AvantageEnNature(a) if a.montant.is_some_and(|m| m > Montant::ZERO)));
+    // Un avantage en nature qui vaut pour le mois, que la carte verse ce mois (`plafond_du_mois` : BOSS, assiette generale,
+    // § 830). Son montant est ce que la ligne dit qu'elle paie (`LignePaie::montant_dit`) ; une ligne qui ne le dit pas
+    // encore ne maintient rien.
+    let mut avantage_maintenu = false;
+    for l in e.lignes() {
+        let r = rubrique(&ctx.racine, l.rubrique(), &fin_mois)?;
+        avantage_maintenu |= crate::avantage_du_mois(&r, l) && l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
+    }
     if let Some(l) = &e.lignes {
         lignes.extend(crate::frais_au_dela(ctx, e, l.clone(), mois, &qui(ctx, e))?);
     }
@@ -1665,13 +1671,15 @@ pub(crate) fn lignes_du_mois(
 /// plafond de ce mois (`rappel::RappelCotise`) : il n'ouvre rien dans le mois ou il est verse. La prime d'anciennete de la
 /// convention n'en est pas (`lignes_du_mois`).
 ///
-/// L'AVANTAGE EN NATURE MAINTENU (`avantage_maintenu` : une ligne d'avantage en nature de la carte, de montant positif) :
-/// § 830 (l. 1146-1157), « Sont assimilées à une absence rémunérée par l'employeur : [...] le maintien d'un avantage en
-/// nature par l'employeur », et « L'absence avec maintien d'un avantage en nature par l'employeur est assimilée à une
-/// absence rémunérée par l'employeur. Le plafond ne peut donc pas être réduit. » Le texte le dit de l'absence pendant
-/// laquelle l'avantage est maintenu ; la ligne d'un avantage vaut pour le mois, sans jour (`ligne::AvantageEnNature`) :
-/// le mois qui la verse le maintient pendant chacune de ses absences, et aucun de leurs jours ne reduit le plafond. Un
-/// avantage retire en cours de mois, avant une absence, ne se distingue pas sur la carte.
+/// L'AVANTAGE EN NATURE MAINTENU (`avantage_maintenu` : une ligne de la carte du mois d'un avantage qui vaut pour le mois,
+/// `crate::avantage_du_mois`, de montant positif). Le texte, § 830 (l. 1146-1157) : « Sont assimilées à une absence
+/// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », et « L'absence avec maintien
+/// d'un avantage en nature par l'employeur est assimilée à une absence rémunérée par l'employeur. Le plafond ne peut donc
+/// pas être réduit. » INFERENCE de sa lecture : la ligne d'un logement, d'un vehicule, d'outils NTIC ou d'un autre
+/// avantage sur la carte du mois dit que la compagnie le maintient ce mois-la (le bulletin le porte et le cotise) ; elle
+/// n'a pas de jour, et vaut donc pendant chacune des absences du mois, dont aucun jour ne reduit le plafond. Un avantage
+/// retire en cours de mois, avant une absence, ne se distingue pas sur la carte. Un repas fourni est un fait du jour
+/// (`crate::avantage_du_mois`) : il ne dit rien d'une absence.
 ///
 /// Le prorata du contrat (R. 242-2, I, al. 3) et la correction du temps partiel (§ 910) s'appliquent ensuite
 /// (`droit::plafond::plafond_de_la_periode`).
