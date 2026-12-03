@@ -47,7 +47,7 @@ use socle::echec::{refus, R};
 /// Ce qu'on telecharge : une adresse, ses octets (ou la panne, en une phrase).
 pub type Telecharger<'a> = dyn FnMut(&str) -> R<Vec<u8>> + 'a;
 
-/// Les livraisons de l'index, sans doublon, dans l'ordre (`entrepot_dila::livraisons`, que l'entrepot KALI lit aussi).
+/// Les livraisons de l'index, sans doublon, dans l'ordre (`entrepot_dila::livraisons`, que `releve-conventions fichier` lit aussi).
 pub fn livraisons(index_html: &str) -> R<Vec<LivraisonDila>> {
     crate::releve::entrepot_dila::livraisons(index_html, "KALI")
 }

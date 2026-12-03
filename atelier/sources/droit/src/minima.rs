@@ -460,7 +460,7 @@ pub struct MetierDansLAnnexe {
 
 /// UNE RUBRIQUE DE PAIE QU'UNE ANNEXE PREVOIT POUR UN METIER : la rubrique du catalogue qui la paie (`rubriques-base.json`),
 /// le nom que l'annexe lui donne, ses minimums (chacun ce qu'il paie et son palier) et ses regles sans montant, chacun
-/// avec le passage du texte qui le dit (`source` : l'article de l'entrepot KALI, et le passage recopie). La rubrique est
+/// avec le passage du texte qui le dit (`source` : la convention, l'article de son texte servi, et le passage recopie). La rubrique est
 /// celle du catalogue qui a le meme sens que le nom du texte (le « Cachet par représentation » est le `cachet`) ; le nom
 /// du texte est ce que l'aide dit.
 #[derive(Debug, Clone, Deserialize)]

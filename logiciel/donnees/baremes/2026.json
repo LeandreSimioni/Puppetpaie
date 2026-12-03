@@ -5822,67 +5822,67 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981901",
                 "citation": "20,70 € chaque repas principal 21,40 € chaque repas principal"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981901",
                 "citation": "74,30 € chambre et petit déjeuner 76,60 € chambre et petit déjeuner"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981901",
                 "citation": "7,30 € le petit déjeuner seul 7,50 € le petit déjeuner seul"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981902",
                 "citation": "Indemnité de panier (art. VII-1) 10,76 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981902",
                 "citation": "Indemnité d'équipement (art. VII-3-3) 1,59 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981902",
                 "citation": "Prime de feu habillé (art. VII-4) 13,30 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981902",
                 "citation": "Prime de participation au jeu (art. VII-4) 17,51 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949396",
                 "citation": "Prime de feux visée à l'article XVI-5"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949396",
                 "citation": "61,14 (En euros.) Artiste lyrique soliste"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981902",
                 "citation": "Prime de feux (art. XVI-5) 61,75 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000054981906",
                 "citation": "à compter du 1er septembre 2026 pour les montants des indemnités et primes"
@@ -6285,13 +6285,13 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+                "idcc": "2412",
                 "emetteur": "convention",
                 "article": "KALIARTI000027609780",
                 "citation": "Celle-ci est d'un montant de 0,04 % des masses salariales des entreprises."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+                "idcc": "2412",
                 "emetteur": "convention",
                 "article": "KALIARTI000027609780",
                 "citation": "la collecte sera réalisée chaque année, en début d'année civile, au titre et sur la base des masses salariales constatées sur l'année civile passée"
@@ -6317,7 +6317,7 @@
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+              "idcc": "2412",
               "emetteur": "convention",
               "article": "KALIARTI000027609780",
               "citation": "la collecte sera réalisée chaque année, en début d'année civile, au titre et sur la base des masses salariales constatées sur l'année civile passée"
@@ -6513,7 +6513,7 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157470",
                 "citation": "verser une indemnité fixée à 1 € par jour travaillé"
@@ -6851,25 +6851,25 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+                "idcc": "3252",
                 "emetteur": "convention",
                 "article": "KALIARTI000050299355",
                 "citation": "une contribution dont le montant est fixé à 0,1 % de la masse salariale. La collecte est effectuée chaque année au titre et sur la base de la masse salariale constatée sur l'année civile passée."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+                "idcc": "3252",
                 "emetteur": "convention",
                 "article": "KALIARTI000050299356",
                 "citation": "est confiée, pour l'ensemble des entreprises et des salariés couverts par la présente convention collective, à l'association de gestion du paritarisme (AGP)"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+                "idcc": "3252",
                 "emetteur": "convention",
                 "article": "KALIARTI000050299510",
                 "citation": "Les articles 3.6 et 8.4 de la présente convention entrent en vigueur à compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru au Journal officiel."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+                "idcc": "3252",
                 "emetteur": "convention",
                 "article": "KALIARTI000050299356",
                 "citation": "Arrêté du 13 mars 2025 - art. 1"
@@ -6888,7 +6888,7 @@
             "taux_pat": 0,
             "taux_sal": 0,
             "source": {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+              "idcc": "3252",
               "emetteur": "convention",
               "article": "KALIARTI000050299355",
               "citation": "La collecte est effectuée chaque année au titre et sur la base de la masse salariale constatée sur l'année civile passée."

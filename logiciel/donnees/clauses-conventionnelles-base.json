@@ -1,5 +1,5 @@
 {
-  "quoi": "Les CLAUSES des conventions collectives qui changent un solde de tout compte, un maintien de salaire ou une paie de permanent : le préavis, l'indemnité de licenciement, la retraite, la maladie, la prime d'ancienneté, les heures en plus, la remise du contrat. C'est un catalogue de BRANCHE, livré avec le logiciel et le même pour toutes les compagnies de la convention, comme `minima-conventionnels.json` (les grilles de salaire) et `prevoyance-conventionnelle-base.json` (la prévoyance). Chaque clause porte le texte qui la fonde (`source`), lu dans la base KALI déposée (`atelier/reference/sources/kali-entrepot/`).",
+  "quoi": "Les CLAUSES des conventions collectives qui changent un solde de tout compte, un maintien de salaire ou une paie de permanent : le préavis, l'indemnité de licenciement, la retraite, la maladie, la prime d'ancienneté, les heures en plus, la remise du contrat. C'est un catalogue de BRANCHE, livré avec le logiciel et le même pour toutes les compagnies de la convention, comme `minima-conventionnels.json` (les grilles de salaire) et `prevoyance-conventionnelle-base.json` (la prévoyance). Chaque clause porte le texte qui la fonde (`source`), lu dans le texte de sa convention, celui que le logiciel envoie (`conventions/`).",
   "note": "LA LOI ET LA CONVENTION SE CALCULENT TOUTES LES DEUX, ET LA PLUS FAVORABLE L'EMPORTE. La loi le dit à chaque fois : L1234-1 (le préavis légal ne vaut que si la convention ne prévoit pas mieux), L1234-9 (l'indemnité légale est un plancher), L1237-7 et L1237-9 (idem pour la retraite). Une clause conventionnelle MOINS favorable que la loi n'est pas une erreur du fichier : elle est écrite telle qu'elle est, et le moteur retient la loi en le disant. Ce fichier n'est ni le code du travail (la loi est dans `permanents-base.json`), ni un contrat de travail : ce qu'un contrat accorde de plus que la convention se saisit sur l'engagement. Une convention qui n'est pas ici n'a pas ses clauses relevées : le moteur calcule alors la loi seule et le dit. Une indemnité conventionnelle SUPÉRIEURE à la légale se déclare en DEUX lignes du bloc S21.G00.52 : le montant légal sous son code légal (007, 003, 005, 001), et le SUPPLÉMENT sous le code conventionnel (021 pour le licenciement et la rupture conventionnelle, 004 pour la mise à la retraite, 006 pour le départ) : grille d'aide au remplissage « Indemnités » de net-entreprises (`atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.pdf`). Le supplément suit le régime du montant légal : CGI 80 duodecies, CSS L136-1-1 III 5° a et L242-1 II 7° visent « le montant prévu par la convention collective de branche [...] ou la loi si ce dernier est le plus élevé ».",
   "conventions": {
     "3090": {
@@ -10,7 +10,7 @@
         "contingent_annuel": 220,
         "note": "RELEVÉ : le titre VIII ne fixe de taux de majoration que pour l'aménagement pluri-hebdomadaire (8.10 : 25 % de la 1re à la 45e heure, 35 % de la 46e à la 90e, 50 % de la 91e à la 180e, au bilan de la période de référence), que le moteur ne tient pas (il ne compte pas les heures de la période). Hors aménagement, aucun taux : celui de la loi s'applique (L3121-36, `permanents-base.json`, `heures_en_plus`). Aucun article ne traite des heures complémentaires : la loi.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "idcc": "3090",
           "emetteur": "convention",
           "article": "KALIARTI000028157387",
           "citation": "Le contingent annuel d'heures supplémentaires par salarié et par an est fixé à 220 heures pour un même employeur, sauf dispositions fixées dans les annexes, avec un maximum de 270 heures. Cette disposition concerne les salariés qui ne bénéficient pas d'un aménagement du temps de travail dans leur contrat."
@@ -42,13 +42,13 @@
         "source": {
           "sources": [
             {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+              "idcc": "3090",
               "emetteur": "convention",
               "article": "KALIARTI000041637774",
               "citation": "En cas de rupture du contrat de travail à durée indéterminée à l'initiative de l'employeur ou du salarié, la durée du préavis réciproque, sauf faute grave, faute lourde ou force majeure, est égale : Artistes-interprètes : – 1 mois de travail effectif jusqu'à 2 ans d'ancienneté ; – 2 mois de travail effectif après 2 ans d'ancienneté. Employés qualifiés groupe 2, employés qualifiés groupe 1 et employés : – 1 mois de travail effectif jusqu'à 2 ans d'ancienneté ; – 2 mois de travail effectif après 2 ans d'ancienneté. Agents de maîtrise : – 2 mois de travail effectif. Cadres groupe 1 à 3 : – 3 mois de travail effectif."
             },
             {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+              "idcc": "3090",
               "emetteur": "convention",
               "article": "KALIARTI000044323344",
               "citation": "Indépendamment du délai de préavis lequel est fixé à 3 mois"
@@ -97,7 +97,7 @@
         "article": "7.8",
         "note": "RIEN SUR LE MONTANT : c'est la loi (L1234-9, R1234-2, R1234-4) recopiée. Ce qui change, c'est que le moteur peut le DIRE — « la 3090 donne la même chose » — au lieu d'écrire que ses clauses ne sont pas relevées. Les annexes I et III, elles, font mieux pour certaines catégories (`par_annexe`).",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "idcc": "3090",
           "emetteur": "convention",
           "article": "KALIARTI000041637772",
           "citation": "Le salarié titulaire d'un contrat de travail à durée indéterminée, licencié alors qu'il compte 8 mois d'ancienneté ininterrompus au service du même employeur, a droit, sauf en cas de faute grave, à une indemnité de licenciement. L'indemnité de licenciement est calculée conformément aux dispositions prévues par le code du travail. L'indemnité ne peut pas être inférieure aux montants suivants : – 1/4 de mois de salaire par année d'ancienneté pour les 10 premières années ; – 1/3 de mois de salaire par année d'ancienneté à partir de la 11e année."
@@ -115,7 +115,7 @@
               "quoi": "Le personnel technique : la grille « technique » du niveau 3090 du métier, pas la grille administrative.",
               "note": "LE TEXTE SE LIT DE DEUX FAÇONS, et elles ne donnent pas le même montant après cinq ans : un tiers pour les années au-delà de la cinquième (par tranches, comme R1234-2), ou un tiers pour TOUTES les années dès qu'on a passé cinq ans (par bandes). Le moteur ne tranche pas : quand les deux lectures divergent, il les montre et demande le montant retenu (`indemnite_licenciement`), qu'il accepte entre les deux.",
               "source": {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157578",
                 "citation": "A partir de 1 an d'ancienneté ininterrompue au service du même employeur, l'indemnité de licenciement des personnels techniques sera égale à : – jusqu'à 5 ans d'ancienneté ininterrompue au service de l'employeur : 1/4 de mois de salaire par année d'ancienneté ; – à compter de la 5e année d'ancienneté ininterrompue au service de l'employeur : 1/3 de mois de salaire par année d'ancienneté"
@@ -141,7 +141,7 @@
               "quoi": "Le cadre de direction. Rien ne le dit aujourd'hui : ni le métier de l'engagement, ni la fiche du salarié (ticket #779).",
               "note": "« Par année de présence » : une année entamée compte-t-elle à son prorata, comme R1234-1 le dit de l'indemnité légale, ou seulement les années pleines ? Le texte ne le dit pas. Les deux lectures divergent dès qu'une année est entamée : le moteur les montre et demande le montant retenu. Le salaire : 1/12 des 12 derniers mois ou 1/3 des 3 derniers, hors primes.",
               "source": {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000044323344",
                 "citation": "Cette indemnité de licenciement sera fixée à 1 mois d'appointements par année de présence et ne pourra en aucun cas dépasser 15 mois d'appointements. [...] L'assiette de détermination de cette indemnité s'entend du salaire mensuel brut de base hors indemnités et primes diverses."
@@ -169,7 +169,7 @@
               "quoi": "Les artistes de la filière artistique de l'annexe III (cabarets).",
               "note": "La rédaction par bandes (« pour une ancienneté supérieure ou égale à 1 an et inférieure à 7 ans ») est la plus littérale ; la lecture par tranches reste possible : les deux divergent après sept ans, le moteur demande. « Remplacera toute autre indemnité, notamment légale » : une convention ne peut pas descendre SOUS l'indemnité légale, qui est d'ordre public ; le moteur retient toujours la plus forte des deux. Les licenciements économiques (`motifs_legaux_seulement`) suivent la loi.",
               "source": {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157796",
                 "citation": "A partir de 1 an d'ancienneté, compte tenu des particularités de leur carrière, les artistes percevront, en cas de licenciement pour motif personnel [...] sauf faute grave ou lourde, une indemnité de licenciement, qui remplacera toute autre indemnité, notamment légale, calculée comme suit : – pour une ancienneté supérieure ou égale à 1 an et inférieure à 7 ans : 1/4 de mois par année ; – à partir de 7 ans d'ancienneté : 1/4 + 1/15 de mois par année d'ancienneté. [...] En cas de licenciement pour motif économique, l'indemnité sera calculée en application des dispositions légales en vigueur."
@@ -198,7 +198,7 @@
         "article": "7.6",
         "note": "Le plancher de l'indemnité spécifique est l'indemnité CONVENTIONNELLE de licenciement — celle de l'annexe quand elle fait mieux. Pour la convention commune, c'est le même montant que la loi.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "idcc": "3090",
           "emetteur": "convention",
           "article": "KALIARTI000041637776",
           "citation": "Rupture conventionnelle : en cas de recours à ce mode de rupture du contrat de travail, les parties signataires précisent qu'elles entendent par indemnité conventionnelle de licenciement au minimum l'indemnité de licenciement prévue par la convention collective et non celle qui est prévue par le code du travail."
@@ -208,7 +208,7 @@
         "article": "7.9",
         "note": "CETTE CLAUSE DONNE MOINS QUE LA LOI, toujours : 1/5 contre 1/4 de mois pour les dix premières années, et au-delà 1/5 + 2/15 = 1/3, comme la loi. L1237-7 garantit au moins l'indemnité de licenciement : c'est donc la loi qui s'applique, et le moteur le dit. Le délai de prévenance de six mois est une information, pas une durée de préavis payable : le moteur le rappelle, il ne le paie pas.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "idcc": "3090",
           "emetteur": "convention",
           "article": "KALIARTI000041637770",
           "citation": "La partie prenant l'initiative du départ en retraite devra informer l'autre partie par lettre recommandée avec avis de réception, en respectant un délai de prévenance de 6 mois. Mise à la retraite à l'initiative de l'employeur Le salarié partant à la retraite, à l'initiative de l'employeur, perçoit une indemnité de fin de carrière en fonction de son ancienneté dans l'entreprise et égale à : – 1/5 de mois de salaire par année d'ancienneté, auquel s'ajoutent 2/15 de mois de salaire par année au-delà de 10 ans d'ancienneté."
@@ -222,7 +222,7 @@
           "article": "annexe I, 5.6.2",
           "note": "RELEVÉ, PAS CALCULÉ : « 6 mois de salaires minimum » ne dit pas si c'est le salaire du cadre ou le minimum conventionnel de sa catégorie. Le moteur le signale et demande le montant. Étendu sous réserve de D1237-2.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000044323344",
             "citation": "En cas de mise à la retraite à l'initiative de l'employeur alors que le cadre de direction justifie de plus de 10 ans révolus d'ancienneté dans l'entreprise, cette indemnité est cependant fixée à 6 mois de salaires minimum, sous réserve des dispositions plus favorables prévues à l'article VII. 8"
@@ -233,7 +233,7 @@
         "article": "7.9",
         "note": "Un palier, comme la loi (D1237-1), mais plus haut : un mois à dix ans (la loi : un demi), deux mois à vingt (un et demi), trois à trente (deux). Rien sous dix ans. L'article ne donne pas de salaire de référence pour le départ volontaire (celui qu'il donne est dans le paragraphe de la mise à la retraite) : le moteur prend celui de la loi (D1237-2 renvoie à R1234-4).",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "idcc": "3090",
           "emetteur": "convention",
           "article": "KALIARTI000041637770",
           "citation": "Le montant de l'indemnité de départ à la retraite est égal à : – 1 mois de salaire après 10 ans d'ancienneté ; – 2 mois de salaire après 20 ans d'ancienneté ; – 3 mois après 30 ans d'ancienneté. [...] en respectant un délai de prévenance de 6 mois."
@@ -251,7 +251,7 @@
           "article": "11.2",
           "note": "TROIS jours de carence au lieu de sept (D1226-3), et un pourcentage de la rémunération NETTE qu'il aurait perçue, là où la loi dit du brut. L'assiette : la rémunération brute mensuelle fixe, hors part variable et primes. Les durées sont celles de D1226-2 (la liste de l'article recopie ce décret, avec 60 jours au lieu de 50 à la tranche des 11 ans). La convention ne garantit rien avant un an d'ancienneté.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157422",
             "citation": "les salariés dont l'ancienneté continue dans l'entreprise atteint 1 an bénéficieront, en cas d'absence pour maladie ou accident non professionnels, d'une indemnité complémentaire [...] Cette indemnité sera calculée pour permettre au salarié de percevoir, après un délai de carence de 3 jours continus d'arrêt de travail : – à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler, pendant les 30 premiers jours ; – à hauteur des 2/3 de la rémunération nette pendant les 30 jours suivants. [...] – entre 6 et 11 ans d'ancienneté, il aura droit à 90 % de son salaire net pendant 40 jours et à 66,66 % pendant les 40 jours suivants ; – à partir de 11 ans d'ancienneté, le salarié aura droit à 90 % pendant les 50 premiers jours et à 66,66 % pendant les 60 jours suivants ; – à partir de 16 ans d'ancienneté, il aura droit à 90 % pendant les 60 premiers jours et à 66,66 % pendant les 60 jours suivants ; – à partir de 21 ans d'ancienneté, il aura droit à 90 % pendant les 70 premiers jours et à 66,66 % pendant les 70 jours suivants ; – à partir de 26 ans d'ancienneté, il aura droit à 90 % pendant les 80 premiers jours et à 66,66 % pendant les 80 jours suivants ; – à partir de 31 ans d'ancienneté, il aura droit à 90 % pendant les 90 premiers jours et à 66,66 % pendant les 90 jours suivants."
@@ -276,7 +276,7 @@
           "anciennete_mois_minimum": 12,
           "note": "« Étendu, sous réserve du respect des dispositions des articles L. 1226-1, D. 1226-1 et D. 1226-2 du code du travail » (arrêté du 29/05/2013) : la condition d'un an d'ancienneté de la loi reste. Le moteur la garde.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157427",
             "citation": "Les salariés bénéficieront, en cas d'absence pour maladie professionnelle ou accident du travail, d'une indemnité complémentaire aux indemnités journalières versées par la sécurité sociale. [...] – 100 % de sa rémunération nette pendant 30 jours ; – 90 % de sa rémunération nette pendant les 30 jours suivants, et ce sans délai de carence. [...] Les garanties mises en place au titre du présent article ne doivent en aucun cas conduire à ce que l'intéressé, compte tenu des sommes de toutes provenances perçues à l'occasion de la maladie, perçoive un montant supérieur à la rémunération nette"
@@ -295,7 +295,7 @@
         "quoi": "Le personnel technique de l'annexe I, costume compris (titre III : « personnel technique (y compris régisseurs, habilleuses ») : la grille « technique » du niveau 3090 du métier ; pas les administratifs ni les artistes.",
         "note": "Le titre III de l'annexe I vaut pour le personnel technique, et son art. 3.1 lui connaît « deux types de contrats » : le CDI et le CDD (atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt) ; l'art. 3.11 dit « chaque technicien », sans exclure une nature. La rubrique `prime_anciennete` est donc proposée sur la carte de tout technicien de l'annexe I, quelle que soit la nature de son contrat (`droit::clauses::prime_anciennete_possible`), et seulement là. CODÉ pour les techniciens AU MOIS de l'annexe I : ajoutée d'elle-même au bulletin. Pour un contrat d'usage, le texte ne dit pas comment compter les « 3 ans de présence » : le calcul ne l'ajoute pas, la compagnie saisit la ligne quand elle la doit. « 4e année : 1 % ; 5e année : 2 % [...] » : le pourcentage vaut le nombre d'années pleines de présence moins deux, de 1 à 10. Le salaire conventionnel est celui d'un temps plein : le moteur le proratise à la quotité du contrat (sur 151,67 heures), parce que « la rémunération du salarié à temps partiel est proportionnelle à celle du salarié qui, à qualification égale, occupe à temps complet un emploi équivalent » (code du travail, L3123-5, atelier/reference/sources/code-du-travail/xml/L3123-5.xml) ; ses années de présence se comptent, elles, « comme s'il avait été occupé à temps complet » (même article). Les grilles ne sont relevées qu'à partir du 01/09/2025 : avant, le moteur refuse plutôt que de prendre les suivantes.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+          "idcc": "3090",
           "emetteur": "convention",
           "article": "KALIARTI000028157577",
           "citation": "Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté de 1 % du salaire conventionnel, versée mensuellement et calculée de la façon suivante : 4e année : 1 % ; 5e année : 2 % ; 6e année : 3 % et ainsi de suite jusqu'au plafond de 10 % après 13 années de présence."
@@ -343,7 +343,7 @@
           "quoi": "Le personnel technique et administratif de l'annexe IV (titre III : « Dispositions relatives au personnel technique engagé en CDI ou en CDD et personnel administratif ») : tout salarié qui n'est pas artiste, quelle que soit la nature de son contrat.",
           "note": "L'amplitude compte les pauses (art. 3.2.6 distingue la durée de travail effectif, 10 h ou 12 h, de l'amplitude, 15 h au plus ; art. 3.2.7 : une pause de 20 minutes par 6 heures, une heure pour le repas, 45 minutes en journée continue). L'avenant de salaires du 21/07/2025 porte la même note sous la grille des techniciens en tournée de l'annexe 4 (KALIARTI000053721755 ; legifrance-3090-avenant-salaires-20250721.md, l. 753).",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157846",
             "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
@@ -355,7 +355,7 @@
           "pause": {
             "quoi": "La pause qu'une journée de travail de 6 heures impose (annexe IV, titre III, art. 3.2.7) : 9 h 40 de travail et 20 minutes de pause font 10 h d'amplitude.",
             "source": {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+              "idcc": "3090",
               "emetteur": "convention",
               "article": "KALIARTI000028157839",
               "citation": "Le salarié bénéficie d'un temps de pause d'une durée minimale de 20 minutes par période de travail de 6 heures."
@@ -369,7 +369,7 @@
           "quoi": "Les techniciens de l'annexe II : la note est sous les grilles des techniciens (production/création/salles, hors tournée, et en tournée) ; tout salarié qui n'est pas artiste, comme à l'annexe 4.",
           "note": "Avenant du 21/07/2025 relatif aux salaires minimaux applicables au 1er septembre 2025, annexe 2 (legifrance-3090-avenant-salaires-20250721.md, l. 433-447).",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000053721753",
             "citation": "En cas d'amplitude journalière excédant une durée de 10 heures, les heures de travail effectif au-delà de 8 heures effectuées au cours d'une même journée, feront l'objet d'un paiement majoré de 25 %"
@@ -400,19 +400,19 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157839",
                 "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157839",
                 "citation": "La semaine civile s'écoule du lundi matin à 0 heure au dimanche soir 24 heures."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157846",
                 "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
@@ -429,19 +429,19 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157686",
                 "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure hebdomadaire."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157697",
                 "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000053721753",
                 "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"
@@ -513,13 +513,13 @@
         "source": {
           "sources": [
             {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+              "idcc": "1285",
               "emetteur": "convention",
               "article": "KALIARTI000026922498",
               "citation": "le contingent annuel d'heures supplémentaires prévu à l'article L. 3121-11 du code du travail est de 130 heures"
             },
             {
-              "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+              "idcc": "1285",
               "emetteur": "convention",
               "article": "KALIARTI000020810231",
               "citation": "Les heures accomplies à l'intérieur du contingent annuel d'heures supplémentaires donnent lieu à une majoration de salaire de 25 % pour chacune des 80 premières heures supplémentaires et à une majoration de 50 % pour les 50 heures suivantes, conformément à l'article X. 4. 8 de la présente convention. [...] Les heures accomplies au-delà du contingent annuel d'heures supplémentaires donnent lieu à une majoration de salaires de 50 %."
@@ -537,7 +537,7 @@
         "quoi": "VI.13 bis : le plafond des heures complémentaires.",
         "note": "Dans le dixième, la convention ne fixe aucun taux : celui de la loi (L3123-29, 10 %).",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+          "idcc": "1285",
           "emetteur": "convention",
           "article": "KALIARTI000026922492",
           "citation": "Le nombre d'heures moyen hebdomadaire visé au contrat peut être dépassé à condition que les heures complémentaires n'excèdent pas 1/3 de cette durée. Lorsque les heures complémentaires dépassent 1/10 des heures annuelles visées au contrat, les heures complémentaires au-delà du 1/10 bénéficient de la majoration prévue à l'article L. 3123-19 du code du travail, soit 25 %."
@@ -549,7 +549,7 @@
         "quoi": "Titre XV, artistes musiciens : la remise du contrat à durée déterminée.",
         "note": "INFÉRENCE : les métiers du catalogue de la famille « Musique » qui jouent d'un instrument ou le dirigent sont ceux du titre XV ; chanteurs et choristes relèvent des artistes lyriques (titre XVI), qui n'ont pas ce délai. Transcription : `atelier/reference/sources/chomage-intermittents/kali-1285-organisation-travail-repetitions-representations-20261020.md`.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+          "idcc": "1285",
           "emetteur": "convention",
           "article": "KALIARTI000020810347",
           "citation": "Lorsque le contrat de travail est un contrat à durée déterminée, les 2 exemplaires doivent être transmis au salarié au plus tard 15 jours ouvrables précédant l'engagement."
@@ -571,7 +571,7 @@
         "article": "V.8",
         "note": "Le supplément d'âge vaut au licenciement seulement (« si le licencié est âgé »), l'âge au jour de la fin du contrat. « De 40 à 50 ans » : le moteur lit 40 ans inclus, 50 exclus, puis 50 inclus, 60 exclus.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+          "idcc": "1285",
           "emetteur": "convention",
           "article": "KALIARTI000020810194",
           "citation": "Après la période d'essai, en cas de rupture du contrat de travail entre l'employeur et un membre du personnel cadre, le préavis est fixé comme suit : ― pour le licenciement : 3 mois ; ― 1 mois supplémentaire si le licencié est âgé de 40 à 50 ans ; ― ce supplément est porté à 2 mois si le licencié est âgé de 50 à 60 ans ; ― pour la démission : 3 mois. En cas de séparation entre l'employeur et un membre du personnel agent de maîtrise, le préavis est fixé comme suit : ― pour le licenciement : 2 mois ; [...] ― pour la démission : 2 mois. En cas de séparation entre l'employeur et un membre du personnel employé et ouvrier, le préavis est fixé comme suit : ― pour le licenciement : 1 mois si le salarié a moins de 2 années d'ancienneté, 2 mois si le salarié a plus de 2 années d'ancienneté ; [...] ― pour la démission : 1 mois. [...] Pour les catégories artistiques, le préavis est fixé par les titres relatifs aux artistes."
@@ -611,7 +611,7 @@
         "article": "V.11",
         "note": "BEAUCOUP : un demi-mois par année dès deux ans de présence, contre un quart pour la loi. Entre un et deux ans, hors motif économique, 1/5 de mois : moins que la loi, qui s'applique alors. La rédaction est par bandes (« à partir de 2 ans ... par année de présence ») : une seule lecture, toutes les années au demi-mois. Salaire : moyenne des 12 derniers mois, ou des 3 derniers si plus favorable.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+          "idcc": "1285",
           "emetteur": "convention",
           "article": "KALIARTI000020810196",
           "citation": "à partir de 1 an de présence dans le cas d'un licenciement individuel quel qu'en soit le motif non économique, l'indemnité sera égale à 1 / 5 mois de salaire par année de présence ; ― à partir de 1 an de présence lorsqu'il s'agira d'un licenciement individuel pour motif économique, l'indemnité sera égale à 1 / 2 mois de salaire par année de présence ; ― à partir de 2 ans de présence dans le cas d'un licenciement individuel quel qu'en soit le motif, l'indemnité sera égale à 1 / 2 mois de salaire par année de présence ; ― toute année incomplète sera prise en compte au prorata"
@@ -635,7 +635,7 @@
         "article": "V.12",
         "note": "Pour la MISE à la retraite, la loi (L1237-7 : l'indemnité de licenciement, un quart de mois par an) donne presque toujours plus ; le moteur retient la plus forte et le dit. Le prorata (1/10 de mois par année) vaut de deux à cinq ans ; le palier de cinq ans prend ensuite le relais. Salaire : moyenne des 12 derniers mois ou des 3 derniers.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+          "idcc": "1285",
           "emetteur": "convention",
           "article": "KALIARTI000005808026",
           "citation": "la partie prenant l'initiative du départ en retraite devra informer l'autre partie avec un préavis de 3 mois par lettre recommandée. [...] Le salarié partant à la retraite, que ce soit à son initiative ou à celle de l'employeur, perçoit une indemnité de fin de carrière égale à : - entre 2 et 5 ans d'ancienneté : 1/10 de mois de salaire par année d'ancienneté ; - après 5 ans d'ancienneté dans l'entreprise : 1 mois de salaire ; - après 10 ans d'ancienneté dans l'entreprise : 1 mois 1/2 de salaire ; - après 15 ans d'ancienneté dans l'entreprise : 2 mois 1/2 de salaire ; - après 20 ans d'ancienneté dans l'entreprise : 3 mois 1/2 de salaire ; - après 25 ans d'ancienneté dans l'entreprise : 4 mois de salaire ; - après 30 ans d'ancienneté dans l'entreprise : 4 mois 1/2 de salaire."
@@ -655,7 +655,7 @@
         "article": "V.12",
         "note": "Dès deux ans (la loi : dix), et bien plus haut : un mois à cinq ans, quatre et demi à trente (la loi : deux). Le même barème que la mise à la retraite : « que ce soit à son initiative ou à celle de l'employeur ».",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+          "idcc": "1285",
           "emetteur": "convention",
           "article": "KALIARTI000005808026",
           "citation": "Le salarié partant à la retraite, que ce soit à son initiative ou à celle de l'employeur, perçoit une indemnité de fin de carrière égale à : - entre 2 et 5 ans d'ancienneté : 1/10 de mois de salaire par année d'ancienneté ; - après 5 ans d'ancienneté dans l'entreprise : 1 mois de salaire ; [...] la partie prenant l'initiative du départ en retraite devra informer l'autre partie avec un préavis de 3 mois par lettre recommandée."
@@ -677,7 +677,7 @@
           "article": "X.4.6",
           "note": "« Jusqu'à 1 an » et « au-delà de 1 an » se touchent à un an tout rond : le moteur donne les trois mois dès le premier anniversaire, la lecture la plus favorable. Aucune carence n'est écrite : aucune. X.4.7 ne nomme que l'accident du travail et l'accident de trajet : la maladie professionnelle suit X.4.6, la maladie.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000026922483",
             "citation": "En cas de maladie, tout salarié bénéficie de la subrogation et du maintien de son salaire brut, sous réserve qu'il ait effectué en temps utile auprès de la caisse de sécurité sociale les formalités qui lui incombent, sur les bases suivantes : ― à partir de 6 mois et jusqu'à 1 an d'ancienneté : 1 mois à 100 % et 1 mois à 75 % ; ― au-delà de 1 an d'ancienneté : 3 mois à 100 % et 3 mois à 75 %."
@@ -695,7 +695,7 @@
           "article": "X.4.7",
           "note": "Aucune ancienneté n'est demandée. X.4.7 ne dit pas la subrogation ; le salaire maintenu en totalité, l'employeur est « subrogé de plein droit » (CSS R323-11, al. 2 : `atelier/reference/sources/code-de-la-securite-sociale/articles-20261102.md`).",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000026922483",
             "citation": "Au cas où l'indisponibilité du salarié est due à un accident du travail ou à un accident de trajet reconnu, son salaire brut lui est intégralement garanti pendant la période de versement des indemnités journalières de sécurité sociale, sous déduction"
@@ -729,7 +729,7 @@
         "article": "V.1.2.1",
         "note": "Réciproque : licenciement comme démission, « sauf pour faute grave ou lourde ». Plus 4 heures d'absence par semaine pour chercher un emploi, au licenciement. Sous six mois, des JOURS : une semaine calendaire d'ancienneté en donne un, quinze au plus, rendus en mois de 30 jours pour l'indemnité compensatrice. La convention ne traite pas de la retraite : sa clause, qui vise toute rupture « à l'initiative de l'employeur ou du salarié », vaut aussi pour la mise et le départ à la retraite.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2642",
+          "idcc": "2642",
           "emetteur": "convention",
           "article": "KALIARTI000033669822",
           "citation": "En cas de rupture du contrat de travail à durée indéterminée à l'initiative de l'employeur ou du salarié, la durée de préavis réciproque, sauf pour faute grave ou lourde, est fixée comme suit : a) Si le salarié justifie chez le même employeur d'une ancienneté inférieure à 6 mois, la durée de préavis est égale à 1 jour par semaine calendaire, dans la limite de 15 jours. b) Si le salarié justifie chez le même employeur d'une ancienneté supérieure à 6 mois mais inférieure à 2 ans, la durée de préavis est de 1 mois. c) Si le salarié justifie chez le même employeur d'une ancienneté supérieure à 2 ans, la durée de préavis est de 2 mois."
@@ -751,7 +751,7 @@
         "article": "V.1.2.2",
         "note": "Motif personnel : MOINS que la loi (1/5 contre 1/4 de mois par an jusqu'à dix ans ; au-delà, 1/5 + 2/15 = 1/3, comme la loi) : la loi s'applique. Motif économique : le DOUBLE de la loi, un demi-mois par an, six dixièmes au-delà de dix ans. « Par année ou fraction d'année » : lu au prorata, comme la loi (R1234-1).",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2642",
+          "idcc": "2642",
           "emetteur": "convention",
           "article": "KALIARTI000033669822",
           "citation": "L'indemnité de licenciement, sauf pour faute grave ou lourde, est due au salarié après une année d'ancienneté dans l'entreprise, par année ou fraction d'année d'ancienneté. Elle est calculée par tranche d'ancienneté dans l'entreprise comme suit : a) Licenciement pour motif personnel : - moins de 10 ans d'ancienneté : 2/10 de mois de salaire par année ou fraction d'année d'ancienneté ; - à partir de 10 ans d'ancienneté : 2/10 de mois de salaire par année ou fraction d'année d'ancienneté, plus 2/15e de mois de salaire par année ou fraction d'année d'ancienneté au-delà de 10 ans. b) Licenciement pour motif économique : - moins de 10 ans d'ancienneté : 5/10 de mois de salaire par année ou fraction d'année d'ancienneté ; - à partir de 10 ans d'ancienneté : 5/10 de mois de salaire par année ou fraction d'année d'ancienneté, plus 1/10e de mois de salaire par année ou fraction d'année d'ancienneté au-delà de 10 ans."
@@ -780,7 +780,7 @@
           "article": "VIII.2",
           "note": "La rémunération BRUTE. Subrogation au-delà de 10 salariés ETP. La collaboration en CDDU compte (un an de contrats sur deux ans) : le moteur ne lit ici que l'ancienneté du contrat en cours.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2642",
+            "idcc": "2642",
             "emetteur": "convention",
             "article": "KALIARTI000028141154",
             "citation": "Les salariés dont l'ancienneté dans l'entreprise est au moins égale à 1 an et inférieure à 2 ans [...] L'indemnité brute sera calculée pour permettre au salarié de percevoir : - 90 % de sa rémunération brute pendant les 30 premiers jours ; - 66,66 % de sa rémunération brute pendant les 30 jours suivants, et ce, après un délai de carence de 3 jours continus d'arrêt de travail. [...] Les durées d'indemnisation sont augmentées de 10 jours par période entière de 5 ans d'ancienneté en plus de la durée de 1 an requise pour bénéficier du maintien de salaire, sans que chacune d'elle puisse dépasser 90 jours."
@@ -803,7 +803,7 @@
           "article": "VIII.3.2",
           "note": "Les durées augmentées de 10 jours par période de 5 ans au-delà d'un an ne sont pas lues ici.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2642",
+            "idcc": "2642",
             "emetteur": "convention",
             "article": "KALIARTI000028141151",
             "citation": "Les salariés dont l'ancienneté dans l'entreprise est inférieure à 2 ans [...] bénéficieront, en cas d'absence pour maladie professionnelle ou accident du travail, d'une indemnité complémentaire à l'allocation journalière versée par la sécurité sociale. [...] - 90 % de sa rémunération brute pendant les 30 premiers jours ; - 66,66 % de sa rémunération brute pendant les 30 jours suivants, et ce, sans délai de carence. Les salariés dont l'ancienneté dans l'entreprise est au moins égale à 2 ans [...] - 90 % de sa rémunération brute pendant les 30 premiers jours ; - 72 % de sa rémunération brute pendant les 30 jours suivants, et ce, sans délai de carence. Les durées d'indemnisation sont augmentées de 10 jours par période entière de 5 ans d'ancienneté en plus d'une ancienneté initiale de 1 an"
@@ -842,7 +842,7 @@
         "article": "II.4.2.2 du titre IV",
         "note": "Réciproque, sauf faute grave ou lourde. Deux heures par jour pour chercher un emploi, payées, au licenciement. L'âge se compte en années révolues (`engagement/src/solde.rs`, `age`) : « plus de 50 ans », c'est 50 ans révolus. Le supplément ne vaut qu'au licenciement : le moteur ne l'ajoute pas à une démission.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3097",
+          "idcc": "3097",
           "emetteur": "convention",
           "article": "KALIARTI000046989032",
           "citation": "En cas de rupture du contrat de travail à durée indéterminée à l'initiative de l'employeur ou du salarié, la durée de préavis réciproque est fixée comme suit : – salarié non cadre ayant moins de 2 ans d'ancienneté : 1 mois ; – salarié non cadre ayant 2 ans d'ancienneté et plus : 2 mois ; – salarié cadre : 3 mois ; – ces durées de préavis sont majorées de 1 mois en cas de licenciement lorsque le salarié est, à la date de notification de la rupture, âgé de plus de 50 ans."
@@ -871,7 +871,7 @@
         "article": "II.4.2.3 du titre IV",
         "note": "Dès six mois (la loi : huit), un cinquième de mois par année au prorata ; ensuite le barème de la loi ; et 25 % de plus à 50 ans révolus avec dix ans de présence. « Un cinquième de rémunération mensuelle, au pro rata temporis » est lu par année, comme le reste de l'article. Pas en cas de faute grave ou lourde.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3097",
+          "idcc": "3097",
           "emetteur": "convention",
           "article": "KALIARTI000046989032",
           "citation": "sous condition que l'intéressé ait au moins 6 mois de présence continue dans l'entreprise [...] a) Pour les salariés dont l'ancienneté est comprise entre 6 et 8 mois d'ancienneté, au pro rata temporis : un cinquième de rémunération mensuelle. Pour les salariés ayant au moins 8 mois d'ancienneté, au pro rata temporis : – un quart de mois de salaire par année d'ancienneté jusqu'à dix ans ; – un tiers de mois de salaire par année d'ancienneté à partir de dix ans. [...] c) Tout salarié licencié à plus de 50 ans et ayant au moins 10 ans de présence continue dans l'entreprise à la date de son licenciement a droit à une majoration de 25 % du montant total de l'indemnité"
@@ -889,7 +889,7 @@
         "article": "II.4.2.1 d du titre IV",
         "note": "Le barème de II.4.2.3 a) : un quart de mois par année, un tiers au-delà de dix ans (un douzième de plus). Ce que le moteur ne lit pas ici : la fraction d'avant huit mois (une mise à la retraite n'arrive pas si tôt) et la majoration de 25 % à plus de 50 ans (un salarié mis à la retraite en a au moins 67).",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3097",
+          "idcc": "3097",
           "emetteur": "convention",
           "article": "KALIARTI000046989032",
           "citation": "Le salarié mis à la retraite a droit à une indemnité égale au montant de l'indemnité conventionnelle de licenciement telle que prévue à l'article « II. 4.2.3-Indemnité de licenciement » du présent titre."
@@ -917,7 +917,7 @@
         "article": "4.1.3 A",
         "note": "« 50 ans ou plus », à la notification, pour le licenciement COMME pour la démission (« à l'initiative de l'employeur ou du salarié ») : `supplement_age_demission`. Deux heures par jour pour chercher un emploi, payées, au licenciement.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+          "idcc": "3252",
           "emetteur": "convention",
           "article": "KALIARTI000051948399",
           "citation": "En cas de rupture du contrat de travail à durée indéterminée à l'initiative de l'employeur ou du salarié, la durée de préavis réciproque, sauf faute grave ou lourde, est fixée selon le statut, l'ancienneté et l'âge du salarié à la date de la notification de la rupture, comme suit : [...] Non-cadre Moins de 2 ans Moins de 50 ans 1 mois 50 ans ou plus 2 mois Au moins 2 ans Moins de 50 ans 2 mois 50 ans ou plus 3 mois Cadre Quelle que soit l'ancienneté Moins de 50 ans 3 mois 50 ans ou plus 4 mois"
@@ -947,7 +947,7 @@
         "article": "4.1.3 B",
         "note": "Plus que la loi (un quart, puis un tiers de mois par an), mais par années RÉVOLUES et plafonné à douze mois : au-delà de trente ans environ, ou sur une fraction d'année, la loi peut redevenir plus favorable ; le moteur compare, comme toujours. 4.1.3 C : la branche est hors de l'ANI du 11/01/2008, et le minimum de la rupture conventionnelle est l'indemnité LÉGALE (R1234-2) : d'où 043 parmi les motifs sans indemnité conventionnelle.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+          "idcc": "3252",
           "emetteur": "convention",
           "article": "KALIARTI000051948399",
           "citation": "Sauf en cas de faute grave ou lourde, une indemnité de licenciement est due au salarié qui compte, à la date de notification du licenciement, au moins 8 mois d'ancienneté ininterrompus dans l'entreprise. [...] De la 1re à la 10e année d'ancienneté 30 % de mois de salaire À partir de la 11e année d'ancienneté 50 % de mois de salaire pour un motif économique 40 % de mois de salaire pour tout autre motif L'indemnité ainsi calculée ne pourra être supérieure à douze fois le salaire de référence du salarié. [...] le montant minimal de l'indemnité à verser dans le cadre d'une rupture conventionnelle correspond au montant de l'indemnité légale de licenciement fixée à l'article R. 1234-2 du code du travail."
@@ -975,7 +975,7 @@
         "article": "4.1.3 F",
         "note": "Le barème du licenciement pour un motif autre qu'économique : 30 % de mois par année révolue jusqu'à dix ans, 40 % au-delà, douze mois au plus. Mise à la retraite possible à 67 ans avec l'accord du salarié, d'office à 70.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+          "idcc": "3252",
           "emetteur": "convention",
           "article": "KALIARTI000051948399",
           "citation": "Le salarié mis à la retraite bénéficie d'une durée de préavis et d'une indemnisation au moins égales à celles applicables en cas de licenciement (cf. A et B du présent article)."
@@ -990,7 +990,7 @@
         "article": "4.1.3 E",
         "note": "Dès cinq ans (la loi : dix), et le double de la loi ou presque ensuite. Article 11.1 II 3° : un salarié embauché avant le 01/04/2025 sous la 2717 garde les règles antérieures de départ volontaire ; le moteur ne les porte pas : pour un tel salarié, les relire dans la CCN du 21/02/2008.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+          "idcc": "3252",
           "emetteur": "convention",
           "article": "KALIARTI000051948399",
           "citation": "De 5 à 14 ans d'ancienneté 1 mois de salaire De 15 à 19 ans d'ancienneté 2 mois de salaire De 20 à 29 ans d'ancienneté 3 mois de salaire A partir de 30 ans d'ancienneté 4 mois de salaire Le salaire de référence pour le calcul de cette indemnité correspond au douzième des salaires bruts des douze derniers mois de présence de l'intéressé ou, si cela lui est plus favorable, au tiers des salaires bruts des trois derniers mois de présence."
@@ -1008,7 +1008,7 @@
           "article": "8.2.1",
           "note": "Sous déduction des indemnités journalières et de la part patronale de la prévoyance ; la rémunération BRUTE mensuelle fixe, sans dépasser le net qu'il aurait perçu. « Entre 1 et 5 ans » et « plus de 5 ans » se chevauchent à cinq ans tout ronds : le moteur donne les 90 jours dès le cinquième anniversaire, la lecture la plus favorable.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+            "idcc": "3252",
             "emetteur": "convention",
             "article": "KALIARTI000051948363",
             "citation": "Salarié ayant moins de 1 an d'ancienneté Pas de maintien de salaire obligatoire Salarié ayant entre 1 et 5 ans d'ancienneté Les 3 premiers jours de chaque arrêt 60 jours (consécutifs ou non) sur une période de 12 mois 100 % Puis 30 jours (consécutifs ou non) sur la même période de 12 mois 75 % Salarié ayant plus de 5 ans d'ancienneté 90 jours (consécutifs ou non) sur une période de 12 mois 100 %"
@@ -1026,7 +1026,7 @@
           "article": "8.2.2",
           "note": "L'accident de trajet compte, comme l'accident du travail et la maladie professionnelle.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252",
+            "idcc": "3252",
             "emetteur": "convention",
             "article": "KALIARTI000050299468",
             "citation": "En cas d'arrêt de travail dûment justifié pour cause d'accident du travail, d'accident de trajet ou de maladie professionnelle, le salarié bénéficie du maintien de sa rémunération par son employeur [...] Tous les salariés quelle que soit leur ancienneté Pas de délai de carence 90 jours (consécutifs ou non) sur une période de 12 mois 100 %"
@@ -1055,7 +1055,7 @@
         "article": "61",
         "note": "Démission, départ et mise à la retraite : les mêmes durées. Deux heures par jour ouvré pour chercher un emploi, payées, au licenciement. L'article 58.1.1 donne au départ volontaire 1 mois sous deux ans d'ancienneté, 2 mois au-delà ; l'article 61 dit « des durées de préavis identiques » pour le départ et la mise à la retraite. RETENU : l'article 61, qui vise nommément le départ et la mise à la retraite et vient après le 58 ; entre deux clauses d'un même texte, la plus favorable au salarié s'applique aussi.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241",
+          "idcc": "3241",
           "emetteur": "convention",
           "article": "KALIARTI000044226534",
           "citation": "En dehors des cas de licenciements pour faute grave ou lourde qui, en application de la loi, sont exclusifs de tout préavis, la durée du préavis est de : – 2 mois pour les salariés « non-cadres » ; – 3 mois pour les salariés « cadres ». [...] En cas de départ à la retraite (voir supra article 58.1) ou en cas de mise à la retraite (voir supra article 58.2), des durées de préavis identiques s'appliquent."
@@ -1080,7 +1080,7 @@
         "article": "59",
         "note": "« 33 % de mois » : le tableau de l'article donne 0,67 à deux ans, 1,00 à trois : un TIERS de mois, lu tel. Un tiers de mois dès la première année (la loi : un quart jusqu'à dix ans), 40 % au-delà (la loi : un tiers), plafonné à quinze mois. Entre 8 et 12 mois d'ancienneté, l'indemnité du code du travail. Le plafond « des salaires jusqu'à la retraite » n'est pas lu : il ne vaut que pour un salarié proche de la retraite, et jamais sous la loi.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241",
+          "idcc": "3241",
           "emetteur": "convention",
           "article": "KALIARTI000044226531",
           "citation": "Il est alloué aux salariés licenciés ayant au moins 1 an d'ancienneté, une indemnité distincte du préavis. L'indemnité de licenciement, calculée, par année ou fraction d'année d'ancienneté, est établie comme suit par tranche d'ancienneté : – 33 % de mois par année d'ancienneté jusqu'à 10 ans d'ancienneté ; et – 40 % de mois par année pour les années au-delà de 10 ans d'ancienneté. [...] Équivalent en mois de salaire 1 an 33 % 0,33 2 ans 0,67 3 ans 1,00 [...] L'indemnité de licenciement ne pourra excéder 15 mois de salaire."
@@ -1097,7 +1097,7 @@
         "article": "58.2.2",
         "note": "Le tableau recopie à peu près la loi (un quart de mois par an jusqu'à dix ans, un tiers au-delà), arrondi au centième, et s'arrête à quarante ans : 0,25 mois à un an, 2,50 à dix, 12,50 à partir de quarante. Lu tel quel, par années révolues.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241",
+          "idcc": "3241",
           "emetteur": "convention",
           "article": "KALIARTI000046212501",
           "citation": "Le salarié mis à la retraite par son employeur perçoit l'indemnité conventionnelle de départ à la retraite lorsque celle-ci est plus favorable que l'indemnité légale. Il est à cet égard retenu l'indemnité conventionnelle suivante"
@@ -1149,7 +1149,7 @@
         "article": "58.1.2",
         "note": "Dès un an (la loi : dix), et bien plus haut ensuite : 1,00 à dix ans, 2,00 à quinze, 3,00 à vingt, 5,00 à vingt-huit, 6,00 à partir de trente-six. Salaire de référence : la moyenne des douze derniers mois ou, si elle est plus favorable, des trois derniers. 58.1.3 : le salarié est invité à prévenir six mois avant, une information distincte du préavis.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241",
+          "idcc": "3241",
           "emetteur": "convention",
           "article": "KALIARTI000046212501",
           "citation": "Le salarié partant volontairement à la retraite, a droit à une indemnité calculée selon le tableau ci-dessous. [...] 1 an 0,10 2 ans 0,20 3 ans 0,30 4 ans 0,40 5 ans 0,50 6 ans 0,60 7 ans 0,70 8 ans 0,80 9 ans 0,90 10 ans 1,00 11 ans 1,20 12 ans 1,40 [...] les salariés sont invités à informer leur entreprise de leur intention 6 mois au moins avant leur date de départ envisagée"
@@ -1200,7 +1200,7 @@
           "article": "52.1.1",
           "note": "Sans carence, « sauf à compter du 3e arrêt de travail inférieur ou égal à 5 jours constaté dans l'année civile » : cette carence-là n'est pas lue ici, elle se dit au cas par cas. Sur douze mois consécutifs.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241",
+            "idcc": "3241",
             "emetteur": "convention",
             "article": "KALIARTI000044226515",
             "citation": "Les salariés bénéficient, après 1 an d'ancienneté dans l'entreprise, en cas d'absence pour maladie ou accident non professionnels [...] – 90 % de la rémunération brute pendant 60 jours ; – 66 % de la rémunération brute pendant les 60 jours suivants. Au-delà de 5 ans révolus d'ancienneté dans l'entreprise, les durées de 60 jours ci-dessus sont portées à 90 jours."
@@ -1218,7 +1218,7 @@
           "article": "52.1.2",
           "note": "Les mois sont rendus en jours (30).",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241",
+            "idcc": "3241",
             "emetteur": "convention",
             "article": "KALIARTI000044226515",
             "citation": "Les salariés bénéficient, en cas d'absence pour maladie professionnelle ou accident du travail, d'une indemnité complémentaire aux indemnités journalières versées par la sécurité sociale. Cette indemnité sera calculée selon les règles suivantes : – lorsque l'ancienneté est inférieure à 6 mois : 80 % de son salaire mensuel brut pendant 3 mois ; – lorsque l'ancienneté est supérieure à 6 mois : –– 100 % de son salaire mensuel brut pendant 4 mois ; –– 80 % de son salaire mensuel brut le 5e et 6e mois."
@@ -1261,7 +1261,7 @@
         "article": "21.1",
         "note": "Réciproque, sauf faute grave ou lourde.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+          "idcc": "2412",
           "emetteur": "convention",
           "article": "KALIARTI000005830965",
           "citation": "En cas de rupture du contrat de travail à durée indéterminée à l'initiative de l'employeur ou du salarié, la durée de préavis réciproque, sauf cas de faute grave ou lourde, est fixée comme suit : - non cadre : 1 mois, porté à 2 mois pour les salariés, dont l'ancienneté, au jour de la notification du licenciement ou de la démission, est supérieure à 2 ans ; - cadre : 3 mois."
@@ -1289,7 +1289,7 @@
         "article": "21.2",
         "note": "Motif économique : la loi jusqu'à dix ans (un quart), 0,45 de mois au-delà (la loi : un tiers). Autre motif : MOINS que la loi ; la loi s'applique, et le moteur le dit.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+          "idcc": "2412",
           "emetteur": "convention",
           "article": "KALIARTI000005830965",
           "citation": "L'indemnité de licenciement pour motif économique est due aux salariés, après 2 ans d'ancienneté, par année ou fraction d'année d'ancienneté. Elle est calculée comme suit par tranche d'ancienneté : - moins de 10 ans d'ancienneté : 2,5/10 de mois par année d'ancienneté ; - à partir de 10 ans d'ancienneté : 2,5/10 de mois par année d'ancienneté, plus 2/10 de mois par année au-delà de 10 ans. 21.2.2. Licenciement pour autre motif L'indemnité de licenciement pour autre motif est due aux salariés, après 2 ans d'ancienneté, par année ou fraction d'année d'ancienneté. Elle est calculée comme suit par tranche d'ancienneté : - moins de 10 ans d'ancienneté : 1/10 de mois par année d'ancienneté ; - à partir de 10 ans d'ancienneté : 1/10 de mois par année d'ancienneté, plus 1/15 de mois par année au-delà de 10 ans."
@@ -1316,7 +1316,7 @@
         "article": "21.3.2",
         "note": "Le barème du licenciement économique : 2,5/10 de mois par année, 4,5/10 au-delà de dix ans, au prorata. Le premier paragraphe (60 ans) est exclu de l'extension.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+          "idcc": "2412",
           "emetteur": "convention",
           "article": "KALIARTI000005830965",
           "citation": "La mise à la retraite d'un salarié par l'employeur avant l'âge de 65 ans dans les conditions définies ci-dessus ouvre le droit à l'indemnité définie à l'article 21.2.1 de la présente convention."
@@ -1330,7 +1330,7 @@
         "article": "21.3.1",
         "note": "Le barème du licenciement économique, bien au-dessus de la loi. L'article 21.2.1 ouvre l'indemnité « après 2 ans d'ancienneté » : le moteur la lit ainsi pour le départ aussi.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412",
+          "idcc": "2412",
           "emetteur": "convention",
           "article": "KALIARTI000005830965",
           "citation": "Tout salarié pouvant liquider une retraite à taux plein au sens du droit de la sécurité sociale, pourra quitter l'entreprise sous réserve du préavis défini à l'article 21.1 de la présente convention. Il percevra alors l'indemnité décrite à l'article 21.2.1."
@@ -1357,7 +1357,7 @@
         "article": "2.3.3 a",
         "note": "Réciproque, sauf force majeure ou faute grave. L'arrêté du 07/07/2025 exclut de l'extension « 2 mois pour les agents de maîtrise » et « 3 mois pour les cadres » : ces durées ne s'imposent qu'à un employeur adhérent d'une organisation signataire ; le moteur ne retient que la part étendue : un mois pour l'employé, deux mois après deux ans pour tout licenciement, et la loi pour le reste.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2121",
+          "idcc": "2121",
           "emetteur": "convention",
           "article": "KALIARTI000049869776",
           "citation": "sauf en cas de force majeure ou de faute grave, de : – 1 mois pour les employés ; – 2 mois pour les agents de maîtrise (1) ; – 3 mois pour les cadres (1). Toutefois, en cas de rupture du fait de l'employeur, la durée du préavis ne pourra être inférieure à deux mois après deux ans de présence continue. [...] Au a de l'article 2.3.3, les termes « 2 mois pour les agents de maîtrise » et « 3 mois pour les cadres » sont exclus de l'extension en ce qu'ils contreviennent aux dispositions de l'article L. 1234-1 du code du travail relatives à la durée de préavis."
@@ -1391,7 +1391,7 @@
         "article": "2.3.3 b",
         "note": "Par tranches, chaque tranche à sa fraction (« pour la tranche de... »). La première tranche commence à un an : rien avant (la loi, dès huit mois, reste le plancher). Moins que la loi jusqu'à cinq ans (un quart, comme elle) ; au-delà, deux cinquièmes puis trois cinquièmes par an, bien au-dessus de la loi (un tiers après dix ans). De 50 à 55 ans et cinq ans d'ancienneté : +20 %, quatre mois au moins ; 55 ans et deux ans : deux mois au moins ; 55 ans et cinq ans : +30 %, six mois au moins.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2121",
+          "idcc": "2121",
           "emetteur": "convention",
           "article": "KALIARTI000049869776",
           "citation": "– pour la tranche de 1 à 5 ans d'ancienneté inclus : 1/4 de mois par année d'ancienneté ; – pour la tranche de 6 à 7 ans d'ancienneté inclus : 2/5 de mois ; – pour la tranche au-delà de 7 ans : 3/5 de mois par année d'ancienneté. En ce qui concerne le salarié âgé d'au moins cinquante ans et de moins de cinquante-cinq ans et ayant cinq ans d'ancienneté dans l'entreprise, le montant de l'indemnité de licenciement sera majoré de 20 % sans que le montant total de l'indemnité puisse être inférieur à quatre mois. En ce qui concerne le salarié âgé d'au moins cinquante-cinq ans et ayant deux ans d'ancienneté dans l'entreprise, l'indemnité de licenciement ne pourra être inférieure à deux mois. [...] Toutefois, l'indemnité de licenciement résultant des alinéas précédents de la présente disposition ne peut pas dépasser la valeur de dix-huit mois de traitement."
@@ -1415,7 +1415,7 @@
         "article": "2.3.3 d",
         "note": "Sous réserve de L1237-7 (l'indemnité légale de licenciement, si elle est plus forte). Préavis : trois mois.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2121",
+          "idcc": "2121",
           "emetteur": "convention",
           "article": "KALIARTI000049869776",
           "citation": "Préavis : afin d'éviter les inconvénients résultant d'une cessation inopinée d'activité, les parties devront respecter un délai de préavis égal à 3 mois. Indemnisation : sous réserve de l'article L. 1237-7 du code du travail, le salarié qui partira en retraite, de l'initiative de l'employeur, dans les conditions définies à l'article L. 1237-5 du code du travail, recevra une indemnité de départ en retraite au moins égale à trois mois de salair"
@@ -1427,7 +1427,7 @@
         "article": "2.3.3 c",
         "note": "Trois mois dès le premier jour, sans condition d'ancienneté : la loi (L1237-9) donne un demi-mois après dix ans. Délai de prévenance : celui du préavis de l'emploi.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2121",
+          "idcc": "2121",
           "emetteur": "convention",
           "article": "KALIARTI000049869776",
           "citation": "Indemnisation : le salarié qui partira en retraite, de son initiative, recevra une indemnité de départ en retraite fixée, en fonction de son ancienneté dans l'entreprise : – 3 mois de salaire ; ou – 4 mois de salaire lorsque le salarié a 20 ans révolus de présence dans l'entreprise ; ou – 5 mois de salaire lorsque le salarié a 40 ans révolus de présence dans l'entreprise."
@@ -1444,7 +1444,7 @@
           "article": "2.3.2 d",
           "note": "« Plein tarif » et « demi-tarif » ne sont pas chiffrés par le texte : lus 100 % et 50 %. Les mois rendus en jours de 30. La cinquième année commence à quatre ans révolus. Aucune carence n'est dite : aucune. Sur l'année civile, sous déduction des indemnités journalières et de la part patronale de la prévoyance ; la rémunération de l'horaire pratiqué pendant l'absence, sans dépasser le net qu'il aurait perçu.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2121",
+            "idcc": "2121",
             "emetteur": "convention",
             "article": "KALIARTI000049869769",
             "citation": "Après un an d'ancienneté, en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident [...] – de la première à la quatrième année incluse : deux mois à plein tarif et deux mois à demi-tarif ; – de la cinquième à la dixième année incluse : trois mois à plein tarif et trois mois à demi-tarif ; – de la onzième à la quinzième année incluse : quatre mois à plein tarif et quatre mois à demi-tarif ; – au-delà de la quinzième année : cinq mois à plein tarif et cinq mois à demi-tarif."
@@ -1464,7 +1464,7 @@
           "article": "2.3.2 d",
           "note": "Passé un an, le barème de la maladie (`comme_maladie_apres_mois`).",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2121",
+            "idcc": "2121",
             "emetteur": "convention",
             "article": "KALIARTI000049869769",
             "citation": "En cas d'accident du travail, l'ancienneté nécessaire pour bénéficier de ces dispositions est réduite à trois mois. [...] En cas d'absence pour accident du travail ou maladie professionnelle survenant entre trois mois et douze mois de présence dans l'entreprise, la durée d'absence susceptible d'être indemnisée sera de deux mois à plein tarif et de deux mois à demi-tarif."
@@ -1495,7 +1495,7 @@
         "article": "IX, 1er",
         "note": "Démission et licenciement, sauf faute grave ou lourde.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790",
+          "idcc": "1790",
           "emetteur": "convention",
           "article": "KALIARTI000005804019",
           "citation": "Après la période d'essai, la démission et le licenciement, sauf faute grave ou lourde, donnent lieu à un préavis d'une durée de : - un mois pour les employés et les ouvriers ; - deux mois pour les techniciens ; - trois mois pour les cadres. Au-delà de deux années d'ancienneté, un préavis minimum réciproque de deux mois doit être respecté."
@@ -1529,7 +1529,7 @@
         "article": "IX, 2",
         "note": "Moins que la loi jusqu'à dix ans (un cinquième contre un quart) : la loi s'applique, et le moteur le dit. Au-delà de quinze ans, 4/15 de mois par année au-delà. Salaire de référence : le douzième des douze derniers mois ou, s'il est plus favorable, la rémunération normale la plus élevée des trois derniers.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790",
+          "idcc": "1790",
           "emetteur": "convention",
           "article": "KALIARTI000005804020",
           "citation": "- à partir d'une année d'ancienneté révolue, un cinquième de mois par année d'ancienneté à compter de la date d'entrée dans l'entreprise ; - au-delà de quinze années d'ancienneté révolues, il est ajouté au chiffre précédent un quinzième de mois par année d'ancienneté au-delà de quinze ans."
@@ -1545,7 +1545,7 @@
         "article": "IX, 3.1 B et 3.2",
         "note": "Le barème du 3.2 ; la loi (L1237-7) reste le plancher. Le 3.1 A renvoie au « paragraphe 2 » : c'est le barème du 3.2 qu'il désigne, le seul barème de retraite du texte.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790",
+          "idcc": "1790",
           "emetteur": "convention",
           "article": "KALIARTI000005804021",
           "citation": "Si le salarié remplit les conditions d'ouverture du droit à pension de vieillesse à taux plein, il a droit au versement de l'indemnité de départ en retraite prévue ou, si cette solution est plus avantageuse pour lui, au versement de l'indemnité légale de licenciement."
@@ -1563,7 +1563,7 @@
         "article": "IX, 3.2",
         "note": "« De vingt à trente ans » et « au-delà de trente » se touchent à trente ans tout ronds : le moteur donne trois mois dès le trentième anniversaire, la lecture la plus favorable.",
         "source": {
-          "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790",
+          "idcc": "1790",
           "emetteur": "convention",
           "article": "KALIARTI000005804021",
           "citation": "L'indemnité de départ en retraite, sur la base du dernier salaire, est fixée comme suit : - un demi mois de un à cinq ans d'ancienneté révolus ; - un mois de cinq à dix ans d'ancienneté révolus ; - un mois et demi de dix à quinze ans d'ancienneté révolus ; - deux mois de quinze à vingt ans d'ancienneté révolus ; - deux mois et demi de vingt à trente ans d'ancienneté révolus ; - trois mois au-delà de trente ans d'ancienneté révolus."
@@ -1583,7 +1583,7 @@
           "article": "X, III, 1er ; avenant n° 23, art. 2",
           "note": "Permanents : 30 jours à 100 % puis 60 jours à 75 % du salaire NET, prestations de la sécurité sociale comprises, sur douze mois glissants. Les saisonniers (dix-huit mois d'ancienneté, douzième jour, dans la version de 1994) ne sont pas portés.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790",
+            "idcc": "1790",
             "emetteur": "convention",
             "article": "KALIARTI000027944605",
             "citation": "- ancienneté dans l'entreprise : 12 mois ou 218 jours ou 1 607 heures hors jours fériés ; - aucune ancienneté n'est requise en cas d'accident du travail ou de maladie professionnelle. [...] - 8e jour en cas d'arrêt de travail pour maladie ou accident de la vie courante. [...] Il s'agit du salaire net de tout prélèvement social que le salarié aurait perçu s'il avait travaillé."
@@ -1600,7 +1600,7 @@
           "article": "X, III, 1er ; avenant n° 23, art. 2",
           "note": "Dès le premier jour ; 29 jours à 100 % puis 61 jours à 75 % du salaire net.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790",
+            "idcc": "1790",
             "emetteur": "convention",
             "article": "KALIARTI000027944605",
             "citation": "- aucune ancienneté n'est requise en cas d'accident du travail ou de maladie professionnelle. [...] - 1er jour en cas d'arrêt de travail pour accident du travail ou de maladie professionnelle ;"

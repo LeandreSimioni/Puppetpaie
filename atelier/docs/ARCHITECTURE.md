@@ -610,7 +610,7 @@ un libellé, chacun sa forme.
 | chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
 | nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
 | chemin d'un texte déposé : tel qu'écrit, et son fichier lu une fois en `CheminRelatif` à sa porte, que rien ne relit | `droit::source::CheminDepose` | `droit/src/source.rs` |
-| article qu'une source nomme dans son texte déposé (`Source::article`), lu à la porte de la source, une fois : dans l'entrepôt des conventions, l'identifiant de l'article de convention (`DeKali`, un `Kaliarti`, qui ouvre la convention à cet article : `droit::source::lus`, qui ne relit rien et ne refuse pas) ; ailleurs, tel qu'écrit (`Ecrit`, un `TexteDit` : une source qui ne nomme pas d'article n'en écrit pas) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::ArticleCite` | `droit/src/source.rs` |
+| texte qu'une source cite (`Source::texte`), lu à la porte de la source, une fois : un article d'une convention, par son IDCC et son identifiant (`Convention`, un `Idcc` et un `Kaliarti`, qui ouvre la convention à cet article ; écrit `idcc`, `article`, sans `fichier` : le texte est celui que le logiciel envoie, `conventions/`) ; ou un texte déposé (`Depose`, son `CheminDepose`, l'article tel qu'écrit s'il en nomme un, un `TexteDit`, et l'IDCC d'une transcription de convention) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::TexteCite` | `droit/src/source.rs` |
 | dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
 | identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
 | marque du dossier d'une compagnie dans le Drive | `envois::drive::MarqueDuDossier` | `envois/src/drive.rs` |
@@ -791,8 +791,7 @@ un libellé, chacun sa forme.
 - **IDCC** : l'identifiant d'une convention collective : la notion « convention ». Quatre chiffres, il s'écrit et se trie
   comme son texte ; la clé des tables par convention (minima, clauses, organismes, prévoyance, emplois, barème, plan
   comptable) ; une convention que le moteur nomme est une constante (`Idcc::du_moteur` : `IDCC_3090`…,
-  `clauses::IDCC_CCNEAC`). Dans l'atelier, le suivi KALI d'une source, la fiche d'une convention que la veille garde, un
-  changement de l'entrepôt KALI, l'IDCC que `releve-conventions` prend ; `minima::Convention`, `clauses::Convention`,
+  `clauses::IDCC_CCNEAC`). Dans l'atelier, le suivi KALI d'une source, la fiche d'une convention que la veille garde, l'IDCC que `releve-conventions` prend ; `minima::Convention`, `clauses::Convention`,
   `forme_bareme::Convention` sont des formes de fichiers.
 - **identifiant d'organisme** : l'organisme de protection sociale que la DSN paie (S21.G00.20.001), d'une cotisation
   (81.002), d'une adhésion de prévoyance (15.002) : le SIRET de l'Urssaf, de France Travail, de la caisse Congés
@@ -973,7 +972,7 @@ un libellé, chacun sa forme.
   `KALISCTA`, `KALICONT`, `JORFTEXT`) et douze chiffres. Il s'écrit et se trie comme son texte ; un identifiant que
   l'atelier écrit en Rust, `IdDila::du_moteur`. Que portent le suivi KALI d'une source et une convention à relever
   (`sources.json`), le texte d'un code relevé (`releve::codes::textes`), les articles et les changements des entrepôts
-  (`legi-entrepot/`, `kali-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI, et le texte d'une
+  (`legi-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI, et le texte d'une
   convention que la compagnie garde (`droit::texte_de_convention`) avec la charge de la route `convention`.
 - **livraison de la DILA** : une livraison quotidienne des bases LEGI et KALI, nommée par son estampille
   `AAAAMMJJ-HHMMSS` (`KALI_20260922-214912.tar.gz`), qui commence par son jour. L'atelier seul : elle s'écrit et se trie
@@ -982,8 +981,7 @@ un libellé, chacun sa forme.
 - **état d'un texte de la DILA** : l'élément `ETAT` d'un article, d'un texte ou d'une convention (`VIGUEUR_ETEN`,
   `ABROGE`…). Une liste relevée des bases (les entrepôts et les pièces de `atelier/reference/sources/`), écrite par son
   nom ; un autre nom se refuse. `de_vigueur()` : les états dont le nom commence par `VIGUEUR` ; `libelle()` : ce que
-  l'on en dit à la personne qui lit (« En vigueur, étendu »). Que portent un article de l'entrepôt KALI et ses
-  changements, la fiche d'une convention, un texte modifié de la veille KALI, et un texte et un article du texte d'une
+  l'on en dit à la personne qui lit (« En vigueur, étendu »). Que portent la fiche d'une convention, un texte modifié de la veille KALI, et un texte et un article du texte d'une
   convention que la compagnie garde.
 - **type d'une capture** : le type d'image d'une capture jointe à un message au développeur : PNG ou JPEG. Une liste du
   logiciel, écrit `image/png`, `image/jpeg` ; que portent une capture de la page, celle qui part et celle que l'aperçu
@@ -1021,8 +1019,8 @@ un libellé, chacun sa forme.
   absolu du disque est un `PathBuf` ; rendu par une route, il s'écrit par `socle::fichiers::ecrire_chemin` ; le fichier
   qu'une charge nomme (un signalement écrit à déposer, un dépôt du banc), absolu ou relatif, aussi.
 - **chemin d'un texte déposé** : le fichier d'une source, depuis la racine du dépôt, sous `atelier/reference/` (ou le mode
-  d'emploi), suivi pour un article d'un entrepôt de la DILA de son code (`…/articles.jsonl.gz#travail`) ; que portent une
-  `Source` et les titres de la banque des conseils.
+  d'emploi), suivi pour un article de l'entrepôt LEGI de son code (`…/articles.jsonl.gz#travail`) ; que portent une
+  `Source` qui ne cite pas une convention (`TexteCite::Depose`) et les titres de la banque des conseils.
 - **dossier de la sauvegarde dans le Drive** : sous le dossier de la compagnie, `sauvegarde`, puis le dossier de la
   compagnie qu'il tient, écrit avec des barres droites ; une seule construction (`DossierDuDrive::segments`, que le
   Drive parcourt, et `de`, qui les joint), pour la sauvegarde et la restauration. Que porte l'index de la sauvegarde (`config/.sauvegarde.json`, `dossiers`, avec le dossier de la compagnie, `compagnie`).
@@ -1672,7 +1670,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
 | partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles (`Convention::annexes`, son nom et son passage dans `Annexe`) : une annexe de la 3090 (le code de la case de la fiche Entreprise, `de_l_annexe`), un titre par personnel de la 1285, la grille d'un article de ses accords de salaires qui vaut pour plusieurs titres (l'art. 1.1.1, pour les artistes dramatiques et chorégraphiques), ou une grille de cet article pour une partie d'un personnel (un des quatre ensembles des musiciens de X.3.3, les chœurs ou les solistes de X.3.4), qu'aucune case ne dit ; un de ses relevés nomme-t-il un métier dans une partie (`Convention::nomme_dans` : l'artiste de cirque, `ARTISTES_DE_CIRQUE`, dont la date de paiement suit X.3.5.4) ; celle de la compagnie, quand la fiche la dit et que la convention l'a (`Convention::partie_de_l_entreprise`), et telle qu'une phrase la nomme (`Convention::partie_dite`) | `PartieDeLaConvention` | `droit/src/minima.rs` |
 | texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte chacun de ses articles en vigueur, de ceux qui l'ont été dans les douze mois avant sa fabrication et de ceux que citent nos données (quelle que soit leur fin), à sa place : un lien du plan vers un article absent, un article hors du plan ne s'écrivent pas ; porte-t-il un article (`porte_un_article`, le seul chemin de la question) | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
-| article de convention que citent nos données (un identifiant KALIARTI écrit dans un fichier de `logiciel/donnees/`, `source` ou note) : l'article, sa convention (celle que l'entrepôt KALI lui donne) et chaque endroit qui le cite (`CitationDeConvention` : le fichier, le pointeur JSON ou la ligne, ce que dit l'entrée qui le porte) ; le texte servi le garde quelle que soit sa fin, le passage de la semaine compare l'ancien et le neuf pour lui (`comparer` : les liens cassés, cités et absents du neuf, puis les articles cités qui changent), et le test `conventions_servies` le cherche dans le texte servi de sa convention | `ArticleCiteParNosDonnees` ; un endroit : `CitationDeConvention` ; ce que le passage a à traiter : `ComparaisonDesArticlesCites` ; le balayage d'un JSON qui les trouve, dans le socle (seul à lire le JSON brut) : `socle::forme::TexteDuJson` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
+| article de convention que citent nos données (un identifiant KALIARTI écrit dans un fichier de `logiciel/donnees/`, `source` ou note) : l'article, sa convention (celle dont un texte servi le porte, `textes_servis`) et chaque endroit qui le cite (`CitationDeConvention` : le fichier, le pointeur JSON ou la ligne, ce que dit l'entrée qui le porte) ; le texte servi le garde quelle que soit sa fin, le passage de la semaine compare l'ancien et le neuf pour lui (`comparer` : les liens cassés, cités et absents du neuf, puis les articles cités qui changent), et le test `conventions_servies` le cherche dans le texte servi de sa convention | `ArticleCiteParNosDonnees` ; un endroit : `CitationDeConvention` ; ce que le passage a à traiter : `ComparaisonDesArticlesCites` ; le balayage d'un JSON qui les trouve, dans le socle (seul à lire le JSON brut) : `socle::forme::TexteDuJson` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
 | bloc du contenu d'un article d'une convention (ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du texte hors de tout paragraphe, un tableau, une division) ; ses pièces, chacune nommée « de convention » (la fabrique de PDF et les exports ont leur `Alignement`, leur `Tableau`, leur `Morceau`) : un alinéa et ses lignes (`AlineaDeConvention`), un morceau de texte (`MorceauDeConvention`) et ses styles (`StyleDeConvention`), un alignement (`AlignementDeConvention`, `AlignementVerticalDeConvention`), un tableau (`TableauDeConvention`), sa rangée (`RangeeDeConvention`), sa case (`CaseDeConvention`, d'en-tête ou de donnée) et ce qu'elle porte (`ContenuDeCaseDeConvention`), une division (`DivisionDeConvention`). **Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu`** : celui-ci a des colonnes fixes et des cellules déjà dites en un texte, quand le tableau reçu a des cases qui couvrent plusieurs colonnes ou rangées (`colspan`, `rowspan`), ses alignements, du texte en gras ou en exposant, et parfois un tableau dans une case ; le rendre en `TableauRendu` perdrait la forme reçue | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
 | où le texte d'une convention est servi et où il se pose dans la compagnie (l'adresse au tag de la version publiée de l'installation, `v<VERSION>`, dans le dépôt public, `routes::convention::adresse_servie` ; le dossier, `CONVENTIONS` ; le nom du fichier), que la route `convention` rend à chaque fois : la page de puppetpaie.fr qui montre une convention le prend et le pose ainsi, le logiciel n'en fait rien | `routes::convention::TexteServi` | `routes/src/convention.rs` |
 | endroit dans le contenu d'un article d'une convention (le chemin, rang par rang, d'un bloc, d'une rangée ou d'une case : le passage que la route `convention` surligne, `surligner`, et les cases d'un nombre, `nombres`) | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |
@@ -3003,8 +3001,8 @@ datée, vérifiable**.
   cité est un lien à part, comme dans l'aide, résolu quand l'avis se fabrique (`droit::source::lus`, `TexteALire`) : ce que
   la loi dit de ce jour et de ce jour travaillé (la source de `chome` et de `si_travaille` de `feries-base.json`, L3133-4
   et L3133-6, qui vise tout salarié occupé ce jour, sur Légifrance), puis chaque passage des règles, la convention
-  ouverte à son article. **Chacun porte son passage** : l'article de l'entrepôt KALI et
-  le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
+  ouverte à son article. **Chacun porte son passage** : la convention, l'article de son texte servi
+  (`conventions/`) et le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. **Chaque minimum à palier dit ce que ses bornes comptent** (`compte`,
@@ -3130,10 +3128,10 @@ datée, vérifiable**.
     alinéa par alinéa. Il s'arrête dès qu'il les a toutes : comptez un quart
     d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit.
 - `moteur-atelier releve-conventions` (`atelier/src/releve/conventions.rs`) — le texte
-  complet des conventions que cite `sources.json`, tenu dans l'entrepôt
-  `kali-entrepot/` : `mettre-a-jour` (les seules livraisons KALI nouvelles ;
-  la base entière, 180 Mo, la première fois ou pour une convention nouvelle),
-  `article <IDCC> <numéro>…`, `chercher <IDCC> <mot>`.
+  des conventions que cite `sources.json`, tel que le logiciel l'envoie
+  (`conventions/<forme>/<IDCC>.json`) : `fichier` (le fabrique depuis la base
+  KALI, 180 Mo), `article conventions <IDCC> <numéro>…`, `chercher conventions
+  <IDCC> <mot>` (les tableaux en colonnes), `comparer <ancien> <neuf>`.
 
 ## Le barème, lu sur un bulletin
 

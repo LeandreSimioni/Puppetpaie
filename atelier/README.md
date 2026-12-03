@@ -990,26 +990,26 @@ et `atelier/reference/sources/insee-naf-2025/LISEZ-MOI.md`). Puis
 ses textes déposés donnent.
 
 **Les textes eux-mêmes**, articles de loi et de convention, se relèvent dans les
-bases LEGI et KALI de la DILA et se gardent dans deux entrepôts du dépôt
-(`atelier/reference/sources/legi-entrepot/` et `kali-entrepot/` : tous les
-articles des textes suivis, et la liste des livraisons déjà appliquées ;
-`atelier/src/releve/entrepot_dila.rs`). Deux commandes de l'atelier, qui prennent le
-dossier des sources :
+bases LEGI et KALI de la DILA. Ceux de la loi se gardent dans un entrepôt du dépôt
+(`atelier/reference/sources/legi-entrepot/` : tous les articles des textes suivis,
+et la liste des livraisons déjà appliquées ; `atelier/src/releve/entrepot_dila.rs`) ;
+ceux d'une convention, dans le texte que le logiciel envoie
+(`conventions/<forme>/<IDCC>.json`, `conventions/LISEZ-MOI.md`). Deux commandes de
+l'atelier :
 
 ```
 moteur-atelier releve-codes moissonner atelier/reference/sources     # les livraisons LEGI nouvelles, puis releve.json et xml/ de chaque texte
 moteur-atelier releve-codes rapport atelier/reference/sources [code]  # articles-<date>.md, le document lisible
 moteur-atelier releve-codes comparer atelier/reference/sources       # chaque article changé, relu contre sa version d'avant (archive globale, 1,1 Go en flux)
-moteur-atelier releve-conventions mettre-a-jour atelier/reference/sources
-moteur-atelier releve-conventions article atelier/reference/sources 3090 7.6
-moteur-atelier releve-conventions chercher atelier/reference/sources 3090 licenciement
+moteur-atelier releve-conventions fichier conventions                 # le texte de chaque convention suivie, depuis la base KALI
+moteur-atelier releve-conventions article conventions 3090 7.6
+moteur-atelier releve-conventions chercher conventions 3090 licenciement
 ```
 
 Les textes suivis sont dans `atelier/src/releve/codes/textes.rs` (un article
 ajouté y est déjà dans l'entrepôt : `moissonner` l'écrit sans rien télécharger)
 et, pour les conventions, ceux que cite `sources.json`. `--reconstruire` refait
-défiler l'archive globale (1,1 Go pour LEGI, 180 Mo pour KALI) : on ne le
-lance pas sans raison.
+défiler l'archive globale de LEGI (1,1 Go) : on ne le lance pas sans raison.
 
 ### La nature du contrat, et les salariés permanents
 

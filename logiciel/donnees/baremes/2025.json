@@ -6094,61 +6094,61 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "20,70 € chaque repas principal ;"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "74,30 € chambre et petit déjeuner ;"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "7,30 € le petit déjeuner seul."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "Le montant de l'indemnité de déplacement est actualisé à compter du 1er septembre 2024"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Indemnité de panier (article VII-1) 10,76 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Indemnité d'équipement (article VII-3-3) 1,59 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Prime de feu habillé (article VII-4) 13,30 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Prime de participation au jeu (article VII-4) 17,51 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949396",
                 "citation": "Prime de feux visée à l'article XVI-5"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949396",
                 "citation": "61,14 (En euros.) Artiste lyrique soliste"
@@ -6378,7 +6378,7 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157470",
                 "citation": "verser une indemnité fixée à 1 € par jour travaillé"

@@ -320,7 +320,7 @@
           "quoi": "Prévoyance des permanents",
           "organisme": "P0983",
           "organisme_fixe": true,
-          "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157444", "citation": "les partenaires sociaux ont décidé de confier la garantie des risques décès, incapacité et invalidité à l'institution de prévoyance Audiens Prévoyance"}
+          "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157444", "citation": "les partenaires sociaux ont décidé de confier la garantie des risques décès, incapacité et invalidité à l'institution de prévoyance Audiens Prévoyance"}
         }
       ],
       "1285": [

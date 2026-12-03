@@ -1003,7 +1003,7 @@ impl TryFrom<AvisEcrit> for Avis {
 /// (CSS L136-1-1, `atelier/reference/sources/code-de-la-securite-sociale/articles-20260923.md`, l. 47) : ce qui fait le
 /// debut, la fin et les jours d'un engagement, ce sont ses lignes de travail. Le frais d'un voyage pour rejoindre le
 /// lieu de travail, ou en revenir, est a la charge de l'employeur (CCN 1285, art. VIII.5.1, KALIARTI000005808081,
-/// `atelier/reference/sources/kali-entrepot/articles.jsonl.gz`) : il se paie avec l'engagement qui le porte, au mois de
+/// `conventions/1/1285.json`) : il se paie avec l'engagement qui le porte, au mois de
 /// celui-ci, quel que soit son jour. Le temps du trajet, lui, est du travail ou une servitude qui se compte (art.
 /// VIII.1, KALIARTI000023306777) : il se saisit sur une ligne de travail, qui fait son jour.
 ///

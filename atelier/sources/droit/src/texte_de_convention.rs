@@ -106,6 +106,24 @@ impl TexteDeLaConvention {
     pub fn porte_un_article(&self) -> bool {
         !self.articles().is_empty()
     }
+
+    /// L'article `id`, s'il le porte.
+    pub fn article(&self, id: &Kaliarti) -> Option<&ArticleDeLaConvention> {
+        self.articles().into_iter().find(|a| &a.id == id)
+    }
+}
+
+/// LE TEXTE DE LA CONVENTION `idcc` TEL QUE LE LOGICIEL L'ENVOIE, sous le dossier `conventions` du depot public
+/// (`DOSSIER_DU_DEPOT`, au chemin ou il est servi, `servi_sous`), lu dans sa forme stricte ; aucun s'il n'y est pas. Le
+/// seul chemin vers le texte qu'une source cite sans fichier (`source::TexteCite::Convention`) : l'atelier et le test des
+/// sources y lisent chaque article cite.
+pub fn servi(conventions: &std::path::Path, idcc: &Idcc) -> socle::echec::R<Option<TexteDeLaConvention>> {
+    let chemin = conventions.join(servi_sous(idcc));
+    match socle::fichiers::lire_texte(&chemin) {
+        Ok(t) => Ok(Some(socle::forme::lire_texte(&t, &format!("{} ne se lit pas.", chemin.display()))?)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(socle::echec::du_disque(&chemin, &e)),
+    }
 }
 
 impl TexteDuPlan {

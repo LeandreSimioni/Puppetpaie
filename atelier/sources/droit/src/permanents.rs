@@ -645,9 +645,9 @@ impl ProprietesDeSuspension {
             .iter()
             .flat_map(|f| f.sources())
             .map(|s| {
-                let ou = match &s.article {
-                    Some(article) => article.texte(),
-                    None => s.fichier.texte(),
+                let ou = match s.texte.article() {
+                    Some(article) => article.to_string(),
+                    None => s.texte.nom(),
                 };
                 format!("{} : « {} »", ou, s.citation)
             })

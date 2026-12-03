@@ -50,11 +50,30 @@ réseau : leur livraison (`routes::scenario::livrer`, que « Publier » appelle)
 convention que dit leur fiche Entreprise et le pose dans leur `config/conventions/<IDCC>.json`. Le fichier manque : la
 livraison refuse en le nommant.
 
+## Le lire
+
+C'est le seul texte d'une convention (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la
+nouvelle version ») : on y lit un article pour ranger un métier ou le citer, et une donnée le cite par l'IDCC et
+l'article (`{"idcc": "3090", "emetteur": "convention", "article": "KALIARTI…", "citation": "…"}`,
+`droit::source::TexteCite::Convention`), sa citation vérifiée dans ce texte, lignes jointes comme la page les montre
+(`moteur/tests/fichiers/sources.rs`). Depuis la racine du dépôt :
+
+```
+atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions article conventions 1285 X.3
+atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions chercher conventions 3090 cachet
+```
+
+La première rend chaque version des articles d'un numéro, avec leur état, leurs dates, le texte qui les porte et leur
+contenu, chaque tableau en colonnes ; la deuxième, une ligne par article dont le texte porte le mot.
+
+**Où le moteur s'en sert** : chaque `source` d'une donnée livrée qui cite une convention (`minima-conventionnels.json`,
+`clauses-conventionnelles-base.json`, `rubriques-base.json`, `prevoyance-conventionnelle-base.json`,
+`organismes-base.json`, `baremes/<an>.json`), que la route `convention` ouvre à l'article cité, le passage surligné.
+
 ## Comment les refaire
 
 **Chaque semaine, tout seul** : le flux « Conventions » (`.github/workflows/conventions.yml`, le dimanche à 3 h 17 UTC,
-ou à la main depuis l'onglet Actions) tient l'entrepôt KALI à jour (`releve-conventions mettre-a-jour`, puis
-`empreintes`), refait le fichier de chaque convention suivie, compare pour chaque article que citent nos données le
+ou à la main depuis l'onglet Actions) refait le fichier de chaque convention suivie, compare pour chaque article que citent nos données le
 texte servi sur `main` et le neuf (`releve-conventions comparer`), et, si un texte a changé, pousse la branche fixe
 `conventions` (à la place de la précédente) et met à jour sa PR en brouillon vers `main`, ou l'ouvre, en nommant les
 conventions changées, puis les deux listes de la comparaison, puis ce qui a raté :

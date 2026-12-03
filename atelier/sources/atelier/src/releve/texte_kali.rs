@@ -3,16 +3,11 @@
 //! IDCC, celui de chaque convention suivie, la base lue une fois (le dossier `conventions/` du depot public, que GitHub
 //! sert : `conventions/LISEZ-MOI.md`).
 //!
-//! POURQUOI une lecture a part de celle de l'entrepot (`conventions.rs`) : l'entrepot ne garde que le texte a plat de
-//! chaque article (`conventions::nettoyer` retire toutes les balises : chaque case d'un tableau y devient une ligne), ni
-//! l'ordre des articles dans leur texte, ni le plan. Ce fichier-ci garde la forme recue : le plan dans l'ordre du
-//! conteneur, des textes et de leurs sections (les fichiers de structure de la base), et le contenu de chaque article en
-//! blocs (`droit::texte_de_convention::BlocDuTexte`). Il se fabrique donc depuis les archives de la base, la globale puis les
-//! livraisons parues depuis : le XML de chaque fichier, tel que servi.
-//!
-//! `nettoyer` reste tel quel : il garde les blancs du XML tels qu'ecrits entre les balises (le saut de ligne et le retrait
-//! entre deux `<td>`), que les blocs, lus comme une page les montre, ne gardent pas ; ses textes sont ceux que citent les
-//! transcriptions, verifiees par `moteur/tests/fichiers/sources.rs`.
+//! C'est le seul texte d'une convention : nos donnees le citent (`droit::source::TexteCite::Convention`), l'atelier y lit
+//! un article (`conventions.rs`). Il garde la forme recue : le plan dans l'ordre du conteneur, des textes et de leurs
+//! sections (les fichiers de structure de la base), et le contenu de chaque article en blocs
+//! (`droit::texte_de_convention::BlocDuTexte`), un tableau en rangees et en cases. Il se fabrique donc depuis les archives
+//! de la base, la globale puis les livraisons parues depuis : le XML de chaque fichier, tel que servi.
 //!
 //! LA PERIODE : un mois ferme n'a plus besoin de la convention ; le fichier ne garde que les articles sans fin, ou dont la
 //! fin tombe dans les douze mois avant le jour de sa fabrication, et les textes et sections qui en portent ; une version
@@ -1060,8 +1055,8 @@ pub fn citations(code: &Path) -> R<Vec<CitationDeConvention>> {
     Ok(out)
 }
 
-/// UN ARTICLE DE CONVENTION QUE CITENT NOS DONNEES : l'article, sa convention (celle que l'entrepot KALI lui donne,
-/// `conventions::convention_des_articles` ; aucune s'il ne le tient pas), et chaque endroit d'une donnee qui le cite.
+/// UN ARTICLE DE CONVENTION QUE CITENT NOS DONNEES : l'article, sa convention (celle dont un texte servi le porte ; aucune
+/// si aucun ne le porte), et chaque endroit d'une donnee qui le cite.
 #[derive(Debug, Clone)]
 pub struct ArticleCiteParNosDonnees {
     pub article: droit::dila::Kaliarti,
@@ -1076,37 +1071,54 @@ impl ArticleCiteParNosDonnees {
     }
 }
 
-/// LES ARTICLES QUE CITENT LES DONNEES LIVREES `code`, chacun une fois, avec sa convention (l'entrepot KALI de
-/// `sources`, `atelier/reference/sources`) : dans l'ordre de leur convention, puis de leur identifiant.
-pub fn articles_cites(code: &Path, sources: &Path) -> R<Vec<ArticleCiteParNosDonnees>> {
-    let conventions = crate::releve::conventions::convention_des_articles(&crate::releve::conventions::charger(sources)?)?;
+/// LES TEXTES SERVIS SOUS `dossier` (`<dossier>/<FORME_SERVIE>/<IDCC>.json`, comme `conventions/`), chacun lu dans sa
+/// forme stricte, dans l'ordre de leur IDCC ; aucun si le dossier de la forme n'existe pas.
+pub fn textes_servis(dossier: &Path) -> R<Vec<TexteDeLaConvention>> {
+    let forme = dossier.join(droit::texte_de_convention::FORME_SERVIE.to_string());
+    let lus = match std::fs::read_dir(&forme) {
+        Ok(l) => l,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(socle::echec::du_disque(&forme, &e)),
+    };
+    let mut idccs = Vec::new();
+    for e in lus {
+        let p = e.map_err(|e| socle::echec::du_disque(&forme, &e))?.path();
+        if let Some(nom) = p.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_suffix(".json")) {
+            idccs.push(Idcc::lire(nom)?);
+        }
+    }
+    idccs.sort();
+    let mut out = Vec::new();
+    for idcc in idccs {
+        if let Some(t) = droit::texte_de_convention::servi(dossier, &idcc)? {
+            out.push(t);
+        }
+    }
+    Ok(out)
+}
+
+/// LES ARTICLES QUE CITENT LES DONNEES LIVREES `code`, chacun une fois, avec sa convention : celle du premier texte servi
+/// de `servis` qui le porte. Dans l'ordre de leur convention, puis de leur identifiant.
+pub fn articles_cites(code: &Path, servis: &[&TexteDeLaConvention]) -> R<Vec<ArticleCiteParNosDonnees>> {
     let mut out: Vec<ArticleCiteParNosDonnees> = Vec::new();
     for c in citations(code)? {
         match out.iter_mut().find(|a| a.article == c.article) {
             Some(a) => a.citations.push(c),
-            None => out.push(ArticleCiteParNosDonnees { article: c.article.clone(), convention: conventions.get(c.article.texte()).cloned(), citations: vec![c] }),
+            None => {
+                let convention = servis.iter().find(|t| t.article(&c.article).is_some()).map(|t| t.idcc.clone());
+                out.push(ArticleCiteParNosDonnees { article: c.article.clone(), convention, citations: vec![c] })
+            }
         }
     }
     out.sort_by(|a, b| (&a.convention, a.article.texte()).cmp(&(&b.convention, b.article.texte())));
     Ok(out)
 }
 
-/// LE TEXTE SERVI DE LA CONVENTION `idcc` SOUS `dossier` (`<dossier>/<FORME_SERVIE>/<IDCC>.json`), lu dans sa forme
-/// stricte ; aucun s'il n'y est pas.
-pub fn texte_servi(dossier: &Path, idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
-    let chemin = dossier.join(droit::texte_de_convention::servi_sous(idcc));
-    match socle::fichiers::lire_texte(&chemin) {
-        Ok(t) => Ok(Some(socle::forme::lire_texte(&t, &format!("{} ne se lit pas.", chemin.display()))?)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(socle::echec::du_disque(&chemin, &e)),
-    }
-}
-
-/// POURQUOI LE LIEN DE `cite` VERS LE TEXTE SERVI EST CASSE, s'il l'est : sa convention ne se sait pas, son texte n'est
-/// pas servi, ou il ne porte pas l'article. `servi` : le texte servi de sa convention, s'il l'est.
+/// POURQUOI LE LIEN DE `cite` VERS LE TEXTE SERVI EST CASSE, s'il l'est : aucun texte servi ne le porte, le texte de sa
+/// convention n'est pas servi, ou il ne porte pas l'article. `servi` : le texte servi de sa convention, s'il l'est.
 pub fn lien_casse(cite: &ArticleCiteParNosDonnees, servi: Option<&TexteDeLaConvention>) -> Option<String> {
     let Some(idcc) = &cite.convention else {
-        return Some(format!("`{}` : l'entrepôt KALI ne le tient pas, sa convention ne se sait pas", cite.article));
+        return Some(format!("`{}` : aucun texte servi ne le porte, sa convention ne se sait pas", cite.article));
     };
     match servi {
         None => Some(format!("`{}` (convention {}) : le texte de la convention n'est pas servi", cite.article, idcc)),
@@ -1177,36 +1189,33 @@ impl ComparaisonDesArticlesCites {
     }
 }
 
-/// `comparer <sources> <ancien> <neuf>` : POUR CHAQUE ARTICLE QUE CITENT LES DONNEES LIVREES `code`, le texte servi de
+/// `comparer <ancien> <neuf>` : POUR CHAQUE ARTICLE QUE CITENT LES DONNEES LIVREES `code`, le texte servi de
 /// sa convention sous `ancien` (celui de `main`, avant le passage) et sous `neuf` (celui qui vient de se refaire).
 /// Un lien casse : cite, absent du neuf. Un article cite qui change : dans l'ancien et le neuf, et il a fini, change
 /// d'etat ou de contenu ; avec la donnee qui le cite et, si la base le dit, l'article qui le remplace. Une donnee d'une
 /// annee passee cite legitimement un article fini : un changement se traite avant de fusionner, il ne fait pas echouer
 /// le flux.
-pub fn comparer(sources: &Path, code: &Path, ancien: &Path, neuf: &Path) -> R<ComparaisonDesArticlesCites> {
+pub fn comparer(code: &Path, ancien: &Path, neuf: &Path) -> R<ComparaisonDesArticlesCites> {
     let mut c = ComparaisonDesArticlesCites { casses: Vec::new(), changent: Vec::new() };
-    let mut lus: Vec<(Idcc, Option<TexteDeLaConvention>, Option<TexteDeLaConvention>)> = Vec::new();
-    for cite in articles_cites(code, sources)? {
+    let anciens = textes_servis(ancien)?;
+    let neufs = textes_servis(neuf)?;
+    // La convention d'un article : celle du texte neuf qui le porte, sinon de l'ancien (un lien que le passage casse).
+    let servis: Vec<&TexteDeLaConvention> = neufs.iter().chain(anciens.iter()).collect();
+    for cite in articles_cites(code, &servis)? {
         let Some(idcc) = &cite.convention else {
             if let Some(pourquoi) = lien_casse(&cite, None) {
                 c.casses.push(format!("{} ; cité par {}", pourquoi, cite.cite_par()));
             }
             continue;
         };
-        let rang = match lus.iter().position(|(i, _, _)| i == idcc) {
-            Some(r) => r,
-            None => {
-                lus.push((idcc.clone(), texte_servi(ancien, idcc)?, texte_servi(neuf, idcc)?));
-                lus.len() - 1
-            }
-        };
-        let (_, vieux, frais) = &lus[rang];
-        if let Some(pourquoi) = lien_casse(&cite, frais.as_ref()) {
+        let vieux = anciens.iter().find(|t| &t.idcc == idcc);
+        let frais = neufs.iter().find(|t| &t.idcc == idcc);
+        if let Some(pourquoi) = lien_casse(&cite, frais) {
             c.casses.push(format!("{} ; cité par {}", pourquoi, cite.cite_par()));
             continue;
         }
         // Un article absent de l'ancien texte (une convention neuve, un lien que le passage repare) n'a rien qui change.
-        let (Some(vieux), Some(frais)) = (vieux.as_ref(), frais.as_ref()) else {
+        let (Some(vieux), Some(frais)) = (vieux, frais) else {
             continue;
         };
         let (Some((_, a)), Some((texte, n))) = (trouver(vieux, &cite.article), trouver(frais, &cite.article)) else {

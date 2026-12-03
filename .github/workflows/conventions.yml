@@ -1,8 +1,8 @@
 # LE TEXTE DES CONVENTIONS COLLECTIVES, REFAIT CHAQUE SEMAINE (conventions/LISEZ-MOI.md).
 #
-# L'entrepot KALI (`atelier/reference/sources/kali-entrepot/`) prend les livraisons nouvelles de la DILA, puis le fichier
-# de chaque convention suivie se refait (`<DOSSIER>/<forme>/<IDCC>.json`). Le binaire de l'atelier commite s'en
-# charge : rien ne se compile.
+# Le fichier de chaque convention suivie se refait depuis la base KALI de la DILA (`<DOSSIER>/<forme>/<IDCC>.json`) : c'est
+# le seul texte d'une convention, celui que le logiciel envoie. Le binaire de l'atelier commite s'en charge : rien ne se
+# compile.
 #
 # CE FLUX NE SERT RIEN PAR LUI-MEME : GitHub sert le texte au tag de chaque version publiee (`v<VERSION>`,
 # `routes::convention::adresse_servie`), jamais `main`. Le texte neuf va en PR sur `main`, se traite, et part a la
@@ -16,9 +16,7 @@
 # legitimement un article fini).
 #
 # Un fichier ne se reecrit que si son texte change (`releve-conventions fichier` laisse tel quel celui qui dit la meme
-# chose). Rien de change dans le dossier ni dans les articles de l'entrepot : le flux s'arrete, sans PR. L'etat de
-# l'entrepot seul (`etat.json` : le jour et la liste des livraisons lues) ne fait pas une PR : il change a chaque
-# passage. Sinon : un commit sur la branche fixe `conventions`, poussee a la place de la precedente, et la PR en
+# chose). Rien de change dans le dossier : le flux s'arrete, sans PR. Sinon : un commit sur la branche fixe `conventions`, poussee a la place de la precedente, et la PR en
 # brouillon vers `main` mise a jour si elle est ouverte, ouverte sinon ; Leandre fusionne. Un second passage le meme
 # jour refait la meme branche.
 #
@@ -51,17 +49,11 @@ jobs:
     env:
       ATELIER: atelier/sources/atelier/bin/linux/moteur-atelier
       PUPPETPAIE_CODE: ${{ github.workspace }}/logiciel/donnees
-      ENTREPOT: atelier/reference/sources/kali-entrepot
       BRANCHE: conventions
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-
-      - name: L'entrepot KALI, les livraisons nouvelles
-        run: |
-          "$ATELIER" releve-conventions mettre-a-jour atelier/reference/sources
-          "$ATELIER" empreintes
 
       # Le texte servi sur `main`, avant le passage : celui auquel le neuf se compare.
       - name: L'ancien texte
@@ -83,14 +75,14 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          "$ATELIER" releve-conventions comparer atelier/reference/sources "$RUNNER_TEMP/ancien" "$DOSSIER" \
+          "$ATELIER" releve-conventions comparer "$RUNNER_TEMP/ancien" "$DOSSIER" \
             2>"$RUNNER_TEMP/cites-erreur.txt" | tee "$RUNNER_TEMP/cites.md" || { S=$?; cat "$RUNNER_TEMP/cites-erreur.txt" >&2; exit $S; }
           cat "$RUNNER_TEMP/cites-erreur.txt" >&2
 
       - name: Ce qui a change
         id: change
         run: |
-          git status --porcelain --untracked-files=all -- "$DOSSIER" "$ENTREPOT/articles.jsonl.gz" > "$RUNNER_TEMP/changes.txt"
+          git status --porcelain --untracked-files=all -- "$DOSSIER" >"$RUNNER_TEMP/changes.txt"
           cat "$RUNNER_TEMP/changes.txt"
           if [ -s "$RUNNER_TEMP/changes.txt" ]; then echo "oui=1" >> "$GITHUB_OUTPUT"; else echo "Rien n'a change : pas de PR."; fi
 
@@ -132,15 +124,11 @@ jobs:
               echo '```'
               echo
             fi
-            if git status --porcelain -- "$ENTREPOT/articles.jsonl.gz" | grep -q .; then
-              echo "L'entrepot KALI change aussi (\`$ENTREPOT/\`, ses empreintes dans son \`LISEZ-MOI.md\`)."
-              echo
-            fi
             echo "**Cette PR n'a pas lance « Tests »** : une PR ouverte ou mise a jour par le jeton de GitHub ne declenche aucun flux."
             echo "Pour le lancer : onglet Actions, « Tests », « Run workflow », branche \`$BRANCHE\` (ou \`gh workflow run tests.yml --ref $BRANCHE\`)."
           } > "$RUNNER_TEMP/corps.md"
           git switch -C "$BRANCHE"
-          git add -A -- "$DOSSIER" "$ENTREPOT"
+          git add -A -- "$DOSSIER"
           "$ATELIER" verifier-avant-commit
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "$TITRE"
