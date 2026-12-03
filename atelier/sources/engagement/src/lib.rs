@@ -3179,9 +3179,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
         p.engagement.suspensions = suspensions;
     }
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
-    // representations du salarie dans le mois, toutes ses cartes comprises.
-    for p in paies.iter_mut() {
-        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id)?;
+    // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation
+    // (`minima::compte_du_salarie`).
+    for (p, carte) in paies.iter_mut().zip(&data.engagements) {
+        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, Some(carte))?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);

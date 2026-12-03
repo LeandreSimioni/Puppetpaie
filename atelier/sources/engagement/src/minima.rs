@@ -59,13 +59,22 @@ fn representations<'a>(racine: &std::path::Path, lignes: impl IntoIterator<Item 
     Ok(n)
 }
 
-/// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` (`droit::minima::CompteDuMois`) : ses representations, sur
-/// toutes ses cartes du mois (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025). Un palier dont
-/// les bornes comptent autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne
-/// et l'avertissement de minimum comptent l'un comme l'autre.
-pub fn compte_du_salarie(racine: &std::path::Path, vue: &crate::saisie::VueDuMois, salarie: &droit::contexte::IdSalarie) -> R<droit::minima::CompteDuMois> {
-    let cartes = vue.engagements.iter().filter(|c| c.salarie.as_ref() == Some(salarie));
-    Ok(droit::minima::CompteDuMois { representations: representations(racine, cartes.flat_map(|c| c.lignes()))? })
+/// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` POUR LA CARTE `en_cours` (`droit::minima::CompteDuMois`) : ses
+/// representations (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025), sur ses cartes validees du
+/// mois et sur la carte elle-meme, comme sa validation les comptera (une carte en saisie ne lit que les cartes validees de
+/// son salarie, `charger_donnees`) ; ses autres cartes en saisie ne comptent pas. `en_cours` : ses lignes ecrites, si
+/// elle est en saisie (validee, elle est deja parmi les validees) ; `None` : une carte neuve, qui n'a rien d'ecrit. Un
+/// palier dont les bornes comptent autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide
+/// d'une ligne et l'avertissement de minimum comptent l'un comme l'autre.
+pub fn compte_du_salarie(
+    racine: &std::path::Path,
+    vue: &crate::saisie::VueDuMois,
+    salarie: &droit::contexte::IdSalarie,
+    en_cours: Option<&crate::saisie::Carte>,
+) -> R<droit::minima::CompteDuMois> {
+    let validees = vue.engagements.iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie));
+    let elle = en_cours.filter(|c| c.valide.is_none());
+    Ok(droit::minima::CompteDuMois { representations: representations(racine, validees.chain(elle).flat_map(|c| c.lignes()))? })
 }
 fn horaire(c: &RegleDeRubrique) -> bool {
     [HEURE, JOURNEE, SEMAINE].contains(c)
@@ -162,7 +171,7 @@ struct Cx<'a> {
     annexe: Option<PartieDeLaConvention>,
     /// L'organisation patronale de la compagnie, reconnue par le bareme (`Contexte::organisation_reconnue`) : sa cle.
     organisation: Option<droit::forme_bareme::OrganisationPatronale>,
-    /// Les representations du salarie dans le mois, toutes ses cartes comprises (`compte_du_salarie`) : ce qu'un palier
+    /// Les representations du salarie dans le mois, ses cartes validees et celle de la paie (`compte_du_salarie`) : ce qu'un palier
     /// de grille compte.
     nb_cachets: Cachets,
     /// Ses representations du mois : ce que comptent les paliers d'un minimum releve (`CompteDuMois::pour`).

@@ -63,6 +63,12 @@ pub(crate) const MODIFICATIONS_FACULTATIVES: Legende = dit(
     "[{engagement (son identité), changements (comme modifier-engagement)}, …] : les engagements validés ouverts pour être modifiés, pas encore écrits ; absentes : aucune, le mois tel qu'il est enregistré. Une carte en saisie se lit telle qu'elle est enregistrée",
 );
 
+/// La carte visee (`CarteVisee`), dans une charge.
+pub(crate) const CARTE_VISEE: Legende = dit(
+    "Carte",
+    "{\"neuve\": sa nature (l'une des `nouvelle_carte.natures` de la route saisie)} pour une carte neuve, ou {\"ecrite\": son identité, celle que le moteur a rendue}",
+);
+
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
 
@@ -195,7 +201,7 @@ charge! {
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeCase {
         pub(crate) mois: Mois = legendes::MOIS,
-        pub(crate) carte: CarteVisee = dit("Carte", "{\"neuve\": sa nature (l'une des `nouvelle_carte.natures` de la route saisie)} pour une carte neuve, ou {\"ecrite\": son identité, celle que le moteur a rendue}"),
+        pub(crate) carte: CarteVisee = CARTE_VISEE,
         pub(crate) changements: Changements = CHANGEMENTS,
     }
 }

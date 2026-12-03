@@ -717,7 +717,7 @@ pub struct RepetitionReprise {
 }
 
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
-/// (`CeQueComptentLesPaliers`) : ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet`
+/// (`CeQueComptentLesPaliers`) : ses representations, sur ses cartes validees et la carte qu'on remplit, les cachets de sa rubrique `cachet`
 /// (`engagement::minima::compte_du_salarie`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {

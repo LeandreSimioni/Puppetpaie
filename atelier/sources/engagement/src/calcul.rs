@@ -597,7 +597,7 @@ pub struct Contenu {
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
     /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations, que comptent les paliers
-    /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
+    /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit ses cartes validees du mois et celle de la paie ; `None`
     /// avant.
     pub compte_du_mois: Option<droit::minima::CompteDuMois>,
 }
