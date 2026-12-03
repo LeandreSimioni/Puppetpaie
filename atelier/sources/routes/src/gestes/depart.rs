@@ -895,7 +895,10 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     }
     let verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
     let mut faits = DocumentsFabriques { _verrou: verrou, reserves: Reserves::default(), a_poser: Vec::new(), avertissements: Vec::new() };
-    let Some((_data, paies)) = validees else { return Ok(faits) };
+    let Some((_data, mut paies)) = validees else { return Ok(faits) };
+    // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements : ils n'ont
+    // pas de rang dans la saisie, leur numero de bulletin est dans leur entree (`engagement::rappel::VersementDeRappels`).
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
     faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?);
     let ecrits = engagement::etats::numeros_des_documents(ctx, mois, &departs)?;
     let an = mois.annee();
@@ -918,7 +921,12 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
         if paies[i].sans_paie() {
             continue;
         }
-        if let Some(b) = ecrits.get(i).and_then(|e| e.bulletin.clone()) {
+        // Une paie d'un engagement : le numero ecrit a son rang ; un versement de rappels : celui de son entree.
+        let ecrit = match ecrits.get(i) {
+            Some(e) => e.bulletin.clone(),
+            None => paies[i].numero_bulletin.clone(),
+        };
+        if let Some(b) = ecrit {
             numeros[i] = Some(b);
             numerotees[i] = true;
         }
@@ -976,7 +984,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
 
     // LE BULLETIN D'ORIGINE RESTE : une paie refaite part sous un nouveau numero, et ce qui est parti se garde.
     for (i, p) in paies.iter().enumerate().filter(|(i, p)| part(p) && numerotees[*i]) {
-        if let (Some(r), true) = (ecrits[i].rectifie.as_ref(), a_poser.get(&i).is_some_and(|x| x.0.is_some())) {
+        if let (Some(r), true) = (ecrits.get(i).and_then(|e| e.rectifie.as_ref()), a_poser.get(&i).is_some_and(|x| x.0.is_some())) {
             let cle = cle_de(p);
             let piece = envois::envoi::chemin_de_la_piece(documents::PieceDuMois::Bulletin, sortie, &cle, &etiq);
             let gardee = documents::PieceDuMois::BulletinGarde;

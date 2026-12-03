@@ -2109,13 +2109,6 @@ pub fn bloc_contrat_fctu(
     blocs_du_contrat(f, p, ent, orgs, rang, compagnie, fin_de_contrat, arrets, nature_dsn, fin_fctu, emplois, &p.engagement.suspensions)
 }
 
-/// LE CONTRAT DE `e` A-T-IL FINI AVANT SON MOIS : la paie d'un versement de rappels d'un contrat fini
-/// (`engagement::rappel::VersementDeRappels::en_paie`). Sa fin s'est declaree avec la DSN du mois ou il finissait : la DSN
-/// du versement porte son bloc 40, ou se rattachent ses rappels (S21.G00.51.010, 78.006), et pas de bloc 62.
-fn fini_avant_le_mois(e: &engagement::Engagement) -> bool {
-    e.contrat().fin().is_some_and(|f| f < e.mois.premier_jour())
-}
-
 /// Les blocs 40 a 71 d'un contrat, avec ses blocs 65 `suspensions` : ceux de son engagement, et dans la mensuelle ceux
 /// qu'elle reporte (`suspensions_declarees`).
 #[allow(clippy::too_many_arguments)]
@@ -2285,7 +2278,8 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     if let Some(fin) = fin_fctu {
         crate::fctu::bloc_62_63(f, fin, e)?;
     } else if fin_de_contrat
-        && !fini_avant_le_mois(e)
+        // Un contrat fini avant le mois (un versement de rappels) : sa fin s'est declaree avec son mois.
+        && !e.fini_avant_son_mois()
         && matches!(e.place_du_mois()?, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier)
     {
         let fin = e.contrat().fin().ok_or_else(|| refus("S21.G00.62.001 : le contrat n'a pas de fin."))?;
@@ -6148,7 +6142,7 @@ certificat de conformite du depot precedent.",
         }
         // UN CONTRAT FINI DONT LA CARTE D'UN AUTRE CONTRAT DU MOIS VERSE DES RAPPELS DE SALAIRE : son bloc 40, au rang suivant,
         // ou ces rappels se rattachent (S21.G00.51.010, 78.006) et ou se posent leurs affiliations ; sa fin s'est declaree
-        // avec son mois (`fini_avant_le_mois` : pas de bloc 62).
+        // avec son mois (`Engagement::fini_avant_son_mois` : pas de bloc 62).
         let mut rappeles: Vec<engagement::numeros::NumeroContrat> = Vec::new();
         for p in &lot {
             for n in p.rappels.iter().filter_map(|r| r.contrat.as_ref()) {

@@ -1170,7 +1170,8 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         }
         long.push(')');
         long
-    } else if e.place_du_mois()? != engagement::PlaceDuMois::Seul {
+    } else if e.fini_avant_son_mois() || e.place_du_mois()? != engagement::PlaceDuMois::Seul {
+        // Un contrat sur plusieurs mois, ou fini avant le mois du bulletin (un versement de rappels) : ses dates.
         let contrat = e.contrat().fermee().ok_or_else(|| socle::refus!("Le contrat qui court sur plusieurs mois depuis le {} n'a pas de date de fin.", e.contrat().debut().jj_mm_aaaa()))?;
         format!(" (contrat du {} au {})", contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa())
     } else {

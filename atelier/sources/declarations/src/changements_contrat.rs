@@ -325,7 +325,8 @@ intermediaires, ou ne garder qu'un changement.",
 /// premier mois du contrat.
 fn blocs_41(ctx: &Contexte, p: &Paie, mois: Mois, norme: &crate::norme::Norme, nics: &[droit::fiche::Nic], ecrit: &[(RubriqueDeLaNorme, String)], decl: &Declare) -> R<Vec<Vec<(RubriqueDeLaNorme, String)>>> {
     let e = &p.engagement;
-    if e.numero.is_none() {
+    // Un versement de rappels d'un contrat fini (`Engagement::fini_avant_son_mois`) ne change rien au contrat.
+    if e.numero.is_none() || e.fini_avant_son_mois() {
         return Ok(Vec::new());
     }
     if let engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Premier = e.place_du_mois()? {

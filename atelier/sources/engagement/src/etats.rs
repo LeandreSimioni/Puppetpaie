@@ -384,6 +384,16 @@ fn paie_sur_son_ecrite(mut paie: Paie, x: &PaieEcrite) -> Paie {
 /// numerotee ne change pas de numero.
 pub fn poser_numeros_des_documents(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crate::numeros::NumeroContrat, bulletin: Option<&crate::numeros::NumeroDeBulletin>, ce: Option<crate::numeros::NumeroDeCertificat>) -> R<()> {
     let o = stock::du_contrat(&ctx.racine, cle, numero)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de {} au contrat {}", mois, cle, numero))?;
+    // Un versement de rappels d'un contrat fini garde le numero de son bulletin dans son entree ; il n'a pas de certificat.
+    if let Some(mut v) = crate::paies::versement(&o, mois)?.filter(|_| o.est_valide()) {
+        if let (Some(fait), Some(b)) = (v.valide.as_mut(), bulletin) {
+            if fait.bulletin.is_none() {
+                fait.bulletin = Some(b.clone());
+                crate::paies::poser_le_versement(&o, mois, Some(v))?;
+            }
+        }
+        return Ok(());
+    }
     let Some(mut p) = crate::paies::presente(&o, mois)?.filter(|_| o.est_valide()).map(|p| (*p).clone()) else {
         return Err(socle::refus!("{} : l'engagement de {} au contrat {} n'a pas de paie validee", mois, cle, numero));
     };

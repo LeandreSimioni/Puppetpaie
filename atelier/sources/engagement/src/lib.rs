@@ -708,6 +708,13 @@ impl Engagement {
         self.contrat
     }
 
+    /// SON CONTRAT A-T-IL FINI AVANT SON MOIS : l'engagement d'un versement de rappels d'un contrat fini
+    /// (`rappel::contrat_fini_au_mois`). Son mois n'a pas de place dans le contrat (`place_du_mois` refuse) : ce mois ne
+    /// le commence ni ne le finit, et rien de sa fin (bloc 62, certificat) ne s'y refait.
+    pub fn fini_avant_son_mois(&self) -> bool {
+        self.contrat().fin().is_some_and(|f| f < self.mois.premier_jour())
+    }
+
     /// La place de son mois dans le contrat (`PlaceDuMois`) : il y commence s'il debute ce mois-ci, il y finit si sa fin
     /// tombe ce mois-ci. Refus : un contrat qui ne touche pas ce mois.
     pub fn place_du_mois(&self) -> R<PlaceDuMois> {
