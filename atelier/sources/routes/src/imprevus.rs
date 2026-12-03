@@ -1433,13 +1433,28 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     bouton: Option<&'static str>,
 }
 
-/// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : ce qui se dit avant le chemin choisi (`avant`)
-/// et apres lui (`apres`). Sans fenetre qui fasse choisir (la ligne de commande, le navigateur), le dossier se tape dans
-/// sa case.
+/// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : une phrase dont le trou `{}` recoit le chemin
+/// choisi (« Déplacer PuppetPaie dans {} ? »), que la page ne fait que remplir. Sans fenetre qui fasse choisir (la ligne
+/// de commande, le navigateur), le dossier se tape dans sa case.
 #[derive(Debug, Clone, Copy, Serialize)]
-pub(crate) struct QuestionDuDossier {
-    pub(crate) avant: &'static str,
-    pub(crate) apres: &'static str,
+#[serde(transparent)]
+pub(crate) struct QuestionDuDossier(&'static str);
+
+impl QuestionDuDossier {
+    /// La question `phrase`, qui porte son trou `{}` une fois : sinon la constante ne se compile pas.
+    pub(crate) const fn de(phrase: &'static str) -> QuestionDuDossier {
+        let o = phrase.as_bytes();
+        let mut trous = 0;
+        let mut i = 0;
+        while i + 1 < o.len() {
+            if o[i] == b'{' && o[i + 1] == b'}' {
+                trous += 1;
+            }
+            i += 1;
+        }
+        assert!(trous == 1, "la question d'un dossier choisi porte son trou {{}} une fois");
+        QuestionDuDossier(phrase)
+    }
 }
 
 impl<C, V, X> GesteDeRoute<C, V, X> {

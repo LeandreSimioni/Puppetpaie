@@ -52,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où sont le logiciel et ses compagnies, et le geste qui les déplace.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, dossier, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), rangs : où il est, les dossiers que OneDrive synchronise, et les gestes qui le déplacent, annulent la demande, le rendent portable ou lui ajoutent les systèmes qui manquent",
+        rend: "phrase, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), rangs : où il est (le dossier du rang, et le bouton qui l'ouvre), les dossiers que OneDrive synchronise, et les gestes qui le déplacent, annulent la demande, le rendent portable ou lui ajoutent les systèmes qui manquent",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -103,7 +103,7 @@ const COMPLETER_DIT: &str = "Le logiciel télécharge les programmes des systèm
 /// Le bouton de la boite qui confirme « Changer de dossier ».
 const DEPLACER: Affiche = Affiche::new("Déplacer");
 /// La question qui confirme le dossier choisi pour « Changer de dossier ».
-const DEPLACER_DANS: QuestionDuDossier = QuestionDuDossier { avant: "Déplacer PuppetPaie dans", apres: "?" };
+const DEPLACER_DANS: QuestionDuDossier = QuestionDuDossier::de("Déplacer PuppetPaie dans {} ?");
 /// Le bouton qui ouvre le dossier du logiciel dans l'explorateur.
 const OUVRIR_LE_DOSSIER: &str = "Ouvrir le dossier";
 /// Le geste, tel que la demande du mot de passe le dit.
@@ -127,7 +127,7 @@ charge! {
 }
 
 /// CE QU'UN GESTE DE CET ECRAN PORTE : rien (les cases se saisissent dans sa boite), ou le dossier des Documents ou
-/// ranger une ancienne installation.
+/// ranger une ancienne installation ; et ce que ses cases montrent d'abord : rien, ou le dossier ou est le logiciel.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum VersLeDossier {
@@ -139,10 +139,8 @@ pub(crate) enum VersLeDossier {
 #[derive(Debug, Serialize)]
 struct OuEstLeLogiciel {
     phrase: Phrase,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: PathBuf,
     #[serde(flatten)]
-    ecran: EcranRendu<VersLeDossier>,
+    ecran: EcranRendu<VersLeDossier, droit::fiche::CaseDeFiche, VersLeDossier>,
 }
 
 /// Ce que rend `logiciel-deplacer`.
@@ -298,12 +296,12 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
         };
         encarts.push(Encart::de(EtatDEcran::AFaire, "Un déplacement demandé", phrase));
         let annuler = ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None };
-        gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER, Vec::new(), SansCharge {}, SansCharge {}).principal());
+        gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).principal());
     }
     // AJOUTER LES SYSTEMES QUI MANQUENT (`portable-completer`), a cote de « Rendre portable » : sans mot de passe, il ne
     // fait que recevoir les programmes de la version installee. Aucun geste ne s'offre pendant un deplacement.
     let completer = en_cours.is_none().then(|| {
-        GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), SansCharge {}, SansCharge {})
+        GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {})
             .disant(vec![COMPLETER_DIT.to_string()])
             .parti_par(AJOUTER)
     });
@@ -327,11 +325,13 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                 // Ce que la boite dit avant de partir : ce qui se passe, et ce que OneDrive ferait du dossier.
                 let mut phrases = vec!["Le logiciel se ferme, s'y déplace avec ses compagnies, puis se rouvre là.".to_string()];
                 let mut cases = vec!["dossier"];
+                // La case montre d'abord le dossier ou il est : le selecteur du systeme s'y ouvre.
+                let ici = VersLeDossier::Dit(ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None });
                 if !onedrive.is_empty() {
                     phrases.push(format!("{} Un tel dossier ne se choisit qu'en le sachant.", AVERTIR_ONEDRIVE));
                     cases.push("onedrive");
                 }
-                gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::ASaisir(SansCharge {}), CHANGER, cases, SansCharge {}, SansCharge {})
+                gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::ASaisir(SansCharge {}), CHANGER, cases, ici, SansCharge {})
                         .disant(phrases)
                         .exigeant(Some(demande.clone()))
                         .confirmant_le_dossier(DEPLACER_DANS)
@@ -343,7 +343,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                     match crate::coffre::demande(&qui, GESTE_PORTABLE) {
                         Ok(d) => {
                             let phrases = vec![format!("La clé de ce poste qui ouvre les coffres va dans le dossier du logiciel, qui s'ouvre alors aussi sur un autre ordinateur. Ensuite : {}", COPIER_SOI_MEME)];
-                            gestes.push(GesteDeRoute::avec_cases(Route::LogicielRendrePortable, VersLeDossier::ASaisir(SansCharge {}), PORTABLE, Vec::new(), SansCharge {}, SansCharge {}).disant(phrases).exigeant(Some(d)));
+                            gestes.push(GesteDeRoute::avec_cases(Route::LogicielRendrePortable, VersLeDossier::ASaisir(SansCharge {}), PORTABLE, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(phrases).exigeant(Some(d)));
                         }
                         Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le rendre portable", e.phrase)),
                     }
@@ -366,7 +366,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                         let charge = ChargeDeplacer { dossier: documents, onedrive: sous_onedrive.then_some(true) };
                         match demande {
                             Ok(demande) => {
-                                let ranger = GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(charge), RANGER, Vec::new(), SansCharge {}, SansCharge {}).disant(phrases).exigeant(Some(demande));
+                                let ranger = GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(charge), RANGER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(phrases).exigeant(Some(demande));
                                 // Une demande qui attend garde le geste principal (l'annuler) ; sinon, ranger l'est.
                                 match attend {
                                     true => gestes.push(ranger),
@@ -389,13 +389,12 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
 }
 
 /// La reponse de `logiciel-ou` : ses encarts, et un rang qui dit les dossiers et porte les gestes.
-fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: Vec<GesteDeRoute<VersLeDossier, SansCharge, SansCharge>>) -> OuEstLeLogiciel {
+fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: Vec<GesteDeRoute<VersLeDossier, VersLeDossier, SansCharge>>) -> OuEstLeLogiciel {
     // Ou il est, en tete du rang, avec le bouton qui ouvre son dossier.
     let dossier = DossierDuRang { dit: format!("Ils sont dans : {}.", dit(inst)), chemin: inst.to_path_buf(), ouvrir: OUVRIR_LE_DOSSIER };
     let rang = RangDeLEcran { titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, dossier: Some(dossier), gestes };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
-        dossier: inst.to_path_buf(),
         ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), historique: Vec::new(), enregistrer: None },
     }
 }

@@ -404,9 +404,6 @@ function casesACocher(v, choix) {
  *  `data-case`. Un jour et des jours s'ouvrent dans le calendrier (`js/calendrier.js`, `poserLesCalendriers`). */
 const CASES = {
   texte: { html: (v, o) => `<input type="text" data-case${valeurDeDepart(v)}${prerempliDe(o)}>`, lire: tape },
-  // UN DOSSIER DU POSTE, dit en entier : il se tape comme un texte ; la fenêtre qui a le sélecteur du système le fait
-  // choisir avant d'ouvrir la boîte de son geste (`faireLeGeste`).
-  dossier: { html: (v, o) => `<input type="text" data-case${valeurDeDepart(v)}${prerempliDe(o)}>`, lire: tape },
   // UN TEXTE QUI SE PROPOSE PENDANT QU'ON TAPE (`o.cle` : la clé de sa case, que la route `propositions` lit) : le même
   // texte, sous lequel s'ouvre ce que la route propose.
   texte_propose: {
@@ -555,6 +552,9 @@ const CASES = {
   // dit que qu'il a été tapé (`js/tuyau.js`). Il part tel qu'il est tapé, blancs compris.
   mot_de_passe: { html: () => `<input type="password" autocomplete="off" data-case>`, lire: (x) => (x.value === "" ? null : x.value) },
 };
+// UN DOSSIER DU POSTE, dit en entier, se tape comme un texte ; la fenêtre qui a le sélecteur du système le fait choisir
+// avant d'ouvrir la boîte de son geste (`faireLeGeste`).
+CASES.dossier = CASES.texte;
 
 /** L'ADRESSE OÙ LA FENÊTRE SERT UN DOCUMENT QUE LA ROUTE NOMME (`adresse`, `routes::ouverture::DocumentMontre`), refaite à
  *  chaque fois : le document a pu changer depuis. */
@@ -1430,7 +1430,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     const choisi = await selecteur((g.valeurs && g.valeurs[caseDossier.nom]) || "");
     if (!choisi.ok) { dire(choisi.refus.phrase, "erreur"); return; }
     if (!choisi.chemin) return;
-    question = `${g.dossier.avant} ${choisi.chemin} ${g.dossier.apres}`;
+    question = g.dossier.replace("{}", choisi.chemin);
     g = { ...g, cases: g.cases.filter((k) => k !== caseDossier.nom), charge: { ...g.charge, [caseDossier.nom]: choisi.chemin } };
   }
   // Le bouton de la boîte qui fait partir le geste : celui que la route dit (`bouton`), sinon son libellé.
