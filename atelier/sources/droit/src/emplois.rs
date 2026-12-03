@@ -1517,6 +1517,10 @@ pub fn familles() -> R<Vec<FamilleDeMetier>> {
 /// catalogue. Des phrases d'avertissement, jamais d'erreur : la fiche peut avoir raison contre le catalogue.
 pub fn controler_fiche(code: &CodeEmploiFt, statut: &str, pcs_ese: &str) -> R<Vec<String>> {
     let mut avis = Vec::new();
+    // « 999SPT » ne nomme aucun metier de la nomenclature : il dit un emploi permanent (CCH-18, `CodeEmploiFt`).
+    if code.est_permanent() {
+        return Ok(avis);
+    }
     let Some(m) = metier(code)? else {
         avis.push(format!("Code emploi France Travail {} inconnu de la nomenclature (S21.G00.40.005).", repr(code)));
         return Ok(avis);
