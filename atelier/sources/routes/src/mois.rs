@@ -4589,7 +4589,7 @@ fn apercu_de(ctx: &Contexte, data: &VueDuMois, ids: &[Identite], lignes: &R<Lign
     Ok(Calcul {
         phrase_du_mois: phrase_du_mois(&paies, par_salarie.is_empty()),
         mois: lu,
-        libelle: lu.libelle(socle::mois::Graphie::Titre),
+        libelle: lu.libelle(socle::mois::Graphie::TitreAccentue),
         paies,
         total_cout,
         total_net,

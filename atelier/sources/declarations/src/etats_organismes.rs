@@ -578,7 +578,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // partir d'un mois apres janvier ; les mois d'avant manquent, la tranche A et la contribution sont partielles.
         let premier = p.dispo.keys().next().copied().filter(|m| m.annee() == an);
         let regle = if let Some(premier) = premier.filter(|m| m.numero() > 1) {
-            let titre = |m: socle::mois::Mois| m.libelle(socle::mois::Graphie::Titre);
+            let titre = |m: socle::mois::Mois| m.libelle(socle::mois::Graphie::Accentuee);
             let (janvier, avant) = (premier.annee().janvier(), premier.precedent());
             let manquent = if avant == janvier { titre(avant) } else { format!("{} à {}", titre(janvier), titre(avant)) };
             avert.push(format!(

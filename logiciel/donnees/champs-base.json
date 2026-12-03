@@ -587,7 +587,7 @@
   {
    "note": "EMPLOYER DES PERMANENTS, C'EST UNE DECISION -- PAS UN ETAT DEDUIT.\nLa case est datee : elle vaut a partir d'un jour, et se decoche a partir\nd'un autre. Elle ne regle que ce que le moteur PROPOSE : un CDI ou un CDD\nneuf, les cases et les contrats d'organismes qui ne valent que pour les\npermanents (`engagement::permanents::Permanents`). Une case affichee est\nune case a remplir : une compagnie sans permanents ne les voit pas.\n\nCe qui est du se montre toujours : un permanent engage quand la case\netait cochee se paie, se termine et recoit ses documents comme avant.\n\nET C'EST UN REFUS, pas seulement un affichage (regle 2 : un garde-fou\npose dans un front se contourne par l'autre) : un contrat paye au mois\nqui COMMENCE un jour ou la case n'est pas cochee se refuse au calcul\n(`engagement::engagements`), et l'avenant qui y ferait passer un contrat\nse refuse a l'ecriture (`engagement::stock::poser_la_saisie`).",
    "cle": "emploie_des_permanents", "bloc": "Vos salariés", "largeur": "pleine",
-   "libelle": "La compagnie emploie aussi des salariés au mois",   "fermee": "Développement encore en cours, un peu de patience",
+   "libelle": "La compagnie emploie aussi des salariés au mois",
    "aide": "À cocher si vous avez des salariés payés au mois (CDI, CDD ordinaire) en plus des intermittents. Le logiciel demandera alors leur complémentaire santé ; la prévoyance de la convention s'applique d'elle-même.",
    "longueur": null,
    "exemple": "",
