@@ -1732,7 +1732,8 @@ pub fn prelevement_de_la_correction(
     ctx: &Contexte, apres: &Paie, net_imposable_declare: Montant, taux_origine: Option<&droit::pas::TauxDePas>, versement: Mois,
 ) -> R<PrelevementDeLaCorrection> {
     let (debut, fin) = (versement.premier_jour(), versement.dernier_jour());
-    let difference = apres.net_imposable - net_imposable_declare;
+    // Le net imposable declare comptait les rappels de salaire que la paie versait : la paie corrigee les compte aussi.
+    let difference = apres.net_imposable_verse() - net_imposable_declare;
     let e = &apres.engagement;
     let taux = droit::pas::taux_dgfip(ctx, &apres.salarie.id, Some(fin), Some(versement))?;
     let bareme = ctx.bareme(&debut)?;

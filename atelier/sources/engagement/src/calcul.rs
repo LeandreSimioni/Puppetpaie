@@ -660,6 +660,25 @@ impl Paie {
         self.net_imposable - reintegrations(&self.lignes)
     }
 
+    /// CE QUE VERSE LA PAIE, SES RAPPELS DE SALAIRE COMPRIS (`Contenu::rappels`) : son net imposable (S21.G00.50.002), son
+    /// net verse (50.004), son net a payer et son montant net social (58 de type 03). Les rappels sont du versement du
+    /// mois (BOI-IR-PAS-30-10-50, § 1) ; une correction de ce mois les redit (`dsn::bloc_regularisation`).
+    pub fn net_imposable_verse(&self) -> Montant {
+        self.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&self.rappels)
+    }
+
+    pub fn net_verse_avec_les_rappels(&self) -> Montant {
+        self.net_verse() + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>()
+    }
+
+    pub fn net_a_payer_verse(&self) -> Montant {
+        self.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&self.rappels)
+    }
+
+    pub fn net_social_verse(&self) -> Montant {
+        self.net_social + crate::rappel::RappelCotise::net_social_de(&self.rappels)
+    }
+
     /// UNE PAIE SANS PAIE : un mois du contrat sans aucune ligne (`Engagement::sans_paie`), et qui ne verse aucun rappel
     /// de salaire (`Contenu::rappels`) : DSN oui, bulletin non. Un mois dont la seule ligne est un rappel le verse, avec
     /// son bulletin et son prelevement.

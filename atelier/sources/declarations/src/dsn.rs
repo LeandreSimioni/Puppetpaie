@@ -2357,6 +2357,8 @@ fn affiliations_des_mois_regularises(
         let e = &r.apres.engagement;
         let refs = affiliations(orgs, &*e.nat()?, &b.contributions_du_mois, &e.periode_payee()?)?;
         out.extend(rattachements(&r.apres, orgs, &b.entreprise.fiche, refs)?);
+        // Ses rappels de salaire, que la correction redeclare (`bloc_regularisation`), citent celles de leur mois.
+        out.extend(affiliations_des_mois_rappeles(&r.apres, orgs, bar_de)?);
     }
     Ok(out)
 }
@@ -3409,17 +3411,18 @@ dans une correction. Rien n'est écrit.",
     // annuler ni a redeclarer ; tout son montant net social est verse par la correction, aux dates du mois du versement
     // (BOSS, montant net social, Q 35 : « du mois lors duquel ce rappel ou ce versement est effectue »).
     let ajoute = r.declare.lignes.is_empty() && r.declare.declaree.is_none() && r.net_deja_verse.est_nul();
-    if !ajoute && apres.net_a_payer == r.net_deja_verse {
-        return origine(f, apres.net_social - rappels);
+    // Les rappels de salaire que la paie verse sont de son versement : ses nets les comptent (`Paie::net_social_verse`).
+    if !ajoute && apres.net_a_payer_verse() == r.net_deja_verse {
+        return origine(f, apres.net_social_verse() - rappels);
     }
-    let paye = if ajoute { Montant::ZERO } else { r.net_deja_verse - (avant.net_a_payer - avant.net_social) };
+    let paye = if ajoute { Montant::ZERO } else { r.net_deja_verse - (avant.net_a_payer_verse() - avant.net_social_verse()) };
     if !ajoute && paye - rappels != r.declare.net_social {
         origine(f, paye - rappels)?;
     }
     let d_versement = dates_du_58(f, &Periode::du_au(fin_mois.mois_civil().premier_jour(), fin_mois)?, &fin_mois)?;
     dater_le_58(f, Some(d_versement));
     f.add(droit::rubrique!("S21.G00.58.003"), "03");
-    f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(apres.net_social - paye));
+    f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(apres.net_social_verse() - paye));
     Ok(())
 }
 
@@ -3458,10 +3461,11 @@ fn annuler_les_58(f: &mut Fichier, r: &Regularisation, origine: Periode) -> R<()
 
 /// `bar_o` : le bareme du mois d'origine, d'ou se recalculent ses bases ; elles citent (78.005) les affiliations que le
 /// bloc 70 du contrat a ecrites dans cette declaration, pour la meme adhesion (`affiliation_citee`). `numero` : celui du
-/// versement (50.003), qui n'est jamais celui d'un autre versement de l'individu (`NumeroDeVersement`).
+/// versement (50.003), qui n'est jamais celui d'un autre versement de l'individu (`NumeroDeVersement`). `bar_de` : le
+/// bareme de chaque mois que les rappels de salaire de la paie corrigee corrigent (`rappels_du_versement`).
 fn bloc_regularisation(
-    f: &mut Fichier, r: &Regularisation, bar_o: &BaremeDuMois, orgs: &Organismes, numero: NumeroDeVersement, pas_c: &PrelevementDeLaCorrection,
-    fin_mois: Jour,
+    f: &mut Fichier, r: &Regularisation, bar_o: &BaremeDuMois, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>,
+    orgs: &Organismes, numero: NumeroDeVersement, pas_c: &PrelevementDeLaCorrection, fin_mois: Jour,
 ) -> R<()> {
     // `avant` ne donne ici que l'engagement declare (ses bornes, s'il est sans paie) : les montants annules sont ceux
     // du versement declare (`r.declare`), pas ceux d'un recalcul.
@@ -3473,7 +3477,7 @@ fn bloc_regularisation(
     // Le prelevement du versement de la correction est celui que l'engagement rend (`prelevement_de_la_correction`) :
     // la DSN ne le calcule pas.
     let d_ni = pas_c.difference;
-    let d_net = apres.net_verse() - r.declare.net_verse;
+    let d_net = apres.net_verse_avec_les_rappels() - r.declare.net_verse;
     f.add(droit::rubrique!("S21.G00.50.001"), fin_mois.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(d_ni));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
@@ -3495,7 +3499,7 @@ fn bloc_regularisation(
     // 53.002 l'admet (`-?[0]*(0|[1-9][0-9]*)\.[0-9]{2}`) ; seul 51.012 refuse le zero (CCH-12), et il ne s'ecrit pas
     // (cahier technique 2027.1, `atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.51.txt` et `bloc-S21.G00.53.txt`).
     remunerations(f, apres, &corrigee, Signe::Plus)?;
-    if !avant.engagement.sans_paie() {
+    if !avant.sans_paie() {
         annuler_le_declare(f, r, &["54"])?;
     }
     if !apres.engagement.sans_paie() {
@@ -3525,13 +3529,15 @@ doit le citer, et on ne le devine pas. Rien n'est ecrit.",
         f.add(droit::rubrique!("S21.G00.56.010"), norme::montant(d_ni));
     }
     blocs_58_de_la_correction(f, r, &periode, fin_mois)?;
-    if !avant.engagement.sans_paie() {
+    // Ce qui a ete declare s'annule, rappels de salaire compris ; la paie corrigee redeclare ses propres bases, puis ses
+    // rappels (`rappels_du_versement`) : une correction ne retire jamais un rappel verse.
+    if !avant.sans_paie() {
         annuler_le_declare(f, r, &["78", "79", "81"])?;
     }
     if !apres.engagement.sans_paie() {
         bases_et_cotisations(f, apres, apres, bar_o, orgs, &corrigee, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
-    Ok(())
+    rappels_du_versement(f, apres, bar_de, orgs)
 }
 
 // ------------------------------------------- l'agrege de ce qui a ete declare
@@ -4419,6 +4425,11 @@ fn lignes_regularisees(
     orgs: &Organismes, ent: &ChampsEntreprise, regs: &[Regularisation], rappels: &[&Paie], mois_o: Mois, bar_o: &BaremeDuMois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
     let siens: Vec<&Regularisation> = regs.iter().filter(|r| r.mois == mois_o).collect();
+    // Une paie corrigee redit les rappels de salaire qu'elle verse, que ce qui a ete declare comptait
+    // (`bloc_regularisation`) : ils sont du corrige, au mois de la correction.
+    let des_corrigees: Vec<Paie> = siens.iter().flat_map(|r| r.apres.rappels.iter().map(|x| x.en_paie(&r.apres))).collect();
+    let rappels: Vec<&Paie> = rappels.iter().copied().chain(des_corrigees.iter()).collect();
+    let rappels = rappels.as_slice();
     let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
     let mut lignes = Vec::new();
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)?);
@@ -5879,7 +5890,10 @@ certificat de conformite du depot precedent.",
             origines.push(r.mois);
         }
         let t_o = par_origine.entry(r.mois).or_default();
-        cumuler_totaux(t_o, &[&r.apres], &bar_o)?;
+        // La paie corrigee et les rappels de salaire qu'elle verse, que le declare comptait (`bloc_regularisation`).
+        let ses_rappels: Vec<Paie> = r.apres.rappels.iter().map(|x| x.en_paie(&r.apres)).collect();
+        let corrigee: Vec<&Paie> = std::iter::once(&r.apres).chain(ses_rappels.iter()).collect();
+        cumuler_totaux(t_o, &corrigee, &bar_o)?;
         cumuler_le_declare(t_o, r, &bar_o, &orgs, Signe::Moins)?;
     }
     // LES RAPPELS DE SALAIRE VERSES CE MOIS se declarent en correction du mois qu'ils corrigent : leur difference
@@ -6189,7 +6203,7 @@ certificat de conformite du depot precedent.",
             let b = bar_de(r.mois)?;
             let numero = numero_suivant()?;
             let pas_c = engagement::etats::prelevement_de_la_correction(ctx, &r.apres, r.declare.net_imposable, r.declare.taux_pas.as_ref(), mois)?;
-            bloc_regularisation(&mut f, r, &b, &orgs, numero, &pas_c, fin_m)?;
+            bloc_regularisation(&mut f, r, &b, &mut bar_de, &orgs, numero, &pas_c, fin_m)?;
         }
         f.contrat_unique = false;
         let anciennete = anciennete_du_mois(fiche, cle, &fin_m)?;
