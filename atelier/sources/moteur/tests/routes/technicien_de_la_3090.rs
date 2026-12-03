@@ -7,7 +7,7 @@
 //!   technicien une prime d'ancienneté de 1 % du salaire conventionnel, versée mensuellement et calculée de la façon
 //!   suivante : 4e année : 1 % ; 5e année : 2 % ; 6e année : 3 % et ainsi de suite jusqu'au plafond de 10 % après 13
 //!   années de présence. » (3090, annexe I, art. 3.11, KALIARTI000028157577,
-//!   `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`). Le salaire conventionnel d'un agent de maitrise
+//!   `conventions/`). Le salaire conventionnel d'un agent de maitrise
 //!   d'un theatre jusqu'a 200 places : « Par mois | 2 185,56 » (avenant du 21/07/2025, en vigueur le 01/09/2025,
 //!   `atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md`, l. 273-275).
 //! - LE COMPLEMENT AU-DELA DU SEUIL DU BAREME 2025. Le taux de maladie de 2025 est de 7 % (BOSS, COT_AM_SS_METROP,
@@ -84,7 +84,7 @@ fn taux(v: &Value) -> Taux {
 ///   conge « sans solde » (art. 10.6) ne paie rien ; INFERENCE ecrite dans `conges.rs`. Absent (motif 501) du 01 au 30/11 :
 ///   ni salaire ni prime.
 /// - DECEMBRE 2026, LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (#346 ; 3090, art. 11.4, KALIARTI000028157427,
-///   `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`) : « 100 % de sa rémunération nette pendant 30 jours
+///   `conventions/`) : « 100 % de sa rémunération nette pendant 30 jours
 ///   [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
 ///   Accident le mardi 01/12 apres sa journee, arret du 02 au 29/12 : 28 jours, tous dans les 30 premiers. Ce qu'il recoit
 ///   (le net a payer, plus les indemnites nettes de la caisse : 28 x 27,99 €, sans subrogation) egale le net d'octobre,

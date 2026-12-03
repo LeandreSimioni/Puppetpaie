@@ -1606,3 +1606,24 @@ fn le_formulaire_publie_est_celui_que_le_moteur_declare() {
     let commite = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} : {} ; `moteur-atelier formulaire-fiche` l'écrit, puis on le commite", chemin.display(), e));
     assert_eq!(commite, f.contenu, "{} n'est pas le formulaire que le moteur déclare : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
 }
+
+/// LE TEXTE QUE LE LOGICIEL ENVOIE EST LE TEXTE SERVI : pour chaque convention envoyee
+/// (`droit::texte_de_convention::ENVOYEES`), le fichier livre (`envoye_sous`), decompresse, est octet pour octet
+/// `conventions/<FORME_SERVIE>/<IDCC>.json`. L'ouverture pose l'un, puis prend l'autre au tag de la version
+/// (`routes::convention`) : differents, ils se remplaceraient a chaque ouverture. `moteur-atelier releve-conventions
+/// fichier` les ecrit ensemble.
+#[test]
+fn le_texte_envoye_est_le_texte_servi() {
+    use std::io::Read as _;
+    use droit::texte_de_convention::{envoye_sous, servi_sous, DOSSIER_DU_DEPOT, ENVOYEES};
+    let refaire = "`moteur-atelier releve-conventions fichier conventions` les refait ensemble";
+    for idcc in &ENVOYEES {
+        let envoye = envoye_sous(&depot().join("logiciel/donnees"), idcc);
+        let servi = depot().join(DOSSIER_DU_DEPOT).join(servi_sous(idcc));
+        let compresse = std::fs::read(&envoye).unwrap_or_else(|e| panic!("{} : {} ; {}", envoye.display(), e, refaire));
+        let mut octets = Vec::new();
+        flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).unwrap_or_else(|e| panic!("{} : {}", envoye.display(), e));
+        let attendu = std::fs::read(&servi).unwrap_or_else(|e| panic!("{} : {} ; {}", servi.display(), e, refaire));
+        assert!(octets == attendu, "{} n'est pas {} : {}", envoye.display(), servi.display(), refaire);
+    }
+}

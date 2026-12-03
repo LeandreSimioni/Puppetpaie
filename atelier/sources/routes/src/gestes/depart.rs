@@ -203,7 +203,7 @@ impl Lu {
 }
 
 /// Le salarie est-il de l'etablissement `nic` (celui de sa fiche) ? Sans etablissement nomme, la DSN les declare tous.
-fn de_l_etablissement(fiche: &droit::fiche::ChampsEntreprise, nic: Option<&Nic>, sal: &droit::fiche::SalarieDuContrat) -> R<bool> {
+pub(crate) fn de_l_etablissement(fiche: &droit::fiche::ChampsEntreprise, nic: Option<&Nic>, sal: &droit::fiche::SalarieDuContrat) -> R<bool> {
     let du = |n: &Nic| -> R<bool> { Ok(droit::bareme::etablissement_de(fiche, sal)? == *n) };
     Ok(nic.map(du).transpose()?.is_none_or(|oui| oui))
 }
@@ -667,19 +667,20 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
             _ => format!("{}{}.dsn", SorteDePieceProduite::Dsn.prefixe(), etiq),
         };
         let (type_dsn, ordre) = forme_de_la_dsn(ctx, &mut m, le_mois, nic.as_ref())?;
+        // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
+        let mut siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let mut remplacee_versait_pas = None;
         if type_dsn.remplace() {
             remplacee_versait_pas = remplacee_versait_pas_de(ctx, &mut m, mois, nic.as_ref())?;
             nom = format!("{}_AR{}.dsn", &nom[..nom.len() - ".dsn".len()], ordre);
-            avertissements.push(info(format!(
+            // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
+            siens.push(info(format!(
                 "La DSN de {} est deja partie : celle-ci est un ANNULE-ET-REMPLACE integral (ordre {}). Elle remplace la precedente, ordres de telepaiement compris, et s'envoie au plus tard le {} a minuit.",
                 mois.libelle(Graphie::Accentuee),
                 ordre,
                 m.limite(le_mois)?.jj_mm_aaaa()
             )));
         }
-        // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
-        let siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
         // constitue.

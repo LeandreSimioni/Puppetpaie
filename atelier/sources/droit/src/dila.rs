@@ -251,7 +251,7 @@ impl Kaliarti {
 
 /// L'ETAT D'UN TEXTE DE LA DILA (l'element `ETAT` d'un article, d'un texte ou d'une convention des bases LEGI et KALI).
 /// La liste est celle que les bases portent, relevee le 13/11/2026 dans les entrepots et les pieces de
-/// `atelier/reference/sources/` (`legi-entrepot/`, `kali-entrepot/`, les `xml/` des codes) : elle s'ecrit par son nom ; un
+/// `atelier/reference/sources/` (`legi-entrepot/`, les `xml/` des codes) et dans le texte des conventions : elle s'ecrit par son nom ; un
 /// autre nom se refuse en se citant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EtatDuTexteDila {

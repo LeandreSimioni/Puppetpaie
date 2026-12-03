@@ -1599,7 +1599,7 @@ pub(crate) fn lignes_du_mois(
         let entiere = base.fois_taux(pourcentage).au_centime();
         // LE MOIS SANS SOLDE NE LA VERSE PAS. Elle est « versée mensuellement » en pourcentage du salaire conventionnel
         // (3090, annexe I, art. 3.11), un element du salaire du mois ; la convention dit l'absence qu'elle autorise « non
-        // rémunérée » (art. 10.3) et ses conges complementaires « sans solde » (art. 10.6 ; `kali-entrepot`). INFERENCE :
+        // rémunérée » (art. 10.3) et ses conges complementaires « sans solde » (art. 10.6 ; `conventions/`). INFERENCE :
         // elle perd donc ce que le salaire perd pour les jours sans remuneration du mois (une suspension non remuneree, un
         // arret non maintenu : `imprevus::lignes_du_mois`), au meme taux de l'heure (`MoisDuContrat::part_remuneree`).
         // Ce qu'elle verse reste un element du travail du mois : il ne rend pas son plafond au mois (`plafond_du_mois`).

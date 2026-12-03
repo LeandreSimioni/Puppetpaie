@@ -132,7 +132,8 @@ pub(crate) fn profil_de(p: &Prof) -> Profil {
         Ok(g) => g,
         Err(e) => panic!("la grille {:?} de l'oracle n'en est pas une : donnee invalide ({})", g, e.phrase),
     });
-    Profil { categorie: categorie_dite(p.categorie.as_deref()), grille, source: String::new() }
+    let categorie = categorie_dite(p.categorie.as_deref());
+    Profil { categorie, grille, source: String::new(), au_bulletin: categorie, annexe_a_dire: None }
 }
 
 // ------------------------------------------------------------- les calculs
@@ -166,7 +167,7 @@ pub(crate) fn profil_lu(idcc: &str, fiche: &str, eng: Option<&Eng>) -> R<Profil>
         let r = droit::emplois::resoudre(m, eng.and_then(|e| e.cadre), false, idcc.as_ref(), d.niveau.as_ref())?;
         champs.statut_categoriel_rc = Some(r.statut_categoriel_rc);
     }
-    c::profil(idcc.as_ref(), &champs, &d)
+    c::profil(idcc.as_ref(), None, &champs, &d)
 }
 
 pub(crate) fn bloc_profil(g: &Grilles, idcc: &str, code: &str) -> Vec<R<Profil>> {

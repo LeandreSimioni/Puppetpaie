@@ -425,8 +425,8 @@ depuis l'entrepôt LEGI (domaine `duree_maximale` de `atelier/src/releve/codes/t
 - **L3121-20** (`LEGIARTI000033020414`) : 48 heures au plus dans une même semaine. **L3131-1** et **L3131-2** : onze heures
   consécutives de repos quotidien, sauf dérogation par convention ou accord.
 
-**La convention 3090** (spectacle vivant privé), lue dans l'entrepôt KALI (`../kali-entrepot/articles.jsonl.gz`, par
-`moteur-atelier releve-conventions chercher atelier/reference/sources 3090 "durée quotidienne"`) : la durée quotidienne dépend de
+**La convention 3090** (spectacle vivant privé), lue dans son texte envoyé avec le logiciel (`conventions/2/3090.json` à la racine du dépôt, par
+`moteur-atelier releve-conventions chercher conventions 3090 "durée quotidienne"`) : la durée quotidienne dépend de
 l'annexe et de la filière. Par exemple : 10 heures, portées à 12 « dans les cas suivants » pour le personnel technique
 (`KALIARTI000028157685`, titre III, III.3, art. 2) ; 10 heures, portées à 12 « selon les nécessités et spécificités des
 tournées », dans une amplitude de 15 heures (`KALIARTI000028157839`, titre III, 3.2.6) ; 10 heures pour l'artiste-interprète
@@ -605,7 +605,7 @@ sa garantie de rémunération ; L1225-12, `LEGIARTI000006900891`, que L1225-14 s
 `absence_conge_naissance` (L1225-46-2, `LEGIARTI000053271696`), `absence_conges_payes` (L3141-1,
 `LEGIARTI000033020838`), `abonnement_transport` (L3261-2, R3261-1, R3261-9) et `forfait_mobilites_durables`
 (L3261-3-1, R3261-13-2). La `semaine` cite aussi sa définition de la convention collective 3090 (art. 8.5,
-`../kali-entrepot/`), que lit une compagnie de la 3090.
+`conventions/2/3090.json` à la racine du dépôt), que lit une compagnie de la 3090.
 
 **Où le moteur s'en sert** : le `fondement` de ces rubriques, lu par la route `etat` (le « i ») et vérifié par le test
 des sources ; aucun calcul ne le lit.

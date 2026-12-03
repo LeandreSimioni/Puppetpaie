@@ -45,7 +45,7 @@ const caseDe = (page, etape) => page.locator("#actions-mois .kase", { hasText: e
 (async () => {
   if (!MOTEUR) throw new Error("PUPPETPAIE_ATELIER : le binaire moteur-atelier.");
   if (fs.existsSync(B)) throw new Error(`${B} existe : le parcours part d'un banc neuf.`);
-  execFileSync(MOTEUR, ["scenario", "livrer", DEPOT, path.join(DEPOT, "atelier/fictives/fictive-fil-de-fer"),
+  execFileSync(MOTEUR, ["scenario", "livrer", path.join(DEPOT, "atelier/fictives/fictive-fil-de-fer"),
     path.join(DEPOT, "fictives/fictive-fil-de-fer"), "--jusqu-au", "2026-11-02"], { stdio: "inherit" });
   await banc.lancer(B, { jour: "2026-11-02", moteur: MOTEUR });
   dire("banc lancé au 02/11/2026");

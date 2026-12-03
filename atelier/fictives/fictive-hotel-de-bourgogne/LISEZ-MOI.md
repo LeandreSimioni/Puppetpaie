@@ -165,7 +165,7 @@ Août : les permanents seuls.
   (`PUPPETPAIE_REECRIRE_ORACLES=1`).
 - **La fictive livrée** : `moteur maj --marquer-fictives --logiciel logiciel` (le flux « Publier ») la refait dans
   `fictives/fictive-hotel-de-bourgogne`, rejouée jusqu'au jour de la publication, comme le Fil de Fer ; à la main,
-  `moteur-atelier scenario livrer . atelier/fictives/fictive-hotel-de-bourgogne fictives/fictive-hotel-de-bourgogne
+  `moteur-atelier scenario livrer atelier/fictives/fictive-hotel-de-bourgogne fictives/fictive-hotel-de-bourgogne
   [--jusqu-au AAAA-MM-JJ]` (depuis la racine du dépôt). Les paies de janvier 2027 des deux CDI attendent le barème de 2027.
 
 ## Le parcours, mois par mois

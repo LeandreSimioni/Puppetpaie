@@ -1790,10 +1790,10 @@ pub(crate) struct DOuVientLaRubrique {
 impl DOuVientLaRubrique {
     /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::pour_la_convention`, ceux d'une autre
     /// convention dits tels), avec ce qu'ils disent (une route de lecture repond toujours) : chaque
-    /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
+    /// source par son nom, la convention d'un article du texte d'une convention par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
-    /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article de
-    /// l'entrepot des conventions dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
+    /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article du
+    /// texte d'une convention dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
     /// porte le nom de la sienne devant elle (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
     /// `None` : aucune source.
     fn de(lus: &droit::source::PassagesLus) -> Option<DOuVientLaRubrique> {
@@ -1802,10 +1802,10 @@ impl DOuVientLaRubrique {
             return None;
         }
         let d_une_autre_convention = matches!(lus, droit::source::PassagesLus::DUneAutreConvention(_));
-        // Un article de l'entrepot des conventions : sa citation se dit dans `citations`, et la convention l'ouvre.
-        let de_kali = |s: &droit::source::Source| matches!(s.article, Some(droit::source::ArticleCite::DeKali(_)));
+        // Un article du texte d'une convention : sa citation se dit dans `citations`, et la convention l'ouvre.
+        let d_une_convention = |s: &droit::source::Source| s.article_de_convention().is_some();
         let mut conventions_citees: Vec<&droit::fiche::Idcc> = Vec::new();
-        for i in sources.iter().filter(|s| de_kali(s)).filter_map(|s| s.convention()) {
+        for i in sources.iter().filter(|s| d_une_convention(s)).filter_map(|s| s.convention()) {
             if !conventions_citees.contains(&i) {
                 conventions_citees.push(i);
             }
@@ -1824,10 +1824,10 @@ impl DOuVientLaRubrique {
                 },
                 None => match s.nom_du_passage() {
                     Some(n) => n,
-                    None => s.fichier.texte().to_string(),
+                    None => s.texte.nom(),
                 },
             };
-            let idcc = s.convention().filter(|_| de_kali(s));
+            let idcc = s.convention().filter(|_| d_une_convention(s));
             match idcc {
                 Some(_) if plusieurs => citations.push(format!("{} : « {} »", nom, s.citation)),
                 Some(_) => citations.push(format!("« {} »", s.citation)),

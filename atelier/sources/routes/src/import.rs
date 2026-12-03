@@ -325,6 +325,18 @@ pub(crate) struct Apercu {
     pub(crate) derniere_piece: HashMap<Option<Nir>, DernierePiece>,
 }
 
+/// Les paies de l'historique, par ce qui les reconnait d'un import a l'autre (`engagement::importe::PaieLue::cle`).
+pub(crate) type DejaReprises = HashSet<(socle::mois::Mois, Option<droit::contexte::IdSalarie>, engagement::importe::CleDePaieVersee)>;
+
+impl Apercu {
+    /// RIEN A FAIRE, LA SEULE REGLE : aucune fiche a creer ni a completer, et chaque paie de l'apercu est deja dans
+    /// l'historique (`deja`). L'apercu des DSN la pose (`apercu_lu`) ; l'import des bulletins la repose apres avoir retire
+    /// de l'apercu les paies deja payees ici (`importation::bulletins`).
+    pub(crate) fn rien_a_faire(&self, deja: &DejaReprises) -> bool {
+        self.a_creer.is_empty() && self.a_completer.is_empty() && self.paies.iter().all(|x| deja.contains(&x.cle()))
+    }
+}
+
 /// UN CONTRAT QUE LA DSN DECLARE SANS SES NETS : son versement paie aussi d'autres contrats (`avec`), ou plusieurs
 /// versements le paient (`avec` vide). La DSN lui attribue son brut et ses bases ; ses nets et son prelevement viennent de
 /// son bulletin, et sans lui l'apercu le dit (`phrase`).
@@ -455,7 +467,6 @@ pub(crate) fn apercu_lu(
 
     // 1. L'entreprise : seulement si la fiche est vide.
     let mut entreprise: Option<FicheImportee> = None;
-    let mut a_creer = 0usize;
     let mut a_creer_liste: Vec<ACreer> = Vec::new();
     let mut a_completer: Vec<crate::importation::completer::ACompleter> = Vec::new();
     if !lecture.entreprise.est_vide() {
@@ -470,7 +481,6 @@ pub(crate) fn apercu_lu(
             let anomalies = crate::importation::fiches::verifier_comme_a_l_ecriture(&e, &fautes)?;
             entreprise = Some(FicheImportee::new(FicheVisee::ACreer(NomDeFiche::Entreprise), &libelle, EtatFiche::ACreer, Vec::new(), anomalies, &e));
             a_creer_liste.push(ACreer { rang: None, donnees: e, fautes });
-            a_creer += 1;
         } else {
             let libelle = match ctx.entreprise.raison_sociale.portee() {
                 Some(r) => r.to_string(),
@@ -539,7 +549,6 @@ pub(crate) fn apercu_lu(
         salaries.push(FicheImportee::new(FicheVisee::ACreer(NomDeFiche::Salarie), &libelle, EtatFiche::ACreer, Vec::new(), anomalies, &donnees));
         a_creer_liste.push(ACreer { rang: Some(salaries.len() - 1), donnees, fautes });
         cles_a_venir.insert(decl.individu.identite.nir.clone());
-        a_creer += 1;
     }
 
     cles_a_venir.extend(a_venir.iter().filter(|n| !par_nir.contains_key(*n)).cloned().map(Some));
@@ -630,7 +639,6 @@ pub(crate) fn apercu_lu(
             &donnees,
         ));
         a_creer_liste.push(ACreer { rang: Some(spectacles.len() - 1), donnees, fautes });
-        a_creer += 1;
     }
 
     // 4. L'historique : les contrats attestes, rattaches par NIR aux fiches -- existantes ou a creer. Lesquels sont
@@ -647,21 +655,10 @@ pub(crate) fn apercu_lu(
     }
 
     // 5. Les paies declarees par les DSN : ce que chaque versement a porte.
-    let deja_paies: HashSet<(socle::mois::Mois, droit::contexte::IdSalarie, engagement::importe::CleDePaieVersee)> = paies_historique(ctx)?.iter().map(engagement::importe::PaieRelue::cle).collect();
+    let deja_paies: DejaReprises = paies_historique(ctx)?.into_iter().map(|p| p.a_l_apercu().cle()).collect();
     // La cle de la fiche du NIR ; `None` : sa fiche est a creer.
     let cle_de = |nir: &Option<Nir>| nir.as_ref().and_then(|n| par_nir.get(n)).cloned();
     let a_une_fiche = |nir: &Option<Nir>| nir.as_ref().is_some_and(|n| par_nir.contains_key(n)) || cles_a_venir.contains(nir);
-    let mut paies_nouvelles = 0usize;
-    for (mois, qui, contrat) in lecture.paies.keys() {
-        let nir = &qui.nir().cloned();
-        if !a_une_fiche(nir) {
-            continue;
-        }
-        if !cle_de(nir).is_some_and(|c| deja_paies.contains(&(*mois, c, engagement::importe::CleDePaieVersee::Dsn(contrat.clone())))) {
-            paies_nouvelles += 1;
-        }
-    }
-    let rien_a_faire = a_creer == 0 && a_completer.is_empty() && paies_nouvelles == 0;
     // DEUX SOURCES POUR UNE LIGNE -- les montants viennent de la DSN, le numero d'objet peut
     // venir de l'AEM (rapprochee sur salarie, debut, fin).
     let objets_aem: HashMap<(Nir, socle::date::Periode), NumeroObjetSpectacle> =
@@ -714,7 +711,7 @@ pub(crate) fn apercu_lu(
         contrats_au,
         contrats_sans_fiche: sans_fiche,
         avertissements,
-        rien_a_faire,
+        rien_a_faire: false,
         phrase: Phrase::fixe(""),
         contrats_nouveaux: 0,
         ecrit: false,
@@ -736,7 +733,7 @@ pub(crate) fn apercu_lu(
         identites,
         dsn_fait_foi: Vec::new(),
     };
-    Ok(Apercu {
+    let mut ap = Apercu {
         reponse,
         a_creer: a_creer_liste,
         a_completer,
@@ -751,7 +748,9 @@ pub(crate) fn apercu_lu(
         matricules_declares,
         matricules_lus_dans,
         derniere_piece,
-    })
+    };
+    ap.reponse.rien_a_faire = ap.rien_a_faire(&deja_paies);
+    Ok(ap)
 }
 
 /// `etat_importation` : ce qui a deja ete repris, d'apres les engagements importes, pour que la page le dise :

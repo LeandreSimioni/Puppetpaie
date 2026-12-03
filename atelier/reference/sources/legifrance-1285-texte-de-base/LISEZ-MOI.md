@@ -12,8 +12,8 @@ janvier 1984. Etendue par arrêté du 4 janvier 1994 JORF 26 janvier 1994. », I
 ## Ce que c'est, et ce que ce n'est pas
 
 C'est **le texte de la convention**, article par article, avec l'état que Légifrance donne à chacun (« EN VIGUEUR
-ÉTENDU », « EN VIGUEUR NON ÉTENDU »). Le même texte est déjà dans l'entrepôt des conventions
-(`../kali-entrepot/`, IDCC 1285), que le moteur et les relevés lisent : ce dossier n'ajoute pas de règle, il garde la
+ÉTENDU », « EN VIGUEUR NON ÉTENDU »). Le même texte est déjà dans celui de la convention
+(`conventions/2/1285.json` à la racine du dépôt), que le moteur et les relevés lisent : ce dossier n'ajoute pas de règle, il garde la
 page telle qu'une personne la voit.
 
 Ce n'est **pas l'arrêté d'extension du 4 janvier 1994** : la page le nomme dans son titre et ne le reproduit pas. Cet

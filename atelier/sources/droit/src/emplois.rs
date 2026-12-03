@@ -902,16 +902,40 @@ impl Metier {
         self.au_catalogue().is_some_and(|f| f.cadre_selon_la_convention.as_ref().is_some_and(|c| !c.is_empty()))
     }
 
-    /// Le statut conventionnel DSN (40.002) du metier declare NON cadre. L'artiste-interprete : 05, par inference
-    /// (`statut_conventionnel` dans la `note` de `emplois-base.json` : « Non-cadres » de la 3090, art. 6.3, hors de la categorie
-    /// cadre de la 1285, art. XI.2.1 ; 05 par l'exemple de la fiche net-entreprises 3344, l. 364-366).
-    /// Le niveau que l'engagement dit (`dit`), quand il est a dire, le decide dans la convention du contrat `idcc` qui
-    /// range ses niveaux en categories (`categorie_du_niveau_dit`). Sinon : le statut du catalogue est celui de la
-    /// convention `idcc` quand elle le dit autrement (`statut_selon_la_convention`), sinon `statut_conventionnel` ; et un
-    /// niveau 3090 du catalogue (la categorie de chaque niveau : `categories.par_niveau_3090` de la 3090 dans
-    /// `clauses-conventionnelles-base.json`) de categorie cadre ou agent de maitrise se declare agent de maitrise ; un
-    /// niveau que cette table ne range pas se refuse.
+    /// Le statut conventionnel DSN (40.002) du metier declare NON cadre pour la retraite complementaire (40.003 = 04).
+    /// L'artiste-interprete : 05, par inference (`statut_conventionnel` dans la `note` de `emplois-base.json` :
+    /// « Non-cadres » de la 3090, art. 6.3, hors de la categorie cadre de la 1285, art. XI.2.1 ; 05 par l'exemple de la
+    /// fiche net-entreprises 3344, l. 364-366).
+    /// LA CATEGORIE QUE LA CONVENTION DU CONTRAT `idcc` DIT DU METIER, au niveau que l'engagement dit (`dit`), le decide
+    /// d'abord (`clauses::categorie_du_non_cadre`, la lecture que les clauses font aussi) : « Le classement s'entend au
+    /// sens de la convention collective applicable dans l'entreprise » (S21.G00.40.002,
+    /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`, l. 135-136). Cadre de la convention, 04 : la norme admet 04
+    /// en 40.002 avec 04 « non cadre » en 40.003 (CCH-17, l. 169-174) ; agent de maitrise, 05 (l. 145) ; employe, le
+    /// classement employe que le metier dit (06, 07), sinon celui de sa grille 3090 (06 administrative, 07 sinon). Un
+    /// non-cadre que la convention ne range pas plus avant (la 2642), et une convention qui ne dit rien par le metier (la
+    /// 1790, la 2121) : la suite, que rien ne fonde mieux. Le niveau que l'engagement dit, quand il est a dire, dans la
+    /// convention du contrat qui range ses niveaux en categories (`categorie_du_niveau_dit`). Sinon : le statut du
+    /// catalogue est celui de la convention `idcc` quand elle le dit autrement (`statut_selon_la_convention`), sinon
+    /// `statut_conventionnel` ; et un niveau 3090 du catalogue de categorie cadre ou agent de maitrise se declare agent de
+    /// maitrise (`non_cadre_de_la_categorie`) ; un niveau que cette table ne range pas se refuse.
     pub fn statut_non_cadre(&self, idcc: Option<&Idcc>, dit: Option<&CleDeGrille>) -> R<Option<StatutConventionnel>> {
+        use crate::fiche::CategorieConventionnelle as C;
+        if self.statut() != Statut::Artiste {
+            match crate::clauses::categorie_du_non_cadre(idcc, self, dit)?.map(|l| l.categorie) {
+                Some(C::Cadre) => return Ok(Some(StatutConventionnel::Cadre04)),
+                Some(C::AgentDeMaitrise) => return Ok(Some(StatutConventionnel::AgentDeMaitrise)),
+                Some(C::Employe) => {
+                    let employe = |s: &StatutConventionnel| matches!(s, StatutConventionnel::Employe06 | StatutConventionnel::Employe07);
+                    let dit_par_le_metier = self.classement_dit(idcc).filter(employe);
+                    let du_catalogue = self.au_catalogue().map(|f| f.classement_dans(idcc)).filter(employe);
+                    let de_la_grille = self.classification_3090().map(|c| non_cadre_de_la_categorie(C::Employe, &c.grille));
+                    if let Some(s) = dit_par_le_metier.or(du_catalogue).or(de_la_grille) {
+                        return Ok(Some(s));
+                    }
+                }
+                _ => {}
+            }
+        }
         // Un niveau a dire ne se dit que d'un metier du personnel technique (`niveau_a_dire`) : sa grille est la technique.
         if let Some(c) = self.categorie_du_niveau_dit(idcc, dit)? {
             return Ok(Some(non_cadre_de_la_categorie(c, &crate::minima::TECHNIQUE)));
@@ -971,9 +995,10 @@ pub fn categories_des_niveaux(idcc: Option<&Idcc>) -> R<Option<BTreeMap<CleDeGri
     Ok(t.convention(idcc).and_then(|c| c.categories.as_ref()).and_then(|s| s.par_niveau_3090.clone()))
 }
 
-/// Le statut conventionnel DSN (40.002) d'un niveau de categorie `c` declare non cadre, dans la grille `grille` : un
-/// cadre ou un agent de maitrise, agent de maitrise (05) ; un employe, 06 dans la grille administrative, 07 sinon
-/// (`statut_conventionnel` dans la `note` de `emplois-base.json`).
+/// Le statut conventionnel DSN (40.002) d'un niveau de categorie `c` declare non cadre, dans la grille `grille`, hors de
+/// ce que la convention du contrat dit du metier (`clauses::categorie_du_non_cadre`) : un cadre ou un agent de maitrise,
+/// agent de maitrise (05) ; un employe, 06 dans la grille administrative, 07 sinon (`statut_conventionnel` dans la `note`
+/// de `emplois-base.json`).
 fn non_cadre_de_la_categorie(c: crate::fiche::CategorieConventionnelle, grille: &CleDeGrille) -> StatutConventionnel {
     use crate::fiche::CategorieConventionnelle as C;
     if [C::Cadre, C::AgentDeMaitrise].contains(&c) {
@@ -1309,11 +1334,10 @@ impl MetierCree {
         Metier { code: self.code.clone(), code_declare: self.code_declare.clone(), fiche: FicheDuMetier::Catalogue(self.fiche.clone()) }
     }
 
-    /// UN METIER NON CADRE SE DECLARE AVEC UN CLASSEMENT NON CADRE (S21.G00.40.002) : celui que la DSN lit de lui
-    /// (`Metier::statut_non_cadre`, comme pour un metier du catalogue) est 05, 06 ou 07. Sinon -- la copie non cadre d'un
-    /// metier cadre, un classement 03 -- la DSN le refuserait ou le declarerait cadre dirigeant non cadre : il se refuse
-    /// ici, en disant quoi choisir : sa categorie, que la DSN declare pour un salarie non cadre et que le logiciel ne
-    /// devine pas pour un metier que la convention range cadre.
+    /// UN METIER NON CADRE SE DECLARE AVEC UN CLASSEMENT QUE LA DSN ADMET D'UN NON-CADRE (S21.G00.40.002) : celui que la
+    /// DSN lit de lui (`Metier::statut_non_cadre`, comme pour un metier du catalogue) est 04 (un cadre de la convention,
+    /// CCH-17 l'admet avec 04 « non cadre »), 05, 06 ou 07. Sinon -- un classement 03, ou aucun -- il se refuse ici, en
+    /// disant quoi choisir : sa categorie, que la DSN declare pour un salarie non cadre et que le logiciel ne devine pas.
     pub fn classement_qui_se_declare(&self) -> R<()> {
         if self.se_declare()? {
             return Ok(());
@@ -1332,7 +1356,7 @@ impl MetierCree {
         let conventions = std::iter::once(None).chain(self.fiche.statut_selon_la_convention.iter().flatten().map(|(i, _)| Some(i)));
         let mut non_cadres = true;
         for idcc in conventions {
-            non_cadres &= m.statut_non_cadre(idcc, None)?.is_some_and(|s| !s.cadre());
+            non_cadres &= m.statut_non_cadre(idcc, None)?.is_some_and(|s| s != StatutConventionnel::Cadre03);
         }
         Ok(self.fiche.cadre_par_defaut || non_cadres)
     }

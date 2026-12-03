@@ -38,7 +38,7 @@ pub struct Service {
 /// spectacle : la 3090, art. 11.8 (« l'article 3.2 de l'accord collectif national interbranche relatif à la santé au
 /// travail des salariés intermittents du spectacle qui désigne le centre médical de la bourse ») ; la 3097, art. 26
 /// (« l'employeur doit obligatoirement cotiser au centre médical de la Bourse ») ; la 1285, art. XVIII.1 (« Thalie Santé
-/// (ex-CMB) ») : `atelier/reference/sources/kali-entrepot/`. Aucun texte depose ne l'impose a toute compagnie
+/// (ex-CMB) ») : `conventions/`. Aucun texte depose ne l'impose a toute compagnie
 /// d'intermittents : il ne se propose pas, il se range en tete de la liste.
 pub const THALIE_SANTE: &str = "MT176";
 

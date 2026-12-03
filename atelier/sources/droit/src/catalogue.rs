@@ -532,7 +532,7 @@ impl Rubrique {
     /// Le statut auquel la rubrique est reservee : le service et le cachet ne sont des unites de paie que pour un
     /// artiste. Les conventions payent au service les repetitions des artistes (1285, art. X.3.2 C et X.3.3,
     /// `atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`) et au cachet leurs representations
-    /// (3090, titre VII « Salaires minimaux », KALIARTI000049099195 de `kali-entrepot/` : « Artistes … Rémunération au
+    /// (3090, titre VII « Salaires minimaux », KALIARTI000049099195 de `conventions/` : « Artistes … Rémunération au
     /// cachet ») ; un technicien y est paye a l'heure, a la journee, a la semaine ou au mois (1285, titre VI,
     /// `kali-1285-titre-vi-duree-du-travail-20261102.md` ; 3090, titre III, art. 3.2, KALIARTI000028930755 : des services
     /// indivisibles comptes en heures, et le titre VII : « Techniciens … par heure, par mois » ; les grilles des
