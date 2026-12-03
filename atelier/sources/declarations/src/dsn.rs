@@ -3113,7 +3113,7 @@ fn bloc_versement(
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
         Some(v) => v.clone(),
-        None if e.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, fin, court(p, fin)?)?,
+        None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, fin, court(p, fin)?)?,
         None => {
             return Err(socle::echec::cle(format!(
                 "La paie de {} pour {} ne porte pas de prelevement a la source. Revalider l'engagement.",
@@ -5727,7 +5727,9 @@ certificat de conformite du depot precedent.",
     }
 
     let mut pas_par_salarie: HashMap<IdSalarie, Option<TauxRecu>> = HashMap::new();
-    for cle in paies.iter().filter(|p| p.engagement.sans_paie()).map(cle_salarie) {
+    // Le taux qui vaut pour le salarie, lu pour le versement nul d'un mois sans paie (`bloc_versement`) : un mois qui
+    // verse un rappel de salaire porte son prelevement (`Paie::pas`).
+    for cle in paies.iter().filter(|p| p.sans_paie()).map(cle_salarie) {
         if !pas_par_salarie.contains_key(&cle) {
             let t = pas::taux_dgfip(ctx, &cle, None, Some(mois))?;
             pas_par_salarie.insert(cle, t);
