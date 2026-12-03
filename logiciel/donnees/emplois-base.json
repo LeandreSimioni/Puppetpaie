@@ -1451,7 +1451,13 @@
    "statut": "technicien",
    "famille": "Lumière",
    "cadre_par_defaut": true,
+   "cadre_selon_la_convention": {
+    "1285": false
+   },
    "statut_conventionnel": "04",
+   "statut_selon_la_convention": {
+    "1285": "05"
+   },
    "classification_3090": {
     "grille": "technique",
     "niveau": "cadre_groupe_2"
@@ -1466,7 +1472,8 @@
     "1285",
     "1790",
     "3090"
-   ]
+   ],
+   "note": "1285 : « réalisateur lumière », groupe 5 de la filiere technique (« Réalisateur » ; art. XI.3, KALIARTI000046655294), et « Les groupes 5 à 7 relèvent de la catégorie \" agent de maîtrise ”» : non cadre et 05 pour elle, et la PCS-ESE 465b de l'agent de maitrise (`pcs_par_categorie`). 3090 : cadre du groupe 2 de sa grille technique."
   },
   "REG130": {
    "libelle": "Régisseur lumière",
@@ -2303,7 +2310,13 @@
    "statut": "technicien",
    "famille": "Régie et plateau",
    "cadre_par_defaut": false,
+   "cadre_selon_la_convention": {
+    "1285": true
+   },
    "statut_conventionnel": "05",
+   "statut_selon_la_convention": {
+    "1285": "04"
+   },
    "classification_3090": {
     "grille": "technique",
     "niveau": "agent_de_maitrise"
@@ -2321,7 +2334,8 @@
    ],
    "conventions_hors_liste": [
     "1285"
-   ]
+   ],
+   "note": "1285 : groupe 4 de la filiere technique (« Concepteur », dont le « concepteur [...] des artifices » ; art. XI.3, KALIARTI000046655294), et « Les 4 premiers groupes relèvent de la catégorie \" cadre ”» : cadre et 04 pour elle, et la PCS-ESE 353c des cadres (`pcs_par_categorie`). 3090 : agent de maitrise de sa grille technique."
   },
   "CON090": {
    "libelle": "Conseiller technique",
@@ -2357,7 +2371,13 @@
    "statut": "technicien",
    "famille": "Régie et plateau",
    "cadre_par_defaut": false,
+   "cadre_selon_la_convention": {
+    "1285": true
+   },
    "statut_conventionnel": "05",
+   "statut_selon_la_convention": {
+    "1285": "04"
+   },
    "classification_3090": {
     "grille": "technique",
     "niveau": "agent_de_maitrise"
@@ -2375,7 +2395,8 @@
    ],
    "conventions_hors_liste": [
     "3090"
-   ]
+   ],
+   "note": "1285 : classe au groupe 4 de la filiere technique (art. XI.3, KALIARTI000046655294), et « Les 4 premiers groupes relèvent de la catégorie \" cadre ”» : cadre et 04 pour elle, et la PCS-ESE 353c des cadres (`pcs_par_categorie`). 3090 : agent de maitrise de sa grille technique (« Conseiller technique (effets spéciaux) »)."
   },
   "DIR210": {
    "libelle": "Directeur technique",
