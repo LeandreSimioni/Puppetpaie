@@ -1263,8 +1263,8 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 }
 
 
-/// La paie d'un engagement, les paies deja calculees du meme mois en main (`engagement::charger_donnees`, dans l'ordre de la
-/// saisie) : la deduction forfaitaire specifique d'un salarie se plafonne par annee civile, contrats precedents du mois
+/// La paie d'un engagement, les paies deja calculees des cartes valides du meme mois en main (`engagement::charger_donnees`,
+/// dans l'ordre de la saisie) : la deduction forfaitaire specifique d'un salarie se plafonne par annee civile, contrats precedents du mois
 /// compris (`dfs_deja_deduite`). Un mois d'un seul tenant se calcule en une fois (`calculer_periode`) ; un mois ou
 /// le statut, la categorie ou la quotite d'un contrat paye au mois change en cours de periode se decoupe en periodes
 /// elementaires (`periodes::bornes`), chacune calculee de meme, les periodes deja calculees comptant parmi les
