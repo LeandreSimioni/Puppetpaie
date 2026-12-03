@@ -146,7 +146,7 @@ pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee)
 }
 
 /// `par_dessus`, pour une cotisation.
-fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
+pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }

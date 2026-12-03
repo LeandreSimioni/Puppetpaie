@@ -548,6 +548,22 @@ fn modifier_la_nature(nat: &mut CoucheNature, m: &NatureModifiee, ou: &str) -> R
         let l = nat.cotisations_dsn.as_mut().ok_or_else(|| inconnue(ou, "cotisations_dsn"))?;
         modifier_cotisations(l, mods, ou)?;
     }
+    // Ce qu'elle ecrit de la section d'un statut s'ajoute a ce que le socle y ecrit ; une cotisation qu'elle y nomme est une
+    // de la nature (`bareme::bareme_du_statut_dans_la_nature` ne modifie que celles-la).
+    for (s, sm) in m.par_statut.iter().flatten() {
+        for cle in sm.cotisations_dsn.iter().flatten().map(|(cle, _)| cle) {
+            if !nat.cotisations_dsn.iter().flatten().any(|c| cle.nomme(c)) {
+                return Err(inconnue(ou, &format!("par_statut.{}.cotisations_dsn.{}", s, cle)));
+            }
+        }
+        let sec = nat.par_statut.get_or_insert_with(BTreeMap::new).entry(*s).or_default();
+        if let Some(mods) = &sm.rubriques {
+            par_dessus_rubriques(sec.rubriques.get_or_insert_with(BTreeMap::new), mods);
+        }
+        for (cle, cm) in sm.cotisations_dsn.iter().flatten() {
+            crate::bareme::cotisation_par_dessus(sec.cotisations_dsn.get_or_insert_with(BTreeMap::new).entry(cle.clone()).or_default(), cm);
+        }
+    }
     Ok(())
 }
 

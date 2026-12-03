@@ -1683,7 +1683,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | plafond de la base Congés Spectacles d'une convention (le montant journalier qu'un accord écrit pour des emplois qu'il nomme, C. trav. D. 7121-37 ; la case `plafond_conges_spectacles` de la fiche Entreprise dit si l'accord lie la compagnie) | `PlafondCongesSpectacles` ; ses montants par emplois : `PlafondDesEmplois` | `droit/src/clauses.rs` |
 | chômage du CDD d'usage hors des annexes (la section du barème qui paie au règlement général, à l'Urssaf, le CDDU d'un technicien que la liste de l'annexe 8 de sa convention ne nomme pas ; qui en relève : `caisse_conges::cddu_hors_des_annexes`) | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
 | catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
-| section d'un statut dans une nature du barème (`par_nature.<nature>.par_statut` : ce que la nature, écrite pour tous ses salariés, change pour un seul statut, ses rubriques et ses cotisations de la DSN modifiées, posé juste après elle, `bareme::bareme_du_statut_dans_la_nature` ; l'artiste en CDI y garde ses taux abattus de 30 %, arrêté du 24/01/1975, art. 1) | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |
+| section d'un statut dans une nature du barème (`par_nature.<nature>.par_statut` : ce que la nature, écrite pour tous ses salariés, change pour un seul statut, ses rubriques et ses cotisations de la DSN modifiées, posé juste après elle, `bareme::bareme_du_statut_dans_la_nature` ; l'artiste en CDI y garde ses taux abattus de 30 %, arrêté du 24/01/1975, art. 1 ; une couche, la convention ou la compagnie, la change par la même forme, `NatureModifiee::par_statut`, fondue par `contexte::modifier_la_nature` ; un effet de seuil y porte, `Section::StatutDansLaNature`, écrit `{"statut_dans_la_nature": {"nature": …, "statut": …}}` : le FNAL de l'artiste en CDI à cinquante salariés) | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |
 | rôle d'un contrat d'organisme | `RoleDuContrat` | `droit/src/organismes.rs` |
 | adhésion d'une cotisation (celle sous laquelle sa base 31 se déclare : le rôle du contrat d'un permanent, ou la clé d'un contrat ; le barème la nomme, `CotisationDsn::adhesion`, une contribution du mois porte la clé de la sienne ; elle se résout en référence, `Organismes::est_de`) | `AdhesionDeLaCotisation` | `droit/src/organismes.rs` |
 | compagnie du bloc d'un contrat en DSN (sa fiche, les contributions du mois que son bloc 70 rattache, et le barème du mois là où la déclaration écrit le taux AT/MP ou la place d'une affiliation ; l'amorçage ne le lit pas) | `CompagnieDuContrat` | `declarations/src/dsn.rs` |
@@ -4295,6 +4295,9 @@ un seuil n'est franchi qu'après cinq années consécutives (L. 130-1, II) — e
   et le moteur ne les tranche pas avec l'effectif de l'Urssaf : la représentation
   déclarée fait foi (`droit::bareme::representation_du_personnel`).
 - Une valeur surchargée dans la surcouche est tenue pour décidée.
+- Le FNAL de l'artiste en CDI a sa propre valeur, dans la section de son statut sous la nature
+  (`par_nature.permanent.par_statut.artiste`, `Section::StatutDansLaNature`) : à cinquante salariés, la compagnie y
+  écrit 0,35 (la page Urssaf des taux réduits), sinon le moteur refuse de payer, comme pour les autres effets du FNAL.
 - Le même module refuse une **adhésion à une organisation patronale** dont la
   couche n'est pas relevée (`par_organisation_patronale`) et un **second
   établissement** incomplet (adresse, taux AT/MP) ; complet, il a sa propre DSN
