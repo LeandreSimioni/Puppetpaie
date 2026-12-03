@@ -8,10 +8,16 @@
 
 name: Tests
 
-# A LA MAIN SEULEMENT. La suite passe dans le conteneur avant chaque PR ; ici,
-# elle ne tourne que lancee a la main (onglet Actions). Le depot est public :
-# les minutes sont illimitees, ce n'est pas une question de quota (15/10/2026).
+# APRES CHAQUE FUSION SUR `main`, ET A LA MAIN. La suite passe dans le conteneur
+# avant chaque PR ; ici, elle repasse sur ce que `main` est devenu : la PR de la
+# semaine des conventions, qu'aucun test ne lance (le jeton de GitHub ne declenche
+# aucun flux), et deux PR vertes chacune qui casseraient ensemble. Un rouge ne
+# bloque rien : il dit au suivant que `main` n'est pas vert, et une PR le corrige
+# avant de publier (Leandre, 03/12/2026 : « il informe le prochain que tout est
+# vraiment vert »). Le depot est public : les minutes sont illimitees.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

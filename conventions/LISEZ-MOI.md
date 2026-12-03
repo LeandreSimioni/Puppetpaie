@@ -67,7 +67,8 @@ conventions changées, puis les deux listes de la comparaison, puis ce qui a rat
   légitimement un article fini).
 
 Rien de changé : pas de PR. Le flux ne sert rien par lui-même : sa PR va sur `main`, et le texte part à la publication
-suivante. Une PR ouverte par le jeton de GitHub ne lance pas « Tests » : son texte dit comment le lancer à la main.
+suivante. Une PR ouverte par le jeton de GitHub ne lance pas « Tests » : son texte dit comment le lancer à la main, et
+« Tests » repasse de lui-même après sa fusion sur `main`, comme après toute fusion.
 Une fusion qui citerait un article absent du fichier servi de sa convention se voit aussitôt : le flux « Articles
 cités » (`.github/workflows/articles-cites.yml`) part à chaque fusion sur `main` qui touche `logiciel/donnees/` ou ce
 dossier, et finit en échec en nommant chaque lien cassé ; on le corrige par une PR avant de publier. Le test
