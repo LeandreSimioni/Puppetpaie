@@ -5126,7 +5126,7 @@
         "cle": "fnal",
         "seuil": 50,
         "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et surcharger le seul taux produirait 0,50 % d'un plafond -- faux, et invisible. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
-        "au_dela": "0,50 %, ET la `base` de chaque rubrique et de chaque ligne DSN concernee (t1_mensuelle_x115 -> brut_x115 pour un permanent, dont l'assiette ne se majore que s'il est declare a la caisse des Conges Spectacles ; brut_x115_plafonne -> brut_x115 pour un intermittent, dont l'assiette reste majoree de 11,5 %, CSS L. 243-1-3 ; et le 78.004 du bloc 02 de l'intermittent, brut_plafonne, reste la base plafonnee). Le `tdelta` de la reduction generale suit (voir ci-dessous), et l'echeance de la DSN aussi.",
+        "au_dela": "0,50 %, ET la `base` de chaque rubrique et de chaque ligne DSN concernee (t1_mensuelle_x115 -> brut_x115 pour un permanent, dont l'assiette ne se majore que s'il est declare a la caisse des Conges Spectacles ; brut_x115_plafonne -> brut_x115 pour un intermittent, dont l'assiette reste majoree de 11,5 %, CSS L. 243-1-3 ; et le 78.004 du bloc 02 de l'intermittent, brut_plafonne, reste la base plafonnee). L'artiste en CDI a son taux a part, abattu de 30 % : 0,35, dans `par_nature.permanent.par_statut.artiste` (`rubriques.autres_2.taux_pat` et `cotisations_dsn.049.taux`), sa base etant celle que la compagnie ecrit pour la nature. Le `tdelta` de la reduction generale suit (voir ci-dessous), et l'echeance de la DSN aussi.",
         "source": {
           "sources": [
             {
@@ -5180,6 +5180,18 @@
             "emetteur": "boss",
             "article": "COT_FNAL_49_METROP (2026), moins de 50 salariés",
             "citation": ";0,1;01/01/2026;//;OK"
+          }}},
+          {"taux_patronal": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "rubrique": "autres_2", "taux": 0.07, "source": {
+            "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+            "emetteur": "urssaf",
+            "article": "Urssaf, artistes du spectacle, Fnal",
+            "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"
+          }}},
+          {"taux_dsn": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "code81": "049", "taux": 0.07, "source": {
+            "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+            "emetteur": "urssaf",
+            "article": "Urssaf, artistes du spectacle, Fnal",
+            "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"
           }}}
         ]
       },
