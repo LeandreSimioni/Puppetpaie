@@ -216,9 +216,9 @@ impl crate::fiche::FormeDeCase for ComptePour {
 }
 
 /// UNE CASE QU'UNE RUBRIQUE FAIT SAISIR sur sa ligne (`saisie` de `rubriques-base.json`) : la quantite, le taux, les
-/// heures, les jours (les dates de la ligne), la base, le taux de majoration, le montant, le genre d'un avantage en
-/// nature. Une liste du logiciel, relevee dans `rubriques-base.json` ; une autre case se refuse a la lecture de la
-/// rubrique. Leur ordre est celui de la ligne.
+/// heures, les jours (les dates de la ligne), la base, le taux de majoration, le mois qu'un rappel de salaire corrige, le
+/// montant, le genre d'un avantage en nature. Une liste du logiciel, relevee dans `rubriques-base.json` ; une autre case
+/// se refuse a la lecture de la rubrique. Leur ordre est celui de la ligne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaseSaisie {
@@ -228,6 +228,7 @@ pub enum CaseSaisie {
     Jours,
     Base,
     TauxMajoration,
+    MoisRappele,
     Montant,
     Genre,
 }
@@ -242,6 +243,7 @@ impl CaseSaisie {
             CaseSaisie::Jours => "jours",
             CaseSaisie::Base => "base",
             CaseSaisie::TauxMajoration => "taux_majoration",
+            CaseSaisie::MoisRappele => "mois_rappele",
             CaseSaisie::Montant => "montant",
             CaseSaisie::Genre => "genre",
         }
@@ -530,7 +532,7 @@ impl Rubrique {
     /// Le statut auquel la rubrique est reservee : le service et le cachet ne sont des unites de paie que pour un
     /// artiste. Les conventions payent au service les repetitions des artistes (1285, art. X.3.2 C et X.3.3,
     /// `atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`) et au cachet leurs representations
-    /// (3090, titre VII « Salaires minimaux », KALIARTI000049099195 de `kali-entrepot/` : « Artistes … Rémunération au
+    /// (3090, titre VII « Salaires minimaux », KALIARTI000049099195 de `conventions/` : « Artistes … Rémunération au
     /// cachet ») ; un technicien y est paye a l'heure, a la journee, a la semaine ou au mois (1285, titre VI,
     /// `kali-1285-titre-vi-duree-du-travail-20261102.md` ; 3090, titre III, art. 3.2, KALIARTI000028930755 : des services
     /// indivisibles comptes en heures, et le titre VII : « Techniciens … par heure, par mois » ; les grilles des
@@ -1244,11 +1246,16 @@ pub fn rubrique(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique
         "Rubrique inconnue : {}. Connues : {}.", repr(code.as_str()), connues.join(", ")))
 }
 
-/// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la
-/// saisie precise lequel des cinq avantages en nature.
+/// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la saisie dit lequel des cinq avantages en
+/// nature. Une ligne d'avantage en nature sans genre se refuse en se nommant : la rubrique ne le dit pas a sa place.
+/// Seul le calcul d'une ligne de paie l'appelle (`engagement::calcul::ligne_brut`) ; une paie ecrite garde le code
+/// qu'il a rendu et se relit sans lui.
 pub fn code_54(r: &Rubrique, genre: Option<AutreElementDeRevenuBrut>) -> R<Option<AutreElementDeRevenuBrut>> {
     let Some(code) = r.dsn_autres_bruts else { return Ok(None) };
     let Some(genre) = genre else {
+        if code.avantage_en_nature() {
+            return Err(socle::echec::a_la_cle(&format!("La ligne « {} » ne dit pas le genre de l'avantage en nature : le choisir dans la liste.", r.libelle), "genre", String::new()));
+        }
         return Ok(Some(code));
     };
     if !code.avantage_en_nature() {

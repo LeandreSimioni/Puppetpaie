@@ -259,10 +259,6 @@ par son nom dans le JS : on lit sa fiche.
   le nuage partent au filet quand il se joint, et c'est voulu** : on voit le problème avant une compagnie (Léandre,
   18/11/2026). Un incident
   fermé qui revient ouvre un ticket neuf.
-- **Les intermittents d'abord** (Léandre, 19/11/2026 : « que le fonctionnement de base fonctionne avant qu'on
-  s'occupe des règles des permanents ») : tant que le chemin d'une compagnie d'intermittents n'est pas droit de bout
-  en bout (engager, payer, déclarer, relever), aucun ticket qui ne concerne que les permanents ne se traite ; ce
-  qu'on découvre sur eux va dans un ticket, et y reste. Léandre dit quand cela change.
 - **L'administrateur central attend aussi** (Léandre, 21/11/2026 : « on a mis en attente les permanents, on peut
   mettre en attente aussi l'administrateur central ») : ce qui ne concerne que l'administrateur de plusieurs
   compagnies (le rattachement, son tableau, le dépôt groupé) ne se traite pas tant que le chemin d'une compagnie
@@ -421,11 +417,15 @@ une règle sans texte déposé est un souvenir.
 
 - Le texte brut tel que servi (`<émetteur>-<objet>-<AAAAMMJJ>.<ext>`), sa transcription s'il ne se lit pas, **un
   `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; le code **cite le
-  fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }`, qu'un test vérifie dans le
+  fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
+  convention), qu'un test vérifie dans le
   texte. Les codes se relèvent par `moteur-atelier releve-codes`, jamais à la main.
-- **Le texte entier de nos conventions collectives** (annexes, avenants, accords de salaires, toutes versions) est dans
-  `atelier/reference/sources/kali-entrepot/`, un seul fichier compressé : son `LISEZ-MOI.md` dit comment le lire
-  (`moteur-atelier releve-conventions article|chercher`, ou `zcat`).
+- **Le texte d'une convention collective se lit dans la version envoyée avec le logiciel**, `conventions/<forme>/<IDCC>.json`
+  (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
+  compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`moteur-atelier releve-conventions
+  article|chercher conventions <IDCC> …`, les tableaux en colonnes), et c'est le seul texte d'une convention : une
+  donnée la cite par `idcc`, `article` (le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
+  texte, lignes jointes comme la page les montre.
 - **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
   raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
   fondent rien. Un texte que le nuage n'atteint pas se demande à Léandre, qui le relève.
@@ -495,7 +495,7 @@ celui d'`onglet/Cargo.toml` (dans
 un conteneur neuf : `rustup target add wasm32-wasip1` ; le C de `ring` passe par le `clang` du système) ; le flux
 « Tests » le fait aussi (son passage `navigateur`). **Et les articles cités**, en trois secondes, sans rien compiler :
 `PUPPETPAIE_CODE=logiciel/donnees atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer
-atelier/reference/sources conventions conventions` (un lien cassé la fait échouer ; le flux « Articles cités » la
+conventions conventions` (un lien cassé la fait échouer ; le flux « Articles cités » la
 refait après chaque fusion sur `main`). **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
 (Léandre : « en tant qu'orchestrateur, il faut que tu sois disponible ») : il attend leur fin en parlant avec Léandre.
 

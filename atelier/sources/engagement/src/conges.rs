@@ -115,15 +115,11 @@ pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<MontantUnitaire> {
     }
 }
 
-/// LES HEURES PAR MOIS DU CONTRAT d'un salarie au mois (S21.G00.40.013) : celles que la carte dit ; un contrat qui ne
-/// les dit pas est a la duree legale que sa nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans
-/// `contrats-base.json`). Des heures nulles se refusent en nommant la case.
+/// LES HEURES PAR MOIS DU CONTRAT d'un salarie au mois (S21.G00.40.013) : celles que la carte dit
+/// (`droit::natures::Nature::heures_par_mois_du_contrat`, la seule lecture de la case) ; vide ou nulle, le calcul la
+/// demande, en nommant le salarie.
 pub(crate) fn quotite_du_contrat(ctx: &Contexte, e: &Carte, nat: &droit::natures::Nature) -> R<Heures> {
-    match e.quotite_contrat {
-        Some(q) if !q.est_nul() => Ok(q),
-        Some(_) => Err(socle::refus!("{} : ses heures par mois sont nulles : la case « Heures par mois » dit la durée du contrat signé.", qui(ctx, e))),
-        None => duree_legale(nat),
-    }
+    nat.heures_par_mois_du_contrat(e.quotite_contrat).map_err(|x| x.reformuler(|p| format!("{} : {}", qui(ctx, e), p)))
 }
 
 /// La duree legale d'un contrat au mois que sa nature porte (`quotite_reference_defaut`, C. trav. L. 3121-27, dans
@@ -1049,7 +1045,8 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
 /// successifs ou non »), chacune pour ce qu'elle a applique dans les assiettes qu'elle porte (`calcul::ajouter_a_l_annee` ;
 /// celle d'un artiste n'y entre pas). Se lisent celles qui se regularisent (`etats::paies_validees_regularisees`), un
 /// technicien intermittent et un salarie au mois faisant masse : une paie qui se regularise et ne se lit pas refuse, le
-/// plafond se regularise sur toute l'annee ; une paie d'artiste ne se calcule pas pour lui et ne ferme rien.
+/// plafond se regularise sur toute l'annee ; une paie d'artiste ne se calcule pas pour lui et ne ferme rien. Les
+/// versements de rappels valides des contrats finis du salarie s'y lisent avec elles, par la meme lecture notee.
 ///
 /// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS : la regularisation commence au premier mois paye ici (Leandre,
 /// 19/11/2026). INFERENCE, une approximation de la premiere annee : R. 242-2, II fait masse des sommes dues depuis « le
@@ -1086,7 +1083,8 @@ toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
 /// remunerations versees dans l'annee par chaque employeur sont traitees de facon distincte, dans les limites annuelles des
 /// assiettes T1 et T2 » : l'annee civile (l'exercice de l'ANI, « entre le 1er janvier et le 31 decembre d'une meme
 /// annee »), chez la compagnie seule. Seules se relisent les paies d'intermittent (`etats::paies_validees_intermittentes`) :
-/// celle d'un CDI du meme salarie a ses tranches du mois et sa propre regularisation (`plafonds_des_mois_anterieurs`).
+/// celle d'un CDI du meme salarie a ses tranches du mois et sa propre regularisation (`plafonds_des_mois_anterieurs`) ;
+/// les versements de rappels valides de ses contrats d'intermittent finis s'y lisent avec elles.
 /// Une paie qui ne se lit pas refuse : les tranches se comptent sur toute l'annee.
 ///
 /// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS, comme pour le plafond de la Securite sociale (Leandre,
@@ -1514,13 +1512,8 @@ pub(crate) fn lignes_du_mois(
     }
 
     // --- les imprevus : un arret de travail, une suspension, saisis une fois sur le salarie (`imprevus`)
-    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(
-        ctx,
-        e,
-        mois,
-        &crate::imprevus::MoisDuContrat { presence, mois, salaire_du_mois, heures_par_jour, jours_payes: part.jours, horaire: &horaire },
-        au,
-    )?;
+    let mois_du_contrat = crate::imprevus::MoisDuContrat { presence, mois, salaire_du_mois, heures_par_jour, jours_payes: part.jours, horaire: &horaire };
+    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(ctx, e, mois, &mois_du_contrat, au)?;
     lignes.extend(l);
     avert.extend(a);
     // LES JOURS TRAVAILLES DU MOIS (S21.G00.53, unite 12 ; le certificat d'emploi Conges Spectacles) : ceux que l'horaire
@@ -1534,7 +1527,8 @@ pub(crate) fn lignes_du_mois(
     let jours_travailles = (reel.jours - absents).max(socle::grandeurs::Jours::ZERO);
 
     // --- les primes
-    // Une prime de la carte versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920).
+    // Une prime de la carte versee ce mois (`plafond_du_mois` : BOSS, assiette generale, § 860 et 920) ; un rappel de
+    // salaire n'en est pas (`ligne::RappelDeSalaire`).
     let mut prime_versee = false;
     // Sa rubrique, seule la compagnie la dit : une prime qui ne la dit pas est une saisie a finir, qui nomme la case.
     for pr in e.primes.iter().flatten() {
@@ -1596,24 +1590,44 @@ pub(crate) fn lignes_du_mois(
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;
+        // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
+        // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
+        // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         let base = base_conv.prorata(quotite, reference).au_centime();
-        let montant = base.fois_taux(pourcentage).au_centime();
-        // Elle ne garde pas au mois son plafond (`plafond_du_mois`) : elle se calcule ici sans regarder l'absence, et le
-        // § 920 ne vaut que pour un element du ce mois-la ; aucun texte depose ne la dit due pendant une absence non
-        // remuneree.
-        // Une prime se paie en une fois, dans l'unite de sa rubrique.
+        let entiere = base.fois_taux(pourcentage).au_centime();
+        // LE MOIS SANS SALAIRE NE LA VERSE PAS. L'art. 3.11 (3090, annexe I) la calcule « de 1 % du salaire
+        // conventionnel, versée mensuellement », et ne dit rien de l'absence. Une telle clause « concerne uniquement le
+        // mode de calcul de la prime, indépendant du salaire réel, sans pour autant reconnaître au salarié le droit de la
+        // percevoir même en cas de suspension de son contrat de son chef », et la reduire en proportion de l'absence est
+        // legitime (Cass. soc. 12/05/1980, n° 79-40.306, `atelier/reference/sources/prime-anciennete-absence/
+        // cass-soc-19800512-79-40306-transcription.txt`) ; le salarie « ne peut toutefois pas prétendre au versement de
+        // cette prime pendant son absence pour maladie non rémunérée » (Cass. soc. 02/04/2025, n° 23-22.190,
+        // `cass-soc-20250402-23-22190-JURITEXT000051464760.xml`, point 7) ; et toutes les absences, « hormis celles qui
+        // sont légalement assimilées à un temps de travail effectif », la reduisent de la meme facon (Cass. soc.
+        // 23/06/2009, n° 07-42.677, `cass-soc-20090623-07-42677-JURITEXT000020801203.xml`). INFERENCE : ces arrets jugent
+        // des clauses de meme forme que l'art. 3.11, qui n'a pas d'alinea propre. Elle perd donc ce que le salaire perd
+        // pour les jours sans remuneration du mois (une suspension non remuneree, un arret non maintenu :
+        // `imprevus::lignes_du_mois`), par le meme calcul, au meme taux de l'heure (`MoisDuContrat::part_remuneree`) :
+        // rien un mois entier sans salaire, la meme part un mois en partie suspendu, entiere quand l'absence est payee
+        // (une suspension remuneree, un arret maintenu). Ce qu'elle verse reste un element du travail du mois : il ne
+        // rend pas son plafond au mois (`plafond_du_mois`).
+        let montant = mois_du_contrat.part_remuneree(entiere, &sans_remuneration)?;
+        // Une prime se paie en une fois, dans l'unite de sa rubrique ; un mois sans aucun jour remunere n'en a pas.
         let unite = droit::catalogue::rubrique(&ctx.racine, clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;
-        lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
+        if montant > Montant::ZERO {
+            lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
+        }
         let proratise = if quotite != reference { format!(" proratisé à {} h", virgule(quotite)) } else { String::new() };
         avert.push(info(format!(
             "{} : prime d'ancienneté {} % ({} an(s) de présence) du salaire \
-             conventionnel de {}{} = {} -- {}.",
+             conventionnel de {}{} = {}{} -- {}.",
             qui(ctx, e),
             virgule(pourcentage),
             pa.annees.ans_revolus_dits(),
             euros(base_conv),
             proratise,
-            euros(montant),
+            euros(entiere),
+            if montant == entiere { String::new() } else { format!(", {} pour les jours rémunérés du mois", euros(montant)) },
             pa.article
         )));
         // Ce que les suspensions ont retire des annees de presence se dit avec la prime.
@@ -1629,11 +1643,19 @@ pub(crate) fn lignes_du_mois(
         }
     }
 
-    // --- les repas et les nuitees de la carte
+    // --- les frais et les avantages en nature de la carte
+    // Un avantage en nature qui vaut pour le mois, que la carte verse ce mois (`plafond_du_mois` : BOSS, assiette generale,
+    // § 830). Son montant est ce que la ligne dit qu'elle paie (`LignePaie::montant_dit`) ; une ligne qui ne le dit pas
+    // encore ne maintient rien.
+    let mut avantage_maintenu = false;
+    for l in e.lignes() {
+        let r = rubrique(&ctx.racine, l.rubrique(), &fin_mois)?;
+        avantage_maintenu |= crate::avantage_du_mois(&r, l) && l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
+    }
     if let Some(l) = &e.lignes {
         lignes.extend(crate::frais_au_dela(ctx, e, l.clone(), mois, &qui(ctx, e))?);
     }
-    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee);
+    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
     Ok((lignes, avert, Some(jours_travailles), Some(sans_remuneration)))
 }
 
@@ -1649,16 +1671,30 @@ pub(crate) fn lignes_du_mois(
 /// eventuellement proratise si le salarie est habituellement a temps partiel », et son exemple (l. 1224-1228) : la prime
 /// « versee en application d'une convention ou d'un accord collectif ou encore du contrat de travail » se rattache a la
 /// periode de versement.
-/// INFERENCE, ecrite comme telle : toute prime de la carte de montant positif est un tel element, verse ce mois-la sans
-/// etre rattache a une periode d'emploi anterieure. En est exclu le rappel de salaire, que le § 920 rattache a la periode
-/// qu'il corrige (l. 1229-1231, « aucun plafond n'est applicable ») : la carte ne sait pas le dire, et une prime ne se
-/// saisit pas comme tel. La prime d'anciennete de la convention n'en est pas (`lignes_du_mois`).
+/// Une prime de la carte de montant positif (`saisie::Prime`) est un tel element : le rappel de salaire, que le § 920
+/// rattache a la periode qu'il corrige (l. 1229-1231, « aucun plafond n'est applicable »), se saisit sur sa propre
+/// rubrique, en ligne de la carte (`ligne::RappelDeSalaire`), et se cotise au contexte du mois qu'il corrige, sous le
+/// plafond de ce mois (`rappel::RappelCotise`) : il n'ouvre rien dans le mois ou il est verse. La prime d'anciennete de la
+/// convention n'en est pas (`lignes_du_mois`).
+///
+/// L'AVANTAGE EN NATURE MAINTENU (`avantage_maintenu` : une ligne de la carte du mois d'un avantage qui vaut pour le mois,
+/// `crate::avantage_du_mois`, de montant positif). Le texte, § 830 (l. 1146-1157) : « Sont assimilées à une absence
+/// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », et « L'absence avec maintien
+/// d'un avantage en nature par l'employeur est assimilée à une absence rémunérée par l'employeur. Le plafond ne peut donc
+/// pas être réduit. » INFERENCE de sa lecture : la ligne d'un logement, d'un vehicule, d'outils NTIC ou d'un autre
+/// avantage sur la carte du mois dit que la compagnie le maintient ce mois-la (le bulletin le porte et le cotise) ; elle
+/// n'a pas de jour, et vaut donc pendant chacune des absences du mois, dont aucun jour ne reduit le plafond. Un avantage
+/// retire en cours de mois, avant une absence, ne se distingue pas sur la carte. Un repas fourni est un fait du jour
+/// (`crate::avantage_du_mois`) : il ne dit rien d'une absence.
 ///
 /// Le prorata du contrat (R. 242-2, I, al. 3) et la correction du temps partiel (§ 910) s'appliquent ensuite
 /// (`droit::plafond::plafond_de_la_periode`).
 fn plafond_du_mois(
-    sans_remuneration: std::collections::BTreeSet<socle::date::Jour>, presence: &Periode, prime_versee: bool,
+    sans_remuneration: std::collections::BTreeSet<socle::date::Jour>, presence: &Periode, prime_versee: bool, avantage_maintenu: bool,
 ) -> droit::plafond::JoursSansRemuneration {
+    if avantage_maintenu {
+        return droit::plafond::JoursSansRemuneration::aucun();
+    }
     let aucun_jour_remunere = presence.jours().all(|j| sans_remuneration.contains(&j));
     if prime_versee && aucun_jour_remunere {
         return droit::plafond::JoursSansRemuneration::aucun();

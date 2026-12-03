@@ -146,6 +146,46 @@ pub fn regularisations_pour(ctx: &Contexte, mois_courant: Mois, departs: &engage
             });
         }
     }
+    out.extend(versements_a_corriger(ctx, mois_courant, departs)?);
+    Ok(out)
+}
+
+/// LES CORRECTIONS DES VERSEMENTS DE RAPPELS DE CONTRATS FINIS que la DSN de `mois_courant` porte, de chaque mois
+/// anterieur qui se corrige ailleurs (`se_corrige_ailleurs`) : le versement se corrige par le meme chemin qu'une paie
+/// (Leandre, 03/12/2026 : « il doit être déclaré par la DSN ») : ce que la DSN a emporte de lui
+/// (`engagement::etats::VersementACorriger::declare`) s'annule et l'etat present le remplace ; rien de declare, il se
+/// declare en entier (`ajout`). Les mois parcourus vont du premier mois saisi au mois d'avant `mois_courant` : un
+/// versement vit dans un mois d'apres son contrat.
+fn versements_a_corriger(ctx: &Contexte, mois_courant: Mois, departs: &engagement::departs::Departs) -> R<Vec<Reg>> {
+    let mut out = Vec::new();
+    let Some(premier) = engagement::stock::mois_saisis(&ctx.racine).map_err(|e| e.reclasser(Classe::Illisible))?.into_iter().next() else { return Ok(out) };
+    let mut mois = premier;
+    while mois < mois_courant {
+        if se_corrige_ailleurs(ctx, departs, mois)? {
+            for c in engagement::etats::versements_a_corriger(ctx, mois, mois_courant, departs).map_err(|m| m.reclasser(Classe::MoisNonRegularisable))? {
+                let version = c.valide.version().ok_or_else(|| {
+                    erreur(
+                        Classe::MoisNonRegularisable,
+                        format!("Correction de {} pour {} : le contrat ne porte pas son numéro de version. Le revalider.", mois, documents::tableaux_export::qui_souple(&c.present.salarie)),
+                    )
+                })?;
+                let decidee_le = Some(c.le.jour_de_paris());
+                out.push(match c.declare {
+                    None => ajout(mois, version, decidee_le, c.present)?,
+                    Some(avant) => Reg {
+                        mois,
+                        version,
+                        decidee_le,
+                        declare: versement_declare::du_versement_de_rappels(ctx, &avant, mois)?,
+                        net_deja_verse: avant.net_a_payer_verse(),
+                        avant,
+                        apres: c.present,
+                    },
+                });
+            }
+        }
+        mois = mois.suivant();
+    }
     Ok(out)
 }
 

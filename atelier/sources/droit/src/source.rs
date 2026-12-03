@@ -9,15 +9,15 @@
 use serde::Deserialize;
 
 /// Le chemin d'un texte depose, depuis la racine du depot : sous `atelier/reference/`, ou le mode d'emploi du logiciel
-/// (`atelier/README.md`, ce que le logiciel fait). Un article d'un entrepot de la DILA (`articles.jsonl.gz`) se nomme
-/// `<entrepot>#<code>` (`legi-entrepot/articles.jsonl.gz#travail`, `kali-entrepot/articles.jsonl.gz#3090`), et
-/// l'article de la source est sa cle dans l'entrepot (`D7121-41`, `KALIARTI000027609780`). Il garde le chemin tel
-/// qu'ecrit (`ecrit`) et son fichier, lu une fois en chemin relatif a sa porte (`lu`) : rien ne le relit.
+/// (`atelier/README.md`, ce que le logiciel fait). Un article de l'entrepot des codes de la DILA (`articles.jsonl.gz`) se
+/// nomme `<entrepot>#<code>` (`legi-entrepot/articles.jsonl.gz#travail`), et l'article de la source est sa cle dans
+/// l'entrepot (`D7121-41`). Un article de convention n'a pas de chemin : il se lit dans le texte de sa convention
+/// (`TexteCite::Convention`). Il garde le chemin tel qu'ecrit (`ecrit`), son fichier lu une fois en chemin relatif a sa
+/// porte : rien ne le relit.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, serde::Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CheminDepose {
     ecrit: String,
-    lu: socle::fichiers::CheminRelatif,
 }
 
 impl From<CheminDepose> for String {
@@ -30,8 +30,6 @@ impl From<CheminDepose> for String {
 pub const MODE_D_EMPLOI: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/README.md");
 /// La reference de l'atelier, ou se deposent les textes.
 const REFERENCE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference");
-/// L'entrepot des conventions collectives (KALI) : la cle d'un article y est son identifiant de la DILA.
-const ENTREPOT_KALI: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference/sources/kali-entrepot/articles.jsonl.gz");
 
 /// Le chemin `c` est-il sous la reference : un de ses dossiers l'est-il ?
 fn sous_la_reference(c: &socle::fichiers::CheminRelatif) -> bool {
@@ -66,12 +64,12 @@ pub enum FauteDeSource {
     ConvergenceMelee,
     /// Un article de code dit dans `legifrance` et encore dans `article`.
     ArticleDitDeuxFois,
-    /// Un article de l'entrepot des conventions qui n'est pas l'identifiant d'un article de convention (`Kaliarti`).
-    ArticleDeKali,
-    /// Le code de l'entrepot des conventions qui n'est pas un IDCC.
-    CodeDeKali,
-    /// Un `idcc` sur une source qui n'est pas un texte de convention, ou sur un article de l'entrepot des conventions
-    /// (son IDCC y est son code).
+    /// Un article du texte d'une convention (une source sans fichier) qui n'est pas l'identifiant d'un article de
+    /// convention (`Kaliarti`), ou qui manque.
+    ArticleDeConvention,
+    /// Un article du texte d'une convention dont l'emetteur n'est pas la convention.
+    EmetteurDUnArticleDeConvention,
+    /// Un `idcc` sur une source qui n'est pas un texte de convention.
     IdccHorsDeSaPlace,
 }
 
@@ -80,14 +78,14 @@ impl std::fmt::Display for FauteDeSource {
         f.write_str(match self {
             FauteDeSource::HorsDeLaReference => "ce fichier n'est pas un texte déposé dans la référence de l'atelier",
             FauteDeSource::CodeDEntrepot => "un article d'un entrepôt de la DILA nomme son code après le fichier, et lui seul",
-            FauteDeSource::SourceIncomplete => "une source nomme son fichier, son émetteur et sa citation",
+            FauteDeSource::SourceIncomplete => "une source nomme son fichier (ou, pour un article de convention, son `idcc`), son émetteur et sa citation",
             FauteDeSource::ConvergenceMelee => "une convergence porte ses sources et son raisonnement, et rien d'autre",
             FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
-            FauteDeSource::ArticleDeKali => "l'article d'une source de l'entrepôt des conventions est l'identifiant de cet article à la DILA : KALIARTI et douze chiffres",
-            FauteDeSource::CodeDeKali => "le code d'un article de l'entrepôt des conventions est l'IDCC de sa convention : quatre chiffres",
-            FauteDeSource::IdccHorsDeSaPlace => {
-                "`idcc` ne se dit que d'un texte de convention déposé hors de l'entrepôt des conventions (dans l'entrepôt, son IDCC est son code)"
+            FauteDeSource::ArticleDeConvention => {
+                "l'article d'une convention, cité sans fichier, est l'identifiant de cet article à la DILA : KALIARTI et douze chiffres"
             }
+            FauteDeSource::EmetteurDUnArticleDeConvention => "un article du texte d'une convention a pour émetteur `convention`",
+            FauteDeSource::IdccHorsDeSaPlace => "`idcc` ne se dit que d'un texte de convention",
         })
     }
 }
@@ -108,7 +106,7 @@ impl TryFrom<String> for CheminDepose {
         if s.contains('#') != fichier.ends_with(".jsonl.gz") {
             return Err(FauteDeSource::CodeDEntrepot);
         }
-        Ok(CheminDepose { ecrit: s, lu })
+        Ok(CheminDepose { ecrit: s })
     }
 }
 
@@ -121,31 +119,40 @@ impl CheminDepose {
     pub fn fichier(&self) -> &str {
         sans_code(&self.ecrit)
     }
-    /// Le code d'un entrepot de la DILA (`travail`, `3090`), si c'en est un.
+    /// Le code d'un entrepot de la DILA (`travail`), si c'en est un.
     pub fn code(&self) -> Option<&str> {
         self.ecrit.split_once('#').map(|(_, c)| c)
     }
-    /// Est-ce l'entrepot des conventions (`ENTREPOT_KALI`) ?
-    fn de_kali(&self) -> bool {
-        self.lu == ENTREPOT_KALI
-    }
 }
 
-/// L'ARTICLE QU'UNE SOURCE NOMME DANS SON TEXTE DEPOSE, lu a sa porte : dans l'entrepot des conventions, l'identifiant de
-/// l'article de convention (`DeKali`, un `Kaliarti`), qui ouvre la convention a cet article (`lus`) ; ailleurs, tel
-/// qu'ecrit (`Ecrit`), jamais vide : une source qui ne nomme pas d'article n'en ecrit pas.
+/// LE TEXTE OU SE LIT CE QU'UNE SOURCE CITE, lu a sa porte, une fois :
+/// - `Depose` : un fichier depose dans la reference de l'atelier (ou le mode d'emploi), l'article qu'elle y nomme tel
+///   qu'ecrit (jamais vide : une source qui ne nomme pas d'article n'en ecrit pas), et la convention dont il est le
+///   texte quand il en est un (`idcc` : un avenant transcrit a part) ;
+/// - `Convention` : un article du texte d'une convention collective, celui que le logiciel envoie
+///   (`conventions/<forme>/<IDCC>.json`, `texte_de_convention`), nomme par son identifiant a la DILA. Il n'a pas de chemin :
+///   la convention et l'article suffisent a le trouver (`texte_de_convention::servi`), et ouvrent la convention a cet
+///   article (`lus`).
 #[derive(Debug, Clone, PartialEq)]
-pub enum ArticleCite {
-    DeKali(crate::dila::Kaliarti),
-    Ecrit(socle::forme::TexteDit),
+pub enum TexteCite {
+    Depose { fichier: CheminDepose, article: Option<socle::forme::TexteDit>, idcc: Option<crate::fiche::Idcc> },
+    Convention { idcc: crate::fiche::Idcc, article: crate::dila::Kaliarti },
 }
 
-impl ArticleCite {
-    /// L'article tel qu'ecrit dans le fichier.
-    pub fn texte(&self) -> &str {
+impl TexteCite {
+    /// L'article nomme, tel qu'ecrit dans le fichier ; aucun si la source n'en nomme pas.
+    pub fn article(&self) -> Option<&str> {
         match self {
-            ArticleCite::DeKali(id) => id.texte(),
-            ArticleCite::Ecrit(a) => &**a,
+            TexteCite::Depose { article, .. } => article.as_deref(),
+            TexteCite::Convention { article, .. } => Some(article.texte()),
+        }
+    }
+
+    /// Ce qui nomme le texte quand rien d'autre ne le nomme : le chemin du fichier depose, ou la convention.
+    pub fn nom(&self) -> String {
+        match self {
+            TexteCite::Depose { fichier, .. } => fichier.texte().to_string(),
+            TexteCite::Convention { idcc, .. } => format!("convention collective (IDCC {})", idcc),
         }
     }
 }
@@ -186,30 +193,26 @@ pub enum Emetteur {
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un
 /// article de code (son numero y est un `ArticleDeCode`), dans `article` sinon ; les deux ensemble se refusent. Ce qu'elle
-/// porte se lit a sa porte, une fois : son article (`ArticleCite`) et sa citation, jamais vide.
+/// porte se lit a sa porte, une fois : son texte et son article (`TexteCite`), et sa citation, jamais vide.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "SourceLue")]
 pub struct Source {
-    pub fichier: CheminDepose,
+    pub texte: TexteCite,
     pub emetteur: Emetteur,
-    pub article: Option<ArticleCite>,
     pub citation: socle::forme::TexteDit,
     /// L'annexe du reglement d'assurance chomage qui porte l'article (« X », « VIII »).
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
-    /// La convention dont le texte est, lue a sa porte : le code d'un article de l'entrepot des conventions, ou l'`idcc`
-    /// d'un texte de convention depose a part (un avenant) ; aucune pour un texte d'aucune convention, ou d'un accord
-    /// qui n'en a pas (un accord national interprofessionnel).
-    convention: Option<crate::fiche::Idcc>,
 }
 
-/// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son article ne soit dit une seule fois (`Source`). `idcc` : la convention
-/// d'un texte de convention depose hors de l'entrepot des conventions.
+/// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son texte et son article ne soient dits une seule fois (`Source`) : un
+/// fichier depose (`fichier`, et `idcc` pour le texte d'une convention depose a part), ou, sans fichier, un article du
+/// texte d'une convention (`idcc` et `article`, son identifiant KALIARTI).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SourceLue {
-    fichier: CheminDepose,
+    fichier: Option<CheminDepose>,
     emetteur: Emetteur,
     article: Option<socle::forme::TexteDit>,
     citation: socle::forme::TexteDit,
@@ -226,10 +229,11 @@ impl TryFrom<SourceLue> for Source {
 }
 
 impl Source {
-    /// La seule construction d'une source lue : son article dit une fois, lu selon le texte qui le porte ; sa convention
-    /// lue du code de l'entrepot des conventions, ou de son `idcc` pour un texte de convention depose a part.
+    /// La seule construction d'une source lue : son texte et son article dits une fois (`TexteCite`). Sans fichier, c'est
+    /// un article du texte d'une convention : son `idcc`, son article (un `Kaliarti`) et l'emetteur `convention` ; avec
+    /// un fichier, un `idcc` ne se dit que d'un texte de convention.
     fn de(
-        fichier: CheminDepose,
+        fichier: Option<CheminDepose>,
         emetteur: Emetteur,
         article: Option<socle::forme::TexteDit>,
         citation: socle::forme::TexteDit,
@@ -240,26 +244,37 @@ impl Source {
         if article.is_some() && legifrance.is_some() {
             return Err(FauteDeSource::ArticleDitDeuxFois);
         }
-        let article = match article {
-            None => None,
-            Some(a) if fichier.de_kali() => Some(ArticleCite::DeKali(crate::dila::Kaliarti::lire(&a).map_err(|_| FauteDeSource::ArticleDeKali)?)),
-            Some(a) => Some(ArticleCite::Ecrit(a)),
-        };
-        let convention = match (fichier.de_kali(), idcc) {
-            (true, None) => match fichier.code() {
-                Some(c) => Some(crate::fiche::Idcc::lire(c).map_err(|_| FauteDeSource::CodeDeKali)?),
-                None => return Err(FauteDeSource::CodeDEntrepot),
+        if idcc.is_some() && emetteur != Emetteur::Convention {
+            return Err(if fichier.is_some() { FauteDeSource::IdccHorsDeSaPlace } else { FauteDeSource::EmetteurDUnArticleDeConvention });
+        }
+        let texte = match (fichier, idcc) {
+            (Some(fichier), idcc) => TexteCite::Depose { fichier, article, idcc },
+            (None, Some(idcc)) => match article {
+                Some(a) => TexteCite::Convention { idcc, article: crate::dila::Kaliarti::lire(&a).map_err(|_| FauteDeSource::ArticleDeConvention)? },
+                None => return Err(FauteDeSource::ArticleDeConvention),
             },
-            (true, Some(_)) => return Err(FauteDeSource::IdccHorsDeSaPlace),
-            (false, Some(_)) if emetteur != Emetteur::Convention => return Err(FauteDeSource::IdccHorsDeSaPlace),
-            (false, i) => i,
+            (None, None) => return Err(FauteDeSource::SourceIncomplete),
         };
-        Ok(Source { fichier, emetteur, article, citation, annexe, legifrance, convention })
+        Ok(Source { texte, emetteur, citation, annexe, legifrance })
     }
 
-    /// La convention dont le texte est (son IDCC), s'il est d'une convention qui en a un.
+    /// La convention dont le texte est (son IDCC), s'il est d'une convention qui en a un : celle d'un article du texte
+    /// d'une convention, ou d'un texte de convention depose a part ; aucune pour un texte d'aucune convention, ou d'un
+    /// accord qui n'en a pas (un accord national interprofessionnel).
     pub fn convention(&self) -> Option<&crate::fiche::Idcc> {
-        self.convention.as_ref()
+        match &self.texte {
+            TexteCite::Depose { idcc, .. } => idcc.as_ref(),
+            TexteCite::Convention { idcc, .. } => Some(idcc),
+        }
+    }
+
+    /// L'ARTICLE DU TEXTE D'UNE CONVENTION que la source cite (`TexteCite::Convention`), et sa convention : il ouvre la
+    /// convention a cet article ; aucun pour une autre source.
+    pub fn article_de_convention(&self) -> Option<(&crate::fiche::Idcc, &crate::dila::Kaliarti)> {
+        match &self.texte {
+            TexteCite::Convention { idcc, article } => Some((idcc, article)),
+            TexteCite::Depose { .. } => None,
+        }
     }
 
     /// L'ARTICLE QUE LA SOURCE CITE, ou qu'elle soit dite : celui de Legifrance (« L. 1243-2 ») ou son `article` tel
@@ -267,16 +282,18 @@ impl Source {
     pub fn article_dit(&self) -> Option<String> {
         match &self.legifrance {
             Some(l) => Some(l.article.to_string()),
-            None => self.article.as_ref().map(|a| a.texte().to_string()),
+            None => self.texte.article().map(str::to_string),
         }
     }
 
     /// LE NOM DU PASSAGE CITE : celui d'un article de Legifrance (« Code du travail, art. L. 1243-2 ») ; sinon son article
-    /// tel qu'ecrit ; `None` quand la source n'en dit aucun.
+    /// tel qu'ecrit ; un article du texte d'une convention, par sa convention (son identifiant KALIARTI ne dit rien a
+    /// qui lit : le lien vers notre texte l'ouvre) ; `None` quand la source n'en dit aucun.
     pub fn nom_du_passage(&self) -> Option<String> {
-        match &self.legifrance {
-            Some(l) => Some(l.nom()),
-            None => self.article.as_ref().map(|a| a.texte().to_string()),
+        match (&self.legifrance, &self.texte) {
+            (Some(l), _) => Some(l.nom()),
+            (None, TexteCite::Convention { .. }) => Some(self.texte.nom()),
+            (None, TexteCite::Depose { article, .. }) => article.as_deref().map(str::to_string),
         }
     }
 
@@ -307,11 +324,11 @@ const VOIR_LA_CONVENTION: &str = "Voir la convention";
 
 impl TexteALire {
     /// « VOIR LA CONVENTION » : son texte dans le logiciel (`texte_de_convention::adresse`), ouvert a l'article et au
-    /// passage que cite le premier des passages `cites` qui est un article de l'entrepot de cette convention (l'avenant
-    /// de salaires d'un minimum, sa ligne de la grille surlignee) ; sans un tel passage, au texte entier.
+    /// passage que cite le premier des passages `cites` qui est un article du texte de cette convention (l'avenant de
+    /// salaires d'un minimum, sa ligne de la grille surlignee) ; sans un tel passage, au texte entier.
     pub fn la_convention(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
-        let article = cites.iter().find_map(|s| match &s.article {
-            Some(ArticleCite::DeKali(a)) if s.convention() == Some(idcc) => Some((a, &s.citation)),
+        let article = cites.iter().find_map(|s| match s.article_de_convention() {
+            Some((i, a)) if i == idcc => Some((a, &s.citation)),
             _ => None,
         });
         let adresse = crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c));
@@ -326,16 +343,16 @@ impl TexteALire {
 }
 
 /// LES PASSAGES CITES `cites`, dans leur ordre, chacun avec la convention qui le lit (aucune : la loi seule), tels qu'on
-/// les montre : la seule redaction d'un passage cite (l'aide d'une ligne, un avis de la paie). Un passage de l'entrepot
-/// de sa convention ouvre la convention a son article, le passage surligne (`texte_de_convention::adresse`) ; un passage
+/// les montre : la seule redaction d'un passage cite (l'aide d'une ligne, un avis de la paie). Un article du texte de sa
+/// convention ouvre la convention a cet article, le passage surligne (`texte_de_convention::adresse`) ; un passage
 /// d'un autre texte se recopie avec son nom (`Source::recopie`), et ouvre son article sur Legifrance quand sa source le
 /// situe. Plusieurs passages d'une convention se distinguent par leur rang. Ce qu'elle lit d'une source l'a ete a sa porte.
 pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fiche::Idcc>)>) -> Vec<TexteALire> {
     let cites: Vec<_> = cites.into_iter().collect();
-    // La convention dont le passage est, quand il est un article de son entrepot, et cet article.
+    // La convention dont le passage est, quand il est un article de son texte, et cet article.
     fn de_la_convention<'b>(s: &'b Source, idcc: Option<&'b crate::fiche::Idcc>) -> Option<(&'b crate::fiche::Idcc, &'b crate::dila::Kaliarti)> {
-        match (&s.article, idcc) {
-            (Some(ArticleCite::DeKali(article)), Some(i)) if s.convention() == Some(i) => Some((i, article)),
+        match (s.article_de_convention(), idcc) {
+            (Some((i, article)), Some(voulue)) if i == voulue => Some((i, article)),
             _ => None,
         }
     }
@@ -387,8 +404,8 @@ impl TryFrom<FondementLu> for Fondement {
         match (l.sources, l.raisonnement) {
             (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources, raisonnement }),
             (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources)),
-            (None, None) => match (l.fichier, l.emetteur, l.citation) {
-                (Some(fichier), Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?])),
+            (None, None) => match (l.emetteur, l.citation) {
+                (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?])),
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),
@@ -427,7 +444,7 @@ impl Fondement {
     /// sinon ceux d'une autre convention, dits tels (Leandre, 02/12/2026 : « S'il y a de la bonne convention, on prend la
     /// bonne définition. C'est si jamais il n'y en a pas qu'on met du ocre avec l'autre définition pour que aucune
     /// rubrique n'ait pas de définition »). Un passage de convention est a sa convention (`Source::convention`), ou qu'il
-    /// soit depose : dans l'entrepot des conventions ou a part (un avenant). Un fondement a toujours une source : ce
+    /// soit : un article du texte de la convention, ou un texte depose a part (un avenant). Un fondement a toujours une source : ce
     /// qu'il rend n'est jamais vide.
     pub fn pour_la_convention(&self, idcc: Option<&crate::fiche::Idcc>) -> PassagesLus<'_> {
         let sources = self.sources();

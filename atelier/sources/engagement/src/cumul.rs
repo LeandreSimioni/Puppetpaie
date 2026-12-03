@@ -161,8 +161,11 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
             continue;
         };
         // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas (`annexes_dites`).
+        // Un emploi permanent (`emplois::Metier::emploi_permanent`) ne releve d'aucune annexe : ses heures ne sont pas
+        // celles d'un artiste ou d'un technicien du spectacle, et ne se pretent pas l'annexe du salarie.
         let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m)).transpose()) {
-            Ok(m) => m.map(|m| m.annexe()),
+            Ok(Some(m)) if m.emploi_permanent() => continue,
+            Ok(m) => m.and_then(|m| m.annexe()),
             Err(e) if metier_illisible(&e) => {
                 lues.non_comptees.push(non_comptee(e.phrase));
                 continue;
@@ -185,13 +188,38 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
     Ok(lues)
 }
 
-/// Une ligne declaree par paie d'intermittent (les permanents n'ouvrent aucun droit). Une paie dont le metier ne se lit
+/// Les lignes declarees par une paie d'intermittent (les permanents n'ouvrent aucun droit) : la sienne, quand elle paie
+/// le mois, et une par rappel de salaire qu'elle verse (`rappel::RappelCotise`), a la periode du mois qu'il corrige, de
+/// son brut, sans heure ni cachet : « cet élément de rémunération est rattaché au mois d'avril » (guide Urssaf des
+/// regularisations v5.2, § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`
+/// l. 651-654), et la DSN le date ainsi (`declarations::dsn::rappels_du_versement`). Une paie dont le metier ne se lit
 /// plus ne se compte pas, et se dit dans `non_comptees` (`metier_illisible`).
+fn lignes_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Vec<Declare>> {
+    let e = &p.engagement;
+    if e.nat()?.mensuelle() || (e.sans_paie() && p.rappels.is_empty()) {
+        return Ok(Vec::new());
+    }
+    let Some(paie) = engagement_de_paie(ctx, p, non_comptees)? else { return Ok(Vec::new()) };
+    let rappels = p.rappels.iter().map(|r| Declare {
+        debut: Some(r.periode.debut()),
+        fin: r.periode.fin(),
+        heures: Heures::ZERO,
+        cachets: socle::grandeurs::Cachets::ZERO,
+        brut: Some(r.brut),
+        heures_enseignement: Heures::ZERO,
+        ..paie.clone()
+    });
+    let mut lignes: Vec<Declare> = rappels.collect();
+    if !e.sans_paie() {
+        lignes.insert(0, paie);
+    }
+    Ok(lignes)
+}
+
+/// La ligne de la paie `p` elle-meme (`lignes_de_paie`) ; `None` : son metier ne se lit plus (`non_comptees`) ou c'est
+/// un emploi permanent.
 fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Option<Declare>> {
     let e = &p.engagement;
-    if e.sans_paie() || e.nat()?.mensuelle() {
-        return Ok(None);
-    }
     // Un engagement sans heures n'en declare aucune.
     let heures = e.heures.into_iter().map(Heures::entieres).sum::<Heures>();
     let periode = e.periode_payee()?;
@@ -199,7 +227,9 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
     // la carte, sinon celui du code declare) : un metier cree retire depuis ne la change pas ; aucune s'il n'y en a pas
     // (`annexes_dites`).
     let annexe = match p.salarie.metier_de_la_paie() {
-        Ok(m) => m.map(|m| m.annexe()),
+        // Un emploi permanent ne releve d'aucune annexe : ses heures ne comptent pour aucune (voir `lire_importes`).
+        Ok(Some(m)) if m.emploi_permanent() => return Ok(None),
+        Ok(m) => m.and_then(|m| m.annexe()),
         Err(x) if metier_illisible(&x) => {
             non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase });
             return Ok(None);
@@ -249,7 +279,7 @@ impl<'a> Passe<'a> {
     /// `paies_courantes` : les paies d'un mois deja lues par l'appelant ; elles remplacent celles de leur mois. Un mois a
     /// la fois importe et saisi compte les deux : un engagement importe ne touche aucun mois de la saisie
     /// (`stock::Objet::couvre`), aucune paie d'ici ne le declare une seconde fois. Avec ce qui ne se compte pas
-    /// (`lire_importes`, `engagement_de_paie`, `annexes_dites`).
+    /// (`lire_importes`, `lignes_de_paie`, `annexes_dites`).
     pub fn engagements(&self, paies_courantes: Option<&[Paie]>) -> R<LignesDeclarees> {
         let ctx = self.ctx;
         self.lire_importes()?;
@@ -264,9 +294,8 @@ impl<'a> Passe<'a> {
                 }
             };
             let g = &mut groupes[i].1;
-            if let Some(e) = engagement_de_paie(ctx, p, &mut g.non_comptees)? {
-                g.comptees.push(e);
-            }
+            let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
+            g.comptees.extend(lignes);
         }
         for stem in crate::stock::mois_saisis(&ctx.racine)? {
             if groupes.iter().any(|(m, _)| *m == stem) || self.jusqu_au.is_some_and(|j| stem > j) {
@@ -280,9 +309,16 @@ impl<'a> Passe<'a> {
             let mut g = LignesDeclarees::default();
             if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, stem, self.departs, &sien)? {
                 for p in &paies {
-                    if let Some(e) = engagement_de_paie(ctx, p, &mut g.non_comptees)? {
-                        g.comptees.push(e);
-                    }
+                    let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
+                    g.comptees.extend(lignes);
+                }
+            }
+            // Les versements de rappels valides des contrats finis (`etats::versements_valides_du_mois`) : des paies du
+            // mois qui ne versent que des rappels, que la DSN du mois declare comme ceux d'une paie.
+            for p in crate::etats::versements_valides_du_mois(ctx, stem)? {
+                if self.salaries.as_ref().is_none_or(|s| s.contains(&p.salarie.id)) {
+                    let lignes = lignes_de_paie(ctx, &p, &mut g.non_comptees)?;
+                    g.comptees.extend(lignes);
                 }
             }
             self.lus.borrow_mut().insert(stem, g.clone());

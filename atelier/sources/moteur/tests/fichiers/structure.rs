@@ -1594,6 +1594,23 @@ fn le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait() {
     assert!(fautes.is_empty(), "le catalogue livré porte des clés que la forme tait :\n{}", fautes.join("\n"));
 }
 
+/// DEUX EMPLOIS PERMANENTS NE PORTENT PAS LE MEME EMPLOI : la fiche d'un salarie en « 999SPT » se confronte a l'emploi
+/// permanent que son emploi nomme (`droit::emplois::controler_fiche`), qui n'en trouve aucun quand deux le portent.
+#[test]
+fn deux_emplois_permanents_ne_portent_pas_le_meme_emploi() {
+    let emplois: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/emplois-base.json")).unwrap()).unwrap();
+    let mut vus: std::collections::BTreeMap<&str, &str> = std::collections::BTreeMap::new();
+    let mut fautes = Vec::new();
+    for (code, m) in emplois["emplois"].as_object().unwrap().iter().filter(|(_, m)| m.get("annexe").is_none()) {
+        let emploi = m["emploi"].as_str().unwrap();
+        if let Some(autre) = vus.insert(emploi, code) {
+            fautes.push(format!("{} et {} portent l'emploi « {} »", autre, code, emploi));
+        }
+    }
+    assert!(!vus.is_empty(), "le catalogue livré a des emplois permanents");
+    assert!(fautes.is_empty(), "deux emplois permanents portent le même emploi :\n{}", fautes.join("\n"));
+}
+
 /// LE FORMULAIRE PUBLIE DE « REMPLIR MA FICHE » EST CELUI QUE LE MOTEUR DECLARE : le fichier commite sous
 /// `atelier/site/fiche/formulaires/`, nomme par son empreinte, a le contenu que la declaration ecrit
 /// (`moteur-atelier formulaire-fiche` l'ecrit), l'exemple de la deduction forfaitaire compris, que le moteur calcule
@@ -1605,4 +1622,25 @@ fn le_formulaire_publie_est_celui_que_le_moteur_declare() {
     let chemin = espace().join("../site/fiche/formulaires").join(f.nom_du_fichier());
     let commite = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} : {} ; `moteur-atelier formulaire-fiche` l'écrit, puis on le commite", chemin.display(), e));
     assert_eq!(commite, f.contenu, "{} n'est pas le formulaire que le moteur déclare : `moteur-atelier formulaire-fiche` le réécrit", chemin.display());
+}
+
+/// LE TEXTE QUE LE LOGICIEL ENVOIE EST LE TEXTE SERVI : pour chaque convention envoyee
+/// (`droit::texte_de_convention::ENVOYEES`), le fichier livre (`envoye_sous`), decompresse, est octet pour octet
+/// `conventions/<FORME_SERVIE>/<IDCC>.json`. L'ouverture pose l'un, puis prend l'autre au tag de la version
+/// (`routes::convention`) : differents, ils se remplaceraient a chaque ouverture. `moteur-atelier releve-conventions
+/// fichier` les ecrit ensemble.
+#[test]
+fn le_texte_envoye_est_le_texte_servi() {
+    use std::io::Read as _;
+    use droit::texte_de_convention::{envoye_sous, servi_sous, DOSSIER_DU_DEPOT, ENVOYEES};
+    let refaire = "`moteur-atelier releve-conventions fichier conventions` les refait ensemble";
+    for idcc in &ENVOYEES {
+        let envoye = envoye_sous(&depot().join("logiciel/donnees"), idcc);
+        let servi = depot().join(DOSSIER_DU_DEPOT).join(servi_sous(idcc));
+        let compresse = std::fs::read(&envoye).unwrap_or_else(|e| panic!("{} : {} ; {}", envoye.display(), e, refaire));
+        let mut octets = Vec::new();
+        flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).unwrap_or_else(|e| panic!("{} : {}", envoye.display(), e));
+        let attendu = std::fs::read(&servi).unwrap_or_else(|e| panic!("{} : {} ; {}", servi.display(), e, refaire));
+        assert!(octets == attendu, "{} n'est pas {} : {}", envoye.display(), servi.display(), refaire);
+    }
 }

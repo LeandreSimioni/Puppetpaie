@@ -694,7 +694,7 @@
       "sha256": "1727fe26ec4aacfefa920b52167bc9e38dd2767d0a51f7cb23e2f354856f427e",
       "transcription": "spiac-cgt-pav-minima-20260101.csv",
       "verification": "telechargement",
-      "verification_comment": "PAS le texte qui fait foi : une consolidation syndicale. Elle est RECALCULEE depuis le texte (grille KALI de l'avenant n° 4 de 2012 et les pourcentages des avenants 7 a 20) : moins d'un demi-centime d'ecart sur chaque emploi essaye. Un nouvel avenant salaires de la 2642 veut dire : relire, recalculer, puis seulement recopier -- l'entrepot KALI suit la 2642 (`conventions_a_relever`) et note ce qui change (`etat.json`, `changes`).",
+      "verification_comment": "PAS le texte qui fait foi : une consolidation syndicale. Elle est RECALCULEE depuis le texte (grille KALI de l'avenant n° 4 de 2012 et les pourcentages des avenants 7 a 20) : moins d'un demi-centime d'ecart sur chaque emploi essaye. Un nouvel avenant salaires de la 2642 veut dire : relire, recalculer, puis seulement recopier -- le texte de la 2642 se refait chaque semaine (`conventions_a_relever`, `conventions/`), et la PR du passage dit qu'il change.",
       "nourrit": [
         "minima-conventionnels.json"
       ]

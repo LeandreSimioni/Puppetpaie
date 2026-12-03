@@ -634,7 +634,7 @@ fn refaire_le_mois(o: &Options, ctx: &Contexte, mois: Mois, empreinte: Empreinte
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
     // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, le garde n'en dit aucune, c'est
     // la meme charge), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
-    if engagement::stock::a_une_saisie(&ctx.racine, mois)? {
+    if engagement::stock::a_une_saisie(&ctx.racine, mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
     let etats = crate::etapes::les_deux_etats(ctx, mois)?;

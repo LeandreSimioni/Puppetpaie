@@ -253,17 +253,52 @@ fn base_conge_de(bases: &std::collections::BTreeMap<droit::assiette::Assiette, e
     Ok(bases.get(&a).ok_or_else(|| socle::echec::paie_illisible(a.nom()))?.en_euros(a)?.au_centime())
 }
 
+/// LE BRUT ET LA BASE CONGE DES RAPPELS DE SALAIRE DE CE CONTRAT VERSES AVEC UNE PAIE (`engagement::rappel::RappelCotise`,
+/// ceux dont le contrat est celui de la paie) : de la « rémunération brute versée au salarié au titre du contrat » (meme
+/// texte, l. 187-192), que la DSN declare aussi en base Conges Spectacles. Un rappel d'un autre contrat n'est pas de
+/// celui-ci. Une assiette que le rappel ne change pas n'y ajoute rien.
+fn des_rappels(rappels: &[engagement::rappel::RappelCotise]) -> R<(Montant, Montant)> {
+    somme_des_rappels(rappels.iter().filter(|r| r.contrat.is_none()))
+}
+
+fn somme_des_rappels<'a>(rappels: impl Iterator<Item = &'a engagement::rappel::RappelCotise>) -> R<(Montant, Montant)> {
+    let a = droit::assiette::Assiette::BrutCs;
+    let mut brut = Montant::ZERO;
+    let mut base = Montant::ZERO;
+    for r in rappels {
+        brut += r.brut.au_centime();
+        if let Some(b) = r.bases.get(&a) {
+            base += b.en_euros(a)?.au_centime();
+        }
+    }
+    Ok((brut, base))
+}
+
 impl MoisPaye {
-    /// Le mois que la paie `p` paie : ce que la paie porte, rien ne se recalcule.
+    /// Le mois que la paie `p` paie, ses rappels de salaire du contrat compris : ce que la paie porte, rien ne se
+    /// recalcule.
     pub fn de(p: &engagement::calcul::Paie) -> R<MoisPaye> {
         let e = &p.engagement;
-        Ok(MoisPaye { fin: e.fin_mois(), dates_travail: e.dates_travail.clone(), cachets: e.cachets, jours: e.jours, heures: e.heures, brut: p.brut.au_centime(), base_conge: base_conge_de(&p.bases)? })
+        let (brut, base) = des_rappels(&p.rappels)?;
+        Ok(MoisPaye { fin: e.fin_mois(), dates_travail: e.dates_travail.clone(), cachets: e.cachets, jours: e.jours, heures: e.heures, brut: p.brut.au_centime() + brut, base_conge: base_conge_de(&p.bases)? + base })
     }
 
-    /// Le mois d'une paie validee, telle qu'elle est ecrite dans le fichier de son mois (`PaieEcrite::paie`).
+    /// Le mois d'une paie validee, telle qu'elle est ecrite dans le fichier de son mois (`PaieEcrite::paie`), ses rappels
+    /// de salaire du contrat compris.
     pub fn de_la_paie_ecrite<A>(p: &engagement::paie_ecrite::FormeDePaie<A>) -> R<MoisPaye> {
         let e = &p.engagement;
-        Ok(MoisPaye { fin: e.mois.dernier_jour(), dates_travail: e.dates_travail.clone(), cachets: e.cachets, jours: e.jours, heures: e.heures, brut: p.brut.au_centime(), base_conge: base_conge_de(&p.bases)? })
+        let (brut, base) = des_rappels(&p.rappels)?;
+        Ok(MoisPaye { fin: e.mois.dernier_jour(), dates_travail: e.dates_travail.clone(), cachets: e.cachets, jours: e.jours, heures: e.heures, brut: p.brut.au_centime() + brut, base_conge: base_conge_de(&p.bases)? + base })
+    }
+
+    /// LES RAPPELS DE SALAIRE DU CONTRAT `numero` QU'UNE PAIE D'UN AUTRE CONTRAT DU SALARIE VERSE CE MOIS
+    /// (`RappelCotise::contrat`) : ils sont de la « rémunération brute versée au salarié au titre du contrat » `numero`
+    /// (meme texte, l. 187-192), et s'ajoutent a ce mois de son certificat.
+    pub fn avec_les_rappels_d_un_autre_contrat(&mut self, rappels: &[engagement::rappel::RappelCotise], numero: &engagement::numeros::NumeroContrat) -> R<()> {
+        let (brut, base) = somme_des_rappels(rappels.iter().filter(|r| r.contrat.as_ref() == Some(numero)))?;
+        self.brut += brut;
+        self.base_conge += base;
+        Ok(())
     }
 }
 

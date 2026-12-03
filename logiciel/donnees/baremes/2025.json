@@ -4837,6 +4837,174 @@
           "base78": "brut"
         }
       ],
+      "par_statut": {
+        "artiste": {
+          "rubriques": {
+            "autres_2": {
+              "taux_pat": 0.07,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "BOSS, COT_FNAL_49_METROP (2025)",
+                    "citation": ";0,1;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le FNAL de moins de 50 salariés à 0,10 % en 2025 ; l'arrêté du 24/01/1975 fixe le taux de l'artiste à 70 % des taux des salariés, sur toutes ses rémunérations : 0,07."
+              },
+              "note": "FNAL de l'artiste en CDI, moins de cinquante salariés : 0,07 % de sa tranche 1 mensuelle."
+            }
+          },
+          "cotisations_dsn": {
+            "049": {
+              "taux": 0.07,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "BOSS, COT_FNAL_49_METROP (2025)",
+                    "citation": ";0,1;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 334 FNAL artistes plafonné",
+                    "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07;;;01/01/2012;;"
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le FNAL de moins de 50 salariés à 0,10 % en 2025 ; l'artiste est à 70 % (arrêté du 24/01/1975) : 0,07, le taux du CTP 334."
+              },
+              "note": "FNAL plafonné de l'artiste en CDI, sur sa tranche 1 mensuelle, déclaré au CTP 334."
+            },
+            "074": {
+              "taux": 2.42,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "COT_AF_SS_METROP (2025), taux réduit 3,45",
+                    "citation": ";3,45;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le taux d'allocations familiales réduit à 3,45 % en 2025 ; l'artiste est à 70 % : 3,45 x 0,70 = 2,415, arrondi à 2,42."
+              },
+              "note": "Allocations familiales de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
+            },
+            "075": {
+              "taux": 4.9,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "COT_AM_SS_METROP (2025), taux réduit 7",
+                    "citation": ";7;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le taux d'assurance maladie réduit à 7 % en 2025 ; l'artiste est à 70 % : 7 x 0,70 = 4,90."
+              },
+              "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
+            },
+            "076": {
+              "taux": 10.82,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D242-4-20231231.txt",
+                    "emetteur": "loi",
+                    "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026), plafonnée : 8,55 patronale, 6,90 salariale",
+                    "citation": "A compter du 1er janvier 2024     8,55 %                         6,90 %                2,02 %      0,40 %"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 312 artistes cas général abattement 30 %, taux plafonné",
+                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.00;01/01/2024;;"
+                  }
+                ],
+                "raisonnement": "La vieillesse plafonnée est à 8,55 patronale et 6,90 salariale (D. 242-4) ; l'artiste est à 70 % (arrêté du 24/01/1975) : 5,99 + 4,83 = 10,82, le taux plafonné du CTP 312 depuis le 01/01/2024."
+              },
+              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, sur sa tranche 1 mensuelle."
+            },
+            "102": {
+              "taux": 1.26,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 432 complément d'allocations familiales des artistes",
+                    "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26;;01/01/2015;;"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le complément d'allocations familiales est de 1,8 point, l'artiste à 70 % (arrêté du 24/01/1975) : 1,26, que l'Urssaf code en CTP 432 à 1,26 (la même que celle du corps, `cotisations_dsn[102]`)."
+              },
+              "note": "Complément d'allocations familiales de l'artiste en CDI (CTP 432) : 2,42 + 1,26 = 3,68."
+            },
+            "907": {
+              "taux": 4.2,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 636 complément maladie des artistes",
+                    "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.20;;01/01/2019;;"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le complément maladie est de 6 points, l'artiste à 70 % (arrêté du 24/01/1975) : 4,20, que l'Urssaf code en CTP 636 à 4,20 (la même que celle du corps, `cotisations_dsn[907]`)."
+              },
+              "note": "Complément maladie de l'artiste en CDI (CTP 636) : 4,90 + 4,20 = 9,10."
+            }
+          },
+          "note": "L'artiste en CDI garde les taux abattus de 30 % (arrêté du 24/01/1975, art. 1) que la section de la nature, écrite au taux plein, remplacerait : son bulletin, son nominatif (blocs 81) et son bordereau disent les mêmes taux."
+        }
+      },
       "cotisation_sante_patronale": {
         "lignes_patronales": [
           "mutuelle"
@@ -4859,7 +5027,7 @@
         },
         "note": "S21.G00.54, type 92 : la part patronale de la mutuelle, incluse dans la base CSG."
       },
-      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent du corps du barème : pas de Congés Spectacles ni de majoration d'assiette, chômage de droit commun recouvré par l'Urssaf, retraite Agirc-Arrco de droit commun sur des tranches mensuelles, formation à 0,55 %, mutuelle obligatoire.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui fait refuser le permanent tant qu'il manque : la reference de son contrat de prevoyance (`adhesions_prevoyance` de config/organismes.json, composee en `affiliations_par_nature.permanent`), le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`). Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Deux points a confirmer au premier depot de test : le code 076 (vieillesse plafonnee), que la liste des intermittents ne porte pas, et les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
+      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent du corps du barème : pas de Congés Spectacles ni de majoration d'assiette, chômage de droit commun recouvré par l'Urssaf, retraite Agirc-Arrco de droit commun sur des tranches mensuelles, formation à 0,55 %, mutuelle obligatoire.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Deux points a confirmer au premier depot de test : le code 076 (vieillesse plafonnee), que la liste des intermittents ne porte pas, et les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
     }
   },
   "par_caisse_conges": {
@@ -5177,7 +5345,7 @@
         "cle": "fnal",
         "seuil": 50,
         "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et surcharger le seul taux produirait 0,50 % d'un plafond -- faux, et invisible. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
-        "au_dela": "0,50 %, ET la `base` de chaque rubrique et de chaque ligne DSN concernee (t1_mensuelle_x115 -> brut_x115 pour un permanent, dont l'assiette ne se majore que s'il est declare a la caisse des Conges Spectacles ; brut_x115_plafonne -> brut_x115 pour un intermittent, dont l'assiette reste majoree de 11,5 %, CSS L. 243-1-3 ; et le 78.004 du bloc 02 de l'intermittent, brut_plafonne, reste la base plafonnee). Le `tdelta` de la reduction generale suit (voir ci-dessous), et l'echeance de la DSN aussi.",
+        "au_dela": "0,50 %, ET la `base` de chaque rubrique et de chaque ligne DSN concernee (t1_mensuelle_x115 -> brut_x115 pour un permanent, dont l'assiette ne se majore que s'il est declare a la caisse des Conges Spectacles ; brut_x115_plafonne -> brut_x115 pour un intermittent, dont l'assiette reste majoree de 11,5 %, CSS L. 243-1-3 ; et le 78.004 du bloc 02 de l'intermittent, brut_plafonne, reste la base plafonnee). L'artiste en CDI a son taux a part, abattu de 30 % : 0,35, dans `par_nature.permanent.par_statut.artiste` (`rubriques.autres_2.taux_pat` et `cotisations_dsn.049.taux`), sa base etant celle que la compagnie ecrit pour la nature. Le `tdelta` de la reduction generale suit (voir ci-dessous), et l'echeance de la DSN aussi.",
         "source": {
           "sources": [
             {
@@ -5253,6 +5421,40 @@
             "emetteur": "boss",
             "article": "BOSS, COT_FNAL_49_METROP (2025)",
             "citation": ";0,1;01/05/2025;31/12/2025;OK"
+          }}},
+          {"taux_patronal": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "rubrique": "autres_2", "taux": 0.07, "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                "emetteur": "boss",
+                "article": "BOSS, COT_FNAL_49_METROP (2025)",
+                "citation": ";0,1;01/05/2025;31/12/2025;OK"
+              },
+              {
+                "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                "emetteur": "loi",
+                "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+              }
+            ],
+            "raisonnement": "Le BOSS donne le FNAL de moins de 50 salariés à 0,10 % en 2025 ; l'arrêté du 24/01/1975 fixe le taux de l'artiste, en CDI comme en CDDU, à 70 % : 0,07."
+          }}},
+          {"taux_dsn": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "code81": "049", "taux": 0.07, "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                "emetteur": "boss",
+                "article": "BOSS, COT_FNAL_49_METROP (2025)",
+                "citation": ";0,1;01/05/2025;31/12/2025;OK"
+              },
+              {
+                "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                "emetteur": "loi",
+                "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+              }
+            ],
+            "raisonnement": "Le BOSS donne le FNAL de moins de 50 salariés à 0,10 % en 2025 ; l'arrêté du 24/01/1975 fixe le taux de l'artiste, en CDI comme en CDDU, à 70 % : 0,07."
           }}}
         ]
       },
@@ -5892,61 +6094,61 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "20,70 € chaque repas principal ;"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "74,30 € chambre et petit déjeuner ;"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "7,30 € le petit déjeuner seul."
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949399",
                 "citation": "Le montant de l'indemnité de déplacement est actualisé à compter du 1er septembre 2024"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Indemnité de panier (article VII-1) 10,76 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Indemnité d'équipement (article VII-3-3) 1,59 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Prime de feu habillé (article VII-4) 13,30 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949400",
                 "citation": "Prime de participation au jeu (article VII-4) 17,51 €"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949396",
                 "citation": "Prime de feux visée à l'article XVI-5"
               },
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+                "idcc": "1285",
                 "emetteur": "convention",
                 "article": "KALIARTI000049949396",
                 "citation": "61,14 (En euros.) Artiste lyrique soliste"
@@ -6176,7 +6378,7 @@
           "source": {
             "sources": [
               {
-                "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+                "idcc": "3090",
                 "emetteur": "convention",
                 "article": "KALIARTI000028157470",
                 "citation": "verser une indemnité fixée à 1 € par jour travaillé"

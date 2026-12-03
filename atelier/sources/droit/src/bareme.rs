@@ -146,7 +146,7 @@ pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee)
 }
 
 /// `par_dessus`, pour une cotisation.
-fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
+pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
@@ -300,6 +300,30 @@ Un taux se releve dans un texte depose et entre avec sa source ; il ne se devine
             reduction_generale: sec.reduction_generale.as_ref(),
         },
     ))
+}
+
+/// Le bareme de la nature, avec ce qu'elle change pour le seul statut du salarie (`par_nature.<nature>.par_statut`,
+/// `forme_bareme::CoucheStatutDeLaNature`) : ses rubriques et ses cotisations de la DSN modifiees par-dessus la nature.
+/// L'artiste en CDI cotise aux taux abattus de 30 % que la nature, ecrite pour tous, remplacerait (arrete du 24/01/1975,
+/// art. 1 ; « Les taux reduits s'appliquent sur l'ensemble des remunerations »,
+/// `atelier/reference/sources/urssaf-taux-reduits-artistes/`). Sans section pour ce statut, la nature seule. Chaque
+/// cotisation qu'elle modifie est une de la nature, verifie a la lecture du socle (`modifications_qui_nomment`).
+pub fn bareme_du_statut_dans_la_nature(mut bar: Pile, nat: &Nature, statut: Statut) -> Pile {
+    let Some(sec) = nat.bareme().and_then(|n| bar.par_nature.get(&n)).and_then(|n| n.par_statut.as_ref()).and_then(|p| p.get(&statut)).cloned() else {
+        return bar;
+    };
+    for r in &mut bar.rubriques_bulletin {
+        if let Some(m) = sec.rubriques.as_ref().and_then(|mods| mods.get(&r.id)) {
+            modifier(r, m);
+        }
+    }
+    for c in &mut bar.cotisations_dsn {
+        let mods: Vec<&CotisationModifiee> = sec.cotisations_dsn.iter().flatten().filter(|(cle, _)| cle.nomme(c)).map(|(_, m)| m).collect();
+        for m in mods {
+            modifier_cotisation(c, m);
+        }
+    }
+    bar
 }
 
 /// LA CONTRIBUTION CPF-CDD d'un contrat qui l'ouvre (`cpf_cdd::ouvre_cpf_cdd` :
@@ -1191,7 +1215,8 @@ pub fn bareme_applique(
     } else {
         surcharger(partage.clone(), fiche, &etablissement_de(fiche, sal)?)?
     };
-    bar = bareme_du_statut(bar, *sal.statut.exigee("statut")?)?;
+    let statut = *sal.statut.exigee("statut")?;
+    bar = bareme_du_statut(bar, statut)?;
     // Une paie importee a cotise le taux AT/MP que l'ancien logiciel a applique (`EntrepriseLue::taux_lus`) : sa pile ne
     // le pose pas, et la compagnie n'a pas a le dire pour qu'on lise ce qu'elle a paye.
     if !ent.taux_lus {
@@ -1201,6 +1226,7 @@ pub fn bareme_applique(
     let avant_la_nature = (caisse_conges != crate::caisse_conges::par_defaut(nat))
         .then(|| AvantLaNature { rubriques: bar.rubriques_bulletin.clone(), cotisations: bar.cotisations_dsn.clone() });
     bar = bareme_de_la_nature(bar, nat)?;
+    bar = bareme_du_statut_dans_la_nature(bar, nat, statut);
     bar = bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, caisse_conges)?;
     bar = bareme_cpf_cdd(bar, nat, cpf_cdd)?;
     bar = bareme_majoration_chomage(bar, majoration_chomage)?;
@@ -1933,6 +1959,17 @@ pub(crate) fn modifications_qui_nomment(pile: &Pile) -> R<()> {
     for (idcc, conv) in &pile.par_convention {
         for (cat, m) in conv.bareme.iter().flat_map(|b| b.par_categorie.iter().flatten()) {
             par_statut(m.par_statut.as_ref(), &format!("par_convention.{}.bareme.par_categorie.{}", idcc, cat))?;
+        }
+    }
+    // Le statut dans une nature modifie les cotisations que la pile porte apres la nature : les siennes, ou, quand elle
+    // n'en ecrit pas, celles du statut (`bareme_du_statut_dans_la_nature`).
+    for (n, sec) in &pile.par_nature {
+        for (s, sous) in sec.par_statut.iter().flatten() {
+            let apres_la_nature: Vec<&CotisationDsn> = match &sec.cotisations_dsn {
+                Some(l) => l.iter().collect(),
+                None => du_statut(s),
+            };
+            verifier(sous.cotisations_dsn.as_ref(), &apres_la_nature, format!("par_nature.{}.par_statut.{}.cotisations_dsn", n.population(), s))?;
         }
     }
     Ok(())

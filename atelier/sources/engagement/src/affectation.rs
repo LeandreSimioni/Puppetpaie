@@ -12,7 +12,9 @@
 //! (`Carte::contrat`), suspensions comprises, sur le lieu ecrit au contrat ; un jour qui a son propre lieu de ligne va a
 //! ce lieu-la (`lieu_ecrit`, la regle de `Engagement::lieu_de`) ; s'y ajoutent les jours de ses lignes hors de cette
 //! periode (un repas ou une nuitee la veille). Ce sont ceux de tous ses engagements valides jusqu'au mois de la paie
-//! (`stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu.
+//! (`stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
+//! mois ne compte que les jours ou ses lignes de travail ecrivent un lieu : le lieu de son contrat est celui ou il
+//! travaille d'habitude (`jours_de_la_carte`).
 //!
 //! UNE AFFECTATION, ET QUAND LE COMPTE REPART. Le BOSS, § 1300 (l. 1548-1549) : « dont la durée, continue ou discontinue
 //! dans un même lieu, n'est pas supérieure à trois mois de date à date » ; il ne dit pas quand des passages discontinus
@@ -155,12 +157,14 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
 }
 
 /// LE LIEU ECRIT AU CONTRAT POUR `jour`, comme `Engagement::lieu_de` le lit : celui des lignes de travail ce jour-la,
-/// sinon celui de la carte ; `None` : aucun n'est ecrit.
-fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> Option<String> {
-    match travail.get(jour) {
+/// sinon celui de la carte, sauf pour un contrat paye au mois (`Carte::mensuelle`), dont le lieu est celui ou il
+/// travaille d'habitude et pas celui d'un deplacement (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
+fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> R<Option<String>> {
+    Ok(match travail.get(jour) {
         Some(l) => Some(l.clone()),
+        None if carte.mensuelle()? => None,
         None => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
-    }
+    })
 }
 
 /// LES JOURS D'UNE CARTE JUSQU'AU `jusqu_au`, et leur lieu ecrit : ceux de la periode de son contrat, suspensions
@@ -170,6 +174,12 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     if !carte.lignes().iter().any(deplacement) {
         return Ok(Vec::new());
     }
+    // UN CONTRAT PAYE AU MOIS ne compte que les jours ou une ligne de travail ecrit un lieu (`lieu_ecrit`). Le grand
+    // deplacement est celui du salarie « empêché de regagner chaque jour sa résidence habituelle » (arrete du 4 septembre
+    // 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et les repas se jugent au regard de son « lieu habituel de
+    // travail » (art. 3, l. 90 et 103) ; INFERENCE : le lieu ecrit au contrat d'un permanent est son lieu habituel de
+    // travail, d'ou il part en deplacement, pas le lieu d'un deplacement. Un jour sans lieu de travail ecrit ne compte
+    // pas (`Compte::SansLieu`), et la ligne de frais le dit (« Durée sur ce lieu », `ligne::Frais::affectation`).
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {
@@ -191,7 +201,13 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
             jours.extend(socle::date::Periode::du_au(debut, fin)?.jours());
         }
     }
-    Ok(jours.into_iter().filter(|j| *j <= jusqu_au).filter_map(|j| lieu_ecrit(carte, &travail, &j).map(|l| (j, l))).collect())
+    let mut out = Vec::new();
+    for j in jours.into_iter().filter(|j| *j <= jusqu_au) {
+        if let Some(l) = lieu_ecrit(carte, &travail, &j)? {
+            out.push((j, l));
+        }
+    }
+    Ok(out)
 }
 
 /// Ajoute des jours, chacun sous la cle de son lieu.
@@ -419,7 +435,7 @@ impl Affectations<'_> {
 
     /// CE QUE LE COMPTE DONNE POUR LE JOUR `jour` d'une ligne de la carte, sur le lieu ecrit ce jour-la.
     fn compte_du_jour(&self, jour: &Jour) -> R<Compte> {
-        let Some(lieu) = lieu_ecrit(self.carte, &self.travail, jour) else {
+        let Some(lieu) = lieu_ecrit(self.carte, &self.travail, jour)? else {
             return Ok(Compte::SansLieu);
         };
         let Some(cle) = cle_du_lieu(&lieu) else {

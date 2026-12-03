@@ -175,6 +175,8 @@ que par la structure :
   - `aucun_fichier_livre_ne_porte_une_cle_en_souligne` : aucune clé en `_` dans les données livrées ;
   - `le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait` : relu puis réécrit, chaque `minima` de
     `emplois-base.json` se retrouve entier (une clé `socle::forme::NonLue` ne sert qu'aux fichiers d'une compagnie) ;
+  - `deux_emplois_permanents_ne_portent_pas_le_meme_emploi` : la fiche d'un salarié en « 999SPT » se confronte à
+    l'emploi permanent que son emploi nomme (`droit::emplois::controler_fiche`), qui doit être seul à le porter ;
   - `chaque_script_de_la_page_se_charge` : chaque script de la page passe `node --check`, sans nom déclaré deux fois ;
   - `la_page_ne_coupe_aucun_texte` : le CSS de la page ne cache aucun texte ;
   - `chaque_type_du_glossaire_existe` : chaque type que « Le glossaire » cite est déclaré dans un des fichiers du code
@@ -394,11 +396,24 @@ un libellé, chacun sa forme.
 | heures par unité (les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une ligne, le `heures_forfait` d'une rubrique ; les heures d'une grille des minima qui paie la semaine, la journée ou l'heure, `droit::minima::Grille.heures_par_unite`, et la semaine d'une convention, 35 h, 31,5 h, 40 h) | `HeuresParUnite` (quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité sur ses heures, `MontantUnitaire::par_heure_de_l_unite`) | `socle/src/grandeurs.rs` |
 | heures du mois (la durée légale d'un mois à temps plein, 151,67 h : la quotité de référence d'une nature, `quotite_reference_defaut` ; celle sur laquelle une convention ramène ses mensuels à l'heure, `droit::minima::Convention.heures_mensuelles`, et une grille au mois sa valeur, `droit::minima::Grille.heures_du_mois` ; une grille ne dit ses heures que dans la grandeur de son unité, `droit::minima::table` refuse l'autre clé) | `Heures` (un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au centime le plus proche dans toute convention, `engagement::minima` ; dites dans une phrase en heures et minutes, « 151 h 40 », par `socle::texte::heures_et_minutes`) | `socle/src/grandeurs.rs` |
 | grandeur non nulle (un diviseur dont la forme tient qu'il n'est jamais nul : des jours ouvrables lus non nuls, `NonNul::de` ; les jours de la semaine de 5 ou de 6 jours d'un artiste de la 3097, qu'un texte fixe, `Jours::non_nuls`) | `NonNul<G>` (montant unitaire / jours non nuls = montant unitaire, sans refus : `MontantUnitaire::par_jour`, la seule division d'un montant unitaire par des jours) | `socle/src/grandeurs.rs` |
+| grandeur plus grande que zéro (ni négative ni nulle : ce qu'une ligne verse au salarié, le montant d'un rappel de salaire ; lue d'une grandeur, `StrictementPositif::lue`, qui refuse en disant quoi corriger ; rendue telle quelle, `grandeur`) | `StrictementPositif<G>` | `socle/src/grandeurs.rs` |
 | jours par semaine (un rythme : « 1 jour par semaine calendaire » d'ancienneté, un préavis d'une convention, `clauses::TranchePreavis.jours_par_semaine`) | `JoursParSemaine` (semaines × jours par semaine = `Jours`) | `socle/src/grandeurs.rs` |
 | nombre du certificat Congés Spectacles (sa case « NB JOURS OU CACHETS », une seule colonne : les cachets d'un contrat qui en paie, sinon ses jours) | `NombreDuCertificat` (des cachets ou des jours, chacun sa grandeur) | `documents/src/conges_spectacles.rs` |
 | quantité d'une ligne de paie | `QuantiteDeLigne` (l'une des quantités, ou la part du mois payée ; une ligne en pourcentage n'en a pas, elle paie une part de sa base) | `engagement/src/ligne.rs` |
 | jour d'une ligne de paie qui dit ce qu'il porte (sa quantité, dans l'unité de la ligne, son lieu, et son détail inscrit au contrat, un texte libre facultatif que seul le contrat écrit imprime après sa quantité, « 18/11/2026 (1 cachet de répétition, 2 services de répétition de 3 heures) », et que la paie ne compare pas, `LignePaie::sans_le_detail` : 4 des 10 heures, à Lyon ; la quantité de la ligne se répartit sur ses jours, le reste sur les premiers, `QuantiteDeLigne::repartie`, quand aucun ne dit la sienne ou qu'elle diffère de leur somme, sinon elle est leur somme, `LignePaie::jours_tenus` ; une date nue d'une ligne dont aucun jour ne dit sa quantité porte sa part, `LignePaie::quantites_des_jours`) | `JourDeLigne` (la date détaillée d'une `DateDeLigne`) | `engagement/src/ligne.rs` |
 | taux d'une ligne de paie | `TauxDeLigne` (un montant unitaire, ou la part de sa base qu'une ligne en pourcentage paie : un coefficient) | `engagement/src/ligne.rs` |
+| rappel de salaire (le salaire versé ce mois pour corriger la paie d'un mois d'avant de l'engagement : son mois rappelé, choisi parmi ceux qu'il a payés ici ou que l'import a lus, `paies::mois_rappelables`, et son montant, plus grand que zéro, `StrictementPositif<Montant>` ; saisi sur la carte du mois du versement, il se verse avec la paie de ce mois, son brut, ses nets et son prélèvement à la source compris ; BOSS, assiette générale, § 920) | `engagement::ligne::RappelDeSalaire` | `engagement/src/ligne.rs` |
+| cotisations d'un rappel de salaire (ce qu'il ajoute à la paie du mois qu'il corrige, au contexte de ce mois : la différence de deux calculs de ce mois, avec et sans lui, ses lignes de rémunération, ses assiettes, ses cotisations et ses nets, et la situation de ce mois, sa nature, son statut et sa déduction forfaitaire, que sa paie porte ; la paie du mois du versement les porte à part, `calcul::Contenu::rappels` ; guide Urssaf des régularisations v5.2, § 3.1) | `engagement::rappel::RappelCotise` | `engagement/src/rappel.rs` |
+| mois rappelé (la case d'un rappel de salaire : le mois qu'il corrige, et le contrat quand ce n'est pas celui de la carte, un contrat fini du salarié ; écrit « AAAA-MM » ou « AAAA-MM:numéro ») | `engagement::ligne::MoisRappele` | `engagement/src/ligne.rs` |
+| versement de rappels (les rappels de salaire d'un contrat fini versés un mois d'après sa fin : une entrée à part au fichier des paies de ce mois, en saisie puis validée, qui ne rouvre pas le contrat) | `engagement::rappel::Versement` | `engagement/src/rappel.rs` |
+| versement de rappels validé (ses rappels cotisés, son jour, son prélèvement à la source et le numéro de son bulletin ; il se lit en paie du mois qui ne verse que des rappels, `VersementDeRappels::en_paie`) | `engagement::rappel::VersementDeRappels` | `engagement/src/rappel.rs` |
+| porteur de rappels de salaire d'un mois (la carte d'un engagement, par sa place, ou le versement de rappels d'un contrat fini, par son numéro : ce qu'une lecture des mois que les rappels du mois visent met à part, un mois rappelé ne se rappelant qu'une fois par mois, `paies::rappels_vises_ailleurs`, `paies::refuser_un_mois_rappele_deux_fois`) | `engagement::paies::PorteurDeRappels` | `engagement/src/paies.rs` |
+| mois qu'un rappel de salaire d'une carte peut corriger, tels que la route du mois les rend (chacun et son choix, ceux que les autres rappels du mois visent, et le contrat de la carte : les choix de la case « Mois rappelé » de chaque ligne, sans ceux qu'une autre ligne du mois a pris) | `routes::mois::MoisARappeler` | `routes/src/mois.rs` |
+| carte d'un versement de rappels (la carte de l'écran d'un mois qui verse les rappels de salaire d'un contrat fini : son salarié, son contrat, la carte que l'écran montre et le versement écrit ; validé, il se lit en paie du mois) | `engagement::etats::CarteDeVersement` | `engagement/src/etats.rs` |
+| correction due d'un versement de rappels (son contrat valide, ce que les DSN en ont déclaré en dernier, en paie du mois, et son état présent : ce que la DSN d'un mois d'après annule et redéclare, `versements_a_corriger`) | `engagement::etats::VersementACorriger` | `engagement/src/etats.rs` |
+| ce qu'un virement verse (une paie du mois, ou l'écart d'un rectificatif versé avec elle, `bulletin::Ecart` : son salarié, son contrat, son spectacle, son net versé et son jour ; l'état des virements) | `documents::etats_paie::AVerser` | `documents/src/etats_paie.rs` |
+| contrat fini d'une carte de versement de rappels (son premier et son dernier mois : ce que la route des étapes dit d'un contrat dont la carte du mois ne verse que des rappels, `ContratDit::Fini`) | `routes::etapes::ContratFini` | `routes/src/etapes.rs` |
+| part de ce qu'une DSN a déclaré pour le contrat d'une correction (celle du mois corrigé, ou celle des rappels de salaire que la paie déclarée versait pour un mois d'avant, reconnue aux dates de ses blocs 51 et 78 : l'agrégé de la correction la retranche sous son mois, comme le nominatif l'annule à ses dates) | `declarations::dsn::PartDeclaree` | `declarations/src/dsn.rs` |
 | effectif, un nombre de personnes, éventuellement moyen (celui que l'Urssaf calcule, A01 à A07 du 118 ; les bénéficiaires, les manquants et l'ECAP de l'OETH ; les alternants de la CSA ; un seuil d'effectif d'un texte, d'un barème ou d'une ligne du bordereau) | `Effectif` (effectif × taux = effectif, effectif × coefficient = effectif, effectif / effectif = coefficient, effectif × montant unitaire = montant ; une moyenne, `reparti_sur` ; écrit en 13.003 et dans le 118 que le banc rend par `norme::quantite` ; R. 130-1 le compte par `droit::effectif`, des DSN déposées pour le banc, `envois::organismes_simules`, des paies reprises pour « Pour démarrer », `engagement::effectif_repris`, chaque jour d'une personne une part, un `Coefficient`) | `socle/src/grandeurs.rs` |
 | mesure d'activité (S21.G00.53.002, dans l'unité que dit 53.003) | `MesureDActivite` (des jours, des cachets, des heures ou des unités — la pige, la vacation, la tâche —, chacun sa grandeur, comme le dit la mesure de la nature ; lue d'une DSN dans la grandeur de son unité, `MesureDActivite::lue` ; écrite par `norme::quantite`) | `declarations/src/dsn.rs` |
 | quotité d'un contrat (S21.G00.40.012, .013, dans l'unité que dit 40.011 : des jours d'un contrat d'usage, des heures par mois d'un salarié au mois) | `QuotiteDuContrat` (des heures ou des jours ; une DSN lue la dit en jours quand 40.011 dit des jours, en heures sinon ; le plafond de 40.012 et 40.013 d'une nature en est une, lu une fois dans l'unité de 40.011 ; l'unité d'un contrat, la seule source, est celle de sa nature, `Nature::selon_l_unite` ; dite dans une phrase par `QuotiteDuContrat::dite`) | `droit/src/natures.rs` |
@@ -610,7 +625,7 @@ un libellé, chacun sa forme.
 | chemin relatif | `CheminRelatif` | `socle/src/fichiers.rs` |
 | nom d'un fichier d'export | `documents::etats_paie::NomDExport` | `documents/src/etats_paie.rs` |
 | chemin d'un texte déposé : tel qu'écrit, et son fichier lu une fois en `CheminRelatif` à sa porte, que rien ne relit | `droit::source::CheminDepose` | `droit/src/source.rs` |
-| article qu'une source nomme dans son texte déposé (`Source::article`), lu à la porte de la source, une fois : dans l'entrepôt des conventions, l'identifiant de l'article de convention (`DeKali`, un `Kaliarti`, qui ouvre la convention à cet article : `droit::source::lus`, qui ne relit rien et ne refuse pas) ; ailleurs, tel qu'écrit (`Ecrit`, un `TexteDit` : une source qui ne nomme pas d'article n'en écrit pas) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::ArticleCite` | `droit/src/source.rs` |
+| texte qu'une source cite (`Source::texte`), lu à la porte de la source, une fois : un article d'une convention, par son IDCC et son identifiant (`Convention`, un `Idcc` et un `Kaliarti`, qui ouvre la convention à cet article ; écrit `idcc`, `article`, sans `fichier` : le texte est celui que le logiciel envoie, `conventions/`) ; ou un texte déposé (`Depose`, son `CheminDepose`, l'article tel qu'écrit s'il en nomme un, un `TexteDit`, et l'IDCC d'une transcription de convention) ; la citation de la source, elle aussi, est un `TexteDit`, jamais vide | `droit::source::TexteCite` | `droit/src/source.rs` |
 | dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
 | identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
 | marque du dossier d'une compagnie dans le Drive | `envois::drive::MarqueDuDossier` | `envois/src/drive.rs` |
@@ -791,8 +806,7 @@ un libellé, chacun sa forme.
 - **IDCC** : l'identifiant d'une convention collective : la notion « convention ». Quatre chiffres, il s'écrit et se trie
   comme son texte ; la clé des tables par convention (minima, clauses, organismes, prévoyance, emplois, barème, plan
   comptable) ; une convention que le moteur nomme est une constante (`Idcc::du_moteur` : `IDCC_3090`…,
-  `clauses::IDCC_CCNEAC`). Dans l'atelier, le suivi KALI d'une source, la fiche d'une convention que la veille garde, un
-  changement de l'entrepôt KALI, l'IDCC que `releve-conventions` prend ; `minima::Convention`, `clauses::Convention`,
+  `clauses::IDCC_CCNEAC`). Dans l'atelier, le suivi KALI d'une source, la fiche d'une convention que la veille garde, l'IDCC que `releve-conventions` prend ; `minima::Convention`, `clauses::Convention`,
   `forme_bareme::Convention` sont des formes de fichiers.
 - **identifiant d'organisme** : l'organisme de protection sociale que la DSN paie (S21.G00.20.001), d'une cotisation
   (81.002), d'une adhésion de prévoyance (15.002) : le SIRET de l'Urssaf, de France Travail, de la caisse Congés
@@ -973,7 +987,7 @@ un libellé, chacun sa forme.
   `KALISCTA`, `KALICONT`, `JORFTEXT`) et douze chiffres. Il s'écrit et se trie comme son texte ; un identifiant que
   l'atelier écrit en Rust, `IdDila::du_moteur`. Que portent le suivi KALI d'une source et une convention à relever
   (`sources.json`), le texte d'un code relevé (`releve::codes::textes`), les articles et les changements des entrepôts
-  (`legi-entrepot/`, `kali-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI, et le texte d'une
+  (`legi-entrepot/`), un relevé (`releve.json`), les événements de la veille KALI, et le texte d'une
   convention que la compagnie garde (`droit::texte_de_convention`) avec la charge de la route `convention`.
 - **livraison de la DILA** : une livraison quotidienne des bases LEGI et KALI, nommée par son estampille
   `AAAAMMJJ-HHMMSS` (`KALI_20260922-214912.tar.gz`), qui commence par son jour. L'atelier seul : elle s'écrit et se trie
@@ -982,8 +996,7 @@ un libellé, chacun sa forme.
 - **état d'un texte de la DILA** : l'élément `ETAT` d'un article, d'un texte ou d'une convention (`VIGUEUR_ETEN`,
   `ABROGE`…). Une liste relevée des bases (les entrepôts et les pièces de `atelier/reference/sources/`), écrite par son
   nom ; un autre nom se refuse. `de_vigueur()` : les états dont le nom commence par `VIGUEUR` ; `libelle()` : ce que
-  l'on en dit à la personne qui lit (« En vigueur, étendu »). Que portent un article de l'entrepôt KALI et ses
-  changements, la fiche d'une convention, un texte modifié de la veille KALI, et un texte et un article du texte d'une
+  l'on en dit à la personne qui lit (« En vigueur, étendu »). Que portent la fiche d'une convention, un texte modifié de la veille KALI, et un texte et un article du texte d'une
   convention que la compagnie garde.
 - **type d'une capture** : le type d'image d'une capture jointe à un message au développeur : PNG ou JPEG. Une liste du
   logiciel, écrit `image/png`, `image/jpeg` ; que portent une capture de la page, celle qui part et celle que l'aperçu
@@ -1021,8 +1034,8 @@ un libellé, chacun sa forme.
   absolu du disque est un `PathBuf` ; rendu par une route, il s'écrit par `socle::fichiers::ecrire_chemin` ; le fichier
   qu'une charge nomme (un signalement écrit à déposer, un dépôt du banc), absolu ou relatif, aussi.
 - **chemin d'un texte déposé** : le fichier d'une source, depuis la racine du dépôt, sous `atelier/reference/` (ou le mode
-  d'emploi), suivi pour un article d'un entrepôt de la DILA de son code (`…/articles.jsonl.gz#travail`) ; que portent une
-  `Source` et les titres de la banque des conseils.
+  d'emploi), suivi pour un article de l'entrepôt LEGI de son code (`…/articles.jsonl.gz#travail`) ; que portent une
+  `Source` qui ne cite pas une convention (`TexteCite::Depose`) et les titres de la banque des conseils.
 - **dossier de la sauvegarde dans le Drive** : sous le dossier de la compagnie, `sauvegarde`, puis le dossier de la
   compagnie qu'il tient, écrit avec des barres droites ; une seule construction (`DossierDuDrive::segments`, que le
   Drive parcourt, et `de`, qui les joint), pour la sauvegarde et la restauration. Que porte l'index de la sauvegarde (`config/.sauvegarde.json`, `dossiers`, avec le dossier de la compagnie, `compagnie`).
@@ -1304,7 +1317,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel, niveau du métier à dire) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle (notification, engagement du licenciement, signature de la convention, transaction, droit à la retraite, préavis non effectué, précarité due) | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
 | carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
-| ligne de paie d'une carte telle que la route la rend (sa place, sa quantité, la somme de ses jours quand ils disent la leur, son montant, s'il se vise, le « Détail » de ses jours, ce que le moteur pose sous elle, ses cases obligatoires vides, `a_remplir`, d'où l'étoile de chacune) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
+| ligne de paie d'une carte telle que la route la rend (sa place, sa quantité, la somme de ses jours quand ils disent la leur, son montant, s'il se vise, le « Détail » de ses jours, ce que le moteur pose sous elle, ses cases obligatoires vides, `a_remplir`, d'où l'étoile de chacune, et les choix de ses cases qui ne valent que pour elle, `choix` : les mois qu'un rappel de salaire peut corriger) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
 | faute qui empêche les lignes d'une carte de se rendre en entier, dite une fois sur la carte (le mois où elle vit qui ne se lit pas, la carte, ou l'une de ses lignes avec son `RangDeLigne`) | `routes::mois::FauteDesLignes` | `routes/src/mois.rs` |
 | ce qui se vise d'une paie (le brut, le net, le coût employeur, avec ou sans les indemnités de frais) | `engagement::viser::Cible` | `engagement/src/viser.rs` |
 | montant qui se vise, d'où l'on part (sa cible, son libellé, ce qu'il fait aujourd'hui ; pour une ligne, ce qu'elle ajoute à la carte) | `routes::mois::Depart` | `routes/src/mois.rs` |
@@ -1394,7 +1407,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que le contrat écrit d'un engagement appelle sur sa carte (contrat signé ici, modèles au choix, numéro à dire) | `routes::mois::ContratAppelle` | `routes/src/mois.rs` |
 | partie d'une valeur faite de parties (le type et les dates d'un préavis) | `routes::catalogue::Partie` | `routes/src/catalogue.rs` |
 | clé gardée d'une carte ou d'une ligne (écrite et relue telle quelle, sans case : le taux du cachet d'une carte, le cadre qu'une carte disait de son métier, le lieu d'une ligne de frais) | aucun type : la marque `#[garde]` de `saisie::carte!`, et `ligne::FormeSaisie::gardees` | `engagement/src/saisie.rs`, `engagement/src/ligne.rs` |
-| clé portée d'une carte (posée par la vue d'un engagement écrit pour le moteur, portée par son brouillon, ni case, ni écrite, ni lue, ni rendue : la ligne du métier créé que la carte choisit, `Carte::metier_cree`, qui s'écrit dans `Saisie::metiers_crees`) | aucun type : la marque `#[portee]` de `saisie::carte!`, qui la fait sauter par `serde` | `engagement/src/saisie.rs` |
+| clé portée d'une carte (posée par la vue d'un engagement écrit pour le moteur, portée par son brouillon, ni case, ni écrite, ni lue, ni rendue : la ligne du métier créé que la carte choisit, `Carte::metier_cree`, qui s'écrit dans `Saisie::metiers_crees` ; la place de l'engagement écrit qu'elle montre, `Carte::place`, qui ne s'écrit jamais ; les rappels de salaire saisis sur un mois d'après qui corrigent le sien, `Carte::rappels_recus`) | aucun type : la marque `#[portee]` de `saisie::carte!`, qui la fait sauter par `serde` | `engagement/src/saisie.rs` |
 | saisie d'un engagement telle qu'une installation l'a écrite (une case qu'aucune nature de l'engagement n'a plus, le lieu d'un CDDU écrit avant, s'y lit et ne dit rien : `carte::sans_les_cases_retirees`) | `SaisieEcrite` (la forme écrite de `stock::Saisie`) | `engagement/src/stock.rs` |
 | avis de la paie (sa phrase, s'il se montre en gris (`info`) : il renseigne sans rien demander, ou il vient de la convention (sous un minimum conventionnel, sous le plus bas cachet de la convention), et en orange ce qui vient de la loi (le SMIC), et les textes qu'il renvoie à lire, à part de la phrase, leur libellé et leur adresse résolus quand il se fabrique (`droit::source::TexteALire`) ; sa forme écrite, `AvisEcrit`, `liens`, qui lit aussi l'ancienne, l'adresse de sa seule convention (`convention`), ou collée au bout de la phrase telle qu'elle s'écrivait ; sa forme rendue, `AvisVu`, sa phrase et ses textes à lire tels qu'il les garde : elle ne relit rien et ne refuse pas) | `engagement::Avis` | `engagement/src/lib.rs` |
 | avenant d'un engagement (les termes qui changent à partir d'un jour, et ceux qui se retirent ; sa forme écrite, `AvenantEcrit`, dont chaque retiré, `Retire`, est un champ de la carte ou la clé gardée `cadre`) | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
@@ -1444,8 +1457,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | paie d'un mois importé (ce que les pièces disent, rien de calculé ; sa forme écrite, celle de la zone `importe` d'un engagement, est `PaieVersee` ; une ligne de l'aperçu d'import, `PaieLue`, `PaieRelue`) | `engagement::importe::PaieImportee` | `engagement/src/importe.rs` |
 | paie du mois qu'un état lit (une paie calculée validée, ou une paie importée ; ses sommes rendent leurs grandeurs) | `engagement::etats::PaieDuMois` | `engagement/src/etats.rs` |
 | activité d'un mois repris (ses cachets, heures et jours de travail rémunéré, chacun vide quand les pièces le taisent ; une seule règle, `importe::activite_du_mois`, que lisent la carte du mois importé, la comparaison, la CASC-SVP et les états par `PaieDuMois::activite`) | `engagement::importe::ActiviteDuMois` | `engagement/src/importe.rs` |
-| paie mise de côté (ce qui regarde les paies du mois, un état ou le coût de l'année, la rend à part, ne la compte pas et la dit sur son contrat, sans refuser le reste, `etats::paies_du_mois` ; ce qui fabrique la paie refuse avec elle. Elle porte l'établissement que son contrat dit, `etablissement`, vide pour le siège, que lit l'année d'un établissement par `droit::bareme::est_de_l_etablissement`, et le numéro du contrat qu'elle paie, `numero`, que lit la garde du doublon ; un seul endroit les assemble avec les paies d'ici et les reprises, `etats::paies_du_mois_de`) | `engagement::etats::PaieDeCote` | `engagement/src/etats.rs` |
-| pourquoi une paie est mise de côté (une paie reprise dont la nature du contrat reste à dire, `NatureADire`, qui porte ses chiffres : l'état « taxe sur les salaires » les compte, la nature n'y changeant rien, `PaieDeCote::chiffres` ; une paie validée qui ne se calcule pas faute d'une case, avec la phrase du refus ; une paie reprise d'un contrat qu'une paie d'ici, comptée ou mise de côté, paie le même mois, `PayeeDeuxFois` : la paie d'ici fait foi, la reprise se dit dans les états et ne bloque aucun montant de l'année, `PaieDeCote::comptee_ici`) | `engagement::etats::PourquoiDeCote` | `engagement/src/etats.rs` |
+| paie mise de côté (ce qui regarde les paies du mois, un état ou le coût de l'année, la rend à part, ne la compte pas et la dit sur son contrat, sans refuser le reste, `etats::paies_du_mois` ; ce qui fabrique la paie refuse avec elle. Elle porte l'établissement que son contrat dit, `etablissement`, vide pour le siège, que lit l'année d'un établissement par `droit::bareme::est_de_l_etablissement`, et le numéro du contrat qu'elle paie, `numero`, et les dates qu'elle paie, `dates`, que lit la garde du doublon, `IdentiteDePaie` ; un seul endroit les assemble avec les paies d'ici et les reprises, `etats::paies_du_mois_de`) | `engagement::etats::PaieDeCote` | `engagement/src/etats.rs` |
+| l'identité d'une paie que compare « ce qui est déjà payé ici n'est pas repris » : son salarié, le numéro de contrat et la période qu'elle paie, quand ils sont dits ; d'ici, la période que l'engagement du mois paie, avenants compris (`d_une_paie`, `d_un_engagement`, `PaieDeCote::dates`) ; d'une pièce, ce qu'elle dit (`d_une_piece`, le numéro par `importe::PaieVersee::numero_dit`). Une seule règle, `payee_par` : le même salarié et des périodes qui se chevauchent ; le numéro seulement quand la pièce ne dit pas ses dates ; ni l'un ni l'autre, pas payée ici. L'import, la lecture et le bulletin qui complète une paie déclarée la lisent | `engagement::etats::IdentiteDePaie` | `engagement/src/etats.rs` |
+| pourquoi une paie est mise de côté (une paie reprise dont la nature du contrat reste à dire, `NatureADire`, qui porte ses chiffres : l'état « taxe sur les salaires » les compte, la nature n'y changeant rien, `PaieDeCote::chiffres` ; une paie validée qui ne se calcule pas faute d'une case, avec la phrase du refus ; une paie reprise qu'une paie d'ici, comptée ou mise de côté, paie aussi, `PayeeDeuxFois` : ce qui est déjà payé ici n'est pas repris, `IdentiteDePaie::payee_par`, la règle que l'import suit aussi ; la paie d'ici fait foi, la reprise se dit dans les états par la phrase de l'import et ne bloque aucun montant de l'année, `PaieDeCote::comptee_ici`) | `engagement::etats::PourquoiDeCote` | `engagement/src/etats.rs` |
 | paie d'un autre mois qu'un calcul lit (ce que l'employeur a versé au salarié : une paie validée, ou une paie reprise d'un ancien logiciel telle que ses pièces la disent, sans rien ranger ni calculer d'elle ; chaque calcul y lit sa grandeur, vide quand les pièces la taisent) | `engagement::etats::PaieAnterieure` | `engagement/src/etats.rs` |
 | chiffres d'une paie reprise que lisent les montants de l'année (taxe sur les salaires, PEEC, taxe d'apprentissage : le brut que ses pièces disent, sinon celui que la compagnie a dit, `PaieVersee::brut_dit` et `brut_lu`, écrit à côté des pièces, jamais dedans ; les bases 04 et 03 et l'assiette de la taxe d'apprentissage que sa DSN déclare ; le seul porteur des chiffres d'une reprise, `RepriseDeLAnnee`, `PourquoiDeCote::NatureADire` ; l'assiette de sécurité sociale, que lisent la PEEC et la taxe d'apprentissage, `assiette_securite_sociale`) | `engagement::etats::ChiffresDUneReprise` | `engagement/src/etats.rs` |
 | paie reprise telle que la lisent les montants de l'année d'un établissement (le bloc 44 de décembre, le solde de la taxe d'apprentissage d'avril, la contribution supplémentaire de mars), rangée ou dont la nature reste à dire : sa nature, son motif, ses chiffres et sa déclaration à la caisse des Congés Spectacles, `caisse_conges`, sans sa paie rangée, dont ces montants ne lisent rien, `dsn::paies_de_l_annee`) | `engagement::etats::RepriseDeLAnnee` | `engagement/src/etats.rs` |
@@ -1629,7 +1643,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que la compagnie a dit de ses métiers, lu pour une lecture (cochés, décochés, créés ; un fichier qui ne se lit pas ne ferme rien, sa faute se dit) | `DitsDeLaCompagnie` | `routes/src/metiers.rs` |
 | famille d'un métier | `FamilleDeMetier` | `droit/src/emplois.rs` |
 | sorte DSN d'une rubrique | `SorteDsnDeRubrique` ; le `dsn_type` qui la porte : `DsnTypeDeRubrique` | `droit/src/catalogue.rs` |
-| annexe du règlement d'assurance chômage | `AnnexeChomage` | `droit/src/emplois.rs` |
+| annexe du règlement d'assurance chômage (celle d'un métier ; aucune pour un emploi permanent du spectacle, `FicheDuCatalogue::annexe` vide, `Metier::emploi_permanent`) | `AnnexeChomage` | `droit/src/emplois.rs` |
 | allocation journalière estimée d'un intermittent (annexes VIII et X, art. 14 et 16 : ses parties A, B et C, son plancher, le plafond, la borne qui la ramène, `Borne`) ; et ce qu'une allocation visée demande au salaire de référence | `Estimation` ; `Visee` | `droit/src/allocation.rs` |
 | affiliation d'un intermittent à une fin de contrat (art. 3, art. 9 §1 a et b : sa position dans la fenêtre de 365 jours, allongée de 30 jours en 30 jours à la réadmission, les heures exigées, ce qui manque ; les valeurs de la réadmission, `Readmission`, et la limite du salaire de référence, `LimiteDuSalaire`, sont des formes de `allocation-intermittents.json`) ; et le jour butoir, le dernier où, sans contrat de plus, aucune ligne ne sort des 365 jours | `Affiliation` ; `Butoir` | `droit/src/allocation.rs` |
 | limite mensuelle d'un mois de la fenêtre des droits (annexe VIII, art. 3 §1 : 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours du mois ; annexe X, art. 3 §1 : 28 cachets ; les heures et les cachets d'un artiste ensemble, la conversion de 28 cachets, circulaire Unédic 2016-25 ; proratisées pour un mois que la période de référence ne couvre qu'en partie, les cachets à l'entier supérieur) : ce qu'un mois déclare et ses limites, `MoisCompte` (`Position::mois`), ce qui les dépasse étant travaillé, payé et déclaré, mais sans effet sur les droits ; l'employeur d'une ligne déclarée, tel qu'il compte pour la limite (celui que sa pièce dit, la compagnie qui ne connaît que ses paies, ou non dit), `EmployeurDeLaLigne` ; l'employeur qu'une pièce dit (son Siren, sinon sa raison sociale), `EmployeurDit` ; les employeurs d'un mois (un, plusieurs, deux Siren distincts, ou on ne sait pas : seule la limite d'un employeur est sûre, et se compte), `EmployeursDuMois` ; la forme livrée de la limite (`rubriques-base.json`, `annexes.limite_mensuelle`), `LimiteMensuelle` (`droit/src/catalogue.rs`) | `MoisCompte` ; `EmployeurDeLaLigne` ; `EmployeurDit` ; `EmployeursDuMois` ; `LimiteMensuelle` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
@@ -1656,7 +1670,13 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire (`autres_jauges`) | `JaugeDeLaGrille` | `droit/src/minima.rs` |
 | ce que la convention relève pour un métier (`metiers` de la table des minima : ses codes du catalogue, chaque annexe qui le nomme et le nom qu'elle lui donne, chaque rubrique qu'elle prévoit pour lui sous le nom qu'elle lui donne, ses minimums avec leur palier et ses règles sans montant, chacun avec son passage ; un minimum s'écrit à plat, `MinimumEcrit`, et dit ce qu'il paie, sa part comprise, par `MinimumDeLAnnexe::dit`) | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
 | ce qu'une grille par niveau fixe à un niveau de la grille de fonctions (`techniciens` des clauses communes et d'une annexe : le nom que le texte donne au niveau, et ses rubriques dans la forme d'un relevé), ou une grille par classement d'une partie à un classement du catalogue (`Annexe::par_classement`, `emplois::Metier::cle_par_classement` : le groupe d'un emploi autre qu'artistique de la CCNEAC) ; ce que la convention fixe à un métier en est fait, annexe par annexe, avec ce que ses relevés nomment (`Convention::releve_du_metier` : la grille de l'annexe là où elle nomme la fonction, le niveau ou le classement, les clauses communes ailleurs) | `NiveauDeLaGrille` | `droit/src/minima.rs` |
-| le palier d'un minimum relevé : ses bornes, et ce qu'elles comptent, que le relevé dit pour chaque minimum (`compte`) : les représentations du salarié dans le mois, ou ce que le logiciel ne compte pas (les journées de répétition du spectacle, les représentations prévues au contrat, une grille qui ne dit pas sur quelle période), et chacun de ces paliers peut alors valoir | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
+| le palier d'un minimum relevé : ses bornes, et ce qu'elles comptent, que le relevé dit pour chaque minimum (`compte`) : les représentations du salarié dans le mois, les heures par semaine du contrat, ou ce que le logiciel ne compte pas (les journées de répétition du spectacle, les représentations prévues au contrat, une grille qui ne dit pas sur quelle période), et chacun de ces paliers peut alors valoir | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
+| les bornes d'un palier, chacune avec sa grandeur (des cachets, des heures) et son sens : comprise (`de`, `jusqu_a`) ou stricte (`plus_de`) | `BornesDuPalier`, `BorneDuPalier`, `SensDeLaBorne` | `droit/src/minima.rs` |
+| les heures par semaine du contrat d'un engagement, que lit un palier qui les compte : dites (la case « Heures par mois », lue par la seule lecture de la case, ramenée à la semaine par la seule conversion), ou non dites | `HeuresDuContrat` | `droit/src/minima.rs` |
+| ce qu'un palier dit de ce que le salarié compte : il vaut, il ne vaut pas, ou il ne se compte pas (les heures d'un contrat qui ne les dit pas) | `SelonLePalier` | `droit/src/minima.rs` |
+| ce que les minimums d'une rubrique disent pour ce que le salarié compte : le plus bas de ceux qui valent, aucun (le plus bas ne se sait pas), ou un palier qui ne se compte pas, et aucun taux ne se choisit | `LePlusBas` | `droit/src/minima.rs` |
+| les heures par mois du contrat signé (S21.G00.40.013), la seule lecture de la case « Heures par mois » : la DSN, les congés et le palier d'un minimum ; vide ou nulle, elle se demande | `Nature::heures_par_mois_du_contrat` | `droit/src/natures.rs` |
+| la seule conversion des heures par mois en heures par semaine : × 12 / 52, au centième ; L3242-1 pose ce rapport pour la durée légale, et c'est une INFÉRENCE qu'il vaille pour toute durée | `heures_par_semaine` | `droit/src/natures.rs` |
 | le montant d'un minimum relevé (aucun : le texte nomme le cas sans montant qui se lise, `MinimumDeLAnnexe::montant` vide) : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base »), ou d'un montant que l'annexe fixe à plusieurs métiers sans palier (l'indemnité vestimentaire par costume fourni, le mensuel d'un échelon d'un groupe de la CCNEAC, `montants` de l'annexe), tel quel ou ramené à l'heure sur les heures du mois de la grille qui le date (`MontantRepris::a_l_heure`, `Convention::heures_mensuelles`) (leur seule place, lue par le relevé comme par les autres métiers) ; une reprise se lit dans la grille qui lie la compagnie au jour de la paie (`grille_au` : la convention, ou l'accord de salaires qui la suit, chacun avec les montants de ses parties), et une convention qui a des accords ne relève que des montants repris (`table`) ; une convention sans accords cite à chaque rubrique son texte de salaires (`RubriqueDeLAnnexe::texte`, exigé par `table`) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris`, `MontantRepris`, `MontantDeLAnnexe` | `droit/src/minima.rs` |
 | le tarif du barème qu'un minimum relevé reprend sans le recopier, un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles (la prime de feux de la CCNEAC) ; il se lit dans les tarifs du jour d'une paie ou d'une aide (`Tarifs`, `engagement::minima::tarifs_repris`) | `TarifRepris` | `droit/src/minima.rs` |
 | la journée qu'un minimum relevé paie en plusieurs cachets ensemble, une rubrique par cachet (`journee` : « montant à verser sous la forme de 2 cachets ») : sa somme se compare un jour où la carte paie ces cachets-là (`JourneeEnCachets::paie`, `MetierDansLAnnexe::journee_pour`), et aucun d'eux seul | `JourneeEnCachets` | `droit/src/minima.rs` |
@@ -1665,14 +1685,16 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | l'artiste stagiaire de la CCNEAC, de 1re ou de 2e année (la case `stagiaire_ccneac` de la fiche du salarié, une case du métier : seule une grille qui la nomme l'ouvre, `minima::ParLaGrille`) : ce que lit la condition d'un abattement (`SiSalarie`, `AbattementDUneCategorie`) | `droit::fiche::StagiaireCcneac` | `droit/src/fiche.rs` |
 | l'échelon d'un emploi autre qu'artistique de la CCNEAC, de 1 à 12, que l'employeur attribue (X.4.1 ; la case `echelon_ccneac` de la fiche du salarié, une case du métier, que montre la fiche d'un salarié dont un minimum relevé l'attend, `engagement::minima::cases_du_metier`) : ce qu'attend un minimum d'un échelon (`MinimumDeLAnnexe::si_salarie`, `SiSalarie`) | `droit::fiche::EchelonCcneac` | `droit/src/fiche.rs` |
 | ce que la fiche d'un salarié dit de ce qu'un minimum relevé attend d'elle (`MinimumDeLAnnexe::si_salarie` : `SiSalarie::dite`, oui, non, ou elle ne le dit pas) : ce par quoi un minimum peut valoir pour lui (`MinimumDeLAnnexe::peut_valoir`) ; une case vide, ou pas de fiche (une carte sans salarié, le plancher des cachets), laisse valoir chacun, et le plus bas se compare | `FicheLue` | `droit/src/minima.rs` |
-| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, toutes ses cartes comprises | `CompteDuMois` | `droit/src/minima.rs` |
+| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, sur ses cartes validées et la carte qu'on remplit, et les heures par semaine du contrat de cette carte | `CompteDuMois` | `droit/src/minima.rs` |
 | ce que la convention de la compagnie relève pour un métier pour une carte d'un mois, la partie que dit sa fiche Entreprise, et la grille qui la lie ce mois-là, lue au même jour et par le même chemin que l'avertissement de minimum (`grille_du_mois`) (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | un jour de la carte dont les cachets sont ceux d'une journée que la convention paie en plusieurs cachets ensemble (`droit::minima::JourneeEnCachets::paie`) : ses cachets et ce qu'ils paient ensemble, les lignes qui les paient, et le plus bas de ce que la convention permet pour eux ce jour-là, sur chaque partie qui vaut (`minimum_du_jour`, `plancher_du_jour`), ou qu'il ne se sait pas, ou ce qui empêche de lire un tarif (`journees_de_la_carte`, que l'avertissement de minimum lit) | `JourneeDeLaCarte` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
+| les cadres de direction d'une annexe de la convention : les fonctions d'une grille à un niveau que son texte nomme ainsi (3090, annexe I, titre V, art. 5.1), que le métier de l'engagement dit par son niveau, dans l'annexe que dit la fiche de l'entreprise (`clauses::profil`) | `droit::clauses::CadresDeDirection` | `droit/src/clauses.rs` |
+| la catégorie d'un métier non cadre selon le texte de la convention de l'engagement (2642 IV.1, 3090 tableau des niveaux, 1285 XI.3.1), seule lecture que suivent le profil, le bulletin et la DSN 40.002 (`clauses::categorie_du_non_cadre`) | `droit::clauses::LectureDuNonCadre` | `droit/src/clauses.rs` |
 | annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
 | partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles (`Convention::annexes`, son nom et son passage dans `Annexe`) : une annexe de la 3090 (le code de la case de la fiche Entreprise, `de_l_annexe`), un titre par personnel de la 1285, la grille d'un article de ses accords de salaires qui vaut pour plusieurs titres (l'art. 1.1.1, pour les artistes dramatiques et chorégraphiques), ou une grille de cet article pour une partie d'un personnel (un des quatre ensembles des musiciens de X.3.3, les chœurs ou les solistes de X.3.4), qu'aucune case ne dit ; un de ses relevés nomme-t-il un métier dans une partie (`Convention::nomme_dans` : l'artiste de cirque, `ARTISTES_DE_CIRQUE`, dont la date de paiement suit X.3.5.4) ; celle de la compagnie, quand la fiche la dit et que la convention l'a (`Convention::partie_de_l_entreprise`), et telle qu'une phrase la nomme (`Convention::partie_dite`) | `PartieDeLaConvention` | `droit/src/minima.rs` |
-| texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte chacun de ses articles en vigueur, de ceux qui l'ont été dans les douze mois avant sa fabrication et de ceux que citent nos données (quelle que soit leur fin), à sa place : un lien du plan vers un article absent, un article hors du plan ne s'écrivent pas ; porte-t-il un article (`porte_un_article`, le seul chemin de la question) | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
-| article de convention que citent nos données (un identifiant KALIARTI écrit dans un fichier de `logiciel/donnees/`, `source` ou note) : l'article, sa convention (celle que l'entrepôt KALI lui donne) et chaque endroit qui le cite (`CitationDeConvention` : le fichier, le pointeur JSON ou la ligne, ce que dit l'entrée qui le porte) ; le texte servi le garde quelle que soit sa fin, le passage de la semaine compare l'ancien et le neuf pour lui (`comparer` : les liens cassés, cités et absents du neuf, puis les articles cités qui changent), et le test `conventions_servies` le cherche dans le texte servi de sa convention | `ArticleCiteParNosDonnees` ; un endroit : `CitationDeConvention` ; ce que le passage a à traiter : `ComparaisonDesArticlesCites` ; le balayage d'un JSON qui les trouve, dans le socle (seul à lire le JSON brut) : `socle::forme::TexteDuJson` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
+| texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte chacun de ses articles, toutes leurs versions, finies comprises, à sa place (le plan de la route `convention` montre ceux en vigueur, ceux finis dans les douze mois et l'article ouvert) : un lien du plan vers un article absent, un article hors du plan ne s'écrivent pas ; porte-t-il un article (`porte_un_article`, le seul chemin de la question) ; le texte que le logiciel envoie, pour les conventions qu'il envoie (`ENVOYEES` : la 1285 et la 3090), compressé dans ses données (`envoye_sous`, `logiciel/donnees/conventions/<IDCC>.json.gz`, le texte servi de la même version, qu'un test de structure tient égal), et qui se pose chez toute compagnie à chaque ouverture s'il y manque ou en diffère (`routes::convention::poser_le_texte_envoye`) | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
+| article de convention que citent nos données (un identifiant KALIARTI écrit dans un fichier de `logiciel/donnees/`, `source` ou note) : l'article, sa convention (celle dont un texte servi le porte, `textes_servis`) et chaque endroit qui le cite (`CitationDeConvention` : le fichier, le pointeur JSON ou la ligne, ce que dit l'entrée qui le porte) ; le texte servi le garde quelle que soit sa fin, le passage de la semaine compare l'ancien et le neuf pour lui (`comparer` : les liens cassés, cités et absents du neuf, puis les articles cités qui changent), et le test `conventions_servies` le cherche dans le texte servi de sa convention | `ArticleCiteParNosDonnees` ; un endroit : `CitationDeConvention` ; ce que le passage a à traiter : `ComparaisonDesArticlesCites` ; le balayage d'un JSON qui les trouve, dans le socle (seul à lire le JSON brut) : `socle::forme::TexteDuJson` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
 | bloc du contenu d'un article d'une convention (ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du texte hors de tout paragraphe, un tableau, une division) ; ses pièces, chacune nommée « de convention » (la fabrique de PDF et les exports ont leur `Alignement`, leur `Tableau`, leur `Morceau`) : un alinéa et ses lignes (`AlineaDeConvention`), un morceau de texte (`MorceauDeConvention`) et ses styles (`StyleDeConvention`), un alignement (`AlignementDeConvention`, `AlignementVerticalDeConvention`), un tableau (`TableauDeConvention`), sa rangée (`RangeeDeConvention`), sa case (`CaseDeConvention`, d'en-tête ou de donnée) et ce qu'elle porte (`ContenuDeCaseDeConvention`), une division (`DivisionDeConvention`). **Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu`** : celui-ci a des colonnes fixes et des cellules déjà dites en un texte, quand le tableau reçu a des cases qui couvrent plusieurs colonnes ou rangées (`colspan`, `rowspan`), ses alignements, du texte en gras ou en exposant, et parfois un tableau dans une case ; le rendre en `TableauRendu` perdrait la forme reçue | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
 | où le texte d'une convention est servi et où il se pose dans la compagnie (l'adresse au tag de la version publiée de l'installation, `v<VERSION>`, dans le dépôt public, `routes::convention::adresse_servie` ; le dossier, `CONVENTIONS` ; le nom du fichier), que la route `convention` rend à chaque fois : la page de puppetpaie.fr qui montre une convention le prend et le pose ainsi, le logiciel n'en fait rien | `routes::convention::TexteServi` | `routes/src/convention.rs` |
 | endroit dans le contenu d'un article d'une convention (le chemin, rang par rang, d'un bloc, d'une rangée ou d'une case : le passage que la route `convention` surligne, `surligner`, et les cases d'un nombre, `nombres`) | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |
@@ -1683,6 +1705,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | plafond de la base Congés Spectacles d'une convention (le montant journalier qu'un accord écrit pour des emplois qu'il nomme, C. trav. D. 7121-37 ; la case `plafond_conges_spectacles` de la fiche Entreprise dit si l'accord lie la compagnie) | `PlafondCongesSpectacles` ; ses montants par emplois : `PlafondDesEmplois` | `droit/src/clauses.rs` |
 | chômage du CDD d'usage hors des annexes (la section du barème qui paie au règlement général, à l'Urssaf, le CDDU d'un technicien que la liste de l'annexe 8 de sa convention ne nomme pas ; qui en relève : `caisse_conges::cddu_hors_des_annexes`) | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
 | catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
+| section d'un statut dans une nature du barème (`par_nature.<nature>.par_statut` : ce que la nature, écrite pour tous ses salariés, change pour un seul statut, ses rubriques et ses cotisations de la DSN modifiées, posé juste après elle, `bareme::bareme_du_statut_dans_la_nature` ; l'artiste en CDI y garde ses taux abattus de 30 %, arrêté du 24/01/1975, art. 1 ; une couche, la convention ou la compagnie, la change par la même forme, `NatureModifiee::par_statut`, fondue par `contexte::modifier_la_nature` ; un effet de seuil y porte, `Section::StatutDansLaNature`, écrit `{"statut_dans_la_nature": {"nature": …, "statut": …}}` : le FNAL de l'artiste en CDI à cinquante salariés) | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |
+| population d'une paie au bordereau (sous quels CTP ses cotisations de sécurité sociale se totalisent : l'artiste, quel que soit son contrat ; le permanent qui n'est pas artiste, au taux plein ; le technicien intermittent ; lue par `assiettes_ctp` et `assiette_declaree`, et nulle part ailleurs) | `declarations::dsn::PopulationDuBordereau` | `declarations/src/dsn.rs` |
 | rôle d'un contrat d'organisme | `RoleDuContrat` | `droit/src/organismes.rs` |
 | adhésion d'une cotisation (celle sous laquelle sa base 31 se déclare : le rôle du contrat d'un permanent, ou la clé d'un contrat ; le barème la nomme, `CotisationDsn::adhesion`, une contribution du mois porte la clé de la sienne ; elle se résout en référence, `Organismes::est_de`) | `AdhesionDeLaCotisation` | `droit/src/organismes.rs` |
 | compagnie du bloc d'un contrat en DSN (sa fiche, les contributions du mois que son bloc 70 rattache, et le barème du mois là où la déclaration écrit le taux AT/MP ou la place d'une affiliation ; l'amorçage ne le lit pas) | `CompagnieDuContrat` | `declarations/src/dsn.rs` |
@@ -2586,7 +2610,9 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   encore, vu ce mois-là. L'écran lit et écrit cette vue (`stock::ecrire_la_carte`, `stock::poser_la_saisie`) ; chaque engagement y retrouve
   son objet (numéro, puis salarié). Un engagement validé ne change pas par ce chemin.
 - **Ses états** (`engagement/src/etats.rs`), chacun son type : **en saisie** (`EnSaisie` : calculé à mesure pour
-  l'écran, rien ne part de lui) ; **validé** (`Valide` : « Valider l'engagement » écrit sous `valide` la date, le numéro
+  l'écran, rien ne part de lui ; dans son mois, sa carte ne lit des autres que les cartes validées de son salarié, comme
+  sa validation, et n'ajoute rien à ce qu'elles lisent : les paies précédentes du mois, les trajets, l'abonnement et les
+  kilomètres déjà pris, `engagement::charger_donnees`, `engagement::engagements`) ; **validé** (`Valide` : « Valider l'engagement » écrit sous `valide` la date, le numéro
   de sa version et sa saisie telle qu'elle était, et dans `paies/` une paie par mois couvert, avec son prélèvement à la source et
   l'empreinte de ce dont le calcul dépend : fichiers lus, fiches, saisie des mois lus, code du moteur, règles datées) ;
   **documents partis** pour un mois (`Partis` : le bulletin, le certificat Congés Spectacles et l'AER du mois sont
@@ -2861,6 +2887,14 @@ datée, vérifiable**.
   créé) et déclare le code voisin que l'éditeur choisit, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
   `CodeVoisin`, lu par le même `Metier` : `Metier::code_emploi_ft`) ; sa `note` dit pourquoi ce voisin. La carte d'un
   engagement de ce métier porte cette phrase en information (`Avis::info`, `informations` de la route `mois`).
+  **Un emploi permanent du spectacle** (l'ouvreur, le caissier, le serveur de cabaret, le chargé de diffusion : ticket
+  #790) est au catalogue sous un code propre (`CAT-`), **sans annexe** (`FicheDuCatalogue::annexe` vide) ni code voisin
+  (`BaseEmplois::tenue` tient les deux ensemble) : aucune annexe de l'assurance chômage ne le range. Il déclare
+  « 999SPT » (CCH-18, `Metier::code_emploi_ft`, comme sa nature au mois), son statut est technicien (tout ce qui n'est
+  pas artiste) ; il n'est jamais le contrat d'un intermittent ni du personnel des Congés Spectacles
+  (`caisse_conges::intermittent`, `personnel_du_spectacle`), et **un CDD d'usage sur lui se refuse au calcul**
+  (`caisse_conges::usage_refuse` : l'accord du 24/06/2008, art. 3.3.1 et annexe C, et la 3090, annexe 1, art. 4.3).
+  Sa copie (un métier créé) n'a pas de code déclaré, jusqu'à ce que `MetierCree::declarer` lui en donne un.
   **Un métier de la compagnie se crée en copiant un métier** (Léandre, 20/11/2026 : « On copie et on modifie ») :
   `metier-cree` copie un métier du catalogue ou déjà créé, le nomme et dit s'il est cadre ; `metier-modifie` change
   ensuite son nom, son féminin, le cadre, et sous « Avancé » l'emploi déclaré, la PCS-ESE, le code France Travail (que
@@ -2900,8 +2934,12 @@ datée, vérifiable**.
   tout compte et du bulletin (`clauses::profil`), et le cadre, le statut conventionnel et la PCS-ESE que la DSN
   déclare (`Metier::cadre_par_defaut`, `Metier::statut_non_cadre`, `BaseEmplois::pcs_par_categorie`, par
   `emplois::resoudre` dans la convention du contrat : un niveau que la convention range « Cadres » se déclare cadre,
-  04, 01 et 353c ; « Agents de maîtrise », 05, 04 et 465b ; un employé d'un métier en 353c, 465b ; la PCS ne change que
-  pour un métier du catalogue dont la PCS est une de celles que l'entrée de la table remplace, `PcsDUneCategorie`) ; une carte qui dit un niveau sans métier le dit du métier
+  04, 01 et 353c ; « Agents de maîtrise », 05, 04 et 465b ; un niveau « Cadres » déclaré non cadre (40.003 = 04) se
+  classe 04 en 40.002, « au sens de la convention collective », et reste cadre de la convention, sauf le classement non
+  cadre que le métier dit lui-même (un métier créé) ; un employé d'un métier en 353c, 465b ; la PCS ne change que
+  pour un métier du catalogue dont la PCS est une de celles que l'entrée de la table remplace, `PcsDUneCategorie`, ou
+  que sa fiche du catalogue dit pour la convention, `pcs_selon_la_convention` : le responsable presse et communication,
+  cadre de la 1285, 375b ; `Metier::pcs_ese_dans` est la seule lecture de ces sources) ; une carte qui dit un niveau sans métier le dit du métier
   de la fiche de son salarié, résolu de même, dont il ne prend que la PCS-ESE et les statuts (l'emploi et son libellé
   restent ceux de la fiche). Le minimum de l'aide et de l'avertissement la lit aussi, et la catégorie de `profil` quand
   elle est vide (`Metier::niveau_de_l_aide`, le plus bas sans elle, `Engagement::niveau`) ; la prime, jamais sur le plus
@@ -2993,15 +3031,22 @@ datée, vérifiable**.
   cité est un lien à part, comme dans l'aide, résolu quand l'avis se fabrique (`droit::source::lus`, `TexteALire`) : ce que
   la loi dit de ce jour et de ce jour travaillé (la source de `chome` et de `si_travaille` de `feries-base.json`, L3133-4
   et L3133-6, qui vise tout salarié occupé ce jour, sur Légifrance), puis chaque passage des règles, la convention
-  ouverte à son article. **Chacun porte son passage** : l'article de l'entrepôt KALI et
-  le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
+  ouverte à son article. **Chacun porte son passage** : la convention, l'article de son texte servi
+  (`conventions/`) et le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
   `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. **Chaque minimum à palier dit ce que ses bornes comptent** (`compte`,
   `droit::minima::CeQueComptentLesPaliers`), tel que son texte le dit, et le code ne nomme aucune rubrique : **les
-  représentations du salarié dans le mois, toutes ses cartes comprises** (`representations_du_mois`, une grille « par
+  représentations du salarié dans le mois, sur ses cartes validées et la carte qu'on remplit** (`representations_du_mois`, une grille « par
   mois » ; `engagement::minima::compte_du_salarie`, les cachets de la rubrique `droit::catalogue::CACHET`, le cachet de
-  répétition n'en est pas une : `droit::minima::CompteDuMois`), ou ce que le logiciel ne compte pas (`non_compte` : les
+  répétition n'en est pas une : `droit::minima::CompteDuMois`), **les heures par semaine du contrat**
+  (`heures_par_semaine_du_contrat`, la grille salle/cuisine/plonge de la 3090 : `droit::minima::HeuresDuContrat::du_contrat`
+  lit la case « Heures par mois » comme la DSN et les congés la lisent, `droit::natures::Nature::heures_par_mois_du_contrat`,
+  et la ramène à la semaine par la seule conversion, `droit::natures::heures_par_semaine`, 12/52 au centième, L3242-1
+  par INFÉRENCE ; l'avertissement et l'aide la lisent de la même carte que les représentations, `engagement::minima::compte_du_salarie` (la carte de la paie, la carte visée de la charge ; une carte neuve ne la dit pas) ; un contrat qui ne la dit pas
+  ne choisit aucun de ces paliers (`droit::minima::LePlusBas::NeSeComptePas`) : l'avertissement demande la case, et
+  l'aide dit chaque taux sans en choisir),
+  ou ce que le logiciel ne compte pas (`non_compte` : les
   journées de répétition du spectacle entier des abattements des annexes 1, art. 2.13, et 2, que le mois ne voit pas
   en entier ; les représentations prévues au contrat, annexe 1, art. 1.6 ; une grille qui ne dit pas sur quelle
   période) : tous ses paliers peuvent alors valoir, et le plus bas se compare (`MinimumDeLAnnexe::peut_valoir`). Sans
@@ -3120,10 +3165,10 @@ datée, vérifiable**.
     alinéa par alinéa. Il s'arrête dès qu'il les a toutes : comptez un quart
     d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit.
 - `moteur-atelier releve-conventions` (`atelier/src/releve/conventions.rs`) — le texte
-  complet des conventions que cite `sources.json`, tenu dans l'entrepôt
-  `kali-entrepot/` : `mettre-a-jour` (les seules livraisons KALI nouvelles ;
-  la base entière, 180 Mo, la première fois ou pour une convention nouvelle),
-  `article <IDCC> <numéro>…`, `chercher <IDCC> <mot>`.
+  des conventions que cite `sources.json`, tel que le logiciel l'envoie
+  (`conventions/<forme>/<IDCC>.json`) : `fichier` (le fabrique depuis la base
+  KALI, 180 Mo), `article conventions <IDCC> <numéro>…`, `chercher conventions
+  <IDCC> <mot>` (les tableaux en colonnes), `comparer <ancien> <neuf>`.
 
 ## Le barème, lu sur un bulletin
 
@@ -3802,7 +3847,8 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   (des heures égales à la quotité déclarée, ou le mois). Un bulletin qui n'imprime ses heures nulle part sans DSN qui
   les déclare, une ligne en heures qui n'en paie pas la quotité déclarée (une absence, des congés), un mois partiel, le
   mois où le contrat finit ou une autre ligne que ses frais (repas, nuitées, restauration, double résidence, installation,
-  journée à l'étranger, abonnement de transport, forfait mobilités durables : `engagement::se_saisit_au_mois`) (ses
+  journée à l'étranger, abonnement de transport, forfait mobilités durables) et ses avantages en nature
+  (`engagement::se_porte_au_mois`) (ses
   congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
   (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
@@ -4095,9 +4141,10 @@ tranche A mensuelle, 100 % patronale) ; les blocs 54 (92 santé, 93 prévoyance)
 et les bases 31 (059) se lisent sur les lignes du bulletin. La section
 `par_nature.permanent` du barème est complète en 2025 et en 2026.
 
-Ce qui reste est **propre à chaque compagnie** et la fait refuser, elle seule :
-la référence de son contrat de prévoyance (`adhesions_prevoyance` de `config/organismes.json`, composée en `affiliations_par_nature.permanent`,
-dans l'ordre prévoyance puis santé). **Deux faits se réclament salarié par
+Ce qui reste est **propre à chaque compagnie** et ne bloque qu'elle :
+les références de ses contrats de prévoyance et de santé (`adhesions_prevoyance` de `config/organismes.json`, composées
+en `par_nature.permanent` des organismes, dans l'ordre prévoyance puis santé), que seule la DSN demande
+(`declarations::dsn::affiliations`) : la paie se valide sans elles. **Deux faits se réclament salarié par
 salarié** : le niveau de garantie santé (`sante_svp`) et, pour un non cadre de
 moins d'un an dans l'entreprise, son ancienneté **dans la branche**
 (`prevoyance_branche_depuis`), qui ouvre sa prévoyance.
@@ -4293,6 +4340,9 @@ un seuil n'est franchi qu'après cinq années consécutives (L. 130-1, II) — e
   et le moteur ne les tranche pas avec l'effectif de l'Urssaf : la représentation
   déclarée fait foi (`droit::bareme::representation_du_personnel`).
 - Une valeur surchargée dans la surcouche est tenue pour décidée.
+- Le FNAL de l'artiste en CDI a sa propre valeur, dans la section de son statut sous la nature
+  (`par_nature.permanent.par_statut.artiste`, `Section::StatutDansLaNature`) : à cinquante salariés, la compagnie y
+  écrit 0,35 (la page Urssaf des taux réduits), sinon le moteur refuse de payer, comme pour les autres effets du FNAL.
 - Le même module refuse une **adhésion à une organisation patronale** dont la
   couche n'est pas relevée (`par_organisation_patronale`) et un **second
   établissement** incomplet (adresse, taux AT/MP) ; complet, il a sa propre DSN
@@ -4309,8 +4359,8 @@ ses taux abattus *et* perd les Congés Spectacles. La pile est toujours la
 même, dans cet ordre, et elle ne s'écrit qu'à un endroit, `droit::bareme::bareme_applique` :
 
 ```
-établissement du salarié → statut (bareme_du_statut) → taux AT/MP → nature (bareme_de_la_nature) → caisse des
-Congés Spectacles → convention → CASC → santé → retraite en tranche 1 → catégorie (bareme_cadre) →
+établissement du salarié → statut (bareme_du_statut) → taux AT/MP → nature (bareme_de_la_nature) → statut dans la
+nature (bareme_du_statut_dans_la_nature) → caisse des Congés Spectacles → convention → CASC → santé → retraite en tranche 1 → catégorie (bareme_cadre) →
 prévoyance → régime local → versement mobilité
 ```
 
@@ -4392,15 +4442,25 @@ décident. Les articles sont relevés et datés dans
 - **indemnité de licenciement** : huit mois d'ancienneté (L1234-9), un quart
   puis un tiers de mois (R1234-2), salaire de référence le plus favorable des
   deux formules (R1234-4), sur les mois du service du salarié, douze au
-  plus, depuis le début du contrat de la carte, comme l'ancienneté de
-  l'indemnité elle-même : inférence, le texte ne dit pas si un contrat
-  antérieur dans l'entreprise y entre. Un mois du contrat sans paie connue
+  plus, depuis le début de son service, comme l'ancienneté de l'indemnité
+  elle-même et du préavis (`solde::debut_du_service`) : le début du contrat
+  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris
+  en entier, qui précède immédiatement le CDI et que celui-ci poursuit à son
+  issue (L1243-11 : « Le salarié conserve
+  l'ancienneté qu'il avait acquise au terme du contrat de travail à durée
+  déterminée » ; « à son issue » se lit comme pour l'indemnité de fin de
+  contrat, inférence). Un mois du contrat sans paie connue
   n'est pas un zéro : le salaire de référence et la précarité refusent en le
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,
-  encore en saisie, s'y calculent comme sa validation les calculera ; un autre
-  engagement du même salarié encore en saisie se lit à l'écran et pas à la
-  validation. Un montant **supra-légal est refusé** : son régime
+  encore en saisie, s'y calculent comme sa validation les calculera, pour le
+  calcul de sa seule carte, qui porte la place de son engagement écrit
+  (`saisie::Carte::place`, une clé portée que la vue pose et que la carte
+  garde dans toute saisie qui la reprend, entière ou en partie ;
+  `etats::CommeALaValidation`, `etats::pour_la_carte`) ;
+  un autre engagement du même salarié encore en saisie ne s'y lit pas, ni à
+  l'écran ni à la validation, et ne fait rien refuser : ce qui n'est pas validé
+  n'existe pas. Un montant **supra-légal est refusé** : son régime
   social est autre, et le moteur ne sait pas l'assujettir ;
 - **les trois autres fins d'un CDI** — et c'est le
   **motif de rupture** qui choisit, jamais la ressemblance :
@@ -4476,7 +4536,15 @@ décident. Les articles sont relevés et datés dans
   - les **congés payés** ne s'acquièrent pas sur les jours d'une suspension qui n'acquiert pas
     (`acquiert_conges`, L3141-5 ; `imprevus::jours_de_conges_non_acquis`) ; l'**ancienneté** compte pour moitié
     le congé parental (L1225-54) et ne compte pas, en l'avertissant, une autre suspension non rémunérée
-    (`imprevus::anciennete_depuis`).
+    (`imprevus::anciennete_depuis`), pour le maintien de salaire comme pour les années de présence de la prime
+    d'ancienneté de la 3090 (texte manquant : ce que l'art. 3.11 compte d'une suspension) ; la prime du mois perd la
+    part que perd le salaire (Cass. soc. 12/05/1980, 02/04/2025, `prime-anciennete-absence/`) ;
+  - le **salaire de référence** (R1234-4) d'un salarié en arrêt pour sa santé à la rupture se prend sur les mois qui
+    précèdent l'arrêt, et des arrêts de santé qu'aucun jour travaillé ne sépare (Cass. soc. 23/05/2017, 12/06/2024,
+    05/03/2025 ; `permanents::mois_du_salaire_de_reference`, `imprevus::debut_de_l_arret_de_sante_a_la_fin`) ; la
+    rupture conventionnelle et la mise à la retraite suivent par leur renvoi à L1234-9, le départ à la retraite prend
+    D1237-2 à la lettre ; un arrêt qui ne laisse aucun mois avant lui refuse ; une autre suspension ne déplace rien, et
+    ses mois comptent pour ce qu'ils ont versé (`salaire-de-reference-suspension/`).
 
 - **jours fériés** : les onze fêtes légales de L3133-1, dont trois qui
   dépendent de Pâques — le seul calcul du logiciel qui remplace un relevé,

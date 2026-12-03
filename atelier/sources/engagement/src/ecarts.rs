@@ -511,7 +511,7 @@ pub fn comparer(racine: &Path, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) ->
             }
             let logiciel = p.bulletin.as_ref().and_then(|b| b.logiciel.clone());
             let mut suivi = Suivi::default();
-            let mut ecarts = refaire(racine, imp, mois, p, nature, jours_comptes, &[], &mut suivi).and_then(|r| confronter(&r, p, mois, &mut suivi));
+            let mut ecarts = refaire(racine, imp, mois, p, nature, jours_comptes, &[], None, &mut suivi).and_then(|r| confronter(&r, p, mois, &mut suivi));
             // UNE PAIE QUI RETOMBE EXACTEMENT SUR DES ECARTS CONNUS se refait, en memoire, aux taux que l'ancien logiciel a
             // appliques a ces lignes-la (`Contexte::avec_les_taux_appliques`), et se compare tout de nouveau : ce qui en
             // retombe (la prevoyance patronale dans l'assiette de la CSG, les nets) ne sonne pas, ce qui s'ecarte encore
@@ -519,7 +519,7 @@ pub fn comparer(racine: &Path, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) ->
             if ecarts.is_ok() && !suivi.appliques.is_empty() {
                 let appliques = std::mem::take(&mut suivi.appliques);
                 let mut refait = Suivi::default();
-                ecarts = refaire(racine, imp, mois, p, nature, jours_comptes, &appliques, &mut refait).and_then(|r| confronter(&r, p, mois, &mut refait));
+                ecarts = refaire(racine, imp, mois, p, nature, jours_comptes, &appliques, None, &mut refait).and_then(|r| confronter(&r, p, mois, &mut refait));
                 let mut connus = std::mem::take(&mut suivi.connus);
                 for k in refait.connus.drain(..) {
                     if !connus.contains(&k) {
@@ -544,15 +544,17 @@ pub fn comparer(racine: &Path, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) ->
 }
 
 /// LA PAIE QUE CE MOTEUR CALCULE de la paie importee du mois `mois` de l'engagement importe `imp` : la saisie que la
-/// comparaison refait (`comparer`), calculee par le meme chemin. Un refus dit pourquoi elle ne se calcule pas.
-pub fn calculee(racine: &Path, imp: &Importe, mois: Mois) -> R<crate::calcul::Paie> {
+/// comparaison refait (`comparer`), calculee par le meme chemin, avec les rappels de salaire `rappels` qui corrigent ce
+/// mois quand on en donne (`saisie::Carte::rappels_recus`, `etats::paie_rappelee`). Un refus dit pourquoi elle ne se
+/// calcule pas.
+pub fn calculee(racine: &Path, imp: &Importe, mois: Mois, rappels: Option<Vec<crate::LignePaie>>) -> R<crate::calcul::Paie> {
     let Some((_, p, nature, jours_comptes)) = saisies_refaites(imp).into_iter().find(|(m, ..)| *m == mois) else {
         return Err(match imp.paies().contains_key(&mois) {
             true => refus("la nature de son contrat reste à dire : la paie ne se refait pas avant (règle 6)"),
             false => socle::refus!("l'engagement importé n'a pas de paie en {}", mois),
         });
     };
-    refaire(racine, imp, mois, p, nature, jours_comptes, &[], &mut Suivi::default()).map(|r| r.paie)
+    refaire(racine, imp, mois, p, nature, jours_comptes, &[], rappels, &mut Suivi::default()).map(|r| r.paie)
 }
 
 /// Les paies de l'engagement importe `imp` que ce moteur refait : chacune avec son mois, la nature du contrat et le
@@ -659,6 +661,7 @@ fn refaire<'a>(
     nature: NatureDeContrat,
     jours_comptes: Option<socle::grandeurs::Jours>,
     appliques: &[droit::contexte::TauxApplique],
+    rappels: Option<Vec<crate::LignePaie>>,
     c: &mut Suivi,
 ) -> R<Refaite<'a>> {
     let fin = mois.dernier_jour();
@@ -793,8 +796,10 @@ fn refaire<'a>(
         };
         use crate::ligne::{self, Cle, FormeSaisie, LigneDonnee, LignePaie, PaiementDeLigne, TauxDeLigne};
         let lue = droit::catalogue::rubrique(&ctx.racine, r, &fin).map_err(|m| refusee(c, m))?;
-        // UN CONTRAT PAYE AU MOIS ne porte en ligne que ses frais (`crate::se_saisit_au_mois`) : son salaire se dit dans
-        // les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
+        // UN CONTRAT PAYE AU MOIS : la comparaison n'en lit que sa ligne de salaire et ses frais (`crate::se_saisit_au_mois`) ;
+        // son salaire se dit dans les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
+        // Un avantage en nature ne se refait pas : le bulletin n'imprime pas son genre, que sa ligne doit dire
+        // (`droit::catalogue::code_54`).
         if mensuelle && !crate::se_saisit_au_mois(&lue.regle()) {
             if lue.regle() != droit::catalogue::HEURE && lue.regle() != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(
@@ -886,6 +891,10 @@ fn refaire<'a>(
         // L'etablissement de la paie, comme sa paie rangee (`PaieVersee::etablissement_dans`) : son bareme (la zone, la
         // surcharge de l'etablissement) est celui que la paie importee a eu.
         etablissement: p.etablissement_dans(&ctx.entreprise),
+        // La carte refaite est celle de l'engagement importe : son calcul lit les mois d'avant de lui seul
+        // (`etats::pour_la_carte`).
+        place: Some(imp.objet().place),
+        rappels_recus: rappels,
         ..Default::default()
     };
     // Une case que la nature d'un contrat paye au mois exige, et que ni son bulletin ni l'engagement importe ne disent :

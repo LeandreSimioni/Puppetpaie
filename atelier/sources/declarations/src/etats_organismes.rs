@@ -176,7 +176,11 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             if paie.importee().is_some() && cotisations.is_empty() {
                 sans_bulletin.insert(m);
             }
-            for c in &cotisations {
+            // Les lignes de la paie portent la ventilation de sa reduction generale ; celles de ses rappels de salaire
+            // (en difference, `engagement::rappel::RappelCotise`) suivent, sans elle : le rappel ne la porte pas.
+            let rg_de_la_paie = paie.validee().and_then(|v| v.reduction_generale.as_ref());
+            let des_rappels = paie.cotisations_des_rappels();
+            for (c, rg) in cotisations.iter().map(|c| (c, rg_de_la_paie)).chain(des_rappels.iter().map(|c| (c, None))) {
                 let Some(cle) = c.cotisation() else {
                     // Seule la ligne d'un bulletin importe peut ne pas dire sa cotisation.
                     let (mois, total) = non_rattachees.entry(c.libelle().to_string()).or_insert_with(|| (BTreeSet::new(), Montant::ZERO));
@@ -193,7 +197,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 };
                 let (ts, tp) = (c.taux_salarie(), c.taux_employeur());
                 // La reduction generale d'une paie validee se ventile en ses parts, telles que la paie les a calculees.
-                if let (CotisationDuMois::Calculee(l), Some(rg)) = (c, paie.validee().and_then(|v| v.reduction_generale.as_ref())) {
+                if let (CotisationDuMois::Calculee(l), Some(rg)) = (c, rg) {
                     if l.est(&droit::forme_bareme::REDUCTION_GENERALE) {
                         let mut reparti = Montant::ZERO;
                         for (part, id_org, quoi) in [(rg.urssaf, MALADIE, "part Urssaf"), (rg.chomage, CHOMAGE, "part chômage"), (rg.agirc_arrco, RETRAITE_T1, "part retraite")] {

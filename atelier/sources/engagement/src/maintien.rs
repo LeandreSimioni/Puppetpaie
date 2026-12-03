@@ -355,10 +355,14 @@ fn suites(taux: &[Coefficient], arret: &Periode, absence: &Periode) -> R<Vec<(Pe
     Ok(out)
 }
 
-/// La part du salaire du mois que les jours `absents` retirent : la retenue au reel (`imprevus::lignes_du_mois`).
-fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, absents: &Periode) -> R<(Montant, Heures)> {
-    let jours = droit::periodes::part_du_mois(absents, m.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, m.horaire)?.jours;
-    let heures = jours * m.heures_par_jour;
+/// La part du salaire du mois que les jours `absents` retirent : les heures et le taux de la retenue du bulletin
+/// (`imprevus::MoisDuContrat::heures_d_absence`, `taux_de_l_heure`), la garantie part de ce que le bulletin retire. Les
+/// suites d'un arret dans le mois se suivent depuis le jour `depuis` : les heures d'une suite sont celles de ce jour a sa
+/// fin, moins `deja`, celles des suites d'avant ; arrondies ainsi, elles font ensemble les heures de la retenue du bulletin.
+fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, depuis: Jour, suite: &Periode, deja: &mut Heures) -> R<(Montant, Heures)> {
+    let jusque_la = m.heures_d_absence(&Periode::du_au(depuis, suite.fin())?)?;
+    let heures = jusque_la - *deja;
+    *deja = jusque_la;
     Ok((heures * taux_horaire, heures))
 }
 
@@ -382,8 +386,7 @@ pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: 
     }
     let Some(arret) = crate::imprevus::absence_d_arret(imp)? else { return Ok(()) };
     let Some(absence) = arret.croise(&m.presence) else { return Ok(()) };
-    let heures_du_mois = m.jours_payes * m.heures_par_jour;
-    let Some(taux_horaire) = m.salaire_du_mois.par_heure(heures_du_mois).filter(|_| heures_du_mois > Heures::ZERO) else { return Ok(()) };
+    let Some(taux_horaire) = m.taux_de_l_heure() else { return Ok(()) };
     let subroge = imp.subrogation == Some(droit::arrets::SubrogationDeLArret::Oui);
     let regles = droit::permanents::regles()?;
     let rij = &regles.indemnites_journalieres;
@@ -445,8 +448,10 @@ pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: 
         // sont maintenus que si le complement net qu'elle y verse est positif (`AuNet::jours`).
         let en_net = matches!(t, Texte::Convention) && r.base == Base::Net;
         let mut jours_au_net = std::collections::BTreeSet::new();
+        // L'absence du mois est d'un seul tenant (`arret.croise`), et ses suites la couvrent jour apres jour (`suites`).
+        let mut heures_d_avant = Heures::ZERO;
         for (s, f) in suites(&taux, &arret, &absence)? {
-            let (x, h) = retenue(m, taux_horaire, &s)?;
+            let (x, h) = retenue(m, taux_horaire, absence.debut(), &s, &mut heures_d_avant)?;
             let (ib, inet) = ij_de(&s);
             parts.push((x, f));
             if f > Coefficient::ZERO {
@@ -619,9 +624,8 @@ const IJ_A_VERIFIER: &str = "quand le relevé CPAM arrive, vérifiez le montant 
 /// `AuReleve(phrase)` quand aucun montant ne se propose : un accident survenu avant le plafond depose (R433-2), un mois sans
 /// paie du salarie, une paie reprise de l'ancien logiciel qui ne dit pas son brut, un bareme absent. Une paie reprise se
 /// lit telle que ses pieces la disent, son brut seul (`etats::PaieAnterieure`) : ni sa nature, ni le bareme ou la
-/// convention de son mois ne la font refuser. Seul remonte ce qui rend les paies du salarie fausses : un fichier qui ne se
-/// lit pas, ou le meme contrat paye le meme mois par l'ancien logiciel et ici (`etats::paies_du_salarie`), que le refus
-/// nomme.
+/// convention de son mois ne la font refuser. Seul remonte un fichier qui ne se lit pas ; une paie reprise que ce
+/// logiciel a deja payee ne se lit pas (`etats::paies_du_salarie`).
 /// Une maladie : la moitie (CSS R323-5) de 1/91,25 des trois dernieres paies des mois civils anterieurs a l'interruption
 /// (R323-4, 1°), chacune dans la limite de 1,4 SMIC du mois, au SMIC en vigueur le dernier jour du mois civil precedant
 /// l'interruption, sur la duree legale (R323-4, al. 5) ; le brut des paies, sans abattement (meme alinea), validees ou

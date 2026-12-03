@@ -47,7 +47,11 @@ fn la_fin_signalee_apres_l_echeance_de_la_dsn_part_le_jour_de_son_delai() {
         "par_nature": {"permanent": {
             "cotisations_dsn": {"049": {"taux": 0.5, "base": "brut_x115", "base78": "brut"}, "128": {"taux": 1.0}},
             "rubriques": {"autres_2": {"taux_pat": 0.5, "base": "brut_x115"}},
-            "rubriques_ajoutees": {"autres_4": {"taux_pat": 1.0, "composants": [1.0]}}
+            "rubriques_ajoutees": {"autres_4": {"taux_pat": 1.0, "composants": [1.0]}},
+            "par_statut": {"artiste": {
+                "cotisations_dsn": {"049": {"taux": 0.35}},
+                "rubriques": {"autres_2": {"taux_pat": 0.35}}
+            }}
         }}
     }"#,
     )

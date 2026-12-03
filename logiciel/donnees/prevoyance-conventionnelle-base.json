@@ -24,7 +24,7 @@
           "incapacite_invalidite": 0.67
         },
         "note": "Article 12.6.2 (taux) et 12.6.3 (repartition et ventilation) : 0,53 + 0,67 = 1,20. L'assiette est la tranche A (12.6.1) : du premier euro au plafond de la Securite sociale, soit `t1_mensuelle` dans ce moteur. Les 24 premiers mois d'application du titre (jusqu'au 30/06/2015), le taux etait de 1,07 %, dont 0,54 d'incapacite-invalidite.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157451", "citation": "1,20 % de la tranche A au terme des 24 premiers mois d'application […] Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit […] 0,53 % de la tranche A […] 0,67 % de la tranche A au terme des 24 premiers mois d'application"}
+        "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157451", "citation": "1,20 % de la tranche A au terme des 24 premiers mois d'application […] Les cotisations sont totalement à la charge de l'employeur et ventilées comme suit […] 0,53 % de la tranche A […] 0,67 % de la tranche A au terme des 24 premiers mois d'application"}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
@@ -52,7 +52,7 @@
         "part_patronale_minimum": 50,
         "quoi": "La cotisation globale MINIMALE du regime obligatoire de frais de sante des salaries PERMANENTS, en % du plafond mensuel de la Securite sociale, pour le salarie seul. Le contrat de la compagnie (trois niveaux chez Audiens, lus par `bareme_sante`) peut cotiser plus, jamais moins : un niveau dont le taux tombe sous ce minimum fait REFUSER la paie. Les intermittents n'y sont pas (accord interbranche du 20/12/2006).",
         "note": "Accord du 19/07/2024 relatif au regime obligatoire de frais de sante des salaries hors intermittents, article 13, en vigueur etendu au 01/01/2025. Il fait evoluer l'article IV.3 de l'annexe II et abroge l'avenant du 12/10/2017.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000050394905", "citation": "l'employeur doit s'engager au minimum à hauteur de 50 % de la cotisation globale […] Pour le socle la cotisation globale du régime frais de santé s'élève à : – 1,29 % du PMSS au 1er janvier 2025 ; – 1,44 % du PMSS au 1er janvier 2026 ; – 1,60 % du PMSS au 1er janvier 2027 ; – 1,75 % du PMSS au 1er janvier 2028 ; Pour l'annexe II la cotisation globale du régime frais de santé s'élève à : – 1,74 % du PMSS au 1er janvier 2025 ; – 1,84 % du PMSS au 1er janvier 2026 ; – 1,94 % du PMSS au 1er janvier 2027"}
+        "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000050394905", "citation": "l'employeur doit s'engager au minimum à hauteur de 50 % de la cotisation globale […] Pour le socle la cotisation globale du régime frais de santé s'élève à : – 1,29 % du PMSS au 1er janvier 2025 ; – 1,44 % du PMSS au 1er janvier 2026 ; – 1,60 % du PMSS au 1er janvier 2027 ; – 1,75 % du PMSS au 1er janvier 2028 ; Pour l'annexe II la cotisation globale du régime frais de santé s'élève à : – 1,74 % du PMSS au 1er janvier 2025 ; – 1,84 % du PMSS au 1er janvier 2026 ; – 1,94 % du PMSS au 1er janvier 2027"}
       },
       "financement_paritarisme": {
         "taux": 0.1,
@@ -61,7 +61,7 @@
         "plafond": 300,
         "quoi": "Le FCAP-SVP : une contribution ANNUELLE de l'entreprise, hors DSN et hors bulletin, collectee en debut d'annee civile par le FCAP-SVP (qui peut la deleguer a un organisme social du spectacle). Tous les employeurs de la convention y sont assujettis. La route `exporter`, état `fcap-svp`, la calcule.",
         "note": "CCN 3090, titre V, articles 5.1 (taux, plancher, plafond), 5.2 (collecte par le FCAP-SVP) et 5.3 (collecte annuelle, tous assujettis). Le texte dit « par an et par entreprise » et « collectée chaque année, en début d'année civile » ; il ne dit pas sur quelle annee de masse. Que ce soit la tranche A de l'annee ecoulee est une INFERENCE, a confirmer sur un appel du FCAP-SVP.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157348", "citation": "une contribution de 0,1 % de la tranche A, avec un plancher de 80 € et un plafond de 300 € par an et par entreprise"}
+        "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157348", "citation": "une contribution de 0,1 % de la tranche A, avec un plancher de 80 € et un plafond de 300 € par an et par entreprise"}
       },
       "annexes": {
         "2": {
@@ -69,7 +69,7 @@
           "base": "t1_mensuelle",
           "part_patronale": 100,
           "quoi": "L'annexe 2 (chanson, varietes, jazz, musiques actuelles) ajoute a son titre IV un regime SUPPLEMENTAIRE, sous deduction de la cotisation de l'article 12.6.2 : le total reste donc 1,22 %, dont 1,20 conventionnel commun. Il couvre l'incapacite temporaire, l'invalidite et l'incapacite permanente, sans distinction cadre / non cadre.",
-          "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028197007", "citation": "Les entreprises acquittent une cotisation égale à 1,22 % de la tranche A, sous déduction de la cotisation prévue à l'article 12.6.2 […] Cette cotisation est intégralement prise en charge par l'employeur."}
+          "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028197007", "citation": "Les entreprises acquittent une cotisation égale à 1,22 % de la tranche A, sous déduction de la cotisation prévue à l'article 12.6.2 […] Cette cotisation est intégralement prise en charge par l'employeur."}
         }
       },
       "note": "Les annexes 1 (dramatique, lyrique, choregraphique), 3 (cabarets), 4 (tournees), 5 (cirque) et 6 (bals) n'ont aucun titre de prevoyance : le plan du texte de base a ete relu annexe par annexe le 19/09/2026. Seul le titre XII des clauses communes s'y applique."
@@ -91,7 +91,7 @@
           "incapacite_invalidite": 0.51
         },
         "note": "Article XII.2.1.5 (salaries permanents NON CADRES), inchange depuis le 01/01/2016.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due dès le premier jour d'embauche et égale au 1er janvier 2016 à : – 0,95 % de la rémunération limitée à la tranche 1,0,44 % au titre des garanties décès et 0,51 % au titre des garanties incapacité-invalidité."}
+        "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "Les entreprises acquittent une cotisation, entièrement à la charge de l'employeur, due dès le premier jour d'embauche et égale au 1er janvier 2016 à : – 0,95 % de la rémunération limitée à la tranche 1,0,44 % au titre des garanties décès et 0,51 % au titre des garanties incapacité-invalidité."}
       },
       "obligatoire_cadre": {
         "taux": 1.5,
@@ -104,14 +104,14 @@
         "t2": 0.81,
         "t2_base": "t2_conventionnelle",
         "note": "Article XII.2.1.2 (salaries permanents CADRES), taux au 01/01/2016, le tout a la charge de l'employeur. La CCNEAC couvre donc d'emblee l'obligation de 1,50 % de l'ANI du 17/11/2017, la ou la 3090 la laisse a une option. La tranche 2 va du plafond de la Securite sociale a QUATRE plafonds (en-tete de l'article XII.2) : c'est `t2_conventionnelle` dans ce moteur, et non la T2 Agirc-Arrco, qui va jusqu'a huit.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds […] – 1,50 % de la rémunération limitée à la tranche 1, soit 0,82 % au titre des garanties décès et 0,68 % au titre des garanties incapacité-invalidité ; – 0,81 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2 au titre des garanties incapacité-invalidité."}
+        "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds […] – 1,50 % de la rémunération limitée à la tranche 1, soit 0,82 % au titre des garanties décès et 0,68 % au titre des garanties incapacité-invalidité ; – 0,81 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2 au titre des garanties incapacité-invalidité."}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
         "ouverture_non_cadre_mois": 0,
         "quoi": "Tous les salaries permanents, cadres et non cadres, en CDD ou en CDI (XII.2.1.1 et XII.2.1.4). Est permanent le salarie qui n'est pas intermittent au sens du titre XII : un intermittent est un salarie en CDD dont la fonction figure dans la liste des emplois en CDD d'usage de la convention ou dans les annexes VIII et X.",
         "note": "Des l'embauche, pour les deux (XII.2.1.2 et XII.2.1.5). La CCNEAC n'a pas la condition d'un an dans la branche de la 3090 ; le moteur ne demande donc jamais `prevoyance_branche_depuis` sous cette convention.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "Ce régime s'applique à l'ensemble des salariés permanents non cadres sous contrat de travail à durée déterminée ou indéterminée […] due dès le premier jour d'embauche"}
+        "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "Ce régime s'applique à l'ensemble des salariés permanents non cadres sous contrat de travail à durée déterminée ou indéterminée […] due dès le premier jour d'embauche"}
       },
       "sante": {
         "base": "pss_periode",
@@ -131,9 +131,9 @@
         "quoi": "Les frais de sante des permanents (XII.2.1.7 a XII.2.1.11), lus par `droit::bareme::bareme_sante` quand la convention de l'entreprise est la 1285 : un taux unique au titre du seul salarie, et non les trois niveaux du contrat de la 3090.",
         "note": "XII.2.1.10 (cotisations, au titre de la couverture du seul salarie) et XII.2.1.11 (l'employeur prend en charge au moins 50 % de la cotisation), dans trois versions de l'article : celle du 01/10/2023, celle du 01/03/2026 (les taux du 01/07/2025 et du 01/01/2026) et celle du 01/01/2027. Les dispenses d'affiliation (XII.2.1.8) se decident salarie par salarie, sur sa demande ecrite : `sante_dispense` sur sa fiche, avec le motif ; sans elle, le salarie est affilie.",
         "source": {"sources": [
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000048162263", "citation": "les cotisations frais de santé s'élèvent à 0,62 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié […] le montant de la cotisation frais de santé est fixé à 0,44 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié"},
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "À compter du 1er juillet 2025 […] les cotisations frais de santé s'élèvent à 0,74 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,53 % du plafond mensuel de la sécurité sociale […] À compter du 1er janvier 2026 […] les cotisations frais de santé s'élèvent à 0,81 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,58 % du plafond mensuel de la sécurité sociale […] ont l'obligation de prendre en charge au moins 50 % du montant de la cotisation brute globale"},
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285", "emetteur": "convention", "article": "KALIARTI000053128484", "citation": "les cotisations frais de santé s'élèvent à 0,89 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,64 % du plafond mensuel de la sécurité sociale"}
+          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000048162263", "citation": "les cotisations frais de santé s'élèvent à 0,62 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié […] le montant de la cotisation frais de santé est fixé à 0,44 % du plafond mensuel de la sécurité sociale au titre de la couverture du seul salarié"},
+          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054375135", "citation": "À compter du 1er juillet 2025 […] les cotisations frais de santé s'élèvent à 0,74 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,53 % du plafond mensuel de la sécurité sociale […] À compter du 1er janvier 2026 […] les cotisations frais de santé s'élèvent à 0,81 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,58 % du plafond mensuel de la sécurité sociale […] ont l'obligation de prendre en charge au moins 50 % du montant de la cotisation brute globale"},
+          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000053128484", "citation": "les cotisations frais de santé s'élèvent à 0,89 % du plafond mensuel de la sécurité sociale […] le montant de la cotisation frais de santé est fixé à 0,64 % du plafond mensuel de la sécurité sociale"}
         ]}
       }
     },
@@ -154,14 +154,14 @@
           "incapacite_invalidite": 0.5
         },
         "note": "Article IX.2.1 : 0,50 deces (0,22 employeur + 0,28 salarie) et 0,50 incapacite-invalidite (maintien de salaire 0,06 employeur ; hors maintien 0,22 + 0,22) -- 0,50 employeur et 0,50 salarie au total. Aucune condition d'anciennete pour la cotisation (la franchise du IX.2.2.3 ne vise que l'indemnite journaliere).",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2642", "emetteur": "convention", "article": "KALIARTI000028141156", "citation": "Les salariés non cadres et les entreprises acquittent une cotisation égale à 1 % de la rémunération comprise dans la tranche 1, dont 0,50 % au titre de la garantie décès et 0,50 % au titre de la garantie incapacité/invalidité. Les cotisations sont réparties à hauteur de 50 % pour l'employeur et 50 % pour le salarié."}
+        "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141156", "citation": "Les salariés non cadres et les entreprises acquittent une cotisation égale à 1 % de la rémunération comprise dans la tranche 1, dont 0,50 % au titre de la garantie décès et 0,50 % au titre de la garantie incapacité/invalidité. Les cotisations sont réparties à hauteur de 50 % pour l'employeur et 50 % pour le salarié."}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
         "ouverture_non_cadre_mois": 0,
         "quoi": "Les salaries NON CADRES de droit commun -- les permanents, en CDI ou en CDD ordinaire. Pas les intermittents : leur prevoyance est l'interbranche (IX.1), dans le bareme. PAS LES CADRES : la 2642 n'a pas de regime cadre ; ils n'ont que le plancher national de 1,50 % de la tranche A, a la charge exclusive de l'employeur (`obligation_cadre`), que `prevoyance::cotisation` applique alors a 100 % patronal.",
         "note": "Des l'embauche : l'article IX.2 ne pose aucune condition d'anciennete a la cotisation.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2642", "emetteur": "convention", "article": "KALIARTI000028141156", "citation": "Il est institué un régime de prévoyance décès et invalidité-incapacité mutualisé au profit des salariés non cadres de droit commun."}
+        "source": {"idcc": "2642", "emetteur": "convention", "article": "KALIARTI000028141156", "citation": "Il est institué un régime de prévoyance décès et invalidité-incapacité mutualisé au profit des salariés non cadres de droit commun."}
       }
     },
     "3097": {
@@ -183,7 +183,7 @@
         "ouverture_cadre_mois": 0,
         "ouverture_non_cadre_mois": 0,
         "quoi": "Les CADRES permanents : le plancher national de 1,50 % de la tranche A, a la charge exclusive de l'employeur (`obligation_cadre`). Les NON CADRES : rien n'est du (`non_cadres: false`), et le bulletin ne porte pas de ligne. Une entreprise qui a souscrit un contrat pour eux le dit sur sa fiche (`prevoyance_permanents.regime: contrat`).",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3097", "emetteur": "convention", "article": "KALIARTI000046989035", "citation": "Les entreprises seront dans l'obligation de faire en sorte que les salariés du titre IV qu'elles emploient bénéficient d'une couverture complémentaire santé correspondant aux obligations légales. Par ailleurs, les partenaires sociaux s'engagent à ouvrir des négociations relatives à la prévoyance des salariés non-cadres."}
+        "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000046989035", "citation": "Les entreprises seront dans l'obligation de faire en sorte que les salariés du titre IV qu'elles emploient bénéficient d'une couverture complémentaire santé correspondant aux obligations légales. Par ailleurs, les partenaires sociaux s'engagent à ouvrir des négociations relatives à la prévoyance des salariés non-cadres."}
       }
     },
     "3252": {
@@ -198,7 +198,7 @@
         "base": "t1_mensuelle",
         "part_patronale": 50,
         "note": "Article 8.4.3 D : moitie-moitie pour un non-cadre (0,395 + 0,395). La part « incapacite temporaire » est a la charge du salarie non cadre, dans la limite de la moitie du total : la repartition globale reste 50 / 50. Aucune condition d'anciennete a la cotisation (la condition de 12 mois du 8.4.3 B 1° ne vise que la prestation incapacite).",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252", "emetteur": "convention", "article": "KALIARTI000050299494", "citation": "Les salariés et les entreprises acquittent une cotisation égale à 0,79 % de l'assiette. […] Non-cadre 0,395 % 0,395 % Cadre 0 % 0,79 % […] Les cotisations versées pour le personnel cadre sont imputables à l'obligation prévue à l'article 1er de l'accord national interprofessionnel du 17 novembre 2017"}
+        "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299494", "citation": "Les salariés et les entreprises acquittent une cotisation égale à 0,79 % de l'assiette. […] Non-cadre 0,395 % 0,395 % Cadre 0 % 0,79 % […] Les cotisations versées pour le personnel cadre sont imputables à l'obligation prévue à l'article 1er de l'accord national interprofessionnel du 17 novembre 2017"}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
@@ -217,7 +217,7 @@
         "part_patronale_minimum": 50,
         "quoi": "Les frais de sante des permanents (8.4.2), lus par `droit::bareme::bareme_sante` : un taux unique au titre du seul salarie, comme la CCNEAC. Une entreprise a contrat plus favorable le dit par sa part employeur ; ses garanties ne peuvent etre inferieures a celles du tableau de la branche (8.4.2 E).",
         "note": "Article 8.4.2 F, version du 17/05/2025. Des le premier jour de presence (8.4.2 A). Alsace-Moselle : le code postal de l'etablissement du salarie (57, 67, 68).",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3252", "emetteur": "convention", "article": "KALIARTI000051948405", "citation": "les cotisations s'élèvent à 1,10 % du plafond mensuel de la sécurité sociale, au titre de la couverture du seul salarié. […] le montant des cotisations est fixé à 0,78 % du plafond mensuel de la sécurité sociale, au titre de la couverture du seul salarié. Ces cotisations sont réparties à part égale entre l'employeur et le salarié."}
+        "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948405", "citation": "les cotisations s'élèvent à 1,10 % du plafond mensuel de la sécurité sociale, au titre de la couverture du seul salarié. […] le montant des cotisations est fixé à 0,78 % du plafond mensuel de la sécurité sociale, au titre de la couverture du seul salarié. Ces cotisations sont réparties à part égale entre l'employeur et le salarié."}
       }
     },
     "3241": {
@@ -235,14 +235,14 @@
         "t2_part_patronale": 50,
         "t2_base": "t2_conventionnelle",
         "note": "Annexe 6, article 5 : la repartition, sans taux. La tranche B est `t2_conventionnelle`. Les cadres : 100 % employeur sur A, 50 / 50 sur B.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241", "emetteur": "convention", "article": "KALIARTI000046956348", "citation": "Pour les salariés non-cadres, la cotisation est répartie de la façon suivante pour les tranches A, comprenant la partie du salaire allant jusqu'au plafond de la sécurité sociale, et B, comprenant la partie du salaire comprise entre ce plafond et 4 fois ce dernier au plus (soit 3 plafonds de sécurité sociale) : – employeur : 50 % ; – salarié : 50 %."}
+        "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046956348", "citation": "Pour les salariés non-cadres, la cotisation est répartie de la façon suivante pour les tranches A, comprenant la partie du salaire allant jusqu'au plafond de la sécurité sociale, et B, comprenant la partie du salaire comprise entre ce plafond et 4 fois ce dernier au plus (soit 3 plafonds de sécurité sociale) : – employeur : 50 % ; – salarié : 50 %."}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
         "ouverture_non_cadre_mois": 0,
         "quoi": "Les salaries en CDI et en CDD de droit commun (annexe 6, article 1er) ; pas les intermittents en CDDU (l'interbranche, dans le bareme), ni les journalistes pigistes. Cadres : la tranche A tout patronale, au moins les 1,50 % du plancher national (`obligation_cadre`).",
         "note": "Lecture : l'annexe ouvre les garanties « au plus tard » apres quatre mois d'anciennete ; c'est un plafond, le contrat de l'entreprise peut ouvrir plus tot. Le moteur cotise des l'embauche : conforme au texte (un plafond, pas un delai de carence), c'est ce qu'exige deja l'ANI pour les cadres, et la seule lecture qui ne laisse jamais un salarie decouvert.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3241", "emetteur": "convention", "article": "KALIARTI000046956341", "citation": "bénéficient desdites garanties au plus tard à compter du 1er jour du mois suivant celui au cours duquel le salarié a atteint 4 mois d'ancienneté au sein de l'entreprise"}
+        "source": {"idcc": "3241", "emetteur": "convention", "article": "KALIARTI000046956341", "citation": "bénéficient desdites garanties au plus tard à compter du 1er jour du mois suivant celui au cours duquel le salarié a atteint 4 mois d'ancienneté au sein de l'entreprise"}
       }
     },
     "1922": {
@@ -257,13 +257,13 @@
         "base": "t1_mensuelle",
         "part_patronale": 50,
         "note": "Article 10 : moitie-moitie pour un non cadre. Un cadre : tout patronal, porte a 1,50 % par l'obligation nationale (`obligation_cadre`), sur laquelle les 0,88 % s'imputent.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1922", "emetteur": "convention", "article": "KALIARTI000032241955", "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : […] – employeur : 50 % ; […] – salarié : 50 %. […] la cotisation de 0,88 % s'impute ainsi sur l'obligation pesant sur l'employeur de cotiser à hauteur de 1,50 % sur la tranche A"}
+        "source": {"idcc": "1922", "emetteur": "convention", "article": "KALIARTI000032241955", "citation": "La cotisation, fixée à 0,88 % de la tranche A, est répartie de la façon suivante : […] – employeur : 50 % ; […] – salarié : 50 %. […] la cotisation de 0,88 % s'impute ainsi sur l'obligation pesant sur l'employeur de cotiser à hauteur de 1,50 % sur la tranche A"}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
         "ouverture_non_cadre_mois": 0,
         "quoi": "Les salaries en CDI et en CDD de droit commun, cadres ou non, journalistes compris (article 3). Pas les intermittents en CDDU, ni les journalistes a la pige.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1922", "emetteur": "convention", "article": "KALIARTI000032241937", "citation": "concerne tous les salariés cadres ou non-cadres, y compris les journalistes professionnels, employés à durée indéterminée ou déterminée par les entreprises entrant dans le champ d'application visé à l'article 2, sans condition d'ancienneté"}
+        "source": {"idcc": "1922", "emetteur": "convention", "article": "KALIARTI000032241937", "citation": "concerne tous les salariés cadres ou non-cadres, y compris les journalistes professionnels, employés à durée indéterminée ou déterminée par les entreprises entrant dans le champ d'application visé à l'article 2, sans condition d'ancienneté"}
       },
       "sante": {
         "base": "pss_periode",
@@ -279,8 +279,8 @@
         "quoi": "Les frais de sante des permanents (article 7) : un taux unique au titre du seul salarie, moitie-moitie (article 8 : l'employeur au moins 50 %). Lu par `droit::bareme::bareme_sante`.",
         "note": "Article 7 de l'accord du 17/12/2015, versions de l'avenant du 17/01/2025 : au 01/10/2025 (article 2, « augmentées de 12 % ») et au 01/10/2026 (article 3, « augmentées de 5 % », douze mois apres l'extension du 12/09/2025). Alsace-Moselle : le tableau « Régime Alsace-Moselle », salarie, des deux versions.",
         "source": {"sources": [
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1922", "emetteur": "convention", "article": "KALIARTI000052261624", "citation": "1,011 % du PMSS […] 0,66 % du PMSS"},
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1922", "emetteur": "convention", "article": "KALIARTI000052261643", "citation": "1,06 % du PMSS […] 0,69 % du PMSS"}
+          {"idcc": "1922", "emetteur": "convention", "article": "KALIARTI000052261624", "citation": "1,011 % du PMSS […] 0,66 % du PMSS"},
+          {"idcc": "1922", "emetteur": "convention", "article": "KALIARTI000052261643", "citation": "1,06 % du PMSS […] 0,69 % du PMSS"}
         ]}
       }
     },
@@ -301,7 +301,7 @@
           "incapacite_invalidite": 0.57
         },
         "note": "Articles 4.2 et 4.3 : la tranche 1, a parite, pour un non cadre permanent.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412", "emetteur": "convention", "article": "KALIARTI000026707615", "citation": "personnel non cadre permanent : 0,50 %. […] personnel non cadre permanent : 0,57 %. […] Soit au total pour le personnel non cadre permanent 1,07 %. […] Personnel non cadre permanent : les cotisations sont réparties à parité entre l'employeur et le salarié."}
+        "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000026707615", "citation": "personnel non cadre permanent : 0,50 %. […] personnel non cadre permanent : 0,57 %. […] Soit au total pour le personnel non cadre permanent 1,07 %. […] Personnel non cadre permanent : les cotisations sont réparties à parité entre l'employeur et le salarié."}
       },
       "obligatoire_cadre": {
         "taux": 1.5,
@@ -312,7 +312,7 @@
           "incapacite_invalidite": 0.6
         },
         "note": "Articles 4.2 et 4.3 : la tranche 1, tout patronal, pour un cadre permanent -- l'obligation nationale, exactement.",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#2412", "emetteur": "convention", "article": "KALIARTI000026707615", "citation": "personnel cadre permanent : 0,90 % […] personnel cadre permanent : 0,60 % […] Soit au total pour le personnel cadre permanent : 1,50 %. […] Personnel cadre permanent : la totalité des cotisations est à la charge de l'employeur."}
+        "source": {"idcc": "2412", "emetteur": "convention", "article": "KALIARTI000026707615", "citation": "personnel cadre permanent : 0,90 % […] personnel cadre permanent : 0,60 % […] Soit au total pour le personnel cadre permanent : 1,50 %. […] Personnel cadre permanent : la totalité des cotisations est à la charge de l'employeur."}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
@@ -389,7 +389,7 @@
           "incapacite_invalidite": 0.43
         },
         "note": "Avenant n° 68, article 1er : la T1 et la T2, 60 % employeur, 40 % salarie, pour l'ensemble des salaries permanents, filiere spectacle comprise. Un cadre : sa T1 portee a 1,50 % tout patronal par l'obligation nationale (les 0,65 % s'y imputent), sa T2 a 0,65 %, 60/40. Pour un non cadre de la filiere spectacle, T1 + T2 s'arretent a TROIS plafonds, pas quatre ; le moteur prend quatre (`t2_conventionnelle`) : l'ecart ne touche qu'un salaire mensuel au-dela de trois plafonds (plus de 12 000 EUR en 2026).",
-        "source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790", "emetteur": "convention", "article": "KALIARTI000045129944", "citation": "Montant des cotisations : 0,65 % des salaires bruts tranche 1 et tranche 2 (limité au total T1 + T2 à 4 Pass), répartis de la façon suivante […] – 40 % à la charge des salariés ; […] – 60 % à la charge de l'employeur. […] les entreprises de la branche doivent se conformer à l'obligation résultant de la convention collective nationale des cadres du 14 mars 1947."}
+        "source": {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000045129944", "citation": "Montant des cotisations : 0,65 % des salaires bruts tranche 1 et tranche 2 (limité au total T1 + T2 à 4 Pass), répartis de la façon suivante […] – 40 % à la charge des salariés ; […] – 60 % à la charge de l'employeur. […] les entreprises de la branche doivent se conformer à l'obligation résultant de la convention collective nationale des cadres du 14 mars 1947."}
       },
       "beneficiaires": {
         "ouverture_cadre_mois": 0,
@@ -411,8 +411,8 @@
         "quoi": "Les frais de sante des permanents (annexe V, avenant n° 45 du 28/06/2013), « famille hors conjoint », moitie-moitie. Lu par `droit::bareme::bareme_sante`.",
         "note": "Annexe V, article 5 : au 01/01/2024 (version remplacee) et au 01/01/2026 (avenant n° 74 du 26/06/2025, etendu le 09/12/2025). Dispenses (article 2) : un CDD de moins de douze mois, notamment.",
         "source": {"sources": [
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790", "emetteur": "convention", "article": "KALIARTI000048577380", "citation": "relevant du régime général : 1,24 % du plafond mensuel de la sécurité sociale, par mois. […] relevant du régime local d'Alsace Moselle : 0,78 % du plafond mensuel de la sécurité sociale, par mois."},
-          {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1790", "emetteur": "convention", "article": "KALIARTI000052369350", "citation": "relevant du régime général : 1,36 % du plafond mensuel de la sécurité sociale, par mois. La cotisation est répartie à hauteur de 50 % pour l'employeur et 50 % pour le salarié. […] relevant du régime local d'Alsace-Moselle : 0,86 % du plafond mensuel de la sécurité sociale, par mois."}
+          {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000048577380", "citation": "relevant du régime général : 1,24 % du plafond mensuel de la sécurité sociale, par mois. […] relevant du régime local d'Alsace Moselle : 0,78 % du plafond mensuel de la sécurité sociale, par mois."},
+          {"idcc": "1790", "emetteur": "convention", "article": "KALIARTI000052369350", "citation": "relevant du régime général : 1,36 % du plafond mensuel de la sécurité sociale, par mois. La cotisation est répartie à hauteur de 50 % pour l'employeur et 50 % pour le salarié. […] relevant du régime local d'Alsace-Moselle : 0,86 % du plafond mensuel de la sécurité sociale, par mois."}
         ]}
       }
     }

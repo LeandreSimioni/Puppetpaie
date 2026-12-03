@@ -208,8 +208,11 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
             Refus::Autre(e) => e,
         })?;
         compte_de.insert(qui.clone(), compte);
-        let reduction_generale = p.validee().and_then(|v| v.reduction_generale.as_ref());
-        for l in p.cotisations() {
+        // Les lignes de la paie, avec la ventilation de sa reduction generale ; puis celles de ses rappels de salaire (en
+        // difference, `engagement::rappel::RappelCotise`), que son brut et ses nets comptent deja : sans elles,
+        // l'ecriture ne s'equilibrerait pas. Le rappel ne porte pas de ventilation.
+        let rg_de_la_paie = p.validee().and_then(|v| v.reduction_generale.as_ref());
+        for (l, reduction_generale) in p.cotisations().into_iter().map(|l| (l, rg_de_la_paie)).chain(p.cotisations_des_rappels().into_iter().map(|l| (l, None))) {
             let Some(id) = l.cotisation() else {
                 return Err(refus(format!("La ligne de bulletin « {} » ne dit pas sa cotisation : elle n'a pas de compte dans le plan comptable.", l.libelle())));
             };

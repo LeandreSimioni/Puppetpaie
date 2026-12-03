@@ -1507,7 +1507,9 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 ///   heures passent forcement l'amplitude, que la paie compte coche : elle n'est obligatoire que ce jour-la
 ///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ; le restaurant et le justificatif d'un jour
 ///   d'un repas : la paie les lit (`engagement::frais_au_dela`) ; vides, ils valent non ;
-/// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit.
+/// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit ;
+/// - le mois rappele d'un rappel de salaire : il dit la paie qui le paie (`engagement::lignes_du_calcul`), donc le mois
+///   que la DSN regularise (`declarations::produire_regularisations`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CeQueLitUneCase {
     DeLaCle(engagement::ligne::Cle),
@@ -1539,6 +1541,7 @@ impl CeQueLitUneCase {
                 C::Rubrique | C::Quantite => exigee(&[A::Paie, A::Contrat, A::Dsn]),
                 C::Taux => exigee(&[A::Paie, A::Contrat]),
                 C::Base | C::TauxMajoration | C::Montant | C::Majore | C::Pays => exigee(&[A::Paie]),
+                C::MoisRappele => exigee(&[A::Paie, A::Dsn]),
                 C::Dates => exigee(&[A::Contrat, A::Dsn]),
                 C::Planning | C::Lieu => utile(&[A::Contrat]),
                 C::Heures | C::Genre => utile(&[A::Dsn]),
@@ -1617,6 +1620,7 @@ pub(crate) fn libelle_de_la_cle(c: engagement::ligne::Cle) -> &'static str {
         C::Dates => "Jours",
         C::Planning => "Mois suivants",
         C::Majore => "Taux majoré",
+        C::MoisRappele => "Mois rappelé",
     }
 }
 
@@ -1786,10 +1790,10 @@ pub(crate) struct DOuVientLaRubrique {
 impl DOuVientLaRubrique {
     /// D'ou vient la rubrique, des passages que sa compagnie lit (`Fondement::pour_la_convention`, ceux d'une autre
     /// convention dits tels), avec ce qu'ils disent (une route de lecture repond toujours) : chaque
-    /// source par son nom, la convention d'un article de l'entrepot des conventions par son libelle et son numero, un
+    /// source par son nom, la convention d'un article du texte d'une convention par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
-    /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article de
-    /// l'entrepot des conventions dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
+    /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article du
+    /// texte d'une convention dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
     /// porte le nom de la sienne devant elle (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
     /// `None` : aucune source.
     fn de(lus: &droit::source::PassagesLus) -> Option<DOuVientLaRubrique> {
@@ -1798,10 +1802,10 @@ impl DOuVientLaRubrique {
             return None;
         }
         let d_une_autre_convention = matches!(lus, droit::source::PassagesLus::DUneAutreConvention(_));
-        // Un article de l'entrepot des conventions : sa citation se dit dans `citations`, et la convention l'ouvre.
-        let de_kali = |s: &droit::source::Source| matches!(s.article, Some(droit::source::ArticleCite::DeKali(_)));
+        // Un article du texte d'une convention : sa citation se dit dans `citations`, et la convention l'ouvre.
+        let d_une_convention = |s: &droit::source::Source| s.article_de_convention().is_some();
         let mut conventions_citees: Vec<&droit::fiche::Idcc> = Vec::new();
-        for i in sources.iter().filter(|s| de_kali(s)).filter_map(|s| s.convention()) {
+        for i in sources.iter().filter(|s| d_une_convention(s)).filter_map(|s| s.convention()) {
             if !conventions_citees.contains(&i) {
                 conventions_citees.push(i);
             }
@@ -1820,10 +1824,10 @@ impl DOuVientLaRubrique {
                 },
                 None => match s.nom_du_passage() {
                     Some(n) => n,
-                    None => s.fichier.texte().to_string(),
+                    None => s.texte.nom(),
                 },
             };
-            let idcc = s.convention().filter(|_| de_kali(s));
+            let idcc = s.convention().filter(|_| d_une_convention(s));
             match idcc {
                 Some(_) if plusieurs => citations.push(format!("{} : « {} »", nom, s.citation)),
                 Some(_) => citations.push(format!("« {} »", s.citation)),

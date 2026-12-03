@@ -25,13 +25,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157647",
             "citation": "Le cachet est une rémunération forfaitaire. Tout raccord ou balance qui précède la représentation est inclus dans le cachet de représentation, à la condition que le raccord ou la balance ne dépasse pas 2 heures."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000037820751",
             "citation": "lorsqu'une journée est consacrée à des représentations la rémunération est assurée au cachet forfaitaire ; chaque cachet assurant la rémunération d'une représentation."
@@ -61,13 +61,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157829",
             "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000037820751",
             "citation": "Lorsqu'une journée de travail est consacrée à des répétitions (selon les modalités prévues à l'art. XII. 5.3), la rémunération est établie sous forme d'un cachet journalier"
@@ -119,7 +119,7 @@
       "conges_spectacles": false,
       "source": "Une mention, qui ne paie rien : le nombre d'heures de travail de nuit, que le bulletin dit (CCN 3090, clauses generales, art. 8.12, KALIARTI000028157396 : « la période de travail de nuit est fixée entre 24 heures et 7 heures » ; annexe 3, art. 8.1.1, KALIARTI000028157813). Ces heures sont deja payees par la ligne de travail : la mention n'a ni taux ni montant, et n'entre ni dans le brut, ni dans une cotisation, ni dans la DSN, ni aux Conges Spectacles, ni dans les droits (`heures_deja_comptees`). `compte_pour` n'est lu par rien pour elle.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157396",
         "citation": "Par dérogation aux dispositions de l'article L. 3122-29 du code du travail, et notamment pour les spectacles vivants, la période de travail de nuit est fixée entre 24 heures et 7 heures"
@@ -145,7 +145,7 @@
       "conges_spectacles": true,
       "source": "Les heures effectuees de nuit, deja payees par la ligne d'heures, majorees d'un pourcentage de son taux horaire : CCN 3090, annexe 2, titre III, III.4, art. 2 (KALIARTI000028157701) et annexe 4, art. 3.2.10 (KALIARTI000028157839) : « les heures effectuées de nuit [...] donnent lieu à une majoration de 15 % » ; « Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée. » Le bulletin dit les heures majorees et le taux applique (C. trav. R. 3243-1, 5°). Un salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail » ; imposable comme le salaire des heures qu'elle majore, aucun texte depose ne l'exonere) et dans l'assiette des Conges Spectacles comme le salaire de ces heures (la caisse prend les salaires soumis, `conges_spectacles` exige `soumis`). En DSN, aucun type propre : la norme n'en a pas pour une majoration de nuit (`norme-dsn/texte/bloc-S21.G00.51.txt`, la liste des types, l. 190-211). Elle entre dans le brut, et les blocs S21.G00.51 se forment du brut (`engagement::calcul`) : sur un contrat dont les quatre types valent le brut (`remunerations.toutes_au_brut` de contrats-base.json, le CDDU), 001, 002, 003 et 010 la portent ; sur un autre, 001 (la remuneration brute), 002 (« uniquement les éléments de salaire ») et 003 (le brut sans les absences) la portent, et 010 non : elle n'est pas `salaire_de_base`, et le salaire de base s'entend « à l'exclusion des compléments de salaire qu'ils soient légaux, conventionnels » (S21.G00.51.011, l. 109-122). Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157701",
         "citation": "dans tous les autres cas, entre 2 heures et 6 heures du matin, donnent lieu à une majoration de 15 %"
@@ -167,7 +167,7 @@
       "conges_spectacles": true,
       "source": "Les heures d'une journee dont l'amplitude passe celle que la convention fixe, effectuees au-dela des heures qu'elle fixe, deja payees par la ligne d'heures, majorees d'un pourcentage de son taux horaire : CCN 3090, annexe IV, titre III, art. 3.3.1 (KALIARTI000028157846, `kali-3090-annexe-iv-titre-iii/`) ; `amplitude_journaliere` de clauses-conventionnelles-base.json. Le moteur la compose des jours que la ligne d'heures coche (`engagement::amplitude`), jamais une saisie de ligne. Un salaire, comme la majoration des heures de nuit (`majoration_nuit`) : soumis, imposable, dans l'assiette des Conges Spectacles, sans type DSN propre. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157846",
         "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %"
@@ -189,7 +189,7 @@
       "conges_spectacles": true,
       "source": "Les heures de la semaine civile au-dela de celles que l'annexe fixe, deja payees par les lignes d'heures d'un salarie dont les heures sont ses lignes, majorees du pourcentage de leur palier : CCN 3090, annexe IV, art. 3.2.9 (KALIARTI000028157839) et annexe II, III.3, art. 3 (KALIARTI000028157686) ; `heures_supplementaires_de_la_semaine` de clauses-conventionnelles-base.json. Le moteur la compose (`engagement::heures_en_plus::de_la_semaine`), jamais une saisie de ligne. Ses heures sont deja comptees (`heures_deja_comptees`) ; elle ne change pas le contrat (`hors_du_contrat`). Ses heures et leur remuneration entiere (l'heure de la ligne d'heures et sa majoration) ouvrent la reduction de cotisations salariales (L241-17), la deduction patronale (L241-18) et l'exoneration d'impot (CGI 81 quater), et se declarent en S21.G00.51.011 = 017, comme les heures supplementaires d'un salarie paye au mois (`engagement::heures_en_plus::apres_les_cotisations`).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157839",
         "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure."
@@ -211,7 +211,7 @@
       "conges_spectacles": true,
       "source": "La majoration des journees de grande amplitude de la semaine (`majoration_amplitude`), deduite de la majoration de ses heures supplementaires (`majoration_heures_supplementaires`), dans sa limite : CCN 3090, annexe IV, art. 3.3.1 (KALIARTI000028157846) ; annexe 2, note [1] de l'avenant de salaires du 21/07/2025 (KALIARTI000053721753). Le moteur la compose (`engagement::heures_en_plus::de_la_semaine`), jamais une saisie de ligne ; elle ne change pas le contrat (`hors_du_contrat`).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157846",
         "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"
@@ -281,7 +281,7 @@
       "conges_spectacles": true,
       "source": "Remplace j7, j8, j10 et j12 de CoolPaie : les heures de la journee se saisissent au lieu d'etre figees dans le code de la rubrique. Duree de reference de la profession : 7 h (IDCC 3090).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157697",
         "citation": "La journée de travail s'écoule de 0 heure à 24 heures."
@@ -310,17 +310,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Une representation, ou une journee, qu'un artiste paye au mois donne au-dela de ce que son mensuel paie, payee en sus : CCNEAC, art. X.3.1 A et X.3.2 A (kali-entrepot, KALIARTI000037820751) : « Le montant du salaire de cette représentation ou de la journée supplémentaire s'obtient en divisant le salaire mensuel par 21 ». La quantite est le nombre de representations ou de journees en plus, le taux celui que la compagnie paie (le texte le tire du mensuel du contrat, que l'aide de la ligne dit ; le logiciel ne le calcule pas), les heures celles de la journee. Un salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), dans l'assiette des Conges Spectacles. Declaree en heures, comme le mensuel qu'elle prolonge (« Cette rémunération correspond à un temps de travail moyen de 35 heures par semaine », meme article) : ses heures se saisissent, comme celles d'une journee.",
+      "source": "Une representation, ou une journee, qu'un artiste paye au mois donne au-dela de ce que son mensuel paie, payee en sus : CCNEAC, art. X.3.1 A et X.3.2 A (KALIARTI000037820751) : « Le montant du salaire de cette représentation ou de la journée supplémentaire s'obtient en divisant le salaire mensuel par 21 ». La quantite est le nombre de representations ou de journees en plus, le taux celui que la compagnie paie (le texte le tire du mensuel du contrat, que l'aide de la ligne dit ; le logiciel ne le calcule pas), les heures celles de la journee. Un salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), dans l'assiette des Conges Spectacles. Declaree en heures, comme le mensuel qu'elle prolonge (« Cette rémunération correspond à un temps de travail moyen de 35 heures par semaine », meme article) : ses heures se saisissent, comme celles d'une journee.",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000037820751",
             "citation": "Pendant les représentations, cette rémunération s'entend pour un maximum de 30 représentations pour une période de 30 jours de date à date ; toute représentation supplémentaire doit être rémunérée en sus, au prorata."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157547",
             "citation": "Le contrat stipulant un salaire mensuel s'entend : […] avec un maximum de 30 représentations par mois de date à date : toute représentation supplémentaire doit être payée en sus, au prorata."
@@ -351,7 +351,7 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157386",
             "citation": "La semaine civile débute le lundi à 0 heure et se termine le dimanche à 24 heures."
@@ -414,13 +414,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157526",
             "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000020810343",
             "citation": "La notion de service recouvre les différentes prestations effectuées sous forme de répétitions, de générales, de raccords, de concerts et de représentations lyriques ou dramatico-musicales, et chorégraphiques."
@@ -451,9 +451,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Les activites qu'un artiste accomplit dans son contrat, avec son accord, autour du spectacle : sensibilisation, accompagnement des amateurs, ateliers, interventions en milieu scolaire (CCNEAC, art. XIII.2.6, XIV.3, XVII.6, kali-entrepot, KALIARTI000026922477, KALIARTI000026922465, KALIARTI000037820725 ; « ce qui exclut une activité d'enseignement », XIV.3). La quantite est le nombre de services, le taux celui du service, les heures celles de chaque service : le texte les paie par services (art. X.3.2 C, KALIARTI000037820751 : « la rémunération des répétitions et des activités connexes est assurée par services »). Un salaire : du travail effectif de l'artiste (art. XIV.2.1, KALIARTI000026922467 : le « Temps d'activité connexe » est du « temps dansé »), soumis et imposable comme toute somme due en contrepartie d'un travail (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), dans l'assiette des Conges Spectacles. Declare en heures, comme le service de repetition : ce sont des heures de travail de l'artiste (reglement d'assurance chomage, annexe X, art. 3, plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 113 : « 507 heures de travail »). Ce n'est pas l'enseignement (`enseignement`), dont les heures ne comptent que pour l'ouverture des droits.",
+      "source": "Les activites qu'un artiste accomplit dans son contrat, avec son accord, autour du spectacle : sensibilisation, accompagnement des amateurs, ateliers, interventions en milieu scolaire (CCNEAC, art. XIII.2.6, XIV.3, XVII.6, KALIARTI000026922477, KALIARTI000026922465, KALIARTI000037820725 ; « ce qui exclut une activité d'enseignement », XIV.3). La quantite est le nombre de services, le taux celui du service, les heures celles de chaque service : le texte les paie par services (art. X.3.2 C, KALIARTI000037820751 : « la rémunération des répétitions et des activités connexes est assurée par services »). Un salaire : du travail effectif de l'artiste (art. XIV.2.1, KALIARTI000026922467 : le « Temps d'activité connexe » est du « temps dansé »), soumis et imposable comme toute somme due en contrepartie d'un travail (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), dans l'assiette des Conges Spectacles. Declare en heures, comme le service de repetition : ce sont des heures de travail de l'artiste (reglement d'assurance chomage, annexe X, art. 3, plafond-intermittents/unedic-annexe10-convention-20241115.txt, l. 113 : « 507 heures de travail »). Ce n'est pas l'enseignement (`enseignement`), dont les heures ne comptent que pour l'ouverture des droits.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000026922477",
         "citation": "On entend par activités connexes les activités de sensibilisation, d'accompagnement des amateurs, d'animation d'ateliers, d'interventions en milieu scolaire."
@@ -590,7 +590,7 @@
       "conges_spectacles": true,
       "source": "Le costume que l'artiste fournit a la demande de l'employeur, paye pour chaque representation et chaque costume : la quantite est le nombre de costumes fournis sur les representations, le taux celui de la convention (CCN 3090, annexe 4, art. 2.3.9, KALIARTI000028157832 : « il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe » ; montants : avenant du 21/07/2025, KALIARTI000053721755, que l'aide de la ligne dit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun) : le BOSS n'exonere un vetement de travail que s'il demeure la propriete de l'employeur et ne se porte pas hors de l'activite professionnelle, « sauf à être considérés comme des avantages en nature » (Frais professionnels, § 2040 ; § 2070), et ne tient pas pour frais professionnels une prime d'entretien versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; le costume que l'artiste fournit est le sien. L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157832",
         "citation": "au cas où l'artiste, à la demande de l'employeur, accepte de fournir son costume, il recevra en contrepartie, pour chaque représentation et pour chaque costume fourni, une indemnité égale à celle qui est fixée en annexe."
@@ -707,9 +707,9 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Le petit dejeuner d'un salarie en deplacement, rembourse au forfait a part de la nuitee : une part que l'indemnite de deplacement d'une convention nomme (CCNEAC, art. VIII.2.2, kali-entrepot, KALIARTI000020810253). La quantite est le nombre de petits dejeuners, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Des frais professionnels rembourses au forfait : hors assiette dans la limite par jour que l'arrete du 4 septembre 2025, art. 5, I, 1°, fixe ensemble au logement et au petit dejeuner (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md : « les indemnités de missions destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas » ; bareme, `logement_grand_deplacement`). Le logiciel ne la compare pas a cette limite avec la nuitee du meme jour (`engagement::frais_au_dela` ne lit que la nuitee) : seul, un petit dejeuner au tarif d'une convention reste bien en deca. S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "source": "Le petit dejeuner d'un salarie en deplacement, rembourse au forfait a part de la nuitee : une part que l'indemnite de deplacement d'une convention nomme (CCNEAC, art. VIII.2.2, KALIARTI000020810253). La quantite est le nombre de petits dejeuners, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Des frais professionnels rembourses au forfait : hors assiette dans la limite par jour que l'arrete du 4 septembre 2025, art. 5, I, 1°, fixe ensemble au logement et au petit dejeuner (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md : « les indemnités de missions destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas » ; bareme, `logement_grand_deplacement`). Le logiciel ne la compare pas a cette limite avec la nuitee du meme jour (`engagement::frais_au_dela` ne lit que la nuitee) : seul, un petit dejeuner au tarif d'une convention reste bien en deca. S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000020810253",
         "citation": "L'indemnité de déplacement représente le remboursement forfaitaire des frais supplémentaires de nourriture et d'hébergement réellement engagés par les membres du personnel artistique, technique et administratif à l'occasion des déplacements imposés par l'exercice de leur profession. […] Les montants de l'indemnité de petit déplacement, de l'indemnité de grand déplacement et sa décomposition (pour chacun des 2 repas principaux, la nuit et le petit déjeuner)"
@@ -738,9 +738,9 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "L'indemnite d'un salarie installe temporairement dans un lieu fixe, les premiers jours d'un long contrat, a la place de l'indemnite de grand deplacement : une part de l'indemnite de deplacement d'une convention, que son texte dit telle (CCNEAC, XIII.2.8, kali-entrepot, KALIARTI000026922477, et XIV.3.3, KALIARTI000026922465). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Le salarie qui la recoit n'a pas de double residence (« Si le salarié ne peut justifier d'une double résidence » ; « considéré comme élisant domicile au lieu où s'exerce son activité professionnelle ») : ce n'est pas un grand deplacement, dont l'employeur justifie que le salarie « engage des frais de double résidence » (BOSS, Frais professionnels, § 1270, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516), mais une mobilite professionnelle, le changement de residence qu'une embauche en CDD entraine (§ 1550, l. 1808-1819). Des frais professionnels rembourses au forfait, l'hebergement et la nourriture des premiers jours : hors assiette dans la limite par jour de l'hebergement provisoire dans l'attente d'un logement definitif, 9 mois au plus (arrete du 4 septembre 2025, art. 8 ; BOSS § 1580, l. 1843-1845 ; bareme, `hebergement_provisoire`), la part au-dela en `indemnite_installation_au_dela`, sauf justificatif conserve (engagement::frais_au_dela) ; non la limite de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service, en etat et de son amenagement). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "source": "L'indemnite d'un salarie installe temporairement dans un lieu fixe, les premiers jours d'un long contrat, a la place de l'indemnite de grand deplacement : une part de l'indemnite de deplacement d'une convention, que son texte dit telle (CCNEAC, XIII.2.8, KALIARTI000026922477, et XIV.3.3, KALIARTI000026922465). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Le salarie qui la recoit n'a pas de double residence (« Si le salarié ne peut justifier d'une double résidence » ; « considéré comme élisant domicile au lieu où s'exerce son activité professionnelle ») : ce n'est pas un grand deplacement, dont l'employeur justifie que le salarie « engage des frais de double résidence » (BOSS, Frais professionnels, § 1270, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516), mais une mobilite professionnelle, le changement de residence qu'une embauche en CDD entraine (§ 1550, l. 1808-1819). Des frais professionnels rembourses au forfait, l'hebergement et la nourriture des premiers jours : hors assiette dans la limite par jour de l'hebergement provisoire dans l'attente d'un logement definitif, 9 mois au plus (arrete du 4 septembre 2025, art. 8 ; BOSS § 1580, l. 1843-1845 ; bareme, `hebergement_provisoire`), la part au-dela en `indemnite_installation_au_dela`, sauf justificatif conserve (engagement::frais_au_dela) ; non la limite de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service, en etat et de son amenagement). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000026922477",
         "citation": "les indemnités d'installation et de découcher constituant un fractionnement de l'indemnité de déplacement, elles ne peuvent se cumuler avec elle, seul le complément est dû"
@@ -769,9 +769,9 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "L'indemnite d'un salarie a l'essai tenu a une double residence : une part de l'indemnite de deplacement d'une convention, qu'elle ne double pas (CCNEAC, VII.5, kali-entrepot, KALIARTI000005808061), comme l'installation et le decoucher, que la convention dit « un fractionnement de l'indemnité de déplacement » (XIII.2.8, KALIARTI000026922477). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie au moins de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait : l'employeur justifie que le salarie ne peut regagner chaque jour sa residence et « engage des frais de double résidence » (BOSS, Frais professionnels, § 1270, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516). L'arrete fixe sa limite a chaque objet, et la double residence est un logement : hors assiette dans la limite par jour du logement et du petit dejeuner (arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; bareme, `logement_grand_deplacement`), comme la nuitee, a Paris et en petite couronne ou ailleurs, et hors de la metropole celle du logement ; la part au-dela en `indemnite_double_residence_au_dela`, sauf justificatif conserve (engagement::frais_au_dela). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "source": "L'indemnite d'un salarie a l'essai tenu a une double residence : une part de l'indemnite de deplacement d'une convention, qu'elle ne double pas (CCNEAC, VII.5, KALIARTI000005808061), comme l'installation et le decoucher, que la convention dit « un fractionnement de l'indemnité de déplacement » (XIII.2.8, KALIARTI000026922477). La quantite est le nombre de jours, le taux celui que la compagnie paie (la moitie au moins de l'indemnite journaliere de deplacement, que l'aide de la ligne dit). Des frais professionnels de grand deplacement rembourses au forfait : l'employeur justifie que le salarie ne peut regagner chaque jour sa residence et « engage des frais de double résidence » (BOSS, Frais professionnels, § 1270, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 1513-1516). L'arrete fixe sa limite a chaque objet, et la double residence est un logement : hors assiette dans la limite par jour du logement et du petit dejeuner (arrete du 4 septembre 2025, art. 5, I, 1°, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md ; bareme, `logement_grand_deplacement`), comme la nuitee, a Paris et en petite couronne ou ailleurs, et hors de la metropole celle du logement ; la part au-dela en `indemnite_double_residence_au_dela`, sauf justificatif conserve (engagement::frais_au_dela). S21.G00.54.001 = 07, comme la nuitee (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000005808061",
         "citation": "Le personnel engagé à l'essai et justifiant la nécessité d'une double résidence percevra au cours de cette période d'essai une indemnité qui ne pourra être inférieure à 50 % de l'indemnité journalière de déplacement et qui ne se cumulera pas avec elle."
@@ -1166,7 +1166,7 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Les frais d'un salarie qui utilise son vehicule personnel pour un deplacement professionnel, rembourses au kilometre : la ligne dit les kilometres, le moteur paie le bareme kilometrique de l'administration fiscale (une convention peut l'imposer : CCNEAC, art. VIII.4.3 c, kali-entrepot, KALIARTI000020810261 : « remboursés sur la base de l'indemnité kilométrique admise par l'administration des finances »). Des frais professionnels rembourses au forfait : hors assiette dans les limites de ce bareme (BOSS, Frais professionnels, § 380 et 390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 458-474 : « Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » ; arrete du 4 septembre 2025, art. 4), l'employeur justifiant des deplacements et des kilometres parcourus (§ 390). Le bareme (bareme de l'annee, `bareme_kilometrique` ; DGFiP, brochure IR 2026, tableaux 5 a 7 : atelier/reference/sources/impots-bareme-kilometrique/ ; CGI, annexe IV, art. 6 B, BOI-BAREME-000001, bofip/ ; service-public-bareme-kilometrique/) depend du vehicule que dit la fiche du salarie (voiture, moto, cyclomoteur ; 100 % electrique ou non ; sa puissance) et des kilometres professionnels de toute l'annee : « d représente la distance annuelle parcourue à titre professionnel » (par exemple 5 CV, de 5 001 a 20 000 km : d x 0,357 + 1 395 ; Urssaf, urssaf-frais-professionnels/, l. 608-613 : 5 800 km en 2025, 3 465,60 € exoneres). Le montant d'une ligne est le bareme aux kilometres de l'annee civile dans la compagnie faits avec le vehicule de son jour, jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`, `engagement::kilometres_au_bareme`) : payer chaque mois ou tout en decembre revient au meme, et rien ne va au-dela du bareme. S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
+      "source": "Les frais d'un salarie qui utilise son vehicule personnel pour un deplacement professionnel, rembourses au kilometre : la ligne dit les kilometres, le moteur paie le bareme kilometrique de l'administration fiscale (une convention peut l'imposer : CCNEAC, art. VIII.4.3 c, KALIARTI000020810261 : « remboursés sur la base de l'indemnité kilométrique admise par l'administration des finances »). Des frais professionnels rembourses au forfait : hors assiette dans les limites de ce bareme (BOSS, Frais professionnels, § 380 et 390, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 458-474 : « Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes kilométriques annuellement publiés par l’administration fiscale » ; arrete du 4 septembre 2025, art. 4), l'employeur justifiant des deplacements et des kilometres parcourus (§ 390). Le bareme (bareme de l'annee, `bareme_kilometrique` ; DGFiP, brochure IR 2026, tableaux 5 a 7 : atelier/reference/sources/impots-bareme-kilometrique/ ; CGI, annexe IV, art. 6 B, BOI-BAREME-000001, bofip/ ; service-public-bareme-kilometrique/) depend du vehicule que dit la fiche du salarie (voiture, moto, cyclomoteur ; 100 % electrique ou non ; sa puissance) et des kilometres professionnels de toute l'annee : « d représente la distance annuelle parcourue à titre professionnel » (par exemple 5 CV, de 5 001 a 20 000 km : d x 0,357 + 1 395 ; Urssaf, urssaf-frais-professionnels/, l. 608-613 : 5 800 km en 2025, 3 465,60 € exoneres). Le montant d'une ligne est le bareme aux kilometres de l'annee civile dans la compagnie faits avec le vehicule de son jour, jusqu'a elle comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`, `engagement::kilometres_au_bareme`) : payer chaque mois ou tout en decembre revient au meme, et rien ne va au-dela du bareme. S21.G00.54.001 = 07 (norme-dsn/texte/bloc-S21.G00.54.txt, l. 53).",
       "fondement": {
         "sources": [
           {
@@ -1257,6 +1257,36 @@
         "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
+    "rappel_salaire": {
+      "libelle": "Rappel de salaire",
+      "unite": "forfait",
+      "nature": "salaire",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "mois_rappele",
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "source": "Le salaire verse pour corriger la paie d'un mois anterieur de l'engagement (une erreur de calcul, une revalorisation omise) : son montant, et le mois qu'il corrige, choisi parmi les mois deja payes de l'engagement (`engagement::paies::mois_rappelables`). Le BOSS le rattache a la periode d'emploi qu'il corrige, et non au mois ou il est verse (assiette generale, § 920, atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229-1231) : il n'ouvre aucun plafond au mois du versement, meme un mois sans aucun jour remunere (`engagement::conges::plafond_du_mois`). Le guide Urssaf des regularisations (atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt, § 3.1, l. 631-656) et la fiche net-entreprises 3360 (atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3360-fait-generateur-20260130.txt, 1.1.3.1) le declarent rattache a ce mois, aux taux et plafonds de ce mois ; le prelevement a la source le prend au mois du versement (BOFiP, `engagement::etats`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+        "emetteur": "boss",
+        "article": "BOSS, Assiette générale, § 920",
+        "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."
+      }
+    },
     "indemnite_chausson": {
       "libelle": "Indemnité de chausson",
       "unite": "forfait",
@@ -1279,9 +1309,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Les chaussons (pointes, demi-pointes...) qu'un danseur use aux repetitions et aux representations, quand la direction ne les fournit pas : CCNEAC, art. XIV.4 (kali-entrepot, KALIARTI000026922461 : « la direction soit fournira les chaussons »). La quantite et le taux se saisissent. Une indemnite au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour les chaussons ; une prime d'entretien versee sans justification n'est pas un frais professionnel, « même si le versement est prévu par une convention collective » (BOSS, Frais professionnels, § 2090, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2547-2552), l'exoneration dans la limite du montant conventionnel n'y etant qu'« admise », une tolerance que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). Du salaire, soumis et declare comme la rubrique `prime` (regime commun), comme l'indemnite vestimentaire.",
+      "source": "Les chaussons (pointes, demi-pointes...) qu'un danseur use aux repetitions et aux representations, quand la direction ne les fournit pas : CCNEAC, art. XIV.4 (KALIARTI000026922461 : « la direction soit fournira les chaussons »). La quantite et le taux se saisissent. Une indemnite au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour les chaussons ; une prime d'entretien versee sans justification n'est pas un frais professionnel, « même si le versement est prévu par une convention collective » (BOSS, Frais professionnels, § 2090, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2547-2552), l'exoneration dans la limite du montant conventionnel n'y etant qu'« admise », une tolerance que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). Du salaire, soumis et declare comme la rubrique `prime` (regime commun), comme l'indemnite vestimentaire.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000026922461",
         "citation": "soit versera à chaque danseur une indemnité de chausson, dont le montant sera fixé lors de la NAO de branche."
@@ -1309,17 +1339,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La contribution de l'employeur a l'achat et a l'entretien des equipements de protection et de securite (gants, chaussures) que le salarie fournit, par jour travaille : CCNEAC, art. VII.3.3 (kali-entrepot, KALIARTI000026922487), que les accords de salaires nomment « Indemnité d'équipement » ; l'indemnite que la CCN 3090 permet de verser au salarie en contrat a duree determinee a la place des equipements individuels de protection et de securite qu'il doit porter, par jour travaille (art. 15.2, KALIARTI000028157470). La quantite est le nombre de jours, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Une allocation au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour cet equipement. Du salaire, soumis et declare comme la rubrique `prime` (regime commun) ; la prise en charge des frais reels, sur justificatifs (art. 2, 1°), est un defraiement au reel (`defraiement_reel`).",
+      "source": "La contribution de l'employeur a l'achat et a l'entretien des equipements de protection et de securite (gants, chaussures) que le salarie fournit, par jour travaille : CCNEAC, art. VII.3.3 (KALIARTI000026922487), que les accords de salaires nomment « Indemnité d'équipement » ; l'indemnite que la CCN 3090 permet de verser au salarie en contrat a duree determinee a la place des equipements individuels de protection et de securite qu'il doit porter, par jour travaille (art. 15.2, KALIARTI000028157470). La quantite est le nombre de jours, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Une allocation au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour cet equipement. Du salaire, soumis et declare comme la rubrique `prime` (regime commun) ; la prise en charge des frais reels, sur justificatifs (art. 2, 1°), est un defraiement au reel (`defraiement_reel`).",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157470",
             "citation": "Pour les salariés engagés en CDD ayant l'obligation de porter ces équipements individuels de protection et de sécurité, l'employeur, aux fins de respect de ses obligations en la matière, peut, en remplacement de la fourniture des équipements, verser une indemnité fixée à 1 € par jour travaillé"
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000026922487",
             "citation": "doit alors contribuer à l'achat et à l'entretien de ces équipements en versant aux intéressés une prime journalière, par jour partiellement ou totalement travaillé, d'équipement dont le montant est fixé lors de la NAO."
@@ -1349,17 +1379,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit le salarie a qui l'on demande, sur le plateau a la vue du public, de participer au spectacle au-dela du simple exercice de sa fonction : CCNEAC, art. VII.4 (kali-entrepot, KALIARTI000020810247), que les accords de salaires nomment « Prime de participation au jeu » ; l'« indemnité de feux » du technicien ou du regisseur de l'annexe 1 de la CCN 3090, par representation, que fixe sa grille de salaires (avenant du 21/07/2025, KALIARTI000053721752 : « indemnité de « feu de participation au jeu » » ; annexe 1, art. 3.16, KALIARTI000028157582 : « indemnités pour travail en public et en lumière »), que l'aide de la ligne dit. La quantite est le nombre de fois, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), declaree comme la rubrique `prime` (regime commun).",
+      "source": "Ce que recoit le salarie a qui l'on demande, sur le plateau a la vue du public, de participer au spectacle au-dela du simple exercice de sa fonction : CCNEAC, art. VII.4 (KALIARTI000020810247), que les accords de salaires nomment « Prime de participation au jeu » ; l'« indemnité de feux » du technicien ou du regisseur de l'annexe 1 de la CCN 3090, par representation, que fixe sa grille de salaires (avenant du 21/07/2025, KALIARTI000053721752 : « indemnité de « feu de participation au jeu » » ; annexe 1, art. 3.16, KALIARTI000028157582 : « indemnités pour travail en public et en lumière »), que l'aide de la ligne dit. La quantite est le nombre de fois, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/ : les sommes « dus en contrepartie ou à l'occasion d'un travail »), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000020810247",
             "citation": "Lorsqu'il lui sera demandé de participer au spectacle au-delà du simple exercice de sa fonction, il recevra une indemnité dite"
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000053721752",
             "citation": "Le technicien ou le régisseur recevra une indemnité de « feu de participation au jeu » lorsqu'il lui est demandé de participer au spectacle au-delà du simple exercice de sa fonction."
@@ -1389,9 +1419,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit le salarie qui intervient sur le plateau a la vue du public dans une tenue particuliere qu'il fournit lui-meme, ou dont il assure l'entretien quand l'employeur la fournit : CCNEAC, art. VII.4 (kali-entrepot, KALIARTI000020810247), que les accords de salaires nomment « Prime de feu habillé ». La quantite est le nombre de feux, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun), comme l'indemnite vestimentaire : le BOSS n'exonere l'entretien d'un vetement de travail que pour les couts effectivement exposes (Frais professionnels, § 2060), et ne tient pas pour frais professionnels une prime d'entretien calculee uniformement et versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; la tenue que le salarie fournit est la sienne (§ 2040, 2070). L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556.",
+      "source": "Ce que recoit le salarie qui intervient sur le plateau a la vue du public dans une tenue particuliere qu'il fournit lui-meme, ou dont il assure l'entretien quand l'employeur la fournit : CCNEAC, art. VII.4 (KALIARTI000020810247), que les accords de salaires nomment « Prime de feu habillé ». La quantite est le nombre de feux, le taux celui de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que prend une ligne au taux vide ; sans tarif, il se saisit). Du salaire, soumis et declare comme la rubrique `prime` (regime commun), comme l'indemnite vestimentaire : le BOSS n'exonere l'entretien d'un vetement de travail que pour les couts effectivement exposes (Frais professionnels, § 2060), et ne tient pas pour frais professionnels une prime d'entretien calculee uniformement et versee sans justification des depenses, « même si le versement est prévu par une convention collective » (§ 2090) ; la tenue que le salarie fournit est la sienne (§ 2040, 2070). L'exoneration dans la limite du montant conventionnel n'est qu'« admise » (§ 2090) : une tolerance, que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi »). atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2524-2556.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000020810247",
         "citation": "Si le salarié doit fournir lui-même cette tenue particulière ou assurer l'entretien de la tenue fournie par l'employeur, il recevra une indemnité dite"
@@ -1419,9 +1449,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit le salarie charge de conduire un vehicule qui transporte du personnel ou du materiel, quand son contrat ne le prevoit pas : CCNEAC, art. VIII.4.6 et VIII.5.6 (kali-entrepot, KALIARTI000020810267, KALIARTI000005808088), selon la categorie du vehicule. La quantite (les kilometres) et le taux se saisissent. Du salaire : elle paie une tache de plus, non une depense du salarie (le vehicule n'est pas le sien ; ses heures de conduite sont des heures de travail, que sa ligne d'heures paie : « Les heures de conduite sont des heures de travail pour les conducteurs ») ; soumise et imposable comme toute somme due en contrepartie d'un travail (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun). Ce n'est pas l'indemnite kilometrique (`indemnite_kilometrique`), qui rembourse l'usage du vehicule personnel.",
+      "source": "Ce que recoit le salarie charge de conduire un vehicule qui transporte du personnel ou du materiel, quand son contrat ne le prevoit pas : CCNEAC, art. VIII.4.6 et VIII.5.6 (KALIARTI000020810267, KALIARTI000005808088), selon la categorie du vehicule. La quantite (les kilometres) et le taux se saisissent. Du salaire : elle paie une tache de plus, non une depense du salarie (le vehicule n'est pas le sien ; ses heures de conduite sont des heures de travail, que sa ligne d'heures paie : « Les heures de conduite sont des heures de travail pour les conducteurs ») ; soumise et imposable comme toute somme due en contrepartie d'un travail (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun). Ce n'est pas l'indemnite kilometrique (`indemnite_kilometrique`), qui rembourse l'usage du vehicule personnel.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000020810267",
         "citation": "L'indemnité kilométrique de conduite est due, dans le cas où un employé est chargé de conduire un véhicule transportant du personnel ou du matériel alors que cette tâche n'est pas expressément prévue à son contrat."
@@ -1448,17 +1478,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit chaque mois le salarie en contrat a duree indeterminee intermittent, en compensation de l'alternance de ses periodes d'activite et d'inactivite : accord interbranches du 24 juin 2008, art. II.2.5, que la CCNEAC reproduit a son art. V.13.5 (kali-entrepot, KALIARTI000023306770), et la CCN 3090 pour son personnel d'accueil, annexe 1, art. 4.3 et 4.4 (KALIARTI000028157585, KALIARTI000028157586). Le montant se saisit : le logiciel ne connait pas le salaire annuel de base du contrat. Du salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
+      "source": "Ce que recoit chaque mois le salarie en contrat a duree indeterminee intermittent, en compensation de l'alternance de ses periodes d'activite et d'inactivite : accord interbranches du 24 juin 2008, art. II.2.5, que la CCNEAC reproduit a son art. V.13.5 (KALIARTI000023306770), et la CCN 3090 pour son personnel d'accueil, annexe 1, art. 4.3 et 4.4 (KALIARTI000028157585, KALIARTI000028157586). Le montant se saisit : le logiciel ne connait pas le salaire annuel de base du contrat. Du salaire : la contrepartie du travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000023306770",
             "citation": "une indemnité spéciale CDII versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157586",
             "citation": "une « indemnité spéciale CDII », versée mensuellement, dont le montant correspond à 10 % du salaire brut annuel de base divisé par 12."
@@ -1488,9 +1518,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit l'artiste des choeurs qui chante a decouvert une partie inscrite dans les parties de choeurs, jusqu'a 10 mesures : CCNEAC, art. XVI.5 (kali-entrepot, KALIARTI000026922455 : « La rémunération du feu est fixé sur la base d'un minimum »), que les accords de salaires nomment « Prime de feux ». La quantite est le nombre de feux, le taux se saisit : au moins le minimum de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que le releve du choeur reprend en minimum ; une difficulte particuliere l'augmente). Ni le feu parle (`feu_parle`), qui se negocie, ni la partie soliste (`partie_soliste`). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
+      "source": "Ce que recoit l'artiste des choeurs qui chante a decouvert une partie inscrite dans les parties de choeurs, jusqu'a 10 mesures : CCNEAC, art. XVI.5 (KALIARTI000026922455 : « La rémunération du feu est fixé sur la base d'un minimum »), que les accords de salaires nomment « Prime de feux ». La quantite est le nombre de feux, le taux se saisit : au moins le minimum de la convention a la date (bareme, `tarifs_conventionnels` de la couche de la convention, que le releve du choeur reprend en minimum ; une difficulte particuliere l'augmente). Ni le feu parle (`feu_parle`), qui se negocie, ni la partie soliste (`partie_soliste`). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000026922455",
         "citation": "Est considéré comme feu une partie chantée à découvert par un artiste lyrique des choeurs et inscrite dans la partition dans les parties de choeurs."
@@ -1518,9 +1548,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit l'artiste des choeurs pour un texte parle qu'on lui confie : CCNEAC, art. XVI.5 (kali-entrepot, KALIARTI000026922455 : « Les feux spécifiques (texte parlé) sont rémunérés et éventuellement fixés dans les accords d'entreprise »). Aucun montant de la convention : la quantite et le taux se saisissent. Ce n'est pas la prime de feux (`prime_feux`), une partie chantee, a son minimum. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
+      "source": "Ce que recoit l'artiste des choeurs pour un texte parle qu'on lui confie : CCNEAC, art. XVI.5 (KALIARTI000026922455 : « Les feux spécifiques (texte parlé) sont rémunérés et éventuellement fixés dans les accords d'entreprise »). Aucun montant de la convention : la quantite et le taux se saisissent. Ce n'est pas la prime de feux (`prime_feux`), une partie chantee, a son minimum. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000026922455",
         "citation": "Chaque feu parlé fait l'objet d'une négociation entre le salarié et la direction."
@@ -1547,9 +1577,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La remuneration supplementaire de l'artiste des choeurs qui interprete ponctuellement une partie soliste : CCNEAC, art. XI.2.2 (kali-entrepot, KALIARTI000026922481). Le montant, celui du contrat, se saisit. Ce n'est pas un feu (`prime_feux`), une partie des choeurs chantee a decouvert. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
+      "source": "La remuneration supplementaire de l'artiste des choeurs qui interprete ponctuellement une partie soliste : CCNEAC, art. XI.2.2 (KALIARTI000026922481). Le montant, celui du contrat, se saisit. Ce n'est pas un feu (`prime_feux`), une partie des choeurs chantee a decouvert. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000026922481",
         "citation": "L'artiste lyrique des chœurs est susceptible dans une production donnée d'interpréter ponctuellement une partie soliste sous réserve que les conditions (nature et durée de la partie, rémunération supplémentaire ...) y afférentes aient été mentionnées dans le contrat de travail ou dans un avenant à celui-ci."
@@ -1577,17 +1607,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Ce que recoit l'artiste lyrique dont un service de repetition generale ou de spectacle depasse sa duree de plus de 3 minutes, par quart d'heure entame : CCNEAC, art. XVI.4 (kali-entrepot, KALIARTI000020810365) ; le « supplément » que recoit le musicien de l'annexe 1 de la CCN 3090 quand la direction prolonge un service, par quart d'heure indivisible, 10 % du cachet minimal de base, 20 % hors des horaires du plan de travail (annexe 1, art. 2.14 B, KALIARTI000028157556). La quantite est le nombre de quarts d'heure, le taux la prime d'un quart d'heure, une part du salaire horaire de base que l'aide de la ligne dit (25 %, 33 %, 50 %). Une prime, que le texte nomme ainsi, due « alors même que la durée du travail effectif n'atteint pas 1 / 4 d'heure » : ses minutes ne sont pas des heures saisies. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
+      "source": "Ce que recoit l'artiste lyrique dont un service de repetition generale ou de spectacle depasse sa duree de plus de 3 minutes, par quart d'heure entame : CCNEAC, art. XVI.4 (KALIARTI000020810365) ; le « supplément » que recoit le musicien de l'annexe 1 de la CCN 3090 quand la direction prolonge un service, par quart d'heure indivisible, 10 % du cachet minimal de base, 20 % hors des horaires du plan de travail (annexe 1, art. 2.14 B, KALIARTI000028157556). La quantite est le nombre de quarts d'heure, le taux la prime d'un quart d'heure, une part du salaire horaire de base que l'aide de la ligne dit (25 %, 33 %, 50 %). Une prime, que le texte nomme ainsi, due « alors même que la durée du travail effectif n'atteint pas 1 / 4 d'heure » : ses minutes ne sont pas des heures saisies. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000020810365",
             "citation": "Tout dépassement de la durée d'un service de répétition générale ou de spectacle supérieur à 3 minutes et inférieur à 15 minutes donne droit à une rémunération, dénommée prime, égale à 1 / 4 d'heure"
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157556",
             "citation": "Cette prolongation donne lieu au paiement d'un supplément fixé à 10 % du cachet minimal de base par quart d'heure indivisible."
@@ -1616,17 +1646,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "Le supplement que l'artiste recoit sur la recette, en plus de son cachet minimum, quand son contrat le prevoit : CCNEAC, art. X.3.5.3 (kali-entrepot, KALIARTI000037820751) ; CCN 3090, annexe 5, art. 3.5.2 (KALIARTI000028157888 : « Un intéressement aux recettes »). Le montant se saisit. Du salaire, comme le texte le dit : soumis et imposable (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declare comme la rubrique `prime` (regime commun). Ce n'est pas l'interessement de l'epargne salariale (C. trav. L. 3312-1), dont le regime est propre.",
+      "source": "Le supplement que l'artiste recoit sur la recette, en plus de son cachet minimum, quand son contrat le prevoit : CCNEAC, art. X.3.5.3 (KALIARTI000037820751) ; CCN 3090, annexe 5, art. 3.5.2 (KALIARTI000028157888 : « Un intéressement aux recettes »). Le montant se saisit. Du salaire, comme le texte le dit : soumis et imposable (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declare comme la rubrique `prime` (regime commun). Ce n'est pas l'interessement de l'epargne salariale (C. trav. L. 3312-1), dont le regime est propre.",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000037820751",
             "citation": "Un intéressement à la recette peut être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimum conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157888",
             "citation": "Un intéressement aux recettes pourra être contracté entre l'entreprise et l'artiste, en tant que supplément au cachet minimal conventionnel garanti à ce dernier. Cette rémunération supplémentaire a le caractère de salaire."
@@ -1656,17 +1686,17 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La majoration que recoit l'artiste a qui l'on demande un service de repetition de plus que la journee n'en compte : CCNEAC, art. XVII.5.2.2 (kali-entrepot, KALIARTI000037820729) ; CCN 3090, annexe 2, titre II, II.3, art. 2 (KALIARTI000028157630) et annexe 5, art. 3.3 (KALIARTI000028157888), le troisieme service de repetition d'une journee, 1/7 du cachet de la journee de repetition. La quantite est le nombre de services en plus, le taux celui d'un service de repetition, que l'aide de la ligne dit. Une majoration de la remuneration de la journee, que sa ligne de cachet ou de services paie deja : elle n'ajoute ni cachet ni heure. Ce n'est pas la majoration d'heures (`majoration`, heures supplementaires ou deplacees). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
+      "source": "La majoration que recoit l'artiste a qui l'on demande un service de repetition de plus que la journee n'en compte : CCNEAC, art. XVII.5.2.2 (KALIARTI000037820729) ; CCN 3090, annexe 2, titre II, II.3, art. 2 (KALIARTI000028157630) et annexe 5, art. 3.3 (KALIARTI000028157888), le troisieme service de repetition d'une journee, 1/7 du cachet de la journee de repetition. La quantite est le nombre de services en plus, le taux celui d'un service de repetition, que l'aide de la ligne dit. Une majoration de la remuneration de la journee, que sa ligne de cachet ou de services paie deja : elle n'ajoute ni cachet ni heure. Ce n'est pas la majoration d'heures (`majoration`, heures supplementaires ou deplacees). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+            "idcc": "1285",
             "emetteur": "convention",
             "article": "KALIARTI000037820729",
             "citation": "Il sera versé à l'artiste de cirque pour le 3e service de répétition une majoration de sa rémunération équivalente à 1 service de répétition."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157630",
             "citation": "Il sera versé à l'artiste pour le troisième service de répétition une majoration de sa rémunération équivalente à 1/7 du cachet des journées de répétition visé au titre V de la présente annexe."
@@ -1698,7 +1728,7 @@
       "conges_spectacles": true,
       "source": "Ce que recoit l'artiste qui transporte lui-meme, de son domicile au lieu du spectacle et retour, un instrument de musique ou un materiel professionnel volumineux : CCN 3090, annexe 2, art. 6 (KALIARTI000028157665) et annexe 4, art. 4.12 (KALIARTI000028157859), « l'indemnité forfaitaire indiquée en annexe ». La quantite est le nombre de trajets, le taux celui de la grille de l'annexe, que l'aide de la ligne dit. Une allocation au forfait, versee sans justification des depenses : elle n'est hors assiette que dans les limites que l'arrete du 4 septembre 2025 fixe a une allocation forfaitaire (art. 2, 2° : « dans les limites fixées par le présent arrêté », atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md), et il n'en fixe aucune pour ce transport. Du salaire, soumis et imposable (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declare comme la rubrique `prime` (regime commun) ; le remboursement des frais reels, sur justificatifs (art. 2, 1°), est un defraiement au reel (`defraiement_reel`).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157665",
         "citation": "En cas de transport, aller/retour, d'instruments de musique volumineux ou de matériels professionnels volumineux par l'artiste de son domicile au lieu de spectacle et vice versa, il sera versé à l'artiste l'indemnité forfaitaire indiquée en annexe."
@@ -1728,7 +1758,7 @@
       "conges_spectacles": true,
       "source": "Ce que recoit le danseur ou la danseuse qui fait fonction de capitaine remplacant, pour chaque remplacement, selon son niveau (1 ou 2), une ou deux representations, et la salle : CCN 3090, annexe 3, art. 4.3.1.5 (KALIARTI000028157791) ; montants des grilles de salaires (avenant du 21/07/2025, annexes 3 et 4, KALIARTI000053721754 et …755), que l'aide de la ligne dit. La quantite est le nombre de remplacements, le taux la prime de l'un. Le capitaine en titre n'en a pas : sa remuneration est integree a son cachet de base. Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157791",
         "citation": "Pour les danseurs ou danseuses faisant fonction de capitaines remplaçants, une prime sera due pour chaque remplacement, dont le montant sera différent selon le niveau 1 ou 2 (cf. Grille de salaires)."
@@ -1759,13 +1789,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157786",
             "citation": "Danseur ou danseuse faisant partie d'une ligne d'une troupe constituée où un poste fixe lui est attribué et qui sera amené à occuper un poste différent de celui qui lui est normalement affecté, avec ou sans changement de catégorie."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157791",
             "citation": "Une prime de swing sera due et devra être négociée au sein de chaque entreprise."
@@ -1797,7 +1827,7 @@
       "conges_spectacles": true,
       "source": "L'indemnite journaliere de bleu (le vetement de travail) du personnel technique de l'annexe 1 de la CCN 3090, que fixe la grille de salaires (avenant du 21/07/2025, KALIARTI000053721752), que l'aide de la ligne dit. La quantite est le nombre de jours, le taux celui de la grille. Une allocation au forfait, versee sans justification des depenses : le BOSS ne tient pas pour frais professionnels une prime d'entretien versee sans justification, « même si le versement est prévu par une convention collective » (Frais professionnels, § 2090, atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt l. 2547-2552), l'exoneration dans la limite du montant conventionnel n'y etant qu'« admise », une tolerance que le logiciel n'applique pas (atelier/AGENTS.md, « Pas de tolérance : la loi ») ; l'arrete du 4 septembre 2025 ne fixe aucune limite a une telle allocation (art. 2, 2°). Du salaire, soumis et declare comme la rubrique `prime` (regime commun), comme l'indemnite vestimentaire.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000053721752",
         "citation": "Le taux de l'indemnité journalière de bleu est porté à 1,11 €"
@@ -1829,13 +1859,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157694",
             "citation": "Les périodes d'astreinte ne sont pas décomptées comme du temps de travail effectif et sont indemnisées à hauteur de :"
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157890",
             "citation": "Les périodes d'astreinte ne sont pas décomptées comme du temps de travail effectif et sont indemnisées à hauteur de 10 % du tarif minimal horaire conventionnel de la catégorie à laquelle appartient le salarié concerné en cas d'astreinte."
@@ -1869,13 +1899,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157829",
             "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 (repos ou contrepartie équivalente), l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet"
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157882",
             "citation": "le salarié recevra une indemnité compensatrice pour les heures de repos non effectuées ; ces heures seront majorées de 25 %."
@@ -1907,7 +1937,7 @@
       "conges_spectacles": true,
       "source": "La majoration de la remuneration d'un jour ferie travaille que la convention fixe (CCN 3090, art. 10.2, KALIARTI000028157415 : 15 % pour le personnel non cadre de la filiere administrative), en plus du salaire de ce jour, que sa ligne paie deja : elle n'ajoute ni heure ni cachet. La quantite est le nombre d'heures du jour ferie, le taux la majoration d'une heure, que l'aide de la ligne dit. Ce n'est ni la majoration des heures supplementaires (`majoration`), ni celle des heures de nuit (`majoration_nuit`). Du salaire : la contrepartie d'un travail, soumise et imposable comme lui (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declaree comme la rubrique `prime` (regime commun).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157415",
         "citation": "Pour cette catégorie de personnel, en cas de travail un jour férié, celui-ci donnera lieu à une rémunération majorée de 15 %."
@@ -1938,13 +1968,13 @@
       "fondement": {
         "sources": [
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157590",
             "citation": "il peut lui être alloué des primes assises sur les marchandises vendues."
           },
           {
-            "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+            "idcc": "3090",
             "emetteur": "convention",
             "article": "KALIARTI000028157593",
             "citation": "il peut leur être alloué des primes (calculées individuellement ou collectivement) assises sur le nombre de billets vendus. Le mode de calcul de ces primes doit figurer dans le contrat de travail."
@@ -1975,7 +2005,7 @@
       "conges_spectacles": true,
       "source": "Le salaire de l'artiste-interprete associe a la creation d'un bal (choregraphie, scenographie ou mise en scene), verse a la premiere representation qui suit la creation, qu'il dirige ou supervise, en plus de la remuneration du travail de creation et de ses droits d'auteur : CCN 3090, annexe 6, art. 3.2 (KALIARTI000028157909) ; son minimum est celui de la grille (avenant du 21/07/2025, KALIARTI000053721757), que l'aide de la ligne dit. Le montant se saisit. Du salaire, comme le texte le dit (« ils perçoivent un salaire ») : soumis et imposable (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/), declare comme la rubrique `prime` (regime commun) ; le cachet de la representation se paie a part.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157909",
         "citation": "lorsque des artistes-interprètes sont associés à la création du spectacle – chorégraphie, scénographie ou mise en scène -, ils perçoivent un salaire de 200 € au minimum versé à l'occasion de la première représentation qui suit la création et qu'ils seront amenés à diriger ou à superviser."
@@ -2003,9 +2033,9 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": false,
-      "source": "L'indemnite que recoit le salarie dont l'employeur rompt le contrat pendant la periode d'essai, quand une convention la prevoit : CCNEAC, art. XVI.1.3 (kali-entrepot, KALIARTI000020810357). Le montant se saisit. Une indemnite de rupture, comme `indemnite_licenciement` ou `indemnite_delai_prevenance` : le bloc 52 « concerne aussi les indemnités liées à la rupture d'un contrat de travail » (cahier technique 2026.1, p. 250, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt). Declaree en S21.G00.52.001 = « 021 - Indemnité conventionnelle (supplémentaire aux indemnités légales) » (p. 253) : la loi n'en prevoit aucune pour cette rupture, celle-ci est fondee sur la convention, et la grille d'aide « Indemnites » de net-entreprises range sous 022 « toutes les indemnités qui ne sont pas fondées sur un texte règlementaire ou conventionnel » (atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.txt, l. 28-29) ; pas 017, les dommages et interets du delai de prevenance (L1221-25, `indemnite_delai_prevenance`). INFERENCE : aucun texte ne nomme ce code pour elle ; c'est le seul que les deux textes laissent. Imposable : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes » (CGI art. 80 duodecies, 1, code-general-des-impots/articles-20261110.md), et ces dispositions ne nomment pas la rupture pendant l'essai. Soumise : CSS L. 242-1, II, 7° n'exclut des cotisations que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies », et L. 136-1-1, III, 5°, a) ne l'exclut de la CSG que dans la limite de ce montant-la (code-de-la-securite-sociale/articles-20261110.md) : aucune part. Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide, l. 9 : « Les indemnités liées à la rupture de contrat ne sont pas retenues dans le calcul de l'allocation chômage »). Hors des Conges Spectacles : elle n'est due qu'aux choeurs permanents, et la caisse ne sert que le personnel « employé de façon intermittente » (C. trav. D. 7121-38, code-du-travail/articles-20261110.md) ; le bloc 52 la reserve d'ailleurs a la paie au mois (`droit::catalogue::Rubrique::reservee_a`).",
+      "source": "L'indemnite que recoit le salarie dont l'employeur rompt le contrat pendant la periode d'essai, quand une convention la prevoit : CCNEAC, art. XVI.1.3 (KALIARTI000020810357). Le montant se saisit. Une indemnite de rupture, comme `indemnite_licenciement` ou `indemnite_delai_prevenance` : le bloc 52 « concerne aussi les indemnités liées à la rupture d'un contrat de travail » (cahier technique 2026.1, p. 250, atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt). Declaree en S21.G00.52.001 = « 021 - Indemnité conventionnelle (supplémentaire aux indemnités légales) » (p. 253) : la loi n'en prevoit aucune pour cette rupture, celle-ci est fondee sur la convention, et la grille d'aide « Indemnites » de net-entreprises range sous 022 « toutes les indemnités qui ne sont pas fondées sur un texte règlementaire ou conventionnel » (atelier/reference/norme-dsn/netentreprises-grille-aide-remplissage-indemnites.txt, l. 28-29) ; pas 017, les dommages et interets du delai de prevenance (L1221-25, `indemnite_delai_prevenance`). INFERENCE : aucun texte ne nomme ce code pour elle ; c'est le seul que les deux textes laissent. Imposable : « Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une rémunération imposable, sous réserve des dispositions suivantes » (CGI art. 80 duodecies, 1, code-general-des-impots/articles-20261110.md), et ces dispositions ne nomment pas la rupture pendant l'essai. Soumise : CSS L. 242-1, II, 7° n'exclut des cotisations que les indemnites de rupture « qui ne sont pas imposables en application de l'article 80 duodecies », et L. 136-1-1, III, 5°, a) ne l'exclut de la CSG que dans la limite de ce montant-la (code-de-la-securite-sociale/articles-20261110.md) : aucune part. Hors du salaire brut soumis a l'assurance chomage, comme tout le bloc 52 (grille d'aide, l. 9 : « Les indemnités liées à la rupture de contrat ne sont pas retenues dans le calcul de l'allocation chômage »). Hors des Conges Spectacles : elle n'est due qu'aux choeurs permanents, et la caisse ne sert que le personnel « employé de façon intermittente » (C. trav. D. 7121-38, code-du-travail/articles-20261110.md) ; le bloc 52 la reserve d'ailleurs a la paie au mois (`droit::catalogue::Rubrique::reservee_a`).",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#1285",
+        "idcc": "1285",
         "emetteur": "convention",
         "article": "KALIARTI000020810357",
         "citation": "En cas de rupture du contrat de travail à l'initiative de l'employeur pendant la période d'essai, l'artiste-interprète des choeurs permanents perçoit une indemnité exceptionnelle de rupture égale à 1 mois de salaire brut."
@@ -2563,7 +2593,7 @@
       "conges_spectacles": true,
       "source": "La prime d'anciennete de la convention 3090, annexe I, article 3.11 (atelier/reference/sources/legifrance-3090-annexe-I/legifrance-3090-annexe-I-20261110.txt) : « Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté de 1 % du salaire conventionnel », jusqu'a 10 %. Proposee sur la carte des seuls techniciens de l'annexe I, quelle que soit la nature du contrat (art. 3.1 : « deux types de contrats pour le personnel technique », le CDI et le CDD ; `droit::clauses::prime_anciennete_possible`). Le calcul la compose pour un contrat paye au mois ; pour un contrat d'usage, la compagnie la saisit quand elle la doit. Un salaire : soumise, imposable, et dans l'assiette des conges payes.",
       "fondement": {
-        "fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090",
+        "idcc": "3090",
         "emetteur": "convention",
         "article": "KALIARTI000028157577",
         "citation": "Après 3 ans de présence, il est attribué à chaque technicien une prime d'ancienneté"
@@ -2725,17 +2755,18 @@
     }
   },
   "hors_du_contrat": {
-    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
-    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}},
-    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}},
-    "majoration_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157697", "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."}},
-    "majoration_amplitude_deduite": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"}}
+    "heures_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
+    "majoration_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Dans tous les cas, le paiement intervient sur le bulletin de paie de la période concernée."}},
+    "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires"}},
+    "majoration_heures_supplementaires": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157697", "citation": "La semaine est, en principe, le cadre de référence de l'appréciation de la durée du travail, notamment au regard du déclenchement des heures supplémentaires."}},
+    "majoration_amplitude_deduite": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000053721753", "citation": "Cette majoration sera déduite de l'éventuelle majoration pour heures supplémentaires"}},
+    "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."}}
   },
   "heures_deja_comptees": {
-    "heures_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
-    "majoration_nuit": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
-    "majoration_amplitude": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}},
-    "majoration_heures_supplementaires": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure hebdomadaire."}}
+    "heures_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
+    "majoration_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},
+    "majoration_amplitude": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157846", "citation": "les heures effectuées au-delà de 8 heures seront majorées de 25 %"}},
+    "majoration_heures_supplementaires": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157686", "citation": "Les heures supplémentaires sont payées au taux majoré de 25 % de la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure hebdomadaire."}}
   },
   "ruptures_d_un_cdi": {
     "indemnite_preavis": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1234-5", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Préavis et indemnité compensatrice de préavis."}},
@@ -2750,11 +2781,11 @@
     "indemnite_depart_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "citation": "Titre III : Rupture du contrat de travail à durée indéterminée […] Sous-section 3 : Départ volontaire à la retraite."}}
   },
   "repetitions": {
-    "cachet_repetition": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
-    "repetition": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
+    "cachet_repetition": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."}},
+    "repetition": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157526", "citation": "Une rémunération est due à tout artiste-interprète pour chaque service de répétition auquel il a été convoqué par lettre officielle ou par note au tableau de service et auquel il aura participé."}}
   },
   "representations": {
-    "cachet": {"source": {"fichier": "atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Les cachets de représentation partent de la première représentation."}}
+    "cachet": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Les cachets de représentation partent de la première représentation."}}
   },
   "annexes": {
     "seuil_heures": 507,

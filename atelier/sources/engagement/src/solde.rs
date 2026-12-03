@@ -93,7 +93,17 @@ fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
     let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
     let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
     let fiche = droit::emplois::emploi_de(&fiche, &emploi)?.champs;
-    clauses::profil(idcc(ctx), &fiche, &dit_par(ctx, e, &emploi)?)
+    clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(ctx, e, &emploi)?)
+}
+
+/// L'ANNEXE DE LA CONVENTION, QUAND CE QUI SE CALCULE EN A BESOIN : un metier de direction dont la fiche Entreprise ne
+/// dit pas l'annexe (`clauses::Profil::annexe_a_dire`) ne se devine pas cadre de direction (regle 1) : l'indemnite de
+/// licenciement et la mise a la retraite refusent en nommant la case.
+fn annexe_dite(prof: &clauses::Profil) -> R<()> {
+    match &prof.annexe_a_dire {
+        Some(pourquoi) => Err(socle::echec::cle(format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi), "annexe_convention")),
+        None => Ok(()),
+    }
 }
 
 /// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`), de son emploi tel
@@ -277,11 +287,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, anciennete: Anciennete
 fn cdi_a_l_issue(ctx: &Contexte, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let debut = debut_de(e)?;
-    // Le premier jour de semaine (du lundi au vendredi) apres le terme.
-    let mut reprise = fin.apres(socle::date::Duree::jours(1))?;
-    while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
-        reprise = reprise.apres(socle::date::Duree::jours(1))?;
-    }
+    let reprise = a_l_issue(fin)?;
     let mut mois = vec![fin.mois_civil()];
     if reprise.mois_civil() != fin.mois_civil() {
         mois.push(reprise.mois_civil());
@@ -302,6 +308,55 @@ fn cdi_a_l_issue(ctx: &Contexte, e: &Carte, fin: &socle::date::Jour) -> R<Option
         }
     }
     Ok(trouve)
+}
+
+/// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`cdi_a_l_issue`) : le premier
+/// jour de semaine (du lundi au vendredi) apres le terme.
+fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
+    let mut reprise = fin.apres(socle::date::Duree::jours(1))?;
+    while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
+        reprise = reprise.apres(socle::date::Duree::jours(1))?;
+    }
+    Ok(reprise)
+}
+
+/// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
+/// annee de service dans l'entreprise ») ET LE SALAIRE DE REFERENCE (R1234-4, la « duree de service ») : le debut du
+/// contrat de la carte `e` ; pour un CDI qui poursuit a son issue un contrat a duree determinee du meme salarie, valide
+/// ici ou repris en entier d'un ancien logiciel, le debut de ce contrat : « Le salarie conserve l'anciennete qu'il avait
+/// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
+/// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
+/// L1243-11 ne vise que ce passage : seul compte le CDD qui precede immediatement le CDI, et non un CDD plus ancien que
+/// d'autres ont suivi. « A l'issue » se lit comme pour l'indemnite de fin de contrat (`cdi_a_l_issue`, `a_l_issue` :
+/// INFERENCE, sans jour de semaine entre les deux). Un engagement en saisie n'y est pas, ni un contrat repris d'un ancien
+/// logiciel qui continue ici en saisie : ce qui n'est pas valide n'existe pas, et seuls ses mois repris sont des faits,
+/// pas le terme que sa saisie dit (`Objet::importe_seul`). La saisie du
+/// salarie dans le mois du debut et celui d'avant, ou finit un tel contrat, se note (`stock::cle_de_saisie`) : qu'il s'y
+/// valide ou s'en retire, la paie qui l'a lu se recalcule.
+fn debut_du_service(ctx: &Contexte, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
+    let debut = debut_de(e)?;
+    if !nat.duree_indeterminee {
+        return Ok(debut);
+    }
+    let salarie = salarie_de(e)?;
+    for m in [debut.mois_civil().precedent(), debut.mois_civil()] {
+        if let Some(s) = crate::stock::vue_et_empreinte(&ctx.racine, m)? {
+            socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
+        }
+    }
+    let mut service = debut;
+    for o in crate::stock::objets(&ctx.racine)? {
+        let c = o.carte();
+        if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.importe_seul()) {
+            continue;
+        }
+        let (Some(d), Some(f)) = (c.debut_lu(), c.fin_lue()) else { continue };
+        if f >= debut || debut > a_l_issue(&f)? || c.nature_lue()?.duree_indeterminee {
+            continue;
+        }
+        service = service.min(d);
+    }
+    Ok(service)
 }
 
 /// Les lignes du dernier bulletin : conges non pris, precarite, preavis,
@@ -445,7 +500,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, au: &AuMois, e: &Carte, mois:
 
     // --- le preavis non effectue : L1234-5 pour un licenciement ; les autres fins de contrat ont leurs articles
     // (`preavis.indemnite_compensatrice`), et certaines n'ouvrent aucune indemnite (037, 059, 039, 091).
-    let contrat = Periode::du_au(debut_de(e)?, fin)?;
+    let contrat = Periode::du_au(debut_du_service(ctx, e, &nat)?, fin)?;
     let anciennete = contrat.anciennete();
     let mut anciennete_de_l_indemnite = anciennete;
     let indemnite = if e.preavis_non_effectue == Some(true) {
@@ -551,7 +606,8 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, au: &AuMois, e: &Carte, mois:
     delai_de_prevenance(ctx, au, e, mois, deja, &fin, salaire, motif, &nat, &qui, &mut stc)?;
 
     // --- l'indemnite de rupture, et laquelle depend du motif
-    indemnite_de_rupture(ctx, e, mois, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
+    let arret_de_sante = || arret_de_sante_a_la_fin(ctx, au, e, &fin);
+    indemnite_de_rupture(ctx, e, mois, &arret_de_sante, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
 
     // --- le type de preavis que le signalement declarera (S21.G00.63.001) et ce que ce solde verse : le
     // signalement refuse un desaccord (`fctu::generer`) ; le solde le dit des la saisie.
@@ -777,10 +833,13 @@ impl Conventionnelle {
 
 /// Ce que la fin d'un contrat ouvre au salarie, selon sa cause : licenciement,
 /// rupture conventionnelle (043), mise a la retraite (038), depart (039).
+/// `arret_de_sante` : le premier jour de l'arret pour sa sante en cours a la fin (`arret_de_sante_a_la_fin`), que le
+/// salaire de reference lit quand il est demande.
 fn indemnite_de_rupture(
     ctx: &Contexte,
     e: &Carte,
     mois: Mois,
+    arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
     motif: Option<MotifDeRupture>,
     nat: &Nature,
@@ -788,7 +847,7 @@ fn indemnite_de_rupture(
 ) -> R<()> {
     let qui = qui(ctx, e);
     let Some((fin_cdi, rubrique_sec)) = permanents::rupture(motif)? else {
-        return indemnite_de_licenciement(ctx, e, mois, anciennete, motif, nat, stc);
+        return indemnite_de_licenciement(ctx, e, mois, arret_de_sante, anciennete, motif, nat, stc);
     };
     if !nat.duree_indeterminee {
         return Err(socle::refus!(
@@ -804,8 +863,13 @@ fn indemnite_de_rupture(
             nat.libelle
         ));
     }
+    // Le depart a la retraite prend ses mois a la lettre de D1237-2 ; la rupture conventionnelle et la mise a la
+    // retraite renvoient a l'indemnite de licenciement, arret compris (`permanents::mois_du_salaire_de_reference`).
+    let a_la_lettre = || -> R<Option<socle::date::Jour>> { Ok(None) };
+    let arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>> =
+        if fin_cdi == permanents::FinDeCdi::DepartALaRetraite { &a_la_lettre } else { arret_de_sante };
     let mut lue = None;
-    let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, e, mois)?.retenu) };
+    let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?.retenu) };
     let mut rubrique = rubrique_sec.clone();
     // Le montant de ces indemnites ne se saisit pas : la carte n'a de case que pour celle du licenciement
     // (`indemnite_licenciement`).
@@ -840,6 +904,7 @@ fn indemnite_de_rupture(
              (L1237-8), et ce qui est declare ici serait faux.",
             qui
         )));
+        annexe_dite(&prof)?;
         let mise = clauses::indemnite_mise_a_la_retraite(idcc, anciennete, &mut retenu)?;
         let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1) && anciennete > Anciennete::ans(10);
         if let Some(cdd) = mise.cadre_de_direction.as_ref().filter(|_| vise) {
@@ -1001,7 +1066,7 @@ fn indemnite_de_rupture(
         )));
         return Ok(());
     }
-    let reference = salaire_de_reference(&mut lue, ctx, e, mois)?;
+    let reference = salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?;
     verifier_les_plafonds(ctx, mois, montant, quoi, &qui)?;
     let part_legale = plus_petit(montant, m_legal);
     let supplement = montant - part_legale;
@@ -1134,6 +1199,7 @@ fn indemnite_de_licenciement(
     ctx: &Contexte,
     e: &Carte,
     mois: Mois,
+    arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
     motif: Option<MotifDeRupture>,
     nat: &Nature,
@@ -1144,9 +1210,21 @@ fn indemnite_de_licenciement(
     if saisi.is_none() && !(nat.duree_indeterminee && motif.is_some()) {
         return Ok(());
     }
+    // L1226-14, al. 1 (atelier/reference/sources/code-du-travail/xml/L1226-14.xml) : l'inaptitude d'origine
+    // professionnelle ouvre « une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus
+    // favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9 », sur le salaire de L1226-16. Le
+    // moteur ne la calcule pas : il refuse plutôt que de payer l'indemnité simple.
+    if motif == Some(MotifDeRupture::InaptitudeProfessionnelle) {
+        return Err(socle::refus!(
+            "{} : licenciement pour inaptitude d'origine professionnelle. Son indemnité spéciale (le double de \
+             l'indemnité légale, article L1226-14 du code du travail) n'est pas calculée par le logiciel : faites ce \
+             solde de tout compte en dehors.",
+            qui
+        ));
+    }
     let mut lue = None;
-    let legale = permanents::indemnite_licenciement(anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, e, mois)?.retenu), motif)?;
-    let conv = indemnite_conventionnelle(ctx, e, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, e, mois)?.retenu), motif)?;
+    let legale = permanents::indemnite_licenciement(anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?.retenu), motif)?;
+    let conv = indemnite_conventionnelle(ctx, e, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?.retenu), motif)?;
     let m_legal = if legale.du { legale.montant } else { Montant::ZERO };
     let conv_du = conv.du;
     let (conv_bas, conv_haut) = (conv.bas, conv.haut);
@@ -1205,7 +1283,7 @@ fn indemnite_de_licenciement(
         }
         return Ok(());
     }
-    let reference = salaire_de_reference(&mut lue, ctx, e, mois)?;
+    let reference = salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?;
     verifier_les_plafonds(ctx, mois, montant, "licenciement", &qui)?;
     let part_legale = plus_petit(montant, m_legal);
     if part_legale > Montant::ZERO {
@@ -1262,10 +1340,12 @@ fn indemnite_conventionnelle(
     reference: &mut dyn FnMut() -> R<Montant>,
     motif: Option<MotifDeRupture>,
 ) -> R<clauses::Indemnite> {
+    let prof = profil(ctx, e)?;
+    annexe_dite(&prof)?;
     clauses::indemnite_licenciement(
         idcc(ctx),
         ctx.entreprise.annexe_convention.dite().copied(),
-        &profil(ctx, e)?,
+        &prof,
         anciennete,
         reference,
         motif,
@@ -1327,11 +1407,17 @@ fn phrase_conventionnelle(conv: &clauses::Indemnite, m_legal: Montant) -> R<Stri
 /// Le salaire de reference des indemnites de fin de contrat (R1234-4), sur les bruts des derniers mois. Il se lit une
 /// fois, et seulement quand une indemnite le demande (`lue` le garde) : sans paies precedentes il refuse, et une
 /// indemnite qui n'est pas due ne doit pas refuser pour lui.
-fn salaire_de_reference(lue: &mut Option<permanents::SalaireDeReference>, ctx: &Contexte, e: &Carte, mois: Mois) -> R<permanents::SalaireDeReference> {
+fn salaire_de_reference(
+    lue: &mut Option<permanents::SalaireDeReference>,
+    ctx: &Contexte,
+    e: &Carte,
+    mois: Mois,
+    arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
+) -> R<permanents::SalaireDeReference> {
     if let Some(r) = lue {
         return Ok(r.clone());
     }
-    let (douze, trois) = bruts_precedents(ctx, e, mois)?;
+    let (douze, trois) = bruts_precedents(ctx, e, mois, arret_de_sante()?)?;
     let r = permanents::salaire_de_reference(&douze, &trois)?;
     *lue = Some(r.clone());
     Ok(r)
@@ -1341,14 +1427,16 @@ fn salaire_de_reference(lue: &mut Option<permanents::SalaireDeReference>, ctx: &
 /// articles-20261110.md` : « la moyenne mensuelle des douze derniers mois précédant le licenciement, ou lorsque la durée
 /// de service du salarié est inférieure à douze mois, la moyenne mensuelle de la rémunération de l'ensemble des mois
 /// précédant le licenciement » ; « le tiers des trois derniers mois »). Les mois qui comptent sont ceux du service du
-/// salarie, douze au plus avant `mois`. INFERENCE : sa « duree de service » part du debut du contrat de la carte, comme
+/// salarie, douze au plus avant `mois` : sa « duree de service » part du debut de son service (`debut_du_service`), comme
 /// l'anciennete de l'indemnite elle-meme (`contrat.anciennete()`, plus haut) : les deux lisent la meme notion par le meme
-/// jour. Le texte ne dit pas si un contrat anterieur dans l'entreprise (un CDD suivi d'un CDI) entre dans ce service :
-/// il n'y entre pas ici. Un mois d'avant ce jour ne compte pas, que d'autres salaries y soient payes ou non. Chaque
+/// jour, et un contrat a duree determinee que le CDI poursuit a son issue y entre (L1243-11). Un mois d'avant ce jour ne
+/// compte pas, que d'autres salaries y soient payes ou non. Un salarie en arret pour sa sante a la fin du contrat prend
+/// les mois d'avant cet arret ; une autre suspension sans salaire ne deplace rien, et ses mois comptent pour ce qu'ils
+/// ont verse, zero s'ils n'ont rien verse (`droit::permanents::mois_du_salaire_de_reference`, qui cite les textes). Chaque
 /// mois se lit par `brut_d_un_mois_de_service`.
-fn bruts_precedents(ctx: &Contexte, e: &Carte, mois: Mois) -> R<(Vec<Montant>, Vec<Montant>)> {
+fn bruts_precedents(ctx: &Contexte, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<(Vec<Montant>, Vec<Montant>)> {
     let salarie = salarie_de(e)?;
-    let depuis = debut_de(e)?;
+    let depuis = debut_du_service(ctx, e, &*e.nature_lue()?)?;
     let refus = |pourquoi: String| {
         socle::refus!(
             "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des trois \
@@ -1357,15 +1445,20 @@ fn bruts_precedents(ctx: &Contexte, e: &Carte, mois: Mois) -> R<(Vec<Montant>, V
         )
     };
     let mut bruts = Vec::new();
-    for i in 1..=12 {
-        let m = mois.avant(socle::date::Duree::mois(i))?;
-        if m < depuis.mois_civil() {
-            break;
-        }
+    for m in permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())? {
         bruts.push(brut_d_un_mois_de_service(ctx, e, salarie, m, depuis)?.map_err(refus)?);
     }
     let trois = bruts.iter().take(3).copied().collect();
     Ok((bruts, trois))
+}
+
+/// LE PREMIER JOUR DE L'ARRET POUR SA SANTE EN COURS A LA FIN `fin` du contrat de la carte `e`
+/// (`imprevus::debut_de_l_arret_de_sante_a_la_fin`), sur l'horaire du salarie (ses jours travailles, les feries que
+/// l'entreprise chome), qui dit ce qu'est une reprise.
+fn arret_de_sante_a_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+    let salarie = salarie_de(e)?;
+    let jours = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie)?, au)?;
+    crate::imprevus::debut_de_l_arret_de_sante_a_la_fin(&ctx.racine, salarie, fin, &jours, ctx.entreprise.feries_chomes())
 }
 
 /// Le brut que portent des lignes deja construites, sans les charger : la
@@ -1400,8 +1493,8 @@ fn remuneration_du_contrat(ctx: &Contexte, e: &Carte, mois: Mois, ce_mois: Monta
 
 /// LE BRUT VERSE AU SALARIE `salarie` DE LA CARTE `e` EN `m`, UN MOIS QUE LE DEBUT `debut` DE SON CONTRAT FAIT COMPTER : la somme des bruts de
 /// ses paies telles qu'un calcul d'un autre mois les lit (`conges::paies_versees`, le seul chemin) -- validees ici, ou
-/// calculees comme leur validation les calculera pour un engagement en saisie (`etats::CommeALaValidation`, ouvert par
-/// `charger_donnees`) ou en cours de validation (ses mois deja calcules), et reprises de l'ancien logiciel. Le salaire de
+/// calculees comme leur validation les calculera pour la carte d'un engagement en saisie, et pour elle seule
+/// (`etats::CommeALaValidation`, ouvert par `charger_donnees`, `etats::pour_la_carte`) ou en cours de validation (ses mois deja calcules), et reprises de l'ancien logiciel. Le salaire de
 /// reference et la remuneration du contrat le lisent, et lui seul.
 ///
 /// `Err(pourquoi)`, que le calcul qui le lit refuse avec sa raison : aucune paie de ce mois n'est connue (une absence

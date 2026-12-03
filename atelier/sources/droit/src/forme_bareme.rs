@@ -1148,6 +1148,22 @@ forme! {
         pub cpf_cdd: Option<CpfCdd>,
         pub reduction_generale: Option<ParametresDeLaReduction>,
         pub cotisations_dsn: Option<Vec<CotisationDsn>>,
+        /// Ce que la nature change pour un seul statut, par-dessus elle (`CoucheStatutDeLaNature`).
+        pub par_statut: Option<BTreeMap<Statut, CoucheStatutDeLaNature>>,
+    }
+}
+
+forme! {
+    /// LA SECTION D'UN STATUT DANS CELLE D'UNE NATURE (`par_nature.<nature>.par_statut`), posee juste apres la nature
+    /// (`bareme::bareme_du_statut_dans_la_nature`) : ses rubriques modifiees, par leur `id`, et ses cotisations de la DSN,
+    /// par leur cle. La nature s'ecrit pour tous ses salaries ; l'artiste y garde ses taux abattus de 30 % (arrete du
+    /// 24/01/1975, art. 1 ; « Les taux reduits s'appliquent sur l'ensemble des remunerations », page Urssaf des taux
+    /// reduits, `atelier/reference/sources/urssaf-taux-reduits-artistes/`). Une couche (la convention, la compagnie) la
+    /// change par la meme forme (`NatureModifiee::par_statut`).
+    #[derive(Default)]
+    pub struct CoucheStatutDeLaNature {
+        pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
+        pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
     }
 }
 
@@ -1344,13 +1360,19 @@ pub enum Effet {
     },
 }
 
-/// La section du bareme ou un effet porte : le corps, la section d'un statut, celle d'une nature.
+/// La section du bareme ou un effet porte : le corps, la section d'un statut, celle d'une nature, celle d'un statut
+/// dans une nature (`CoucheStatutDeLaNature`).
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Section {
     Corps,
     Statut(Statut),
     Nature(#[serde(deserialize_with = "crate::natures::population::deserialize")] Paie),
+    StatutDansLaNature {
+        #[serde(deserialize_with = "crate::natures::population::deserialize")]
+        nature: Paie,
+        statut: Statut,
+    },
 }
 
 /// Le parametre de la reduction generale qu'un seuil change.
@@ -1405,9 +1427,16 @@ impl Effet {
             Effet::TauxDsn { section: Section::Corps, code81, .. } => cotisation(&pile.cotisations_dsn, *code81),
             Effet::TauxDsn { section: Section::Statut(s), code81, .. } => cotisation(pile.par_statut.get(s)?.cotisations_dsn.as_deref()?, *code81),
             Effet::TauxDsn { section: Section::Nature(n), code81, .. } => cotisation(pile.par_nature.get(n)?.cotisations_dsn.as_deref()?, *code81),
+            Effet::TauxDsn { section: Section::StatutDansLaNature { nature, statut }, code81, .. } => {
+                let sous = pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?;
+                sous.cotisations_dsn.as_ref()?.iter().find(|(cle, _)| cle.code == *code81).and_then(|(_, m)| m.taux).map(Lu::Taux)
+            }
             Effet::TauxPatronal { section: Section::Corps, rubrique: id, .. } => rubrique(&pile.rubriques_bulletin, id),
             Effet::TauxPatronal { section: Section::Statut(s), rubrique: id, .. } => rubrique(pile.par_statut.get(s)?.rubriques_bulletin.as_deref()?, id),
             Effet::TauxPatronal { section: Section::Nature(n), rubrique: id, .. } => pile.par_nature.get(n)?.rubriques.as_ref()?.get(id)?.taux_pat.map(|t| Lu::Taux(t.0)),
+            Effet::TauxPatronal { section: Section::StatutDansLaNature { nature, statut }, rubrique: id, .. } => {
+                pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?.rubriques.as_ref()?.get(id)?.taux_pat.map(|t| Lu::Taux(t.0))
+            }
             Effet::ComposantAjoute { section, rubrique: id, rang, .. } => {
                 pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.composants.as_ref()?.get(*rang).map(|c| Lu::Taux(*c))
             }
@@ -1430,10 +1459,14 @@ impl std::fmt::Display for Effet {
             Section::Corps => String::new(),
             Section::Statut(x) => format!("par_statut.{}.", x),
             Section::Nature(x) => format!("par_nature.{}.", x.population()),
+            Section::StatutDansLaNature { nature, statut } => format!("par_nature.{}.par_statut.{}.", nature.population(), statut),
         };
         match self {
+            Effet::TauxDsn { section: s @ Section::StatutDansLaNature { .. }, code81, .. } => write!(f, "{}cotisations_dsn.{}.taux", devant(s), code81),
             Effet::TauxDsn { section, code81, .. } => write!(f, "{}cotisations_dsn[{}].taux", devant(section), code81),
-            Effet::TauxPatronal { section: Section::Nature(n), rubrique, .. } => write!(f, "par_nature.{}.rubriques.{}.taux_pat", n.population(), rubrique),
+            Effet::TauxPatronal { section: s @ (Section::Nature(_) | Section::StatutDansLaNature { .. }), rubrique, .. } => {
+                write!(f, "{}rubriques.{}.taux_pat", devant(s), rubrique)
+            }
             Effet::TauxPatronal { section, rubrique, .. } => write!(f, "{}rubriques_bulletin[{}].taux_pat", devant(section), rubrique),
             Effet::ComposantAjoute { section, rubrique, rang, .. } => {
                 write!(f, "par_nature.{}.rubriques_ajoutees[{}].composants[{}]", section.population(), rubrique, rang)
@@ -1593,11 +1626,14 @@ forme! {
 
 forme! {
     /// Ce qu'une couche (la convention, la compagnie) change a la section d'une nature : ses rubriques modifiees et
-    /// ajoutees, par leur `id`, ses cotisations de la DSN, par leur code (`code81` ou `code81:affectation`).
+    /// ajoutees, par leur `id`, ses cotisations de la DSN, par leur code (`code81` ou `code81:affectation`), et ce qu'elle
+    /// change a la section d'un de ses statuts, par-dessus ce que le socle y ecrit (`contexte::modifier_la_nature`) :
+    /// une compagnie de cinquante salaries et plus y ecrit le FNAL de son artiste en CDI (`seuils_effectif`).
     pub struct NatureModifiee {
         pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         pub rubriques_ajoutees: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
+        pub par_statut: Option<BTreeMap<Statut, CoucheStatutDeLaNature>>,
     }
 }
 

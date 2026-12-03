@@ -8,7 +8,9 @@
 
 use crate::outils::code_livre;
 
-use droit::source::{Fondement, Source};
+use droit::fiche::Idcc;
+use droit::source::{Fondement, Source, TexteCite};
+use droit::texte_de_convention::TexteDeLaConvention;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader};
@@ -86,11 +88,10 @@ fn fragments(citation: &str) -> Vec<String> {
 
 type Cle = (String, String);
 
-/// Le texte des articles `voulus` d'un entrepot de la DILA (`articles.jsonl.gz`), toutes leurs versions deposees. Une
-/// ligne de LEGI s'ecrit cle en tete et les lignes se rangent par cle (`atelier/src/releve/entrepot_dila.rs`) : seule
-/// sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Une ligne de KALI se lit entiere. Avec le texte,
-/// s'il est du XML : LEGI garde le XML de l'article (`xml`), KALI son texte deja sans balises (`contenu`), ou « < 10
-/// musiciens » n'ouvre aucune balise.
+/// Le texte des articles `voulus` de l'entrepot des codes de la DILA (`legi-entrepot/articles.jsonl.gz`), toutes leurs
+/// versions deposees. Une ligne s'ecrit cle en tete et les lignes se rangent par cle (`atelier/src/releve/entrepot_dila.rs`) :
+/// seule sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Avec le texte, s'il est du XML : l'entrepot
+/// garde le XML de l'article (`xml`).
 fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)> {
     let mut lus: HashMap<Cle, (String, bool)> = HashMap::new();
     let Some(derniere) = voulus.iter().max() else { return lus };
@@ -98,26 +99,17 @@ fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)
     let mut lecteur = BufReader::with_capacity(1 << 16, flate2::read::MultiGzDecoder::new(f));
     let mut ligne = String::new();
     while lecteur.read_line(&mut ligne).unwrap() > 0 {
-        let cle: Cle = match ligne.strip_prefix("{\"cle\": ") {
-            Some(reste) => {
-                let parts: Vec<String> = serde_json::Deserializer::from_str(reste).into_iter().next().unwrap().unwrap();
-                let cle = (parts.first().cloned().unwrap_or_default(), parts.get(1).cloned().unwrap_or_default());
-                if &cle > derniere {
-                    break;
-                }
-                cle
-            }
-            None => {
-                let v: Value = serde_json::from_str(&ligne).unwrap();
-                (v["cle"][0].as_str().unwrap_or_default().to_string(), v["cle"][1].as_str().unwrap_or_default().to_string())
-            }
-        };
+        let reste = ligne.strip_prefix("{\"cle\": ").unwrap_or_else(|| panic!("{} : une ligne qui ne s'ecrit pas cle en tete", chemin.display()));
+        let parts: Vec<String> = serde_json::Deserializer::from_str(reste).into_iter().next().unwrap().unwrap();
+        let cle: Cle = (parts.first().cloned().unwrap_or_default(), parts.get(1).cloned().unwrap_or_default());
+        if &cle > derniere {
+            break;
+        }
         if voulus.contains(&cle) {
             let v: Value = serde_json::from_str(&ligne).unwrap();
-            let (texte, xml) = match (v["xml"].as_str(), v["contenu"].as_str()) {
-                (Some(x), _) => (x, true),
-                (None, Some(c)) => (c, false),
-                (None, None) => ("", false),
+            let (texte, xml) = match v["xml"].as_str() {
+                Some(x) => (x, true),
+                None => ("", false),
             };
             let lu = lus.entry(cle).or_insert_with(|| (String::new(), xml));
             lu.0.push_str(texte);
@@ -146,15 +138,27 @@ fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     }
 }
 
+/// LE TEXTE D'UN ARTICLE DE CONVENTION TEL QUE LA PAGE LE MONTRE, ses lignes, ses rangees et sa note jointes d'un blanc
+/// (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`texte_de_convention::servi`, sous
+/// `conventions/` du depot) ; aucun si la convention n'est pas servie ou ne porte pas l'article.
+fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, idcc: &Idcc, article: &droit::dila::Kaliarti) -> Option<String> {
+    let texte = lus.entry(idcc.clone()).or_insert_with(|| droit::texte_de_convention::servi(&depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT), idcc).unwrap());
+    let a = texte.as_ref()?.article(article)?;
+    Some(format!("{} {}", droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
+}
+
 /// Ce qui est faux de ces fondements : un fichier absent, une citation introuvable, un emetteur de trop ou de moins.
 fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
     let mut voulus: HashMap<PathBuf, HashSet<Cle>> = HashMap::new();
     let sources: Vec<(&String, &Source)> = tous.iter().flat_map(|(ou, f)| f.sources().into_iter().map(move |s| (ou, s))).collect();
     for (_, s) in &sources {
-        if let (Some(code), Some(article)) = (s.fichier.code(), &s.article) {
-            voulus.entry(depot().join(s.fichier.fichier())).or_default().insert((code.to_string(), article.texte().to_string()));
+        if let TexteCite::Depose { fichier, article: Some(article), .. } = &s.texte {
+            if let Some(code) = fichier.code() {
+                voulus.entry(depot().join(fichier.fichier())).or_default().insert((code.to_string(), article.to_string()));
+            }
         }
     }
+    let mut conventions: HashMap<Idcc, Option<TexteDeLaConvention>> = HashMap::new();
     let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
     let mut textes: HashMap<PathBuf, String> = HashMap::new();
     let mut fautes = Vec::new();
@@ -167,14 +171,35 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         }
     }
     for (ou, s) in sources {
-        let chemin = depot().join(s.fichier.fichier());
+        let fichier = match &s.texte {
+            TexteCite::Depose { fichier, .. } => fichier,
+            // UN ARTICLE DU TEXTE D'UNE CONVENTION : sa citation se lit dans le texte que le logiciel envoie.
+            TexteCite::Convention { idcc, article } => {
+                let Some(texte) = article_de_convention(&mut conventions, idcc, article) else {
+                    fautes.push(format!("{} : l'article {} n'est pas dans le texte de la convention {} (conventions/)", ou, article, idcc));
+                    continue;
+                };
+                let texte = normaliser(&texte, false);
+                let fr = fragments(&s.citation);
+                if fr.is_empty() {
+                    fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
+                }
+                for f in fr {
+                    if !texte.contains(&f) {
+                        fautes.push(format!("{} (convention {}, {}) : « {} »", ou, idcc, article, f));
+                    }
+                }
+                continue;
+            }
+        };
+        let chemin = depot().join(fichier.fichier());
         if !chemin.is_file() {
-            fautes.push(format!("{} : le fichier cite n'est pas depose : {}", ou, s.fichier.fichier()));
+            fautes.push(format!("{} : le fichier cite n'est pas depose : {}", ou, fichier.fichier()));
             continue;
         }
-        let texte = match s.fichier.code() {
+        let texte = match fichier.code() {
             Some(code) => {
-                let Some(article) = s.article.as_ref().map(|a| a.texte().to_string()) else {
+                let Some(article) = s.texte.article().map(str::to_string) else {
                     fautes.push(format!("{} : un passage de l'entrepot {} se nomme par la cle de son article", ou, code));
                     continue;
                 };
@@ -190,7 +215,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
             // Une page HTML se lit sans ses balises (`1<sup>er</sup>`) ; un XML, avec (une fiche de parametrage cite ses
             // `<taux>`) ou sans (un article LEGI cite ses alineas d'un `<p>` a l'autre).
             None => {
-                let nom = s.fichier.fichier();
+                let nom = fichier.fichier();
                 textes
                     .entry(chemin.clone())
                     .or_insert_with(|| {
@@ -206,14 +231,14 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         };
         // UNE VERSION DATEE D'UN ARTICLE (`<code>/xml-versions/`, `moteur-atelier releve-codes`) que cite le bareme d'une
         // annee est en vigueur cette annee-la : elle commence au plus tard le 31 decembre et cesse apres le 1er janvier.
-        if s.fichier.fichier().contains("/xml-versions/") {
+        if fichier.fichier().contains("/xml-versions/") {
             if let Some(an) = ou.strip_prefix("baremes/").and_then(|r| r.get(..4)).filter(|a| a.chars().all(|c| c.is_ascii_digit())) {
                 let xml = std::fs::read_to_string(&chemin).unwrap();
                 let balise = |b: &str| xml.split_once(&format!("<{}>", b)).and_then(|(_, r)| r.split_once('<')).map(|(d, _)| d.to_string());
                 let (debut, fin) = (balise("DATE_DEBUT"), balise("DATE_FIN"));
                 let en_vigueur = debut.as_deref().is_some_and(|d| d <= format!("{}-12-31", an).as_str()) && fin.as_deref().is_some_and(|f| f > format!("{}-01-01", an).as_str());
                 if !en_vigueur {
-                    fautes.push(format!("{} : {} n'est pas la version en vigueur en {} (du {:?} au {:?})", ou, s.fichier.fichier(), an, debut, fin));
+                    fautes.push(format!("{} : {} n'est pas la version en vigueur en {} (du {:?} au {:?})", ou, fichier.fichier(), an, debut, fin));
                 }
             }
         }
@@ -223,9 +248,9 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
             let article = l.article.texte();
             let titre = format!("{} (`{}`", article, l.id.texte());
             if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre)) {
-                fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, s.fichier.fichier(), article, l.id.texte()));
+                fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, fichier.fichier(), article, l.id.texte()));
             }
-            if !s.fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
+            if !fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
                 fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));
             }
         }
@@ -235,7 +260,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         }
         for f in fr {
             if !texte.contains(&f) {
-                fautes.push(format!("{} ({}) : « {} »", ou, s.fichier.texte(), f));
+                fautes.push(format!("{} ({}) : « {} »", ou, fichier.texte(), f));
             }
         }
     }
@@ -265,7 +290,9 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
         let id = c["id"].as_str().unwrap();
         let sources: Vec<Source> = socle::forme::lire(&c["source"], "").unwrap_or_else(|e| panic!("{} : {}", id, e.phrase));
         for s in &sources {
-            assert!(banque["documents"].get(s.fichier.texte()).is_some(), "{} : le document {} n'a pas de titre lisible", id, s.fichier.texte());
+            if let TexteCite::Depose { fichier, .. } = &s.texte {
+                assert!(banque["documents"].get(fichier.texte()).is_some(), "{} : le document {} n'a pas de titre lisible", id, fichier.texte());
+            }
         }
         tous.extend(sources.into_iter().map(|s| (format!("conseils.json/{}", id), Fondement::Texte(vec![s]))));
     }

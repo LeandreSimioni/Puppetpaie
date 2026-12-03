@@ -729,6 +729,83 @@ la compte, a reprendre a la main.",
     Ok((depuis.apres(retranches)?, dit))
 }
 
+/// LE PREMIER JOUR DE L'ARRET POUR SA SANTE QUI DURE JUSQU'A LA FIN `fin` DU CONTRAT du salarie `cle`, ou `None` s'il
+/// n'est pas arrete pour sa sante a la fin : l'arret d'une maladie ou d'un accident (le motif porte une `origine`,
+/// `arrets-base.json`) ou un temps partiel therapeutique (`temps_partiel_therapeutique`), dont le dernier jour d'absence
+/// mene jusqu'a la fin sans reprise ; et, quand d'autres arrets de sante le precedent sans reprise entre eux, le premier
+/// jour du premier. Le salaire de reference se prend avant lui (`droit::permanents::mois_du_salaire_de_reference`,
+/// Cass. soc. 23/05/2017, 12/06/2024, 05/03/2025).
+///
+/// SANS REPRISE : aucun jour que le salarie travaille entre les deux (`sans_reprise`). La reprise est le « premier jour
+/// travaille et paye suite a l'arret de travail » (S21.G00.60.010, cahier technique DSN 2026.1, p. 269). INFERENCE : les
+/// jours qui separent deux arrets et que son horaire ne travaille pas (les jours de la semaine hors de `jours`, les
+/// feries que l'entreprise chome, `chomes`) ne sont pas une reprise : un arret du lundi au vendredi suivi d'un autre le
+/// lundi ne fait qu'un arret.
+pub fn debut_de_l_arret_de_sante_a_la_fin(
+    racine: &Path,
+    cle: &IdSalarie,
+    fin: &Jour,
+    jours: &droit::conges::JoursTravailles,
+    chomes: Option<droit::fiche::JoursFeriesChomes>,
+) -> R<Option<Jour>> {
+    let mut absences = Vec::new();
+    for imp in du_salarie(racine, cle)? {
+        let Imprevu::Arret(a) = imp else { continue };
+        let Some(motif) = droit::arrets::motif_d_arret(a.motif)? else {
+            return Err(socle::echec::cle(
+                format!(
+                    "{} : l'arrêt du {} a pour motif {}, que la norme ne connaît pas : le salaire de référence de la fin du contrat ne se calcule pas.",
+                    cle,
+                    premier_jour_d_arret(&a)?.jj_mm_aaaa(),
+                    a.motif
+                ),
+                "arrets-base.json",
+            ));
+        };
+        if motif.origine.is_none() && motif.temps_partiel_therapeutique != Some(true) {
+            continue;
+        }
+        if let Some(p) = absence_d_arret(&a)? {
+            absences.push(p);
+        }
+    }
+    let mut debut: Option<Jour> = None;
+    loop {
+        // L'arret doit mener sans reprise a ce qu'il precede (la fin, puis le debut de l'arret qu'il prolonge), et
+        // commencer avant lui (au plus tard le jour de la fin).
+        let cible = match debut {
+            None => *fin,
+            Some(d) => d,
+        };
+        let mut plus_tot: Option<Jour> = None;
+        for p in &absences {
+            let commence_avant = match debut {
+                None => p.debut() <= cible,
+                Some(_) => p.debut() < cible,
+            };
+            if commence_avant && plus_tot.is_none_or(|j| p.debut() < j) && sans_reprise(&p.fin(), &cible, jours, chomes)? {
+                plus_tot = Some(p.debut());
+            }
+        }
+        match plus_tot {
+            Some(j) if debut.is_none_or(|d| j < d) => debut = Some(j),
+            Some(_) | None => return Ok(debut),
+        }
+    }
+}
+
+/// Aucun jour travaille entre le dernier jour d'absence `dernier` et le jour `cible`, l'un et l'autre exclus : chaque
+/// jour entre eux est un jour que l'horaire `jours` ne travaille pas, ou un ferie que l'entreprise chome (`chomes`).
+fn sans_reprise(dernier: &Jour, cible: &Jour, jours: &droit::conges::JoursTravailles, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<bool> {
+    let (premier, veille) = (dernier.apres(socle::date::Duree::jours(1))?, cible.avant(socle::date::Duree::jours(1))?);
+    if premier > veille {
+        return Ok(true);
+    }
+    let entre = Periode::du_au(premier, veille)?;
+    let feries = droit::feries::chomes_entre(&entre, chomes)?;
+    Ok(entre.jours().all(|j| !jours.travaille(&j) || feries.iter().any(|(f, _)| *f == j)))
+}
+
 /// Les arrets du magasin qui suspendent ce contrat et croisent [debut, fin] (le FCTU les reporte, bloc 60).
 pub fn arrets_du_contrat(ctx: &Contexte, paie: &crate::calcul::Paie, periode: &Periode) -> R<Vec<ArretSaisi>> {
     let cle = &paie.salarie.id;
@@ -756,6 +833,48 @@ pub struct MoisDuContrat<'a> {
     pub heures_par_jour: socle::grandeurs::HeuresParUnite,
     pub jours_payes: Jours,
     pub horaire: &'a droit::periodes::Horaire,
+}
+
+impl MoisDuContrat<'_> {
+    /// LES HEURES DE TRAVAIL DU MOIS, au centieme, telles que le bulletin les ecrit.
+    pub fn heures_du_mois(&self) -> Heures {
+        (self.jours_payes * self.heures_par_jour).au_centieme()
+    }
+
+    /// LE TAUX DE L'HEURE D'ABSENCE : le salaire du mois sur ses heures de travail (Cass. soc. 11/02/1982). `None` : aucune
+    /// heure.
+    pub fn taux_de_l_heure(&self) -> Option<MontantUnitaire> {
+        let h = self.heures_du_mois();
+        taux_exact(self.salaire_du_mois, h).filter(|_| h > Heures::ZERO)
+    }
+
+    /// LES HEURES QU'UNE ABSENCE RETIRE AU MOIS, au centieme, telles que le bulletin les ecrit : la retenue du bulletin et
+    /// la garantie du maintien partent d'elles (`maintien::ajouter`).
+    pub fn heures_d_absence(&self, absence: &Periode) -> R<Heures> {
+        let jours = droit::periodes::part_du_mois(absence, self.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, self.horaire)?.jours;
+        Ok((jours * self.heures_par_jour).au_centieme())
+    }
+
+    /// CE QU'UN ELEMENT DU SALAIRE DU MOIS `montant` PAIE ENCORE quand les jours `sans_remuneration` ne le sont pas : il
+    /// perd ce que perd le salaire, les heures de ces jours a son taux de l'heure (`heures_d_absence`, `taux_exact`), au
+    /// centime ; rien, quand aucun jour du mois n'est remunere.
+    pub fn part_remuneree(&self, montant: Montant, sans_remuneration: &std::collections::BTreeSet<Jour>) -> R<Montant> {
+        let h = self.heures_du_mois();
+        let Some(taux) = taux_exact(montant, h).filter(|_| h > Heures::ZERO) else { return Ok(montant) };
+        // Les jours sans remuneration, en periodes d'un seul tenant.
+        let mut suites: Vec<Periode> = Vec::new();
+        for j in sans_remuneration.iter().copied().filter(|j| self.presence.contient(j)) {
+            match suites.last_mut() {
+                Some(s) if s.fin().apres(socle::date::Duree::jours(1))? == j => *s = Periode::du_au(s.debut(), j)?,
+                _ => suites.push(Periode::du_jour(j)),
+            }
+        }
+        let mut absentes = Heures::ZERO;
+        for s in &suites {
+            absentes += self.heures_d_absence(s)?;
+        }
+        Ok((montant - (absentes.min(h) * taux).au_centime()).max(Montant::ZERO))
+    }
 }
 
 /// UN TAUX SANS ARRONDI : le quotient tel quel, sans zero inutile, pour que la quantite fois le taux, arrondi une fois
@@ -843,9 +962,8 @@ pub fn lignes_du_mois(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, m: &
     let nat = e.nature_lue()?;
     // Les sommes du mois, a zero avant le premier arret.
     let mut maintien = crate::maintien::DuMois::vide();
-    // Le taux de l'heure d'absence : le salaire du mois sur ses heures de travail (Cass. soc. 11/02/1982).
-    let heures_du_mois = (m.jours_payes * m.heures_par_jour).au_centieme();
-    let taux_horaire = taux_exact(m.salaire_du_mois, heures_du_mois).filter(|_| heures_du_mois > Heures::ZERO);
+    let heures_du_mois = m.heures_du_mois();
+    let taux_horaire = m.taux_de_l_heure();
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
     let imprevus: Vec<_> = e
         .debut
@@ -862,7 +980,10 @@ pub fn lignes_du_mois(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, m: &
             None => Jours::ZERO,
         };
         let jours_d_absence = dans_le_mois.iter().flat_map(|a| a.jours()).collect::<Vec<Jour>>();
-        let heures = (jours * m.heures_par_jour).au_centieme();
+        let heures = match &dans_le_mois {
+            Some(absence) => m.heures_d_absence(absence)?,
+            None => Heures::ZERO,
+        };
         // Les heures retirees et leur taux, quand le mois en retire.
         let retenue = || -> R<Option<(Heures, MontantUnitaire)>> {
             match taux_horaire {

@@ -166,7 +166,9 @@ struct Lu {
 impl Lu {
     fn du_mois(ctx: &Contexte, mois: Mois) -> R<Lu> {
         let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-        let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+        let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+        // Les versements de rappels des contrats finis se declarent avec le mois qui les verse (BOI-IR-PAS-30-10-50, § 1).
+        paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
         let regs = regularisations::regularisations_pour(ctx, mois, &departs)?;
         let arrets = crate::gestes::marques_depot::arrets_pour(ctx, mois, &departs)?;
         Ok(Lu { departs, paies, regs, arrets })
@@ -201,7 +203,7 @@ impl Lu {
 }
 
 /// Le salarie est-il de l'etablissement `nic` (celui de sa fiche) ? Sans etablissement nomme, la DSN les declare tous.
-fn de_l_etablissement(fiche: &droit::fiche::ChampsEntreprise, nic: Option<&Nic>, sal: &droit::fiche::SalarieDuContrat) -> R<bool> {
+pub(crate) fn de_l_etablissement(fiche: &droit::fiche::ChampsEntreprise, nic: Option<&Nic>, sal: &droit::fiche::SalarieDuContrat) -> R<bool> {
     let du = |n: &Nic| -> R<bool> { Ok(droit::bareme::etablissement_de(fiche, sal)? == *n) };
     Ok(nic.map(du).transpose()?.is_none_or(|oui| oui))
 }
@@ -578,7 +580,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
         avertissements.extend(p.avertissements.iter().cloned());
     }
     for p in paies {
-        if p.engagement.sans_paie() {
+        if p.sans_paie() {
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
                 "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement a zero.",
@@ -622,7 +624,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     // mois (`fabriquer_documents` : le rectificatif d'un bulletin parti, ou le bulletin d'une paie qui n'est jamais
     // partie). Une correction a zero (la paie d'apres est `sans_paie`) n'a pas de bulletin : le net deja verse se retient.
     for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(&regs)?) {
-        let suite = if r.apres.engagement.sans_paie() {
+        let suite = if r.apres.sans_paie() {
             " La paie est retirée : le net déjà versé se retient, et le salarié doit en être prévenu par écrit."
         } else {
             ""
@@ -665,19 +667,20 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
             _ => format!("{}{}.dsn", SorteDePieceProduite::Dsn.prefixe(), etiq),
         };
         let (type_dsn, ordre) = forme_de_la_dsn(ctx, &mut m, le_mois, nic.as_ref())?;
+        // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
+        let mut siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let mut remplacee_versait_pas = None;
         if type_dsn.remplace() {
             remplacee_versait_pas = remplacee_versait_pas_de(ctx, &mut m, mois, nic.as_ref())?;
             nom = format!("{}_AR{}.dsn", &nom[..nom.len() - ".dsn".len()], ordre);
-            avertissements.push(info(format!(
+            // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
+            siens.push(info(format!(
                 "La DSN de {} est deja partie : celle-ci est un ANNULE-ET-REMPLACE integral (ordre {}). Elle remplace la precedente, ordres de telepaiement compris, et s'envoie au plus tard le {} a minuit.",
                 mois.libelle(Graphie::Accentuee),
                 ordre,
                 m.limite(le_mois)?.jj_mm_aaaa()
             )));
         }
-        // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
-        let siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
         // constitue.
@@ -794,6 +797,58 @@ fn ecart_avec_le_bulletin_parti(
     })
 }
 
+/// LE RECTIFICATIF DE CHAQUE PAIE PARTIE PUIS REFAITE de `mois`, au rang de sa paie dans `paies` (les paies des
+/// engagements valides du mois, `engagement::etats::validees_du_mois`, au meme rang que `ecrits`). Tant que la DSN du
+/// mois se refait, il remplace le bulletin parti ; quand elle ne se refait plus (`se_corrige_ailleurs`), il porte l'ecart
+/// avec ce bulletin, verse avec la paie du mois dont la DSN declare la correction (`ecart_avec_le_bulletin_parti`).
+fn rectificatifs_du_mois(
+    ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs, paies: &[Paie], ecrits: &[engagement::etats::NumerosEcrits],
+) -> R<HashMap<usize, documents::bulletin::Rectificatif>> {
+    let clos = regularisations::se_corrige_ailleurs(ctx, departs, mois)?;
+    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
+    let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
+    for (i, apres) in paies.iter().enumerate() {
+        let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
+        let parti = match (clos, valides.get(i)) {
+            (true, Some(v)) => engagement::etats::paie_partie(ctx, v.objet(), departs, mois)?.map(|p| (p, v)),
+            _ => None,
+        };
+        let ecart = match parti {
+            Some((parti, v)) => {
+                let porteur = crate::regularisation::dsn_qui_porte_la_correction(ctx, v, departs, mois)?;
+                Some(ecart_avec_le_bulletin_parti(ctx, v, departs, mois, apres, &parti, porteur)?)
+            }
+            None => None,
+        };
+        rectificatifs.insert(i, documents::bulletin::Rectificatif { rectifie: r, mois_origine: mois, ecart });
+    }
+    Ok(rectificatifs)
+}
+
+/// LES ECARTS VERSES AVEC LA PAIE DE `mois` : l'ecart de chaque rectificatif d'un mois d'avant qui le porte
+/// (`rectificatifs_du_mois`, `Ecart::mois_versement`), avec la paie refaite qu'il rectifie. Ce que l'etat des virements
+/// de `mois` verse en plus de ses paies (`documents::etats_paie::etat_des_virements`) : le bulletin rectificatif le dit
+/// « versé avec la paie » de ce mois. Un mois d'avant dont aucune paie n'est rectifiee, ou dont la DSN se refait encore
+/// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun.
+pub(crate) fn ecarts_verses_avec(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
+    let mut out = Vec::new();
+    for avant in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m < mois) {
+        let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs)?;
+        if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
+            continue;
+        }
+        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, avant, departs)? else { continue };
+        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, avant, departs, &paies, &ecrits)?.into_iter().collect();
+        rectificatifs.sort_by_key(|(i, _)| *i);
+        for (i, r) in rectificatifs {
+            let Some(ecart) = r.ecart.filter(|e| e.mois_versement == mois) else { continue };
+            let apres = paies.get(i).cloned().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un rectificatif n'a pas sa paie.".to_string()))?;
+            out.push((apres, ecart));
+        }
+    }
+    Ok(out)
+}
+
 /// Le numero d'un bulletin dans un nom de fichier : `12/2026` -> `12-2026`.
 fn numero_en_nom(n: &NumeroDeBulletin) -> String {
     n.to_string().replace('/', "-")
@@ -837,11 +892,18 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     let validees = engagement::etats::validees_du_mois(ctx, mois, &departs)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
-        exiges_des_bulletins(&ent, paies.iter().filter(|p| cles.contains(&p.salarie.id) && !p.engagement.sans_paie()))?;
+        exiges_des_bulletins(&ent, paies.iter().filter(|p| cles.contains(&p.salarie.id) && !p.sans_paie()))?;
     }
     let verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
     let mut faits = DocumentsFabriques { _verrou: verrou, reserves: Reserves::default(), a_poser: Vec::new(), avertissements: Vec::new() };
-    let Some((_data, paies)) = validees else { return Ok(faits) };
+    // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements : ils n'ont
+    // pas de rang dans la saisie, leur numero de bulletin est dans leur entree (`engagement::rappel::VersementDeRappels`).
+    // Un mois qui ne verse que des rappels n'a aucun engagement valide.
+    let mut paies: Vec<_> = validees.into_iter().flat_map(|(_, p)| p).collect();
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
+    if paies.is_empty() {
+        return Ok(faits);
+    }
     faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?);
     let ecrits = engagement::etats::numeros_des_documents(ctx, mois, &departs)?;
     let an = mois.annee();
@@ -861,17 +923,22 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     let mut numeros: Vec<Option<NumeroDeBulletin>> = vec![None; paies.len()];
     let mut numerotees: Vec<bool> = vec![false; paies.len()];
     for i in 0..paies.len() {
-        if paies[i].engagement.sans_paie() {
+        if paies[i].sans_paie() {
             continue;
         }
-        if let Some(b) = ecrits.get(i).and_then(|e| e.bulletin.clone()) {
+        // Une paie d'un engagement : le numero ecrit a son rang ; un versement de rappels : celui de son entree.
+        let ecrit = match ecrits.get(i) {
+            Some(e) => e.bulletin.clone(),
+            None => paies[i].numero_bulletin.clone(),
+        };
+        if let Some(b) = ecrit {
             numeros[i] = Some(b);
             numerotees[i] = true;
         }
     }
     for cle in cles {
         for i in (0..paies.len()).filter(|i| cle_de(&paies[*i]) == *cle) {
-            if paies[i].engagement.sans_paie() || numerotees[i] {
+            if paies[i].sans_paie() || numerotees[i] {
                 continue;
             }
             let numero = faits.reserves.prochain_bulletin(ctx, an)?;
@@ -881,27 +948,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
             numerotees[i] = true;
         }
     }
-    // LE RECTIFICATIF D'UNE PAIE PARTIE PUIS REFAITE. Tant que la DSN du mois se refait, il remplace le bulletin parti ;
-    // quand elle ne se refait plus (`se_corrige_ailleurs`), il porte l'ecart avec ce bulletin, verse avec la paie du mois
-    // dont la DSN declare la correction (`ecart_avec_le_bulletin_parti`).
-    let clos = regularisations::se_corrige_ailleurs(ctx, &departs, mois)?;
-    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, mois, &departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
-    let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
-    for i in 0..paies.len() {
-        let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
-        let parti = match (clos, valides.get(i)) {
-            (true, Some(v)) => engagement::etats::paie_partie(ctx, v.objet(), &departs, mois)?.map(|p| (p, v)),
-            _ => None,
-        };
-        let ecart = match parti {
-            Some((parti, v)) => {
-                let porteur = crate::regularisation::dsn_qui_porte_la_correction(ctx, v, &departs, mois)?;
-                Some(ecart_avec_le_bulletin_parti(ctx, v, &departs, mois, &paies[i], &parti, porteur)?)
-            }
-            None => None,
-        };
-        rectificatifs.insert(i, documents::bulletin::Rectificatif { rectifie: r, mois_origine: mois, ecart });
-    }
+    let rectificatifs = rectificatifs_du_mois(ctx, mois, &departs, &paies, &ecrits)?;
 
     // LES CERTIFICATS CONGES SPECTACLES : un par contrat qui finit ce mois-ci, numerotes dans la sequence continue, dans
     // l'ordre ou les documents partent, salarie par salarie, comme les bulletins.
@@ -942,7 +989,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
 
     // LE BULLETIN D'ORIGINE RESTE : une paie refaite part sous un nouveau numero, et ce qui est parti se garde.
     for (i, p) in paies.iter().enumerate().filter(|(i, p)| part(p) && numerotees[*i]) {
-        if let (Some(r), true) = (ecrits[i].rectifie.as_ref(), a_poser.get(&i).is_some_and(|x| x.0.is_some())) {
+        if let (Some(r), true) = (ecrits.get(i).and_then(|e| e.rectifie.as_ref()), a_poser.get(&i).is_some_and(|x| x.0.is_some())) {
             let cle = cle_de(p);
             let piece = envois::envoi::chemin_de_la_piece(documents::PieceDuMois::Bulletin, sortie, &cle, &etiq);
             let gardee = documents::PieceDuMois::BulletinGarde;
@@ -1666,7 +1713,7 @@ fn refaire_les_documents(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::
                 };
                 rectificatifs.insert(paies.len(), documents::bulletin::Rectificatif { rectifie: r.clone(), mois_origine: mois, ecart });
             }
-            numeros.push(if p.engagement.sans_paie() { None } else { p.numero_bulletin.clone() });
+            numeros.push(if p.sans_paie() { None } else { p.numero_bulletin.clone() });
             premiers_ce.push(ecrite.as_ref().and_then(|x| x.ce));
             paies.push(p);
         }

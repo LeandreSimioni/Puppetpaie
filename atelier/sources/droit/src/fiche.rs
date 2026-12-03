@@ -464,7 +464,23 @@ impl CodePcsEse {
             _ => None,
         }
     }
+
+    /// LES COMPLEMENTS PCS-ESE (S21.G00.40.005) QUE LA NORME IMPOSE A CE CODE, et a lui seul : CCH-14, « Si et seulement
+    /// si le "Code profession et catégorie socioprofessionnelle (PCS-ESE) - S21.G00.40.004" est égal à "643a", le "Code
+    /// complément PCS-ESE - S21.G00.40.005" doit être égal à "C643 - coursier" ou "L643 - chauffeurs livreurs". Dans le
+    /// cas contraire, ces valeurs sont interdites » (cahier technique DSN 2026.1, `atelier/reference/norme-dsn/texte/
+    /// bloc-S21.G00.40.txt` l. 316-318 ; 2027.1, `texte-2027/bloc-S21.G00.40.txt` l. 268-271). Le « 999SPT » d'un emploi
+    /// permanent du spectacle y est donc interdit : c'est le metier qui dit lequel des deux
+    /// (`emplois::FicheDuCatalogue::complement_pcs_ese`). Aucun pour tout autre code du catalogue des metiers : les autres
+    /// controles « si et seulement si » de la norme (389b, 352a, 463a a 463e, 546d) visent des codes qu'il n'a pas.
+    pub fn complements_de_la_norme(&self) -> Option<Vec<CodeEmploiFt>> {
+        COMPLEMENTS_IMPOSES.iter().find(|(pcs, _)| *pcs == self.0.as_str()).map(|(_, complements)| complements.iter().map(|c| CodeEmploiFt(c.to_string())).collect())
+    }
 }
+
+/// LES COMPLEMENTS PCS-ESE QUE LA NORME RESERVE A UNE PCS (CCH-14, `CodePcsEse::complements_de_la_norme`) : chacun avec
+/// sa PCS ; la regle tient dans les deux sens (`CodeEmploiFt::reserve_par_la_norme`).
+const COMPLEMENTS_IMPOSES: [(&str, [&str; 2]); 1] = [("643a", ["C643", "L643"])];
 
 /// LE CODE EMPLOI DECLARE d'un emploi (S21.G00.40.005, « Code complément PCS-ESE ») : « X [2,6] », d'une des tables
 /// « CCP - Code Complément PCS-ESE, NEHMED [...], NEHNMED [...], ART - Code détaillé des professions du spectacle
@@ -479,6 +495,9 @@ impl CodePcsEse {
 #[serde(transparent)]
 pub struct CodeEmploiFt(String);
 
+/// « 999SPT » : le code d'un emploi permanent du spectacle (CCH-18, `CodeEmploiFt`).
+const EMPLOI_PERMANENT: &str = "999SPT";
+
 impl CodeEmploiFt {
     /// Le code `texte`, ou la phrase qui le refuse.
     pub fn lire(texte: &str) -> R<CodeEmploiFt> {
@@ -492,9 +511,21 @@ impl CodeEmploiFt {
         }
     }
 
+    /// UN COMPLEMENT QUE LA NORME RESERVE A UNE PCS (« Dans le cas contraire, ces valeurs sont interdites », CCH-14,
+    /// `CodePcsEse::complements_de_la_norme`) : C643 ou L643, que seule la 643a declare.
+    pub fn reserve_par_la_norme(&self) -> bool {
+        COMPLEMENTS_IMPOSES.iter().any(|(_, complements)| complements.contains(&self.0.as_str()))
+    }
+
     /// Le code d'un emploi permanent du spectacle, « 999SPT » (CCH-18, ci-dessus) : il ne nomme aucun metier.
     pub fn est_permanent(&self) -> bool {
-        self.0 == "999SPT"
+        self.0 == EMPLOI_PERMANENT
+    }
+
+    /// LE CODE D'UN EMPLOI PERMANENT DU SPECTACLE, « 999SPT » (CCH-18, ci-dessus) : celui que declare un metier qu'aucune
+    /// annexe de l'assurance chomage ne range (`emplois::Metier::code_emploi_ft`).
+    pub(crate) fn d_un_emploi_permanent() -> CodeEmploiFt {
+        CodeEmploiFt(EMPLOI_PERMANENT.to_string())
     }
 
     /// Le code tel qu'il s'ecrit.

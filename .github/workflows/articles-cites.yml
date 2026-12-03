@@ -35,5 +35,5 @@ jobs:
       - name: Chaque article cite est dans le texte servi de sa convention
         run: |
           atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer \
-            atelier/reference/sources conventions conventions | tee -a "$GITHUB_STEP_SUMMARY"
+            conventions conventions | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash

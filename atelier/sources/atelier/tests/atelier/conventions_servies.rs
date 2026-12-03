@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use atelier::releve::texte_kali::{articles_cites, lien_casse, texte_servi};
+use atelier::releve::texte_kali::{articles_cites, lien_casse, textes_servis};
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{servi_sous, TexteDeLaConvention, DOSSIER_DU_DEPOT};
 
@@ -42,20 +42,11 @@ fn le_depot_sert_le_texte_de_chaque_convention_suivie() {
         }
         vues.push(idcc);
     }
-    // Chaque article cite, dans le texte servi de sa convention (celle que l'entrepot KALI lui donne).
-    let sources = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/sources");
-    let mut servis: Vec<(Idcc, Option<TexteDeLaConvention>)> = Vec::new();
-    for cite in articles_cites(&code_livre(), &sources).unwrap() {
-        let servi = match &cite.convention {
-            None => None,
-            Some(idcc) => {
-                if !servis.iter().any(|(i, _)| i == idcc) {
-                    let lu = texte_servi(&depot, idcc).unwrap_or_else(|e| panic!("{}", e.phrase));
-                    servis.push((idcc.clone(), lu));
-                }
-                servis.iter().find(|(i, _)| i == idcc).and_then(|(_, t)| t.as_ref())
-            }
-        };
+    // Chaque article cite, dans le texte servi d'une convention.
+    let servis = textes_servis(&depot).unwrap_or_else(|e| panic!("{}", e.phrase));
+    let tous: Vec<&TexteDeLaConvention> = servis.iter().collect();
+    for cite in articles_cites(&code_livre(), &tous).unwrap() {
+        let servi = cite.convention.as_ref().and_then(|idcc| servis.iter().find(|t| &t.idcc == idcc));
         if let Some(pourquoi) = lien_casse(&cite, servi) {
             fautes.push(format!("{} ; cité par {}", pourquoi, cite.cite_par()));
         }
