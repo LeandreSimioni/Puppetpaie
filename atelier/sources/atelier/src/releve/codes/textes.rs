@@ -136,8 +136,11 @@ pub static TEXTES: &[Texte] = &[
             // norme 2027 declare ce choix. L3121-27 (35 h) et L3121-28 (au-dela,
             // une heure supplementaire) : la quotite de reference 2027
             // (S21.G00.40.012) << ne doit pas inclure les heures
-            // supplementaires structurelles >>.
-            Domaine { cle: "temps_partiel", titre: "Le temps partiel, la duree legale et les heures complementaires et supplementaires", numeros: &["L3121-27", "L3121-28", "L3123-1", "L3123-6", "L3123-8", "L3123-20", "L3123-21", "L3123-28"] },
+            // supplementaires structurelles >>. L3123-5 : les droits du salarie a temps partiel, et sa remuneration
+            // proportionnelle a celle d'un temps complet (la prime d'anciennete de la 3090, annexe I, art. 3.11).
+            Domaine { cle: "temps_partiel", titre: "Le temps partiel, la duree legale et les heures complementaires et supplementaires", numeros: &["L3121-27", "L3121-28", "L3123-1", "L3123-5", "L3123-6", "L3123-8", "L3123-20", "L3123-21", "L3123-28"] },
+            // LE FORFAIT EN JOURS (L3121-53 a L3121-66) : la case `forfait_jours` de la 1790 (avenant 41, chap. IV).
+            Domaine { cle: "forfait_jours", titre: "Le forfait en jours", numeros: &["L3121-53", "L3121-54", "L3121-55", "L3121-56", "L3121-57", "L3121-58", "L3121-59", "L3121-60", "L3121-61", "L3121-62", "L3121-63", "L3121-64", "L3121-65", "L3121-66"] },
             // LES HEURES SUPPLEMENTAIRES ET COMPLEMENTAIRES D'UN SALARIE AU MOIS : leur majoration, fixee par accord, a
             // defaut 25 % puis 50 % (L3121-33, L3121-36) ; le contingent annuel (L3121-30, L3121-33) ; la majoration des
             // heures complementaires, 10 % dans le dixieme puis 25 % a defaut d'accord (L3123-21, L3123-22, L3123-29).

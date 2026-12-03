@@ -224,6 +224,37 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
 }
 
+/// LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (3090, art. 11.4, KALIARTI000028157427,
+/// `atelier/reference/sources/kali-entrepot/articles.jsonl.gz#3090`) : « 100 % de sa rémunération nette pendant 30 jours
+/// [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
+/// FORTUNY, en CDI depuis le 02/11/2026 (anciennete dite depuis 2015), a son accident le lundi 02/11 apres sa journee,
+/// arret du 03 au 30/11 : 28 jours, tous dans les 30 premiers. Ce qu'il recoit (le net a payer, plus les indemnites
+/// nettes que la caisse lui verse : 28 x 46,65 €, sans subrogation) egale le net du meme mois sans arret, au centime pres.
+#[test]
+fn l_accident_du_travail_d_un_technicien_au_mois_garde_tout_son_net() {
+    let net_du_mois = |test: &str, arret: bool| -> Montant {
+        let c = les_treteaux_et_leur_regisseur(test);
+        let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
+        let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
+        reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
+        let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
+        reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
+        let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67")});
+        reussi(&saisir(&c, "2026-11", None, &cdi, JOUR));
+        if arret {
+            reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-30",
+                "motif": "06", "date_accident": "2026-11-02"}), JOUR));
+            reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "ij_brute": "50.00", "ij_nette": "46.65"}), JOUR));
+        }
+        reussi(&crate::outils::valider_la_carte(&c, crate::outils::le_mois("2026-11"), "FORTUNY", JOUR));
+        montant(&paie_ecrite(&c, "2026-11", "FORTUNY", None)["paie"]["net_a_payer"])
+    };
+    let sans = net_du_mois("maintien_sans_arret", false);
+    let avec = net_du_mois("maintien_accident_du_travail", true);
+    let recu = avec + grandeur::<Montant>("46.65").fois(28);
+    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {} (net {} + indemnités), net sans arrêt {}", recu, avec, sans);
+}
+
 /// LA SEMAINE PARTAGEE ENTRE DEUX CONTRATS NE PAIE SES HEURES SUPPLEMENTAIRES QU'UNE FOIS (bug du 02/12/2026 : chaque paie
 /// comptait les heures de l'autre « avant » elle). FORTUNY, deux CDDU dans la semaine du 23/11/2026, 10 h par jour a
 /// 17,28 € : A du lundi au mercredi (30 h, aucune heure supplementaire ; amplitude 3 x 2 x 17,28 x 25 % = 25,92 €), B
