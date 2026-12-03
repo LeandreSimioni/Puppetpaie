@@ -2278,9 +2278,11 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     if let Some(fin) = fin_fctu {
         crate::fctu::bloc_62_63(f, fin, e)?;
     } else if fin_de_contrat
-        // Un contrat fini avant le mois (un versement de rappels) : sa fin s'est declaree avec son mois.
-        && !e.fini_avant_son_mois()
-        && matches!(e.place_du_mois()?, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier)
+        // Un contrat fini avant le mois (un versement de rappels, `rappel::contrat_fini_au_mois`, qui garde sa fin, son
+        // motif et son preavis) redeclare sa fin : « outre sa déclaration mensuelle pour laquelle le bloc « Fin du
+        // contrat - S21.00.62 » afférent est déclaré » (fiche net-entreprises 3381, exemple 4,
+        // `net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt` l. 915).
+        && (e.fini_avant_son_mois() || matches!(e.place_du_mois()?, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier))
     {
         let fin = e.contrat().fin().ok_or_else(|| refus("S21.G00.62.001 : le contrat n'a pas de fin."))?;
         f.add(droit::rubrique!("S21.G00.62.001"), fin.jjmmaaaa());
@@ -3140,8 +3142,15 @@ fn bloc_versement(
     // Un mois decoupe : les remunerations de chaque periode elementaire, datees de ses bornes (« La periode a
     // declarer dans le bloc Remuneration est cette periode elementaire de paie, lorsque le logiciel de paie produit
     // effectivement un decoupage », norme 2026.1, § 2.1.3.2, p. 28 ; les mesures d'activite aussi, § 2.1.3.5, p. 29).
-    for q in p.elementaires() {
-        remunerations(f, q, &q.engagement.periode_payee()?, Signe::Plus)?;
+    // Un contrat fini avant le mois (un versement de rappels) n'a pas de periode dans ce mois : ses elements « sont à
+    // dater de la dernière période de présence dans l'entreprise du salarié, donc à la dernière période d'emploi »
+    // (fiche net-entreprises 3381, exemple 4 : un seul bloc 51, aux dates du contrat fini,
+    // `net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt` l. 915-1060).
+    let fini = e.fini_avant_son_mois();
+    if !fini {
+        for q in p.elementaires() {
+            remunerations(f, q, &q.engagement.periode_payee()?, Signe::Plus)?;
+        }
     }
     primes_et_indemnites(f, p, &periode, Signe::Plus)?;
     if e.sans_paie() {
@@ -3150,6 +3159,9 @@ fn bloc_versement(
         f.add(droit::rubrique!("S21.G00.58.003"), "03");
         // Un mois sans cachet qui verse un rappel de salaire : son net social (`rappels_du_versement`).
         f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
+        if fini {
+            return rappels_du_versement(f, p, bar_de, orgs);
+        }
         let mut vues: Vec<Option<AdhesionDeLaCotisation>> = Vec::new();
         let mut lues = None;
         for c in cotisations(p, bar)? {
@@ -6141,8 +6153,8 @@ certificat de conformite du depot precedent.",
             }
         }
         // UN CONTRAT FINI DONT LA CARTE D'UN AUTRE CONTRAT DU MOIS VERSE DES RAPPELS DE SALAIRE : son bloc 40, au rang suivant,
-        // ou ces rappels se rattachent (S21.G00.51.010, 78.006) et ou se posent leurs affiliations ; sa fin s'est declaree
-        // avec son mois (`Engagement::fini_avant_son_mois` : pas de bloc 62).
+        // ou ces rappels se rattachent (S21.G00.51.010, 78.006) et ou se posent leurs affiliations, et sa fin, redeclaree
+        // (`blocs_du_contrat`, fiche net-entreprises 3381, exemple 4).
         let mut rappeles: Vec<engagement::numeros::NumeroContrat> = Vec::new();
         for p in &lot {
             for n in p.rappels.iter().filter_map(|r| r.contrat.as_ref()) {
@@ -6155,7 +6167,7 @@ certificat de conformite du depot precedent.",
             let q = engagement::etats::contrat_fini_du_mois(ctx, &fiche.id, n, mois)?;
             let rg = prochain_rang;
             prochain_rang = prochain_rang.suivant();
-            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), false, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;
+            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), true, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;
             let mut des_mois = Vec::new();
             for p in &lot {
                 des_mois.extend(affiliations_des_mois_rappeles(p, &|r| r.contrat.as_ref() == Some(n), &orgs, &mut bar_de)?);
