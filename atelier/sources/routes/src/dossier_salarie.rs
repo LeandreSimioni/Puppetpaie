@@ -469,8 +469,12 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
         };
         match lu {
             Some(mut mp) => {
+                let mut tout_lu = true;
                 if let Some(n) = eng.numero.as_ref() {
-                    rappels_d_un_autre_contrat(ctx, m, &cle, n, &departs, &mut mp)?;
+                    tout_lu = rappels_d_un_autre_contrat(ctx, m, &cle, n, &departs, &mut mp)?;
+                }
+                if !tout_lu {
+                    manquants.push(m);
                 }
                 mois_payes.push(mp)
             }
@@ -479,7 +483,9 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
     }
     let mut dernier = MoisPaye::de(p)?;
     if let Some(n) = eng.numero.as_ref() {
-        rappels_d_un_autre_contrat(ctx, eng.mois, &cle, n, &departs, &mut dernier)?;
+        if !rappels_d_un_autre_contrat(ctx, eng.mois, &cle, n, &departs, &mut dernier)? {
+            manquants.push(eng.mois);
+        }
     }
     mois_payes.push(dernier);
     Ok((ContratDuCertificat { engagement: eng.clone(), salarie: p.salarie.champs.clone(), mois_payes }, manquants))
@@ -488,20 +494,24 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
 /// LES RAPPELS DE SALAIRE DU CONTRAT `numero` DU SALARIE `cle` QUE LES PAIES VALIDEES DE SES AUTRES CONTRATS VERSENT EN
 /// `mois`, ajoutes au mois `mp` de son certificat (`MoisPaye::avec_les_rappels_d_un_autre_contrat`). Un versement de
 /// rappels d'un contrat fini (`engagement::rappel::Versement`) est d'un mois d'apres la fin du contrat : il n'est d'aucun
-/// mois du certificat, qui part avec cette fin.
+/// mois du certificat, qui part avec cette fin. Rend faux quand la paie validee d'un autre contrat de ce mois ne se lit
+/// pas : ses rappels peuvent manquer, et le certificat compte ce mois parmi ceux qui manquent. Un engagement en saisie
+/// n'a rien verse.
 fn rappels_d_un_autre_contrat(
     ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, departs: &engagement::departs::Departs, mp: &mut MoisPaye,
-) -> R<()> {
+) -> R<bool> {
+    let mut tout_lu = true;
     for e in engagement::etats::du_mois(ctx, mois, departs)? {
         let o = e.objet();
-        if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) {
+        if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) || e.valide().is_none() {
             continue;
         }
-        if let Some(pe) = e.paie_ecrite(mois)? {
-            mp.avec_les_rappels_d_un_autre_contrat(&pe.paie.rappels, numero)?;
+        match e.paie_ecrite(mois)? {
+            Some(pe) => mp.avec_les_rappels_d_un_autre_contrat(&pe.paie.rappels, numero)?,
+            None => tout_lu = false,
         }
     }
-    Ok(())
+    Ok(tout_lu)
 }
 
 /// Un certificat du : `(salarie, debut du contrat, contrat du certificat)`.
