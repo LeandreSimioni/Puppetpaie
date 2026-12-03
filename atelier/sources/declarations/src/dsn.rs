@@ -3665,9 +3665,75 @@ struct Ligne81 {
     affiliee: bool,
 }
 
-/// Les blocs 78 (78.001, 78.004) et les lignes 81 du versement declare.
-fn lignes_declarees(d: &crate::versement_declare::VersementDeclare) -> R<(Vec<(BaseAssujettie, Montant)>, Vec<Ligne81>)> {
+/// UNE PART DE CE QU'UNE DSN A DECLARE POUR LE CONTRAT D'UNE REGULARISATION (`Regularisation::declare`), au mois auquel
+/// elle se rattache : celle du mois corrige, ou celle des rappels de salaire que la paie declaree versait pour un mois
+/// d'avant, que `rappels_du_versement` a ecrits aux dates de ce mois (51.001, 78.002). L'agrege retranche chacune sous
+/// son mois, comme le nominatif l'annule a ses dates (`annuler_le_declare`) : « Si l'erreur porte sur une assiette, la
+/// régularisation s'opère en différentiel » (guide Urssaf des regularisations v5.2, § 3.1,
+/// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 714).
+struct PartDeclaree {
+    /// Le mois auquel elle se rattache.
+    mois: Mois,
+    /// La paie dont elle lit la situation (nature, statut, pile de bareme) : la paie declaree, ou son rappel de ce mois
+    /// en paie (`RappelCotise::en_paie`).
+    situation: Paie,
+    /// Le premier jour, tel qu'il s'ecrit, de chaque rappel de la paie declaree, et le mois qu'il corrige ; un bloc
+    /// d'un autre jour est du mois corrige (`corrige`).
+    rappels: Vec<(String, Mois)>,
+    corrige: Mois,
+}
+
+impl PartDeclaree {
+    /// Les parts de ce que la DSN a declare pour le contrat de `r` : celle du mois corrige, puis une par mois que les
+    /// rappels de la paie declaree corrigent (`r.avant.rappels`), lue a la situation du premier d'entre eux.
+    fn de(r: &Regularisation) -> Vec<PartDeclaree> {
+        let rappels: Vec<(String, Mois)> = r.avant.rappels.iter().map(|x| (x.periode.debut().jjmmaaaa(), x.mois_rappele)).collect();
+        let mut out = vec![PartDeclaree { mois: r.mois, situation: r.avant.clone(), rappels: rappels.clone(), corrige: r.mois }];
+        for x in &r.avant.rappels {
+            if out.iter().any(|p| p.mois == x.mois_rappele) {
+                continue;
+            }
+            out.push(PartDeclaree { mois: x.mois_rappele, situation: x.en_paie(&r.avant), rappels: rappels.clone(), corrige: r.mois });
+        }
+        out
+    }
+
+    /// Le bloc qui commence le jour `debut` (51.001, 78.002, tel qu'il s'ecrit) est-il de cette part ?
+    fn porte(&self, debut: &str) -> bool {
+        let mois = match self.rappels.iter().find(|(d, _)| d == debut) {
+            Some((_, m)) => *m,
+            None => self.corrige,
+        };
+        mois == self.mois
+    }
+}
+
+/// Le brut de la part `part` du versement declare : ses S21.G00.51.013 de type 001 (51.011) dont le premier jour
+/// (51.001) est de la part ; aucun : elle n'a declare aucun brut.
+fn brut_declare(d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<Montant> {
+    const DEBUT_51: RubriqueDeLaNorme = droit::rubrique!("S21.G00.51.001");
+    const TYPE_51: RubriqueDeLaNorme = droit::rubrique!("S21.G00.51.011");
+    const MONTANT_51: RubriqueDeLaNorme = droit::rubrique!("S21.G00.51.013");
+    let (mut de_la_part, mut brute) = (false, false);
+    let mut brut = Montant::ZERO;
+    for (k, v) in d.blocs(&["51"]) {
+        match *k {
+            DEBUT_51 => de_la_part = part.porte(v),
+            TYPE_51 => brute = v == TypeDeRemuneration::Brute.code(),
+            MONTANT_51 if de_la_part && brute => {
+                brut += socle::grandeurs::lu::norme::<Montant>(v).ok_or_else(|| crate::versement_declare::illisible(*k, v, &d.dit()))?;
+            }
+            _ => {}
+        }
+    }
+    Ok(brut)
+}
+
+/// Les blocs 78 (78.001, 78.004) et les lignes 81 du versement declare, de ceux de ses blocs 78 dont le premier jour
+/// (78.002, tel qu'il est ecrit) est de la part `part` (`PartDeclaree`).
+fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<(Vec<(BaseAssujettie, Montant)>, Vec<Ligne81>)> {
     const CODE_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.001");
+    const DEBUT_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.002");
     const MONTANT_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.004");
     const AFFILIATION_78: RubriqueDeLaNorme = droit::rubrique!("S21.G00.78.005");
     const CODE_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.001");
@@ -3677,8 +3743,17 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare) -> R<(Vec<(B
     let lu = |k: RubriqueDeLaNorme, v: &str| -> R<Montant> { socle::grandeurs::lu::norme(v).ok_or_else(|| crate::versement_declare::illisible(k, v, &d.dit())) };
     let (mut b78, mut l81): (Vec<(BaseAssujettie, Montant)>, Vec<Ligne81>) = (Vec::new(), Vec::new());
     let (mut bloc, mut affiliation) = (None::<BaseAssujettie>, None::<IdentifiantDAffiliation>);
+    // Le bloc 78 en cours est-il de la part ? `None` : son premier jour n'est pas encore lu.
+    let mut de_la_part: Option<bool> = None;
     for (k, v) in d.blocs(&["78", "81"]) {
         let k = *k;
+        if k == CODE_78 {
+            de_la_part = None;
+        } else if k == DEBUT_78 {
+            de_la_part = Some(part.porte(v));
+        } else if !de_la_part.ok_or_else(|| refus!("{} avant S21.G00.78.002 dans {}", k, d.dit()))? {
+            continue;
+        }
         match k {
             CODE_78 => {
                 bloc = Some(BaseAssujettie::du_code(v).ok_or_else(|| {
@@ -3808,16 +3883,16 @@ fn reduction_a_l_urssaf(p: &Paie, bar: &BaremeDuMois) -> R<Montant> {
     lecture(p, bar)?.reduction_a_l_urssaf(&lignes_81(p, bar)?).map_err(|e| e.reformuler(|e| format!("Contrat {} : {}. Rien n'est ecrit.", numero, e)))
 }
 
-/// La valeur que le contrat d'une regularisation apportait, tel qu'il a ete DECLARE, a l'assiette `cle` de la table des
-/// CTP (celles de `assiettes_ctp`). La nature (permanent, intermittent) et le statut (artiste, technicien) sont ceux du
-/// contrat d'avant (`r.avant`), comme ses bornes.
-fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R<Montant>> {
+/// La valeur que la part `part` (`PartDeclaree`) de ce que le contrat d'une regularisation a DECLARE apportait a
+/// l'assiette `cle` de la table des CTP (celles de `assiettes_ctp`), au bareme `bar` de son mois. La nature (permanent,
+/// intermittent) et le statut (artiste, technicien) sont ceux de sa situation (`PartDeclaree::situation`).
+fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: &BaremeDuMois) -> R<R<Montant>> {
     // Un contrat ajoute apres la limite (`produire_regularisations::ajout`) : rien de declare, toutes ses assiettes sont
     // nulles -- le bordereau du mois d'origine porte tout le corrige.
     if r.declare.lignes.is_empty() && r.declare.declaree.is_none() {
         return Ok(Ok(Montant::ZERO));
     }
-    let p = &r.avant;
+    let p = &part.situation;
     let mensuelle = p.engagement.nat()?.mensuelle();
     // Un permanent declare a la caisse des Conges Spectacles a declare sa taxe d'apprentissage et son FNAL
     // sur des assiettes majorees ; les autres, sur le brut et la tranche 1.
@@ -3831,8 +3906,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, bar: &BaremeDuMois) -> R<R
     let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)?;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
     let l = lecture(p, bar)?;
-    let (b78, l81) = lignes_declarees(&r.declare)?;
-    let brut = r.declare.brut;
+    let (b78, l81) = lignes_declarees(&r.declare, part)?;
+    let brut = brut_declare(&r.declare, part)?;
     let si = |oui: bool, v: &dyn Fn() -> R<Montant>| if oui { v() } else { Ok(Montant::ZERO) };
     let somme_81 = |code: CodeCotisation81, de: &dyn Fn(&Ligne81) -> Option<Montant>| -> Montant { l81.iter().filter(|x| x.code == code).filter_map(de).fold(Montant::ZERO, |a, m| a + m) };
     let base = |a: Assiette| l.base(a, &b78, &l81);
@@ -3906,12 +3981,13 @@ fn sert_a_un_versement(orgs: &Organismes, code: CodeCotisation81) -> bool {
     orgs.versements().iter().filter(|v| !v.est_urssaf()).any(|v| v.codes81.iter().any(|c| c.code == code))
 }
 
-/// `cumuler_totaux` de ce qui a ete DECLARE pour le contrat d'une regularisation : ses lignes 81 deposees, chacune a sa
-/// cle de totalisation (le bareme du contrat la dit, par le code et l'organisme). Les composants du bloc 55 ne se
+/// `cumuler_totaux` de ce qui a ete DECLARE pour le contrat d'une regularisation, sa part `part` : ses lignes 81
+/// deposees, chacune a sa cle de totalisation (le bareme de sa situation la dit, au mois de la part, par le code et
+/// l'organisme). Les composants du bloc 55 ne se
 /// cumulent plus ici : ils se lisent dans le nominatif ecrit (`composants_de_versement`), ou `annuler_le_declare` a deja
 /// rattache chaque base 31 deposee a son adhesion (70.013).
 fn cumuler_le_declare(
-    totaux: &mut Vec<(CleDeTotalisation, Montant)>, r: &Regularisation, bar: &BaremeDuMois, orgs: &Organismes, signe: Signe,
+    totaux: &mut Vec<(CleDeTotalisation, Montant)>, r: &Regularisation, part: &PartDeclaree, bar: &BaremeDuMois, orgs: &Organismes, signe: Signe,
 ) -> R<()> {
     let d = &r.declare;
     let numero = r.apres.engagement.numero_declare()?;
@@ -3921,8 +3997,8 @@ fn cumuler_le_declare(
             r.mois, numero, quoi
         )
     };
-    let l = lecture(&r.avant, bar)?;
-    let (_, l81) = lignes_declarees(d)?;
+    let l = lecture(&part.situation, bar)?;
+    let (_, l81) = lignes_declarees(d, part)?;
     for x in &l81 {
         let montant = x.montant.ok_or_else(|| refus(format!("la cotisation {} de {} n'a pas de S21.G00.81.004", x.code, d.dit())))?;
         let mut cles: Vec<CleDeTotalisation> = l.roles_de(x.code, &x.org).iter().map(|r| r.cle()).collect();
@@ -3937,7 +4013,7 @@ fn cumuler_le_declare(
                     d.dit(),
                     x.code,
                     x.org.iter().map(|o| format!(" chez {}", o)).collect::<String>(),
-                    r.mois,
+                    part.mois,
                     if cles.is_empty() { "ne connait pas pour ce contrat".to_string() } else { format!("rattache a plusieurs totaux ({})", cles.iter().map(CleDeTotalisation::to_string).collect::<Vec<_>>().join(", ")) }
                 )))
             }
@@ -4453,9 +4529,14 @@ fn lignes_regularisees(
     orgs: &Organismes, ent: &ChampsEntreprise, regs: &[Regularisation], rappels: &[&Paie], mois_o: Mois, bar_o: &BaremeDuMois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
     let siens: Vec<&Regularisation> = regs.iter().filter(|r| r.mois == mois_o).collect();
-    // Une paie corrigee redit les rappels de salaire qu'elle verse, que ce qui a ete declare comptait
-    // (`bloc_regularisation`) : ils sont du corrige, au mois de la correction.
-    let des_corrigees: Vec<Paie> = siens.iter().flat_map(|r| r.apres.rappels.iter().map(|x| x.en_paie(&r.apres))).collect();
+    // Une paie corrigee redit les rappels de salaire qu'elle verse (`bloc_regularisation`) : ils sont du corrige du mois
+    // qu'ils corrigent, comme ce que la paie declaree en versait est du declare de ce mois (`PartDeclaree`).
+    let des_corrigees: Vec<Paie> =
+        regs.iter().flat_map(|r| r.apres.rappels.iter().filter(|x| x.mois_rappele == mois_o).map(|x| x.en_paie(&r.apres))).collect();
+    let mut parts: Vec<(&Regularisation, PartDeclaree)> = Vec::new();
+    for r in regs {
+        parts.extend(PartDeclaree::de(r).into_iter().filter(|p| p.mois == mois_o).map(|p| (r, p)));
+    }
     let rappels: Vec<&Paie> = rappels.iter().copied().chain(des_corrigees.iter()).collect();
     let rappels = rappels.as_slice();
     let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
@@ -4468,9 +4549,9 @@ fn lignes_regularisees(
         let (corrige, par_montant) = valeur_ctp(&apres, ctp)?;
         let (cle, _) = cle_ctp(ctp)?;
         let mut declare = Montant::ZERO;
-        for r in &siens {
+        for (r, part) in &parts {
             let numero = r.apres.engagement.numero_declare()?;
-            let v = assiette_declaree(cle, r, bar_o)?.map_err(|e| {
+            let v = assiette_declaree(cle, r, part, bar_o)?.map_err(|e| {
                 e.reformuler(|e| format!(
                     "Correction de {} (contrat {}) : la ligne {} ({}) du bordereau Urssaf de ce mois, assiette « {} », ne se recompose pas depuis ce que {} a declare pour le contrat : {}. Le bordereau d'une regularisation porte la difference « corrige moins declare », comme le nominatif ; elle ne se devine pas. Rien n'est ecrit.",
                     r.mois,
@@ -5913,16 +5994,28 @@ certificat de conformite du depot precedent.",
     let mut origines: Vec<Mois> = Vec::new();
     let mut par_origine: HashMap<Mois, Vec<(CleDeTotalisation, Montant)>> = HashMap::new();
     for r in regs {
+        // La paie corrigee sous son mois ; les rappels de salaire qu'elle verse (`bloc_regularisation`) sous le mois que
+        // chacun corrige, a son bareme ; ce qui a ete declare, part par part, sous le mois de chacune (`PartDeclaree`) :
+        // le nominatif annule et redeclare chaque bloc a ses dates, l'agrege porte la meme difference mois par mois.
         let bar_o = bar_de(r.mois)?;
         if !origines.contains(&r.mois) {
             origines.push(r.mois);
         }
-        let t_o = par_origine.entry(r.mois).or_default();
-        // La paie corrigee et les rappels de salaire qu'elle verse, que le declare comptait (`bloc_regularisation`).
-        let ses_rappels: Vec<Paie> = r.apres.rappels.iter().map(|x| x.en_paie(&r.apres)).collect();
-        let corrigee: Vec<&Paie> = std::iter::once(&r.apres).chain(ses_rappels.iter()).collect();
-        cumuler_totaux(t_o, &corrigee, &bar_o)?;
-        cumuler_le_declare(t_o, r, &bar_o, &orgs, Signe::Moins)?;
+        cumuler_totaux(par_origine.entry(r.mois).or_default(), &[&r.apres], &bar_o)?;
+        for x in &r.apres.rappels {
+            let bar_x = bar_de(x.mois_rappele)?;
+            if !origines.contains(&x.mois_rappele) {
+                origines.push(x.mois_rappele);
+            }
+            cumuler_totaux(par_origine.entry(x.mois_rappele).or_default(), &[&x.en_paie(&r.apres)], &bar_x)?;
+        }
+        for part in PartDeclaree::de(r) {
+            let bar_p = bar_de(part.mois)?;
+            if !origines.contains(&part.mois) {
+                origines.push(part.mois);
+            }
+            cumuler_le_declare(par_origine.entry(part.mois).or_default(), r, &part, &bar_p, &orgs, Signe::Moins)?;
+        }
     }
     // LES RAPPELS DE SALAIRE VERSES CE MOIS se declarent en correction du mois qu'ils corrigent : leur difference
     // (`RappelCotise::en_paie`), sans rien de declare (`lignes_regularisees`).
