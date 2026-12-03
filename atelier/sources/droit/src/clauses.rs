@@ -805,11 +805,11 @@ pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_d
         // La 2642 ne disait pas le non-cadre avant : son bulletin ne l'imprime pas sans maquette.
         return lu(CategorieConventionnelle::NonCadre, format!("le métier {} n'est pas cadre", code), idcc != Some(&crate::fiche::IDCC_2642));
     }
-    // Le niveau de son metier : celui que l'engagement dit quand il est a dire, et, l'engagement ne le disant pas, celui
-    // du catalogue, le plus bas quand la grille hesite (`Metier::niveau_de_l_aide`) ; sinon celui du catalogue, dans sa
+    // Le niveau de son metier : celui que l'engagement dit quand il est a dire (l'engagement ne le disant pas, aucun : le
+    // plus bas d'une grille qui hesite ne vaut que pour l'aide, `Metier::niveau_sur`) ; sinon celui du catalogue, dans sa
     // grille. Un niveau que la grille ne range pas ne dit rien (la DSN le refuse : `Metier::statut_non_cadre`).
     let niveau = match m.niveau_a_dire() {
-        true => m.niveau_de_l_aide(niveau_dit).cloned(),
+        true => m.niveau_paye(niveau_dit).cloned(),
         false => m.classification_3090().map(|c| c.niveau.clone()),
     };
     let du_niveau = sec.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(p, n)| p.get(n).copied());

@@ -1064,8 +1064,8 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
     // Le salarie, rattache a l'etablissement du contrat que l'imprevu suspend : seule la DSN mensuelle de cet
     // etablissement le declare (une DSN par etablissement, `gestes::depart`). Sa fiche ne se lit que pour une ligne
     // mensuelle qui reporte l'imprevu, d'une compagnie qui a plusieurs etablissements ce mois-la.
-    // Une fiche du salarie ou un rattachement qui ne se lit pas remonte, illisible, comme `reporte` ci-dessous : l'appelant
-    // le montre sur cet imprevu seul.
+    // Une fiche du salarie qui ne se lit pas, ou un rattachement que la fiche Entreprise ne porte pas (ce que la DSN du mois
+    // refuse elle-meme), remonte avec sa classe, comme `reporte` ci-dessous.
     let mut du_contrat: Option<droit::fiche::SalarieDuContrat> = None;
     let mut de_son_etablissement = |mois: socle::mois::Mois, nic: Option<&droit::fiche::Nic>| -> R<bool> {
         let fiche = ctx.entreprise_du_mois(mois);
@@ -1076,9 +1076,9 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
         let nic = nic.or(fiche.nic_principal()).cloned();
         let sal = match du_contrat.take() {
             Some(s) => s,
-            None => engagement::imprevus::fiche_du_salarie(ctx, lu).map_err(|m| m.reclasser(Classe::Illisible))?,
+            None => engagement::imprevus::fiche_du_salarie(ctx, lu)?,
         };
-        let oui = crate::gestes::depart::de_l_etablissement(&fiche, nic.as_ref(), &sal).map_err(|m| m.reclasser(Classe::Illisible));
+        let oui = crate::gestes::depart::de_l_etablissement(&fiche, nic.as_ref(), &sal);
         du_contrat = Some(sal);
         oui
     };
