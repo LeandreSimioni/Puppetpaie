@@ -626,21 +626,9 @@ impl Engagement {
         let nat = self.nat()?;
         nat.selon_l_unite(
             |plafond| Ok(plafond.plafonne(self.jours_contrat)),
-            |plafond| Ok(plafond.plafonne(self.heures_du_contrat(&nat)?)),
+            // Les heures par mois du contrat signe, que la saisie dit (la seule lecture de la case).
+            |plafond| Ok(plafond.plafonne(courte(nat.heures_par_mois_du_contrat(self.quotite_contrat)?))),
         )
-    }
-
-    /// Les heures par mois du contrat signe, que la saisie dit.
-    fn heures_du_contrat(&self, nat: &Nature) -> R<Heures> {
-        match self.quotite_contrat {
-            Some(q) => Ok(courte(q)),
-            None => Err(socle::refus!(
-                "{} : combien d'heures par mois ? La durée du travail se lit sur le contrat signé \
-                 (151,67 h pour un temps plein à 35 h) et la DSN la déclare. À taper dans la case « Heures par \
-                 mois » de l'engagement.",
-                nat.libelle
-            )),
-        }
     }
 
     /// S21.G00.40.012 : la quotite de reference de l'entreprise.
@@ -3146,7 +3134,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
     // representations du salarie dans le mois, toutes ses cartes comprises.
     for p in paies.iter_mut() {
-        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, crate::minima::heures_du_contrat(&p.engagement))?;
+        let heures = droit::minima::HeuresDuContrat::du_contrat(&*p.engagement.nat()?, p.engagement.quotite_contrat)?;
+        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, heures)?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);

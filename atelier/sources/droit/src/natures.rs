@@ -1601,6 +1601,40 @@ impl Proprietes {
         self.quotite_reference.as_ref().map(|q| q.valeur)
     }
 
+    /// LES HEURES PAR MOIS DU CONTRAT SIGNE de cette nature (S21.G00.40.013), que dit la case « Heures par mois » de
+    /// l'engagement (`dites`) : la seule lecture de cette case, pour la DSN, les conges et le palier d'un minimum. La duree
+    /// du travail se lit sur le contrat (celui d'un temps partiel « mentionne [...] la durée hebdomadaire ou mensuelle
+    /// prévue », C. trav. L. 3123-6, `atelier/reference/sources/code-du-travail/articles-20261202.md`) : aucun texte ne
+    /// dit qu'un contrat qui ne la dit pas est a la duree legale (L. 3121-27 fixe la duree du temps complet, pas celle d'un
+    /// contrat muet). Vide, ou nulle, la case se demande (`Classe::CaseExigee`, a la cle `quotite_contrat`).
+    pub fn heures_par_mois_du_contrat(&self, dites: Option<socle::grandeurs::Heures>) -> R<socle::grandeurs::Heures> {
+        let demander = |phrase: String| socle::echec::cle(phrase, "quotite_contrat").reclasser(socle::echec::Classe::CaseExigee);
+        match dites {
+            Some(h) if !h.est_nul() => Ok(h),
+            Some(_) => Err(demander(format!(
+                "{} : ses heures par mois sont nulles : la case « Heures par mois » dit la durée du contrat signé.",
+                self.libelle
+            ))),
+            None => Err(demander(format!(
+                "{} : combien d'heures par mois ? La durée du travail se lit sur le contrat signé (151,67 h pour un temps \
+                 plein à 35 h) et la DSN la déclare. À taper dans la case « Heures par mois » de l'engagement.",
+                self.libelle
+            ))),
+        }
+    }
+}
+
+/// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS : fois 12 sur 52, au centieme (151,67 h font
+/// 35,00 h). C. trav. L. 3242-1 (`atelier/reference/sources/code-du-travail/articles-20261202.md`) pose ce rapport pour la
+/// duree legale (« les 52/12 de la durée légale hebdomadaire ») ; INFERENCE : il vaut pour toute duree. La seule
+/// conversion du mois a la semaine : les heures d'un jour travaille (`crate::conges::heures_par_jour`) et les heures par
+/// semaine qu'un palier de minimum compte (`crate::minima::HeuresDuContrat`) la lisent.
+pub fn heures_par_semaine(par_mois: socle::grandeurs::Heures) -> socle::grandeurs::Heures {
+    par_mois.fois(12).reparties_sur(52).au_centieme()
+}
+
+impl Nature {
+
     /// Le modele livre du contrat ecrit de cette nature, ou `None` : elle n'en a pas.
     pub fn modele_contrat(&self) -> Option<NomDeFichier> {
         self.contrat_ecrit.as_ref().map(|c| c.modele.clone())

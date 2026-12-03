@@ -61,6 +61,7 @@ charge! {
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations du mois font le palier"),
         spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; une émission de télévision change la convention du contrat"),
         modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
+        carte: Option<crate::mois::CarteVisee> = dit("Carte", "{\"ecrite\": son identité} pour la carte écrite dont la ligne s'aide, ses modifications en cours comprises, ou {\"neuve\": sa nature} pour une carte neuve ; les heures par mois de son contrat font le palier qui les compte"),
     }
 }
 
@@ -443,9 +444,20 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     let fiche: Option<FicheLue> = du_salarie.is_some().then_some(&dite as FicheLue);
     let (compte, manque) = match &c.salarie {
         Some(s) => match crate::mois::mois_designe(ctx, c.mois, c.modifications.into_iter().flatten()) {
-            // L'aide ne lit pas l'engagement de la carte : un palier qui compte les heures de son contrat, chacun peut
-            // valoir, et l'aide les dit tous.
-            Ok((vue, _, _)) => (Some(engagement::minima::compte_du_salarie(&ctx.racine, &vue, s, droit::minima::HeuresDuContrat::SansContrat)?), None),
+            // Les heures du contrat de la carte visee, ses modifications en cours comprises, lues comme l'avertissement
+            // les lit (`HeuresDuContrat::du_contrat`) : une carte neuve, ou une charge qui ne vise pas de carte, ne les
+            // dit pas, et l'aide dit chaque taux sans en choisir.
+            Ok((vue, ids, _)) => {
+                let visee = match &c.carte {
+                    Some(crate::mois::CarteVisee::Ecrite(id)) => engagement::saisie::RangDansLeMois::du_premier(&ids, |x| x == id).and_then(|i| i.dans(&vue.engagements)),
+                    Some(crate::mois::CarteVisee::Neuve(_)) | None => None,
+                };
+                let heures = match visee {
+                    Some(carte) => droit::minima::HeuresDuContrat::du_contrat(&*carte.nature_lue()?, carte.quotite_contrat)?,
+                    None => droit::minima::HeuresDuContrat::NonDites,
+                };
+                (Some(engagement::minima::compte_du_salarie(&ctx.racine, &vue, s, heures)?), None)
+            }
             Err(e) => (None, Some(dit_ce_qui_manque(e)?)),
         },
         // Une carte sans salarie : personne dont compter les representations.

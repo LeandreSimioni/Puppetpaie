@@ -239,10 +239,12 @@ function bullesDeLaCarte(div) {
   const niveau = div._carte.niveau || undefined;
   // Les modifications en cours, comme l'aperçu les calcule : les représentations du mois se comptent de même.
   const modifications = modificationsAuMoteur();
-  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(modifications)}`;
+  // La carte visée : les heures par mois de son contrat font le palier qui les compte.
+  const carte = div.dataset.engagement ? { ecrite: JSON.parse(div.dataset.engagement) } : { neuve: div._carte.nature };
+  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(modifications)} ${JSON.stringify(carte)}`;
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, metier, niveau, salarie, spectacle, modifications }).then((r) => {
+  api("convention-du-metier", { mois, metier, niveau, salarie, spectacle, modifications, carte }).then((r) => {
     CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
   }, (e) => {
