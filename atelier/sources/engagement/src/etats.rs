@@ -1512,7 +1512,8 @@ pub(crate) struct CommeALaValidation {
 impl CommeALaValidation {
     /// Ouvert pour la saisie `data` du calcul : seuls ses engagements se calculent, ceux dont une carte de `data` porte la
     /// place (`saisie::Carte::place`), que la saisie soit l'ecran entier ou une partie de ses cartes ; un engagement
-    /// que la saisie du calcul ne porte pas n'y compte pour rien. Hors d'une validation, il remplace, tant qu'il vit, ce
+    /// que la saisie du calcul ne porte pas n'y compte pour rien, ni un engagement retire, ni un engagement dont tous les
+    /// mois sont repris d'un ancien logiciel (`importe_seul`) : ce passe-la ne se rejoue pas. Hors d'une validation, il remplace, tant qu'il vit, ce
     /// qu'un calcul qui l'englobe avait pose, meme quand il n'a rien a calculer : un calcul d'un autre mois ne lit que
     /// les siens.
     pub(crate) fn ouvrir(ctx: &Contexte, data: &crate::saisie::VueDuMois) -> R<CommeALaValidation> {
@@ -1525,7 +1526,7 @@ impl CommeALaValidation {
         let mut calcules = Vec::new();
         for o in stock::objets_du_mois(&ctx.racine, mois)? {
             let ecrite = o.carte();
-            if o.fichier >= mois || (o.est_valide() && mois <= present) || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
+            if o.fichier >= mois || (o.est_valide() && mois <= present) || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
             }
             let en_cours = EnValidation::ouvrir(&o);
@@ -1558,7 +1559,7 @@ impl Drop for CommeALaValidation {
 /// comme ceux d'un engagement en cours de validation (`EN_VALIDATION`), et eux seuls. `None` : une validation est en
 /// cours (elle tient ses mois), ou la carte n'a aucun mois d'avant a calculer (une carte neuve, que rien d'ecrit ne
 /// porte, ou un engagement valide de ce mois). Refus : un de ses mois d'avant ne se calcule pas (sans lui, l'indemnite
-/// montree ne serait pas celle de sa validation), pour elle seule.
+/// montree ne serait pas celle de sa validation) : c'est le refus de sa carte, comme tout ce qui la fait refuser.
 pub(crate) fn pour_la_carte(mois: Mois, carte: &crate::saisie::Carte) -> R<Option<impl Drop>> {
     if EN_VALIDATION.with(|e| e.borrow().is_some()) {
         return Ok(None);

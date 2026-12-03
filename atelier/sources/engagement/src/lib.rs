@@ -3279,6 +3279,9 @@ pub fn embauche(ctx: &Contexte, eng: &Engagement) -> R<calcul::Paie> {
 /// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
 #[cfg(feature = "ecran")]
 pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
+    // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
+    // dans sa paie (`charger_donnees`).
+    let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let mut paies = Vec::new();
     for e in &engagements_de_la_saisie(ctx, data)? {
         paies.push(embauche(ctx, e)?);
