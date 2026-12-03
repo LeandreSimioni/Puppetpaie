@@ -1504,6 +1504,7 @@ impl Importe {
             // L'etablissement que sa DSN declare, comme sa paie rangee (`Importe::paie`).
             etablissement: p.etablissement_dans(&ctx.du_mois(mois)?.entreprise),
             numero: self.numero_de_la_paie(p),
+            dates: p.periode,
             qui: crate::etats::qui_de(ctx, &self.objet),
             pourquoi,
         })

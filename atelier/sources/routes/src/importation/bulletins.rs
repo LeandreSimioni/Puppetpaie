@@ -19,8 +19,8 @@
 //! la page, s'il en a plusieurs : `CleDePaieVersee::Copie`), `mois` = le mois de la fin de periode du bulletin.
 //!
 //! CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`engagement::etats::payee_ici`) : une paie de DSN du salarie et du numero
-//! de contrat d'un engagement saisi ici (non importe) qui touche son mois, un bulletin du salarie d'un tel engagement, ne
-//! se reprennent pas ; la piece est « deja saisi », et le compte rendu le dit une fois par mois et par salarie
+//! de contrat d'un engagement valide ici (non importe) qui touche son mois, un bulletin du salarie d'un tel engagement
+//! dont la periode chevauche son contrat, ne se reprennent pas ; la piece est « deja saisi », et le compte rendu le dit une fois par mois et par salarie
 //! (`engagement::etats::phrase_deja_payee_ici`). Un bulletin qui a une paie declaree a completer (une DSN de l'apercu ou
 //! une paie importee, meme salarie, meme mois, que ce logiciel ne paie pas) la complete, quel que soit l'ordre de la
 //! saisie et de l'import.
@@ -634,27 +634,29 @@ fn trier_et_lire(
     let historique_paies: Vec<PaieLue> = ri::paies_historique(ctx)?.into_iter().map(engagement::importe::PaieRelue::a_l_apercu).collect();
     let hist_par_cle: HashMap<(Mois, Option<IdSalarie>, CleDePaieVersee), PaieLue> = historique_paies.iter().map(|x| (x.cle(), x.clone())).collect();
 
-    // CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`engagement::etats::payee_ici`) : ici, chaque engagement de la saisie
-    // (non importe seul, actif) qui touche le mois, son salarie et son numero de contrat. Une paie de DSN du meme salarie
-    // et du meme numero, un bulletin du meme salarie, ne se reprennent pas ; le compte rendu le dit une fois par mois et
-    // par salarie, ou une fois pour une DSN dont aucune paie n'est reprise (la DSN que ce logiciel a faite). Ce que la
-    // piece dit d'autre (la configuration, une fiche) se prend.
+    // CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`engagement::etats::payee_ici`) : ici, chaque engagement valide de la
+    // saisie (non importe seul, actif) qui touche le mois, son salarie, son numero de contrat et ses dates ; un engagement
+    // en saisie n'a rien paye. Une paie de DSN du meme salarie et du meme numero, un bulletin du meme salarie dont la
+    // periode chevauche le contrat d'ici, ne se reprennent pas ; le compte rendu le dit une fois par mois et par salarie,
+    // ou une fois pour une DSN dont aucune paie n'est reprise (la DSN que ce logiciel a faite). Ce que la piece dit
+    // d'autre (la configuration, une fiche) se prend.
     let mois_a_voir: std::collections::BTreeSet<Mois> =
         ap.paies.iter().filter(|x| x.salarie.is_some()).map(|x| x.mois).chain(lus.iter().filter(|l| l.mois_saisi).map(|l| l.mois)).collect();
-    let mut ici: HashMap<Mois, Vec<(IdSalarie, Option<NumeroContrat>)>> = HashMap::new();
+    let mut ici: HashMap<Mois, Vec<(IdSalarie, Option<NumeroContrat>, Option<PeriodeOuverte>)>> = HashMap::new();
     if !mois_a_voir.is_empty() {
         let objets = engagement::stock::objets(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
-        for o in &objets {
+        for o in objets.iter().filter(|o| o.brut.valide.is_some()) {
             let Some(cle) = &o.carte().salarie else { continue };
             for m in &mois_a_voir {
                 if o.couvre(*m).map_err(|e| e.reclasser(Classe::Refuse))? {
-                    ici.entry(*m).or_default().push((cle.clone(), o.carte().numero.clone()));
+                    let dates = o.carte().contrat().map_err(|e| e.reclasser(Classe::Refuse))?;
+                    ici.entry(*m).or_default().push((cle.clone(), o.carte().numero.clone(), dates));
                 }
             }
         }
     }
-    let payee_ici = |mois: Mois, salarie: Option<&IdSalarie>, numero: Option<&NumeroContrat>| -> bool {
-        salarie.is_some_and(|s| ici.get(&mois).is_some_and(|v| v.iter().any(|(c, n)| engagement::etats::payee_ici((s, numero), (c, n.as_ref())))))
+    let payee_ici = |mois: Mois, salarie: Option<&IdSalarie>, numero: Option<&NumeroContrat>, dates: Option<PeriodeOuverte>| -> bool {
+        salarie.is_some_and(|s| ici.get(&mois).is_some_and(|v| v.iter().any(|(c, n, d)| engagement::etats::payee_ici((s, numero, dates), (c, n.as_ref(), *d)))))
     };
     // Les DSN qui portent une paie deja payee ici, et chaque (mois, salarie) a dire, avec la DSN qui le porte.
     let mut non_reprises: HashSet<String> = HashSet::new();
@@ -662,7 +664,7 @@ fn trier_et_lire(
     let mut ecartees: HashSet<(Mois, Option<Nir>, NumeroContrat)> = HashSet::new();
     ap.paies.retain(|x| {
         let numero = x.paie.contrat.numero_declare();
-        if !payee_ici(x.mois, x.salarie.as_ref(), numero) {
+        if !payee_ici(x.mois, x.salarie.as_ref(), numero, x.paie.periode) {
             return true;
         }
         let fichier = x.paie.fichier.as_ref().map(|f| f.texte().to_string());
@@ -683,13 +685,17 @@ fn trier_et_lire(
     let declarees: HashSet<(Nir, Mois)> = ap
         .paies
         .iter()
-        .chain(historique_paies.iter().filter(|x| !payee_ici(x.mois, x.salarie.as_ref(), x.paie.contrat.numero_declare())))
+        .chain(historique_paies.iter().filter(|x| {
+            let numero = x.paie.contrat.numero_declare().or(x.paie.bulletin.as_ref().and_then(|b| b.contrat.as_ref()));
+            !payee_ici(x.mois, x.salarie.as_ref(), numero, x.paie.periode)
+        }))
         .filter_map(|x| Some((x.paie.nir.clone()?, x.mois)))
         .collect();
     let mut gardes: Vec<Lu> = Vec::new();
     for l in lus {
         let cle = cle_de(&l.nir);
-        if l.mois_saisi && payee_ici(l.mois, cle.as_ref(), None) && !declarees.contains(&(l.nir.clone(), l.mois)) {
+        let numero = l.b.contrat.as_deref().and_then(NumeroContrat::d_une_piece);
+        if l.mois_saisi && payee_ici(l.mois, cle.as_ref(), numero.as_ref(), Some(l.b.periode.into())) && !declarees.contains(&(l.nir.clone(), l.mois)) {
             let raison = engagement::etats::phrase_deja_payee_ici(l.mois, None);
             if let Some(c) = cle {
                 payees_ici.push((l.mois, c, None));

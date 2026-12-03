@@ -29,7 +29,7 @@ use std::path::PathBuf;
 /// | `repris` | ce que le fichier porte entre dans l'apercu |
 /// | `deja_repris` | tout ce qu'il porte est deja dans l'historique (ou dans un autre fichier du dossier) |
 /// | `libelle_inconnu` | repris, mais une ligne au moins a un libelle que la table ne connait pas : gardee telle quelle |
-/// | `deja_saisi` | deja paye ici : un engagement saisi paie ce salarie ce mois-la (une page de bulletin, sans paie declaree a completer), ou toutes les paies d'une DSN (celle que ce logiciel a faite) ; ce que la DSN dit d'autre se prend |
+/// | `deja_saisi` | deja paye ici : un engagement valide paie ce salarie sur la periode de la page (une page de bulletin, sans paie declaree a completer), ou toutes les paies d'une DSN (celle que ce logiciel a faite) ; ce que la DSN dit d'autre se prend |
 /// | `autre_entreprise` | une piece (DSN, AEM, bulletin, certificat) dont le Siren n'est pas celui de la compagnie : lue, et laissee expres (rien n'en est repris) |
 /// | `entreprise_a_dire` | une piece d'une des entreprises du dossier, quand il en porte plusieurs et que la compagnie n'a pas dit laquelle elle est (rien n'en est lu) : une question a la compagnie, que le geste « Importer » lui pose, pas un defaut de lecture |
 /// | `incoherent` | une DSN sans Siren lisible (rien n'en est lu) ; la page contredit le reste (NIR qui contredit sa cle, plusieurs paies possibles, deux bulletins qui different) : non repris -- une page qui ne retombe pas sur ses propres totaux est reprise (le bulletin fait foi) |
