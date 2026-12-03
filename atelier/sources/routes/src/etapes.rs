@@ -2020,8 +2020,12 @@ impl<'a> Moteur<'a> {
         let mut out = Vec::new();
         for (v, id) in versements.into_iter().zip(ids) {
             let c = &v.carte;
-            let debut = c.debut.ok_or_else(|| socle::fichiers::manque("debut"))?;
-            let fin = c.fin.ok_or_else(|| socle::fichiers::manque("fin"))?;
+            // Un contrat fini a son debut et sa fin (`engagement::etats::cartes_de_l_ecran`) : sans eux, c'est un defaut.
+            let borne = |quoi: &str| {
+                erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas {}.", v.numero, self.ctx.nomme(&v.salarie), quoi))
+            };
+            let debut = c.debut.ok_or_else(|| borne("son premier jour"))?;
+            let fin = c.fin.ok_or_else(|| borne("son dernier jour"))?;
             let valide = engagement::etats::valide_du_versement(self.ctx, &v.salarie, &v.numero, mois)?;
             let etablissement = nic_de_l_engagement_ecrit(self.ctx, &valide.objet().brut)?;
             let libelle_nature = match c.nature {

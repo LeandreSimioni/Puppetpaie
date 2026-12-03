@@ -2191,8 +2191,10 @@ pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<Carte
         let carte = crate::saisie::Carte {
             salarie: Some(salarie.clone()),
             nature: c.nature.clone(),
+            // Les bornes du contrat, telles que sa carte les lit (`saisie::Carte::contrat`) : un CDDU aux cachets n'ecrit
+            // pas de fin, la sienne est son dernier jour joue ; la carte du versement ne porte plus ces jours.
             debut: c.debut_lu(),
-            fin: c.fin,
+            fin: c.fin_lue(),
             numero: Some(numero.clone()),
             lignes: Some(v.lignes.clone()),
             date_paiement: v.date_paiement,

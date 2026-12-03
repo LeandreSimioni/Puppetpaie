@@ -3916,7 +3916,9 @@ fn vue_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVe
     let nat = e.nat()?;
     let s = &p.salarie;
     let debut = e.contrat().debut();
-    let fin = e.contrat().fin().ok_or_else(|| socle::fichiers::manque("fin"))?;
+    let fin = e.contrat().fin().ok_or_else(|| {
+        erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas son dernier jour.", v.numero, ctx.nomme(&v.salarie)))
+    })?;
     let mut contrat_dit = bornes_dites(debut, Some(fin), nat.mensuelle(), None);
     if let Some(n) = &e.numero {
         contrat_dit.push_str(&format!(" · contrat {}", n));
