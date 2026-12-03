@@ -1850,17 +1850,22 @@ pub(crate) fn calculer(ctx: &Contexte, o: &Objet, mois: Mois) -> R<PaieEcrite> {
 /// refait lit les lignes de sa paie ecrite du mois. Pose, sur chaque carte validee de `cartes` que `garder` retient, les
 /// lignes de la paie ecrite de `mois` de son engagement (`saisie::Validee::paie_ecrite`) : l'objet de `objets` (ceux du
 /// mois, `stock::objets_du_mois`) qui a son salarie et son numero de contrat, la cle de ce qui est parti. La validation
-/// (`calculer_les_rangs`) et l'ecran (`avec_les_paies_ecrites`) la lisent par ce seul chemin. Une carte validee sans
-/// numero, ou dont l'engagement n'a pas de paie ecrite du mois (un mois d'apres le present), n'en a pas : son taux se lit
-/// du bareme.
+/// (`calculer_les_rangs`) et l'ecran (`avec_les_paies_ecrites`) la lisent par ce seul chemin. Une carte validee porte
+/// toujours son numero, et son engagement est parmi les objets du mois : l'un ou l'autre qui manque se refuse. Celle dont
+/// l'engagement n'a pas de paie ecrite du mois (un mois d'apres le present) n'en a pas : son taux se lit du bareme.
 pub(crate) fn poser_les_paies_ecrites(mois: Mois, objets: &[Objet], cartes: &mut [Carte], garder: impl Fn(&Carte) -> bool) -> R<()> {
     for e in cartes.iter_mut() {
-        if e.numero.is_none() || !garder(e) {
+        if e.valide.is_none() || !garder(e) {
             continue;
         }
-        let o = objets.iter().find(|o| o.carte().salarie == e.salarie && o.carte().numero == e.numero);
-        if let (Some(v), Some(o)) = (e.valide.as_mut(), o) {
-            v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
+        let numero = e.numero.clone().ok_or_else(|| socle::fichiers::absent("numero d'un engagement valide"))?;
+        let o = objets
+            .iter()
+            .find(|o| o.carte().salarie == e.salarie && o.carte().numero.as_ref() == Some(&numero))
+            .ok_or_else(|| refus(format!("{} : l'engagement valide {} n'est pas parmi ceux du mois.", mois, numero)))?;
+        let paie = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
+        if let Some(v) = e.valide.as_mut() {
+            v.paie_ecrite = paie;
         }
     }
     Ok(())
