@@ -425,6 +425,11 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         }
                         // Le mensuel repris, celui que le passage porte, meme quand le minimum le ramene a l'heure
                         // (`a_l_heure`).
+                        // La ligne de la grille reprise (`droit::minima::LigneReprise`), mensuelle meme ramenee a l'heure.
+                        Value::Object(o) if o.contains_key("ligne") => {
+                            let grille = g["grilles"].as_array().into_iter().flatten().find(|x| x["nom"] == o["grille"]);
+                            grille.map(|x| &x["valeurs"][o["ligne"].as_str().unwrap_or("")]).unwrap_or(&Value::Null)
+                        }
                         Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
                         Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                         ecrit => ecrit,

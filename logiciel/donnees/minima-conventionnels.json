@@ -7286,6 +7286,97 @@
     "texte": "CCN du 27/06/2024, art. 7.2, 7.3 et annexes I a V, version de l'avenant n° 3 du 22/04/2025 ; doublage : avenant n° 1 du 07/11/2022 ; mannequins : avenant n° 2 du 22/01/2025",
     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000051346072",
     "en_vigueur": "2025-05-17",
+    "annexes": {
+      "I": {"libelle": "Prestation de services techniques cinéma, audiovisuel et multimédia", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299526", "citation": "Son champ d'application professionnel couvre les entreprises exerçant à titre principal l'activité de prestation de services techniques cinéma, audiovisuel et multimédia"}},
+      "II": {"libelle": "Prestation au service du spectacle vivant et de l'évènement", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299545", "citation": "Son champ d'application professionnel couvre les entreprises exerçant à titre principal une activité de prestation au service du spectacle vivant ou de l'évènement"}},
+      "III": {"libelle": "Propriétaires exploitants de chapiteaux, tentes et structures", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299553", "citation": "Son champ d'application professionnel couvre les entreprises exerçant à titre principal l'activité d'exploitation de chapiteaux, tentes et structures"}},
+      "IV": {"libelle": "Agences évènementielles", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299562", "citation": "Son champ d'application professionnel couvre les entreprises exerçant à titre principal l'activité d'agence événementielle"}},
+      "V": {"libelle": "Agences de mannequins", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000050299576", "citation": "Son champ d'application professionnel couvre les entreprises exerçant à titre principal l'activité d'agence de mannequins"}},
+      "VI": {"libelle": "Festivals de cinéma et d'audiovisuel", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051433230", "citation": "Son champ d'application professionnel couvre les structures œuvrant à titre principal à l'organisation de festival de cinéma ou d'audiovisuel"}}
+    },
+    "metiers": [
+      {
+        "metiers": ["TEC230"],
+        "note": "Annexe II, art. 3.2.2, filière « Lumière » : « Technicien lumière », niveau 3, CDDU et art. 5.5 possibles (KALIARTI000051948351, puis KALIARTI000055045275 au 01/10/2026). Ses montants se reprennent de sa ligne dans les grilles `fonctions des permanents` et `fonctions en CDDU`, leur seule place.",
+        "annexes": [
+          {
+            "annexe": "II",
+            "nom": "Technicien lumière",
+            "rubriques": [
+              {
+                "rubrique": "heure",
+                "nom": "Salaire horaire",
+                "minima": [
+                  {"quoi": "en CDD d'usage", "montant": {"grille": "fonctions en CDDU", "ligne": "Technicien lumière [Lumière]"}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Technicien lumière Technicienne lumière Met en œuvre, règle et exploite les équipements de la lumière X X 3 2 007 € 13,77 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Technicien lumière Technicienne lumière Met en œuvre, règle et exploite les équipements de la lumière. X X 3 2 032 € 13,93 €"}]}},
+                  {"quoi": "hors CDD d'usage, le mensuel ramené à l'heure", "montant": {"grille": "fonctions des permanents", "ligne": "Technicien lumière [Lumière]", "a_l_heure": true}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Technicien lumière Technicienne lumière Met en œuvre, règle et exploite les équipements de la lumière X X 3 2 007 € 13,77 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Technicien lumière Technicienne lumière Met en œuvre, règle et exploite les équipements de la lumière. X X 3 2 032 € 13,93 €"}]}}
+                ]
+              },
+              {
+                "rubrique": "mois",
+                "nom": "Salaire mensuel",
+                "minima": [
+                  {"quoi": "hors CDD d'usage, à temps plein", "montant": {"grille": "fonctions des permanents", "ligne": "Technicien lumière [Lumière]"}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Technicien lumière Technicienne lumière Met en œuvre, règle et exploite les équipements de la lumière X X 3 2 007 € 13,77 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Technicien lumière Technicienne lumière Met en œuvre, règle et exploite les équipements de la lumière. X X 3 2 032 € 13,93 €"}]}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "metiers": ["ECL010"],
+        "note": "Annexe II, art. 3.2.2, filière « Lumière » : « Éclairagiste », niveau 5, CDDU et art. 5.5 possibles (KALIARTI000051948351, puis KALIARTI000055045275 au 01/10/2026). Ses montants se reprennent de sa ligne dans les grilles `fonctions des permanents` et `fonctions en CDDU`, leur seule place.",
+        "annexes": [
+          {
+            "annexe": "II",
+            "nom": "Éclairagiste",
+            "rubriques": [
+              {
+                "rubrique": "heure",
+                "nom": "Salaire horaire",
+                "minima": [
+                  {"quoi": "en CDD d'usage", "montant": {"grille": "fonctions en CDDU", "ligne": "Éclairagiste [Lumière]"}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Éclairagiste Éclairagiste Réalise le plan d'éclairage d'un évènement et peut participer à son exploitation X X 5 2 420 € 16,60 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Éclairagiste Éclairagiste Réalise le plan d'éclairage d'un évènement et peut participer à son exploitation. X X 5 2 445 € 16,77 €"}]}},
+                  {"quoi": "hors CDD d'usage, le mensuel ramené à l'heure", "montant": {"grille": "fonctions des permanents", "ligne": "Éclairagiste [Lumière]", "a_l_heure": true}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Éclairagiste Éclairagiste Réalise le plan d'éclairage d'un évènement et peut participer à son exploitation X X 5 2 420 € 16,60 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Éclairagiste Éclairagiste Réalise le plan d'éclairage d'un évènement et peut participer à son exploitation. X X 5 2 445 € 16,77 €"}]}}
+                ]
+              },
+              {
+                "rubrique": "mois",
+                "nom": "Salaire mensuel",
+                "minima": [
+                  {"quoi": "hors CDD d'usage, à temps plein", "montant": {"grille": "fonctions des permanents", "ligne": "Éclairagiste [Lumière]"}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Éclairagiste Éclairagiste Réalise le plan d'éclairage d'un évènement et peut participer à son exploitation X X 5 2 420 € 16,60 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Éclairagiste Éclairagiste Réalise le plan d'éclairage d'un évènement et peut participer à son exploitation. X X 5 2 445 € 16,77 €"}]}}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "metiers": ["REG120"],
+        "note": "Annexe II, art. 3.2.2, filière « Régie générale » : « Régisseur général », niveau 7 (cadre, art. 7.1.1), CDDU et art. 5.5 possibles (KALIARTI000051948351, puis KALIARTI000055045275 au 01/10/2026). Ses montants se reprennent de sa ligne dans les grilles `fonctions des permanents` et `fonctions en CDDU`, leur seule place.",
+        "annexes": [
+          {
+            "annexe": "II",
+            "nom": "Régisseur général",
+            "rubriques": [
+              {
+                "rubrique": "heure",
+                "nom": "Salaire horaire",
+                "minima": [
+                  {"quoi": "en CDD d'usage", "montant": {"grille": "fonctions en CDDU", "ligne": "Régisseur général [Régie générale]"}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Régisseur général Régisseuse générale Assure l'organisation matérielle, humaine et technico-administrative d'une prestation X X 7 2 712 € 18,60 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Régisseur général Régisseuse générale Assure l'organisation matérielle, humaine et technico-administrative d'une prestation. X X 7 2 734 € 18,75 €"}]}},
+                  {"quoi": "hors CDD d'usage, le mensuel ramené à l'heure", "montant": {"grille": "fonctions des permanents", "ligne": "Régisseur général [Régie générale]", "a_l_heure": true}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Régisseur général Régisseuse générale Assure l'organisation matérielle, humaine et technico-administrative d'une prestation X X 7 2 712 € 18,60 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Régisseur général Régisseuse générale Assure l'organisation matérielle, humaine et technico-administrative d'une prestation. X X 7 2 734 € 18,75 €"}]}}
+                ]
+              },
+              {
+                "rubrique": "mois",
+                "nom": "Salaire mensuel",
+                "minima": [
+                  {"quoi": "hors CDD d'usage, à temps plein", "montant": {"grille": "fonctions des permanents", "ligne": "Régisseur général [Régie générale]"}, "source": {"sources": [{"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948351", "citation": "Régisseur général Régisseuse générale Assure l'organisation matérielle, humaine et technico-administrative d'une prestation X X 7 2 712 € 18,60 €"}, {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045275", "citation": "Régisseur général Régisseuse générale Assure l'organisation matérielle, humaine et technico-administrative d'une prestation. X X 7 2 734 € 18,75 €"}]}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
     "etendu": true,
     "note": "niveaux : Art. 7.3 : un minimum mensuel par niveau (1 a 5 non cadres, 6 a 10 cadres), majore de 3 % apres 3 ans et de 8 % apres 8 ans dans l'entreprise ET le poste. La table porte le montant de moins de 3 ans : le plus bas. ; cddu : Annexes I a IV : un taux HORAIRE par fonction pour un CDDU ; annexes II a IV = mensuel de reference / 151,67 x 1,04 (verifie ligne a ligne). Une fonction << non applicable >> n'a pas de CDDU et n'est pas dans la grille. ; doublage : Cachets du doublage (colonne au 01/01/2023 de l'annexe 1 de l'avenant n° 1), cinema, television et narration, et chanteurs : une seule grille, la plus basse sans classement. ; mannequins : Taux horaires des mannequins HORS conges payes (10 % en sus), avenant n° 2, art. 3.4 de l'annexe V. Hors champ, ce qui n'est pas un minimum de salaire : les prix a la ligne du doublage (7,26 EUR des 45 lignes, 6,00 de 51 a 110, degressivite jusqu'a 4,06) sont un complement du cachet, calcule sur le nombre de lignes de l'oeuvre que la paie ne connait pas ; le cachet minimum, lui, est compare.",
     "accords": [

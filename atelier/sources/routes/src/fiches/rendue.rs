@@ -1141,6 +1141,23 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             }
         }
         case.dit = vec![r.consequence.to_string()];
+    } else if est(CaseEntreprise::AnnexeConvention) {
+        // LES ANNEXES DE SA CONVENTION, et elles seules : celles que sa table des minima porte (les six de la 3090, les six
+        // de la 3252), l'annexe deja ecrite restant offerte telle qu'elle est.
+        let table = droit::minima::table()?;
+        let siennes: Vec<droit::fiche::AnnexeConvention> = e
+            .idcc
+            .dite()
+            .and_then(|i| table.convention(i))
+            .and_then(|c| c.annexes.as_ref())
+            .into_iter()
+            .flat_map(|a| a.keys())
+            .filter_map(|p| p.annexe())
+            .collect();
+        let ecrite = e.annexe_convention.dite().copied();
+        if let Some(choix) = case.choix.as_mut() {
+            choix.retain(|c| c.code().is_empty() || siennes.iter().chain(ecrite.as_ref()).any(|a| a.as_str() == c.code()));
+        }
     } else if est(CaseEntreprise::ModeleBulletin) {
         // Les deux modeles en boutons, chacun avec son bulletin d'exemple ; sans choix ecrit, celui que le moteur applique
         // (`documents::bulletin::modele_de_la_compagnie`) se montre choisi, et rien ne s'ecrit tant qu'on n'en change pas.

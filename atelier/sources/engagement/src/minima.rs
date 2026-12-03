@@ -994,6 +994,11 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
     // lui fixe aucun minimum pour la ligne, au minimum de sa grille de fonctions (`Cx::grille_hors_du_releve`) : le plus
     // bas des deux, comme entre deux annexes.
     let Some(releve) = &cx.releve else { return minimum_du_plancher(cx, l, cx.plancher_de(l)) };
+    // Une convention qui range ses fonctions dans des grilles (la 3252) et dont le releve ne nomme pas le metier dans
+    // l'annexe de la compagnie : sa grille de fonctions, comme pour un metier qu'elle ne releve pas.
+    if cx.a_grilles() && cx.annexe.as_ref().is_some_and(|p| releve.annexes_de(Some(p)).next().is_none()) {
+        return minimum_du_plancher(cx, l, cx.plancher_de(l));
+    }
     // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
     // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
     let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));

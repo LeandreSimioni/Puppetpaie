@@ -3116,7 +3116,11 @@ impl Choix for JourDeLaSemaine {
 }
 
 choix! {
-    pub enum AnnexeConvention { A1 = "1", A2 = "2", A3 = "3", A4 = "4", A5 = "5", A6 = "6" }
+    /// L'ANNEXE DE LA CONVENTION DE LA STRUCTURE, celle de son activite principale : une des six de la 3090 (« 1 » a
+    /// « 6 ») ou de la 3252 (« I » a « VI », « pour l'ensemble de leurs salariés », art. 1er de chacune,
+    /// KALIARTI000050299545). Les annexes qu'une convention a sont celles de sa table (`minima::Convention::annexes`) :
+    /// la fiche n'offre qu'elles (`routes::fiches::rendue`).
+    pub enum AnnexeConvention { A1 = "1", A2 = "2", A3 = "3", A4 = "4", A5 = "5", A6 = "6", AI = "I", AII = "II", AIII = "III", AIV = "IV", AV = "V", AVI = "VI" }
 }
 
 choix! {

@@ -230,10 +230,10 @@
    "ecran": true
   },
   {
-   "note": "L'annexe de la CCN 3090 ou l'entreprise se range. Elle ne se declare\nnulle part : elle sert aux minima conventionnels (`droit/src/minima.rs`), qui\ndifferent d'une annexe a l'autre -- un cachet d'artiste dramatique n'a\npas le meme plancher en salle (annexe 1) qu'en tournee (annexe 4). Vide :\nle moteur prend le plancher le plus bas des annexes candidates, et le dit.",
+   "note": "L'annexe de la CCN 3090 (1 a 6) ou de la CCN 3252 (I a VI, celle de l'activite principale, pour l'ensemble des salaries : art. 1er de chaque annexe, KALIARTI000050299545) ou l'entreprise se range ; la fiche n'offre que celles de sa convention (les annexes de sa table des minima). Elle ne se declare\nnulle part : elle sert aux minima conventionnels (`droit/src/minima.rs`), qui\ndifferent d'une annexe a l'autre -- un cachet d'artiste dramatique n'a\npas le meme plancher en salle (annexe 1) qu'en tournee (annexe 4). Vide :\nle moteur prend le plancher le plus bas des annexes candidates, et le dit.",
    "cle": "annexe_convention", "bloc": "Convention collective", "largeur": "pleine",
-   "libelles": {"1": "Annexe 1 — lieux, production ou diffusion de théâtre, danse, lyrique, musique classique", "2": "Annexe 2 — chanson, variétés, jazz, musiques actuelles", "3": "Annexe 3 — cabarets", "4": "Annexe 4 — production ou diffusion de spectacles en tournée", "5": "Annexe 5 — cirque", "6": "Annexe 6 — bals"},
-   "libelle": "Annexe de la convention",   "aide": "L'annexe de la 3090 qui correspond à votre activité principale. Elle fixe les salaires minimums que le logiciel vous signale. Une compagnie qui tourne ses spectacles est en annexe 4. Sans réponse, le logiciel prend le minimum le plus bas.",
+   "libelles": {"1": "Annexe 1 — lieux, production ou diffusion de théâtre, danse, lyrique, musique classique", "2": "Annexe 2 — chanson, variétés, jazz, musiques actuelles", "3": "Annexe 3 — cabarets", "4": "Annexe 4 — production ou diffusion de spectacles en tournée", "5": "Annexe 5 — cirque", "6": "Annexe 6 — bals", "I": "Annexe I — prestation de services techniques cinéma, audiovisuel et multimédia", "II": "Annexe II — prestation au service du spectacle vivant et de l'évènement", "III": "Annexe III — propriétaires exploitants de chapiteaux, tentes et structures", "IV": "Annexe IV — agences évènementielles", "V": "Annexe V — agences de mannequins", "VI": "Annexe VI — festivals de cinéma et d'audiovisuel"},
+   "libelle": "Annexe de la convention",   "aide": "L'annexe de votre convention qui correspond à votre activité principale : elle vaut pour tous vos salariés et fixe les salaires minimums que le logiciel vous signale. En 3090, une compagnie qui tourne ses spectacles est en annexe 4. Sans réponse, le logiciel prend le minimum le plus bas.",
    "longueur": null,
    "exemple": "",
    "choix": [
@@ -242,14 +242,21 @@
     "3",
     "4",
     "5",
-    "6"
+    "6",
+    "I",
+    "II",
+    "III",
+    "IV",
+    "V",
+    "VI"
    ],
    "declare": false,
    "derive_de": null,
    "rubrique": null,
    "si": {
     "idcc": [
-     "3090"
+     "3090",
+     "3252"
     ]
    },
    "si_etablissements": false,

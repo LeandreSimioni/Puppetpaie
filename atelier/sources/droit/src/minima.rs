@@ -697,13 +697,15 @@ pub enum MontantDuMinimum {
     DeLaGrille(CachetRepris),
     DeLAnnexe(MontantRepris),
     DuTarif(TarifRepris),
+    DUneLigne(LigneReprise),
 }
 
 impl MontantDuMinimum {
-    /// La partie de la convention dont il reprend le montant ; rien pour un montant ecrit ou un tarif du bareme.
+    /// La partie de la convention dont il reprend le montant ; rien pour un montant ecrit, un tarif du bareme ou la ligne
+    /// d'une grille de salaires (une grille n'est pas une partie).
     pub fn partie(&self) -> Option<&PartieDeLaConvention> {
         match self {
-            MontantDuMinimum::Ecrit(_) | MontantDuMinimum::DuTarif(_) => None,
+            MontantDuMinimum::Ecrit(_) | MontantDuMinimum::DuTarif(_) | MontantDuMinimum::DUneLigne(_) => None,
             MontantDuMinimum::DeLaRepetition(r) => Some(&r.annexe),
             MontantDuMinimum::DeLaGrille(g) => Some(&g.annexe),
             MontantDuMinimum::DeLAnnexe(r) => Some(&r.annexe),
@@ -772,6 +774,22 @@ impl JourneeEnCachets {
 pub struct MontantRepris {
     pub annexe: PartieDeLaConvention,
     pub montants: CleDeGrille,
+    #[serde(default)]
+    pub a_l_heure: bool,
+}
+
+/// LA LIGNE D'UNE GRILLE DE SALAIRES qu'un minimum reprend : la grille, par son nom (`Grille::nom` d'une grille de la
+/// convention, `Convention::grilles`), et la ligne, par sa cle (`Grille::valeurs` : une fonction et sa famille, un
+/// niveau). Une grille qui fixe un salaire par fonction, au mois et a l'heure, a chaque fonction (« le niveau et le salaire
+/// minimum mensuel brut associés pour un temps plein », « En CDDU (par heure) ») : le minimum du metier y renvoie sans
+/// recopier le montant, qui se date avec la grille (`grille_au`). Un minimum d'une heure que la grille fixe au mois le
+/// ramene a l'heure (`a_l_heure`), sur les heures du mois de cette grille (`Grille::heures_du_mois`), comme tout mensuel
+/// ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend le montant tel quel.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LigneReprise {
+    pub grille: String,
+    pub ligne: CleDeGrille,
     #[serde(default)]
     pub a_l_heure: bool,
 }
@@ -1042,6 +1060,21 @@ impl Convention {
                 // Des heures du mois absentes ou nulles dans la table livree : le calcul refuse (`livree`).
                 let heures = self.heures_mensuelles.ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"))?;
                 return horaire_du_mensuel(montant, heures).map(Some).ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"));
+            }
+            Some(MontantDuMinimum::DUneLigne(l)) => {
+                let ou = || format!("grilles.{}, la ligne {}", l.grille, l.ligne);
+                let grille = self.grilles.iter().flatten().find(|g| g.nom == l.grille).ok_or_else(|| socle::echec::livree(&BASE, &ou()))?;
+                let montant = grille.valeurs.iter().find(|(k, _)| k.as_str() == l.ligne.as_str()).map(|(_, v)| *v).ok_or_else(|| socle::echec::livree(&BASE, &ou()))?;
+                if !l.a_l_heure {
+                    return Ok(Some(montant));
+                }
+                // Seule une grille au mois se ramene a l'heure, sur ses heures du mois (`Grille::heures_du_mois`).
+                let heures = match grille.unite {
+                    crate::catalogue::Unite::Mois => grille.heures_du_mois,
+                    _ => None,
+                };
+                let heures = heures.ok_or_else(|| socle::echec::livree(&BASE, &format!("grilles.{}.heures_du_mois", l.grille)))?;
+                return horaire_du_mensuel(montant, heures).map(Some).ok_or_else(|| socle::echec::livree(&BASE, &format!("grilles.{}.heures_du_mois", l.grille)));
             }
             Some(MontantDuMinimum::DeLaRepetition(r)) => r,
         };
