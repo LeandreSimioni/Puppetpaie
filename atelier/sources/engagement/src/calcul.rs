@@ -2466,6 +2466,16 @@ fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, preced
 /// la DSN declare en base 02 : `dsn::cle_abattue`), et sa part abattue de la CSG, sur son brut. Une paie ecrite se relit
 /// avec ce qu'elle a applique, quel qu'il soit, et la paie suivante rattrape l'ecart (§ 1230).
 pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: &Paie) -> R<()> {
+    // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE, d'un mois de la meme annee, entrent dans la masse au mois de leur
+    // versement : « L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de
+    // travail comprises entre cette échéance et le premier jour de l'année » et « La différence éventuelle […] fait l'objet
+    // d'un versement complémentaire » (CSS R. 242-2, II, `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle
+    // `securite-sociale` `R242-2`) : les mois d'entre le mois rappele et le versement ne se rouvrent pas, l'echeance
+    // suivante rattrape. Chacun pour sa difference (`rappel::RappelCotise::en_paie`), qui n'ouvre aucun plafond. Un
+    // rappel d'une annee close n'entre pas dans la masse de celle-ci.
+    for r in p.rappels.iter().filter(|r| r.mois_rappele.annee() == p.engagement.mois.annee()) {
+        ajouter_a_l_annee(annee, &r.en_paie(p))?;
+    }
     if !p.periodes.is_empty() {
         for part in &p.periodes {
             ajouter_a_l_annee(annee, part)?;

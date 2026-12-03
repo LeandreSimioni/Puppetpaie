@@ -42,6 +42,10 @@ pub struct RappelCotise {
     pub brut: Montant,
     #[serde(with = "nombre")]
     pub base_csg: Montant,
+    /// Ce qu'il ajoute a la part du brut que l'abattement de la CSG abat (`calcul::Contenu::part_abattue_csg`), que la
+    /// masse de l'annee compte (`calcul::ajouter_a_l_annee`).
+    #[serde(with = "nombre")]
+    pub part_abattue_csg: Montant,
     #[serde(with = "nombre")]
     pub assiette_chomage: Montant,
     #[serde(with = "nombre")]
@@ -88,6 +92,7 @@ impl RappelCotise {
             remuneration,
             brut: avec.brut - sans.brut,
             base_csg: avec.base_csg - sans.base_csg,
+            part_abattue_csg: avec.part_abattue_csg - sans.part_abattue_csg,
             assiette_chomage: avec.assiette_chomage - sans.assiette_chomage,
             salaire_retabli: avec.salaire_retabli - sans.salaire_retabli,
             bases,
@@ -111,6 +116,10 @@ impl RappelCotise {
         let c = p.ecrire();
         c.engagement.periode = Some(self.periode);
         c.brut = self.brut;
+        // Il n'ouvre aucun plafond (BOSS, assiette generale, § 920, l. 1229-1231 : « aucun plafond n'est applicable »).
+        c.plafond = Montant::ZERO;
+        c.plafond_urssaf = Montant::ZERO;
+        c.part_abattue_csg = self.part_abattue_csg;
         c.base_csg = self.base_csg;
         c.assiette_chomage = self.assiette_chomage;
         c.salaire_retabli = self.salaire_retabli;
