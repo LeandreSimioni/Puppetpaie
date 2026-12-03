@@ -1760,9 +1760,10 @@ pub(crate) fn est_un_deplacement(code: &RegleDeRubrique) -> bool {
 /// UNE LIGNE DE CETTE RUBRIQUE SE SAISIT-ELLE SUR LA CARTE D'UN CONTRAT PAYE AU MOIS ? Ses frais a limite (`a_une_limite`),
 /// la prise en charge de son abonnement de transport (C. trav. L. 3261-2 : « ses salariés ») et son forfait mobilites
 /// durables (R. 3261-13-2 : « l'ensemble des salariés de l'entreprise ») ; le reste de sa paie se compose de ses faits
-/// (`conges::lignes_du_mois`), sauf un rappel de salaire (`ligne::RappelDeSalaire`), qu'aucun fait du mois ne dit et que
-/// sa forme admet sur la carte (`frais_d_un_mois_paye`). Lu par le refus d'une autre ligne (`frais_d_un_mois_paye`), la
-/// comparaison d'une paie importee (`ecarts`) et la liste des rubriques de sa carte (`proposees`).
+/// (`conges::lignes_du_mois`). Le rappel de salaire (`ligne::RappelDeSalaire`) n'en est pas : aucun texte ne le cite pour
+/// une carte au mois, il reste sous la barre de sa liste (`proposees`), et le refus d'une autre ligne l'admet par sa
+/// forme (`frais_d_un_mois_paye`). Lu par ce refus, la comparaison d'une paie importee (`ecarts`) et la liste des
+/// rubriques de sa carte (`proposees`).
 pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
     a_une_limite(code) || *code == ABONNEMENT_TRANSPORT || *code == FORFAIT_MOBILITES
 }

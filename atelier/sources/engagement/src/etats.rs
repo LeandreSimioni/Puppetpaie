@@ -2131,21 +2131,38 @@ fn paies_a_valider(ctx: &Contexte, o: &Objet, mois: Mois, anciennes: &BTreeMap<M
 }
 
 /// CHAQUE RAPPEL DE SALAIRE DE L'ENGAGEMENT `o` (`ligne::RappelDeSalaire`) SE PAIE DANS UNE PAIE QUE SA VALIDATION ECRIT :
-/// celle du mois qu'il corrige (`crate::lignes_du_calcul`), qui doit etre l'un de ses mois `ecrits` ici. Le rappel d'un
-/// mois que l'engagement ne paie pas ici (un mois repris d'un ancien logiciel, d'avant son premier mois) n'entrerait dans
-/// aucune paie : il se refuse, en le disant, et rien ne s'ecrit. Un mois rappele qui n'est pas d'avant celui de sa carte
-/// se refuse au calcul de sa carte (`rappels_d_un_mois_anterieur`).
+/// celle du mois qu'il corrige (`crate::lignes_du_calcul`), qui doit etre l'un de ses mois `ecrits` ici. Seuls comptent
+/// les rappels d'une carte que l'engagement montre (`stock::Objet::dans_ses_bornes`, comme `stock::Objet::rappels_de`).
+/// Le rappel d'un mois que l'engagement ne paie pas ici (un mois repris d'un ancien logiciel, d'avant son premier mois)
+/// n'entrerait dans aucune paie : il se refuse, en le disant, et rien ne s'ecrit. Le rappel saisi sur la carte d'un mois
+/// d'apres le present se verse avec la paie de ce mois, qui n'est pas encore la (`ecrits`) : la paie qu'il corrige ne
+/// se refait pas avant son versement, il se refuse aussi. Un mois rappele qui n'est pas d'avant celui de sa carte se
+/// refuse au calcul de sa carte (`rappels_d_un_mois_anterieur`).
 fn rappels_payes(ctx: &Contexte, o: &Objet, ecrits: &[Mois]) -> R<()> {
     let s = &o.brut.saisie;
     let cartes = std::iter::once((o.fichier, &s.carte)).chain(s.faits.iter().map(|(m, f)| (*m, f)));
+    let present = mois_present(ctx);
     for (verse, carte) in cartes {
+        if !o.dans_ses_bornes(verse)? {
+            continue;
+        }
         for l in carte.lignes() {
             let Some(crate::ligne::RappelDeSalaire { mois_rappele: Some(r), .. }) = l.rappel() else { continue };
+            let de_verse = socle::texte::de(&verse.libelle(socle::mois::Graphie::Accentuee));
+            if *r < verse && verse > present {
+                return Err(socle::refus!(
+                    "{} : le rappel de salaire {} corrige {} et se verse avec la paie {}, qui n'est pas encore là. Retirez-le, et saisissez-le quand vous ferez cette paie. Rien n'est écrit.",
+                    qui_de(ctx, o),
+                    de_verse,
+                    r.libelle(socle::mois::Graphie::Accentuee),
+                    de_verse
+                ));
+            }
             if *r < verse && !ecrits.contains(r) {
                 return Err(socle::refus!(
-                    "{} : le rappel de salaire de {} corrige {}, que ce contrat ne paie pas dans le logiciel. Choisissez dans la liste un mois qu'il y paie. Rien n'est écrit.",
+                    "{} : le rappel de salaire {} corrige {}, que ce contrat ne paie pas dans le logiciel. Choisissez dans la liste un mois qu'il y paie. Rien n'est écrit.",
                     qui_de(ctx, o),
-                    verse.libelle(socle::mois::Graphie::Accentuee),
+                    de_verse,
                     r.libelle(socle::mois::Graphie::Accentuee)
                 ));
             }

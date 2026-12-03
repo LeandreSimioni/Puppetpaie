@@ -704,7 +704,7 @@ impl Objet {
     }
 
     /// `mois` est-il entre son premier mois et celui de sa fin, qu'il soit actif ou non ?
-    fn dans_ses_bornes(&self, mois: Mois) -> R<bool> {
+    pub(crate) fn dans_ses_bornes(&self, mois: Mois) -> R<bool> {
         if mois < self.fichier {
             return Ok(false);
         }
@@ -778,7 +778,7 @@ impl Objet {
         if let Some(lignes) = v.lignes.take() {
             v.lignes = Some(lignes.into_iter().map(|l| self.heures_lues(l, mois)).collect::<R<Vec<_>>>()?);
         }
-        let recus = self.rappels_de(mois);
+        let recus = self.rappels_de(mois)?;
         v.rappels_recus = (!recus.is_empty()).then_some(recus);
         Ok(Some(v))
     }
@@ -788,16 +788,20 @@ impl Objet {
     /// lignes. « Si un employeur verse en juillet un élément de rémunération due au titre du mois d'avril, alors cet
     /// élément de rémunération est rattaché au mois d'avril. Il est donc appliqué les taux et plafonds du mois d'avril »
     /// (guide Urssaf des regularisations v5.2, § 3.1,
-    /// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654).
-    pub fn rappels_de(&self, mois: Mois) -> Vec<crate::LignePaie> {
-        self.brut
-            .saisie
-            .faits
-            .range(mois.suivant()..)
-            .flat_map(|(_, f)| f.lignes())
-            .filter(|l| l.rappel().is_some_and(|r| r.mois_rappele == Some(mois)))
-            .cloned()
-            .collect()
+    /// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654). Seuls comptent
+    /// les faits d'un mois que l'engagement touche (`dans_ses_bornes`) : un contrat raccourci apres la saisie garde dans
+    /// son fichier les faits des mois qu'il a quittes, qu'aucune carte ne montre plus, et ce qui n'est sur aucune carte ne
+    /// se verse pas. Un rappel saisi sur un mois d'apres le present ne se verse pas encore : sa validation le refuse
+    /// (`etats::rappels_payes`).
+    pub fn rappels_de(&self, mois: Mois) -> R<Vec<crate::LignePaie>> {
+        let mut out = Vec::new();
+        for (verse, f) in self.brut.saisie.faits.range(mois.suivant()..) {
+            if !self.dans_ses_bornes(*verse)? {
+                continue;
+            }
+            out.extend(f.lignes().iter().filter(|l| l.rappel().is_some_and(|r| r.mois_rappele == Some(mois))).cloned());
+        }
+        Ok(out)
     }
 
     /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une

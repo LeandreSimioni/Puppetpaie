@@ -1507,7 +1507,9 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 ///   heures passent forcement l'amplitude, que la paie compte coche : elle n'est obligatoire que ce jour-la
 ///   (`mois::lignes_rendues`, `engagement::amplitude::jours_au_dela`) ; le restaurant et le justificatif d'un jour
 ///   d'un repas : la paie les lit (`engagement::frais_au_dela`) ; vides, ils valent non ;
-/// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit.
+/// - ce qu'une ligne de frais dit sous elle (son territoire, son pays, son palier, ses cases) : la paie les lit ;
+/// - le mois rappele d'un rappel de salaire : il dit la paie qui le paie (`engagement::lignes_du_calcul`), donc le mois
+///   que la DSN regularise (`declarations::produire_regularisations`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CeQueLitUneCase {
     DeLaCle(engagement::ligne::Cle),
@@ -1538,7 +1540,8 @@ impl CeQueLitUneCase {
             CeQueLitUneCase::DeLaCle(c) => match c {
                 C::Rubrique | C::Quantite => exigee(&[A::Paie, A::Contrat, A::Dsn]),
                 C::Taux => exigee(&[A::Paie, A::Contrat]),
-                C::Base | C::TauxMajoration | C::Montant | C::Majore | C::Pays | C::MoisRappele => exigee(&[A::Paie]),
+                C::Base | C::TauxMajoration | C::Montant | C::Majore | C::Pays => exigee(&[A::Paie]),
+                C::MoisRappele => exigee(&[A::Paie, A::Dsn]),
                 C::Dates => exigee(&[A::Contrat, A::Dsn]),
                 C::Planning | C::Lieu => utile(&[A::Contrat]),
                 C::Heures | C::Genre => utile(&[A::Dsn]),
