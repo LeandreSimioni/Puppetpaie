@@ -813,9 +813,9 @@ pub struct RepetitionReprise {
 }
 
 /// CE QUE LE SALARIE COMPTE DANS LE MOIS, que les paliers d'un minimum releve peuvent compter
-/// (`CeQueComptentLesPaliers`) : ses representations, toutes ses cartes comprises, les cachets de sa rubrique `cachet`
-/// (`engagement::minima::compte_du_salarie`) ; et les heures par semaine du contrat de l'engagement dont la ligne se
-/// compare (`HeuresDuContrat`).
+/// (`CeQueComptentLesPaliers`) : ses representations, sur ses cartes validees et la carte qu'on remplit, les cachets de sa
+/// rubrique `cachet` (`engagement::minima::compte_du_salarie`) ; et les heures par semaine du contrat de cette carte
+/// (`HeuresDuContrat`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CompteDuMois {
     pub representations: Cachets,

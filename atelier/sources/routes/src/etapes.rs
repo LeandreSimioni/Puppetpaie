@@ -1352,6 +1352,16 @@ struct Echeances {
 enum ContratDit {
     Complet(ContratComplet),
     ACompleter(ContratACompleter),
+    /// Le contrat fini dont la carte du mois ne verse que des rappels de salaire (`engagement::etats::CarteDeVersement`) :
+    /// son premier et son dernier mois ; il n'a rien a faire partir dans ce mois que sa paie.
+    Fini(ContratFini),
+}
+
+/// Le contrat fini d'un versement de rappels : son premier et son dernier mois.
+#[derive(Debug, Clone, Serialize)]
+struct ContratFini {
+    depuis: Mois,
+    jusqu_a: Mois,
 }
 
 /// `chevrons` : `routes::mois::chevrons_dits` ; `dossier` : celui d'un contrat signe ailleurs
@@ -1401,6 +1411,7 @@ impl ContratDit {
                 engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu => DebutDansLeMois::Avant,
             },
             ContratDit::ACompleter(c) => c.debut,
+            ContratDit::Fini(_) => DebutDansLeMois::Avant,
         }
     }
 
@@ -1408,6 +1419,7 @@ impl ContratDit {
         match self {
             ContratDit::Complet(c) => c.anterieur,
             ContratDit::ACompleter(c) => c.anterieur,
+            ContratDit::Fini(_) => false,
         }
     }
 
@@ -1423,6 +1435,7 @@ impl ContratDit {
     fn depuis(&self) -> String {
         match self {
             ContratDit::Complet(c) => c.depuis.libelle(Graphie::Accentuee),
+            ContratDit::Fini(c) => c.depuis.libelle(Graphie::Accentuee),
             ContratDit::ACompleter(_) => String::new(),
         }
     }
@@ -1430,7 +1443,7 @@ impl ContratDit {
     fn dossier(&self) -> Option<&ContratSigneDit> {
         match self {
             ContratDit::Complet(c) => c.dossier.as_ref(),
-            ContratDit::ACompleter(_) => None,
+            ContratDit::ACompleter(_) | ContratDit::Fini(_) => None,
         }
     }
 }
@@ -1628,7 +1641,7 @@ impl<'a> LigneDePage<'a> {
         let debut = match (&v.bornes, &v.contrat) {
             (Some(b), _) => Some(b.debut()),
             (None, ContratDit::ACompleter(c)) => c.debut_lu,
-            (None, ContratDit::Complet(_)) => None,
+            (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
         };
         let embauche = debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()));
         LigneDePage {
@@ -1641,7 +1654,10 @@ impl<'a> LigneDePage<'a> {
                 (_, e) => e,
             },
             numero_dit: v.numero.as_ref().map(|n| format!("contrat n° {}", n)),
-            gestes: crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some()),
+            gestes: match &v.contrat {
+                ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, v.valide.is_some()),
+                ContratDit::Complet(_) | ContratDit::ACompleter(_) => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some()),
+            },
             copier: action(
                 Route::CopierEngagement,
                 crate::mois::ChargeCarteProposee { mois, engagement: l.engagement.clone() },
@@ -1981,7 +1997,78 @@ impl<'a> Moteur<'a> {
         Ok(l)
     }
 
+    /// Les lignes du mois : celles de ses engagements (`lignes_des_engagements`), puis celles de ses versements de rappels
+    /// de contrats finis (`lignes_des_versements`), dans l'ordre de l'ecran (`engagement::etats::cartes_de_l_ecran`).
     fn lignes_du_mois(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
+        let mut out = self.lignes_des_engagements(le_mois)?;
+        out.extend(self.lignes_des_versements(le_mois)?);
+        Ok(out)
+    }
+
+    /// LA LIGNE DE CHAQUE VERSEMENT DE RAPPELS D'UN CONTRAT FINI DE `mois` (`engagement::etats::CarteDeVersement`) : sa
+    /// carte se ferme et s'ouvre comme celle d'un engagement, avec ses gestes (`GestesDeLaCarte::du_versement`). Le contrat
+    /// est fini : sa DPAE et son contrat sont d'avant ; ce qui part ce mois-ci est le bulletin du versement, avec les
+    /// documents du mois (`envois::journal::versions_du_mois`), et sa DSN.
+    fn lignes_des_versements(&mut self, mois: Mois) -> R<Vec<Ligne>> {
+        let (objets, versements, mut ids) = engagement::etats::cartes_de_l_ecran(self.ctx, mois)?;
+        let ids = ids.split_off(objets.len());
+        if versements.is_empty() {
+            return Ok(Vec::new());
+        }
+        let departs = self.departs()?;
+        let signee = crate::contrats::signature_posee(self.ctx)?;
+        let mut out = Vec::new();
+        for (v, id) in versements.into_iter().zip(ids) {
+            let c = &v.carte;
+            // Un contrat fini a son debut et sa fin (`engagement::etats::cartes_de_l_ecran`) : sans eux, c'est un defaut.
+            let borne = |quoi: &str| {
+                erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le contrat fini n° {} de {} ne dit pas {}.", v.numero, self.ctx.nomme(&v.salarie), quoi))
+            };
+            let debut = c.debut.ok_or_else(|| borne("son premier jour"))?;
+            let fin = c.fin.ok_or_else(|| borne("son dernier jour"))?;
+            let valide = engagement::etats::valide_du_versement(self.ctx, &v.salarie, &v.numero, mois)?;
+            let etablissement = nic_de_l_engagement_ecrit(self.ctx, &valide.objet().brut)?;
+            let libelle_nature = match c.nature {
+                Some(n) => Some(n.proprietes()?.libelle.clone()),
+                None => None,
+            };
+            let fait = v.versement.valide.as_ref();
+            // SES DOCUMENTS : le dernier envoi des documents de ce mois pour ce contrat ; parti avant la validation
+            // presente du versement, il est a renvoyer.
+            let documents_le = departs
+                .de(&v.salarie, &v.numero)
+                .iter()
+                .filter(|d| d.envoi == engagement::departs::Envoi::Documents && d.mois == Some(mois) && d.par.is_none())
+                .map(|d| d.le)
+                .max();
+            let caduc = match (fait, documents_le) {
+                (Some(f), Some(le)) => le < socle::paris::InstantOuJour::from(f.le),
+                _ => false,
+            };
+            let mut etats = Etats::sans_envoi();
+            etats.documents = etat_documents(documents_le, caduc);
+            let vue = Vue {
+                salarie: Some(v.salarie.clone()),
+                nom: self.ctx.salaries.get(&v.salarie).map(|f| super::nom_a_l_ecran(f, &v.salarie)),
+                spectacle: None,
+                libelle_nature,
+                numero: Some(v.numero.clone()),
+                bornes: Some(PeriodeOuverte::du(debut, Some(fin))?),
+                etablissement,
+                echeances: None,
+                valide: fait.map(|f| f.le),
+                recalcul: None,
+                contrat: ContratDit::Fini(ContratFini { depuis: debut.mois_civil(), jusqu_a: fin.mois_civil() }),
+                pieces: vec!["bulletin"],
+                etats,
+                a_completer: None,
+            };
+            out.push(Ligne::de(vue, mois, None, id, signee)?);
+        }
+        Ok(out)
+    }
+
+    fn lignes_des_engagements(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
         let mois = le_mois;
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
         if !engagement::stock::a_une_saisie(self.racine(), le_mois)? {
@@ -2844,6 +2931,17 @@ impl<'a> Moteur<'a> {
         let de_l_etablissement = |ctx: &Contexte, brut: &engagement::stock::Ecrit| -> R<bool> { Ok(!plusieurs || nic_de_l_engagement_ecrit(ctx, brut)? == voulu) };
         for e in self.etats_du_mois(le_mois)? {
             if e.valide().is_some() && de_l_etablissement(self.ctx, &e.objet().brut)? {
+                return Ok(true);
+            }
+        }
+        // Un versement de rappels valide d'un contrat fini se declare dans la DSN du mois de son versement
+        // (BOI-IR-PAS-30-10-50, § 1, `engagement::etats::versements_valides_du_mois`).
+        for (salarie, numero, v) in engagement::paies::versements_du_mois(self.racine(), le_mois)? {
+            if v.valide.is_none() {
+                continue;
+            }
+            let valide = engagement::etats::valide_du_versement(self.ctx, &salarie, &numero, le_mois)?;
+            if de_l_etablissement(self.ctx, &valide.objet().brut)? {
                 return Ok(true);
             }
         }

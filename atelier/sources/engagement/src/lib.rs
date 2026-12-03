@@ -42,6 +42,7 @@ pub mod permanents;
 pub mod portabilite;
 pub mod premiere;
 pub mod proposees;
+pub mod rappel;
 pub mod stock;
 pub mod versions;
 #[cfg(feature = "ecran")]
@@ -695,6 +696,13 @@ impl Engagement {
         self.contrat
     }
 
+    /// SON CONTRAT A-T-IL FINI AVANT SON MOIS : l'engagement d'un versement de rappels d'un contrat fini
+    /// (`rappel::contrat_fini_au_mois`). Son mois n'a pas de place dans le contrat (`place_du_mois` refuse) : ce mois ne
+    /// le commence ni ne le finit, et rien de sa fin (bloc 62, certificat) ne s'y refait.
+    pub fn fini_avant_son_mois(&self) -> bool {
+        self.contrat().fin().is_some_and(|f| f < self.mois.premier_jour())
+    }
+
     /// La place de son mois dans le contrat (`PlaceDuMois`) : il y commence s'il debute ce mois-ci, il y finit si sa fin
     /// tombe ce mois-ci. Refus : un contrat qui ne touche pas ce mois.
     pub fn place_du_mois(&self) -> R<PlaceDuMois> {
@@ -1232,18 +1240,25 @@ pub(crate) fn engagements(
     // Le taux du mois, s'il en ecrit un ; sinon rien (regle 1).
     let defaut_taux = data.taux_cachet;
     let (mut out, mut dits) = (Vec::new(), Vec::new());
-    // Ce que les cartes du mois ont deja pris en charge des trajets de chaque salarie (`forfait_mobilites_au_dela`).
+    // CE QUI N'EST PAS VALIDE N'EXISTE PAS (`atelier/AGENTS.md`) : une carte compte, dans le meme mois, ce que les cartes
+    // valides de son salarie ont pris (les trajets, l'abonnement, les kilometres) ; une carte en saisie n'y ajoute rien
+    // pour une autre. Sa validation ne lit pas davantage : elle ne calcule que les cartes valides et la sienne, comptee
+    // valide (`etats::calculer_les_rangs`).
+    // Ce que les cartes valides du mois ont deja pris en charge des trajets de chaque salarie (`forfait_mobilites_au_dela`).
     let mut transports: BTreeMap<IdSalarie, TransportsDeLAnnee> = BTreeMap::new();
-    // La prise en charge obligatoire de l'abonnement de transport de chaque salarie dans toutes les cartes du mois
-    // (`forfait_mobilites_au_dela`) ; le refus d'une ligne qui ne dit pas son prix ou sa part, pour la carte qui le compte.
+    // La prise en charge obligatoire de l'abonnement de transport de chaque salarie dans les cartes valides du mois
+    // (`abonnement_du_mois`) ; le refus d'une ligne qui ne dit pas son prix ou sa part, pour la carte qui le compte.
     let mut abonnements: BTreeMap<IdSalarie, R<Montant>> = BTreeMap::new();
-    // Les kilometres que les cartes du mois ont deja payes a chaque salarie, et ce qui manque pour les compter
+    // Les kilometres que les cartes valides du mois ont deja payes a chaque salarie, et ce qui manque pour les compter
     // (`kilometres_au_bareme`).
     let mut kilometres: BTreeMap<IdSalarie, (droit::kilometrique::KilometresDeLAnnee, Option<Echec>)> = BTreeMap::new();
     let regles = Regles::lire(&ctx.racine)?;
     for c in &data.engagements {
         if let (Some(s), Some(l)) = (c.salarie.as_ref(), c.lignes.as_ref()) {
             let total = abonnements.entry(s.clone()).or_insert(Ok(Montant::ZERO));
+            if c.valide.is_none() {
+                continue;
+            }
             if let Ok(t) = total {
                 match abonnement_obligatoire_des_lignes(l, &regles, &salarie_nomme(ctx, Some(s))) {
                     Ok(m) => *t += m,
@@ -1255,6 +1270,7 @@ pub(crate) fn engagements(
     for (rang, carte) in saisie::RangDansLeMois::de_chacun(&data.engagements) {
         // Les mois d'avant d'un engagement en saisie ne se lisent que pour sa carte (`etats::pour_la_carte`).
         let _comme_validee = crate::etats::pour_la_carte(mois_dit, carte)?;
+        let abonnement = abonnement_du_mois(ctx, carte, &abonnements, &regles);
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
         // sa nature n'a pas (`carte::CarteValide::depuis`) ; la comparaison d'une paie importee lit aussi un CDDU sans
@@ -1292,16 +1308,24 @@ pub(crate) fn engagements(
             }
         }
         let jours = if nat.mensuelle() { Vec::new() } else { carte.dates() };
-        // `lignes: []` ecrit est un mois du contrat sans cachet ; une ligne sans date est incomplete.
-        if jours.is_empty() && !nat.mensuelle() && !carte.lignes().is_empty() {
+        // `lignes: []` ecrit est un mois du contrat sans cachet ; une ligne sans date est incomplete. Un rappel de salaire
+        // n'a pas de jours (`ligne::RappelDeSalaire`) : un mois dont il est la seule ligne est un mois sans cachet, qui
+        // le verse.
+        if jours.is_empty() && !nat.mensuelle() && carte.lignes().iter().any(|l| l.rappel().is_none()) {
             return Err(a_finir(format!("{}{} Sans eux il n'y a ni début, ni fin, ni contrat.", qui, PAS_DE_JOUR)));
         }
+        // Une paie ecrite se relit telle qu'elle a ete validee : ce qu'une saisie doit dire de plus depuis (le genre d'un
+        // avantage en nature) ne la refuse pas.
+        let relecture = matches!(lecture, LectureDesCartes::Relecture);
         match (lecture, nat.mensuelle()) {
             (LectureDesCartes::Relecture, _) => {}
             (_, true) => frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?,
             (_, false) => lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?,
         }
-        lignes_dites(ctx, carte.lignes(), &qui)?;
+        if !relecture {
+            lignes_dites(ctx, carte.lignes(), &qui)?;
+        }
+        rappels_d_un_mois_anterieur(ctx, carte.lignes(), mois_dit, &qui)?;
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
@@ -1330,10 +1354,11 @@ pub(crate) fn engagements(
         let lignes = match lignes {
             Some(l) => {
                 let l = abonnement_au_dela(l, &regles, &qui)?;
-                Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports, &abonnements)?)
+                Some(forfait_mobilites_au_dela(ctx, carte, l, mois_dit, &mut transports, abonnement)?)
             }
             None => None,
         };
+        let lignes = lignes_du_calcul(lignes, carte.rappels_recus.as_deref());
         // Un contrat d'usage commence dans l'ancien logiciel et continue ici : les jours du contrat entier comptent ceux
         // que les pieces importees attestent (`importe::Importe::jours_du_contrat_continue`).
         let continue_ = match &carte.jours_contrat {
@@ -1746,10 +1771,32 @@ pub(crate) fn est_un_deplacement(code: &RegleDeRubrique) -> bool {
 /// UNE LIGNE DE CETTE RUBRIQUE SE SAISIT-ELLE SUR LA CARTE D'UN CONTRAT PAYE AU MOIS ? Ses frais a limite (`a_une_limite`),
 /// la prise en charge de son abonnement de transport (C. trav. L. 3261-2 : « ses salariés ») et son forfait mobilites
 /// durables (R. 3261-13-2 : « l'ensemble des salariés de l'entreprise ») ; le reste de sa paie se compose de ses faits
-/// (`conges::lignes_du_mois`). Lu par le refus d'une autre ligne (`frais_d_un_mois_paye`), la comparaison d'une paie
-/// importee (`ecarts`) et la liste des rubriques de sa carte (`proposees`).
+/// (`conges::lignes_du_mois`). Le rappel de salaire (`ligne::RappelDeSalaire`) n'en est pas : aucun texte ne le cite pour
+/// une carte au mois, il reste sous la barre de sa liste (`proposees`), et le refus d'une autre ligne l'admet par sa
+/// forme (`frais_d_un_mois_paye`). Lu par ce refus, la comparaison d'une paie importee (`ecarts`) et la liste des
+/// rubriques de sa carte (`proposees`).
 pub fn se_saisit_au_mois(code: &RegleDeRubrique) -> bool {
     a_une_limite(code) || *code == ABONNEMENT_TRANSPORT || *code == FORFAIT_MOBILITES
+}
+
+/// UNE LIGNE DE CETTE RUBRIQUE SE PORTE-T-ELLE SUR LA CARTE D'UN CONTRAT PAYE AU MOIS ? Celles qui s'y saisissent
+/// (`se_saisit_au_mois`), et un avantage en nature (la nature `avantage_nature` de sa rubrique) : un logement, un vehicule
+/// que la compagnie fournit a un permanent ne se dit dans aucune case de sa carte, et le BOSS en tient le maintien pendant
+/// une absence pour une absence remuneree (assiette generale, § 830 : `conges::plafond_du_mois`). Il reste sous la barre
+/// de sa liste (`proposees`) : aucun texte ne le cite pour tout salarie. Lu par le refus d'une autre ligne
+/// (`frais_d_un_mois_paye`) et ce qu'une carte au mois emploie (`proposees`).
+pub fn se_porte_au_mois(r: &droit::catalogue::Rubrique) -> bool {
+    se_saisit_au_mois(&r.regle()) || r.nature == droit::catalogue::NatureDeRubrique::AvantageNature
+}
+
+/// LA LIGNE `l`, DE RUBRIQUE `r`, EST-ELLE UN AVANTAGE EN NATURE QUI VAUT POUR LE MOIS ? Un avantage en nature (la nature
+/// `avantage_nature` de sa rubrique, comme `se_porte_au_mois`), d'un autre genre que le repas (S21.G00.54.001, 02) : un
+/// logement, un vehicule, des outils NTIC, un autre avantage se fournissent au mois ; un repas fourni est un fait du
+/// jour, comme un repas de frais. Sur la carte d'un contrat paye au mois, il revient chaque mois
+/// (`stock::Objet::lignes_qui_reviennent`), et son montant du mois dit que la compagnie le maintient
+/// (`conges::plafond_du_mois`).
+pub(crate) fn avantage_du_mois(r: &droit::catalogue::Rubrique, l: &LignePaie) -> bool {
+    r.nature == droit::catalogue::NatureDeRubrique::AvantageNature && l.genre() != Some(droit::autre_revenu_brut::AutreElementDeRevenuBrut::AvantageRepas)
 }
 
 /// Les limites de cette rubrique dependent-elles du lieu et d'une case de la ligne (un repas ou une nuitee en
@@ -1894,19 +1941,20 @@ fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui:
 /// résultant de ces deux prises en charge ne peut dépasser le montant maximal entre 900 € par an et le montant de
 /// l'avantage mentionné au a » (§ 1140 : 900 − 465 = 435). Les limites sont au bareme de l'annee
 /// (`forfait_mobilites_durables`). Ce qui reste de la limite pour ce salarie compte ce que la compagnie lui a deja pris en
-/// charge dans l'annee civile : les mois d'avant (`conges::transports_des_mois_anterieurs`), puis les cartes precedentes
-/// du meme mois (`du_mois`, dans l'ordre de la saisie, comme `calcul::dfs_deja_deduite`), puis l'abonnement de cette carte.
-/// Chaque ligne du forfait garde hors assiette ce qui reste, dans l'ordre de la carte ; ce qui depasse est une ligne
-/// soumise que le moteur pose (`FORFAIT_MOBILITES_AU_DELA`), apres les lignes saisies. Le forfait que la carte garde
-/// hors assiette s'ajoute a `du_mois`. L'abonnement du mois (`abonnements`) est celui de toutes les cartes du
-/// mois de ce salarie, quel que soit leur ordre : la limite commune ne depend pas de l'ordre de la saisie.
+/// charge dans l'annee civile : les mois d'avant (`conges::transports_des_mois_anterieurs`), puis les cartes valides
+/// precedentes du meme mois (`du_mois`, dans l'ordre de la saisie, comme `calcul::dfs_deja_deduite`), puis l'abonnement
+/// du mois. Chaque ligne du forfait garde hors assiette ce qui reste, dans l'ordre de la carte ; ce qui depasse est une
+/// ligne soumise que le moteur pose (`FORFAIT_MOBILITES_AU_DELA`), apres les lignes saisies. Le forfait qu'une carte
+/// valide garde hors assiette s'ajoute a `du_mois` ; celui d'une carte en saisie ne compte que pour elle. L'abonnement du
+/// mois (`abonnement_du_mois`) est celui des cartes valides du mois de ce salarie et de cette carte, quel que soit leur
+/// ordre : la limite commune ne depend pas de l'ordre de la saisie.
 /// INFERENCE, ecrite comme telle : l'abonnement pris en charge plus tard dans l'annee ne se connait pas encore ; le
 /// forfait deja exonere ne se reprend pas quand il vient (aucun texte depose ne dit de regularisation).
 /// Sous deduction forfaitaire specifique, la ligne hors assiette se reintegre dans l'assiette des cotisations avant
 /// l'abattement (BOSS § 1170 ; `calcul::dfs_applicable`) : sa limite reste celle de la CSG et de l'impot.
 pub(crate) fn forfait_mobilites_au_dela(
     ctx: &Contexte, carte: &saisie::Carte, mut lignes: Vec<LignePaie>, mois: Mois, du_mois: &mut BTreeMap<IdSalarie, TransportsDeLAnnee>,
-    abonnements: &BTreeMap<IdSalarie, R<Montant>>,
+    abonnement_du_mois: R<Montant>,
 ) -> R<Vec<LignePaie>> {
     let regles = Regles::lire(&ctx.racine)?;
     if !lignes.iter().any(|l| regles.de(l.rubrique()) == FORFAIT_MOBILITES) {
@@ -1914,7 +1962,7 @@ pub(crate) fn forfait_mobilites_au_dela(
     }
     let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     let mut ici = TransportsDeLAnnee::RIEN;
-    let abonnement_du_mois = abonnements.get(salarie).ok_or_else(|| socle::fichiers::absent("abonnement du mois"))?.clone()?;
+    let abonnement_du_mois = abonnement_du_mois?;
     let bar = ctx.bareme(&mois.premier_jour())?;
     let limites = bar.forfait_mobilites_durables.as_ref().ok_or_else(|| {
         socle::echec::cle(
@@ -1948,8 +1996,24 @@ pub(crate) fn forfait_mobilites_au_dela(
         reste = Montant::ZERO;
     }
     lignes.extend(au_dela);
-    du_mois.entry(salarie.clone()).or_insert(TransportsDeLAnnee::RIEN).ajouter(ici);
+    if carte.valide.is_some() {
+        du_mois.entry(salarie.clone()).or_insert(TransportsDeLAnnee::RIEN).ajouter(ici);
+    }
     Ok(lignes)
+}
+
+/// LA PRISE EN CHARGE OBLIGATOIRE DE L'ABONNEMENT DU MOIS que compte la limite du forfait mobilites durables de `carte`
+/// (`forfait_mobilites_au_dela`) : celle des cartes valides du mois de son salarie (`valides`, que `engagements` somme), et
+/// la sienne quand elle est en saisie, comme sa validation la comptera (elle y est comptee valide,
+/// `etats::calculer_les_rangs`). Le refus d'une ligne qui ne dit pas son prix ou sa part ne ferme que la carte qui compte
+/// cette limite.
+fn abonnement_du_mois(ctx: &Contexte, carte: &saisie::Carte, valides: &BTreeMap<IdSalarie, R<Montant>>, regles: &Regles) -> R<Montant> {
+    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let mut total = valides.get(salarie).ok_or_else(|| socle::fichiers::absent("abonnement du mois"))?.clone()?;
+    if let (None, Some(l)) = (&carte.valide, carte.lignes.as_ref()) {
+        total += abonnement_obligatoire_des_lignes(l, regles, &salarie_nomme(ctx, Some(salarie)))?;
+    }
+    Ok(total)
 }
 
 /// L'indemnite kilometrique (`rubriques-base.json`) : ses kilometres seuls, au bareme (`kilometres_au_bareme`).
@@ -1968,8 +2032,8 @@ pub const AIDE_KILOMETRIQUE: &str = "Les kilomètres faits pour la compagnie ave
 /// parcourue à titre professionnel », brochure IR, `atelier/reference/sources/impots-bareme-kilometrique/` ;
 /// `droit::kilometrique::KilometresDeLAnnee`) : chaque ligne paie le bareme aux kilometres de l'annee jusqu'a elle
 /// comprise, moins le bareme aux kilometres d'avant elle (`droit::kilometrique::indemnite`). Les kilometres d'avant : les
-/// paies versees des mois d'avant (`conges::kilometres_des_mois_anterieurs`), puis les cartes precedentes du meme mois
-/// (`du_mois`, dans l'ordre de la saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. La
+/// paies versees des mois d'avant (`conges::kilometres_des_mois_anterieurs`), puis les cartes valides precedentes du meme
+/// mois (`du_mois`, dans l'ordre de la saisie, comme `forfait_mobilites_au_dela`), puis les lignes precedentes de la carte. La
 /// ligne prend pour taux son montant par kilometre (`Montant::par_unite`), qui le redonne au centime, et l'aide de la
 /// ligne : le taux qu'elle porte ne se lit pas. Une ligne sans kilometre n'a pas de taux.
 ///
@@ -2079,11 +2143,14 @@ pub(crate) fn kilometres_au_bareme(
         }
         ici.ajouter(vehicule, km);
     }
-    // Les cartes suivantes du mois comptent ces kilometres ; ceux qu'on n'a pas su compter les ferment de meme.
-    let entree = du_mois.entry(salarie.clone()).or_default();
-    entree.0.joindre(&ici);
-    if entree.1.is_none() {
-        entree.1 = avant_inconnu.or_else(|| manque.clone());
+    // Les cartes suivantes du mois comptent les kilometres d'une carte valide ; ceux qu'on n'a pas su compter les
+    // ferment de meme. Ceux d'une carte en saisie ne comptent que pour elle (`engagements`).
+    if carte.valide.is_some() {
+        let entree = du_mois.entry(salarie.clone()).or_default();
+        entree.0.joindre(&ici);
+        if entree.1.is_none() {
+            entree.1 = avant_inconnu.or_else(|| manque.clone());
+        }
     }
     Ok((lignes, manque))
 }
@@ -2825,25 +2892,29 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[(usize, BTreeMap<
     Ok(parts)
 }
 
-/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite (`a_une_limite`), son abonnement de transport et
-/// son forfait mobilites durables (`se_saisit_au_mois`). Le reste de sa paie se compose de ses faits
-/// (`conges::lignes_du_mois`) : une autre ligne se refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la
-/// relecture d'une paie ecrite ne la refuse pas (`LectureDesCartes::Relecture`).
+/// LES LIGNES DE LA CARTE D'UN CONTRAT PAYE AU MOIS : ses frais a limite (`a_une_limite`), son abonnement de transport,
+/// son forfait mobilites durables, ses avantages en nature (`se_porte_au_mois`), et ses rappels de salaire
+/// (`ligne::RappelDeSalaire`). Le reste de sa paie se compose de ses faits (`conges::lignes_du_mois`) : une autre ligne se
+/// refuse comme une saisie pas finie (`a_finir`), pour sa carte seule ; la relecture d'une paie ecrite ne la refuse pas
+/// (`LectureDesCartes::Relecture`).
 fn frais_d_un_mois_paye(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
-    let regles = Regles::lire(&ctx.racine)?;
     for (i, l) in lignes.iter().enumerate() {
-        let code = l.rubrique();
-        if se_saisit_au_mois(&regles.de(code)) {
+        // Un rappel de salaire corrige la paie d'un mois d'avant (BOSS, assiette generale, § 920) : aucun fait du mois ne
+        // le dit, la carte le porte en ligne.
+        if l.rappel().is_some() {
             continue;
         }
-        let libelle = rubrique(&ctx.racine, code, &ctx.lue_au)?.libelle;
+        let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        if se_porte_au_mois(&r) {
+            continue;
+        }
         return Err(a_finir(format!(
             "{} : retirez sa ligne {} (« {} ») : un contrat payé au mois ne porte en ligne que ses frais (repas, nuitée, restauration, double \
-             résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables) ; son \
-             salaire, ses congés et ses primes se disent dans ses cases.",
+             résidence, installation, journée à l'étranger, abonnement de transport, forfait mobilités durables), ses \
+             avantages en nature et ses rappels de salaire ; son salaire, ses congés et ses primes se disent dans ses cases.",
             qui,
             i + 1,
-            libelle
+            r.libelle
         )));
     }
     Ok(())
@@ -2875,8 +2946,9 @@ fn lignes_d_un_contrat_d_usage(ctx: &Contexte, lignes: &[LignePaie], qui: &str) 
     Ok(())
 }
 
-/// Chaque ligne de paie saisie dit sa quantite et son taux (ou sa base et son pourcentage) : la saisie s'enregistre
-/// sans eux, en saisie, et ce refus dit ce qui manque, ligne par ligne, avec le salarie (`qui`).
+/// Chaque ligne de paie saisie dit sa quantite et son taux (ou sa base et son pourcentage ; un avantage en nature, son
+/// montant et son genre) : la saisie s'enregistre sans eux, en saisie, et ce refus dit ce qui manque, ligne par ligne,
+/// avec le salarie (`qui`). Une paie ecrite ne le relit pas (`LectureDesCartes::Relecture`).
 ///
 /// Une quantite (ou une base) dit combien la ligne paie : nulle, elle ne paie rien ; negative, elle retirerait ce
 /// qu'elle dit payer, et ses jours partiraient en DSN sans un euro (une absence se saisit en ligne d'absence, de
@@ -2906,7 +2978,12 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
             }
             LignePaie::Pourcentage(x) => (Some(x.base.map(|b| (b < Montant::ZERO, b.est_nul(), socle::texte::euros(b)))), x.taux_majoration.is_some(), "la base", "le pourcentage"),
             LignePaie::Montant(x) => (None, x.montant.is_some(), "", "le montant"),
-            LignePaie::AvantageEnNature(x) => (None, x.montant.is_some(), "", "le montant"),
+            // Un avantage en nature dit son montant, puis son genre (S21.G00.54.001 : `droit::catalogue::code_54`).
+            LignePaie::AvantageEnNature(x) if x.montant.is_none() => (None, false, "", "le montant"),
+            LignePaie::AvantageEnNature(x) => (None, x.genre.is_some(), "", "le genre"),
+            // Un rappel de salaire dit le mois qu'il corrige, puis son montant.
+            LignePaie::Rappel(x) if x.mois_rappele.is_none() => (None, false, "", "le mois rappelé"),
+            LignePaie::Rappel(x) => (None, x.montant.is_some(), "", "le montant"),
             // UNE LIGNE QUE LE MOTEUR POSE ne se saisit pas.
             LignePaie::Composee(_) | LignePaie::RetenueArret(_) | LignePaie::IndemniteJournaliere(_) | LignePaie::Maintien(_) => {
                 return Err(socle::refus!("{} : {} ne se saisit pas : le moteur la pose lui-même. Retirez-la.", qui, ligne));
@@ -2947,6 +3024,43 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
     match duree::plus_d_une_journee(ctx, lignes, qui)? {
         Some(phrase) => Err(a_finir(phrase)),
         None => Ok(()),
+    }
+}
+
+/// UN RAPPEL DE SALAIRE CORRIGE UNE PAIE ANTERIEURE (`ligne::RappelDeSalaire`) : « un rappel de salaire ou [un élément
+/// qui] vise à corriger une erreur sur une paie antérieure » (BOSS, assiette generale, § 920,
+/// atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229). Le mois qu'il dit vient donc avant celui
+/// ou il est verse (`mois`) ; sinon la ligne se refuse, en le disant.
+fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois, qui: &str) -> R<()> {
+    for (i, l) in lignes.iter().enumerate() {
+        let Some(ligne::RappelDeSalaire { mois_rappele: Some(ligne::MoisRappele { mois: m, .. }), .. }) = l.rappel() else { continue };
+        if *m >= mois {
+            let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+            return Err(a_finir(format!(
+                "{} : le mois rappelé de sa ligne {} (« {} ») est {} : un rappel corrige la paie d'un mois d'avant {}. \
+                 Choisissez-en un dans la liste.",
+                qui,
+                i + 1,
+                r.libelle,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                mois.libelle(socle::mois::Graphie::Accentuee)
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// LES LIGNES QUE LE CALCUL D'UN MOIS PAIE : celles de sa carte, sans ses rappels de salaire, et avec les rappels qui le
+/// corrigent quand le calcul des cotisations d'un rappel les pose (`saisie::Carte::rappels_recus`). Un rappel « est
+/// rattaché à la période d'emploi à laquelle elle se rapporte » et y prend « les taux et plafonds » (guide Urssaf des
+/// regularisations v5.2, § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`
+/// l. 633-635 et 651-654) : ses cotisations ne sont pas celles du mois ou il est verse, et la paie de ce mois le porte
+/// a part (`rappel::RappelCotise`, `etats::rappels_verses`). Les rappels de la carte sont retires apres que chaque ligne
+/// a pris son rang (`ligne::Marques::rang`) : le rang d'une ligne reste celui de la carte.
+fn lignes_du_calcul(lignes: Option<Vec<LignePaie>>, recus: Option<&[LignePaie]>) -> Option<Vec<LignePaie>> {
+    match (lignes, recus) {
+        (Some(l), r) => Some(l.into_iter().filter(|x| x.rappel().is_none()).chain(r.into_iter().flatten().cloned()).collect()),
+        (None, r) => r.map(<[LignePaie]>::to_vec),
     }
 }
 
@@ -3115,10 +3229,17 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, data, lignes, lecture)?;
+    // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
+    // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
+    // `engagements` le dit.
     let mut paies = Vec::new();
+    let mut valides: Vec<crate::calcul::Paie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
         let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let p = crate::calcul::calculer_apres(ctx, e, &paies)?;
+        let p = crate::calcul::calculer_apres(ctx, e, &valides)?;
+        if carte.valide.is_some() {
+            valides.push(p.clone());
+        }
         paies.push(p);
     }
     // Ce que la deduction des lignes d'un permanent a eu a dire, ses suspensions (bloc 65), tirees du magasin des
@@ -3132,10 +3253,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
         p.engagement.suspensions = suspensions;
     }
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
-    // representations du salarie dans le mois, toutes ses cartes comprises.
-    for p in paies.iter_mut() {
-        let heures = droit::minima::HeuresDuContrat::du_contrat(&*p.engagement.nat()?, p.engagement.quotite_contrat)?;
-        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, heures)?;
+    // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation, et
+    // les heures par semaine du contrat de cette carte (`minima::compte_du_salarie`).
+    for (p, carte) in paies.iter_mut().zip(&data.engagements) {
+        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, Some(carte))?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
@@ -3224,7 +3345,35 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
+    let data = &etats::avec_les_paies_ecrites(&ctx.racine, data)?;
     let mut s = charger_donnees(ctx, data, LectureDesCartes::Saisie)?;
+    // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
+    // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
+    let objets = match data.engagements.iter().any(|c| c.lignes().iter().any(|l| l.rappel().is_some())) {
+        true => stock::objets_du_mois(&ctx.racine, data.mois)?,
+        false => Vec::new(),
+    };
+    // Une paie par carte (`charger_donnees`) : autrement, le rappel d'une carte irait a la paie d'une autre.
+    if s.paies.len() != data.engagements.len() {
+        return Err(socle::echec::erreur(
+            socle::echec::Classe::DefautDuLogiciel,
+            "Défaut du logiciel : le calcul du mois ne rend pas une paie par carte ; les rappels de salaire ne se placent pas.",
+        ));
+    }
+    for (p, carte) in s.paies.iter_mut().zip(&data.engagements) {
+        if !carte.lignes().iter().any(|l| l.rappel().is_some()) {
+            continue;
+        }
+        // Une carte que le mois n'a pas encore ecrite n'a pas d'engagement : ses rappels sont ceux d'un autre contrat,
+        // qu'ils nomment (`etats::rappels_des_lignes`, sans porteur), ou ils se refusent en le disant.
+        p.ecrire().rappels = match objets.iter().find(|o| Some(o.place) == carte.place) {
+            Some(o) => etats::rappels_verses(ctx, o, data.mois, carte)?,
+            None => {
+                let salarie = carte.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+                etats::rappels_des_lignes(ctx, None, &salarie, data.mois, carte.lignes())?
+            }
+        };
+    }
     for p in s.paies.iter_mut() {
         let pas = etats::prelevement(ctx, p)?;
         p.ecrire().pas = pas;

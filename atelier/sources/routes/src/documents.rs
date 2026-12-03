@@ -636,6 +636,9 @@ pub(crate) fn charger_le_mois(ctx: &Contexte, mois: Mois, departs: &engagement::
     // Un mois sans engagement valide n'a aucune paie.
     let mut paies: Vec<engagement::calcul::Paie> = engagement::etats::validees_du_mois(ctx, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect();
     documents::ecrire_documents::numeroter(ctx, &mut paies, mois.annee(), departs)?;
+    // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements, a leur
+    // numero d'entree (`gestes::depart::fabriquer_documents`).
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
     Ok(paies)
 }
 

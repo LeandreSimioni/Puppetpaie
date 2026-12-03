@@ -704,7 +704,7 @@ impl Objet {
     }
 
     /// `mois` est-il entre son premier mois et celui de sa fin, qu'il soit actif ou non ?
-    fn dans_ses_bornes(&self, mois: Mois) -> R<bool> {
+    pub(crate) fn dans_ses_bornes(&self, mois: Mois) -> R<bool> {
         if mois < self.fichier {
             return Ok(false);
         }
@@ -779,6 +779,31 @@ impl Objet {
             v.lignes = Some(lignes.into_iter().map(|l| self.heures_lues(l, mois)).collect::<R<Vec<_>>>()?);
         }
         Ok(Some(v))
+    }
+
+    /// LES RAPPELS DE SALAIRE QUI CORRIGENT `mois` ET SONT VERSES AVANT `verse` (`ligne::RappelDeSalaire`) : les lignes de
+    /// rappel que les cartes des mois d'entre les deux disent pour lui, dans l'ordre de ces mois et de leurs lignes. Le
+    /// rappel verse en `verse` se cotise sur la paie de `mois` qui les compte deja (`etats::rappels_verses`). Seules
+    /// comptent les cartes d'un mois que l'engagement touche (`dans_ses_bornes`) : un contrat raccourci apres la saisie
+    /// garde dans son fichier les faits des mois qu'il a quittes, qu'aucune carte ne montre plus, et ce qui n'est sur
+    /// aucune carte ne s'est pas verse.
+    pub fn rappels_verses_avant(&self, mois: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
+        let s = &self.brut.saisie;
+        let mut out = Vec::new();
+        for (v, carte) in std::iter::once((self.fichier, &s.carte)).chain(s.faits.iter().map(|(m, f)| (*m, f))) {
+            if v <= mois || v >= verse || !self.dans_ses_bornes(v)? {
+                continue;
+            }
+            out.extend(carte.lignes().iter().filter(|l| self.rappelle(l, mois)).cloned());
+        }
+        Ok(out)
+    }
+
+    /// LA LIGNE `l` EST-ELLE UN RAPPEL DE SALAIRE DE `mois` DE CE CONTRAT : son mois rappele est `mois`, et son contrat est
+    /// le sien, qu'elle le nomme ou non (`ligne::MoisRappele::contrat_vise`, sur une carte de ce contrat).
+    pub fn rappelle(&self, l: &crate::LignePaie, mois: Mois) -> bool {
+        let numero = self.carte().numero.as_ref();
+        l.rappel().and_then(|r| r.mois_rappele.as_ref()).is_some_and(|m| m.mois == mois && m.contrat_vise(numero) == numero)
     }
 
     /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une
@@ -911,10 +936,12 @@ impl Objet {
     /// LES LIGNES QUI REVIENNENT CHAQUE MOIS D'UN CONTRAT PAYE AU MOIS, telles que `mois` les tient sans rien dire (Leandre,
     /// 02/12/2026 : « ça se reproduit tous les mois, c'est toujours le même remboursement, à moins qu'on change le
     /// truc ») : celles de l'abonnement de transport (`crate::ABONNEMENT_TRANSPORT`, une ligne pour le mois, sans jour :
-    /// `ligne::FormeSaisie::Abonnement`) du dernier mois avant lui qui dit ses lignes (un mois qui a ses faits, ou le
-    /// premier), telles qu'il les dit. Un mois qui dit ses lignes sans abonnement l'arrete, un mois qui le change le change
-    /// pour la suite. Les autres lignes d'un mois (un repas, une nuitee) sont ses faits : elles ne reviennent pas. Rendues
-    /// en carte (`Carte::default()` quand aucune ne revient), ce que le mois tient seul (`vue`, `poser_le_mois`).
+    /// `ligne::FormeSaisie::Abonnement`) et celles d'un avantage en nature qui vaut pour le mois (un logement, un vehicule :
+    /// `crate::avantage_du_mois`) du dernier mois avant lui qui dit ses lignes (un mois qui a ses faits, ou le premier),
+    /// telles qu'il les dit. Un mois qui dit ses lignes sans elles les arrete, un mois qui les change les change pour la
+    /// suite. Les autres lignes d'un mois (un repas, fourni ou de frais, une nuitee) sont ses faits : elles ne reviennent
+    /// pas. Rendues en carte (`Carte::default()` quand aucune ne revient), ce que le mois tient seul (`vue`,
+    /// `poser_le_mois`).
     fn lignes_qui_reviennent(&self, mois: Mois) -> R<Carte> {
         let dites = self.brut.saisie.faits.range(..mois).rev().find_map(|(_, f)| f.lignes.as_deref());
         let source = match dites {
@@ -922,7 +949,14 @@ impl Objet {
             None => self.carte().lignes(),
         };
         let regles = droit::catalogue::Regles::lire(&self.racine)?;
-        let reviennent: Vec<crate::LignePaie> = source.iter().filter(|l| regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT).cloned().collect();
+        let mut reviennent: Vec<crate::LignePaie> = Vec::new();
+        for l in source {
+            let revient = regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT
+                || crate::avantage_du_mois(&droit::catalogue::rubrique(&self.racine, l.rubrique(), &mois.dernier_jour())?, l);
+            if revient {
+                reviennent.push(l.clone());
+            }
+        }
         if reviennent.is_empty() {
             return Ok(Carte::default());
         }
@@ -1147,7 +1181,13 @@ pub struct Identite {
 /// page designe un engagement ; le calcul d'une saisie, lui, lit l'engagement de chaque carte a sa place portee
 /// (`Carte::place`).
 pub fn identites(objets: &[Objet]) -> Vec<Identite> {
-    let paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)> = objets.iter().map(Objet::carte).map(|c| (c.salarie.clone(), c.debut_lu())).collect();
+    identites_des(objets.iter().map(Objet::carte).map(|c| (c.salarie.clone(), c.debut_lu())).collect())
+}
+
+/// L'IDENTITE DE CHAQUE CARTE D'UN ECRAN, de son salarie et de son debut, dans son ordre : son rang compte les cartes
+/// d'avant qui ont les memes (`identites` ; les versements de rappels d'un contrat fini y suivent les engagements,
+/// `etats::cartes_de_l_ecran`).
+pub fn identites_des(paires: Vec<(Option<droit::contexte::IdSalarie>, Option<Jour>)>) -> Vec<Identite> {
     paires
         .iter()
         .enumerate()
@@ -1186,6 +1226,17 @@ pub fn du_contrat(racine: &Path, salarie: &IdSalarie, numero: &crate::numeros::N
     Ok(tous(racine)?.1.objets.iter().find(|o| {
         o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.as_ref() == Some(numero) && !o.importe_seul() && o.porte_son_numero()
     }).cloned())
+}
+
+/// LES CONTRATS DU SALARIE `salarie` qui ont pu partir, chacun tel que `du_contrat` le trouve par son numero.
+pub fn contrats_du_salarie(racine: &Path, salarie: &IdSalarie) -> R<Vec<Objet>> {
+    Ok(tous(racine)?
+        .1
+        .objets
+        .iter()
+        .filter(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.is_some() && !o.importe_seul() && o.porte_son_numero())
+        .cloned()
+        .collect())
 }
 
 impl Objet {
@@ -1489,11 +1540,17 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
         }
     }
     // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
-    let place = match id.map(|id| designe(racine, mois, id)).transpose()? {
+    let designe_ici = id.map(|id| designe(racine, mois, id)).transpose()?;
+    let place = match designe_ici {
         Some((_, mut o)) => {
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
             }
+            // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
+            let avant: Vec<crate::LignePaie> = o.vue(mois)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
+            let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
+            let ici = crate::paies::PorteurDeRappels::Engagement(Some(o.place));
+            crate::paies::refuser_un_mois_rappele_deux_fois(racine, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), &avant, ici)?;
             let vers = ou_vit(racine, &o, mois, saisie)?;
             if mois == o.fichier || vers != o.fichier {
                 refuser_un_second_contrat_au_mois(ctx, saisie, Some(&o))?;
@@ -1503,6 +1560,15 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             o.place
         }
         None => {
+            crate::paies::refuser_un_mois_rappele_deux_fois(
+                racine,
+                saisie.salarie.as_ref(),
+                saisie.numero.as_ref(),
+                mois,
+                saisie.lignes(),
+                &[],
+                crate::paies::PorteurDeRappels::Engagement(None),
+            )?;
             refuser_un_second_contrat_au_mois(ctx, saisie, None)?;
             let fichier = ou_s_ecrit(racine, mois, None, saisie)?;
             let avant = std::sync::Arc::new(Ecrit::default());
@@ -1743,6 +1809,18 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
     if o.est_valide() {
         return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
     }
+    // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
+    let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
+    let avant: Vec<crate::LignePaie> = o.vue(mois)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
+    crate::paies::refuser_un_mois_rappele_deux_fois(
+        &ctx.racine,
+        saisie.salarie.as_ref(),
+        numero,
+        mois,
+        saisie.lignes(),
+        &avant,
+        crate::paies::PorteurDeRappels::Engagement(Some(o.place)),
+    )?;
     let le = match jour {
         None => None,
         Some(j) => {

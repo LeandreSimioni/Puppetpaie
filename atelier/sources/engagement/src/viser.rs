@@ -238,9 +238,11 @@ fn preparee(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, avec_provisoire
     Ok(data)
 }
 
-/// Les paies du calcul de la saisie `d`, une par engagement, dans son ordre.
+/// Les paies du calcul de la saisie `d`, une par engagement, dans son ordre, chaque carte validee avec sa paie ecrite,
+/// comme l'ecran (`etats::avec_les_paies_ecrites`).
 fn paies_de(ctx: &Contexte, d: &VueDuMois) -> R<Vec<Paie>> {
-    Ok(crate::charger_donnees(ctx, d, crate::LectureDesCartes::Saisie).map_err(RefusVisee::Calcul)?.paies)
+    let d = crate::etats::avec_les_paies_ecrites(&ctx.racine, d).map_err(RefusVisee::Calcul)?;
+    Ok(crate::charger_donnees(ctx, &d, crate::LectureDesCartes::Saisie).map_err(RefusVisee::Calcul)?.paies)
 }
 
 /// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;

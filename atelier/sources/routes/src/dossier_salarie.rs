@@ -468,12 +468,50 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
             None => importe.as_ref().and_then(|i| verse_par_l_ancien_logiciel(i, &regles, m, plafonne)),
         };
         match lu {
-            Some(mp) => mois_payes.push(mp),
+            Some(mut mp) => {
+                let mut tout_lu = true;
+                if let Some(n) = eng.numero.as_ref() {
+                    tout_lu = rappels_d_un_autre_contrat(ctx, m, &cle, n, &departs, &mut mp)?;
+                }
+                if !tout_lu {
+                    manquants.push(m);
+                }
+                mois_payes.push(mp)
+            }
             None => manquants.push(m),
         }
     }
-    mois_payes.push(MoisPaye::de(p)?);
+    let mut dernier = MoisPaye::de(p)?;
+    if let Some(n) = eng.numero.as_ref() {
+        if !rappels_d_un_autre_contrat(ctx, eng.mois, &cle, n, &departs, &mut dernier)? {
+            manquants.push(eng.mois);
+        }
+    }
+    mois_payes.push(dernier);
     Ok((ContratDuCertificat { engagement: eng.clone(), salarie: p.salarie.champs.clone(), mois_payes }, manquants))
+}
+
+/// LES RAPPELS DE SALAIRE DU CONTRAT `numero` DU SALARIE `cle` QUE LES PAIES VALIDEES DE SES AUTRES CONTRATS VERSENT EN
+/// `mois`, ajoutes au mois `mp` de son certificat (`MoisPaye::avec_les_rappels_d_un_autre_contrat`). Un versement de
+/// rappels d'un contrat fini (`engagement::rappel::Versement`) est d'un mois d'apres la fin du contrat : il n'est d'aucun
+/// mois du certificat, qui part avec cette fin. Rend faux quand la paie validee d'un autre contrat de ce mois ne se lit
+/// pas : ses rappels peuvent manquer, et le certificat compte ce mois parmi ceux qui manquent. Un engagement en saisie
+/// n'a rien verse.
+fn rappels_d_un_autre_contrat(
+    ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, departs: &engagement::departs::Departs, mp: &mut MoisPaye,
+) -> R<bool> {
+    let mut tout_lu = true;
+    for e in engagement::etats::du_mois(ctx, mois, departs)? {
+        let o = e.objet();
+        if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) || e.valide().is_none() {
+            continue;
+        }
+        match e.paie_ecrite(mois)? {
+            Some(pe) => mp.avec_les_rappels_d_un_autre_contrat(&pe.paie.rappels, numero)?,
+            None => tout_lu = false,
+        }
+    }
+    Ok(tout_lu)
 }
 
 /// Un certificat du : `(salarie, debut du contrat, contrat du certificat)`.
@@ -494,7 +532,9 @@ pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec
         // travail » d'artiste ou de technicien « embauche sous contrat a duree determinee de moins de 12 mois », CDD de
         // droit commun ou d'usage (fiche Audiens, `majoration-caisses-conges/audiens-fiche-pratique-conges-spectacles-
         // 202302.txt`, l. 20-31). Un permanent, un contrat de douze mois ou plus n'en ont pas.
-        if !p.declaree_a_la_caisse_des_conges()? {
+        // Un versement de rappels d'un contrat fini (`Engagement::fini_avant_son_mois`) : son certificat est parti avec la
+        // fin du contrat.
+        if p.engagement.fini_avant_son_mois() || !p.declaree_a_la_caisse_des_conges()? {
             continue;
         }
         let (cle, debut) = (cle_de(p), p.engagement.contrat().debut());

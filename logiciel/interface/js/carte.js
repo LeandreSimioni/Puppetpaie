@@ -198,7 +198,7 @@ function caseDeLaCarte(div, d, choix) {
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
 
-/** Ce que la route `convention-du-metier` a rendu, par mois, par métier, par salarié et par modifications en cours, sous le code de chaque
+/** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier, par salarié et par modifications en cours, sous le code de chaque
  *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
  *  s'oublie quand un mois se lit, au retour sur Engagements et après chaque écriture d'une carte (`oublierLesBulles`) :
  *  la convention, l'annexe ou les représentations du salarié dans le mois ont pu changer. */
@@ -207,6 +207,12 @@ const CONVENTION_DU_METIER = new Map();
 /** Oublie ce que la route a rendu : la carte qui se redessine la redemande. */
 function oublierLesBulles() {
   CONVENTION_DU_METIER.clear();
+}
+
+/** La carte que vise la route (`CarteVisee`) : celle d'un engagement écrit, par son identité, sinon une carte neuve, par
+ *  sa nature. */
+function carteVisee(div) {
+  return div.dataset.engagement ? { ecrite: JSON.parse(div.dataset.engagement) } : { neuve: div._carte.nature };
 }
 
 /** Le métier d'une carte : celui qu'elle écrit, sinon celui que sa case montre (`prerempli`). */
@@ -239,12 +245,12 @@ function bullesDeLaCarte(div) {
   const niveau = div._carte.niveau || undefined;
   // Les modifications en cours, comme l'aperçu les calcule : les représentations du mois se comptent de même.
   const modifications = modificationsAuMoteur();
-  // La carte visée : les heures par mois de son contrat font le palier qui les compte.
-  const carte = div.dataset.engagement ? { ecrite: JSON.parse(div.dataset.engagement) } : { neuve: div._carte.nature };
-  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(modifications)} ${JSON.stringify(carte)}`;
+  // La carte elle-même : ses représentations écrites comptent avec celles des cartes validées du salarié.
+  const carte = carteVisee(div);
+  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(carte)} ${JSON.stringify(modifications)}`;
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, metier, niveau, salarie, spectacle, modifications, carte }).then((r) => {
+  api("convention-du-metier", { mois, carte, metier, niveau, salarie, spectacle, modifications }).then((r) => {
     CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
   }, (e) => {
@@ -427,10 +433,9 @@ async function changer(div, changements) {
     // La carte visée se lit à son tour : une carte neuve écrite par l'appel d'avant a désormais son identité. Une carte
     // proposée pas encore écrite s'écrit par le geste que sa route a rendu (`enregistrer`), ses changements d'abord.
     r = await aSonTour(() => {
-      if (div.dataset.engagement) return api("enregistrer-saisie", { mois, changements, carte: { ecrite: JSON.parse(div.dataset.engagement) } });
-      const g = div._proposee;
+      const g = !div.dataset.engagement && div._proposee;
       if (g) return api(g.route, { ...g.charge, changements: g.charge.changements.concat(changements) });
-      return api("enregistrer-saisie", { mois, changements, carte: { neuve: div._carte.nature } });
+      return api("enregistrer-saisie", { mois, changements, carte: carteVisee(div) });
     });
   } catch (e) {
     noteSaisie("Non enregistré — " + e.message);
@@ -838,6 +843,8 @@ async function validerLaCarte(geste) {
     await enregistrerSaisie(true);
     const r = await aSonTour(() => api(geste.route, geste.charge));
     dire(r.phrase);
+    // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
+    oublierLesBulles();
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }
@@ -903,6 +910,8 @@ async function modifierLaCarte(div, geste) {
     if (r && r.change) dire(r.phrase);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
     if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
+    // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
+    oublierLesBulles();
     await chargerMois(mois, true);
   } catch (e) { dire(e.message, "erreur"); }
 }

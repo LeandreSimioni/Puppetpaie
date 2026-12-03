@@ -235,11 +235,19 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
     })
 }
 
+/// LE VERSEMENT DECLARE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI, `avant` (son dernier etat declare en paie de `mois`,
+/// `engagement::etats::VersementACorriger::declare`) : il s'ecrit comme la mensuelle l'a ecrit (`de_la_paie`), au taux
+/// de prelevement de son versement, celui « initialement utilise » (BOFiP, BOI-IR-PAS-30-10-50, § 90).
+pub fn du_versement_de_rappels(ctx: &Contexte, avant: &Paie, mois: Mois) -> R<VersementDeclare> {
+    de_la_paie(ctx, avant, mois, avant.pas.as_ref().map(|p| p.taux))
+}
+
 /// Le dernier etat declare d'un contrat avant la DSN d'un mois : ce qu'une correction de ce contrat annule.
 pub struct DernierDeclare {
     /// Le versement de la derniere paie declaree, ses montants nets sociaux ramenes a la periode d'origine.
     pub versement: VersementDeclare,
-    /// Le net a payer avant impot de la derniere paie declaree : ce qui a ete paye au salarie.
+    /// Le net a payer avant impot de la derniere paie declaree, ses rappels de salaire compris : ce qui a ete paye au
+    /// salarie.
     pub net_deja_verse: Montant,
     /// La derniere paie declaree.
     pub avant: Paie,
@@ -267,8 +275,9 @@ pub fn dernier_declare(
     let mut rappels = Montant::ZERO;
     for paire in declarees.windows(2) {
         let (avant, puis) = (&paire[0].paie, &paire[1].paie);
-        if avant.net_a_payer != puis.net_a_payer {
-            rappels += puis.net_social - avant.net_social;
+        // Les rappels de salaire qu'une paie verse sont de son versement (`Paie::net_a_payer_verse`).
+        if avant.net_a_payer_verse() != puis.net_a_payer_verse() {
+            rappels += puis.net_social_verse() - avant.net_social_verse();
         }
     }
     if !rappels.est_nul() {
@@ -290,7 +299,7 @@ pub fn dernier_declare(
         etat.debut_contrat = Some(d);
     }
     let bulletin = declarees.iter().rev().find_map(|d| d.paie.numero_bulletin.clone());
-    let net_deja_verse = derniere.paie.net_a_payer;
+    let net_deja_verse = derniere.paie.net_a_payer_verse();
     let avant = declarees.into_iter().next_back().map(|d| d.paie).ok_or_else(|| refus("aucune paie declaree"))?;
     Ok(Some(DernierDeclare { versement: etat, net_deja_verse, avant, bulletin }))
 }

@@ -821,7 +821,8 @@ function brancherLesEtoiles(bloc) {
  *  sont offertes : sans elles, rien ne se coche et la valeur reste), ce que sa rubrique dit d'elle-même (`dit`), puis,
  *  à part, l'avis que la route rend de la ligne (`avis` : un abonnement pris en charge à moins de la moitié). Les
  *  mots de la rubrique (`mots` : « à », « € ») suivent ses nombres. `o.choix` : ce que les choix offrent à toutes les
- *  lignes (la rubrique) ; `choixDe(i)` : ce qu'ils offrent en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
+ *  lignes (la rubrique) ; `choixDe(i)` et `choix` de ce que la route rend de la ligne (`o.rendues`) : ce qu'ils offrent
+ *  en plus à la ligne `i` ; `o.mois`, `o.salarie` : ceux de ses
  *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
  *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
  *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
@@ -844,8 +845,10 @@ function lignesDePaie(lignes, choixDe, o) {
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
     const cles = clesDeLaLigne(r, o.choix);
-    const choix = { ...o.choix, ...(r ? r.choix : {}), ...choixDe(i) };
     const rendue = rendues.find((x) => x.ligne === i);
+    // Les choix que la route rend pour cette ligne seule (`choix` de ce qu'elle rend d'elle : les mois qu'un rappel de
+    // salaire peut corriger).
+    const choix = { ...o.choix, ...(r ? r.choix : {}), ...choixDe(i), ...((rendue && rendue.choix) || {}) };
     // Une case de la ligne qui manque, comme la route le dit (`a_remplir`) : son étoile à côté d'elle.
     const manque = (c) => !!(rendue && rendue.a_remplir && rendue.a_remplir.includes(c.cle));
     // Les mots de sa rubrique autour de ses nombres (`mots`) : après le premier ; avant et après le second ; après le

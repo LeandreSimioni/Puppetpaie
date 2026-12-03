@@ -419,14 +419,14 @@ fn rectificatif_lignes(r: &Ecart, colonnes: usize) -> R<Vec<Ligne>> {
 /// 25/02/2016 (art. 1, I : « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE », colonnes Base, Taux, Salarié) : son assiette
 /// (le montant soumis, apres l'abattement d'un contrat court ; C. trav. R. 3243-1, 9°), son taux, son montant. Le
 /// « Cumul annuel » du modele (art. 1, V) n'est pas imprime : le moteur ne le calcule pas.
-fn lignes_pas_tableau(p: &Paie, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
+fn lignes_pas_tableau(net_a_payer: Montant, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
     let taux = fmt_taux_de_pas(pas.taux);
     Ok(vec![
         ligne(
             vec![s("IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE"), s(chiffres_en_euros(pas.montant_soumis)), s(taux), s(chiffres_en_euros(pas.prelevement))],
             vec![],
         ),
-        ligne_net("MONTANT NET À PAYER (en Euros)", p.net_a_payer - pas.prelevement, colonnes),
+        ligne_net("MONTANT NET À PAYER (en Euros)", net_a_payer - pas.prelevement, colonnes),
     ])
 }
 
@@ -1177,7 +1177,8 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         }
         long.push(')');
         long
-    } else if e.place_du_mois()? != engagement::PlaceDuMois::Seul {
+    } else if e.fini_avant_son_mois() || e.place_du_mois()? != engagement::PlaceDuMois::Seul {
+        // Un contrat sur plusieurs mois, ou fini avant le mois du bulletin (un versement de rappels) : ses dates.
         let contrat = e.contrat().fermee().ok_or_else(|| socle::refus!("Le contrat qui court sur plusieurs mois depuis le {} n'a pas de date de fin.", e.contrat().debut().jj_mm_aaaa()))?;
         format!(" (contrat du {} au {})", contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa())
     } else {
@@ -1229,13 +1230,27 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         corps.push(ligne(vec![s("MONTANT BRUT"), s(chiffres_en_euros(p.brut))], vec![gras(), Opt::Fond(FOND_BRUT)]));
     }
     corps.extend(tableau_modele(p, &j.prevoyance)?);
+    // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE (`engagement::rappel::RappelCotise`) : chacun au titre du mois qu'il
+    // corrige, ses lignes de remuneration puis ses cotisations, celles de ce mois (guide Urssaf des regularisations v5.2,
+    // § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654) ; les
+    // nets du bas du tableau les comptent.
+    for r in &p.rappels {
+        corps.push(titre_groupe(&format!("Au titre {}", socle::texte::de(&r.mois_rappele.libelle(socle::mois::Graphie::Accentuee))), n));
+        for l in &r.remuneration {
+            corps.push(ligne(vec![s(l.designation()), s(chiffres_en_euros(l.montant))], vec![]));
+        }
+        for l in &r.lignes {
+            corps.push(ligne_cotisation(libelle_du_modele(l), l)?);
+        }
+    }
+    let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
     // Le bas du tableau : « MONTANT NET SOCIAL », puis « REMBOURSEMENTS ET DÉDUCTIONS DIVERSES », puis
     // « MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU », puis « IMPÔT SUR LE REVENU » (« Montant net imposable »,
     // « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE ») et « MONTANT NET À PAYER (en Euros) », enfin « TOTAL VERSÉ PAR
     // L'EMPLOYEUR » ; deux nets egaux ne partagent pas une ligne (la derogation de l'arrete du 31/01/2023 a pris fin
     // au 01/01/2026). Les libelles sont ceux du modele de l'arrete du 25/02/2016, art. 1, I
     // (`legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`), ecrits avec les accents du francais, capitales comprises.
-    corps.push(ligne_net("MONTANT NET SOCIAL", p.net_social, n));
+    corps.push(ligne_net("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), n));
     if !j.remboursements.is_empty() || !j.en_nature.is_empty() {
         corps.push(ligne(vec![cel("REMBOURSEMENTS ET DÉDUCTIONS DIVERSES", n)], style_section()));
         for i in &j.remboursements {
@@ -1247,18 +1262,19 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             corps.push(ligne(vec![s(l.designation()), s(chiffres_en_euros(-l.montant))], vec![]));
         }
     }
-    corps.push(ligne_net("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", p.net_a_payer, n));
+    let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
+    corps.push(ligne_net("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", net_a_payer, n));
     corps.push(ligne(vec![s("IMPÔT SUR LE REVENU"), s("Base"), s("Taux"), s("Salarié")], style_section()));
-    corps.push(ligne(vec![cel("Montant net imposable", 3), s(chiffres_en_euros(p.net_imposable))], vec![]));
+    corps.push(ligne(vec![cel("Montant net imposable", 3), s(chiffres_en_euros(p.net_imposable + des_rappels(|r| r.net_imposable)))], vec![]));
     match j.rectificatif.and_then(|r| r.ecart.as_ref()) {
         Some(ecart) => corps.extend(rectificatif_lignes(ecart, n)?),
-        None => corps.extend(lignes_pas_tableau(p, j.pas, n)?),
+        None => corps.extend(lignes_pas_tableau(net_a_payer, j.pas, n)?),
     }
     // « TOTAL VERSÉ PAR L'EMPLOYEUR » (art. 1, I ; C. trav. R. 3243-1, 14° : le brut et les cotisations patronales,
     // exonerations deduites) : le cout employeur de la paie, imprime au pied du bulletin
     // (« Coût total employeur »).
     corps.push(ligne(
-        vec![cel("TOTAL VERSÉ PAR L'EMPLOYEUR", n - 1), s(chiffres_en_euros(p.cout_employeur))],
+        vec![cel("TOTAL VERSÉ PAR L'EMPLOYEUR", n - 1), s(chiffres_en_euros(p.cout_employeur + des_rappels(|r| r.cout_employeur)))],
         vec![gras(), filet_haut(ROUGE, mesure!("0.6"))],
     ));
     // Les montants ne se coupent pas : les largeurs de colonnes le permettent.
@@ -1452,7 +1468,7 @@ pub fn jeux_et_description(
     }
     let mut jeux = Vec::new();
     for (i, p) in paies.iter().enumerate() {
-        if p.engagement.sans_paie() {
+        if p.sans_paie() {
             continue;
         }
         let cle = &p.salarie.id;

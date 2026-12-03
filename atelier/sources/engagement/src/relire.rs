@@ -146,6 +146,7 @@ fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Optio
     p.deduction_forfaitaire = v.deduction_forfaitaire.clone();
     p.avertissements = v.avertissements.clone();
     p.periodes = periodes_lues;
+    p.rappels = v.rappels.clone();
     Ok(paie)
 }
 

@@ -207,7 +207,8 @@ pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte) -> R<LigneBrut> {
     let heures_annexes = heures_annexes(&r, &paiement, l.heures())?;
     let heures_faites = heures_faites(&r, &paiement, l.heures())?;
     let montant = r.sens.de(paiement.montant().au_centime());
-    let mut ligne = ligne_de(r, paiement, heures_annexes, heures_faites, montant, l.genre(), l.precision())?;
+    let dsn_autres_bruts = code_54(&r, l.genre())?;
+    let mut ligne = ligne_de(r, paiement, heures_annexes, heures_faites, montant, dsn_autres_bruts, l.precision());
     // Le libelle que la compagnie a saisi nomme la ligne (une prime de la carte), a la place de celui de sa rubrique.
     if let Some(saisi) = l.libelle_saisi() {
         ligne.libelle = saisi.to_string();
@@ -227,14 +228,16 @@ pub(crate) fn ligne_rattachee(code: &droit::catalogue::CodeDeRubrique, paiement:
         (Some(p), None) => (heures_annexes(&r, p, heures)?, heures_faites(&r, p, heures)?),
         (None, _) => (r.sens.de(courte(Heures::ZERO)), None),
     };
-    ligne_de(r, paiement, heures_annexes, heures_faites, montant, None, None)
+    // Le bulletin importe n'imprime pas le genre d'un avantage en nature : son type de la DSN (S21.G00.54.001) n'est pas
+    // dit, et reste vide ; une paie importee ne se redeclare pas. Celui de toute autre rubrique est le sien.
+    let dsn_autres_bruts = r.dsn_autres_bruts.filter(|c| !c.avantage_en_nature());
+    Ok(ligne_de(r, paiement, heures_annexes, heures_faites, montant, dsn_autres_bruts, None))
 }
 
-/// La ligne de remuneration rattachee a sa rubrique `r`, ses heures, le genre d'un avantage en nature et sa precision
-/// quand elle les dit.
-fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heures, heures_faites: Option<Heures>, montant: Montant, genre: Option<droit::autre_revenu_brut::AutreElementDeRevenuBrut>, precision: Option<&str>) -> R<LigneBrut<P>> {
-    let dsn_autres_bruts = code_54(&r, genre)?;
-    Ok(LigneBrut {
+/// La ligne de remuneration rattachee a sa rubrique `r`, ses heures, son type d'autre element de revenu brut
+/// (`code_54`) et sa precision quand elle les dit.
+fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heures, heures_faites: Option<Heures>, montant: Montant, dsn_autres_bruts: Option<droit::autre_revenu_brut::AutreElementDeRevenuBrut>, precision: Option<&str>) -> LigneBrut<P> {
+    LigneBrut {
         code: r.code.into(),
         libelle: r.libelle,
         unite: r.unite,
@@ -252,7 +255,7 @@ fn ligne_de<P>(r: droit::catalogue::Rubrique, paiement: P, heures_annexes: Heure
         arret_de_travail: r.arret_de_travail,
         dsn_autres_bruts,
         precision: precision.map(String::from),
-    })
+    }
 }
 
 /// LES HEURES DE TRAVAIL QU'UNE LIGNE A SAISIES (`LigneBrut::heures_faites`) : sa quantite fois les heures par unite
@@ -364,6 +367,15 @@ impl BaseDeCotisation {
             (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a + b)),
             (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a + b)),
             _ => Err(refus("une base en euros et une base en heures ne s'ajoutent pas : le signaler au développeur")),
+        }
+    }
+
+    /// La base `o` otee de celle-ci, de meme grandeur (les cotisations d'un rappel de salaire, `rappel::RappelCotise`).
+    pub fn moins(self, o: BaseDeCotisation) -> R<BaseDeCotisation> {
+        match (self, o) {
+            (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a - b)),
+            (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a - b)),
+            _ => Err(refus("une base en euros et une base en heures ne se retranchent pas : le signaler au développeur")),
         }
     }
 
@@ -513,7 +525,7 @@ impl DeductionForfaitaire {
 /// Ce que la remuneration nette fiscale reintegre au net des cotisations : la CSG et la CRDS non deductibles (part
 /// salariale de `csg_crds_nd`) et la part patronale des garanties frais de sante (`mutuelle`) ; norme DSN 2026.1,
 /// p. 60-61 (« AJOUTER ») et p. 244 (50.004). Un seul endroit : `calculer` en tire 50.002, `Paie::net_verse` 50.004.
-fn reintegrations(lignes: &[LigneCotisation]) -> Montant {
+pub(crate) fn reintegrations(lignes: &[LigneCotisation]) -> Montant {
     let csg_nd = lignes.iter().filter(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)).take(1).fold(Montant::ZERO, |a, l| a + l.montant_sal);
     csg_nd + lignes.iter().filter(|l| l.est(&droit::forme_bareme::MUTUELLE)).fold(Montant::ZERO, |a, l| a + l.montant_pat)
 }
@@ -580,6 +592,10 @@ pub struct Contenu {
     pub assiette_chomage: Montant,
     pub heures_travaillees: Heures,
     pub heures_absence: Heures,
+    /// LES RAPPELS DE SALAIRE VERSES AVEC CETTE PAIE (`rappel::RappelCotise`), chacun cotise au contexte du mois qu'il
+    /// corrige ; vide sans rappel. Ce qu'ils paient n'est dans aucun autre champ de la paie : ses montants, ses lignes et
+    /// ses assiettes sont ceux du seul mois (`rappel::RappelCotise::net_imposable_de` et les autres en font la somme).
+    pub rappels: Vec<crate::rappel::RappelCotise>,
     /// Les periodes elementaires de paie d'un mois decoupe (`periodes`), chacune une paie calculee sur ses
     /// bornes, sa fiche et sa pile ; vide pour un mois d'un seul tenant. La paie du mois en est la somme ; la DSN declare
     /// leurs remunerations (51) et leurs bases (78, 79, 81) une par une.
@@ -597,7 +613,7 @@ pub struct Contenu {
     /// declare en S21.G00.40.084.
     pub plafond_temps_partiel: PlafondTempsPartiel,
     /// CE QUE LE SALARIE COMPTE DANS LE MOIS, ses representations, que comptent les paliers
-    /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit toutes ses cartes du mois ; `None`
+    /// des minima (`minima::compte_du_salarie`) : pose par `charger_donnees`, qui lit ses cartes validees du mois et celle de la paie ; `None`
     /// avant.
     pub compte_du_mois: Option<droit::minima::CompteDuMois>,
 }
@@ -618,6 +634,7 @@ impl Paie {
             deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: Montant::ZERO,
             salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO,
             heures_absence: Heures::ZERO, periodes: Vec::new(), pas: None, conges: None, conges_avant: None, plafond_temps_partiel,
+            rappels: Vec::new(),
         })
     }
 
@@ -644,6 +661,32 @@ impl Paie {
     /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent.
     pub fn net_verse(&self) -> Montant {
         self.net_imposable - reintegrations(&self.lignes)
+    }
+
+    /// CE QUE VERSE LA PAIE, SES RAPPELS DE SALAIRE COMPRIS (`Contenu::rappels`) : son net imposable (S21.G00.50.002), son
+    /// net verse (50.004), son net a payer et son montant net social (58 de type 03). Les rappels sont du versement du
+    /// mois (BOI-IR-PAS-30-10-50, § 1) ; une correction de ce mois les redit (`dsn::bloc_regularisation`).
+    pub fn net_imposable_verse(&self) -> Montant {
+        self.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&self.rappels)
+    }
+
+    pub fn net_verse_avec_les_rappels(&self) -> Montant {
+        self.net_verse() + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>()
+    }
+
+    pub fn net_a_payer_verse(&self) -> Montant {
+        self.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&self.rappels)
+    }
+
+    pub fn net_social_verse(&self) -> Montant {
+        self.net_social + crate::rappel::RappelCotise::net_social_de(&self.rappels)
+    }
+
+    /// UNE PAIE SANS PAIE : un mois du contrat sans aucune ligne (`Engagement::sans_paie`), et qui ne verse aucun rappel
+    /// de salaire (`Contenu::rappels`) : DSN oui, bulletin non. Un mois dont la seule ligne est un rappel le verse, avec
+    /// son bulletin et son prelevement.
+    pub fn sans_paie(&self) -> bool {
+        self.engagement.sans_paie() && self.rappels.is_empty()
     }
 
     /// Le contrat de cette paie est-il declare a la caisse des Conges Spectacles (`caisse_conges::affilie`, D. 7121-41).
@@ -1263,8 +1306,8 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 }
 
 
-/// La paie d'un engagement, les paies deja calculees du meme mois en main (`engagement::charger_donnees`, dans l'ordre de la
-/// saisie) : la deduction forfaitaire specifique d'un salarie se plafonne par annee civile, contrats precedents du mois
+/// La paie d'un engagement, les paies deja calculees des cartes valides du meme mois en main (`engagement::charger_donnees`,
+/// dans l'ordre de la saisie) : la deduction forfaitaire specifique d'un salarie se plafonne par annee civile, contrats precedents du mois
 /// compris (`dfs_deja_deduite`). Un mois d'un seul tenant se calcule en une fois (`calculer_periode`) ; un mois ou
 /// le statut, la categorie ou la quotite d'un contrat paye au mois change en cours de periode se decoupe en periodes
 /// elementaires (`periodes::bornes`), chacune calculee de meme, les periodes deja calculees comptant parmi les
@@ -2452,6 +2495,16 @@ fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, preced
 /// la DSN declare en base 02 : `dsn::cle_abattue`), et sa part abattue de la CSG, sur son brut. Une paie ecrite se relit
 /// avec ce qu'elle a applique, quel qu'il soit, et la paie suivante rattrape l'ecart (§ 1230).
 pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: &Paie) -> R<()> {
+    // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE, d'un mois de la meme annee, entrent dans la masse au mois de leur
+    // versement : « L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de
+    // travail comprises entre cette échéance et le premier jour de l'année » et « La différence éventuelle […] fait l'objet
+    // d'un versement complémentaire » (CSS R. 242-2, II, `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle
+    // `securite-sociale` `R242-2`) : les mois d'entre le mois rappele et le versement ne se rouvrent pas, l'echeance
+    // suivante rattrape. Chacun pour sa difference (`rappel::RappelCotise::en_paie`), qui n'ouvre aucun plafond. Un
+    // rappel d'une annee close n'entre pas dans la masse de celle-ci.
+    for r in p.rappels.iter().filter(|r| r.mois_rappele.annee() == p.engagement.mois.annee()) {
+        ajouter_a_l_annee(annee, &r.en_paie(p))?;
+    }
     if !p.periodes.is_empty() {
         for part in &p.periodes {
             ajouter_a_l_annee(annee, part)?;
@@ -2541,6 +2594,12 @@ fn annee_de_la_retraite(
 /// sur l'annee (un cadre intermittent, sur ses tranches journalieres ; une paie au mois, sur ses tranches du mois) n'y
 /// entre pas.
 pub(crate) fn ajouter_a_la_retraite_de_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: &Paie) -> R<()> {
+    // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE, d'un mois de la meme annee, comme dans la masse du plafond
+    // (`ajouter_a_l_annee`) : « les remunerations versees dans l'annee » (circulaire Agirc-Arrco 2018-09-DC, annexe A,
+    // art. 1), chacun pour sa difference et les tranches qu'il a ajoutees (`rappel::RappelCotise::en_paie`).
+    for r in p.rappels.iter().filter(|r| r.mois_rappele.annee() == p.engagement.mois.annee()) {
+        ajouter_a_la_retraite_de_l_annee(annee, &r.en_paie(p))?;
+    }
     if !p.periodes.is_empty() {
         for part in &p.periodes {
             ajouter_a_la_retraite_de_l_annee(annee, part)?;
@@ -2774,6 +2833,7 @@ impl Paie {
             part_abattue_csg: Some(self.part_abattue_csg),
             periodes: self.periodes.iter().map(|p| p.forme(avis, ecrite)).collect::<R<_>>()?,
             plafond_temps_partiel: ecrite.then_some(self.plafond_temps_partiel),
+            rappels: self.rappels.clone(),
         })
     }
 }

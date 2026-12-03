@@ -93,6 +93,33 @@ impl<G: Grandeur> NonNul<G> {
     }
 }
 
+/// UNE GRANDEUR PLUS GRANDE QUE ZERO, ni negative ni nulle : ce qu'une ligne verse au salarie (le montant d'un rappel
+/// de salaire, `engagement::ligne::RappelDeSalaire`). Elle se lit d'une grandeur (`lue`), qui refuse en disant quoi
+/// corriger, et rend sa grandeur telle quelle (`grandeur`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct StrictementPositif<G: Grandeur>(G);
+
+impl<G: Grandeur> StrictementPositif<G> {
+    /// Cette grandeur, si elle est plus grande que zero ; sinon, la phrase qui le dit.
+    pub fn lue(g: G) -> Result<StrictementPositif<G>, String> {
+        let d = decimal(g);
+        match d > Decimal::ZERO {
+            true => Ok(StrictementPositif(g)),
+            false => Err(format!("{} ne se lit pas : on attend {} plus grand que zéro", crate::fichiers::repr(&d.to_string()), <G as Scelle>::ATTENDU)),
+        }
+    }
+
+    /// Sa grandeur.
+    pub fn grandeur(self) -> G {
+        self.0
+    }
+
+    /// Elle, sans zero inutile (`sans_zero`) : plus grande que zero comme avant.
+    pub fn sans_zero(self) -> StrictementPositif<G> {
+        StrictementPositif(sans_zero(self.0))
+    }
+}
+
 /// Une grandeur par nom : son decimal, sa porte de sortie, l'addition et la soustraction de deux grandeurs de meme nom,
 /// sa lecture.
 macro_rules! grandeurs {

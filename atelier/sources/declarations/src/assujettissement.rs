@@ -60,7 +60,7 @@ use droit::organismes::CodeCtp;
 use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe, MILLESIME_ASSOCIATIONS_REDEVABLES, MNATA_ASSOCIATIONS};
 use droit::fiche::{MotifNonAssujettissement, Nic};
 
-use documents::taxe_sur_les_salaires::{assiette_taxe_sur_les_salaires, fractions_majorees, taxe_sur_les_salaires_de_la_fiche};
+use documents::taxe_sur_les_salaires::{assiette_avec_les_rappels, fractions_majorees, taxe_sur_les_salaires_de_la_fiche};
 use socle::echec::R;
 use socle::mois::{Annee, Mois};
 use socle::grandeurs::{Effectif, Montant, Taux};
@@ -209,9 +209,10 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
     let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut par_salarie: BTreeMap<String, Montant> = BTreeMap::new();
     for m in annee {
-        // Un engagement valide sans ligne ne paie rien.
-        for p in m.validees.iter().filter(|p| !p.engagement.sans_paie()) {
-            *par_salarie.entry(p.salarie.id.to_string()).or_insert(Montant::ZERO) += assiette_taxe_sur_les_salaires(p, bar);
+        // Un engagement valide sans ligne, et qui ne verse aucun rappel de salaire, ne paie rien ; ses rappels comptent
+        // dans l'annee ou ils sont payes (`assiette_avec_les_rappels`).
+        for p in m.validees.iter().filter(|p| !p.sans_paie()) {
+            *par_salarie.entry(p.salarie.id.to_string()).or_insert(Montant::ZERO) += assiette_avec_les_rappels(p, bar);
         }
         for r in &m.reprises {
             let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar) else {

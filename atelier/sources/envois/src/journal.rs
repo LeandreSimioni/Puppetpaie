@@ -667,6 +667,19 @@ pub fn versions_du_mois(ctx: &droit::contexte::Contexte, mois: Mois, departs: &e
             out.push(Version { salarie: cle.clone(), numero: numero.clone(), version, mois: None });
         }
     }
+    // LES VERSEMENTS DE RAPPELS VALIDES DE `mois` D'UN CONTRAT FINI (`engagement::rappel::Versement`) partent avec le mois
+    // sur la version presente de leur contrat : le depart note de ce mois dit qu'un envoi les a emportes
+    // (`engagement::rappel::Versement::declare_par`).
+    for (cle, numero, v) in engagement::paies::versements_du_mois(&ctx.racine, mois)? {
+        if v.valide.is_none() {
+            continue;
+        }
+        let valide = engagement::etats::valide_du_versement(ctx, &cle, &numero, mois)?;
+        if garder(&cle, &numero, &*valide.objet().brut) {
+            let version = valide.version().ok_or_else(|| socle::echec::paie_illisible("version"))?;
+            out.push(Version { salarie: cle, numero, version, mois: None });
+        }
+    }
     Ok(out)
 }
 

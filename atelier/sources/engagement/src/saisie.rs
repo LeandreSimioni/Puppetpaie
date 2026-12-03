@@ -190,6 +190,13 @@ carte! {
         /// Configuration › Métiers modifiee apres ne change pas l'engagement.
         pub metier_cree: Option<droit::emplois::MetierCree>,
         #[portee]
+        /// LES RAPPELS DE SALAIRE QUI CORRIGENT CE MOIS, saisis sur la carte d'un mois d'apres du meme engagement
+        /// (`ligne::RappelDeSalaire`, sa case « Mois rappelé ») : une cle portee, que seul le calcul des cotisations
+        /// d'un rappel pose (`etats::paie_rappelee`, `ecarts::calculee`), `None` partout ailleurs. Le calcul du mois
+        /// les ajoute a ses lignes (`crate::lignes_du_calcul`) : la paie qu'il rend est celle du mois avec ces rappels,
+        /// dont un rappel prend la difference (`rappel::RappelCotise`). Rien ne l'ecrit.
+        pub rappels_recus: Option<Vec<LignePaie>>,
+        #[portee]
         /// L'ENGAGEMENT ECRIT DONT LA CARTE EST LA VUE (sa place, `stock::PlaceEcrite`) : une cle portee, que la vue d'un
         /// engagement ecrit pose (`stock::Objet::vue`) et que la carte garde dans toute saisie qui la reprend, entiere
         /// ou en partie, et quand l'ecran la change sans l'ecrire (`stock::en_forme` l'ote). Le calcul d'une saisie y
