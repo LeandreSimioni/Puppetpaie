@@ -196,6 +196,76 @@ pub fn mois_rappelables_du_salarie(
     Ok(out)
 }
 
+/// CE QUI PORTE DES RAPPELS DE SALAIRE DANS UN MOIS, et qu'une lecture met a part : la carte d'un engagement (sa place),
+/// ou le versement de rappels d'un contrat fini (son numero).
+#[derive(Debug, Clone, Copy)]
+pub enum PorteurDeRappels<'a> {
+    Engagement(Option<stock::PlaceEcrite>),
+    Versement(&'a crate::numeros::NumeroContrat),
+}
+
+/// LES MOIS QUE LES RAPPELS DE SALAIRE DU SALARIE `salarie` VISENT DANS `mois`, chacun avec son contrat
+/// (`ligne::MoisRappele::contrat_vise`), sur les cartes de ses engagements de ce mois et ses versements de rappels,
+/// hors de `hors`. Un mois rappele ne se rappelle qu'une fois par mois (Leandre, 03/12/2026 : « on interdit plus d'un
+/// rappel par mois pour un mois particulier, quand oct 26 existe en dec 26, on peut plus faire un oct 26, il disparaît de
+/// la liste ») : ce que la case « Mois rappelé » des autres lignes ne propose plus, et ce qu'un enregistrement refuse
+/// (`refuser_un_mois_rappele_deux_fois`).
+pub fn rappels_vises_ailleurs(
+    racine: &std::path::Path, salarie: &droit::contexte::IdSalarie, mois: Mois, hors: PorteurDeRappels,
+) -> R<Vec<(Mois, crate::numeros::NumeroContrat)>> {
+    let mut out = Vec::new();
+    let mut ajouter = |lignes: &[crate::LignePaie], de_la_carte: Option<&crate::numeros::NumeroContrat>| {
+        for m in lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()) {
+            if let Some(n) = m.contrat_vise(de_la_carte) {
+                out.push((m.mois, n.clone()));
+            }
+        }
+    };
+    for o in stock::objets_du_mois(racine, mois)? {
+        if o.carte().salarie.as_ref() != Some(salarie) || matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == o.place) {
+            continue;
+        }
+        if let Some(carte) = o.vue(mois)? {
+            ajouter(carte.lignes(), o.carte().numero.as_ref());
+        }
+    }
+    for (s, n, v) in versements_du_mois(racine, mois)? {
+        if &s != salarie || matches!(hors, PorteurDeRappels::Versement(h) if *h == n) {
+            continue;
+        }
+        ajouter(&v.lignes, Some(&n));
+    }
+    Ok(out)
+}
+
+/// UN ENREGISTREMENT QUI RAPPELLERAIT DEUX FOIS LE MEME MOIS DANS `mois` SE REFUSE, en nommant le mois
+/// (`rappels_vises_ailleurs`) : les lignes `lignes` de ce que `porteur` ecrit pour le salarie `salarie` (`numero` : le
+/// contrat qu'elles visent sans le nommer), entre elles et avec les autres rappels du mois. Rien n'est ecrit.
+pub fn refuser_un_mois_rappele_deux_fois(
+    racine: &std::path::Path, salarie: Option<&droit::contexte::IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>, mois: Mois,
+    lignes: &[crate::LignePaie], porteur: PorteurDeRappels,
+) -> R<()> {
+    let Some(salarie) = salarie else { return Ok(()) };
+    let vises: Vec<&crate::ligne::MoisRappele> = lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()).collect();
+    if vises.is_empty() {
+        return Ok(());
+    }
+    let ailleurs = rappels_vises_ailleurs(racine, salarie, mois, porteur)?;
+    let mut vus: Vec<(Mois, Option<&crate::numeros::NumeroContrat>)> = Vec::new();
+    for m in vises {
+        let cle = (m.mois, m.contrat_vise(numero));
+        if vus.contains(&cle) || cle.1.is_some_and(|n| ailleurs.iter().any(|(x, c)| *x == m.mois && c == n)) {
+            return Err(socle::refus!(
+                "Le rappel de salaire pour {} est déjà sur une autre ligne {} : un mois ne se rappelle qu'une fois par mois. Rien n'est écrit.",
+                m.mois.libelle(socle::mois::Graphie::Accentuee),
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
+            ));
+        }
+        vus.push(cle);
+    }
+    Ok(())
+}
+
 /// Les paies ecrites de la version presente de l'engagement `o`, par mois (`mois_ecrits`).
 pub fn presentes(o: &Objet) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut out = BTreeMap::new();

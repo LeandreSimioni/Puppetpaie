@@ -2171,7 +2171,8 @@ pub fn avec_les_contrats_vises(ctx: &Contexte, mois: Mois, carte: &crate::saisie
 /// validee et intouchee (Leandre, 03/12/2026) ; seule l'entree du contrat au fichier des paies de `mois` change
 /// (`paies::Entree::versement`). Aucune ligne efface un versement que rien n'a declare. Refus, sans rien ecrire : un
 /// contrat qui n'est pas fini avant `mois`, une ligne qui n'est pas un rappel de ce contrat, un versement deja valide (il
-/// se modifie d'abord, `modifier_le_versement`), un versement declare qu'on viderait (son montant se met a zero).
+/// se modifie d'abord, `modifier_le_versement`), un versement declare qu'on viderait (son montant se met a zero), un mois
+/// rappele deux fois dans `mois` (`paies::refuser_un_mois_rappele_deux_fois`).
 pub fn ecrire_le_versement(
     ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, lignes: Vec<crate::LignePaie>, date_paiement: Option<Jour>,
 ) -> R<()> {
@@ -2187,6 +2188,7 @@ pub fn ecrire_le_versement(
             mois.libelle(Graphie::Accentuee)
         ));
     }
+    crate::paies::refuser_un_mois_rappele_deux_fois(&ctx.racine, Some(salarie), Some(numero), mois, &lignes, crate::paies::PorteurDeRappels::Versement(numero))?;
     for l in &lignes {
         let du_contrat = l.rappel().is_some_and(|r| r.mois_rappele.as_ref().is_none_or(|m| m.mois < mois && m.contrat.as_ref() == Some(numero)));
         if !du_contrat {

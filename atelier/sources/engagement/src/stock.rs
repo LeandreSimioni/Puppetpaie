@@ -1531,7 +1531,12 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
         }
     }
     // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
-    let place = match id.map(|id| designe(racine, mois, id)).transpose()? {
+    let designe_ici = id.map(|id| designe(racine, mois, id)).transpose()?;
+    // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
+    let ici = crate::paies::PorteurDeRappels::Engagement(designe_ici.as_ref().map(|(_, o)| o.place));
+    let numero = saisie.numero.as_ref().or_else(|| designe_ici.as_ref().and_then(|(_, o)| o.carte().numero.as_ref()));
+    crate::paies::refuser_un_mois_rappele_deux_fois(racine, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), ici)?;
+    let place = match designe_ici {
         Some((_, mut o)) => {
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
@@ -1785,6 +1790,9 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
     if o.est_valide() {
         return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
     }
+    // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
+    let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
+    crate::paies::refuser_un_mois_rappele_deux_fois(&ctx.racine, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), crate::paies::PorteurDeRappels::Engagement(Some(o.place)))?;
     let le = match jour {
         None => None,
         Some(j) => {
