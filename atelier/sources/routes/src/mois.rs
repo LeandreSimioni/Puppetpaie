@@ -2000,12 +2000,26 @@ pub(crate) struct LigneRendue {
 }
 
 /// LES CHOIX DE LA CASE « Mois rappelé » D'UN RAPPEL DE SALAIRE DE LA CARTE `rang` DE L'ECRAN DE `mois`
-/// (`engagement::ligne::RappelDeSalaire`) : les mois d'avant `mois` ou son engagement a une paie
-/// (`engagement::paies::mois_rappelables`), du plus ancien au plus recent. Aucun pour une carte qui n'est pas encore
-/// ecrite : son engagement n'a encore rien paye.
-fn mois_a_rappeler(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<Vec<crate::ouverture::Choix>> {
-    let Some(o) = engagement::stock::objet_du_mois(&ctx.racine, mois, rang)? else { return Ok(Vec::new()) };
-    Ok(engagement::paies::mois_rappelables(&o, mois)?.into_iter().map(|m| crate::ouverture::Choix::de(m, m.libelle(Graphie::Accentuee))).collect())
+/// (`engagement::ligne::RappelDeSalaire`) : les mois d'avant `mois` ou un contrat de son salarie a une paie, le sien et
+/// ses contrats finis (`engagement::paies::mois_rappelables_du_salarie`), du plus ancien au plus recent. Le libelle est le
+/// mois (« octobre 2026 ») ; seul un mois ou le salarie a deux contrats dit en plus les dates de chacun (« octobre 2026,
+/// du 14 au 16 »). Le code est le mois, suivi du numero du contrat quand ce n'est pas celui de la carte
+/// (`engagement::ligne::MoisRappele`). Aucun pour une carte sans salarie.
+fn mois_a_rappeler(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, salarie: Option<&droit::contexte::IdSalarie>) -> R<Vec<crate::ouverture::Choix>> {
+    let Some(salarie) = salarie else { return Ok(Vec::new()) };
+    let o = engagement::stock::objet_du_mois(&ctx.racine, mois, rang)?;
+    let mois_rappeles = engagement::paies::mois_rappelables_du_salarie(&ctx.racine, salarie, o.as_ref(), mois)?;
+    Ok(mois_rappeles
+        .iter()
+        .map(|(m, periode)| {
+            let deux = mois_rappeles.iter().filter(|(x, _)| x.mois == m.mois).count() > 1;
+            let libelle = match periode.filter(|_| deux) {
+                Some(p) => format!("{}, du {} au {}", m.mois.libelle(Graphie::Accentuee), p.debut().quantieme_ecrit(), p.fin().quantieme_ecrit()),
+                None => m.mois.libelle(Graphie::Accentuee),
+            };
+            crate::ouverture::Choix::de(m, libelle)
+        })
+        .collect())
 }
 
 /// LE TAUX HORAIRE D'UNE MAJORATION D'HEURES, TEL QUE LA ROUTE LE REND (`LigneRendue::majoration`), sous la colonne
@@ -2603,7 +2617,7 @@ fn lignes_ou_leur_faute(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLe
     // range au mois ou la carte vit (`au_detail`).
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
     // Les mois qu'un rappel de salaire de la carte peut corriger, lus une fois, et seulement si elle en a un.
-    let rappelables = if toutes.iter().any(|l| l.rappel().is_some()) { Some(mois_a_rappeler(ctx, mois, rang).map_err(de_la_carte)?) } else { None };
+    let rappelables = if toutes.iter().any(|l| l.rappel().is_some()) { Some(mois_a_rappeler(ctx, mois, rang, e.salarie.as_ref()).map_err(de_la_carte)?) } else { None };
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour()).map_err(de_la_carte)?;
     // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
     // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.

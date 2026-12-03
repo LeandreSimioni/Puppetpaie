@@ -167,6 +167,35 @@ pub fn mois_rappelables(o: &Objet, mois: Mois) -> R<Vec<Mois>> {
     Ok(out.into_iter().collect())
 }
 
+/// LES MOIS QU'UN RAPPEL DE SALAIRE D'UNE CARTE DU SALARIE `salarie` DE `mois` PEUT CORRIGER, ce que la case « Mois
+/// rappelé » propose : ceux de chacun de ses contrats (`mois_rappelables`), celui de la carte (`de_la_carte`) compris,
+/// les contrats finis aussi (Leandre, 03/12/2026 : « à l'intérieur, on a les mois passés, puisque c'est un rappel de
+/// paye »). Le mois d'un autre contrat que celui de la carte le nomme (`ligne::MoisRappele::contrat`). Chacun rend la
+/// periode de son contrat dans ce mois, qui le distingue d'un autre contrat du salarie le meme mois ; du plus ancien au
+/// plus recent.
+pub fn mois_rappelables_du_salarie(
+    racine: &std::path::Path, salarie: &droit::contexte::IdSalarie, de_la_carte: Option<&Objet>, mois: Mois,
+) -> R<Vec<(crate::ligne::MoisRappele, Option<socle::date::Periode>)>> {
+    let du_porteur = de_la_carte.and_then(|o| o.carte().numero.clone());
+    let mut contrats: Vec<Objet> = de_la_carte.cloned().into_iter().collect();
+    for o in crate::stock::contrats_du_salarie(racine, salarie)? {
+        if o.carte().numero != du_porteur {
+            contrats.push(o);
+        }
+    }
+    let mut out = Vec::new();
+    for o in &contrats {
+        let numero = o.carte().numero.clone().filter(|n| Some(n) != du_porteur.as_ref());
+        let contrat = o.carte().contrat()?;
+        for m in mois_rappelables(o, mois)? {
+            let periode = contrat.as_ref().and_then(|c| c.croise(&socle::date::Periode::du_mois(m)));
+            out.push((crate::ligne::MoisRappele { mois: m, contrat: numero.clone() }, periode));
+        }
+    }
+    out.sort_by_key(|(m, p)| (m.mois, p.map(|p| p.debut())));
+    Ok(out)
+}
+
 /// Les paies ecrites de la version presente de l'engagement `o`, par mois (`mois_ecrits`).
 pub fn presentes(o: &Objet) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut out = BTreeMap::new();

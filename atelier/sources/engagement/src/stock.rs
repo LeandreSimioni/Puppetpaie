@@ -1213,6 +1213,17 @@ pub fn du_contrat(racine: &Path, salarie: &IdSalarie, numero: &crate::numeros::N
     }).cloned())
 }
 
+/// LES CONTRATS DU SALARIE `salarie` qui ont pu partir, chacun tel que `du_contrat` le trouve par son numero.
+pub fn contrats_du_salarie(racine: &Path, salarie: &IdSalarie) -> R<Vec<Objet>> {
+    Ok(tous(racine)?
+        .1
+        .objets
+        .iter()
+        .filter(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.is_some() && !o.importe_seul() && o.porte_son_numero())
+        .cloned()
+        .collect())
+}
+
 impl Objet {
     /// PORTE-T-IL SON NUMERO DE CONTRAT EN PROPRE : il a une version (valide, en modification, ou passee), ou n'est plus
     /// actif. Une copie en saisie qui porte encore le numero de son original ne le porte pas (`numeros::a_la_validation`).
