@@ -1987,6 +1987,19 @@ pub(crate) struct LigneRendue {
     /// (`CaseDuDetail::avec_son_manque`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     a_remplir: Vec<engagement::ligne::Cle>,
+    /// LES CHOIX DE SES CASES QUI NE VALENT QUE POUR ELLE, sous la cle de chaque case : les mois qu'un rappel de salaire
+    /// peut corriger (`engagement::paies::mois_rappelables`), sous « mois_rappele ».
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    choix: BTreeMap<&'static str, Vec<crate::ouverture::Choix>>,
+}
+
+/// LES CHOIX DE LA CASE « Mois rappelé » D'UN RAPPEL DE SALAIRE DE LA CARTE `rang` DE L'ECRAN DE `mois`
+/// (`engagement::ligne::RappelDeSalaire`) : les mois d'avant `mois` ou son engagement a une paie
+/// (`engagement::paies::mois_rappelables`), du plus ancien au plus recent. Aucun pour une carte qui n'est pas encore
+/// ecrite : son engagement n'a encore rien paye.
+fn mois_a_rappeler(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<Vec<crate::ouverture::Choix>> {
+    let Some(o) = engagement::stock::objet_du_mois(&ctx.racine, mois, rang)? else { return Ok(Vec::new()) };
+    Ok(engagement::paies::mois_rappelables(&o, mois)?.into_iter().map(|m| crate::ouverture::Choix::de(m, m.libelle(Graphie::Accentuee))).collect())
 }
 
 /// LE TAUX HORAIRE D'UNE MAJORATION D'HEURES, TEL QUE LA ROUTE LE REND (`LigneRendue::majoration`), sous la colonne
@@ -2253,6 +2266,7 @@ fn ligne_qui_demande(ctx: &Contexte, rang: engagement::ligne::RangDeLigne, l: &L
         avis: None,
         posees: Vec::new(),
         a_remplir,
+        choix: BTreeMap::new(),
     }))
 }
 
@@ -2582,6 +2596,8 @@ fn lignes_ou_leur_faute(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLe
     // jour du mois, `engagement::Engagement::nouveau`). Seul leur « Détail » (ses jours, leurs quantites, leurs heures) se
     // range au mois ou la carte vit (`au_detail`).
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
+    // Les mois qu'un rappel de salaire de la carte peut corriger, lus une fois, et seulement si elle en a un.
+    let rappelables = if toutes.iter().any(|l| l.rappel().is_some()) { Some(mois_a_rappeler(ctx, mois, rang).map_err(de_la_carte)?) } else { None };
     let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour()).map_err(de_la_carte)?;
     // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
     // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.
@@ -2856,7 +2872,11 @@ fn lignes_ou_leur_faute(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLe
             })
         };
         let se_vise = se_visent.contains(&rang).then_some(engagement::viser::D_UNE_LIGNE[0]);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque, avis: engagement::avis_de_l_abonnement(l, &regle), posees, a_remplir });
+        let choix = match (l.rappel(), &rappelables) {
+            (Some(_), Some(mois)) => BTreeMap::from([(Cle::MoisRappele.nom(), mois.clone())]),
+            _ => BTreeMap::new(),
+        };
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, se_vise, par_jour, majoration, manque, avis: engagement::avis_de_l_abonnement(l, &regle), posees, a_remplir, choix });
     }
     Ok(out)
 }

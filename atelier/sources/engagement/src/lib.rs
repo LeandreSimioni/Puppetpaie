@@ -1312,6 +1312,7 @@ pub(crate) fn engagements(
             (_, false) => lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?,
         }
         lignes_dites(ctx, carte.lignes(), &qui)?;
+        rappels_d_un_mois_anterieur(ctx, carte.lignes(), mois_dit, &qui)?;
         // Les jours travailles d'un contrat paye au mois : ceux que le moteur tire du mois (`conges::lignes_du_mois`).
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
@@ -2961,6 +2962,29 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
         Some(phrase) => Err(a_finir(phrase)),
         None => Ok(()),
     }
+}
+
+/// UN RAPPEL DE SALAIRE CORRIGE UNE PAIE ANTERIEURE (`ligne::RappelDeSalaire`) : « un rappel de salaire ou [un élément
+/// qui] vise à corriger une erreur sur une paie antérieure » (BOSS, assiette generale, § 920,
+/// atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229). Le mois qu'il dit vient donc avant celui
+/// ou il est verse (`mois`) ; sinon la ligne se refuse, en le disant.
+fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois, qui: &str) -> R<()> {
+    for (i, l) in lignes.iter().enumerate() {
+        let Some(ligne::RappelDeSalaire { mois_rappele: Some(m), .. }) = l.rappel() else { continue };
+        if *m >= mois {
+            let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+            return Err(a_finir(format!(
+                "{} : le mois rappelé de sa ligne {} (« {} ») est {} : un rappel corrige la paie d'un mois d'avant {}. \
+                 Choisissez-en un dans la liste.",
+                qui,
+                i + 1,
+                r.libelle,
+                m.libelle(socle::mois::Graphie::Accentuee),
+                mois.libelle(socle::mois::Graphie::Accentuee)
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Ce refus de `engagements` dit-il une saisie pas encore finie (`a_finir`) ? Sa classe le dit.

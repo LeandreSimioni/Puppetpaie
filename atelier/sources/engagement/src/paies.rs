@@ -140,6 +140,25 @@ pub fn mois_ecrits(o: &Objet) -> R<Vec<Mois>> {
     Ok(out)
 }
 
+/// LES MOIS QU'UN RAPPEL DE SALAIRE VERSE EN `mois` PEUT CORRIGER (`ligne::RappelDeSalaire`) : ceux d'avant `mois` ou
+/// l'engagement `o` a une paie, celle que sa version presente a ecrite ou celle que l'import a lue (`importe::Pieces`).
+/// Un rappel corrige « une paie antérieure » (BOSS, assiette generale, § 920,
+/// atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229) : un mois sans paie n'a rien a corriger.
+/// TEXTE MANQUANT : la prescription des salaires (C. trav. L3245-1) n'est pas deposee ; aucun mois paye n'est donc
+/// retire de la liste par son anciennete.
+pub fn mois_rappelables(o: &Objet, mois: Mois) -> R<Vec<Mois>> {
+    let mut out = std::collections::BTreeSet::new();
+    for m in mois_ecrits(o)? {
+        if m < mois && presente(o, m)?.is_some() {
+            out.insert(m);
+        }
+    }
+    if let Some(p) = o.pieces() {
+        out.extend(p.paies.keys().copied().filter(|m| *m < mois));
+    }
+    Ok(out.into_iter().collect())
+}
+
 /// Les paies ecrites de la version presente de l'engagement `o`, par mois (`mois_ecrits`).
 pub fn presentes(o: &Objet) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut out = BTreeMap::new();
