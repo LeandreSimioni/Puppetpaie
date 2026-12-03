@@ -4671,6 +4671,141 @@
           "base78": "brut"
         }
       ],
+      "par_statut": {
+        "artiste": {
+          "rubriques": {
+            "autres_2": {
+              "taux_pat": 0.07,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                    "emetteur": "urssaf",
+                    "article": "Urssaf, artistes du spectacle, Fnal",
+                    "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP, 334 FNAL artistes plafonné",
+                    "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07;;;2012-01-01;;"
+                  }
+                ]
+              },
+              "note": "FNAL de l'artiste en CDI, moins de cinquante salariés : 0,07 % de sa tranche 1 mensuelle. « Seuls les artistes du spectacle sont concernés par l’application des taux réduits », « Les taux réduits s’appliquent sur l’ensemble des rémunérations » (même page, l. 24 et 29) : CDDU ou CDI."
+            }
+          },
+          "cotisations_dsn": {
+            "049": {
+              "taux": 0.07,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                    "emetteur": "urssaf",
+                    "article": "Urssaf, artistes du spectacle, Fnal",
+                    "citation": "Effectif de moins de 50 salariés : 0,07 % dans la limite du plafond"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP, 334 FNAL artistes plafonné",
+                    "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07;;;2012-01-01;;"
+                  }
+                ]
+              },
+              "note": "FNAL plafonné de l'artiste en CDI, sur sa tranche 1 mensuelle, déclaré au CTP 334."
+            },
+            "074": {
+              "taux": 2.42,
+              "source": {
+                "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                "emetteur": "urssaf",
+                "article": "Urssaf, artistes du spectacle, allocations familiales, taux réduit",
+                "citation": "Taux réduit : 2,42 %"
+              },
+              "note": "Allocations familiales de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
+            },
+            "075": {
+              "taux": 4.9,
+              "source": {
+                "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                "emetteur": "urssaf",
+                "article": "Urssaf, artistes du spectacle, assurance maladie, taux réduit",
+                "citation": "Taux réduit : 4,90 %"
+              },
+              "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
+            },
+            "076": {
+              "taux": 10.82,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                    "emetteur": "urssaf",
+                    "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale",
+                    "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                    "emetteur": "urssaf",
+                    "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale",
+                    "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP, 312 artistes cas général abattement 30 %, taux plafonné",
+                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.0;2024-01-01;;"
+                  }
+                ]
+              },
+              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, le taux plafonné du CTP 312, sur sa tranche 1 mensuelle."
+            },
+            "102": {
+              "taux": 1.26,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                    "emetteur": "urssaf",
+                    "article": "Urssaf, artistes du spectacle, allocations familiales, taux plein (3,68) ; le complément est 3,68 - 2,42 = 1,26",
+                    "citation": "Allocations familiales Taux plein : 3,68 %"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP, 432 complément AF abattement 30 %",
+                    "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26;;2015-01-01;;"
+                  }
+                ]
+              },
+              "note": "Complément d'allocations familiales de l'artiste en CDI (CTP 432) : 2,42 + 1,26 = 3,68."
+            },
+            "907": {
+              "taux": 4.2,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+                    "emetteur": "urssaf",
+                    "article": "Urssaf, artistes du spectacle, assurance maladie, taux plein (9,10) ; le complément est 9,10 - 4,90 = 4,20",
+                    "citation": "Assurance maladie, maternité, invalidité, décès Taux plein : 9,10 %"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP, 636 complément maladie abattement 30 %",
+                    "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.2;;2019-01-01;;"
+                  }
+                ]
+              },
+              "note": "Complément maladie de l'artiste en CDI (CTP 636) : 4,90 + 4,20 = 9,10."
+            }
+          },
+          "note": "L'artiste en CDI garde les taux abattus de 30 % (arrêté du 24/01/1975, art. 1) que la section de la nature, écrite au taux plein, remplacerait : son bulletin, son nominatif (blocs 81) et son bordereau (CTP 312 ou 313, 636, 432, 334) disent les mêmes taux."
+        }
+      },
       "cotisation_sante_patronale": {
         "lignes_patronales": [
           "mutuelle"

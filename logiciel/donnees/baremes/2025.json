@@ -4837,6 +4837,174 @@
           "base78": "brut"
         }
       ],
+      "par_statut": {
+        "artiste": {
+          "rubriques": {
+            "autres_2": {
+              "taux_pat": 0.07,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "BOSS, COT_FNAL_49_METROP (2025)",
+                    "citation": ";0,1;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le FNAL de moins de 50 salariés à 0,10 % en 2025 ; l'arrêté du 24/01/1975 fixe le taux de l'artiste à 70 % des taux des salariés, sur toutes ses rémunérations : 0,07."
+              },
+              "note": "FNAL de l'artiste en CDI, moins de cinquante salariés : 0,07 % de sa tranche 1 mensuelle."
+            }
+          },
+          "cotisations_dsn": {
+            "049": {
+              "taux": 0.07,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "BOSS, COT_FNAL_49_METROP (2025)",
+                    "citation": ";0,1;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 334 FNAL artistes plafonné",
+                    "citation": "'334';FNAL ARTISTES PLAFONNE;FNAL ARTISTE PLAF;E;0.07;;;01/01/2012;;"
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le FNAL de moins de 50 salariés à 0,10 % en 2025 ; l'artiste est à 70 % (arrêté du 24/01/1975) : 0,07, le taux du CTP 334."
+              },
+              "note": "FNAL plafonné de l'artiste en CDI, sur sa tranche 1 mensuelle, déclaré au CTP 334."
+            },
+            "074": {
+              "taux": 2.42,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "COT_AF_SS_METROP (2025), taux réduit 3,45",
+                    "citation": ";3,45;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le taux d'allocations familiales réduit à 3,45 % en 2025 ; l'artiste est à 70 % : 3,45 x 0,70 = 2,415, arrondi à 2,42."
+              },
+              "note": "Allocations familiales de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
+            },
+            "075": {
+              "taux": 4.9,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+                    "emetteur": "boss",
+                    "article": "COT_AM_SS_METROP (2025), taux réduit 7",
+                    "citation": ";7;01/05/2025;31/12/2025;OK"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le BOSS donne le taux d'assurance maladie réduit à 7 % en 2025 ; l'artiste est à 70 % : 7 x 0,70 = 4,90."
+              },
+              "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
+            },
+            "076": {
+              "taux": 10.82,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D242-4-20231231.txt",
+                    "emetteur": "loi",
+                    "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026), plafonnée : 8,55 patronale, 6,90 salariale",
+                    "citation": "A compter du 1er janvier 2024     8,55 %                         6,90 %                2,02 %      0,40 %"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 312 artistes cas général abattement 30 %, taux plafonné",
+                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.00;01/01/2024;;"
+                  }
+                ],
+                "raisonnement": "La vieillesse plafonnée est à 8,55 patronale et 6,90 salariale (D. 242-4) ; l'artiste est à 70 % (arrêté du 24/01/1975) : 5,99 + 4,83 = 10,82, le taux plafonné du CTP 312 depuis le 01/01/2024."
+              },
+              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, sur sa tranche 1 mensuelle."
+            },
+            "102": {
+              "taux": 1.26,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 432 complément d'allocations familiales des artistes",
+                    "citation": "'432';COMPLEMENT AF ABATT. 30 %;COMPLT AF ABATT.30 %;E;;1.26;;01/01/2015;;"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le complément d'allocations familiales est de 1,8 point, l'artiste à 70 % (arrêté du 24/01/1975) : 1,26, que l'Urssaf code en CTP 432 à 1,26 (la même que celle du corps, `cotisations_dsn[102]`)."
+              },
+              "note": "Complément d'allocations familiales de l'artiste en CDI (CTP 432) : 2,42 + 1,26 = 3,68."
+            },
+            "907": {
+              "taux": 4.2,
+              "source": {
+                "sources": [
+                  {
+                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
+                    "emetteur": "urssaf",
+                    "article": "table des CTP en vigueur, 636 complément maladie des artistes",
+                    "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.20;;01/01/2019;;"
+                  },
+                  {
+                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+                    "emetteur": "loi",
+                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
+                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
+                  }
+                ],
+                "raisonnement": "Le complément maladie est de 6 points, l'artiste à 70 % (arrêté du 24/01/1975) : 4,20, que l'Urssaf code en CTP 636 à 4,20 (la même que celle du corps, `cotisations_dsn[907]`)."
+              },
+              "note": "Complément maladie de l'artiste en CDI (CTP 636) : 4,90 + 4,20 = 9,10."
+            }
+          },
+          "note": "L'artiste en CDI garde les taux abattus de 30 % (arrêté du 24/01/1975, art. 1) que la section de la nature, écrite au taux plein, remplacerait : son bulletin, son nominatif (blocs 81) et son bordereau disent les mêmes taux."
+        }
+      },
       "cotisation_sante_patronale": {
         "lignes_patronales": [
           "mutuelle"

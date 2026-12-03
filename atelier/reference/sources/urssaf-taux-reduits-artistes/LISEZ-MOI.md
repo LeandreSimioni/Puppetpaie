@@ -86,6 +86,13 @@ tableau sont décalées : « Taux réduit : 4,90 % » l. 70, « Taux réduit : 2
 Où le moteur s'en sert : les sources du barème citent la version du 11/10/2026 (`…-20260715.txt`) ; celle-ci est
 déposée pour la passation du lot barème du 23/11/2026 (la réduction générale des artistes, la règle du seuil).
 
+**L'artiste en CDI (#510)** : « Seuls les artistes du spectacle sont concernés » (l. 24) et « Les taux réduits
+s'appliquent sur l'ensemble des rémunérations » (l. 29), CDDU comme CDI. `par_nature.permanent.par_statut.artiste` du
+barème 2026 (`droit::forme_bareme::CoucheStatutDeLaNature`, posée par `droit::bareme::bareme_du_statut_dans_la_nature`)
+cite cette version-ci pour le FNAL 0,07 (l. 91-92), les AF 2,42 / 3,68 (l. 82-83), la maladie 4,90 / 9,10 (l. 70-71)
+et la vieillesse plafonnée 5,99 + 4,83 (l. 79 et 114) de son bulletin et de son nominatif (049, 074, 075, 076, 102,
+907) ; le barème 2025 fonde les mêmes taux sur le BOSS, D. 242-4 et l'arrêté de 1975.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
