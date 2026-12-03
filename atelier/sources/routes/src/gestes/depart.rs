@@ -895,10 +895,14 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     }
     let verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
     let mut faits = DocumentsFabriques { _verrou: verrou, reserves: Reserves::default(), a_poser: Vec::new(), avertissements: Vec::new() };
-    let Some((_data, mut paies)) = validees else { return Ok(faits) };
     // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements : ils n'ont
     // pas de rang dans la saisie, leur numero de bulletin est dans leur entree (`engagement::rappel::VersementDeRappels`).
+    // Un mois qui ne verse que des rappels n'a aucun engagement valide.
+    let mut paies = validees.map(|(_, p)| p).unwrap_or_default();
     paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
+    if paies.is_empty() {
+        return Ok(faits);
+    }
     faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?);
     let ecrits = engagement::etats::numeros_des_documents(ctx, mois, &departs)?;
     let an = mois.annee();
