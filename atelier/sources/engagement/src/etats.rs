@@ -709,7 +709,7 @@ fn validees_lues(
                 spectacle: v.objet.carte().spectacle.clone(),
                 etablissement: v.objet.carte().etablissement.clone(),
                 numero: v.objet.carte().numero.clone(),
-                dates: v.objet.carte().contrat()?,
+                dates: contrat_du_mois(&v.objet, mois)?,
                 qui: qui_de(ctx, &v.objet),
                 pourquoi: PourquoiDeCote::Calcul(pourquoi.phrase.clone()),
             })
@@ -759,10 +759,12 @@ pub struct PaieDeCote {
     /// siennes. Une reprise que la paie d'ici paie aussi (`PourquoiDeCote::PayeeDeuxFois`) porte celui de la paie d'ici.
     pub etablissement: Option<droit::fiche::Nic>,
     /// Le numero du contrat qu'elle paie ; `None` : rien ne le dit. Une reprise que cette paie d'ici paie aussi ne se
-    /// compte pas, la paie d'ici fait foi (`payee_ici`, `paies_du_mois_de`, `PourquoiDeCote::PayeeDeuxFois`).
+    /// compte pas, la paie d'ici fait foi (`IdentiteDePaie::payee_par`, `paies_du_mois_de`, `PourquoiDeCote::PayeeDeuxFois`).
     pub numero: Option<crate::numeros::NumeroContrat>,
-    /// Les dates du contrat qu'elle paie ; `None` : rien ne les dit. Une reprise sans numero se compare a la paie d'ici
-    /// par elles (`payee_ici`).
+    /// Les dates qu'elle paie : d'une paie d'ici, le contrat de son engagement du mois (`contrat_du_mois`) ; d'une
+    /// reprise, ce que sa piece dit (`importe::PaieVersee::periode`). `None` : rien ne les dit, ou elles ne se lisent pas.
+    /// Une paie d'ici mise de cote faute d'une case paie son mois : une reprise qu'elle paie aussi ne se compte pas
+    /// (`identite_d_ici`, `IdentiteDePaie::payee_par`).
     pub dates: Option<PeriodeOuverte>,
     /// Le contrat, tel qu'une phrase le nomme (`qui_de`).
     pub qui: String,
@@ -780,7 +782,7 @@ pub enum PourquoiDeCote {
     /// Une paie d'un engagement valide qui ne se calcule pas faute d'une case : la phrase du refus du calcul, qui nomme la
     /// case et ou elle se dit.
     Calcul(String),
-    /// Une paie reprise d'un mois et d'un contrat qu'une paie d'ici paie aussi (`payee_ici`) : la paie d'ici se compte,
+    /// Une paie reprise d'un mois et d'un contrat qu'une paie d'ici paie aussi (`IdentiteDePaie::payee_par`) : la paie d'ici se compte,
     /// la reprise se dit (comme `paies_du_salarie`, qui ne la lit pas).
     PayeeDeuxFois,
 }
@@ -894,6 +896,13 @@ impl RepriseDeLAnnee {
 }
 
 impl PaieDeCote {
+    /// L'identite d'une paie d'ici mise de cote faute d'une case (`IdentiteDePaie::d_ici`) ; `None` : une reprise, un
+    /// engagement qui ne dit pas son salarie, ou un contrat du mois qui ne se lit pas (il ne compte pas pour « paye ici »).
+    pub fn identite_d_ici(&self) -> Option<IdentiteDePaie> {
+        let PourquoiDeCote::Calcul(_) = self.pourquoi else { return None };
+        Some(IdentiteDePaie::d_ici(self.salarie.clone()?, self.numero.clone(), self.dates?, self.mois))
+    }
+
     /// Ce qu'elle paie se compte-t-il deja, par une paie d'ici du meme contrat le meme mois (`PayeeDeuxFois`) ? Elle ne
     /// change alors aucun montant ni aucun jugement de l'annee : la paie d'ici fait foi, c'est elle que la compagnie a
     /// declaree. Elle se dit dans les etats (`phrase`), elle ne bloque rien.
@@ -919,17 +928,17 @@ impl PaieDeCote {
         match &self.pourquoi {
             PourquoiDeCote::NatureADire { .. } => format!("la nature de son contrat reste à dire ({})", crate::importe::OU_DIRE_LE_CONTRAT),
             PourquoiDeCote::Calcul(phrase) => format!("elle ne se calcule pas : {}", phrase.trim_end_matches('.')),
-            PourquoiDeCote::PayeeDeuxFois => phrase_deja_payee_ici(self.mois, None),
+            PourquoiDeCote::PayeeDeuxFois => "elle est déjà payée dans ce logiciel".to_string(),
         }
     }
 
     /// Ce que la lecture en dit, sans nommer le contrat : « sa paie de juillet 2026 n'est pas comptée, … » ; une reprise
-    /// deja payee ici, ce que l'import en dit (`phrase_deja_payee_ici`).
+    /// deja payee ici, ce que l'import en dit (`phrase_deja_payee_ici`) : « janvier 2026 est déjà payé dans ce logiciel ».
     pub fn non_comptee(&self) -> String {
         let quelle = match self.pourquoi {
             PourquoiDeCote::NatureADire { .. } => "sa paie reprise",
             PourquoiDeCote::Calcul(_) => "sa paie",
-            PourquoiDeCote::PayeeDeuxFois => return self.manque(),
+            PourquoiDeCote::PayeeDeuxFois => return phrase_deja_payee_ici(self.mois, None, Graphie::Accentuee),
         };
         format!("{} de {} n'est pas comptée, {}", quelle, self.mois.libelle(Graphie::Accentuee), self.manque())
     }
@@ -975,7 +984,7 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
 ///
 /// - `ici` : TOUTES les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes.
 /// - CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS : une paie reprise qu'une paie d'ici du mois, comptee ou mise de cote
-///   faute d'une case, paie aussi (`payee_ici`, la regle de l'import) se met de cote (`PourquoiDeCote::PayeeDeuxFois`),
+///   faute d'une case, paie aussi (`IdentiteDePaie::payee_par`, la regle de l'import) se met de cote (`PourquoiDeCote::PayeeDeuxFois`),
 ///   comme `paies_du_salarie` ne la lit pas. La paie d'ici fait foi : la reprise mise de cote est rattachee a
 ///   l'etablissement de la paie d'ici. La garde se fait sur toutes les
 ///   paies du mois, AVANT l'etablissement : une reprise est de l'etablissement que sa DSN declare
@@ -994,19 +1003,20 @@ pub fn paies_du_mois_de<T>(
     let (mut validees, mut de_cote) = ici;
     let importes = crate::importe::du_mois(&ctx.racine, mois)?;
     // La garde du doublon : l'etablissement de la paie d'ici qui paie le contrat de la reprise, s'il y en a une.
-    let paye_ici = |salarie: Option<&IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>, dates: Option<PeriodeOuverte>| -> Option<Option<droit::fiche::Nic>> {
-        let s = salarie?;
-        validees
-            .iter()
-            .find(|p| payee_ici((s, numero, dates), (&p.salarie.id, p.engagement.numero.as_ref(), Some(p.engagement.contrat()))))
-            .map(|p| p.salarie.etablissement.clone())
-            .or_else(|| de_cote.iter().find(|d| d.salarie.as_ref().is_some_and(|ds| payee_ici((s, numero, dates), (ds, d.numero.as_ref(), d.dates)))).map(|d| d.etablissement.clone()))
+    let ici: Vec<(IdentiteDePaie, Option<droit::fiche::Nic>)> = validees
+        .iter()
+        .map(|p| (IdentiteDePaie::d_une_paie(p), p.salarie.etablissement.clone()))
+        .chain(de_cote.iter().filter_map(|d| Some((d.identite_d_ici()?, d.etablissement.clone()))))
+        .collect();
+    let paye_ici = |piece: Option<IdentiteDePaie>| -> Option<Option<droit::fiche::Nic>> {
+        let piece = piece?;
+        ici.iter().find(|(i, _)| piece.payee_par(i)).map(|(_, e)| e.clone())
     };
     let mut doublons = Vec::new();
     let mut a_lire = Vec::new();
     for i in &importes {
         let Some(p) = i.paies().get(&mois) else { continue };
-        match paye_ici(i.objet().carte().salarie.as_ref(), i.numero_de_la_paie(p).as_ref(), p.periode) {
+        match paye_ici(i.identite_de_la_paie(p)) {
             Some(etablissement) => {
                 let mut d = i.mise_de_cote(ctx, mois, p, PourquoiDeCote::PayeeDeuxFois)?;
                 d.etablissement = etablissement;
@@ -1409,51 +1419,100 @@ impl PaieAnterieure {
 /// `importe::empreinte_des_reprises`) comme celle des validees (`paies <mois> <salarie>`) : une paie reprise qui change
 /// (un reimport, un bulletin qui complete une paie de DSN, une ligne rattachee) fait recalculer ses mois qui l'ont lue.
 ///
-/// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`payee_ici`) : une paie reprise d'un mois et d'un contrat qu'une paie
-/// validee ici paie aussi n'est pas lue ; la paie d'ici fait foi.
+/// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`IdentiteDePaie::payee_par`) : une paie reprise qu'une paie validee ici
+/// paie aussi n'est pas lue ; la paie d'ici fait foi.
 pub fn paies_du_salarie(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieAnterieure>> {
     let validees = paies_validees(ctx, mois, salarie)?;
     let reprises = crate::importe::reprises_du_salarie(&ctx.racine, mois, salarie)?;
     let lecture = CleLue::Datee(LectureDatee::Reprises { mois, salarie: salarie.clone() });
     socle::fichiers::noter_lecture(&lecture, ValeurLue::Empreinte(crate::importe::empreinte_de(&reprises)));
+    let ici: Vec<IdentiteDePaie> = validees.iter().map(IdentiteDePaie::d_une_paie).collect();
     let a_lire: Vec<crate::importe::PaieReprise> = reprises
         .into_iter()
-        .filter(|r| !validees.iter().any(|p| payee_ici((salarie, r.numero.as_ref(), r.paie.periode), (salarie, p.engagement.numero.as_ref(), Some(p.engagement.contrat())))))
+        .filter(|r| {
+            let piece = IdentiteDePaie::d_une_piece(salarie.clone(), r.numero.clone(), r.paie.periode);
+            !ici.iter().any(|i| piece.payee_par(i))
+        })
         .collect();
     let mut paies: Vec<PaieAnterieure> = validees.into_iter().map(PaieAnterieure::Validee).collect();
     paies.extend(a_lire.into_iter().map(PaieAnterieure::Reprise));
     Ok(paies)
 }
 
-/// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS, LA SEULE REGLE : la paie qu'une piece d'un autre logiciel dit (`piece`)
-/// est-elle celle qu'un engagement valide d'ici paie le meme mois (`ici`) ? Ce qui n'est pas valide n'est pas paye.
-/// Le meme salarie, et le meme numero quand la piece en dit un ; sans numero (un bulletin), ses dates chevauchent
-/// celles de l'engagement d'ici : deux pieces justes ne s'effacent pas, et l'ancien logiciel qui paie du 1er au 15
-/// janvier n'est pas la paie d'ici du 16 au 31. L'appelant compare des paies du meme mois. La lisent l'import, qui ne
-/// reprend pas une telle paie (`routes::importation::bulletins`), et ce qui lit les paies reprises, qui ne la compte pas
-/// (`paies_du_salarie`, `paies_du_mois_de`) ; les deux le disent par la meme phrase (`phrase_deja_payee_ici`). Chacune
-/// se compare par son salarie, le numero de contrat qu'elle dit et ses dates (la periode que la piece paie, le contrat
-/// de l'engagement d'ici), quand elles sont dites.
-pub fn payee_ici(
-    piece: (&IdSalarie, Option<&crate::numeros::NumeroContrat>, Option<PeriodeOuverte>), ici: (&IdSalarie, Option<&crate::numeros::NumeroContrat>, Option<PeriodeOuverte>),
-) -> bool {
-    if piece.0 != ici.0 {
-        return false;
+/// L'IDENTITE D'UNE PAIE, TELLE QUE LA COMPARE « CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS » (`payee_par`) : son
+/// salarie, le numero de contrat qu'elle dit, et la periode qu'elle paie, quand ils sont dits. D'une paie validee d'ici
+/// (`d_ici`), la periode que son engagement du mois paie ; d'une piece d'un autre logiciel (`d_une_piece`), la periode
+/// et le numero que la piece dit. L'appelant compare des paies du meme mois.
+#[derive(Debug, Clone, PartialEq)]
+pub struct IdentiteDePaie {
+    pub salarie: IdSalarie,
+    pub numero: Option<crate::numeros::NumeroContrat>,
+    pub periode: Option<PeriodeOuverte>,
+}
+
+impl IdentiteDePaie {
+    /// LA PAIE D'ICI DE `mois`, LA SEULE SOURCE DE SES DATES : la periode que paie le contrat de son engagement du mois
+    /// (`contrat`, celui de la vue du mois, avenants compris : `Engagement::contrat` d'une paie validee, `contrat_du_mois`
+    /// d'un engagement), bornee au mois.
+    pub fn d_ici(salarie: IdSalarie, numero: Option<crate::numeros::NumeroContrat>, contrat: PeriodeOuverte, mois: Mois) -> IdentiteDePaie {
+        IdentiteDePaie { salarie, numero, periode: contrat.croise(&socle::date::Periode::du_mois(mois)).map(PeriodeOuverte::from) }
     }
-    match (piece.1, piece.2, ici.2) {
-        (Some(n), _, _) => ici.1 == Some(n),
-        (None, Some(p), Some(i)) => p.fin().is_none_or(|f| f >= i.debut()) && i.fin().is_none_or(|f| f >= p.debut()),
-        // Des dates que l'un ou l'autre ne dit pas : le meme salarie le meme mois.
-        (None, _, _) => true,
+
+    /// Une paie validee d'ici (`d_ici`).
+    pub fn d_une_paie(p: &Paie) -> IdentiteDePaie {
+        IdentiteDePaie::d_ici(p.salarie.id.clone(), p.engagement.numero.clone(), p.engagement.contrat(), p.engagement.mois)
+    }
+
+    /// L'engagement valide `o` en `mois` (`d_ici`) ; `None` : il n'est pas valide, ne dit pas son salarie, ne touche pas
+    /// le mois de la saisie (`Objet::couvre` : un engagement importe seul ou non actif n'a rien paye ici), ou son contrat
+    /// du mois ne se lit pas (`contrat_du_mois`) : il ne compte pas, et son propre calcul le refuse la ou il se regarde.
+    pub fn d_un_engagement(o: &Objet, mois: Mois) -> R<Option<IdentiteDePaie>> {
+        let (true, Some(salarie)) = (o.est_valide(), o.carte().salarie.clone()) else { return Ok(None) };
+        if socle::echec::de_cote(o.couvre(mois))? != Some(true) {
+            return Ok(None);
+        }
+        Ok(contrat_du_mois(o, mois)?.map(|c| IdentiteDePaie::d_ici(salarie, o.carte().numero.clone(), c, mois)))
+    }
+
+    /// Une piece d'un autre logiciel : son salarie, le numero et la periode qu'elle dit.
+    pub fn d_une_piece(salarie: IdSalarie, numero: Option<crate::numeros::NumeroContrat>, periode: Option<PeriodeOuverte>) -> IdentiteDePaie {
+        IdentiteDePaie { salarie, numero, periode }
+    }
+
+    /// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS, LA SEULE REGLE : cette paie (d'une piece) est-elle celle que la paie
+    /// validee d'ici `ici` a payee ce mois-la ? Le meme salarie, et leurs periodes se chevauchent : les dates passent
+    /// d'abord, meme quand le numero est dit (un contrat repris qui garde ici le numero de l'ancien logiciel : la paie du
+    /// 1er au 15 de l'ancien n'est pas celle d'ici du 16 au 31 ; deux pieces justes ne s'effacent pas). Le numero ne sert
+    /// que quand la piece ne dit pas ses dates ; une piece qui ne dit ni l'un ni l'autre n'est pas payee ici : une absence
+    /// ne devient jamais « paye ». La lisent l'import, qui ne reprend pas une telle paie
+    /// (`routes::importation::bulletins`), et ce qui lit les paies reprises, qui ne la compte pas (`paies_du_salarie`,
+    /// `paies_du_mois_de`) ; les deux le disent par la meme phrase (`phrase_deja_payee_ici`). L'import compare de meme un
+    /// bulletin a la paie declaree qu'il complete.
+    pub fn payee_par(&self, ici: &IdentiteDePaie) -> bool {
+        self.salarie == ici.salarie
+            && match (self.periode, ici.periode) {
+                (Some(a), Some(b)) => a.fin().is_none_or(|f| f >= b.debut()) && b.fin().is_none_or(|f| f >= a.debut()),
+                (Some(_), None) => false,
+                (None, _) => self.numero.as_ref().is_some_and(|n| ici.numero.as_ref() == Some(n)),
+            }
     }
 }
 
-/// Ce que dit une paie reprise qui est deja payee ici (`payee_ici`), du mois `mois`, et du salarie `de` quand la phrase
-/// le nomme : « Janvier 2026 de Champmeslé est déjà payé dans ce logiciel : cette paie n'est pas reprise une seconde
-/// fois ».
-pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>) -> String {
+/// LE CONTRAT DE L'ENGAGEMENT `o` EN `mois`, tel que la vue du mois le dit (`Objet::vue`, avenants compris ;
+/// `saisie::Carte::contrat`), comme `Engagement::nouveau` le lit. `None` : il ne touche pas le mois, ne dit pas son debut,
+/// ou ne se lit pas ; ce qui ne se lit pas se dit la ou son propre calcul le refuse (sa carte, son mois), et ne ferme
+/// pas ce qui le lit ici (`socle::echec::de_cote` : seul le disque qui refuse remonte).
+pub fn contrat_du_mois(o: &Objet, mois: Mois) -> R<Option<PeriodeOuverte>> {
+    let lu = socle::echec::de_cote(o.vue(mois).and_then(|v| v.map(|c| c.contrat()).transpose()))?;
+    Ok(lu.flatten().flatten())
+}
+
+/// Ce que dit une paie reprise deja payee ici (`IdentiteDePaie::payee_par`), du mois `mois` (dans la graphie `g`), et du
+/// salarie `de` quand la phrase le nomme : « janvier 2026 est déjà payé dans ce logiciel », « Janvier 2026 de
+/// Champmeslé est déjà payé dans ce logiciel ».
+pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>, g: Graphie) -> String {
     let de: String = de.map(|d| format!(" de {}", d)).into_iter().collect();
-    format!("{}{} est déjà payé dans ce logiciel : cette paie n'est pas reprise une seconde fois", mois.libelle(Graphie::TitreAccentue), de)
+    format!("{}{} est déjà payé dans ce logiciel", mois.libelle(g), de)
 }
 
 /// L'empreinte des paies validees de `mois` telles qu'un calcul les lit (`paies_validees`) : celles du salarie `salarie`
