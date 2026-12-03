@@ -468,12 +468,40 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
             None => importe.as_ref().and_then(|i| verse_par_l_ancien_logiciel(i, &regles, m, plafonne)),
         };
         match lu {
-            Some(mp) => mois_payes.push(mp),
+            Some(mut mp) => {
+                if let Some(n) = eng.numero.as_ref() {
+                    rappels_d_un_autre_contrat(ctx, m, &cle, n, &departs, &mut mp)?;
+                }
+                mois_payes.push(mp)
+            }
             None => manquants.push(m),
         }
     }
-    mois_payes.push(MoisPaye::de(p)?);
+    let mut dernier = MoisPaye::de(p)?;
+    if let Some(n) = eng.numero.as_ref() {
+        rappels_d_un_autre_contrat(ctx, eng.mois, &cle, n, &departs, &mut dernier)?;
+    }
+    mois_payes.push(dernier);
     Ok((ContratDuCertificat { engagement: eng.clone(), salarie: p.salarie.champs.clone(), mois_payes }, manquants))
+}
+
+/// LES RAPPELS DE SALAIRE DU CONTRAT `numero` DU SALARIE `cle` QUE LES PAIES VALIDEES DE SES AUTRES CONTRATS VERSENT EN
+/// `mois`, ajoutes au mois `mp` de son certificat (`MoisPaye::avec_les_rappels_d_un_autre_contrat`). Un versement de
+/// rappels d'un contrat fini (`engagement::rappel::Versement`) est d'un mois d'apres la fin du contrat : il n'est d'aucun
+/// mois du certificat, qui part avec cette fin.
+fn rappels_d_un_autre_contrat(
+    ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, departs: &engagement::departs::Departs, mp: &mut MoisPaye,
+) -> R<()> {
+    for e in engagement::etats::du_mois(ctx, mois, departs)? {
+        let o = e.objet();
+        if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) {
+            continue;
+        }
+        if let Some(pe) = e.paie_ecrite(mois)? {
+            mp.avec_les_rappels_d_un_autre_contrat(&pe.paie.rappels, numero)?;
+        }
+    }
+    Ok(())
 }
 
 /// Un certificat du : `(salarie, debut du contrat, contrat du certificat)`.
