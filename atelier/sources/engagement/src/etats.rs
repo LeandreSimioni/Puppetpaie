@@ -2065,6 +2065,13 @@ pub fn modifier_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate
     crate::paies::poser_le_versement(&o, mois, Some(v))
 }
 
+/// LE CONTRAT FINI `numero` DE `salarie` DANS `mois` (`rappel::contrat_fini_au_mois`) : ce que lit le bloc 40 de la DSN
+/// de `mois` quand la carte d'un autre contrat du salarie y porte des rappels de salaire de ce contrat fini.
+pub fn contrat_fini_du_mois(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Paie> {
+    let o = contrat_fini(ctx, salarie, numero, mois)?;
+    Ok(crate::rappel::contrat_fini_au_mois(&derniere_paie(ctx, &o, mois)?, mois))
+}
+
 /// LES VERSEMENTS DE RAPPELS VALIDES DE `mois`, EN PAIES DE CE MOIS (`rappel::VersementDeRappels::en_paie`) : ce que les
 /// etats (`paies_du_mois`) et la DSN du mois lisent a cote des paies des engagements. Un versement en saisie n'y est pas :
 /// ce qui n'est pas valide n'est pas paye.

@@ -2368,7 +2368,7 @@ fn affiliations_des_mois_regularises(
         let refs = affiliations(orgs, &*e.nat()?, &b.contributions_du_mois, &e.periode_payee()?)?;
         out.extend(rattachements(&r.apres, orgs, &b.entreprise.fiche, refs)?);
         // Ses rappels de salaire, que la correction redeclare (`bloc_regularisation`), citent celles de leur mois.
-        out.extend(affiliations_des_mois_rappeles(&r.apres, orgs, bar_de)?);
+        out.extend(affiliations_des_mois_rappeles(&r.apres, &|_| true, orgs, bar_de)?);
     }
     Ok(out)
 }
@@ -3240,10 +3240,13 @@ fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar_de: &mut dyn FnMut(Mois) 
 
 /// LES AFFILIATIONS DES MOIS QUE LES RAPPELS DE SALAIRE DE `p` CORRIGENT (`engagement::rappel::RappelCotise`) : ses
 /// rattachements a chacun, au bareme de ce mois (`bar_de`), que ses bases citent (`rappels_du_versement`), comme celles
-/// d'une regularisation (`affiliations_des_mois_regularises`).
-fn affiliations_des_mois_rappeles(p: &Paie, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>) -> R<Vec<Affiliation>> {
+/// d'une regularisation (`affiliations_des_mois_regularises`). `garder` : ceux de ces rappels dont on veut les
+/// affiliations (dans la mensuelle, ceux d'un seul contrat, sous son bloc 40).
+fn affiliations_des_mois_rappeles(
+    p: &Paie, garder: &dyn Fn(&engagement::rappel::RappelCotise) -> bool, orgs: &Organismes, bar_de: &mut dyn FnMut(Mois) -> R<std::sync::Arc<BaremeDuMois>>,
+) -> R<Vec<Affiliation>> {
     let mut out = Vec::new();
-    for r in &p.rappels {
+    for r in p.rappels.iter().filter(|r| garder(r)) {
         let b = bar_de(r.mois_rappele)?;
         let q = r.en_paie(p);
         let refs = affiliations(orgs, &*p.engagement.nat()?, &b.contributions_du_mois, &r.periode)?;
@@ -3276,7 +3279,7 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
         f.add(droit::rubrique!("S21.G00.40.009"), numero);
         let places = places_par_contrat(&bar)?;
         bloc_70(&mut f, p, &orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places), NatureDeLaDeclaration::Mensuelle)?;
-        let des_mois = affiliations_des_mois_rappeles(p, &orgs, &mut bar_de)?;
+        let des_mois = affiliations_des_mois_rappeles(p, &|_| true, &orgs, &mut bar_de)?;
         affilier_aux_mois_regularises(&mut f, numero, RangDuContrat::PREMIER, places, des_mois)?;
     }
     let debut_versement = f.lignes.len();
@@ -6138,9 +6141,32 @@ certificat de conformite du depot precedent.",
             let siennes: Vec<&Regularisation> = corrections.iter().copied().filter(|r| r.apres.engagement.numero == p.engagement.numero).collect();
             if !siennes.is_empty() || !p.rappels.is_empty() {
                 let mut des_mois = affiliations_des_mois_regularises(&siennes, &orgs, &mut bar_de)?;
-                des_mois.extend(affiliations_des_mois_rappeles(p, &orgs, &mut bar_de)?);
+                let siens = |r: &engagement::rappel::RappelCotise| r.contrat.is_none() || r.contrat == p.engagement.numero;
+                des_mois.extend(affiliations_des_mois_rappeles(p, &siens, &orgs, &mut bar_de)?);
                 affilier_aux_mois_regularises(&mut f, p.engagement.numero_declare()?, *rang, places, des_mois)?;
             }
+        }
+        // UN CONTRAT FINI DONT LA CARTE D'UN AUTRE CONTRAT DU MOIS VERSE DES RAPPELS DE SALAIRE : son bloc 40, au rang suivant,
+        // ou ces rappels se rattachent (S21.G00.51.010, 78.006) et ou se posent leurs affiliations ; sa fin s'est declaree
+        // avec son mois (`fini_avant_le_mois` : pas de bloc 62).
+        let mut rappeles: Vec<engagement::numeros::NumeroContrat> = Vec::new();
+        for p in &lot {
+            for n in p.rappels.iter().filter_map(|r| r.contrat.as_ref()) {
+                if !rappeles.contains(n) && !lot.iter().any(|q| q.engagement.numero.as_ref() == Some(n)) {
+                    rappeles.push(n.clone());
+                }
+            }
+        }
+        for n in &rappeles {
+            let q = engagement::etats::contrat_fini_du_mois(ctx, &fiche.id, n, mois)?;
+            let rg = prochain_rang;
+            prochain_rang = prochain_rang.suivant();
+            blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), false, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;
+            let mut des_mois = Vec::new();
+            for p in &lot {
+                des_mois.extend(affiliations_des_mois_rappeles(p, &|r| r.contrat.as_ref() == Some(n), &orgs, &mut bar_de)?);
+            }
+            affilier_aux_mois_regularises(&mut f, q.engagement.numero_declare()?, rg, places, des_mois)?;
         }
         // Une regularisation d'un contrat paye ce mois cite les affiliations de son bloc 40 ; un contrat que seule une
         // regularisation porte a le sien, au rang suivant.
@@ -6195,7 +6221,7 @@ certificat de conformite du depot precedent.",
         }
         // Un seul bloc 40 sous l'individu (les contrats du mois, plus ceux qu'une regularisation ajoute) : 78.006 ne
         // s'ecrit pas sur ses bases (p. 298). Les lignes d'annulation recopient le depose tel quel.
-        f.contrat_unique = lot.len() + ajoutes.len() == 1;
+        f.contrat_unique = lot.len() + rappeles.len() + ajoutes.len() == 1;
         // Les numeros de versement de l'individu : le premier, puis chacun le suivant du precedent.
         let mut dernier: Option<NumeroDeVersement> = None;
         let mut numero_suivant = || -> R<NumeroDeVersement> {

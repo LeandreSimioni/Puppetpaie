@@ -246,50 +246,63 @@ impl VersementDeRappels {
     /// le mois de la declaration qui le porte, CCH-13 de S21.G00.50.001, `norme-dsn/texte/bloc-S21.G00.50.txt`), et son jour
     /// de versement le sien.
     pub fn en_paie(&self, contrat: &Paie, mois: Mois) -> Paie {
-        let mut p = contrat.clone();
+        let mut p = contrat_fini_au_mois(contrat, mois);
         let c = p.ecrire();
-        c.engagement.mois = mois;
-        c.engagement.periode = Some(socle::date::Periode::du_mois(mois));
         c.engagement.date_paiement = Some(self.date_du_versement);
-        c.engagement.lignes = Vec::new();
-        c.engagement.dates_travail = Vec::new();
-        c.engagement.planning = Vec::new();
-        c.engagement.suspensions = Vec::new();
-        c.engagement.cachets = socle::grandeurs::Cachets::ZERO;
-        c.engagement.jours = socle::grandeurs::Jours::ZERO;
-        c.engagement.heures = None;
-        c.brut = Montant::ZERO;
-        c.base_csg = Montant::ZERO;
-        c.plafond = Montant::ZERO;
-        c.plafond_urssaf = Montant::ZERO;
-        c.part_abattue_csg = Montant::ZERO;
-        c.heures = socle::grandeurs::Heures::ZERO;
-        c.lignes = Vec::new();
-        c.total_pat = Montant::ZERO;
-        c.total_sal = Montant::ZERO;
-        c.net_a_payer = Montant::ZERO;
-        c.net_social = Montant::ZERO;
-        c.net_imposable = Montant::ZERO;
-        c.cout_employeur = Montant::ZERO;
         c.numero_bulletin = self.bulletin.clone();
-        c.bases = contrat.bases.keys().map(|a| (*a, BaseDeCotisation::nulle(*a))).collect();
-        c.remuneration = Vec::new();
-        c.reduction_generale = None;
-        c.deduction_forfaitaire = None;
-        c.avertissements = Vec::new();
-        c.salaire_de_base = Montant::ZERO;
-        c.salaire_retabli = Montant::ZERO;
-        c.assiette_chomage = Montant::ZERO;
-        c.heures_travaillees = socle::grandeurs::Heures::ZERO;
-        c.heures_absence = socle::grandeurs::Heures::ZERO;
         c.rappels = self.rappels.clone();
-        c.periodes = Vec::new();
         c.pas = Some(self.pas.clone());
-        c.conges = None;
-        c.conges_avant = None;
-        c.compte_du_mois = None;
         p
     }
+}
+
+/// LE CONTRAT FINI DE LA PAIE `contrat` (celle de son dernier mois paye) DANS LE MOIS `mois` D'APRES SA FIN : une paie de
+/// ce mois qui ne paie rien, ce que le bloc 40 d'une DSN de ce mois lit d'un contrat dont des rappels de salaire se
+/// versent (`VersementDeRappels::en_paie` ; la DSN d'un mois ou la carte d'un autre contrat en porte, `dsn::fabriquer`).
+/// Sa periode est le mois entier : le contrat ne le touche pas.
+pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
+    let mut p = contrat.clone();
+    let c = p.ecrire();
+    c.engagement.mois = mois;
+    c.engagement.periode = Some(socle::date::Periode::du_mois(mois));
+    c.engagement.lignes = Vec::new();
+    c.engagement.dates_travail = Vec::new();
+    c.engagement.planning = Vec::new();
+    c.engagement.suspensions = Vec::new();
+    c.engagement.cachets = socle::grandeurs::Cachets::ZERO;
+    c.engagement.jours = socle::grandeurs::Jours::ZERO;
+    c.engagement.heures = None;
+    c.brut = Montant::ZERO;
+    c.base_csg = Montant::ZERO;
+    c.plafond = Montant::ZERO;
+    c.plafond_urssaf = Montant::ZERO;
+    c.part_abattue_csg = Montant::ZERO;
+    c.heures = socle::grandeurs::Heures::ZERO;
+    c.lignes = Vec::new();
+    c.total_pat = Montant::ZERO;
+    c.total_sal = Montant::ZERO;
+    c.net_a_payer = Montant::ZERO;
+    c.net_social = Montant::ZERO;
+    c.net_imposable = Montant::ZERO;
+    c.cout_employeur = Montant::ZERO;
+    c.numero_bulletin = None;
+    c.bases = contrat.bases.keys().map(|a| (*a, BaseDeCotisation::nulle(*a))).collect();
+    c.remuneration = Vec::new();
+    c.reduction_generale = None;
+    c.deduction_forfaitaire = None;
+    c.avertissements = Vec::new();
+    c.salaire_de_base = Montant::ZERO;
+    c.salaire_retabli = Montant::ZERO;
+    c.assiette_chomage = Montant::ZERO;
+    c.heures_travaillees = socle::grandeurs::Heures::ZERO;
+    c.heures_absence = socle::grandeurs::Heures::ZERO;
+    c.rappels = Vec::new();
+    c.periodes = Vec::new();
+    c.pas = None;
+    c.conges = None;
+    c.conges_avant = None;
+    c.compte_du_mois = None;
+    p
 }
 
 /// Les lignes de cotisation de `avec` moins celles de `sans`, appariees par cotisation, la k-ieme de l'une avec la
