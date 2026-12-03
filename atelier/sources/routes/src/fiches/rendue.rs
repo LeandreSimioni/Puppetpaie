@@ -1144,16 +1144,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
     } else if est(CaseEntreprise::AnnexeConvention) {
         // LES ANNEXES DE SA CONVENTION, et elles seules : celles que sa table des minima porte (les six de la 3090, les six
         // de la 3252), l'annexe deja ecrite restant offerte telle qu'elle est.
-        let table = droit::minima::table()?;
-        let siennes: Vec<droit::fiche::AnnexeConvention> = e
-            .idcc
-            .dite()
-            .and_then(|i| table.convention(i))
-            .and_then(|c| c.annexes.as_ref())
-            .into_iter()
-            .flat_map(|a| a.keys())
-            .filter_map(|p| p.annexe())
-            .collect();
+        let siennes = droit::minima::table()?.annexes_de(e.idcc.dite());
         let ecrite = e.annexe_convention.dite().copied();
         if let Some(choix) = case.choix.as_mut() {
             choix.retain(|c| c.code().is_empty() || siennes.iter().chain(ecrite.as_ref()).any(|a| a.as_str() == c.code()));

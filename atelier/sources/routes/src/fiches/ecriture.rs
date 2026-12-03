@@ -276,20 +276,31 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     /// surcouche reprend. Une case qui ne change pas ne se relit pas ici (`avant` : la fiche que l'ecran a montree ; a la
     /// verification, vide : toute case se relit). Une annee dont le logiciel n'a pas le bareme (`droit::contexte::BaremeAbsent`,
     /// que `socle_repris` rend a part) : la faute de la case, avec les autres ; tout le reste remonte entier.
+    ///
+    /// L'ANNEXE DE LA CONVENTION SAISIE est une de celles de la convention de la structure (`Table::annexes_de`, les
+    /// choix que la fiche offre) : une autre est la faute de sa case. Comme l'organisation, elle ne se relit que si elle
+    /// ou la convention change : une annexe deja ecrite reste telle qu'elle est.
     fn reconnaitre(ctx: &Contexte, avant: &ChampsEntreprise, apres: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
-        let Some(nom) = apres.organisation_patronale.clone() else { return Ok(Vec::new()) };
+        let mut fautes = Vec::new();
+        if let Some(phrase) = annexe_hors_de_la_convention(avant, apres)? {
+            fautes.push(FauteDeCase { case: CaseEntreprise::AnnexeConvention.into(), chemin: None, phrase });
+        }
+        let Some(nom) = apres.organisation_patronale.clone() else { return Ok(fautes) };
         if apres.organisation_patronale == avant.organisation_patronale {
-            return Ok(Vec::new());
+            return Ok(fautes);
         }
         let an = ctx.lue_au.annee();
-        let faute =|phrase: String| vec![FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase }];
+        let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
         let pile = match ctx.socle_repris(an)? {
             Ok(p) => p,
-            Err(absent) => return Ok(faute(absent.phrase())),
+            Err(absent) => {
+                fautes.push(faute(absent.phrase()));
+                return Ok(fautes);
+            }
         };
         if let Some((cle, _)) = pile.organisation(&nom) {
             apres.organisation_patronale = Some(cle.clone());
-            return Ok(Vec::new());
+            return Ok(fautes);
         }
         let connues: Vec<&str> = pile.par_organisation_patronale.keys().map(|k| k.as_str()).collect();
         let phrase = format!(
@@ -298,7 +309,8 @@ impl SorteDeFiche for FicheEntrepriseDatee {
             an,
             if connues.is_empty() { "aucune".to_string() } else { connues.join(", ") }
         );
-        Ok(faute(phrase))
+        fautes.push(faute(phrase));
+        Ok(fautes)
     }
     /// La ligne du taux AT/MP qui ne se lit pas comme la DSN le declare (`droit::bareme::taux_atmp_refuse`) ; une ligne
     /// ne se retire pas (une autre la remplace, a sa date).
@@ -1238,6 +1250,31 @@ fn refuser_les_fermees<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres:
         }
     }
     Ok(())
+}
+
+/// LA PHRASE QUI REFUSE L'ANNEXE DE LA CONVENTION de la fiche Entreprise `apres` quand elle n'est pas une de celles de
+/// la convention qu'elle dit (`droit::minima::Table::annexes_de`, les choix que la fiche offre), en disant quoi
+/// corriger ; rien quand elle en est une, quand elle est vide, ou quand ni elle ni la convention ne changent depuis
+/// `avant` (une annexe deja ecrite reste telle qu'elle est, et enregistrer sans rien changer n'est jamais une faute).
+fn annexe_hors_de_la_convention(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
+    let Some(annexe) = apres.annexe_convention else { return Ok(None) };
+    if apres.annexe_convention == avant.annexe_convention && apres.idcc == avant.idcc {
+        return Ok(None);
+    }
+    let siennes = droit::minima::table()?.annexes_de(apres.idcc.as_ref());
+    if siennes.contains(&annexe) {
+        return Ok(None);
+    }
+    Ok(Some(match &apres.idcc {
+        None => format!("« {} » : dites d'abord la convention collective de la structure, ou laissez la case vide", annexe),
+        Some(idcc) if siennes.is_empty() => format!("la convention {} n'a pas d'annexe par activité : laissez la case vide", idcc),
+        Some(idcc) => format!(
+            "« {} » n'est pas une annexe de la convention {} : choisissez l'une des siennes ({}), ou laissez la case vide",
+            annexe,
+            idcc,
+            siennes.iter().map(|a| a.as_str()).collect::<Vec<_>>().join(", ")
+        ),
+    }))
 }
 
 /// Ce que l'ecriture d'une fiche a fait : sa cle (celle d'une fiche neuve est fabriquee ici), les anomalies, si le

@@ -2265,6 +2265,14 @@ impl Table {
     pub fn convention(&self, idcc: &crate::fiche::Idcc) -> Option<&Convention> {
         self.conventions.get(idcc)
     }
+
+    /// LES ANNEXES QUE LA CASE « ANNEXE DE LA CONVENTION » DE LA FICHE ENTREPRISE ADMET pour la convention `idcc` : celles
+    /// que sa table porte (`Convention::annexes`, les six de la 3090, les six de la 3252) ; aucune pour une convention
+    /// sans annexes par activite, ou qu'elle ne connait pas, ou sans convention dite. La fiche n'offre qu'elles
+    /// (`routes::fiches::rendue`), et l'enregistrement refuse les autres (`routes::fiches::ecriture`).
+    pub fn annexes_de(&self, idcc: Option<&crate::fiche::Idcc>) -> Vec<crate::fiche::AnnexeConvention> {
+        idcc.and_then(|i| self.convention(i)).and_then(|c| c.annexes.as_ref()).into_iter().flat_map(|a| a.keys()).filter_map(|p| p.annexe()).collect()
+    }
 }
 
 /// L'accord de salaires `id` d'une convention de la table (`<idcc>.accords`), ou `None`.
