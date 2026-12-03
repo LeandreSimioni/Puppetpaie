@@ -2199,7 +2199,8 @@ pub fn ecrire_le_versement(
             ));
         }
     }
-    let declares = avant.map(|v| v.declares).unwrap_or_default();
+    // Un versement neuf n'a rien de declare.
+    let declares: Vec<_> = avant.into_iter().flat_map(|v| v.declares).collect();
     let neuf = if lignes.is_empty() {
         if !declares.is_empty() {
             return Err(socle::refus!(

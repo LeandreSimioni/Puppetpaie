@@ -2010,8 +2010,8 @@ impl<'a> Moteur<'a> {
     /// est fini : sa DPAE et son contrat sont d'avant ; ce qui part ce mois-ci est le bulletin du versement, avec les
     /// documents du mois (`envois::journal::versions_du_mois`), et sa DSN.
     fn lignes_des_versements(&mut self, mois: Mois) -> R<Vec<Ligne>> {
-        let (_, versements, ids) = engagement::etats::cartes_de_l_ecran(self.ctx, mois)?;
-        let ids = ids.get(ids.len() - versements.len()..).unwrap_or_default().to_vec();
+        let (objets, versements, mut ids) = engagement::etats::cartes_de_l_ecran(self.ctx, mois)?;
+        let ids = ids.split_off(objets.len());
         if versements.is_empty() {
             return Ok(Vec::new());
         }

@@ -4259,8 +4259,8 @@ struct Apercu {
 fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     // Les versements de rappels de contrats finis suivent les engagements a l'ecran (`engagement::etats::cartes_de_l_ecran`)
     // : les modifications en cours de chacun s'appliquent a sa carte.
-    let (_, versements, ids_ecran) = engagement::etats::cartes_de_l_ecran(ctx, c.mois)?;
-    let ids_versements = ids_ecran.get(ids_ecran.len() - versements.len()..).unwrap_or_default().to_vec();
+    let (objets, versements, mut ids_ecran) = engagement::etats::cartes_de_l_ecran(ctx, c.mois)?;
+    let ids_versements = ids_ecran.split_off(objets.len());
     let (des_versements, des_engagements): (Vec<ModificationEnCours>, Vec<ModificationEnCours>) =
         c.modifications.into_iter().flatten().partition(|m| ids_versements.contains(&m.engagement));
     let (data, identites, appliquees) = mois_designe(ctx, c.mois, des_engagements)?;

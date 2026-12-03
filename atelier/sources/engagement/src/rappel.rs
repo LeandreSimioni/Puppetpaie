@@ -85,8 +85,13 @@ impl RappelCotise {
         assiettes.dedup();
         let mut bases = BTreeMap::new();
         for a in assiettes {
-            let base = |p: &Paie| p.bases.get(&a).copied().unwrap_or_else(|| BaseDeCotisation::nulle(a));
-            let d = base(avec).moins(base(sans))?;
+            // Une assiette qu'un seul des deux calculs a : l'autre n'y met rien.
+            let d = match (avec.bases.get(&a), sans.bases.get(&a)) {
+                (Some(x), Some(y)) => x.moins(*y)?,
+                (Some(x), None) => *x,
+                (None, Some(y)) => BaseDeCotisation::nulle(a).moins(*y)?,
+                (None, None) => continue,
+            };
             if !d.est_nulle() {
                 bases.insert(a, d);
             }
@@ -133,7 +138,7 @@ impl RappelCotise {
         c.assiette_chomage = self.assiette_chomage;
         c.salaire_retabli = self.salaire_retabli;
         c.salaire_de_base = Montant::ZERO;
-        c.bases = de.bases.keys().map(|a| (*a, self.bases.get(a).copied().unwrap_or_else(|| BaseDeCotisation::nulle(*a)))).chain(self.bases.iter().map(|(a, b)| (*a, *b))).collect();
+        c.bases = de.bases.keys().filter(|a| !self.bases.contains_key(a)).map(|a| (*a, BaseDeCotisation::nulle(*a))).chain(self.bases.iter().map(|(a, b)| (*a, *b))).collect();
         c.lignes = self.lignes.clone();
         c.remuneration = self.remuneration.clone();
         c.total_pat = self.total_pat;
@@ -209,7 +214,7 @@ impl Versement {
     ) -> bool {
         let valide = socle::paris::InstantOuJour::from(fait.le);
         departs.de(salarie, numero).iter().any(|d| {
-            d.envoi == crate::departs::Envoi::Dsn && d.mois == Some(mois) && porteur.is_none_or(|p| d.par.unwrap_or(mois) < p) && d.le >= valide
+            d.envoi == crate::departs::Envoi::Dsn && d.mois == Some(mois) && porteur.is_none_or(|p| d.par.or(d.mois).is_some_and(|m| m < p)) && d.le >= valide
         })
     }
 
@@ -218,7 +223,7 @@ impl Versement {
         departs
             .de(salarie, numero)
             .iter()
-            .any(|d| d.envoi == crate::departs::Envoi::Dsn && d.mois == Some(mois) && porteur.is_none_or(|p| d.par.unwrap_or(mois) < p))
+            .any(|d| d.envoi == crate::departs::Envoi::Dsn && d.mois == Some(mois) && porteur.is_none_or(|p| d.par.or(d.mois).is_some_and(|m| m < p)))
     }
 }
 

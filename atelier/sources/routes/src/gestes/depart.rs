@@ -899,7 +899,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements : ils n'ont
     // pas de rang dans la saisie, leur numero de bulletin est dans leur entree (`engagement::rappel::VersementDeRappels`).
     // Un mois qui ne verse que des rappels n'a aucun engagement valide.
-    let mut paies = validees.map(|(_, p)| p).unwrap_or_default();
+    let mut paies: Vec<_> = validees.into_iter().flat_map(|(_, p)| p).collect();
     paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
     if paies.is_empty() {
         return Ok(faits);
