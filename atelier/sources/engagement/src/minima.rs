@@ -1010,7 +1010,13 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
     if !range_aussi && !cx.grille_hors_du_releve(releve, l)? {
         return Ok(du_releve);
     }
-    let de_la_grille = minimum_du_plancher(cx, l, cx.plancher_administratif(l))?;
+    // La grille de fonctions d'une convention qui en a (la 3252, ses lignes de toutes les annexes), la grille
+    // administrative de la 3090 sinon.
+    let plancher = match cx.a_grilles() {
+        true => cx.plancher_de(l),
+        false => cx.plancher_administratif(l),
+    };
+    let de_la_grille = minimum_du_plancher(cx, l, plancher)?;
     // Ce qui manque a l'un (une case de la fiche, un tarif) empeche de savoir le plus bas : la ligne le dit. Deux
     // minimums ne se comparent que dans la meme unite.
     Ok(match (du_releve, de_la_grille) {
