@@ -2175,7 +2175,10 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
                 "Contrat {} : le complément PCS-ESE {} (S21.G00.40.005) ne se déclare qu'avec la PCS-ESE 643a (CCH-14), et la fiche du salarié dit {}. Corriger le code emploi déclaré ou la PCS-ESE de la fiche du salarié.",
                 e.numero_declare()?,
                 complement.as_str(),
-                s.pcs_ese.as_ref().map_or_else(|| "aucune PCS-ESE".to_string(), |p| p.to_string())
+                match s.pcs_ese.as_ref() {
+                    Some(p) => p.to_string(),
+                    None => "aucune PCS-ESE".to_string(),
+                }
             ))
         }
         None => complement,

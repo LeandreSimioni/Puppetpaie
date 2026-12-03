@@ -804,7 +804,11 @@ impl Metier {
             Some(c) => base()?.pcs_par_categorie.get(&c).filter(|p| p.remplace.contains(&f.pcs_ese)).map(|p| p.pcs_ese.clone()),
             None => None,
         };
-        Ok(Some(par_categorie.unwrap_or_else(|| f.pcs_ese.clone())))
+        // La table par categorie ne remplace pas cette PCS : c'est celle du catalogue.
+        Ok(Some(match par_categorie {
+            Some(p) => p,
+            None => f.pcs_ese.clone(),
+        }))
     }
 
     /// LES PCS-ESE QUE LE METIER PEUT DECLARER, selon la convention et la categorie (`pcs_ese_dans`, chaque convention que

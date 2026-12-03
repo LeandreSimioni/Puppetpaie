@@ -1230,7 +1230,11 @@ impl MetierDansLAnnexe {
                 le_plus_bas = Some((r, m, montant, abattement));
             }
         }
-        Ok(le_plus_bas.map_or(LePlusBas::Aucun, LePlusBas::Vaut))
+        // Aucun minimum ne peut valoir : la convention n'en fixe pas pour ces cachets.
+        Ok(match le_plus_bas {
+            Some(v) => LePlusBas::Vaut(v),
+            None => LePlusBas::Aucun,
+        })
     }
 
     /// Le premier des minimums de journee qui peuvent valoir pour ces cachets d'un jour (`journees_qui_peuvent_valoir`)
@@ -1347,7 +1351,11 @@ impl RubriqueDeLAnnexe {
                 le_plus_bas = Some((m, montant, abattement));
             }
         }
-        Ok(le_plus_bas.map_or(LePlusBas::Aucun, LePlusBas::Vaut))
+        // Aucun minimum ne peut valoir : la convention n'en fixe pas pour ces cachets.
+        Ok(match le_plus_bas {
+            Some(v) => LePlusBas::Vaut(v),
+            None => LePlusBas::Aucun,
+        })
     }
 
     /// Le premier des minimums qui peuvent valoir pour ce que le salarie compte dans le mois (`compte`) et ce que sa
