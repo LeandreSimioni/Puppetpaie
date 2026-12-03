@@ -498,6 +498,10 @@ Les heures supplémentaires déjà payées dans l'année par un ancien logiciel,
 `cumuls_reprise.heures_supplementaires` de la fiche du salarié (`droit::fiche::CumulsReprise`, lue par
 `engagement::conges::heures_supplementaires_des_mois_anterieurs`). INFÉRENCE, écrite comme telle : L3121-30 dit le
 contingent « annuel » sans dire l'année, que l'accord définit (L3121-33) ; le moteur le compte sur l'année civile.
+La circulaire DGT n° 20 du 13/11/2008 (`../circulaire-dgt-2008-20/`, fiche 10) redit les 220 heures à défaut d'accord,
+sans dire l'année ; ni la 3090 (art. 8.6 : « par salarié et par an ») ni la 1285 (VI.9.1 : « contingent annuel », le
+décompte des heures suivant la période de VI.3) ne la fixent non plus. Le texte qui dirait l'année civile (la circulaire
+DRT n° 94-4 du 21/04/1994, selon des documents de branche) n'est pas déposé : l'inférence reste une inférence.
 
 ## Ceux que l'effectif ne compte pas : L1111-3 (relevé par Léandre sur Légifrance le 18/11/2026, #489)
 
