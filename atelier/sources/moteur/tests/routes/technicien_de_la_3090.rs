@@ -91,6 +91,30 @@ fn la_prime_d_anciennete_d_un_technicien_au_mois_de_l_annexe_1() {
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("2596.70"), "{}", paie);
 }
 
+/// LE MOIS SANS SOLDE NE VERSE PAS LA PRIME D'ANCIENNETE (ticket #500) : elle est « versée mensuellement » (3090, annexe
+/// I, art. 3.11), et le conge « sans solde » (art. 10.6) ne paie rien ; INFERENCE ecrite dans `conges.rs`. FORTUNY, le
+/// meme CDI, absent sans solde (motif 501) de son premier jour, le 02/11/2026, au 30/11 : ni salaire ni prime en
+/// novembre.
+#[test]
+fn un_mois_sans_solde_ne_verse_pas_la_prime_d_anciennete() {
+    let c = les_treteaux_et_leur_regisseur("prime_sans_solde");
+    let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
+    let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), JOUR));
+    let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
+    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-02", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67")});
+    reussi(&valider(&c, "2026-11", None, &cdi, JOUR));
+    reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-02", "fin": "2026-11-30", "motif": "501"}), JOUR));
+    // Lire le mois refait la paie que l'absence change.
+    reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
+
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let prime = paie["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete");
+    assert!(!prime, "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("0"), "{}", paie);
+}
+
 /// Deux contrats d'usage de 10 heures, en 2025. Le seuil se compare au SMIC de reference des heures payees
 /// (`droit::reduction::au_dela_du_seuil`) : 11,88 x 10 = 118,80 €, soit 267,30 € a 2,25 SMIC et 392,04 € a 3,3 SMIC.
 /// - Mars, 10 h a 51,73 € : 517,30 €, au-dela des deux seuils. Maladie 517,30 x 13 % = 67,249, soit 67,25 € ;

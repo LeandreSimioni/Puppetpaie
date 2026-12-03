@@ -1514,13 +1514,8 @@ pub(crate) fn lignes_du_mois(
     }
 
     // --- les imprevus : un arret de travail, une suspension, saisis une fois sur le salarie (`imprevus`)
-    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(
-        ctx,
-        e,
-        mois,
-        &crate::imprevus::MoisDuContrat { presence, mois, salaire_du_mois, heures_par_jour, jours_payes: part.jours, horaire: &horaire },
-        au,
-    )?;
+    let mois_du_contrat = crate::imprevus::MoisDuContrat { presence, mois, salaire_du_mois, heures_par_jour, jours_payes: part.jours, horaire: &horaire };
+    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(ctx, e, mois, &mois_du_contrat, au)?;
     lignes.extend(l);
     avert.extend(a);
     // LES JOURS TRAVAILLES DU MOIS (S21.G00.53, unite 12 ; le certificat d'emploi Conges Spectacles) : ceux que l'horaire
@@ -1600,23 +1595,30 @@ pub(crate) fn lignes_du_mois(
         // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
         // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         let base = base_conv.prorata(quotite, reference).au_centime();
-        let montant = base.fois_taux(pourcentage).au_centime();
-        // Elle ne garde pas au mois son plafond (`plafond_du_mois`) : elle se calcule ici sans regarder l'absence, et le
-        // § 920 ne vaut que pour un element du ce mois-la ; aucun texte depose ne la dit due pendant une absence non
-        // remuneree.
-        // Une prime se paie en une fois, dans l'unite de sa rubrique.
+        let entiere = base.fois_taux(pourcentage).au_centime();
+        // LE MOIS SANS SOLDE NE LA VERSE PAS. Elle est « versée mensuellement » en pourcentage du salaire conventionnel
+        // (3090, annexe I, art. 3.11), un element du salaire du mois ; la convention dit l'absence qu'elle autorise « non
+        // rémunérée » (art. 10.3) et ses conges complementaires « sans solde » (art. 10.6 ; `kali-entrepot`). INFERENCE :
+        // elle perd donc ce que le salaire perd pour les jours sans remuneration du mois (une suspension non remuneree, un
+        // arret non maintenu : `imprevus::lignes_du_mois`), au meme taux de l'heure (`MoisDuContrat::part_remuneree`).
+        // Ce qu'elle verse reste un element du travail du mois : il ne rend pas son plafond au mois (`plafond_du_mois`).
+        let montant = mois_du_contrat.part_remuneree(entiere, &sans_remuneration)?;
+        // Une prime se paie en une fois, dans l'unite de sa rubrique ; un mois sans aucun jour remunere n'en a pas.
         let unite = droit::catalogue::rubrique(&ctx.racine, clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;
-        lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
+        if montant > Montant::ZERO {
+            lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
+        }
         let proratise = if quotite != reference { format!(" proratisé à {} h", virgule(quotite)) } else { String::new() };
         avert.push(info(format!(
             "{} : prime d'ancienneté {} % ({} an(s) de présence) du salaire \
-             conventionnel de {}{} = {} -- {}.",
+             conventionnel de {}{} = {}{} -- {}.",
             qui(ctx, e),
             virgule(pourcentage),
             pa.annees.ans_revolus_dits(),
             euros(base_conv),
             proratise,
-            euros(montant),
+            euros(entiere),
+            if montant == entiere { String::new() } else { format!(", {} pour les jours rémunérés du mois", euros(montant)) },
             pa.article
         )));
         // Ce que les suspensions ont retire des annees de presence se dit avec la prime.

@@ -777,6 +777,27 @@ impl MoisDuContrat<'_> {
         let jours = droit::periodes::part_du_mois(absence, self.mois, droit::periodes::RegleDuMoisIncomplet::HoraireReel, self.horaire)?.jours;
         Ok((jours * self.heures_par_jour).au_centieme())
     }
+
+    /// CE QU'UN ELEMENT DU SALAIRE DU MOIS `montant` PAIE ENCORE quand les jours `sans_remuneration` ne le sont pas : il
+    /// perd ce que perd le salaire, les heures de ces jours a son taux de l'heure (`heures_d_absence`, `taux_exact`), au
+    /// centime ; rien, quand aucun jour du mois n'est remunere.
+    pub fn part_remuneree(&self, montant: Montant, sans_remuneration: &std::collections::BTreeSet<Jour>) -> R<Montant> {
+        let h = self.heures_du_mois();
+        let Some(taux) = taux_exact(montant, h).filter(|_| h > Heures::ZERO) else { return Ok(montant) };
+        // Les jours sans remuneration, en periodes d'un seul tenant.
+        let mut suites: Vec<Periode> = Vec::new();
+        for j in sans_remuneration.iter().copied().filter(|j| self.presence.contient(j)) {
+            match suites.last_mut() {
+                Some(s) if s.fin().apres(socle::date::Duree::jours(1))? == j => *s = Periode::du_au(s.debut(), j)?,
+                _ => suites.push(Periode::du_jour(j)),
+            }
+        }
+        let mut absentes = Heures::ZERO;
+        for s in &suites {
+            absentes += self.heures_d_absence(s)?;
+        }
+        Ok((montant - (absentes.min(h) * taux).au_centime()).max(Montant::ZERO))
+    }
 }
 
 /// UN TAUX SANS ARRONDI : le quotient tel quel, sans zero inutile, pour que la quantite fois le taux, arrondi une fois
