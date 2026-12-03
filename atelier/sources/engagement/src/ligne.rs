@@ -704,9 +704,56 @@ pub struct AvantageEnNature {
 #[serde(deny_unknown_fields)]
 pub struct RappelDeSalaire {
     pub rubrique: CodeDeRubrique,
-    pub mois_rappele: Option<Mois>,
+    pub mois_rappele: Option<MoisRappele>,
     #[serde(with = "texte_option")]
     pub montant: Option<Montant>,
+}
+
+/// LE MOIS QU'UN RAPPEL DE SALAIRE CORRIGE, ET LE CONTRAT QU'IL CORRIGE (`RappelDeSalaire::mois_rappele`) : le mois, et le
+/// numero du contrat rappele (S21.G00.40.009) quand la ligne le dit. Un rappel se saisit dans le mois ou il se verse, et
+/// corrige un mois passe d'un contrat du salarie, fini compris (Leandre, 03/12/2026 : « Il se fait dans un mois en cours,
+/// puisqu'il doit être déclaré par la DSN. Et à l'intérieur, on a les mois passés, puisque c'est un rappel de paye ») ;
+/// un rappel qui ne dit pas son contrat vise celui de la carte qui le porte (`contrat_vise`). Ecrit `AAAA-MM`, ou
+/// `AAAA-MM:<numero>` : une ligne ecrite sans numero se lit telle qu'elle est.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MoisRappele {
+    pub mois: Mois,
+    pub contrat: Option<crate::numeros::NumeroContrat>,
+}
+
+impl MoisRappele {
+    /// Le contrat que le rappel corrige : celui qu'il dit, sinon `de_la_carte`, celui de la carte qui le porte.
+    pub fn contrat_vise<'a>(&'a self, de_la_carte: Option<&'a crate::numeros::NumeroContrat>) -> Option<&'a crate::numeros::NumeroContrat> {
+        self.contrat.as_ref().or(de_la_carte)
+    }
+}
+
+impl std::fmt::Display for MoisRappele {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.contrat {
+            Some(n) => write!(f, "{}:{}", self.mois, n),
+            None => write!(f, "{}", self.mois),
+        }
+    }
+}
+
+impl Serialize for MoisRappele {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.to_string())
+    }
+}
+
+impl<'de> Deserialize<'de> for MoisRappele {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<MoisRappele, D::Error> {
+        let texte = String::deserialize(d)?;
+        let (m, n) = match texte.split_once(':') {
+            Some((m, n)) => (m, Some(n)),
+            None => (texte.as_str(), None),
+        };
+        let mois = Mois::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(m)).map_err(serde::de::Error::custom)?;
+        let contrat = n.map(crate::numeros::NumeroContrat::lire).transpose().map_err(|e| serde::de::Error::custom(e.phrase))?;
+        Ok(MoisRappele { mois, contrat })
+    }
 }
 
 /// UNE LIGNE QUE LE MOTEUR COMPOSE : ce qu'elle paie (sa quantite et son taux, dans l'unite de sa rubrique), ses heures
@@ -2627,7 +2674,7 @@ pub struct LigneDonnee {
     pub dates: Option<Vec<DateDeLigne>>,
     pub planning: Option<Vec<DateDeLigne>>,
     pub majore: Option<Option<MontantUnitaire>>,
-    pub mois_rappele: Option<Option<Mois>>,
+    pub mois_rappele: Option<Option<MoisRappele>>,
 }
 
 impl<'de> Deserialize<'de> for LigneDonnee {
@@ -2673,7 +2720,7 @@ impl<'de> Deserialize<'de> for LigneDonnee {
                         Cle::Dates => une(&mut l.dates, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
                         Cle::Planning => une(&mut l.planning, m.next_value::<Vec<DateDeLigne>>()?, cle)?,
                         Cle::Majore => une(&mut l.majore, m.next_value::<Nombre<_>>()?.0, cle)?,
-                        Cle::MoisRappele => une(&mut l.mois_rappele, m.next_value::<Option<Mois>>()?, cle)?,
+                        Cle::MoisRappele => une(&mut l.mois_rappele, m.next_value::<Option<MoisRappele>>()?, cle)?,
                     }
                 }
                 Ok(l)
@@ -2815,7 +2862,7 @@ impl LignePaie {
             LignePaie::Pourcentage(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), base: Some(l.base), taux_majoration: Some(l.taux_majoration), ..LigneDonnee::default() },
             LignePaie::Montant(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), montant: Some(l.montant), ..LigneDonnee::default() },
             LignePaie::AvantageEnNature(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), montant: Some(l.montant), genre: Some(l.genre.clone()), ..LigneDonnee::default() },
-            LignePaie::Rappel(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), mois_rappele: Some(l.mois_rappele), montant: Some(l.montant), ..LigneDonnee::default() },
+            LignePaie::Rappel(l) => LigneDonnee { rubrique: Some(l.rubrique.clone()), mois_rappele: Some(l.mois_rappele.clone()), montant: Some(l.montant), ..LigneDonnee::default() },
             LignePaie::Composee(_) | LignePaie::RetenueArret(_) | LignePaie::IndemniteJournaliere(_) | LignePaie::Maintien(_) => return None,
         })
     }

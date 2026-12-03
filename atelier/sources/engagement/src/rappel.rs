@@ -34,6 +34,11 @@ use socle::grandeurs::ecrit::nombre;
 pub struct RappelCotise {
     /// Le mois qu'il corrige.
     pub mois_rappele: Mois,
+    /// Le contrat qu'il corrige quand ce n'est pas celui de ce qui le porte (`ligne::MoisRappele::contrat`) : un contrat
+    /// fini du salarie, dont la DSN du mois porte alors le bloc du contrat (`dsn`, S21.G00.51.010, 78.006). `None` : le
+    /// contrat de la paie qui le porte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contrat: Option<crate::numeros::NumeroContrat>,
     /// La periode payee de ce mois, aux dates de laquelle la DSN le declare (S21.G00.51.001-002, 78.002-003).
     pub periode: socle::date::Periode,
     /// Ses lignes de remuneration, telles que le calcul de ce mois les compose.
@@ -74,7 +79,7 @@ pub struct RappelCotise {
 impl RappelCotise {
     /// Le rappel du mois `r` dont les lignes de remuneration sont `remuneration`, de la paie de `r` calculee avec lui
     /// (`avec`) et sans lui (`sans`).
-    pub(crate) fn de(r: Mois, remuneration: Vec<LigneBrut>, avec: &Paie, sans: &Paie) -> R<RappelCotise> {
+    pub(crate) fn de(r: Mois, contrat: Option<crate::numeros::NumeroContrat>, remuneration: Vec<LigneBrut>, avec: &Paie, sans: &Paie) -> R<RappelCotise> {
         let mut assiettes: Vec<Assiette> = avec.bases.keys().chain(sans.bases.keys()).copied().collect();
         assiettes.sort();
         assiettes.dedup();
@@ -88,6 +93,7 @@ impl RappelCotise {
         }
         Ok(RappelCotise {
             mois_rappele: r,
+            contrat,
             periode: avec.engagement.periode_payee()?,
             remuneration,
             brut: avec.brut - sans.brut,
@@ -114,6 +120,9 @@ impl RappelCotise {
     pub fn en_paie(&self, de: &Paie) -> Paie {
         let mut p = de.clone();
         let c = p.ecrire();
+        if let Some(n) = &self.contrat {
+            c.engagement.numero = Some(n.clone());
+        }
         c.engagement.periode = Some(self.periode);
         c.brut = self.brut;
         // Il n'ouvre aucun plafond (BOSS, assiette generale, § 920, l. 1229-1231 : « aucun plafond n'est applicable »).
@@ -161,6 +170,125 @@ impl RappelCotise {
     /// Leur net social (S21.G00.58, type 03, du mois ou ils sont verses).
     pub fn net_social_de(rappels: &[RappelCotise]) -> Montant {
         rappels.iter().map(|r| r.net_social).sum()
+    }
+}
+
+/// LE VERSEMENT D'UN MOIS QUI NE VERSE QUE DES RAPPELS D'UN CONTRAT FINI : la carte du salarie en M qui ne porte que des
+/// rappels d'un contrat dont la fin precede M ne le rouvre pas (Leandre, 03/12/2026, decision B : la paie de R reste
+/// validee et intouchee) ; elle s'ecrit a part, dans l'entree de ce contrat au fichier des paies de M
+/// (`paies::Entree::versement`), avec son etat : en saisie, puis valide avec le mois. Ce mois n'est pas un mois du contrat :
+/// il n'a pas de periode, et rien de lui ne passe par `Engagement` ; ses rappels se cotisent comme ceux d'une paie
+/// (`etats::rappels_des_lignes`), seul le porteur change.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Versement {
+    /// Ses lignes, toutes des rappels de salaire de ce contrat (`ligne::RappelDeSalaire`), telles que la carte les dit.
+    pub lignes: Vec<crate::LignePaie>,
+    /// Le jour de son versement quand la carte le dit (sa case « Date de paiement ») ; sinon celui que la compagnie a
+    /// choisi (`etats::jour_du_versement_de_rappels`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_paiement: Option<socle::date::Jour>,
+    /// Ce que la validation du mois en a ecrit ; `None` : en saisie.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valide: Option<VersementDeRappels>,
+}
+
+/// CE QU'UN VERSEMENT DE RAPPELS VALIDE A ECRIT (`Versement::valide`) : ses rappels cotises, le jour et le prelevement a
+/// la source de son versement (BOI-IR-PAS-30-10-50, § 1 : « au titre du mois au cours duquel est intervenu le versement
+/// du rappel »), et le numero du bulletin qui l'a dit, quand ses documents sont partis.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersementDeRappels {
+    pub rappels: Vec<RappelCotise>,
+    pub date_du_versement: socle::date::Jour,
+    pub pas: droit::pas::Versement,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bulletin: Option<crate::numeros::NumeroDeBulletin>,
+}
+
+impl VersementDeRappels {
+    pub fn brut(&self) -> Montant {
+        self.rappels.iter().map(|r| r.brut).sum()
+    }
+    pub fn total_sal(&self) -> Montant {
+        self.rappels.iter().map(|r| r.total_sal).sum()
+    }
+    pub fn total_pat(&self) -> Montant {
+        self.rappels.iter().map(|r| r.total_pat).sum()
+    }
+    pub fn cout_employeur(&self) -> Montant {
+        self.rappels.iter().map(|r| r.cout_employeur).sum()
+    }
+    pub fn net_imposable(&self) -> Montant {
+        RappelCotise::net_imposable_de(&self.rappels)
+    }
+    pub fn net_a_payer(&self) -> Montant {
+        RappelCotise::net_a_payer_de(&self.rappels)
+    }
+    pub fn net_social(&self) -> Montant {
+        RappelCotise::net_social_de(&self.rappels)
+    }
+    pub fn net_verse(&self) -> Montant {
+        self.rappels.iter().map(RappelCotise::net_verse).sum()
+    }
+    /// Le net paye : le net a payer moins le prelevement a la source.
+    pub fn net_paye(&self) -> Montant {
+        self.net_a_payer() - self.pas.prelevement
+    }
+}
+
+impl VersementDeRappels {
+    /// LE VERSEMENT EN PAIE DU MOIS `mois`, telle que la lisent les etats, les documents et la DSN : une paie de ce mois
+    /// qui ne paie rien d'elle-meme et porte ces rappels et leur prelevement, comme la paie d'un contrat present qui ne
+    /// verse que des rappels (`Paie::sans_paie` faux, `Engagement::sans_paie` vrai) ; seul le porteur change. Sa base est
+    /// la paie du dernier mois paye du contrat (`contrat` : son salarie, son contrat, ses affiliations), son mois est
+    /// `mois`, sa periode le mois entier (le contrat ne le touche pas : les blocs 50, 58 et 78 du versement se datent dans
+    /// le mois de la declaration qui le porte, CCH-13 de S21.G00.50.001, `norme-dsn/texte/bloc-S21.G00.50.txt`), et son jour
+    /// de versement le sien.
+    pub fn en_paie(&self, contrat: &Paie, mois: Mois) -> Paie {
+        let mut p = contrat.clone();
+        let c = p.ecrire();
+        c.engagement.mois = mois;
+        c.engagement.periode = Some(socle::date::Periode::du_mois(mois));
+        c.engagement.date_paiement = Some(self.date_du_versement);
+        c.engagement.lignes = Vec::new();
+        c.engagement.dates_travail = Vec::new();
+        c.engagement.planning = Vec::new();
+        c.engagement.suspensions = Vec::new();
+        c.engagement.cachets = socle::grandeurs::Cachets::ZERO;
+        c.engagement.jours = socle::grandeurs::Jours::ZERO;
+        c.engagement.heures = None;
+        c.brut = Montant::ZERO;
+        c.base_csg = Montant::ZERO;
+        c.plafond = Montant::ZERO;
+        c.plafond_urssaf = Montant::ZERO;
+        c.part_abattue_csg = Montant::ZERO;
+        c.heures = socle::grandeurs::Heures::ZERO;
+        c.lignes = Vec::new();
+        c.total_pat = Montant::ZERO;
+        c.total_sal = Montant::ZERO;
+        c.net_a_payer = Montant::ZERO;
+        c.net_social = Montant::ZERO;
+        c.net_imposable = Montant::ZERO;
+        c.cout_employeur = Montant::ZERO;
+        c.numero_bulletin = self.bulletin.clone();
+        c.bases = contrat.bases.keys().map(|a| (*a, BaseDeCotisation::nulle(*a))).collect();
+        c.remuneration = Vec::new();
+        c.reduction_generale = None;
+        c.deduction_forfaitaire = None;
+        c.avertissements = Vec::new();
+        c.salaire_de_base = Montant::ZERO;
+        c.salaire_retabli = Montant::ZERO;
+        c.assiette_chomage = Montant::ZERO;
+        c.heures_travaillees = socle::grandeurs::Heures::ZERO;
+        c.heures_absence = socle::grandeurs::Heures::ZERO;
+        c.rappels = self.rappels.clone();
+        c.periodes = Vec::new();
+        c.pas = Some(self.pas.clone());
+        c.conges = None;
+        c.conges_avant = None;
+        c.compte_du_mois = None;
+        p
     }
 }
 

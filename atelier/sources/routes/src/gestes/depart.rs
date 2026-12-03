@@ -166,7 +166,9 @@ struct Lu {
 impl Lu {
     fn du_mois(ctx: &Contexte, mois: Mois) -> R<Lu> {
         let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-        let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+        let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+        // Les versements de rappels des contrats finis se declarent avec le mois qui les verse (BOI-IR-PAS-30-10-50, § 1).
+        paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
         let regs = regularisations::regularisations_pour(ctx, mois, &departs)?;
         let arrets = crate::gestes::marques_depot::arrets_pour(ctx, mois, &departs)?;
         Ok(Lu { departs, paies, regs, arrets })

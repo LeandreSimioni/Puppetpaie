@@ -794,9 +794,16 @@ impl Objet {
             if v <= mois || v >= verse || !self.dans_ses_bornes(v)? {
                 continue;
             }
-            out.extend(carte.lignes().iter().filter(|l| l.rappel().is_some_and(|r| r.mois_rappele == Some(mois))).cloned());
+            out.extend(carte.lignes().iter().filter(|l| self.rappelle(l, mois)).cloned());
         }
         Ok(out)
+    }
+
+    /// LA LIGNE `l` EST-ELLE UN RAPPEL DE SALAIRE DE `mois` DE CE CONTRAT : son mois rappele est `mois`, et son contrat est
+    /// le sien, qu'elle le nomme ou non (`ligne::MoisRappele::contrat_vise`, sur une carte de ce contrat).
+    pub fn rappelle(&self, l: &crate::LignePaie, mois: Mois) -> bool {
+        let numero = self.carte().numero.as_ref();
+        l.rappel().and_then(|r| r.mois_rappele.as_ref()).is_some_and(|m| m.mois == mois && m.contrat_vise(numero) == numero)
     }
 
     /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une

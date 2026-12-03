@@ -50,6 +50,10 @@ struct Entree {
     numero: crate::numeros::NumeroContrat,
     presente: Option<PaieEcrite>,
     versions: BTreeMap<VersionDeLEngagement, PaieEcrite>,
+    /// LE VERSEMENT DE RAPPELS DE CE MOIS, apres la fin du contrat (`rappel::Versement`) : une entree qui l'a n'a pas de
+    /// paie du mois. Un fichier ecrit sans elle se lit vide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    versement: Option<crate::rappel::Versement>,
 }
 
 /// Le fichier des paies de `mois` tel qu'il est sur le disque (l'archive de l'exercice) ; `None` s'il n'y est pas.
@@ -88,10 +92,10 @@ fn ecrire(o: &Objet, mois: Mois, change: impl FnOnce(&mut Entree)) -> R<()> {
     let place = f.paies.iter().position(|e| e.salarie == salarie && e.numero == numero);
     let mut e = match place {
         Some(i) => f.paies[i].clone(),
-        None => Entree { salarie, numero, presente: None, versions: BTreeMap::new() },
+        None => Entree { salarie, numero, presente: None, versions: BTreeMap::new(), versement: None },
     };
     change(&mut e);
-    let vide = e.presente.is_none() && e.versions.is_empty();
+    let vide = e.presente.is_none() && e.versions.is_empty() && e.versement.is_none();
     match (place, vide) {
         (Some(i), true) => {
             f.paies.remove(i);
@@ -203,6 +207,26 @@ pub fn nombre(racine: &std::path::Path, mois: Mois) -> R<usize> {
 /// La paie ecrite de `mois` de l'engagement `o` devient `paie` ; `None` la retire (les versions passees restent).
 pub(crate) fn poser(o: &Objet, mois: Mois, paie: Option<PaieEcrite>) -> R<()> {
     ecrire(o, mois, |e| e.presente = paie)
+}
+
+/// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT DE `o` (`rappel::Versement`), s'il en a un.
+pub fn versement(o: &Objet, mois: Mois) -> R<Option<crate::rappel::Versement>> {
+    Ok(entree(o, mois)?.and_then(|e| e.versement))
+}
+
+/// L'ECRITURE DU VERSEMENT DE RAPPELS de `mois` du contrat de `o` (`None` : il s'efface).
+pub(crate) fn poser_le_versement(o: &Objet, mois: Mois, v: Option<crate::rappel::Versement>) -> R<()> {
+    ecrire(o, mois, |e| e.versement = v)
+}
+
+/// LES VERSEMENTS DE RAPPELS DE `mois` (`rappel::Versement`) : le salarie et le numero du contrat de chacun, dans l'ordre
+/// du fichier.
+pub fn versements_du_mois(racine: &std::path::Path, mois: Mois) -> R<Vec<(droit::contexte::IdSalarie, crate::numeros::NumeroContrat, crate::rappel::Versement)>> {
+    Ok(fichier(racine, mois)?
+        .iter()
+        .flat_map(|f| f.paies.iter())
+        .filter_map(|e| e.versement.clone().map(|v| (e.salarie.clone(), e.numero.clone(), v)))
+        .collect())
 }
 
 /// LA VERSION `n` DE L'ENGAGEMENT `o` DEVIENT PASSEE : la paie presente de chaque mois ou il en a une se garde sous son

@@ -2109,6 +2109,13 @@ pub fn bloc_contrat_fctu(
     blocs_du_contrat(f, p, ent, orgs, rang, compagnie, fin_de_contrat, arrets, nature_dsn, fin_fctu, emplois, &p.engagement.suspensions)
 }
 
+/// LE CONTRAT DE `e` A-T-IL FINI AVANT SON MOIS : la paie d'un versement de rappels d'un contrat fini
+/// (`engagement::rappel::VersementDeRappels::en_paie`). Sa fin s'est declaree avec la DSN du mois ou il finissait : la DSN
+/// du versement porte son bloc 40, ou se rattachent ses rappels (S21.G00.51.010, 78.006), et pas de bloc 62.
+fn fini_avant_le_mois(e: &engagement::Engagement) -> bool {
+    e.contrat().fin().is_some_and(|f| f < e.mois.premier_jour())
+}
+
 /// Les blocs 40 a 71 d'un contrat, avec ses blocs 65 `suspensions` : ceux de son engagement, et dans la mensuelle ceux
 /// qu'elle reporte (`suspensions_declarees`).
 #[allow(clippy::too_many_arguments)]
@@ -2277,7 +2284,10 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     }
     if let Some(fin) = fin_fctu {
         crate::fctu::bloc_62_63(f, fin, e)?;
-    } else if matches!(e.place_du_mois()?, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier) && fin_de_contrat {
+    } else if fin_de_contrat
+        && !fini_avant_le_mois(e)
+        && matches!(e.place_du_mois()?, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier)
+    {
         let fin = e.contrat().fin().ok_or_else(|| refus("S21.G00.62.001 : le contrat n'a pas de fin."))?;
         f.add(droit::rubrique!("S21.G00.62.001"), fin.jjmmaaaa());
         let motif = motif_rupture(p, &nat)?;
@@ -3213,13 +3223,17 @@ fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar_de: &mut dyn FnMut(Mois) 
             }
             f.add(droit::rubrique!("S21.G00.51.001"), debut.jjmmaaaa());
             f.add(droit::rubrique!("S21.G00.51.002"), fin.jjmmaaaa());
-            f.add_opt(droit::rubrique!("S21.G00.51.010"), e.numero.clone())?;
+            // Le contrat qu'il corrige : celui qu'il nomme (un contrat fini du salarie), sinon celui de la paie qui le porte.
+            f.add_opt(droit::rubrique!("S21.G00.51.010"), r.contrat.clone().or_else(|| e.numero.clone()))?;
             f.add(droit::rubrique!("S21.G00.51.011"), t.type_de_remuneration().code());
             f.add(droit::rubrique!("S21.G00.51.013"), ms(montant, Signe::Plus));
         }
+        // Sa paie porte le numero du contrat qu'il corrige (`RappelCotise::en_paie`) : ses bases s'y rattachent (78.006) et
+        // citent ses affiliations.
         let q = r.en_paie(p);
         let bar = bar_de(r.mois_rappele)?;
-        bases_et_cotisations(f, p, &q, &bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        let contrat = if r.contrat.is_some() { &q } else { p };
+        bases_et_cotisations(f, contrat, &q, &bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
     }
     Ok(())
 }

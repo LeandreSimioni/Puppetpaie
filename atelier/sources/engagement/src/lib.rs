@@ -2980,7 +2980,7 @@ fn lignes_dites(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<()> {
 /// ou il est verse (`mois`) ; sinon la ligne se refuse, en le disant.
 fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois, qui: &str) -> R<()> {
     for (i, l) in lignes.iter().enumerate() {
-        let Some(ligne::RappelDeSalaire { mois_rappele: Some(m), .. }) = l.rappel() else { continue };
+        let Some(ligne::RappelDeSalaire { mois_rappele: Some(ligne::MoisRappele { mois: m, .. }), .. }) = l.rappel() else { continue };
         if *m >= mois {
             let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
             return Err(a_finir(format!(
