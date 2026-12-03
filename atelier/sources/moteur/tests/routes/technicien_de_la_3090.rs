@@ -252,7 +252,7 @@ fn l_accident_du_travail_d_un_technicien_au_mois_garde_tout_son_net() {
     let sans = net_du_mois("maintien_sans_arret", false);
     let avec = net_du_mois("maintien_accident_du_travail", true);
     let recu = avec + grandeur::<Montant>("46.65").fois(28);
-    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {} (net {} + indemnités), net sans arrêt {}", recu, avec, sans);
+    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net {:?} + indemnités), net sans arrêt {:?}", recu, avec, sans);
 }
 
 /// LA SEMAINE PARTAGEE ENTRE DEUX CONTRATS NE PAIE SES HEURES SUPPLEMENTAIRES QU'UNE FOIS (bug du 02/12/2026 : chaque paie
