@@ -951,8 +951,9 @@ un libellé, chacun sa forme.
   numéro, un entier).
 - **identifiant d'un message** : l'identifiant d'un message au développeur, propre au poste, qui nomme son fichier
   d'attente. `AAAAMMJJTHHMMSS-` et douze hexadécimaux minuscules, la forme que seul `nouvel_id` fait, lue strictement ;
-  que portent la boîte des messages (`journal/signalements.json`), le nom de `journal/signalements/<id>.json`, la
-  réponse de `signalement-envoyer`.
+  que portent la boîte des messages (`journal/signalements.json` de la boîte du poste, le dossier `.accueil` de
+  l'installation : `compagnie::problemes::boite_du_poste`), le nom de `journal/signalements/<id>.json`, la réponse de
+  `signalement-envoyer`.
 - **étiquette de caviardage** : ce que le caviardage a retiré d'un texte, jamais ce que c'était (`[NIR]`, `<NOM>`) :
   nom, prénom, NIR, date de naissance, adresse, numéro Congés Spectacles, courriel, téléphone, IBAN, code salarié
   (l'import) ; BIC, jeton de session (les incidents). Une liste du logiciel : écrite par son mot en capitales (`NOM`,

@@ -6,6 +6,9 @@
 button.signaler { border: none; background: none; color: var(--discret, #7A8794); font-size: 12px; font-weight: normal;
                   width: auto; margin: 0; padding: 4px 8px; cursor: pointer; text-decoration: underline dotted; }
 button.signaler:hover { color: var(--texte, #2C3E50); }
+/* La boite a la largeur de celle d'une compagnie (`interface.css`), sur l'accueil aussi. */
+.boite:has(#sg-boite) { width: 560px; }
+#sg-boite .champ-boite { display: block; margin: 10px 0 0; }
 #sg-texte { width: 100%; box-sizing: border-box; font: inherit; }
 .sg-vignettes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .sg-vignettes:empty { display: none; }
