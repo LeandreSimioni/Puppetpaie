@@ -473,13 +473,14 @@ impl CodePcsEse {
     /// permanent du spectacle y est donc interdit : c'est le metier qui dit lequel des deux
     /// (`emplois::FicheDuCatalogue::complement_pcs_ese`). Aucun pour tout autre code du catalogue des metiers : les autres
     /// controles « si et seulement si » de la norme (389b, 352a, 463a a 463e, 546d) visent des codes qu'il n'a pas.
-    pub fn complements_de_la_norme(&self) -> Option<&'static [&'static str]> {
-        match self.0.as_str() {
-            "643a" => Some(&["C643", "L643"]),
-            _ => None,
-        }
+    pub fn complements_de_la_norme(&self) -> Option<Vec<CodeEmploiFt>> {
+        COMPLEMENTS_IMPOSES.iter().find(|(pcs, _)| *pcs == self.0.as_str()).map(|(_, complements)| complements.iter().map(|c| CodeEmploiFt(c.to_string())).collect())
     }
 }
+
+/// LES COMPLEMENTS PCS-ESE QUE LA NORME RESERVE A UNE PCS (CCH-14, `CodePcsEse::complements_de_la_norme`) : chacun avec
+/// sa PCS ; la regle tient dans les deux sens (`CodeEmploiFt::reserve_par_la_norme`).
+const COMPLEMENTS_IMPOSES: [(&str, [&str; 2]); 1] = [("643a", ["C643", "L643"])];
 
 /// LE CODE EMPLOI DECLARE d'un emploi (S21.G00.40.005, « Code complément PCS-ESE ») : « X [2,6] », d'une des tables
 /// « CCP - Code Complément PCS-ESE, NEHMED [...], NEHNMED [...], ART - Code détaillé des professions du spectacle
@@ -508,6 +509,12 @@ impl CodeEmploiFt {
                 socle::fichiers::repr(texte)
             ))
         }
+    }
+
+    /// UN COMPLEMENT QUE LA NORME RESERVE A UNE PCS (« Dans le cas contraire, ces valeurs sont interdites », CCH-14,
+    /// `CodePcsEse::complements_de_la_norme`) : C643 ou L643, que seule la 643a declare.
+    pub fn reserve_par_la_norme(&self) -> bool {
+        COMPLEMENTS_IMPOSES.iter().any(|(_, complements)| complements.contains(&self.0.as_str()))
     }
 
     /// Le code d'un emploi permanent du spectacle, « 999SPT » (CCH-18, ci-dessus) : il ne nomme aucun metier.

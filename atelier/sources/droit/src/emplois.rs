@@ -553,7 +553,7 @@ impl BaseEmplois {
             let impose = f.pcs_ese.complements_de_la_norme();
             let tenu = match (impose, &f.complement_pcs_ese) {
                 (None, None) => true,
-                (Some(permis), Some(c)) => permis.contains(&c.as_str()),
+                (Some(permis), Some(c)) => permis.contains(c),
                 _ => false,
             };
             if !tenu {
