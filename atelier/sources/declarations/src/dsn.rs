@@ -4384,11 +4384,16 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
 /// correction et du bordereau courant. Point 25 : il etait pris sans `surcharger`, et un etablissement
 /// secondaire valorisait son bordereau regularise au taux AT/MP du principal (23.003, `taux_at_du_ctp`) ; regle 8,
 /// chaque etablissement a le sien.
+///
+/// LES RAPPELS DE SALAIRE QUI CORRIGENT CE MOIS (`rappels`, chacun `RappelCotise::en_paie` : sa difference
+/// `calcul(R + rappel) − calcul(R)`, la meme que son nominatif, `rappels_du_versement`) s'y ajoutent au corrige, sans
+/// rien de declare : ils n'ont jamais ete declares, et la regularisation « s'opère en différentiel » (guide Urssaf des
+/// regularisations v5.2, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 714).
 fn lignes_regularisees(
-    orgs: &Organismes, ent: &ChampsEntreprise, regs: &[Regularisation], mois_o: Mois, bar_o: &BaremeDuMois, effectif: &Seuils,
+    orgs: &Organismes, ent: &ChampsEntreprise, regs: &[Regularisation], rappels: &[&Paie], mois_o: Mois, bar_o: &BaremeDuMois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
     let siens: Vec<&Regularisation> = regs.iter().filter(|r| r.mois == mois_o).collect();
-    let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).collect::<Vec<_>>(), bar_o)?;
+    let apres = assiettes_ctp(&siens.iter().map(|r| &r.apres).chain(rappels.iter().copied()).collect::<Vec<_>>(), bar_o)?;
     let mut lignes = Vec::new();
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)?);
     for ctp in &ctps {
@@ -4429,7 +4434,7 @@ fn lignes_regularisees(
             // 1341-1362). La table des CTP valorise 669 et 801 (format E) a 100 % : le montant du bordereau est celui
             // qu'aurait deduit le montant negatif.
             let qualifiant = ctp.qualifiant;
-            let regularisation = ctp_de_regularisation(&code, &siens, bar_o)?.ok_or_else(|| {
+            let regularisation = ctp_de_regularisation(&code, &siens, rappels, bar_o)?.ok_or_else(|| {
                 socle::echec::cle(
                     format!(
                         "Correction de {} : la ligne {} ({}) du bordereau Urssaf baisse de {}, et le barème du mois ne dit pas sous quel CTP se régularise cette réduction : un montant de réduction ne s'écrit pas négatif (guide déclaratif Urssaf, § 8.2). Rien n'est écrit.",
@@ -4459,9 +4464,9 @@ fn lignes_regularisees(
 /// Le CTP qui regularise le CTP de reduction `code` (668 -> 669, 671 -> 801) : `reduction_generale.dsn.ctp_regularisation`
 /// de la pile de bareme d'un des contrats corriges, celle dont `reduction_generale.dsn.ctp` est ce code (le bareme livre :
 /// `par_nature.permanent` et `par_statut.technicien`). Aucun : `None`.
-fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], bar: &BaremeDuMois) -> R<Option<CodeCtp>> {
-    for r in siens {
-        for p in [&r.apres, &r.avant] {
+fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<CodeCtp>> {
+    for p in siens.iter().flat_map(|r| [&r.apres, &r.avant]).chain(rappels.iter().copied()) {
+        {
             let pile = bareme_de(p, bar)?;
             let Some(dsn) = reduction_dsn(&pile) else { continue };
             if dsn.ctp.as_ref() == Some(code) {
@@ -5849,6 +5854,17 @@ certificat de conformite du depot precedent.",
         cumuler_totaux(t_o, &[&r.apres], &bar_o)?;
         cumuler_le_declare(t_o, r, &bar_o, &orgs, Signe::Moins)?;
     }
+    // LES RAPPELS DE SALAIRE VERSES CE MOIS se declarent en correction du mois qu'ils corrigent : leur difference
+    // (`RappelCotise::en_paie`), sans rien de declare (`lignes_regularisees`).
+    let rappels: Vec<(Mois, Paie)> = paies.iter().flat_map(|p| p.rappels.iter().map(move |r| (r.mois_rappele, r.en_paie(p)))).collect();
+    for (m, q) in &rappels {
+        let bar_o = bar_de(*m)?;
+        if !origines.contains(m) {
+            origines.push(*m);
+        }
+        cumuler_totaux(par_origine.entry(*m).or_default(), &[q], &bar_o)?;
+    }
+    let rappels_de = |m: Mois| -> Vec<&Paie> { rappels.iter().filter(|(r, _)| *r == m).map(|(_, q)| q).collect() };
     let mut totaux_avec_regs = totaux.clone();
     for m in &origines {
         for (k, v) in &par_origine[m] {
@@ -5880,7 +5896,7 @@ certificat de conformite du depot precedent.",
     for &m in &origines {
         // Le bareme du mois d'origine pour CET etablissement, comme celui du bordereau courant (`bar`) : point 25.
         let bar_o = bar_de(m)?;
-        let l = lignes_regularisees(&orgs, ent0, regs, m, &bar_o, &Seuils::du_mois(ctx, m)?)?;
+        let l = lignes_regularisees(&orgs, ent0, regs, &rappels_de(m), m, &bar_o, &Seuils::du_mois(ctx, m)?)?;
         montants_o.push((m, bordereau::montant(&l, &m.premier_jour())?));
         lignes_o.push((m, l));
     }
