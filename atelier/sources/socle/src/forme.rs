@@ -819,7 +819,8 @@ fn attendu_en_clair(a: &str) -> Option<String> {
         "a boolean" => "vrai ou faux (true ou false)",
         "a character" => "un seul caractère",
         "integer with support for saturating semantics" => "un nombre entier",
-        "f32" | "f64" => "un nombre",
+        // Le nom d'un type de nombre a virgule de serde : « f » et sa largeur.
+        _ if forme.strip_prefix('f').is_some_and(|l| l == "32" || l == "64") => "un nombre",
         "a sequence" => "une liste",
         "an empty array" => "une liste vide",
         "fewer elements in array" => "une liste plus courte",
@@ -885,8 +886,8 @@ fn attendu_en_clair(a: &str) -> Option<String> {
                     false => liste_en_clair(&noms),
                 });
             }
-            let premier = forme.split([' ', '\'']).next().unwrap_or("");
-            return match ["un", "une", "des", "du", "le", "la", "les", "l", "ce", "ces"].contains(&premier) {
+            let premier = forme.split([' ', '\'']).next();
+            return match premier.is_some_and(|p| ["un", "une", "des", "du", "le", "la", "les", "l", "ce", "ces"].contains(&p)) {
                 true => Some(a.to_string()),
                 false => None,
             };
@@ -936,8 +937,11 @@ fn par_milliers(n: &str) -> String {
 /// qui precede n'est pas un nombre.
 fn nombre_avant(texte: &str, ligne: usize, colonne: usize) -> Option<&str> {
     let avant = texte.lines().nth(ligne.checked_sub(1)?)?.get(..colonne)?;
-    let debut = avant.rfind(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'))).map_or(0, |i| i + 1);
-    Some(&avant[debut..]).filter(|n| n.parse::<f64>().is_ok())
+    let debut = match avant.rfind(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'))) {
+        Some(i) => i + 1,
+        None => 0,
+    };
+    Some(&avant[debut..]).filter(|n| serde_json::from_str::<serde_json::Number>(n).is_ok())
 }
 
 /// Un nombre ecrit comme on le tape : entier s'il l'est (`3.0`, « 3 »), sinon a virgule (`1.5`, « 1,5 »).
@@ -1829,18 +1833,21 @@ mod tests {
 
     // Une enum lue sous `flatten` ou sous une enum etiquetee : serde la lit dans ce qu'il a garde (serde `private/de.rs`).
     #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct AplatChoix {
         #[serde(flatten)]
         _c: Choix,
     }
 
     #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct AplatNombre {
         #[serde(flatten)]
         _n: u32,
     }
 
     #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct Interne {
         #[serde(rename = "a")]
         _a: u32,

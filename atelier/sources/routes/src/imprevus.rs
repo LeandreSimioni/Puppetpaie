@@ -1423,13 +1423,55 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// boite la pose sous les cases a chaque case changee (`js/avance.js`, `montrerLApercu`). Aucune : rien a montrer.
     #[serde(skip_serializing_if = "Option::is_none")]
     apercu: Option<Route>,
+    /// CE QUE LA BOITE DEMANDE D'UN DOSSIER CHOISI, quand une case du geste est un dossier (`catalogue::Forme::Dossier`)
+    /// et que la fenetre sait faire choisir un dossier : la boite s'ouvre une fois le dossier choisi, et le confirme
+    /// (`QuestionDuDossier`). Aucune : la boite s'ouvre comme une autre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dossier: Option<QuestionDuDossier>,
+    /// LE BOUTON DE SA BOITE qui le fait partir (« Ajouter », « Déplacer ») ; aucun : son libelle.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bouton: Option<&'static str>,
+}
+
+/// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : une phrase dont le trou `{}` recoit le chemin
+/// choisi (« Déplacer PuppetPaie dans {} ? »), que la page ne fait que remplir. Sans fenetre qui fasse choisir (la ligne
+/// de commande, le navigateur), le dossier se tape dans sa case.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(transparent)]
+pub(crate) struct QuestionDuDossier(&'static str);
+
+impl QuestionDuDossier {
+    /// La question `phrase`, qui porte son trou `{}` une fois : sinon la constante ne se compile pas.
+    pub(crate) const fn de(phrase: &'static str) -> QuestionDuDossier {
+        let o = phrase.as_bytes();
+        let mut trous = 0;
+        let mut i = 0;
+        while i + 1 < o.len() {
+            if o[i] == b'{' && o[i + 1] == b'}' {
+                trous += 1;
+            }
+            i += 1;
+        }
+        assert!(trous == 1, "la question d'un dossier choisi porte son trou {{}} une fois");
+        QuestionDuDossier(phrase)
+    }
 }
 
 impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None }
+    }
+
+    /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
+    pub(crate) fn confirmant_le_dossier(self, question: QuestionDuDossier) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { dossier: Some(question), ..self }
+    }
+
+    /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.
+    pub(crate) fn parti_par(self, bouton: Affiche) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { bouton: Some(bouton.texte()), ..self }
     }
 
     /// Le meme geste, sa boite montrant sous ses cases ce que la lecture `apercu` rend de la charge en cours.
@@ -1544,6 +1586,8 @@ impl<C> GesteDeRoute<C> {
             demande: None,
             parties: BTreeMap::new(),
             apercu: None,
+            dossier: None,
+            bouton: None,
         }
     }
 }
