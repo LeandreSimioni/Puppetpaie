@@ -2138,21 +2138,23 @@ pub(crate) struct LigneRendue {
 /// UN MOIS RAPPELE NE SE RAPPELLE QU'UNE FOIS PAR MOIS (Leandre, 03/12/2026 : « quand oct 26 existe en dec 26, on peut
 /// plus faire un oct 26, il disparaît de la liste ») : rendue avec les mois que les rappels des autres cartes du salarie
 /// et de ses versements de rappels visent dans `mois` (`engagement::paies::rappels_vises_ailleurs`), que la ligne ne
-/// propose plus (`MoisARappeler::de_la_ligne`). La carte d'un versement de rappels (`du_versement`) est celle de son
-/// contrat fini : chacun de ses rappels le nomme.
-fn mois_a_rappeler(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, carte: &SaisieCarte, du_versement: bool) -> R<MoisARappeler> {
+/// propose plus (`MoisARappeler::de_la_ligne`). La carte d'un versement de rappels (`du_versement`, son contrat fini) n'a
+/// pas d'engagement du mois : chacun de ses rappels nomme ce contrat.
+fn mois_a_rappeler(
+    ctx: &Contexte, mois: Mois, rang: RangDansLeMois, carte: &SaisieCarte, du_versement: Option<&engagement::numeros::NumeroContrat>,
+) -> R<MoisARappeler> {
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(MoisARappeler { choix: Vec::new(), ailleurs: Vec::new(), numero: None }) };
-    let (o, hors) = match (du_versement, &carte.numero) {
-        (true, Some(n)) => (None, engagement::paies::PorteurDeRappels::Versement(n)),
-        _ => {
+    let (o, hors, numero) = match du_versement {
+        Some(n) => (None, engagement::paies::PorteurDeRappels::Versement(n), None),
+        None => {
             let o = engagement::stock::objet_du_mois(&ctx.racine, mois, rang)?;
             let place = o.as_ref().map(|o| o.place);
-            (o, engagement::paies::PorteurDeRappels::Engagement(place))
+            let numero = match &o {
+                Some(o) => o.carte().numero.clone(),
+                None => carte.numero.clone(),
+            };
+            (o, engagement::paies::PorteurDeRappels::Engagement(place), numero)
         }
-    };
-    let numero = match &o {
-        Some(o) => o.carte().numero.clone(),
-        None => carte.numero.clone().filter(|_| !du_versement),
     };
     let mois_rappeles = engagement::paies::mois_rappelables_du_salarie(&ctx.racine, salarie, o.as_ref(), mois)?;
     let choix = mois_rappeles
@@ -2166,7 +2168,7 @@ fn mois_a_rappeler(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, carte: &Sai
             (m.clone(), crate::ouverture::Choix::de(m, libelle))
         })
         .collect();
-    let ailleurs = engagement::paies::rappels_vises_ailleurs(&ctx.racine, salarie, mois, hors)?;
+    let ailleurs = engagement::paies::rappels_vises_ailleurs(&ctx.racine, salarie, mois, hors)?.into_iter().map(|(m, n, _)| (m, n)).collect();
     Ok(MoisARappeler { choix, ailleurs, numero })
 }
 
@@ -2776,15 +2778,20 @@ impl FauteDesLignes {
 
 /// LES LIGNES DE LA CARTE DE RANG `rang` PARMI LES CARTES `cartes` DE L'ECRAN DE `mois`, RENDUES (`LigneRendue`), ou la
 /// faute qui les en empeche (`FauteDesLignes`), que la carte dit ; le disque qui refuse remonte (`Echec::vient_du_disque`).
-/// `du_versement` : la carte est celle d'un versement de rappels d'un contrat fini (`carte_du_versement`).
-fn lignes_rendues(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: bool) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
+/// `du_versement` : le contrat fini dont la carte est le versement de rappels (`carte_du_versement`) ; `None` : la carte
+/// d'un engagement.
+fn lignes_rendues(
+    ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
+) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
     match lignes_ou_leur_faute(ctx, cartes, rang, mois, paie, du_versement) {
         Err(f) if f.echec().vient_du_disque() => Err(f.en_echec()),
         rendues => Ok(rendues),
     }
 }
 
-fn lignes_ou_leur_faute(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: bool) -> Result<Vec<LigneRendue>, FauteDesLignes> {
+fn lignes_ou_leur_faute(
+    ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
+) -> Result<Vec<LigneRendue>, FauteDesLignes> {
     let e = rang.dans(cartes).ok_or_else(|| FauteDesLignes::DuMois(socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang)))?;
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
@@ -3278,7 +3285,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
     let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
     // Chacune rend toujours les cases qu'elle demande, a son pied (`lignes_qui_demandent`).
-    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, false)? {
+    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, None)? {
         Ok(l) => l,
         Err(faute) => {
             let (lignes, fautes) = lignes_qui_demandent(ctx, e, mois, faute)?;
@@ -3911,11 +3918,11 @@ const CASES_DU_VERSEMENT: [(engagement::saisie::Champ, engagement::carte::PlaceD
 /// LA CARTE RENDUE D'UN VERSEMENT DE RAPPELS (`CASES_DU_VERSEMENT`), telle que `carte` le dit dans l'ecran de `mois`, ses
 /// lignes rendues comme celles de toute carte (`lignes_rendues`), et le jour du versement que le moteur prend (`paie` :
 /// le versement calcule ; `None` : il ne se calcule pas).
-fn carte_du_versement(ctx: &Contexte, carte: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<CarteRendue> {
+fn carte_du_versement(ctx: &Contexte, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<CarteRendue> {
     let cartes = std::slice::from_ref(carte);
     let (rang, _) = RangDansLeMois::de_chacun(cartes).next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la carte du versement n'est pas dans son mois."))?;
     let mut fautes = Vec::new();
-    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, true)? {
+    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, Some(&v.numero))? {
         Ok(l) => l,
         Err(faute) => {
             let (lignes, f) = lignes_qui_demandent(ctx, carte, mois, faute)?;
@@ -3953,7 +3960,7 @@ fn vue_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVe
         Err(m) if m.classe == Some(Classe::Disque) => return Err(m),
         Err(m) => {
             return Ok(PaieVue::ACompleter(PaieACompleter {
-                carte: carte_du_versement(ctx, carte, mois, None)?,
+                carte: carte_du_versement(ctx, v, carte, mois, None)?,
                 a_completer: m.phrase,
                 salarie: CleEcrite { cle: Some(v.salarie.clone()) },
                 avertissements: [],
@@ -3986,7 +3993,7 @@ fn vue_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVe
     let brut = p.brut + r.iter().map(|x| x.brut).sum::<Montant>();
     let cout_employeur = p.cout_employeur + r.iter().map(|x| x.cout_employeur).sum::<Montant>();
     Ok(PaieVue::Calculee(Box::new(VuePaie {
-        carte: carte_du_versement(ctx, carte, mois, Some(&p))?,
+        carte: carte_du_versement(ctx, v, carte, mois, Some(&p))?,
         contrat_dit,
         paye_dit: p.paye_en_bref(),
         bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),

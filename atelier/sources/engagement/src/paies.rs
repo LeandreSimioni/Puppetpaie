@@ -209,15 +209,16 @@ pub enum PorteurDeRappels<'a> {
 /// hors de `hors`. Un mois rappele ne se rappelle qu'une fois par mois (Leandre, 03/12/2026 : « on interdit plus d'un
 /// rappel par mois pour un mois particulier, quand oct 26 existe en dec 26, on peut plus faire un oct 26, il disparaît de
 /// la liste ») : ce que la case « Mois rappelé » des autres lignes ne propose plus, et ce qu'un enregistrement refuse
-/// (`refuser_un_mois_rappele_deux_fois`).
+/// (`refuser_un_mois_rappele_deux_fois`). Chacun avec la carte qui le porte, dite pour un refus (« la carte du contrat
+/// n° … »).
 pub fn rappels_vises_ailleurs(
     racine: &std::path::Path, salarie: &droit::contexte::IdSalarie, mois: Mois, hors: PorteurDeRappels,
-) -> R<Vec<(Mois, crate::numeros::NumeroContrat)>> {
+) -> R<Vec<(Mois, crate::numeros::NumeroContrat, String)>> {
     let mut out = Vec::new();
-    let mut ajouter = |lignes: &[crate::LignePaie], de_la_carte: Option<&crate::numeros::NumeroContrat>| {
+    let mut ajouter = |lignes: &[crate::LignePaie], de_la_carte: Option<&crate::numeros::NumeroContrat>, carte: &str| {
         for m in lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()) {
             if let Some(n) = m.contrat_vise(de_la_carte) {
-                out.push((m.mois, n.clone()));
+                out.push((m.mois, n.clone(), carte.to_string()));
             }
         }
     };
@@ -226,42 +227,74 @@ pub fn rappels_vises_ailleurs(
             continue;
         }
         if let Some(carte) = o.vue(mois)? {
-            ajouter(carte.lignes(), o.carte().numero.as_ref());
+            let dite = match (&o.carte().numero, o.carte().debut_lu()) {
+                (Some(n), _) => format!("la carte du contrat n° {}", n),
+                (None, Some(d)) => format!("la carte du contrat commencé le {}", d.jj_mm_aaaa()),
+                (None, None) => "une autre de ses cartes".to_string(),
+            };
+            ajouter(carte.lignes(), o.carte().numero.as_ref(), &dite);
         }
     }
     for (s, n, v) in versements_du_mois(racine, mois)? {
         if &s != salarie || matches!(hors, PorteurDeRappels::Versement(h) if *h == n) {
             continue;
         }
-        ajouter(&v.lignes, Some(&n));
+        ajouter(&v.lignes, Some(&n), &format!("la carte des rappels du contrat fini n° {}", n));
     }
     Ok(out)
 }
 
-/// UN ENREGISTREMENT QUI RAPPELLERAIT DEUX FOIS LE MEME MOIS DANS `mois` SE REFUSE, en nommant le mois
-/// (`rappels_vises_ailleurs`) : les lignes `lignes` de ce que `porteur` ecrit pour le salarie `salarie` (`numero` : le
-/// contrat qu'elles visent sans le nommer), entre elles et avec les autres rappels du mois. Rien n'est ecrit.
+/// Les mois que visent les rappels de `lignes`, chacun avec son contrat (`ligne::MoisRappele::contrat_vise`, `numero` :
+/// celui de la carte qui les porte).
+fn mois_vises<'a>(lignes: &'a [crate::LignePaie], numero: Option<&'a crate::numeros::NumeroContrat>) -> Vec<(Mois, Option<&'a crate::numeros::NumeroContrat>)> {
+    lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()).map(|m| (m.mois, m.contrat_vise(numero))).collect()
+}
+
+/// DEUX RAPPELS VISENT-ILS LE MEME MOIS DU MEME CONTRAT ? Un rappel dont le contrat ne se sait pas (sur une carte sans
+/// numero, un rappel qui n'en nomme pas) peut viser chaque contrat de ce mois : une seule cle pour une meme chose.
+fn meme_mois_vise(a: (Mois, Option<&crate::numeros::NumeroContrat>), b: (Mois, Option<&crate::numeros::NumeroContrat>)) -> bool {
+    a.0 == b.0 && (a.1.is_none() || b.1.is_none() || a.1 == b.1)
+}
+
+/// UN ENREGISTREMENT QUI AJOUTE UN MOIS RAPPELE DEJA VISE DANS `mois` SE REFUSE, en nommant le mois, et la carte qui le
+/// porte deja quand c'est une autre (`rappels_vises_ailleurs`) : les lignes `lignes` de ce que `porteur` ecrit pour le
+/// salarie `salarie` (`numero` : le contrat qu'elles visent sans le nommer), entre elles et avec les autres rappels du
+/// mois. Ce que `porteur` portait deja (`avant`) ne se refuse pas : enregistrer sans rien changer n'est jamais une faute
+/// (AGENTS.md). Rien n'est ecrit.
 pub fn refuser_un_mois_rappele_deux_fois(
     racine: &std::path::Path, salarie: Option<&droit::contexte::IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>, mois: Mois,
-    lignes: &[crate::LignePaie], porteur: PorteurDeRappels,
+    lignes: &[crate::LignePaie], avant: &[crate::LignePaie], porteur: PorteurDeRappels,
 ) -> R<()> {
-    let Some(salarie) = salarie else { return Ok(()) };
-    let vises: Vec<&crate::ligne::MoisRappele> = lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()).collect();
-    if vises.is_empty() {
+    let neufs = mois_vises(lignes, numero);
+    if neufs.is_empty() {
         return Ok(());
     }
-    let ailleurs = rappels_vises_ailleurs(racine, salarie, mois, porteur)?;
-    let mut vus: Vec<(Mois, Option<&crate::numeros::NumeroContrat>)> = Vec::new();
-    for m in vises {
-        let cle = (m.mois, m.contrat_vise(numero));
-        if vus.contains(&cle) || cle.1.is_some_and(|n| ailleurs.iter().any(|(x, c)| *x == m.mois && c == n)) {
+    let anciens = mois_vises(avant, numero);
+    let ailleurs = match salarie {
+        Some(s) => rappels_vises_ailleurs(racine, s, mois, porteur)?,
+        None => Vec::new(),
+    };
+    let dans = socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee));
+    for k in &neufs {
+        let ici = neufs.iter().filter(|x| meme_mois_vise(**x, *k)).count();
+        if ici <= anciens.iter().filter(|x| meme_mois_vise(**x, *k)).count() {
+            continue;
+        }
+        let rappele = k.0.libelle(socle::mois::Graphie::Accentuee);
+        if ici > 1 {
             return Err(socle::refus!(
-                "Le rappel de salaire pour {} est déjà sur une autre ligne {} : un mois ne se rappelle qu'une fois par mois. Rien n'est écrit.",
-                m.mois.libelle(socle::mois::Graphie::Accentuee),
-                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
+                "Le rappel de salaire pour {} est déjà sur une autre ligne de cette carte : un mois ne se rappelle qu'une fois par mois. Rien n'est écrit.",
+                rappele
             ));
         }
-        vus.push(cle);
+        if let Some((_, _, carte)) = ailleurs.iter().find(|(m, n, _)| meme_mois_vise((*m, Some(n)), *k)) {
+            return Err(socle::refus!(
+                "Le rappel de salaire pour {} est déjà sur {} {} : un mois ne se rappelle qu'une fois par mois. Rien n'est écrit.",
+                rappele,
+                carte,
+                dans
+            ));
+        }
     }
     Ok(())
 }

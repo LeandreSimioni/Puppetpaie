@@ -2188,7 +2188,11 @@ pub fn ecrire_le_versement(
             mois.libelle(Graphie::Accentuee)
         ));
     }
-    crate::paies::refuser_un_mois_rappele_deux_fois(&ctx.racine, Some(salarie), Some(numero), mois, &lignes, crate::paies::PorteurDeRappels::Versement(numero))?;
+    let deja: &[crate::LignePaie] = match &avant {
+        Some(v) => &v.lignes,
+        None => &[],
+    };
+    crate::paies::refuser_un_mois_rappele_deux_fois(&ctx.racine, Some(salarie), Some(numero), mois, &lignes, deja, crate::paies::PorteurDeRappels::Versement(numero))?;
     for l in &lignes {
         let du_contrat = l.rappel().is_some_and(|r| r.mois_rappele.as_ref().is_none_or(|m| m.mois < mois && m.contrat.as_ref() == Some(numero)));
         if !du_contrat {

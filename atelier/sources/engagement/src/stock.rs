@@ -1532,15 +1532,16 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
     }
     // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
     let designe_ici = id.map(|id| designe(racine, mois, id)).transpose()?;
-    // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
-    let ici = crate::paies::PorteurDeRappels::Engagement(designe_ici.as_ref().map(|(_, o)| o.place));
-    let numero = saisie.numero.as_ref().or_else(|| designe_ici.as_ref().and_then(|(_, o)| o.carte().numero.as_ref()));
-    crate::paies::refuser_un_mois_rappele_deux_fois(racine, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), ici)?;
     let place = match designe_ici {
         Some((_, mut o)) => {
             if o.est_valide() {
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
             }
+            // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
+            let avant: Vec<crate::LignePaie> = o.vue(mois)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
+            let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
+            let ici = crate::paies::PorteurDeRappels::Engagement(Some(o.place));
+            crate::paies::refuser_un_mois_rappele_deux_fois(racine, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), &avant, ici)?;
             let vers = ou_vit(racine, &o, mois, saisie)?;
             if mois == o.fichier || vers != o.fichier {
                 refuser_un_second_contrat_au_mois(ctx, saisie, Some(&o))?;
@@ -1550,6 +1551,15 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             o.place
         }
         None => {
+            crate::paies::refuser_un_mois_rappele_deux_fois(
+                racine,
+                saisie.salarie.as_ref(),
+                saisie.numero.as_ref(),
+                mois,
+                saisie.lignes(),
+                &[],
+                crate::paies::PorteurDeRappels::Engagement(None),
+            )?;
             refuser_un_second_contrat_au_mois(ctx, saisie, None)?;
             let fichier = ou_s_ecrit(racine, mois, None, saisie)?;
             let avant = std::sync::Arc::new(Ecrit::default());
@@ -1792,7 +1802,16 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
     }
     // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
     let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
-    crate::paies::refuser_un_mois_rappele_deux_fois(&ctx.racine, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), crate::paies::PorteurDeRappels::Engagement(Some(o.place)))?;
+    let avant: Vec<crate::LignePaie> = o.vue(mois)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
+    crate::paies::refuser_un_mois_rappele_deux_fois(
+        &ctx.racine,
+        saisie.salarie.as_ref(),
+        numero,
+        mois,
+        saisie.lignes(),
+        &avant,
+        crate::paies::PorteurDeRappels::Engagement(Some(o.place)),
+    )?;
     let le = match jour {
         None => None,
         Some(j) => {
