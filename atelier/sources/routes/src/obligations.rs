@@ -1064,21 +1064,23 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
     // Le salarie, rattache a l'etablissement du contrat que l'imprevu suspend : seule la DSN mensuelle de cet
     // etablissement le declare (une DSN par etablissement, `gestes::depart`). Sa fiche ne se lit que pour une ligne
     // mensuelle qui reporte l'imprevu, d'une compagnie qui a plusieurs etablissements ce mois-la.
-    // UNE LECTURE NE REFUSE PAS EN BLOC : une fiche du salarie ou un rattachement qui ne se lit pas (le contrat nomme
-    // un etablissement que la fiche Entreprise ne porte pas, ce que la DSN du mois refuse elle-meme) laisse la ligne
-    // compter, comme toute DSN mensuelle de la compagnie.
-    let mut du_contrat: Option<Option<droit::fiche::SalarieDuContrat>> = None;
-    let mut de_son_etablissement = |mois: socle::mois::Mois, nic: Option<&droit::fiche::Nic>| -> bool {
+    // Une fiche du salarie ou un rattachement qui ne se lit pas remonte, illisible, comme `reporte` ci-dessous : l'appelant
+    // le montre sur cet imprevu seul.
+    let mut du_contrat: Option<droit::fiche::SalarieDuContrat> = None;
+    let mut de_son_etablissement = |mois: socle::mois::Mois, nic: Option<&droit::fiche::Nic>| -> R<bool> {
         let fiche = ctx.entreprise_du_mois(mois);
         if fiche.secondaires().is_empty() {
-            return true;
+            return Ok(true);
         }
         // Une ligne qui ne nomme pas l'etablissement est celle du principal (`envois::journal::Ligne::etablissement`).
         let nic = nic.or(fiche.nic_principal()).cloned();
-        let sal = du_contrat.get_or_insert_with(|| engagement::imprevus::fiche_du_salarie(ctx, lu).ok());
-        sal.as_ref()
-            .map(|s| crate::gestes::depart::de_l_etablissement(&fiche, nic.as_ref(), s).unwrap_or(true))
-            .unwrap_or(true)
+        let sal = match du_contrat.take() {
+            Some(s) => s,
+            None => engagement::imprevus::fiche_du_salarie(ctx, lu).map_err(|m| m.reclasser(Classe::Illisible))?,
+        };
+        let oui = crate::gestes::depart::de_l_etablissement(&fiche, nic.as_ref(), &sal).map_err(|m| m.reclasser(Classe::Illisible));
+        du_contrat = Some(sal);
+        oui
     };
     // Une DSN mensuelle a reporte l'imprevu : celle d'un mois qu'il traverse, partie apres sa saisie (a la minute ; une DSN
     // datee d'un jour seul, avant toute saisie de ce jour) ; ou la DSN suivante qui reporte l'imprevu saisi apres le depart
@@ -1106,7 +1108,7 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
             (N::SignalementArret | N::SignalementReprise, Some(dj), _) if declare_lu.is_some() && d.evenement == declare_lu && du_salarie => {
                 partis.push(EnvoiDeLArret { fichier: dans(dj.mois_civil()), nature_declaration: nature, type_declaration, ordre, mois: None, quand });
             }
-            (N::Mensuelle, _, Some(mois)) if reporte(mois, quand)? && de_son_etablissement(mois, d.etablissement.as_ref()) => {
+            (N::Mensuelle, _, Some(mois)) if reporte(mois, quand)? && de_son_etablissement(mois, d.etablissement.as_ref())? => {
                 partis.push(EnvoiDeLArret { fichier: dans(mois), nature_declaration: nature, type_declaration, ordre, mois: Some(mois), quand });
             }
             _ => {}
