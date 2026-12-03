@@ -1148,6 +1148,20 @@ forme! {
         pub cpf_cdd: Option<CpfCdd>,
         pub reduction_generale: Option<ParametresDeLaReduction>,
         pub cotisations_dsn: Option<Vec<CotisationDsn>>,
+        /// Ce que la nature change pour un seul statut, par-dessus elle (`CoucheStatutDeLaNature`).
+        pub par_statut: Option<BTreeMap<Statut, CoucheStatutDeLaNature>>,
+    }
+}
+
+forme! {
+    /// LA SECTION D'UN STATUT DANS CELLE D'UNE NATURE (`par_nature.<nature>.par_statut`), posee juste apres la nature
+    /// (`bareme::bareme_du_statut_dans_la_nature`) : ses rubriques modifiees, par leur `id`, et ses cotisations de la DSN,
+    /// par leur cle. La nature s'ecrit pour tous ses salaries ; l'artiste y garde ses taux abattus de 30 % (arrete du
+    /// 24/01/1975, art. 1 ; « Les taux reduits s'appliquent sur l'ensemble des remunerations », page Urssaf des taux
+    /// reduits, `atelier/reference/sources/urssaf-taux-reduits-artistes/`).
+    pub struct CoucheStatutDeLaNature {
+        pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
+        pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
     }
 }
 
