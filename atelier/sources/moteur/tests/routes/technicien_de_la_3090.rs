@@ -285,9 +285,10 @@ fn la_semaine_partagee_entre_deux_contrats_ne_paie_ses_heures_supplementaires_qu
     assert_eq!(bruts, vec![grandeur("414.72"), grandeur("544.32")], "{}", f);
 }
 
-/// LE LIEU HABITUEL D'UN PERMANENT N'EST PAS UN DEPLACEMENT (BOSS § 300 : « l'appréciation de la situation de petit
+/// LE LIEU HABITUEL D'UN PERMANENT N'EST PAS UN DEPLACEMENT (arrete du 4 septembre 2025, art. 3 et art. 5, I, 1° : le
+/// deplacement s'entend hors du « lieu habituel de travail » ; BOSS § 300 : « L’appréciation de la situation de petit
 /// déplacement se fait donc au regard du lieu habituel de travail », `boss-frais-professionnels-20261013.txt`, l. 363 ;
-/// ticket #748). FORTUNY, en CDI a Dijon depuis le 01/01/2020, deux nuitees a 50 € en novembre 2026 dont la ligne n'ecrit
+/// INFERENCE : le lieu ecrit au contrat d'un salarie au mois est son lieu habituel ; ticket #748). FORTUNY, en CDI a Dijon depuis le 01/01/2020, deux nuitees a 50 € en novembre 2026 dont la ligne n'ecrit
 /// pas de lieu : rien ne compte sur Dijon depuis l'embauche, la limite de 56,80 € (BOSS § 1290) reste entiere, rien
 /// n'entre dans l'assiette. Le bug comptait six ans et dix mois sur Dijon : au-dela du 60e mois, les 100 € entraient.
 #[test]
