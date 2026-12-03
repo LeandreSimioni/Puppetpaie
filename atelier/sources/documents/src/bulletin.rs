@@ -294,8 +294,9 @@ pub(crate) fn classification(
         ..Default::default()
     };
     let profil = droit::clauses::profil(idcc, annexe, sal, &dit)?;
-    // La categorie dite par la convention ; celle que la convention ne nomme pas s'imprime telle que le moteur la nomme.
-    let categorie = match profil.categorie {
+    // La categorie dite par la convention, celle que le bulletin imprime (`Profil::au_bulletin`) ; celle que la convention
+    // ne nomme pas s'imprime telle que le moteur la nomme.
+    let categorie = match profil.au_bulletin {
         Some(c) => Some(match droit::clauses::categorie_imprimee(idcc, &c)? {
             Some(dite) => dite,
             None => c.as_str().replace('_', " "),

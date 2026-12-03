@@ -770,26 +770,90 @@ pub struct Profil {
     pub categorie: Option<CategorieConventionnelle>,
     pub grille: Option<CleDeGrille>,
     pub source: String,
+    /// La categorie que la ligne « Classification » du bulletin imprime : celle que le bulletin imprimait avant que le
+    /// cadre de direction, le groupe de la 1285, le non-cadre de la 2642 et le niveau cadre d'un non-cadre de la 3090 se
+    /// lisent (`LectureDuNonCadre::au_bulletin`) ; ce qui s'imprime de plus attend sa maquette.
+    pub au_bulletin: Option<CategorieConventionnelle>,
+    /// La phrase du calcul qui a besoin de l'annexe de la convention et ne l'a pas : le metier est une fonction de
+    /// direction (`CadresDeDirection`) et la fiche Entreprise ne dit pas son annexe. L'indemnite de licenciement et la
+    /// mise a la retraite refusent en la disant ; le reste se calcule (le preavis d'un cadre de direction est celui d'un
+    /// cadre).
+    pub annexe_a_dire: Option<String>,
+}
+
+/// CE QUE LA CONVENTION `idcc` DIT DE LA CATEGORIE D'UN METIER NON CADRE (40.003 = 04), et d'ou : la seule lecture de
+/// la categorie d'un non-cadre, que lisent les clauses (`profil`) et la DSN (`emplois::Metier::statut_non_cadre`).
+pub struct LectureDuNonCadre {
+    pub categorie: CategorieConventionnelle,
+    pub dit: String,
+    /// Le bulletin l'imprime-t-il (`Profil::au_bulletin`) ?
+    pub au_bulletin: bool,
+}
+
+/// LA CATEGORIE QUE LA CONVENTION `idcc` DONNE AU METIER `m` NON CADRE, au niveau que l'engagement dit (`niveau_dit`),
+/// par son texte, et par lui seul : la 2642 et les conventions qui ne distinguent que le cadre et le non-cadre
+/// (`Categories::cadre_ou_non_cadre`, IV.1 pour la 2642) ; la 3090, par le niveau du metier dans sa grille (art. 6.3,
+/// `par_niveau_3090`), et pour un niveau qu'elle range chez ses cadres, le classement non cadre que le metier dit
+/// lui-meme (`Metier::classement_dit`, `categorie_du_classement`), sinon cadre ; la 1285, par le groupe que le catalogue
+/// donne au metier (XI.3.1, `par_classement`). `None` : la convention ne le dit pas par le metier (la 1790, la 2121).
+pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_dit: Option<&CleDeGrille>) -> R<Option<LectureDuNonCadre>> {
+    let t = table()?;
+    let Some(sec) = t.convention(idcc).and_then(|c| c.categories.as_ref()) else { return Ok(None) };
+    let code = &m.code;
+    let lu = |categorie, dit: String, au_bulletin| Ok(Some(LectureDuNonCadre { categorie, dit, au_bulletin }));
+    if sec.cadre_ou_non_cadre == Some(true) {
+        // La 2642 ne disait pas le non-cadre avant : son bulletin ne l'imprime pas sans maquette.
+        return lu(CategorieConventionnelle::NonCadre, format!("le métier {} n'est pas cadre", code), idcc != Some(&crate::fiche::IDCC_2642));
+    }
+    // Le niveau de son metier : celui que l'engagement dit quand il est a dire, et, l'engagement ne le disant pas, celui
+    // du catalogue, le plus bas quand la grille hesite (`Metier::niveau_de_l_aide`) ; sinon celui du catalogue, dans sa
+    // grille. Un niveau que la grille ne range pas ne dit rien (la DSN le refuse : `Metier::statut_non_cadre`).
+    let niveau = match m.niveau_a_dire() {
+        true => m.niveau_de_l_aide(niveau_dit).cloned(),
+        false => m.classification_3090().map(|c| c.niveau.clone()),
+    };
+    let du_niveau = sec.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(p, n)| p.get(n).copied());
+    if let (Some(c), Some(niveau)) = (du_niveau, niveau.as_ref()) {
+        if c != CategorieConventionnelle::Cadre {
+            return lu(c, format!("le niveau 3090 du métier {} ({})", code, niveau), true);
+        }
+        return match m.classement_dit(idcc).and_then(categorie_du_classement) {
+            Some(c) => lu(c, format!("le classement conventionnel du métier {}", code), true),
+            None => lu(CategorieConventionnelle::Cadre, format!("le niveau 3090 du métier {} ({})", code, niveau), false),
+        };
+    }
+    let par_classement = match (sec.par_classement.as_ref(), idcc) {
+        (Some(p), Some(i)) => m.cle_par_classement(i)?.and_then(|k| p.get(&k).copied().map(|c| (k, c))),
+        _ => None,
+    };
+    match par_classement {
+        Some((k, c)) => lu(c, format!("le classement du métier {} dans {} ({})", code, nom(idcc), k), false),
+        None => Ok(None),
+    }
+}
+
+/// LE METIER `m` EST-IL UNE FONCTION DE DIRECTION de la convention `idcc` (`CadresDeDirection`), quelle que soit
+/// l'annexe ? Sa fonction, au niveau de la grille que le texte nomme ; un niveau dont la grille hesite (`parmi`) ne le
+/// dit pas. L'annexe ou la fonction vaut, `None` sinon.
+fn fonction_de_direction<'t>(sec: Option<&'t Categories>, m: &emplois::Metier) -> Option<&'t CadresDeDirection> {
+    let dir = sec.and_then(|s| s.cadres_de_direction.as_ref())?;
+    m.classification_3090().is_some_and(|c| c.grille == dir.grille && c.niveau == dir.niveau && c.parmi.is_none()).then_some(dir)
 }
 
 /// LA CATEGORIE D'UN SALARIE DANS LA CONVENTION, POUR UN ENGAGEMENT : l'engagement et son metier seuls la disent (le
 /// metier appartient a l'engagement ; la fiche du salarie ne la dit pas, sauf, comme pour la DSN, cadre ou non quand la
-/// carte n'a pas de metier). Le statut artiste ; le cadre de direction de l'annexe de l'entreprise (`annexe`) dont la
-/// convention nomme la fonction (`CadresDeDirection`) ; cadre ou non, tel que la
-/// DSN le declare (`emplois::cadre_du_contrat` : le statut categoriel que l'emploi de l'engagement ecrit sur `fiche`, la
-/// fiche telle que l'engagement la voit) ; non cadre, la categorie que la convention donne au niveau du metier, et, pour
-/// un niveau qu'elle range chez ses cadres, le classement non cadre que le metier dit lui-meme
-/// (`Metier::classement_dit`, S21.G00.40.002 : `categorie_du_classement`), sinon cadre, comme la DSN le classe
-/// (`emplois::Metier::statut_non_cadre` : 04, « au sens de la convention collective ») ; ou la categorie que la
-/// convention donne au classement du metier (`Categories::par_classement`). Le metier est celui de la paie
-/// (`emplois::metier_paye`) : celui que la carte choisit, sinon celui que nomme le code emploi de `fiche`.
+/// carte n'a pas de metier). Le statut artiste ; cadre ou non, tel que la DSN le declare (`emplois::cadre_du_contrat` :
+/// le statut categoriel que l'emploi de l'engagement ecrit sur `fiche`, la fiche telle que l'engagement la voit), et le
+/// cadre de direction de l'annexe de l'entreprise (`annexe`) dont la convention nomme la fonction (`CadresDeDirection`) ;
+/// non cadre, ce que la convention en dit par le metier (`categorie_du_non_cadre`, que la DSN lit aussi). Le metier est
+/// celui de la paie (`emplois::metier_paye`) : celui que la carte choisit, sinon celui que nomme le code emploi de `fiche`.
 pub fn profil(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, fiche: &ChampsSalarie, e: &DitParLEngagement) -> R<Profil> {
     let t = table()?;
     let sec = t.convention(idcc).and_then(|c| c.categories.as_ref());
     let m = e.metier_lu(fiche)?;
     let c3090 = m.as_ref().and_then(|m| m.classification_3090());
     let grille = c3090.map(|c| c.grille.clone());
-    let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source };
+    let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source, au_bulletin: categorie, annexe_a_dire: None };
 
     let statut = match (e.statut, &m) {
         (Some(s), _) => Some(s),
@@ -804,13 +868,38 @@ pub fn profil(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, fiche: &Cha
     };
     // Le code que les phrases citent : celui du metier de la paie (son code propre, pas le voisin qu'il declare).
     let code = &m.code;
-    // Le cadre de direction : sa fonction, au niveau de la grille que le texte nomme, dans l'annexe de l'entreprise. Un
-    // niveau dont la grille hesite (`parmi`) ne le dit pas.
-    if let Some(dir) = sec.and_then(|s| s.cadres_de_direction.as_ref()) {
-        if annexe == Some(dir.annexe) && c3090.is_some_and(|c| c.grille == dir.grille && c.niveau == dir.niveau && c.parmi.is_none()) {
-            return Ok(profil(Some(CategorieConventionnelle::CadreDeDirection), format!("le métier {} est une fonction de direction", code)));
-        }
-    }
+    let lu = profil_hors_direction(idcc, fiche, e, m, &profil)?;
+    // Le cadre de direction : sa fonction, dans l'annexe de l'entreprise que le texte nomme ; le bulletin imprime ce
+    // qu'il imprimait. Sans annexe dite, rien ne dit s'il l'est : ce qui en a besoin refuse (`annexe_a_dire`).
+    let Some(dir) = fonction_de_direction(sec, m) else { return Ok(lu) };
+    Ok(match annexe {
+        Some(a) if a == dir.annexe => Profil {
+            categorie: Some(CategorieConventionnelle::CadreDeDirection),
+            source: format!("le métier {} est une fonction de direction", code),
+            ..lu
+        },
+        Some(_) => lu,
+        None => Profil {
+            annexe_a_dire: Some(format!(
+                "le métier {} est une fonction de direction, que {} dit cadre de direction dans son annexe {} : dire l'annexe de la convention sur la fiche Entreprise (« Annexe »)",
+                code,
+                nom(idcc),
+                dir.annexe
+            )),
+            ..lu
+        },
+    })
+}
+
+/// `profil`, sans le cadre de direction.
+fn profil_hors_direction(
+    idcc: Option<&Idcc>,
+    fiche: &ChampsSalarie,
+    e: &DitParLEngagement,
+    m: &emplois::Metier,
+    profil: &dyn Fn(Option<CategorieConventionnelle>, String) -> Profil,
+) -> R<Profil> {
+    let code = &m.code;
     let est_cadre = emplois::cadre_du_contrat(fiche, Some(m), idcc, e.niveau.as_ref())?.map(|rc| rc == StatutCategorielRc::Cadre);
     let Some(est_cadre) = est_cadre else {
         if e.metier.is_none() {
@@ -821,35 +910,12 @@ pub fn profil(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, fiche: &Cha
             code
         )));
     };
-    // Le niveau de son metier : celui que l'engagement dit quand il est a dire, comme la prime le lit
-    // (`Metier::niveau_paye`), et, l'engagement ne le disant pas, celui du catalogue, le plus bas quand la grille hesite
-    // (`Metier::niveau_de_l_aide`) ; sinon celui du catalogue, dans sa grille.
-    let niveau = match m.niveau_a_dire() {
-        true => m.niveau_de_l_aide(e.niveau.as_ref()).cloned(),
-        false => c3090.map(|c| c.niveau.clone()),
-    };
-    let selon_niveau = sec.and_then(|s| s.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(m, n)| m.get(n)));
     if est_cadre {
         return Ok(profil(Some(CategorieConventionnelle::Cadre), format!("le métier {} est cadre", code)));
     }
-    if sec.is_some_and(|s| s.cadre_ou_non_cadre == Some(true)) {
-        return Ok(profil(Some(CategorieConventionnelle::NonCadre), format!("le métier {} n'est pas cadre", code)));
-    }
-    if let (Some(c), Some(niveau)) = (selon_niveau, niveau.as_ref()) {
-        if *c != CategorieConventionnelle::Cadre {
-            return Ok(profil(Some(*c), format!("le niveau 3090 du métier {} ({})", code, niveau)));
-        }
-        return Ok(match m.classement_dit(idcc).and_then(categorie_du_classement) {
-            Some(c) => profil(Some(c), format!("le classement conventionnel du métier {}", code)),
-            None => profil(Some(CategorieConventionnelle::Cadre), format!("le niveau 3090 du métier {} ({})", code, niveau)),
-        });
-    }
-    let par_classement = match (sec.and_then(|s| s.par_classement.as_ref()), idcc) {
-        (Some(p), Some(i)) => m.cle_par_classement(i)?.and_then(|k| p.get(&k).copied().map(|c| (k, c))),
-        _ => None,
-    };
-    if let Some((k, c)) = par_classement {
-        return Ok(profil(Some(c), format!("le classement du métier {} dans {} ({})", code, nom(idcc), k)));
+    if let Some(l) = categorie_du_non_cadre(idcc, m, e.niveau.as_ref())? {
+        let au_bulletin = l.au_bulletin.then_some(l.categorie);
+        return Ok(Profil { au_bulletin, ..profil(Some(l.categorie), l.dit) });
     }
     Ok(profil(None, format!(
         "le métier {} ne dit pas la catégorie du salarié dans {} : choisissez sur la carte un métier qui la dit, ou créez-le dans Configuration › Métiers",

@@ -96,6 +96,16 @@ fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
     clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(ctx, e, &emploi)?)
 }
 
+/// L'ANNEXE DE LA CONVENTION, QUAND CE QUI SE CALCULE EN A BESOIN : un metier de direction dont la fiche Entreprise ne
+/// dit pas l'annexe (`clauses::Profil::annexe_a_dire`) ne se devine pas cadre de direction (regle 1) : l'indemnite de
+/// licenciement et la mise a la retraite refusent en nommant la case.
+fn annexe_dite(prof: &clauses::Profil) -> R<()> {
+    match &prof.annexe_a_dire {
+        Some(pourquoi) => Err(socle::echec::cle(format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi), "annexe_convention")),
+        None => Ok(()),
+    }
+}
+
 /// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`), de son emploi tel
 /// qu'il le fait declarer, resolu dans la convention du contrat (`emploi_de_la_carte`), comme le bulletin le lit de
 /// l'engagement valide (`documents::bulletin::classification`).
@@ -885,6 +895,7 @@ fn indemnite_de_rupture(
              (L1237-8), et ce qui est declare ici serait faux.",
             qui
         )));
+        annexe_dite(&prof)?;
         let mise = clauses::indemnite_mise_a_la_retraite(idcc, anciennete, &mut retenu)?;
         let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1) && anciennete > Anciennete::ans(10);
         if let Some(cdd) = mise.cadre_de_direction.as_ref().filter(|_| vise) {
@@ -1307,10 +1318,12 @@ fn indemnite_conventionnelle(
     reference: &mut dyn FnMut() -> R<Montant>,
     motif: Option<MotifDeRupture>,
 ) -> R<clauses::Indemnite> {
+    let prof = profil(ctx, e)?;
+    annexe_dite(&prof)?;
     clauses::indemnite_licenciement(
         idcc(ctx),
         ctx.entreprise.annexe_convention.dite().copied(),
-        &profil(ctx, e)?,
+        &prof,
         anciennete,
         reference,
         motif,
