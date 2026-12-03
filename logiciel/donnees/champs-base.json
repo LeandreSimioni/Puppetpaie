@@ -2022,9 +2022,9 @@
    "ecran": true
   },
   {
-   "note": "LE FORFAIT JOURS DE LA 1790 : les cadres (V\net plus) et les agents de maitrise IV.3 au forfait ont un minimum\nmajore de 5 % (avenant n° 41, chap. IV ; avenant n° 76).",
+   "note": "LE FORFAIT JOURS DE LA 1790 : les cadres (V\net plus) et les agents de maitrise IV.3 au forfait ont un minimum\nmajore de 5 % (avenant n° 41, chap. IV ; avenant n° 76). La case ne se\ncoche que sur l'accord ecrit du salarie : « Toute convention individuelle\nde forfaits necessite l'accord ecrit du salarie » (avenant n° 41, chap.\nIV, atelier/reference/sources/kali-1790-avenant-76-forfait-jour-20260929.md) ;\nqui peut conclure un forfait en jours : code du travail, L3121-58\n(atelier/reference/sources/code-du-travail/xml/L3121-58.xml).",
    "cle": "forfait_jours", "bloc": "Salarié au mois", "largeur": "pleine",
-   "libelle": "Au forfait jours",   "aide": "Espaces de loisirs : un cadre ou un agent de maîtrise IV.3 au forfait de 218 jours a un minimum majoré de 5 %.",
+   "libelle": "Au forfait jours",   "aide": "À cocher seulement si le salarié a signé son accord écrit au forfait. Espaces de loisirs : un cadre ou un agent de maîtrise IV.3 au forfait de 218 jours a un minimum majoré de 5 %.",
    "longueur": null,
    "exemple": "",
    "choix": [],
