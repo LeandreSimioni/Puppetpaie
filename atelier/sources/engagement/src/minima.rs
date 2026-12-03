@@ -218,30 +218,8 @@ impl<'a> Cx<'a> {
     /// pose empeche de lire le tarif (`minimum_de_la_rubrique`) et aucune annexe ne dit de minimum ; l'avertissement de
     /// la ligne le dit.
     fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Result<Option<Minimum>, Echec>> {
-        // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
-        // d'unite a comparer.
-        // Un salaire paye a une unite de temps (la journee, la semaine, le mois : l'unite de sa rubrique) dont les heures se
-        // saisissent, et qui en compte, se compare, ramene a l'heure, au minimum horaire de l'annexe : un temps partiel
-        // paie moins que le mensuel d'un temps plein, pas moins que l'heure ; une journee de 4 heures, pas moins que
-        // 4 heures.
-        let r = rubrique(&self.ctx.racine, &l.code, &self.ctx.lue_au)?;
-        let heures_saisies = r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
-        let ramenee = match r.unite {
-            _ if !heures_saisies || l.heures_annexes.est_nul() => None,
-            Unite::Jour => Some(" (la journée ramenée à l'heure)"),
-            Unite::Semaine => Some(" (la semaine ramenée à l'heure)"),
-            Unite::Mois => Some(" (le mensuel ramené à l'heure)"),
-            Unite::Cachet | Unite::Heure | Unite::Service | Unite::Forfait | Unite::Pourcentage => None,
-        };
-        let regle = r.regle();
-        let (par, code, dit_ramenee) = match (l.paiement.quantite(), ramenee) {
-            (Some(QuantiteDeLigne::Cachets(_)), _) => (Par::Cachet, &regle, ""),
-            (Some(QuantiteDeLigne::Services(_)), _) => (Par::Service, &regle, ""),
-            (Some(QuantiteDeLigne::Heures(_)), _) => (Par::Heure, &regle, ""),
-            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Par::Heure, &HEURE, dit),
-            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)), None) => (Par::Unite, &regle, ""),
-            (Some(QuantiteDeLigne::PartDuMois(_)), None) | (None, _) => return Ok(Ok(None)),
-        };
+        let Some((par, code, dit_ramenee)) = self.ce_que_compare(l)? else { return Ok(Ok(None)) };
+        let code = &code;
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
         // Les cases de la fiche du salarie, qui disent la categorie dont un abattement depend (l'artiste stagiaire),
@@ -282,6 +260,52 @@ impl<'a> Cx<'a> {
             par,
             sources,
         })))
+    }
+
+    /// LA GRILLE DE FONCTIONS DU METIER VAUT-ELLE POUR LA LIGNE `l` HORS DE CE QUE SON RELEVE FIXE (`releve`) ? Le releve
+    /// d'un metier de la grille administrative de la 3090 qui ne lui fixe aucun minimum pour la rubrique que la ligne
+    /// compare (`MetierDansLaConvention::fixe_un_minimum`), dans l'annexe de la compagnie, ou dans l'une des annexes de la
+    /// convention quand elle ne dit pas la sienne, lui laisse le minimum de sa grille (`plancher_administratif`) : le
+    /// releve du caissier, du controleur, de l'hote d'accueil (annexe 1, titre IV) ne dit que des regles, et leur
+    /// salaire minimum est celui de leur niveau de la grille des emplois administratifs et commerciaux.
+    fn grille_hors_du_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut) -> R<bool> {
+        // La grille administrative fixe un mensuel, que le minimum ramene a l'heure : elle ne se compare qu'a l'heure.
+        let Some((Par::Heure, code, _)) = self.ce_que_compare(l)? else { return Ok(false) };
+        let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
+        Ok(match &self.annexe {
+            Some(p) => !releve.fixe_un_minimum(p, &code),
+            None => c.annexes.iter().flat_map(|a| a.keys()).any(|p| !releve.fixe_un_minimum(p, &code)),
+        })
+    }
+
+    /// CE QUE LE MINIMUM D'UNE LIGNE `l` COMPARE : par quelle unite, la rubrique dont il prend le minimum, et ce que la
+    /// phrase ajoute quand la ligne se ramene a l'heure ; rien pour une ligne sans unite a comparer (au montant).
+    fn ce_que_compare(&self, l: &LigneBrut) -> R<Option<(Par, RegleDeRubrique, &'static str)>> {
+        // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
+        // d'unite a comparer.
+        // Un salaire paye a une unite de temps (la journee, la semaine, le mois : l'unite de sa rubrique) dont les heures se
+        // saisissent, et qui en compte, se compare, ramene a l'heure, au minimum horaire de l'annexe : un temps partiel
+        // paie moins que le mensuel d'un temps plein, pas moins que l'heure ; une journee de 4 heures, pas moins que
+        // 4 heures.
+        let r = rubrique(&self.ctx.racine, &l.code, &self.ctx.lue_au)?;
+        let heures_saisies = r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
+        let ramenee = match r.unite {
+            _ if !heures_saisies || l.heures_annexes.est_nul() => None,
+            Unite::Jour => Some(" (la journée ramenée à l'heure)"),
+            Unite::Semaine => Some(" (la semaine ramenée à l'heure)"),
+            Unite::Mois => Some(" (le mensuel ramené à l'heure)"),
+            Unite::Cachet | Unite::Heure | Unite::Service | Unite::Forfait | Unite::Pourcentage => None,
+        };
+        let regle = r.regle();
+        let (par, code, dit_ramenee) = match (l.paiement.quantite(), ramenee) {
+            (Some(QuantiteDeLigne::Cachets(_)), _) => (Par::Cachet, &regle, ""),
+            (Some(QuantiteDeLigne::Services(_)), _) => (Par::Service, &regle, ""),
+            (Some(QuantiteDeLigne::Heures(_)), _) => (Par::Heure, &regle, ""),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Par::Heure, &HEURE, dit),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)), None) => (Par::Unite, &regle, ""),
+            (Some(QuantiteDeLigne::PartDuMois(_)), None) | (None, _) => return Ok(None),
+        };
+        Ok(Some((par, code.clone(), dit_ramenee)))
     }
 
     /// La partie `p` de la convention du contrat, telle qu'une phrase la nomme (`Convention::partie_dite`).
@@ -804,8 +828,18 @@ impl<'a> Cx<'a> {
         if horaire(code) && statut == Statut::Technicien {
             return self.plancher_horaire();
         }
-        // Le salaire mensuel d'un permanent de la 3090 : sa grille est mensuelle, pour 151,67 h.
-        if mensuel(code) && statut == Statut::Technicien && *self.idcc == IDCC_3090 && heures {
+        self.plancher_administratif(ligne)
+    }
+
+    /// LE PLANCHER DE LA GRILLE ADMINISTRATIVE DE LA 3090 POUR LA LIGNE `ligne` (`plancher_horaire`) : une ligne a l'heure,
+    /// ou le salaire mensuel d'un permanent, sa grille etant mensuelle, pour 151,67 h, quand la ligne dit ses heures. Ce
+    /// qui vaut aussi hors de ce que le releve du metier fixe (`grille_hors_du_releve`).
+    fn plancher_administratif(&self, ligne: &LigneBrut) -> R<Option<Plancher>> {
+        let code = &self.regles.de(&ligne.code);
+        if self.statut() != Statut::Technicien || *self.idcc != IDCC_3090 {
+            return Ok(None);
+        }
+        if horaire(code) || (mensuel(code) && !ligne.heures_annexes.est_nul()) {
             return self.plancher_horaire();
         }
         Ok(None)
@@ -910,14 +944,30 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
 /// ce qu'elle a pose et qui empeche de lire un tarif) : la ligne le dit, le reste du mois se calcule (« Le logiciel est
 /// doux ») ; une panne remonte.
 fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<Result<Option<Minimum>, Echec>> {
-    // Un metier que la convention releve ne se compare qu'a ce qu'elle releve, comme son aide le dit.
-    if let Some(releve) = &cx.releve {
-        // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
-        // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
-        let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));
-        return cx.minimum_releve(releve, l, jour.as_ref());
+    // Un metier que la convention releve se compare a ce qu'elle releve, comme son aide le dit ; et, la ou son releve ne
+    // lui fixe aucun minimum pour la ligne, au minimum de sa grille de fonctions (`Cx::grille_hors_du_releve`) : le plus
+    // bas des deux, comme entre deux annexes.
+    let Some(releve) = &cx.releve else { return minimum_du_plancher(cx, l, cx.plancher_de(l)) };
+    // Un tarif se lit au jour ou le calcul le pose (`crate::jour_du_tarif`), depuis la ligne saisie : une ligne de
+    // paie que rien ne rattache a la sienne (`saisies_de`) n'a pas ce jour, et son tarif ne se compare pas.
+    let jour = saisie.map(|s| crate::jour_du_tarif(s.dates(), cx.mois));
+    let du_releve = cx.minimum_releve(releve, l, jour.as_ref())?;
+    if !cx.grille_hors_du_releve(releve, l)? {
+        return Ok(du_releve);
     }
-    let p = match cx.plancher_de(l) {
+    let de_la_grille = minimum_du_plancher(cx, l, cx.plancher_administratif(l))?;
+    // Ce qui manque a l'un (une case de la fiche, un tarif) empeche de savoir le plus bas : la ligne le dit.
+    Ok(match (du_releve, de_la_grille) {
+        (Err(e), _) | (_, Err(e)) => Err(e),
+        (Ok(Some(a)), Ok(Some(b))) => Ok(Some(if b.montant < a.montant { b } else { a })),
+        (Ok(a), Ok(b)) => Ok(a.or(b)),
+    })
+}
+
+/// Le minimum d'une ligne que donne le plancher `p` (`Cx::plancher_de`, `Cx::plancher_administratif`), comparé par son
+/// unite ; `Ok(Err)` : il lui manque une case que seule la compagnie dit ; une panne remonte.
+fn minimum_du_plancher(cx: &Cx, l: &LigneBrut, p: R<Option<Plancher>>) -> R<Result<Option<Minimum>, Echec>> {
+    let p = match p {
         Ok(p) => p,
         Err(e) if e.manque_une_case() => return Ok(Err(e)),
         Err(e) => return Err(e),

@@ -990,6 +990,13 @@ impl MetierDansLaConvention {
         self.annexes.iter().all(|a| a.rubriques.is_empty())
     }
 
+    /// LE RELEVE FIXE-T-IL UN MINIMUM A LA RUBRIQUE `code` DANS LA PARTIE `partie` ? Une partie qui ne le nomme pas, ou
+    /// qui ne lui donne que des regles pour cette rubrique (l'accueil de l'annexe 1 de la 3090, titre IV), ne lui en
+    /// fixe aucun : le minimum que sa grille de fonctions lui donne y vaut (`engagement::minima`, `minimum_dans`).
+    pub fn fixe_un_minimum(&self, partie: &PartieDeLaConvention, code: &crate::catalogue::RegleDeRubrique) -> bool {
+        self.annexes.iter().filter(|a| a.annexe == *partie).filter_map(|a| a.rubrique(code)).any(|r| !r.minima.is_empty())
+    }
+
     /// Les parties ou le metier se lit pour une compagnie de la partie `annexe` (`Convention::partie_de_l_entreprise`) : la
     /// sienne seule quand elle la dit (aucune quand sa partie ne nomme pas le metier), toutes celles qui le nomment quand
     /// elle ne la dit pas.
