@@ -796,8 +796,10 @@ fn refaire<'a>(
         };
         use crate::ligne::{self, Cle, FormeSaisie, LigneDonnee, LignePaie, PaiementDeLigne, TauxDeLigne};
         let lue = droit::catalogue::rubrique(&ctx.racine, r, &fin).map_err(|m| refusee(c, m))?;
-        // UN CONTRAT PAYE AU MOIS ne porte en ligne que ses frais (`crate::se_saisit_au_mois`) : son salaire se dit dans
-        // les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
+        // UN CONTRAT PAYE AU MOIS : la comparaison n'en lit que sa ligne de salaire et ses frais (`crate::se_saisit_au_mois`) ;
+        // son salaire se dit dans les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
+        // Un avantage en nature ne se refait pas : le bulletin n'imprime pas son genre, que sa ligne doit dire
+        // (`droit::catalogue::code_54`).
         if mensuelle && !crate::se_saisit_au_mois(&lue.regle()) {
             if lue.regle() != droit::catalogue::HEURE && lue.regle() != crate::conges::MOIS_PAYE {
                 return Err(socle::refus!(

@@ -2546,6 +2546,9 @@ pub enum FormeSaisie {
     /// (`stock::Objet::lignes_qui_reviennent`).
     Abonnement,
     Montant,
+    /// Un avantage en nature (`AvantageEnNature`) : son montant et son genre. Pas de jour : sur la carte d'un contrat paye
+    /// au mois, il vaut pour le mois et revient chaque mois jusqu'a ce qu'on le change
+    /// (`stock::Objet::lignes_qui_reviennent`).
     AvantageEnNature,
     /// Un rappel de salaire (`RappelDeSalaire`) : le mois qu'il corrige et son montant.
     Rappel,

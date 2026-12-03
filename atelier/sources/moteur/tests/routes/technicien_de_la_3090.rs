@@ -136,6 +136,35 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let sans = montant(&octobre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
     let recu = montant(&decembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
     assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de décembre + indemnités), net d'octobre sans les nuitées {:?}", recu, sans);
+    // Un mois entier sans remuneration : le plafond se reduit de tous ses jours (CSS R. 242-2, I, al. 4 ; BOSS, assiette
+    // generale, § 840, 880).
+    assert_eq!(montant(&novembre["paie"]["plafond_urssaf"]), grandeur("0"), "{}", novembre);
+}
+
+/// L'AVANTAGE EN NATURE MAINTENU PENDANT UNE ABSENCE NE REDUIT PAS LE PLAFOND (#816). BOSS, assiette generale, § 830
+/// (`atelier/reference/sources/boss/boss-assiette-generale-20260801.txt`, l. 1146-1157) : « Sont assimilées à une absence
+/// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », « Le plafond ne peut donc pas
+/// être réduit ». FORTUNY, en CDI, est loge par la compagnie des octobre 2026 (un avantage de 300 €, genre 03, sur la carte
+/// de son contrat paye au mois) ; il est en conge sans solde (motif 501) tout novembre, et le logement revient sur ce mois
+/// sans qu'on le redise. Son plafond de novembre est entier : 4 005 € (le PSS mensuel de 2026, `baremes/2026.json`) ; sans
+/// le logement, il serait nul (`la_vie_d_un_technicien_au_mois_de_l_annexe_1`).
+#[test]
+fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_entier() {
+    let c = les_treteaux_et_leur_regisseur("avantage_maintenu");
+    let entreprise = json!([["annexe_convention", "1"], ["jauge_annexe_1", "<=200"], ["emploie_des_permanents", true], ["date_de_versement_permanents", {"quand": "fin_du_mois"}]]);
+    let changements: Vec<Value> = entreprise.as_array().unwrap().iter().map(|c| json!({"case": c[0], "valeur": c[1]})).collect();
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), "2020-01-01"));
+    let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
+    let logement = json!({"rubrique": "avantage_nature", "montant": 300, "genre": "03"});
+    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [logement]});
+    reussi(&valider(&c, "2026-10", None, &cdi, JOUR));
+
+    reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-30", "motif": "501"}), JOUR));
+    reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
+    let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    assert_eq!(montant(&ligne(&novembre, "remuneration", "code", "avantage_nature")["montant"]), grandeur("300"), "{}", novembre);
+    assert_eq!(montant(&novembre["paie"]["plafond_urssaf"]), grandeur("4005"), "{}", novembre);
 }
 
 /// Deux contrats d'usage de 10 heures, en 2025. Le seuil se compare au SMIC de reference des heures payees

@@ -1246,11 +1246,16 @@ pub fn rubrique(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique
         "Rubrique inconnue : {}. Connues : {}.", repr(code.as_str()), connues.join(", ")))
 }
 
-/// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la
-/// saisie precise lequel des cinq avantages en nature.
+/// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la saisie dit lequel des cinq avantages en
+/// nature. Une ligne d'avantage en nature sans genre se refuse en se nommant : la rubrique ne le dit pas a sa place.
+/// Seul le calcul d'une ligne de paie l'appelle (`engagement::calcul::ligne_brut`) ; une paie ecrite garde le code
+/// qu'il a rendu et se relit sans lui.
 pub fn code_54(r: &Rubrique, genre: Option<AutreElementDeRevenuBrut>) -> R<Option<AutreElementDeRevenuBrut>> {
     let Some(code) = r.dsn_autres_bruts else { return Ok(None) };
     let Some(genre) = genre else {
+        if code.avantage_en_nature() {
+            return Err(socle::echec::a_la_cle(&format!("La ligne « {} » ne dit pas le genre de l'avantage en nature : le choisir dans la liste.", r.libelle), "genre", String::new()));
+        }
         return Ok(Some(code));
     };
     if !code.avantage_en_nature() {

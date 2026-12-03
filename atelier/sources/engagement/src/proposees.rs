@@ -13,7 +13,8 @@
 //! groupe par ordre alphabetique de son libelle.
 //!
 //! Les faits qui decident de celles que ce genre de carte emploie sont ceux que le calcul lit : la nature du contrat (la
-//! forme de paie : un contrat d'usage paie son activite, une carte au mois ne porte que ses frais, `se_saisit_au_mois` ;
+//! forme de paie : un contrat d'usage paie son activite, une carte au mois ne porte que ses frais et ses avantages en
+//! nature, `se_porte_au_mois`, dont seuls ceux que la loi cite pour tout salarie montent au-dessus, `se_saisit_au_mois` ;
 //! `Rubrique::reservee_a`), le statut que son metier lui donne (le service et le cachet, unites des seuls artistes :
 //! `Rubrique::reservee_au_statut`, que `unites_du_statut` refuse sinon), et, pour la prime d'anciennete, la convention et
 //! l'annexe de la compagnie et le metier de la carte (`droit::clauses::prime_anciennete_possible`, les conditions de
@@ -182,7 +183,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
     // Une rubrique sortie des choix (`Rubrique::hors_des_choix`) ne se propose plus : une ligne qui la porte la garde.
     let se_saisit = |r: &&Rubrique| r.se_choisit();
     let emploie = |r: &Rubrique| {
-        let forme = mensuelle.is_none_or(|m| if m { crate::se_saisit_au_mois(&r.regle()) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.regle() != crate::ABONNEMENT_TRANSPORT });
+        let forme = mensuelle.is_none_or(|m| if m { crate::se_porte_au_mois(r) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.regle() != crate::ABONNEMENT_TRANSPORT });
         forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.regle() != clauses::RUBRIQUE_PRIME_ANCIENNETE)
     };
     let saisissables: Vec<&Rubrique> = cat.iter().filter(se_saisit).collect();
