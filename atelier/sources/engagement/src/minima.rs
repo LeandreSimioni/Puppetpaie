@@ -253,10 +253,10 @@ impl<'a> Cx<'a> {
         let code = &code;
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
-        // Les cases de la fiche du salarie, qui disent la categorie dont un abattement depend (l'artiste stagiaire),
-        // lues comme une condition de grille (`condition_du_salarie`).
+        // Le salarie, tel qu'une condition de grille le lit (`conditions`) : la categorie dont un abattement depend
+        // (l'artiste stagiaire), l'anciennete dont une majoration de la grille reprise depend.
         let au = self.paie.engagement.nat()?.au_mois();
-        let est = |si: &droit::minima::SiSalarie| self.remplie(si, au.as_ref());
+        let est = |c: droit::minima::Conditions| self.conditions(c);
         // Ce que la fiche dit de ce qu'un minimum attend d'elle (l'echelon) : une case vide laisse valoir chacun.
         let dite = |si: &droit::minima::SiSalarie| self.dite(si, au.as_ref());
         // Une annexe dont le tarif ne se lit pas ne fait pas oublier les autres : ce qui s'y lit se garde ; le refus ne
@@ -620,41 +620,10 @@ impl<'a> Cx<'a> {
         Ok(out.into_iter().filter(|gr| !remplacees.contains(gr.nom.as_str())).collect())
     }
 
-    /// Les lignes d'une grille, majorations comprises, et ce qui les a majorees.
+    /// Les lignes d'une grille, majorations comprises, et ce qui les a majorees : pour ce salarie
+    /// (`droit::minima::Grille::valeurs_pour`, le meme calcul que pour un minimum qui reprend une de ses lignes).
     fn valeurs(&self, gr: &Grille) -> R<(Vec<(String, MontantUnitaire)>, Vec<String>)> {
-        let mut valeurs: Vec<(String, MontantUnitaire)> = gr.valeurs.clone();
-        // Dans un meme groupe, seule la derniere majoration qui s'applique compte.
-        // Le groupe d'une majoration : celui qu'elle dit ; sans groupe, elle est seule dans le sien, nommee par son nom.
-        #[derive(PartialEq)]
-        enum Groupe<'g> {
-            Dit(&'g CleDeGrille),
-            Seule(&'g str),
-        }
-        let mut retenues: Vec<(Groupe, &droit::minima::Majoration)> = Vec::new();
-        for maj in gr.majorations.iter().flatten() {
-            if self.conditions(maj.conditions())? {
-                let groupe = match &maj.groupe {
-                    Some(g) => Groupe::Dit(g),
-                    None => Groupe::Seule(&maj.nom),
-                };
-                match retenues.iter_mut().find(|r| r.0 == groupe) {
-                    Some(r) => r.1 = maj,
-                    None => retenues.push((groupe, maj)),
-                }
-            }
-        }
-        for (_, maj) in &retenues {
-            for (k, plus) in &maj.par_cle {
-                if let Some(v) = valeurs.iter_mut().find(|v| &v.0 == k) {
-                    v.1 += *plus;
-                }
-            }
-        }
-        let mut noms = Vec::new();
-        for (_, maj) in &retenues {
-            noms.push(maj.nom.clone());
-        }
-        Ok((valeurs, noms))
+        gr.valeurs_pour(Some(&|c: droit::minima::Conditions| self.conditions(c)))
     }
 
     /// Le plancher d'une ligne dans une convention a grilles : le montant du
@@ -1313,10 +1282,10 @@ fn journees_de_la_carte(cx: &Cx, paie: &Paie) -> R<Vec<JourneeDeLaCarte>> {
 /// empeche de lire un tarif que l'un d'eux reprend (`tarifs_repris`, lu au jour).
 fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLaConvention, cachets: &BTreeMap<RegleDeRubrique, Cachets>, jour: &Jour) -> R<Option<Result<Option<Minimum>, Echec>>> {
     let compte = Some(&cx.compte);
-    // Les cases de la fiche du salarie, qui disent la categorie dont un abattement depend, et ce qu'un minimum attend
-    // d'elle, comme pour un cachet.
+    // Le salarie, tel qu'une condition de grille le lit (la categorie dont un abattement depend), et ce que sa fiche dit
+    // de ce qu'un minimum attend d'elle, comme pour un cachet.
     let au = cx.paie.engagement.nat()?.au_mois();
-    let est = |si: &droit::minima::SiSalarie| cx.remplie(si, au.as_ref());
+    let est = |c: droit::minima::Conditions| cx.conditions(c);
     let dite = |si: &droit::minima::SiSalarie| cx.dite(si, au.as_ref());
     let fiche: Option<droit::minima::FicheLue> = Some(&dite);
     if !releve.annexes_de(cx.annexe.as_ref()).any(|a| a.journees_qui_peuvent_valoir(cachets, compte, fiche, cx.grille).next().is_some()) {
@@ -1974,9 +1943,11 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// l'avertissement. Rien : aucun minimum ne vaut, ou le logiciel n'a pas le tarif a ce jour, ou il ne sait pas le jour
 /// du tarif (`jour` vide : une ligne de paie que rien ne rattache a sa ligne saisie). `Ok(Err)` : ce que la
 /// compagnie a pose empeche de lire le tarif (`crate::tarif_lu`), ou le palier d'un minimum compte les heures d'un
-/// contrat qui ne les dit pas (`palier_qui_ne_se_compte_pas`) ; l'aide le dit, et l'avertissement de la ligne aussi,
+/// contrat qui ne les dit pas (`palier_qui_ne_se_compte_pas`), ou la fiche du salarie ne dit pas une case que la
+/// majoration d'une ligne de grille reprise demande (`droit::minima::Grille::valeurs_pour`) ; l'aide le dit, et l'avertissement de la ligne aussi,
 /// sans fermer le calcul du mois (`minimum_dans`, `avertissements`). Pour un salarie dont la fiche se lit (`salarie`,
-/// l'avertissement), le minimum moins l'abattement que sa partie fixe a la categorie dont il est
+/// l'avertissement), le minimum avec les majorations de la ligne de grille qu'il reprend
+/// (`droit::minima::Convention::majorations_pour`), moins l'abattement que sa partie fixe a la categorie dont il est
 /// (`droit::minima::Convention::abattement_pour`), et ce qu'il paie le dit ; sans salarie (l'aide), le minimum entier.
 /// Le tarif vient avec les passages de la source des tarifs qui le portent (`crate::tarif_et_passages`, la meme
 /// lecture), que l'aide cite ; un minimum releve, ceux de sa source (`MinimumDeLAnnexe::source`), ou l'avertissement
@@ -1989,7 +1960,7 @@ pub fn minimum_de_la_rubrique(
     compte: Option<&droit::minima::CompteDuMois>,
     fiche: Option<droit::minima::FicheLue>,
     jour: Option<&Jour>,
-    salarie: Option<&dyn Fn(&droit::minima::SiSalarie) -> bool>,
+    salarie: Option<droit::minima::SalarieLu>,
 ) -> R<Result<Option<(MontantUnitaire, String, Vec<droit::source::Source>)>, Echec>> {
     if r.minima.is_empty() {
         let Some(jour) = jour else { return Ok(Ok(None)) };
@@ -1999,8 +1970,22 @@ pub fn minimum_de_la_rubrique(
         Ok(t) => t,
         Err(e) => return Ok(Err(e)),
     };
-    Ok(match r.minimum_pour(compte, fiche, c, salarie, tarifs.as_ref())? {
-        droit::minima::LePlusBas::Vaut((m, montant, abattement)) => Ok(Some((montant, dit_abattu(m, abattement), m.source.sources().into_iter().cloned().collect()))),
+    // Une case de la fiche que la majoration d'une grille reprise demande (la date d'ou se compte l'anciennete) : la ligne
+    // la demande, le reste du mois se calcule (`minimum_dans`).
+    let le_plus_bas = match r.minimum_pour(compte, fiche, c, salarie, tarifs.as_ref()) {
+        Ok(x) => x,
+        Err(e) if e.manque_une_case() => return Ok(Err(e)),
+        Err(e) => return Err(e),
+    };
+    Ok(match le_plus_bas {
+        droit::minima::LePlusBas::Vaut((m, montant, abattement)) => {
+            let mut dit = dit_abattu(m, abattement);
+            let majorees = c.majorations_pour(m, salarie)?;
+            if !majorees.is_empty() {
+                dit += &format!(" ; {}", majorees.join(", "));
+            }
+            Ok(Some((montant, dit, m.source.sources().into_iter().cloned().collect())))
+        }
         droit::minima::LePlusBas::Aucun => Ok(None),
         droit::minima::LePlusBas::NeSeComptePas(m) => Err(palier_qui_ne_se_compte_pas(m)),
     })
