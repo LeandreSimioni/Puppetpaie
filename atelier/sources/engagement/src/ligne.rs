@@ -698,8 +698,8 @@ pub struct AvantageEnNature {
 /// vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d'emploi
 /// faisant l'objet du rappel ou de la correction » (assiette generale, § 920, `atelier/reference/sources/boss/
 /// boss-assiette-generale-20260801.txt`, l. 1229-1231). Les mois qu'il peut corriger : `crate::paies::mois_rappelables`.
-/// Il se saisit sur la carte du mois ou il est verse, et se paie dans la paie du mois qu'il corrige
-/// (`saisie::Carte::rappels_recus`, `crate::lignes_du_calcul`), que la DSN declare en regularisation de ce mois.
+/// Il se saisit et se verse avec la paie du mois ou il est sur la carte ; ses cotisations sont celles du mois qu'il
+/// corrige (`rappel::RappelCotise`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RappelDeSalaire {

@@ -191,12 +191,10 @@ carte! {
         pub metier_cree: Option<droit::emplois::MetierCree>,
         #[portee]
         /// LES RAPPELS DE SALAIRE QUI CORRIGENT CE MOIS, saisis sur la carte d'un mois d'apres du meme engagement
-        /// (`ligne::RappelDeSalaire`, sa case « Mois rappelé ») : une cle portee, que la vue d'un engagement ecrit pose
-        /// (`stock::Objet::vue`), `None` quand aucun rappel ne vise le mois. Le calcul de ce mois les paie avec ses lignes,
-        /// celui du mois ou ils sont saisis ne les paie pas (`crate::lignes_du_calcul`) : le rappel « se rattache à la
-        /// période d'emploi faisant l'objet du rappel » (BOSS, assiette generale, § 920,
-        /// `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt` l. 1229-1231), et la DSN le declare en
-        /// regularisation de ce mois (`declarations::produire_regularisations`).
+        /// (`ligne::RappelDeSalaire`, sa case « Mois rappelé ») : une cle portee, que seul le calcul des cotisations
+        /// d'un rappel pose (`etats::paie_rappelee`, `ecarts::calculee`), `None` partout ailleurs. Le calcul du mois
+        /// les ajoute a ses lignes (`crate::lignes_du_calcul`) : la paie qu'il rend est celle du mois avec ces rappels,
+        /// dont un rappel prend la difference (`rappel::RappelCotise`). Rien ne l'ecrit.
         pub rappels_recus: Option<Vec<LignePaie>>,
         #[portee]
         /// L'ENGAGEMENT ECRIT DONT LA CARTE EST LA VUE (sa place, `stock::PlaceEcrite`) : une cle portee, que la vue d'un

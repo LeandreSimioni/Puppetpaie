@@ -1700,7 +1700,9 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie) -> R<Option<droit::pas::Vers
 /// `Assiette::IjSubrogeesAssiettePas`). Sans subrogation, aucune avance.
 fn assiette_du_pas(p: &Paie) -> R<Montant> {
     let avance = p.bases.get(&droit::assiette::Assiette::IjSubrogeesAssiettePas).map(|b| b.en_euros(droit::assiette::Assiette::IjSubrogeesAssiettePas)).transpose()?;
-    Ok(avance.into_iter().fold(p.net_imposable, |a, m| a + m))
+    // Les rappels de salaire verses avec la paie y sont preleves (`rappel`, BOI-IR-PAS-30-10-50, § 1).
+    let net_imposable = p.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&p.rappels);
+    Ok(avance.into_iter().fold(net_imposable, |a, m| a + m))
 }
 
 /// L'IMPOT PRELEVE SUR LA PAIE `p` AU TAUX `taux` que son bulletin imprime (une paie importee, que ce moteur refait :
@@ -1781,40 +1783,18 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 /// DE SON SALARIE : le calcul ne prend qu'eux, et ce qui refuse la paie d'un salarie n'empeche pas celle d'un autre.
 fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R<Vec<PaieEcrite>> {
     let ctx = &ctx.du_mois(mois)?;
-    let mut data = stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| socle::refus!("{} : aucune saisie", mois))?;
-    let tous = std::mem::take(&mut data.engagements);
-    let salaries: Vec<IdSalarie> =
-        rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| socle::fichiers::absent("salarie"))).collect::<R<_>>()?;
-    let mut gardes = Vec::new();
-    // La place, dans le calcul, de chaque engagement du mois qu'il prend.
-    let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();
-    let objets = stock::objets_du_mois(&ctx.racine, mois)?;
-    for (i, mut e) in RangDansLeMois::de_chacun(tous) {
-        let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
-        // UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul
-        // qui la refait lit les lignes de sa paie ecrite du mois.
-        if des_siens {
-            if let Some(v) = e.valide.as_mut() {
-                if let Some(o) = i.dans(&objets) {
-                    v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
-                }
-            }
-        }
-        if rangs.contains(&i) && e.valide.is_none() {
-            e.valide = Some(crate::saisie::Validee::default());
-        }
-        if des_siens && e.valide.is_some() {
-            places.insert(i, gardes.len());
-            gardes.push(e);
-        }
-    }
-    data.engagements = gardes;
+    let (data, places, salaries, objets) = saisie_des_rangs(ctx, mois, rangs)?;
     let (calculees, mut entrees) = empreinte::suivre(ctx, || {
         let s = crate::charger_donnees(ctx, &data, crate::LectureDesCartes::Saisie)?;
         rangs
             .iter()
             .map(|i| {
-                let p = places.get(i).and_then(|j| s.paies.get(*j)).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+                let j = *places.get(i).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+                let mut p = s.paies.get(j).cloned().ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+                let o = i.dans(&objets).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+                let carte = data.engagements.get(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+                p.ecrire().rappels = rappels_verses(ctx, o, mois, carte)?;
+                let p = &p;
                 let conges = crate::conges::compteur_ecrit(ctx, p, mois)?;
                 let (salarie, spectacle) = (&p.engagement.salarie, p.engagement.spectacle.as_ref());
                 let fin = p.engagement.periode_payee()?.fin();
@@ -1855,6 +1835,101 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
             })
         })
         .collect()
+}
+
+/// LES RAPPELS DE SALAIRE QUE LA CARTE `carte` DE L'ENGAGEMENT `o` VERSE EN `mois` (`ligne::RappelDeSalaire`), chacun
+/// cotise au contexte du mois `r` qu'il corrige (`rappel::RappelCotise`) : la paie de `r` calculee avec les rappels de
+/// `r` verses avant `mois` et ceux de cette carte, moins la meme sans ceux de cette carte (`paie_rappelee`). Les deux se
+/// calculent ici, au meme moment : un bareme, une fiche ou un taux AT/MP changes depuis la paie de `r` n'entrent pas
+/// dans le rappel. Un rappel qui ne se calcule pas refuse en se nommant.
+fn rappels_verses(ctx: &Contexte, o: &Objet, mois: Mois, carte: &crate::saisie::Carte) -> R<Vec<crate::rappel::RappelCotise>> {
+    let mut par_mois: BTreeMap<Mois, Vec<crate::LignePaie>> = BTreeMap::new();
+    for l in carte.lignes() {
+        if let Some(crate::ligne::RappelDeSalaire { mois_rappele: Some(r), .. }) = l.rappel() {
+            if *r < mois {
+                par_mois.entry(*r).or_default().push(l.clone());
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (r, de_la_carte) in par_mois {
+        let nomme = |e: Echec| {
+            socle::refus!(
+                "{} : le rappel de salaire {} pour {} ne se calcule pas : {}",
+                qui_de(ctx, o),
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
+                r.libelle(socle::mois::Graphie::Accentuee),
+                e
+            )
+        };
+        let ctx_r = ctx.du_mois(r).map_err(nomme)?;
+        let avant = o.rappels_verses_avant(r, mois)?;
+        let sans = paie_rappelee(&ctx_r, o, r, avant.clone()).map_err(nomme)?;
+        let avec = paie_rappelee(&ctx_r, o, r, avant.into_iter().chain(de_la_carte.iter().cloned()).collect()).map_err(nomme)?;
+        let remuneration = de_la_carte.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r)).collect::<R<Vec<_>>>().map_err(nomme)?;
+        out.push(crate::rappel::RappelCotise::de(r, remuneration, &avec, &sans)?);
+    }
+    Ok(out)
+}
+
+/// LA PAIE DU MOIS `r` DE L'ENGAGEMENT `o`, calculee au contexte `ctx` de ce mois avec les rappels de salaire
+/// `rappels` (`saisie::Carte::rappels_recus`) : un mois que l'engagement paie ici, par le calcul du mois ; un mois repris
+/// d'un ancien logiciel, par la paie que ce moteur refait de sa paie importee (`ecarts::calculee`), qui refuse la ou la
+/// comparaison refuse. Rien ne s'ecrit.
+fn paie_rappelee(ctx: &Contexte, o: &Objet, r: Mois, rappels: Vec<crate::LignePaie>) -> R<Paie> {
+    let rappels = (!rappels.is_empty()).then_some(rappels);
+    if o.couvre(r)? {
+        let i = rang_dans(ctx, o, r)?;
+        let (mut data, places, _, _) = saisie_des_rangs(ctx, r, &[i])?;
+        let j = *places.get(&i).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+        if let Some(e) = data.engagements.get_mut(j) {
+            e.rappels_recus = rappels;
+        }
+        let s = crate::charger_donnees(ctx, &data, crate::LectureDesCartes::Saisie)?;
+        return s.paies.into_iter().nth(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"));
+    }
+    match crate::importe::Importe::de(o.clone())? {
+        Some(imp) if imp.paies().contains_key(&r) => crate::ecarts::calculee(&ctx.racine, &imp, r, rappels),
+        _ => Err(socle::refus!("{} n'est pas un mois que ce contrat a payé", r.libelle(socle::mois::Graphie::Accentuee))),
+    }
+}
+
+/// LA SAISIE DE `mois` QUE LE CALCUL DES ENGAGEMENTS DE RANGS `rangs` LIT (`calculer_les_rangs`), au contexte `ctx` de
+/// ce mois : la place de chacun dans le calcul, leurs salaries et les engagements du mois.
+fn saisie_des_rangs(
+    ctx: &Contexte,
+    mois: Mois,
+    rangs: &[RangDansLeMois],
+) -> R<(crate::saisie::VueDuMois, BTreeMap<RangDansLeMois, usize>, Vec<IdSalarie>, Vec<Objet>)> {
+    let mut data = stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| socle::refus!("{} : aucune saisie", mois))?;
+    let tous = std::mem::take(&mut data.engagements);
+    let salaries: Vec<IdSalarie> =
+        rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| socle::fichiers::absent("salarie"))).collect::<R<_>>()?;
+    let mut gardes = Vec::new();
+    // La place, dans le calcul, de chaque engagement du mois qu'il prend.
+    let mut places: BTreeMap<RangDansLeMois, usize> = BTreeMap::new();
+    let objets = stock::objets_du_mois(&ctx.racine, mois)?;
+    for (i, mut e) in RangDansLeMois::de_chacun(tous) {
+        let des_siens = e.salarie.as_ref().is_some_and(|s| salaries.contains(s));
+        // UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul
+        // qui la refait lit les lignes de sa paie ecrite du mois.
+        if des_siens {
+            if let Some(v) = e.valide.as_mut() {
+                if let Some(o) = i.dans(&objets) {
+                    v.paie_ecrite = crate::paies::presente(o, mois)?.map(|p| p.paie.engagement.lignes.clone());
+                }
+            }
+        }
+        if rangs.contains(&i) && e.valide.is_none() {
+            e.valide = Some(crate::saisie::Validee::default());
+        }
+        if des_siens && e.valide.is_some() {
+            places.insert(i, gardes.len());
+            gardes.push(e);
+        }
+    }
+    data.engagements = gardes;
+    Ok((data, places, salaries, objets))
 }
 
 /// Deux paies ecrites disent-elles les memes chiffres : tout sauf ce qu'elles disent en mots ? Rien ne se recopie : ce
@@ -2093,9 +2168,7 @@ fn paies_a_valider(ctx: &Contexte, o: &Objet, mois: Mois, anciennes: &BTreeMap<M
     let en_cours = EnValidation::ouvrir(o);
     let present = mois_present(ctx);
     // Un contrat sans terme court jusqu'au present au moins.
-    let ecrits: Vec<Mois> = o.mois_couverts(present.max(mois))?.into_iter().filter(|m| *m <= present).collect();
-    rappels_payes(ctx, o, &ecrits)?;
-    for m in ecrits {
+    for m in o.mois_couverts(present.max(mois))?.into_iter().filter(|m| *m <= present) {
         let partis = documents_partis(siens, m).is_some();
         let garde = match anciennes.get(&m) {
             Some(f) if partis => {
@@ -2128,47 +2201,6 @@ fn paies_a_valider(ctx: &Contexte, o: &Objet, mois: Mois, anciennes: &BTreeMap<M
         paies.insert(m, p);
     }
     Ok(paies)
-}
-
-/// CHAQUE RAPPEL DE SALAIRE DE L'ENGAGEMENT `o` (`ligne::RappelDeSalaire`) SE PAIE DANS UNE PAIE QUE SA VALIDATION ECRIT :
-/// celle du mois qu'il corrige (`crate::lignes_du_calcul`), qui doit etre l'un de ses mois `ecrits` ici. Seuls comptent
-/// les rappels d'une carte que l'engagement montre (`stock::Objet::dans_ses_bornes`, comme `stock::Objet::rappels_de`).
-/// Le rappel d'un mois que l'engagement ne paie pas ici (un mois repris d'un ancien logiciel, d'avant son premier mois)
-/// n'entrerait dans aucune paie : il se refuse, en le disant, et rien ne s'ecrit. Le rappel saisi sur la carte d'un mois
-/// d'apres le present se verse avec la paie de ce mois, qui n'est pas encore la (`ecrits`) : la paie qu'il corrige ne
-/// se refait pas avant son versement, il se refuse aussi. Un mois rappele qui n'est pas d'avant celui de sa carte se
-/// refuse au calcul de sa carte (`rappels_d_un_mois_anterieur`).
-fn rappels_payes(ctx: &Contexte, o: &Objet, ecrits: &[Mois]) -> R<()> {
-    let s = &o.brut.saisie;
-    let cartes = std::iter::once((o.fichier, &s.carte)).chain(s.faits.iter().map(|(m, f)| (*m, f)));
-    let present = mois_present(ctx);
-    for (verse, carte) in cartes {
-        if !o.dans_ses_bornes(verse)? {
-            continue;
-        }
-        for l in carte.lignes() {
-            let Some(crate::ligne::RappelDeSalaire { mois_rappele: Some(r), .. }) = l.rappel() else { continue };
-            let de_verse = socle::texte::de(&verse.libelle(socle::mois::Graphie::Accentuee));
-            if *r < verse && verse > present {
-                return Err(socle::refus!(
-                    "{} : le rappel de salaire {} corrige {} et se verse avec la paie {}, qui n'est pas encore là. Retirez-le, et saisissez-le quand vous ferez cette paie. Rien n'est écrit.",
-                    qui_de(ctx, o),
-                    de_verse,
-                    r.libelle(socle::mois::Graphie::Accentuee),
-                    de_verse
-                ));
-            }
-            if *r < verse && !ecrits.contains(r) {
-                return Err(socle::refus!(
-                    "{} : le rappel de salaire {} corrige {}, que ce contrat ne paie pas dans le logiciel. Choisissez dans la liste un mois qu'il y paie. Rien n'est écrit.",
-                    qui_de(ctx, o),
-                    de_verse,
-                    r.libelle(socle::mois::Graphie::Accentuee)
-                ));
-            }
-        }
-    }
-    Ok(())
 }
 
 /// Une paie refaite aux memes chiffres que la paie partie `f` garde ses numeros : son bulletin, son premier N CE, le

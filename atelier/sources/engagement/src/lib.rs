@@ -42,6 +42,7 @@ pub mod permanents;
 pub mod portabilite;
 pub mod premiere;
 pub mod proposees;
+pub mod rappel;
 pub mod stock;
 pub mod versions;
 #[cfg(feature = "ecran")]
@@ -2994,14 +2995,13 @@ fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois,
     Ok(())
 }
 
-/// LES LIGNES QUE LE CALCUL D'UN MOIS PAIE : celles de sa carte, sans ses rappels de salaire, et avec les rappels saisis
-/// apres lui qui le corrigent (`saisie::Carte::rappels_recus`). Un rappel « est rattaché à la période d'emploi à laquelle
-/// elle se rapporte » et y prend « les taux et plafonds » (guide Urssaf des regularisations v5.2, § 3.1,
-/// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 633-635 et 651-654 ; BOSS,
-/// assiette generale, § 920, `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt` l. 1229-1231) : il se
-/// paie dans la paie du mois qu'il corrige, et la DSN le declare en regularisation de ce mois
-/// (`declarations::produire_regularisations`). Les rappels de la carte sont retires apres que chaque ligne a pris son
-/// rang (`ligne::Marques::rang`) : le rang d'une ligne reste celui de la carte.
+/// LES LIGNES QUE LE CALCUL D'UN MOIS PAIE : celles de sa carte, sans ses rappels de salaire, et avec les rappels qui le
+/// corrigent quand le calcul des cotisations d'un rappel les pose (`saisie::Carte::rappels_recus`). Un rappel « est
+/// rattaché à la période d'emploi à laquelle elle se rapporte » et y prend « les taux et plafonds » (guide Urssaf des
+/// regularisations v5.2, § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`
+/// l. 633-635 et 651-654) : ses cotisations ne sont pas celles du mois ou il est verse, et la paie de ce mois le porte
+/// a part (`rappel::RappelCotise`, `etats::rappels_verses`). Les rappels de la carte sont retires apres que chaque ligne
+/// a pris son rang (`ligne::Marques::rang`) : le rang d'une ligne reste celui de la carte.
 fn lignes_du_calcul(lignes: Option<Vec<LignePaie>>, recus: Option<&[LignePaie]>) -> Option<Vec<LignePaie>> {
     match (lignes, recus) {
         (Some(l), r) => Some(l.into_iter().filter(|x| x.rappel().is_none()).chain(r.into_iter().flatten().cloned()).collect()),

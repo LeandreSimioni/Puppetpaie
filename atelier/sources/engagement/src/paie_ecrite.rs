@@ -150,6 +150,10 @@ pub struct FormeDePaie<A> {
     /// Le plafond d'un salarie a temps partiel tel que le calcul l'a applique (`calcul::PlafondTempsPartiel`) : la forme
     /// ecrite seule le porte.
     pub plafond_temps_partiel: Option<crate::calcul::PlafondTempsPartiel>,
+    /// Les rappels de salaire verses avec la paie (`calcul::Contenu::rappels`), ecrits seulement quand il y en a : une
+    /// paie ecrite sans eux n'en versait pas.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rappels: Vec<crate::rappel::RappelCotise>,
 }
 
 impl<A> FormeDePaie<A> {
@@ -174,7 +178,7 @@ pub struct Cle<I> {
 }
 
 /// Les lignes de cotisation d'une paie ecrite, lues sa base en nombre puis relues (`calcul::LigneCotisation::relue`).
-fn lignes_relues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<LigneCotisation>, D::Error> {
+pub(crate) fn lignes_relues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<LigneCotisation>, D::Error> {
     <Vec<LigneCotisation<socle::forme::Nombre>> as Deserialize>::deserialize(d).map(|l| l.into_iter().map(LigneCotisation::relue).collect())
 }
 
@@ -243,7 +247,7 @@ use socle::grandeurs::ecrit::nombre;
 
 /// Les assiettes d'une paie, chacune en nombre (`socle::num::nombre`) ; relue, sa valeur est ce que l'assiette compte
 /// (`BaseDeCotisation::de_l_assiette`).
-mod bases {
+pub(crate) mod bases {
     use crate::calcul::BaseDeCotisation;
     use droit::assiette::Assiette;
     use std::collections::BTreeMap;

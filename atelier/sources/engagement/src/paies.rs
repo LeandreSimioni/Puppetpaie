@@ -141,23 +141,26 @@ pub fn mois_ecrits(o: &Objet) -> R<Vec<Mois>> {
 }
 
 /// LES MOIS QU'UN RAPPEL DE SALAIRE VERSE EN `mois` PEUT CORRIGER (`ligne::RappelDeSalaire`) : ceux d'avant `mois` ou
-/// la version presente de l'engagement `o` a ecrit une paie. Un rappel corrige « une paie antérieure » (BOSS, assiette
-/// generale, § 920, atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229) et se paie dans la paie
-/// du mois qu'il corrige (`crate::lignes_du_calcul`) : un mois que le logiciel ne paie pas (un mois repris d'un ancien
-/// logiciel) n'en a pas ici, et le rappel ne s'y rattache pas (`etats::rappels_payes`).
+/// l'engagement `o` a une paie, celle que sa version presente a ecrite ou celle que l'import a lue (`importe::Pieces`) :
+/// ses cotisations se calculent sur l'une ou l'autre (`etats::paie_rappelee`). Un rappel corrige « une paie antérieure »
+/// (BOSS, assiette generale, § 920, atelier/reference/sources/boss/boss-assiette-generale-20260801.txt l. 1229) : un mois
+/// sans paie n'a rien a corriger.
 /// Aucun mois n'est retire par son anciennete : la prescription borne l'action du salarie, pas ce que l'employeur verse
 /// (« L'action en paiement ou en répétition du salaire se prescrit par trois ans à compter du jour où celui qui l'exerce
 /// a connu ou aurait dû connaître les faits lui permettant de l'exercer », C. trav. L3245-1,
 /// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `travail` `L3245-1`) ; et son point de depart, le
 /// jour ou le salarie a connu les faits, ne se lit nulle part dans le logiciel.
 pub fn mois_rappelables(o: &Objet, mois: Mois) -> R<Vec<Mois>> {
-    let mut out = Vec::new();
+    let mut out = std::collections::BTreeSet::new();
     for m in mois_ecrits(o)? {
         if m < mois && presente(o, m)?.is_some() {
-            out.push(m);
+            out.insert(m);
         }
     }
-    Ok(out)
+    if let Some(p) = o.pieces() {
+        out.extend(p.paies.keys().copied().filter(|m| *m < mois));
+    }
+    Ok(out.into_iter().collect())
 }
 
 /// Les paies ecrites de la version presente de l'engagement `o`, par mois (`mois_ecrits`).

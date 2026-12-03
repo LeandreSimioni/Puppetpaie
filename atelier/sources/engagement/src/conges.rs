@@ -1657,8 +1657,8 @@ pub(crate) fn lignes_du_mois(
 /// periode de versement.
 /// Une prime de la carte de montant positif (`saisie::Prime`) est un tel element : le rappel de salaire, que le § 920
 /// rattache a la periode qu'il corrige (l. 1229-1231, « aucun plafond n'est applicable »), se saisit sur sa propre
-/// rubrique, en ligne de la carte (`ligne::RappelDeSalaire`), et se paie dans la paie du mois qu'il corrige, sous le
-/// plafond de ce mois (`crate::lignes_du_calcul`) : il n'est pas de la paie du mois ou il est verse. La prime d'anciennete de la
+/// rubrique, en ligne de la carte (`ligne::RappelDeSalaire`), et se cotise au contexte du mois qu'il corrige, sous le
+/// plafond de ce mois (`rappel::RappelCotise`) : il n'ouvre rien dans le mois ou il est verse. La prime d'anciennete de la
 /// convention n'en est pas (`lignes_du_mois`).
 ///
 /// Le prorata du contrat (R. 242-2, I, al. 3) et la correction du temps partiel (§ 910) s'appliquent ensuite

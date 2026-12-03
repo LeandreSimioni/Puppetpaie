@@ -367,6 +367,15 @@ impl BaseDeCotisation {
         }
     }
 
+    /// La base `o` otee de celle-ci, de meme grandeur (les cotisations d'un rappel de salaire, `rappel::RappelCotise`).
+    pub fn moins(self, o: BaseDeCotisation) -> R<BaseDeCotisation> {
+        match (self, o) {
+            (BaseDeCotisation::Montant(a), BaseDeCotisation::Montant(b)) => Ok(BaseDeCotisation::Montant(a - b)),
+            (BaseDeCotisation::Heures(a), BaseDeCotisation::Heures(b)) => Ok(BaseDeCotisation::Heures(a - b)),
+            _ => Err(refus("une base en euros et une base en heures ne se retranchent pas : le signaler au développeur")),
+        }
+    }
+
     /// Au centime, ou au centieme d'heure : deux decimales, la moitie vers le haut (`Montant::au_centime`,
     /// `Heures::au_centieme`).
     pub fn au_centime(self) -> BaseDeCotisation {
@@ -580,6 +589,10 @@ pub struct Contenu {
     pub assiette_chomage: Montant,
     pub heures_travaillees: Heures,
     pub heures_absence: Heures,
+    /// LES RAPPELS DE SALAIRE VERSES AVEC CETTE PAIE (`rappel::RappelCotise`), chacun cotise au contexte du mois qu'il
+    /// corrige ; vide sans rappel. Ce qu'ils paient n'est dans aucun autre champ de la paie : ses montants, ses lignes et
+    /// ses assiettes sont ceux du seul mois (`rappel::RappelCotise::net_imposable_de` et les autres en font la somme).
+    pub rappels: Vec<crate::rappel::RappelCotise>,
     /// Les periodes elementaires de paie d'un mois decoupe (`periodes`), chacune une paie calculee sur ses
     /// bornes, sa fiche et sa pile ; vide pour un mois d'un seul tenant. La paie du mois en est la somme ; la DSN declare
     /// leurs remunerations (51) et leurs bases (78, 79, 81) une par une.
@@ -618,6 +631,7 @@ impl Paie {
             deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: Montant::ZERO,
             salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO,
             heures_absence: Heures::ZERO, periodes: Vec::new(), pas: None, conges: None, conges_avant: None, plafond_temps_partiel,
+            rappels: Vec::new(),
         })
     }
 
@@ -2774,6 +2788,7 @@ impl Paie {
             part_abattue_csg: Some(self.part_abattue_csg),
             periodes: self.periodes.iter().map(|p| p.forme(avis, ecrite)).collect::<R<_>>()?,
             plafond_temps_partiel: ecrite.then_some(self.plafond_temps_partiel),
+            rappels: self.rappels.clone(),
         })
     }
 }
