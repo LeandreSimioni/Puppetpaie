@@ -1128,12 +1128,11 @@ fn nom_du_signalement(base: &str, annule_et_remplace: bool, ordre: NumeroDOrdre)
 /// (`arret_prolonger`). C'est ce que la page offre, pas ce que le moteur admet. Un arret dont ce qui est parti ne se lit
 /// pas (`CeQuiEnEstParti::NeSeLitPas`) ne l'offre pas : la prolongation le lit, et refuserait.
 fn en_cours(ctx: &Contexte, a: &ArretSaisi, parti: &CeQuiEnEstParti) -> bool {
-    let CeQuiEnEstParti::Lu { reporte_par, .. } = parti else { return false };
     if a.reprise.is_some() {
         return false;
     }
     let fin = a.fin_previsionnelle;
-    fin >= ctx.aujourdhui || !reporte_par.iter().any(|m| *m >= fin.mois_civil())
+    fin >= ctx.aujourdhui || matches!(parti, CeQuiEnEstParti::Lu { reporte_par, .. } if !reporte_par.iter().any(|m| *m >= fin.mois_civil()))
 }
 
 // ------------------------------------------------------------------ le resume
@@ -1616,12 +1615,15 @@ fn geste_des_indemnites(ctx: &Contexte, d: &Designe, a: &ArretSaisi, majoree: bo
 fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool, reprise_corrigeable: bool, indemnites: Option<&GesteDeRoute<Designe>>) -> R<Vec<GesteDeRoute<Designe>>> {
     let d = Designe::Arret { salarie: a.salarie.clone(), dernier_jour: a.dernier_jour_travaille.clone() };
     let mut g = Vec::new();
-    if cours {
+    // Prolonger lit ce qui est parti de l'arret ; reprendre plus tot ne le lit pas.
+    if cours && matches!(base.ce_qui_en_est_parti, CeQuiEnEstParti::Lu { .. }) {
         g.push(GesteDeRoute {
             cases: vec![cle!(ChargeArretProlonger, fin)],
             phrases: vec![crate::ouverture::aide("prolongation")?.to_string()],
             ..d.geste(Route::ArretProlonger, PROLONGER)
         });
+    }
+    if cours {
         g.push(geste_de_reprise(&d, a, n, REPRISE_PLUS_TOT));
     }
     if reprise_corrigeable {
@@ -2834,8 +2836,14 @@ fn arrets(ctx: &Contexte) -> R<ReponseArrets> {
     // Un arret dont ce qui est parti ne se lit pas n'y est pas : on ne sait pas s'il reste a signaler, et son resume dit
     // pourquoi.
     let a_signaler: Vec<Resume> = resumes.iter().filter(|r| matches!(r, Resume::Arret(x) if x.base.ce_qui_en_est_parti.etat() == Some(EtatDuSignalement::ASignaler))).cloned().collect();
+    let illisibles = resumes.iter().filter(|r| matches!(r, Resume::Arret(x) if matches!(x.base.ce_qui_en_est_parti, CeQuiEnEstParti::NeSeLitPas { .. }))).count();
+    let compte = socle::ecran::compte(resumes.len(), "arrêt de travail", "arrêts de travail");
+    let phrase = match illisibles {
+        0 => socle::phrase!("{}, {} à signaler.", compte, a_signaler.len()),
+        i => socle::phrase!("{}, {} à signaler ; {} dont ce qui est parti ne se lit pas.", compte, a_signaler.len(), i),
+    };
     Ok(ReponseArrets {
-        phrase: socle::phrase!("{}, {} à signaler.", socle::ecran::compte(resumes.len(), "arrêt de travail", "arrêts de travail"), a_signaler.len()),
+        phrase,
         phrases,
         arrets: resumes,
         a_signaler,

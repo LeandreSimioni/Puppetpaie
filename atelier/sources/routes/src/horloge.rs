@@ -739,7 +739,9 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             // ENCORE DU au jour du pas ? Le visiteur a pu le faire.
             let a = crate::metier::imprevus::tous_les_arrets(ctx)?.into_iter().find(|x| x.salarie == *salarie && x.dernier_jour_travaille == *dernier);
             let Some(a) = a else { return Ok(Joue::Rien) };
-            let obligations = crate::obligations::de_l_arret_aujourdhui(ctx, &a, &crate::obligations::Suivi::lire(ctx)?)?;
+            // Ce qui en est parti, lu entier : s'il ne se lit pas, le pas le dit au lieu de croire le signalement non du.
+            let parti = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
+            let obligations = crate::obligations::de_l_arret(ctx, &a, Ok(&parti), &crate::obligations::Suivi::lire(ctx)?, ctx.aujourdhui)?;
             if !une_due(&obligations, *cle, ctx.aujourdhui) {
                 return Ok(Joue::Rien);
             }

@@ -23,7 +23,16 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
     // Deux autres etablissements ; SVOBODA, son engagement de janvier valide, rattache au second.
     let etablissements = |nics: &[&str]| {
         let mut f = lire(&c, "config/entreprise.json");
-        f["etablissements"] = json!([{"valeur": nics.iter().map(|n| json!({"nic": n, "libelle": format!("Atelier {}", n)})).collect::<Vec<_>>()}]);
+        f["etablissements"] = json!([{"valeur": nics.iter().map(|n| json!({
+            "nic": n,
+            "libelle": format!("Atelier {}", n),
+            "adresse_affichage": "12 rue des Ateliers",
+            "adresse": "12 RUE DES ATELIERS",
+            "code_postal": "75011",
+            "commune_affichage": "Paris",
+            "commune": "PARIS",
+            "taux_atmp": {"code_risque": "923AD", "valeur": 1.1, "depuis": "2026-01-01"}
+        })).collect::<Vec<_>>()}]);
         ecrire(&c, "config/entreprise.json", &f);
     };
     etablissements(&["00029", "00037"]);
@@ -56,7 +65,7 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
     assert!(texte.contains("00037"), "l'arret de janvier dit pourquoi : {}", janvier);
     let signalements_dus = |a: &Value| a["obligations"].as_array().unwrap().iter().filter(|o| o["cle"].as_str().unwrap().starts_with("signalement")).count();
     assert_eq!(signalements_dus(&janvier), 0, "on ne sait pas si ses signalements sont partis : {}", janvier);
-    let lisent = ["arret-signaler", "arret-oublier", "arret-prolonger", "arret-reprise"];
+    let lisent = ["arret-signaler", "arret-oublier", "arret-prolonger"];
     assert!(janvier["gestes"].as_array().unwrap().iter().all(|g| !lisent.contains(&g["route"].as_str().unwrap())), "aucun geste qui lit ce qui est parti : {}", janvier);
     let fevrier = l_arret(&l, "2026-02-10");
     assert!(!fevrier.to_string().contains("ne se lit pas"), "l'arret de fevrier se lit : {}", fevrier);
