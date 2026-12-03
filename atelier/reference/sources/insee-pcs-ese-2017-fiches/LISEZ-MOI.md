@@ -5,7 +5,8 @@ Les fiches de rubriques de la PCS-ESE 2017 de l'Insee, le texte de leur page
 15/10/2026 : 353b, 353c, 354b, 354c, 354e, 354f, 465b, 637c. Déposées le 03/12/2026, le texte de la page converti
 par `pandoc`, les fiches des emplois permanents du spectacle (administration, accueil, billetterie) : 372c, 373c,
 373d, 374d, 375b, 461b, 461d, 461f, 462e, 464a, 478a, 534a, 541b, 541c, 541d, 542a, 543b, 543h, 544a, 552a, 554g,
-561b, 561c, 564b. La table entière des codes, sans les définitions, est `../dsn-nomenclatures/table-PCSESE-20260924.txt`.
+561b, 561c, 564b ; et, de même, celles de la filière salle et restauration des cabarets (annexe 3 de la 3090,
+titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d. La table entière des codes, sans les définitions, est `../dsn-nomenclatures/table-PCSESE-20260924.txt`.
 
 ## Où le moteur s'en sert
 
@@ -32,8 +33,8 @@ par `pandoc`, les fiches des emplois permanents du spectacle (administration, ac
   74 ; 465b, l. 60), il y prend la 465b. Hors catalogue, la PCS reste celle de la fiche.
 - `logiciel/donnees/emplois-base.json` : la `pcs_ese` des emplois permanents du catalogue (codes `CAT-`, sans
   annexe), chacune avec la profession de la fiche que sa `note` cite, ou dite **INFERENCE** quand aucune fiche ne
-  nomme le métier (la billetterie, le contrôle des billets, la réservation). 478a, 561b ne servent encore à aucun
-  métier : déposées pour le webmaster et le serveur, que le catalogue n'a pas encore.
+  nomme le métier (la billetterie, le contrôle des billets, la réservation, l'écailler, le saucier). 478a ne sert
+  encore à aucun métier : déposée pour le webmaster, que le catalogue n'a pas encore.
 - L'import le lit pour une fiche neuve dont la DSN ne nomme aucun métier (`routes::import`, `fiche_salarie`) : hors de
   ces six codes, le statut reste vide et le calcul le demande.
 
@@ -52,13 +53,16 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `373d.txt` : `117291173caeb4f84d7496785421ac267f57824b6bfe6bdbc16d83edaf352a68`
 - `374d.txt` : `64f3ed02b49ec2dd8fe09c3ca962af579a3901715767bd2c92f17eb0b99d8778`
 - `375b.txt` : `ebccb2d202d10a5c58ab7c94cca5b678f6665756a25ea45bfc4691eac755716e`
+- `377a.txt` : `81e0ab5e998b2b364d042c76e7d05b147a4807174de3a7d2be20fa35b133fdd4`
 - `461b.txt` : `e3ede0876e76311e366c00f01fd3b06946bd5fe401de471ac00549cac67f5679`
 - `461d.txt` : `3db2d039dcca257565f7b2dd1472be37e3587d63170fa226c63ef6816a687cf2`
 - `461f.txt` : `6a127eef3624c47ed47064c8a9d8a464350e12af2faef90f6f45408743050558`
 - `462e.txt` : `f0b4929dfed661a157cce7ebd8f3b4427d5e5c12997b6468744e0cea5900cd05`
 - `464a.txt` : `f151b2b564a4695b4c14da693955212ff85d322d4a95cb003ceac2112b212b5e`
 - `465b.txt` : `8bb787f4e7cfbd6b39e53d7e6a91ed4c3efe9b3c33d7f3747a3c8aafce2b898e`
+- `468a.txt` : `4a77f6f63e0d9274251694614be0ec1eaeeb5699bf692ab88f521af4b4cdd99b`
 - `478a.txt` : `d1f356b9558decd055a2aba4b9cfe5d3372946051d7b9a81fd6796c4d69cb726`
+- `488a.txt` : `27849abb4b1c021e787a63e6df57d06d05fd31d507edd73cd6cd99cb37bbc806`
 - `534a.txt` : `8e8b48546b0a8adcd83c322541111894899ca99b20870e72095dea42fdd4827a`
 - `541b.txt` : `4e4f1c5b393324e3462137290abf8797141ed0530c1d5004f56e3109956505ec`
 - `541c.txt` : `0a493b2bdcc6c0fb089167550bd8f330338e6c81dc41f4e825a33b25f2f05fc2`
@@ -71,5 +75,9 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `554g.txt` : `ace72be36fbc27f79f4445f142f61ea17399545ddf753be8bfc451fe92ac2e5a`
 - `561b.txt` : `aa65208d36b0a4c51a76315d7130e94de7722631ab1eade50bc4bf29bd04cd4c`
 - `561c.txt` : `d1dd2448dc5d219d4a1fba100d334c26401ddf2307c9f30921ead13651e79e38`
+- `561d.txt` : `f15c03f41c23dd4e45559348f9d8c9b7bf06d95cbbae3e695af8356c065a5738`
+- `561e.txt` : `f807bd6c0b28565d43a37428131f36dd697cfcd53e52c06176fff0b1f43f97e1`
+- `561f.txt` : `056cd7847485cf71bd47e9bc212880636cb519b890ee47533955d86d52774ace`
 - `564b.txt` : `7b967611d9ab720b99aae5feb7865a56e97856224fb7813d2b2aa88e3e1bd383`
+- `636d.txt` : `656d609a78707947cf4a9e9448a0a11f63e463d66d0731b871b56c4195e4f24b`
 - `637c.txt` : `d2bb5ab088cbb11c273fe2c43ecbccd434bd6c9793c6c9f01d079650aad37864`
