@@ -448,11 +448,10 @@ pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: 
         // sont maintenus que si le complement net qu'elle y verse est positif (`AuNet::jours`).
         let en_net = matches!(t, Texte::Convention) && r.base == Base::Net;
         let mut jours_au_net = std::collections::BTreeSet::new();
-        let suites = suites(&taux, &arret, &absence)?;
-        let depuis = suites.first().map(|(s, _)| s.debut());
+        // L'absence du mois est d'un seul tenant (`arret.croise`), et ses suites la couvrent jour apres jour (`suites`).
         let mut heures_d_avant = Heures::ZERO;
-        for (s, f) in suites {
-            let (x, h) = retenue(m, taux_horaire, depuis.unwrap_or(s.debut()), &s, &mut heures_d_avant)?;
+        for (s, f) in suites(&taux, &arret, &absence)? {
+            let (x, h) = retenue(m, taux_horaire, absence.debut(), &s, &mut heures_d_avant)?;
             let (ib, inet) = ij_de(&s);
             parts.push((x, f));
             if f > Coefficient::ZERO {

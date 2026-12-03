@@ -13,7 +13,8 @@
 //! ce lieu-la (`lieu_ecrit`, la regle de `Engagement::lieu_de`) ; s'y ajoutent les jours de ses lignes hors de cette
 //! periode (un repas ou une nuitee la veille). Ce sont ceux de tous ses engagements valides jusqu'au mois de la paie
 //! (`stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
-//! mois n'en compte aucun : le lieu de son contrat est celui ou il travaille d'habitude (`jours_de_la_carte`).
+//! mois ne compte que les jours ou ses lignes de travail ecrivent un lieu : le lieu de son contrat est celui ou il
+//! travaille d'habitude (`jours_de_la_carte`).
 //!
 //! UNE AFFECTATION, ET QUAND LE COMPTE REPART. Le BOSS, § 1300 (l. 1548-1549) : « dont la durée, continue ou discontinue
 //! dans un même lieu, n'est pas supérieure à trois mois de date à date » ; il ne dit pas quand des passages discontinus
@@ -173,16 +174,12 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     if !carte.lignes().iter().any(deplacement) {
         return Ok(Vec::new());
     }
-    // UN CONTRAT PAYE AU MOIS ne compte aucun jour. Le grand deplacement est celui du salarie « empêché de regagner chaque
-    // jour sa résidence habituelle » (arrete du 4 septembre 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et
-    // les repas se jugent au regard de « son lieu habituel de travail » (art. 3, l. 90 et 103) ; INFERENCE : le lieu
-    // ecrit au contrat d'un permanent est son lieu habituel de travail, d'ou il part en deplacement, pas le lieu d'un
-    // deplacement. Ses lignes de frais n'ecrivent pas de lieu (`ligne::FormeSaisie::Frais`) : le lieu d'un de ses
-    // deplacements n'est ecrit nulle part, le moteur ne compte pas sa duree (`Compte::SansLieu`), et la ligne la dit
-    // (« Durée sur ce lieu », `ligne::Frais::affectation`).
-    if carte.mensuelle()? {
-        return Ok(Vec::new());
-    }
+    // UN CONTRAT PAYE AU MOIS ne compte que les jours ou une ligne de travail ecrit un lieu (`lieu_ecrit`). Le grand
+    // deplacement est celui du salarie « empêché de regagner chaque jour sa résidence habituelle » (arrete du 4 septembre
+    // 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et les repas se jugent au regard de son « lieu habituel de
+    // travail » (art. 3, l. 90 et 103) ; INFERENCE : le lieu ecrit au contrat d'un permanent est son lieu habituel de
+    // travail, d'ou il part en deplacement, pas le lieu d'un deplacement. Un jour sans lieu de travail ecrit ne compte
+    // pas (`Compte::SansLieu`), et la ligne de frais le dit (« Durée sur ce lieu », `ligne::Frais::affectation`).
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {

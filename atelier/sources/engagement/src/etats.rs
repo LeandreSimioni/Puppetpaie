@@ -1899,8 +1899,7 @@ fn raison(avant: &PaieEcrite, apres: &PaieEcrite) -> R<RaisonDuRecalcul> {
     // Les jours de ses engagements valides sur chaque lieu (`affectations <mois> <salarie>`), lus des deux cotes : un autre
     // engagement.
     let affectations = changees.iter().any(|k| matches!(k, CleLue::Datee(LectureDatee::Affectations { .. })) && ea.contains_key(*k) && eb.contains_key(*k));
-    // Le code qui compte les affectations change aussi leur lecture : c'est alors le code, nomme plus bas.
-    if saisies.iter().any(|k| engagements(ea, k) != engagements(eb, k)) || (affectations && !code) || changees.iter().any(|k| matches!(k, CleLue::Datee(LectureDatee::Mensuels { .. }))) {
+    if saisies.iter().any(|k| engagements(ea, k) != engagements(eb, k)) || affectations || changees.iter().any(|k| matches!(k, CleLue::Datee(LectureDatee::Mensuels { .. }))) {
         return Ok(RaisonDuRecalcul::AutreEngagement);
     }
     if !saisies.is_empty() {

@@ -1056,7 +1056,8 @@ impl Importe {
     }
 
     /// L'activite que ses pieces disent pour `mois` (`activite_du_mois`, aux bornes de l'engagement). UN PERMANENT N'A PAS
-    /// DE JOURS TRAVAILLES SUR SES PIECES : sa DSN ne declare que ses heures (S21.G00.53, unite 10), et les « Jours » que
+    /// DE JOURS TRAVAILLES SUR SES PIECES : sa DSN ne declare que ses heures (S21.G00.53, unite 10 :
+    /// `atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche2640-volumes-activite-s21g00-53-20260929.txt`), et les « Jours » que
     /// son bulletin imprime comptent le calendrier (« Jours 31,00 » en decembre, cumul 365 sur l'annee : bulletins de
     /// l'Hotel de Bourgogne, ticket #769), non les jours travailles qu'une paie faite ici compte ; ils restent vides.
     pub fn activite_du_mois(&self, mois: Mois) -> ActiviteDuMois {
